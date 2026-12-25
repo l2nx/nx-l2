@@ -29,7 +29,6 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -229,7 +228,7 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
         if (!EquipChecks.admits(player, item)) {
             return;
         }
-        if (PlayerConfig.OVER_ENCHANT_PROTECTION
+        if (GameSettings.ENCHANT.get().overEnchantedTakenAway()
                 && !player.isGM()
                 && EnchantItemGroupsData.getInstance().isOverEnchanted(item)) {
             destroyOverEnchanted(player, item);

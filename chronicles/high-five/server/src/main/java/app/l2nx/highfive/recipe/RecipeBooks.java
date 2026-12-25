@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.recipe;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
@@ -106,11 +106,11 @@ public class RecipeBooks implements PlayerLifecycle {
     }
 
     public static int commonLimitOf(Player player) {
-        return PlayerConfig.COMMON_RECIPE_LIMIT + (int) player.calcStat(Stat.REC_C_LIM, 0, null, null);
+        return GameSettings.CRAFTING.get().commonRecipes() + (int) player.calcStat(Stat.REC_C_LIM, 0, null, null);
     }
 
     public static int dwarvenLimitOf(Player player) {
-        return PlayerConfig.DWARF_RECIPE_LIMIT + (int) player.calcStat(Stat.REC_D_LIM, 0, null, null);
+        return GameSettings.CRAFTING.get().dwarvenRecipes() + (int) player.calcStat(Stat.REC_D_LIM, 0, null, null);
     }
 
     /** @return 0 for a player who cannot craft from common recipes */

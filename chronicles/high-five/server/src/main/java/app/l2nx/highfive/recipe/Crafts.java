@@ -24,7 +24,7 @@
 package app.l2nx.highfive.recipe;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
@@ -46,7 +46,7 @@ public final class Crafts {
         if (isTrading(player)) {
             return false;
         }
-        if ((player.isInCombat() && !PlayerConfig.CRAFTING_IN_COMBAT) || Duels.isInDuel(player)) {
+        if ((player.isInCombat() && !GameSettings.CRAFTING.get().inCombat()) || Duels.isInDuel(player)) {
             player.tell(
                     MessageKey.WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             return false;

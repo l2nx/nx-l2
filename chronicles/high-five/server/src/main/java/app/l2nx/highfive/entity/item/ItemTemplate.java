@@ -23,7 +23,6 @@
 package app.l2nx.highfive.entity.item;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -493,7 +492,7 @@ public abstract class ItemTemplate extends ListenersContainer {
      * @return {@code true} if the item can be enchanted, {@code false} otherwise.
      */
     public boolean isEnchantable() {
-        return (Arrays.binarySearch(PlayerConfig.ENCHANT_BLACKLIST, id) < 0) && enchantable;
+        return enchantable && !GameSettings.ENCHANT.get().refusedItems().contains(id);
     }
 
     public boolean isPotion() {

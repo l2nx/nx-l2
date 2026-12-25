@@ -16,12 +16,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
+import app.l2nx.highfive.enchant.EnchantSettings;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -264,20 +266,21 @@ class UseItemHandlerTest {
     }
 
     @Nested
+    @ResourceLock("GameSettings.ENCHANT")
     class DestroyOverEnchanted {
         private final Weapon sword = new Weapon(
                 new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword", "bodypart", "rhand", "is_destroyable", true)));
-        private final boolean protection = PlayerConfig.OVER_ENCHANT_PROTECTION;
+        private final ChangedSetting<EnchantSettings> protection =
+                ChangedSetting.of(GameSettings.ENCHANT, "over-enchanted-taken-away=true");
 
         @AfterEach
         void restoreTheSettings() {
-            PlayerConfig.OVER_ENCHANT_PROTECTION = protection;
+            protection.close();
         }
 
         @ParameterizedTest(name = "above the limit: {0}, a game master: {1}, kept: {2}")
         @CsvSource({"true, false, false", "false, false, true", "true, true, true"})
         void use_shouldTakeAwayWhatNoScrollCanMake(boolean above, boolean gameMaster, boolean kept) {
-            PlayerConfig.OVER_ENCHANT_PROTECTION = true;
             when(player.isGM()).thenReturn(gameMaster);
             final EnchantItemGroupsData limits = mock(EnchantItemGroupsData.class);
             when(limits.isOverEnchanted(any())).thenReturn(above);

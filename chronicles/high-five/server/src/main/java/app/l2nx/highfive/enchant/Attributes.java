@@ -24,7 +24,6 @@
 package app.l2nx.highfive.enchant;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ElementalItemHolder;
 import app.l2nx.highfive.enchant.view.AttributeEnchanted;
 import app.l2nx.highfive.enchant.view.AttributeRemoved;
@@ -117,7 +116,7 @@ public final class Attributes {
         boolean failed = false;
         while (!failed && (succeeded < most) && (power < limit)) {
             step = Math.min(stepOf(item, power), limit - power);
-            failed = ClockBridge.random().nextInt(100) >= chanceOf(data);
+            failed = ClockBridge.random().nextInt(100) >= AttributeChances.of(data.getType());
             if (!failed) {
                 power += step;
                 succeeded++;
@@ -168,15 +167,6 @@ public final class Attributes {
             return Elementals.ARMOR_BONUS;
         }
         return power == 0 ? Elementals.FIRST_WEAPON_BONUS : Elementals.NEXT_WEAPON_BONUS;
-    }
-
-    private static double chanceOf(ElementalItemHolder stone) {
-        return switch (stone.getType()) {
-            case STONE, ROUGH_ORE -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE;
-            case CRYSTAL -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_CRYSTAL;
-            case JEWEL -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_JEWEL;
-            case ENERGY -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_ENERGY;
-        };
     }
 
     /** What the NPC can take an attribute off. */

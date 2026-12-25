@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.item.AbsorbCrystalType;
 import app.l2nx.highfive.item.LevelingSoulCrystalInfo;
 import app.l2nx.highfive.item.SoulCrystal;
@@ -178,7 +178,8 @@ public class LevelUpCrystalData implements IXmlReader {
                                         continue;
                                     }
 
-                                    chance = (int) (chance * PlayerConfig.SOUL_CRYSTAL_CHANCE_MULTIPLIER);
+                                    chance = (int) (chance
+                                            * GameSettings.SOUL_CRYSTAL.get().chance());
                                     chance = (chance > 100) ? 100 : chance;
                                     LevelingSoulCrystalInfo info = LevelingSoulCrystalInfo.builder()
                                             .absorbCrystalType(absorbType)

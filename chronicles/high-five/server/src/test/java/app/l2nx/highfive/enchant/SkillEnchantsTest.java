@@ -18,7 +18,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.enchant.view.SkillEnchantPriceShown;
@@ -71,7 +70,6 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.SKILL_ENCHANT")
 class SkillEnchantsTest {
     private static final int SKILL = 345;
@@ -84,7 +82,6 @@ class SkillEnchantsTest {
 
     private final List<String> told = new ArrayList<>();
     private final EnchantSkillGroup steps = new EnchantSkillGroup(1);
-    private final boolean needsBook = PlayerConfig.ES_SP_BOOK_NEEDED;
     private final ChangedSetting<SkillEnchantSettings> configured =
             ChangedSetting.of(GameSettings.SKILL_ENCHANT, "cost=1", "safe-cost=5");
     private HeldItems items;
@@ -96,7 +93,6 @@ class SkillEnchantsTest {
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.ES_SP_BOOK_NEEDED = true;
         items = new HeldItems();
         player = WorldLoopExtension.callInPass(() -> items.player(80, 100, 1_000_000));
         final PlayerStat stat = mock(PlayerStat.class);
@@ -153,7 +149,6 @@ class SkillEnchantsTest {
         groupBridge.close();
         skillBridge.close();
         items.close();
-        PlayerConfig.ES_SP_BOOK_NEEDED = needsBook;
         configured.close();
     }
 

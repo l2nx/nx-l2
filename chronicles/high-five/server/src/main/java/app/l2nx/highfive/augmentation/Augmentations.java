@@ -28,7 +28,7 @@ import app.l2nx.highfive.augmentation.view.AugmentedItemPlaced;
 import app.l2nx.highfive.augmentation.view.GemstonesPlaced;
 import app.l2nx.highfive.augmentation.view.LifeStonePlaced;
 import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -45,6 +45,7 @@ import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.item.AugmentationSettings;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
@@ -55,7 +56,6 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.warehouse.ItemAmount;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -299,13 +299,14 @@ public final class Augmentations {
     }
 
     private static boolean canHaveOptions(Item item) {
+        final AugmentationSettings settings = GameSettings.AUGMENTATION.get();
         if (item.isHeroItem()
                 || item.isShadowItem()
                 || item.isCommonItem()
                 || item.isTimeLimitedItem()
-                || (item.isPvp() && !PlayerConfig.ALT_ALLOW_AUGMENT_PVP_ITEMS)
+                || (item.isPvp() && !settings.pvpItems())
                 || item.getTemplate().getCrystalType().isLesser(CrystalType.C)
-                || (Arrays.binarySearch(PlayerConfig.AUGMENTATION_BLACKLIST, item.getId()) >= 0)) {
+                || settings.refusedItems().contains(item.getId())) {
             return false;
         }
         return switch (item.getTemplate()) {
@@ -341,7 +342,7 @@ public final class Augmentations {
         if ((item == null) || !item.isAugmented()) {
             return MessageKey.AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM;
         }
-        return (item.isPvp() && !PlayerConfig.ALT_ALLOW_AUGMENT_PVP_ITEMS) || (removalPrice(item) == 0)
+        return (item.isPvp() && !GameSettings.AUGMENTATION.get().pvpItems()) || (removalPrice(item) == 0)
                 ? MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM
                 : null;
     }

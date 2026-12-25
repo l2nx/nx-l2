@@ -22,8 +22,6 @@
  */
 package app.l2nx.highfive.config;
 
-import java.util.Arrays;
-
 /**
  * This class loads all the player related configurations.
  * @author Mobius
@@ -35,48 +33,12 @@ public class PlayerConfig {
 
     // Constants
     public static boolean SUMMON_STORE_SKILL_COOLTIME;
-    public static boolean ES_SP_BOOK_NEEDED;
     public static boolean RESTORE_SERVITOR_ON_RECONNECT;
     public static boolean RESTORE_PET_ON_RECONNECT;
     public static boolean ENABLE_VITALITY;
     public static boolean RECOVER_VITALITY_ON_RECONNECT;
     public static int STARTING_VITALITY_POINTS;
     public static boolean RAIDBOSS_USE_VITALITY;
-    public static double ENCHANT_CHANCE_ELEMENT_STONE;
-    public static double ENCHANT_CHANCE_ELEMENT_CRYSTAL;
-    public static double ENCHANT_CHANCE_ELEMENT_JEWEL;
-    public static double ENCHANT_CHANCE_ELEMENT_ENERGY;
-    public static int[] ENCHANT_BLACKLIST;
-    public static boolean OVER_ENCHANT_PROTECTION;
-    public static int AUGMENTATION_NG_SKILL_CHANCE;
-    public static int AUGMENTATION_NG_GLOW_CHANCE;
-    public static int AUGMENTATION_MID_SKILL_CHANCE;
-    public static int AUGMENTATION_MID_GLOW_CHANCE;
-    public static int AUGMENTATION_HIGH_SKILL_CHANCE;
-    public static int AUGMENTATION_HIGH_GLOW_CHANCE;
-    public static int AUGMENTATION_TOP_SKILL_CHANCE;
-    public static int AUGMENTATION_TOP_GLOW_CHANCE;
-    public static int AUGMENTATION_BASESTAT_CHANCE;
-    public static int AUGMENTATION_ACC_SKILL_CHANCE;
-    public static boolean RETAIL_LIKE_AUGMENTATION;
-    public static int[] RETAIL_LIKE_AUGMENTATION_NG_CHANCE;
-    public static int[] RETAIL_LIKE_AUGMENTATION_MID_CHANCE;
-    public static int[] RETAIL_LIKE_AUGMENTATION_HIGH_CHANCE;
-    public static int[] RETAIL_LIKE_AUGMENTATION_TOP_CHANCE;
-    public static boolean RETAIL_LIKE_AUGMENTATION_ACCESSORY;
-    public static int[] AUGMENTATION_BLACKLIST;
-    public static boolean ALT_ALLOW_AUGMENT_PVP_ITEMS;
-    public static boolean ALT_ALLOW_AUGMENT_TRADE;
-    public static boolean ALT_ALLOW_AUGMENT_DESTROY;
-    public static double SOUL_CRYSTAL_CHANCE_MULTIPLIER;
-    public static boolean IS_CRAFTING_ENABLED;
-    public static boolean CRAFTING_IN_COMBAT;
-    public static boolean CRAFT_MASTERWORK;
-    public static double CRAFT_MASTERWORK_CHANCE_RATE;
-    public static int DWARF_RECIPE_LIMIT;
-    public static int COMMON_RECIPE_LIMIT;
-    public static boolean ALT_BLACKSMITH_USE_RECIPES;
-    public static boolean STORE_RECIPE_SHOPLIST;
     public static boolean NEVIT_ENABLED;
     public static int NEVIT_MAX_POINTS;
     public static int NEVIT_BONUS_EFFECT_TIME;
@@ -87,84 +49,12 @@ public class PlayerConfig {
         final ConfigReader config = new ConfigReader(PLAYER_CONFIG_FILE);
         SUMMON_STORE_SKILL_COOLTIME = config.getBoolean("SummonStoreSkillCooltime", true);
 
-        ES_SP_BOOK_NEEDED = config.getBoolean("EnchantSkillSpBookNeeded", true);
         RESTORE_SERVITOR_ON_RECONNECT = config.getBoolean("RestoreServitorOnReconnect", true);
         RESTORE_PET_ON_RECONNECT = config.getBoolean("RestorePetOnReconnect", true);
         ENABLE_VITALITY = config.getBoolean("EnableVitality", true);
         RECOVER_VITALITY_ON_RECONNECT = config.getBoolean("RecoverVitalityOnReconnect", true);
         STARTING_VITALITY_POINTS = config.getInt("StartingVitalityPoints", 20000);
         RAIDBOSS_USE_VITALITY = config.getBoolean("RaidbossUseVitality", true);
-        ENCHANT_CHANCE_ELEMENT_STONE = config.getDouble("EnchantChanceElementStone", 50);
-        ENCHANT_CHANCE_ELEMENT_CRYSTAL = config.getDouble("EnchantChanceElementCrystal", 30);
-        ENCHANT_CHANCE_ELEMENT_JEWEL = config.getDouble("EnchantChanceElementJewel", 20);
-        ENCHANT_CHANCE_ELEMENT_ENERGY = config.getDouble("EnchantChanceElementEnergy", 10);
-        final String[] notenchantable = config.getString(
-                        "EnchantBlackList",
-                        "7816,7817,7818,7819,7820,7821,7822,7823,7824,7825,7826,7827,7828,7829,7830,7831,13293,13294,13296")
-                .split(",");
-        ENCHANT_BLACKLIST = new int[notenchantable.length];
-        for (int i = 0; i < notenchantable.length; i++) {
-            ENCHANT_BLACKLIST[i] = Integer.parseInt(notenchantable[i]);
-        }
-        Arrays.sort(ENCHANT_BLACKLIST);
-        OVER_ENCHANT_PROTECTION = config.getBoolean("OverEnchantProtection", true);
-        AUGMENTATION_NG_SKILL_CHANCE = config.getInt("AugmentationNGSkillChance", 15);
-        AUGMENTATION_NG_GLOW_CHANCE = config.getInt("AugmentationNGGlowChance", 0);
-        AUGMENTATION_MID_SKILL_CHANCE = config.getInt("AugmentationMidSkillChance", 30);
-        AUGMENTATION_MID_GLOW_CHANCE = config.getInt("AugmentationMidGlowChance", 40);
-        AUGMENTATION_HIGH_SKILL_CHANCE = config.getInt("AugmentationHighSkillChance", 45);
-        AUGMENTATION_HIGH_GLOW_CHANCE = config.getInt("AugmentationHighGlowChance", 70);
-        AUGMENTATION_TOP_SKILL_CHANCE = config.getInt("AugmentationTopSkillChance", 60);
-        AUGMENTATION_TOP_GLOW_CHANCE = config.getInt("AugmentationTopGlowChance", 100);
-        AUGMENTATION_BASESTAT_CHANCE = config.getInt("AugmentationBaseStatChance", 1);
-        AUGMENTATION_ACC_SKILL_CHANCE = config.getInt("AugmentationAccSkillChance", 0);
-        RETAIL_LIKE_AUGMENTATION = config.getBoolean("RetailLikeAugmentation", true);
-        String[] array = config.getString("RetailLikeAugmentationNoGradeChance", "55,35,7,3")
-                .split(",");
-        RETAIL_LIKE_AUGMENTATION_NG_CHANCE = new int[array.length];
-        for (int i = 0; i < 4; i++) {
-            RETAIL_LIKE_AUGMENTATION_NG_CHANCE[i] = Integer.parseInt(array[i]);
-        }
-        array = config.getString("RetailLikeAugmentationMidGradeChance", "55,35,7,3")
-                .split(",");
-        RETAIL_LIKE_AUGMENTATION_MID_CHANCE = new int[array.length];
-        for (int i = 0; i < 4; i++) {
-            RETAIL_LIKE_AUGMENTATION_MID_CHANCE[i] = Integer.parseInt(array[i]);
-        }
-        array = config.getString("RetailLikeAugmentationHighGradeChance", "55,35,7,3")
-                .split(",");
-        RETAIL_LIKE_AUGMENTATION_HIGH_CHANCE = new int[array.length];
-        for (int i = 0; i < 4; i++) {
-            RETAIL_LIKE_AUGMENTATION_HIGH_CHANCE[i] = Integer.parseInt(array[i]);
-        }
-        array = config.getString("RetailLikeAugmentationTopGradeChance", "55,35,7,3")
-                .split(",");
-        RETAIL_LIKE_AUGMENTATION_TOP_CHANCE = new int[array.length];
-        for (int i = 0; i < 4; i++) {
-            RETAIL_LIKE_AUGMENTATION_TOP_CHANCE[i] = Integer.parseInt(array[i]);
-        }
-        RETAIL_LIKE_AUGMENTATION_ACCESSORY = config.getBoolean("RetailLikeAugmentationAccessory", true);
-        array = config.getString(
-                        "AugmentationBlackList",
-                        "6656,6657,6658,6659,6660,6661,6662,8191,10170,10314,13740,13741,13742,13743,13744,13745,13746,13747,13748,14592,14593,14594,14595,14596,14597,14598,14599,14600,14664,14665,14666,14667,14668,14669,14670,14671,14672,14801,14802,14803,14804,14805,14806,14807,14808,14809,15282,15283,15284,15285,15286,15287,15288,15289,15290,15291,15292,15293,15294,15295,15296,15297,15298,15299,16025,16026,21712,22173,22174,22175")
-                .split(",");
-        AUGMENTATION_BLACKLIST = new int[array.length];
-        for (int i = 0; i < array.length; i++) {
-            AUGMENTATION_BLACKLIST[i] = Integer.parseInt(array[i]);
-        }
-        Arrays.sort(AUGMENTATION_BLACKLIST);
-        ALT_ALLOW_AUGMENT_PVP_ITEMS = config.getBoolean("AltAllowAugmentPvPItems", false);
-        ALT_ALLOW_AUGMENT_TRADE = config.getBoolean("AltAllowAugmentTrade", false);
-        ALT_ALLOW_AUGMENT_DESTROY = config.getBoolean("AltAllowAugmentDestroy", true);
-        SOUL_CRYSTAL_CHANCE_MULTIPLIER = config.getDouble("SoulCrystalChanceMultiplier", 1);
-        IS_CRAFTING_ENABLED = config.getBoolean("CraftingEnabled", true);
-        CRAFTING_IN_COMBAT = config.getBoolean("CraftingInCombat", false);
-        CRAFT_MASTERWORK = config.getBoolean("CraftMasterwork", true);
-        CRAFT_MASTERWORK_CHANCE_RATE = config.getDouble("CraftMasterworkChanceRate", 1);
-        DWARF_RECIPE_LIMIT = config.getInt("DwarfRecipeLimit", 50);
-        COMMON_RECIPE_LIMIT = config.getInt("CommonRecipeLimit", 50);
-        ALT_BLACKSMITH_USE_RECIPES = config.getBoolean("AltBlacksmithUseRecipes", true);
-        STORE_RECIPE_SHOPLIST = config.getBoolean("StoreRecipeShopList", false);
         NEVIT_ENABLED = config.getBoolean("NevitEnabled", true);
         NEVIT_MAX_POINTS = config.getInt("NevitMaxPoints", 7200);
         NEVIT_BONUS_EFFECT_TIME = config.getInt("NevitBonusEffectTime", 180);

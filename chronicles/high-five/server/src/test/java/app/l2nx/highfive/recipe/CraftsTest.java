@@ -20,7 +20,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.RecipeHolder;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.World;
@@ -65,7 +64,7 @@ import org.mockito.Mockito;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.CRAFTING")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
 class CraftsTest {
@@ -86,8 +85,7 @@ class CraftsTest {
     private PlayerInventory customerInventory;
     private final RecipeList recipeList = mock(RecipeList.class);
     private MockedStatic<RecipeData> recipeData;
-    private final boolean masterwork = PlayerConfig.CRAFT_MASTERWORK;
-    private boolean craftingEnabled;
+    private final ChangedSetting<CraftingSettings> settings = ChangedSetting.of(GameSettings.CRAFTING);
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
@@ -119,19 +117,13 @@ class CraftsTest {
         when(recipes.getRecipeList(RECIPE_ID)).thenReturn(recipeList);
         recipeData = mockStatic(RecipeData.class);
         recipeData.when(RecipeData::getInstance).thenReturn(recipes);
-
-        craftingEnabled = PlayerConfig.IS_CRAFTING_ENABLED;
-        PlayerConfig.IS_CRAFTING_ENABLED = true;
-        // As the server ships.
-        PlayerConfig.CRAFT_MASTERWORK = true;
     }
 
     @AfterEach
     void tearDown() {
         recipeData.close();
         items.close();
-        PlayerConfig.IS_CRAFTING_ENABLED = craftingEnabled;
-        PlayerConfig.CRAFT_MASTERWORK = masterwork;
+        settings.close();
         maxAdena.close();
     }
 
@@ -353,26 +345,18 @@ class CraftsTest {
     /** Drawn apart from the success: with 100 of 100 it comes every time. */
     @Nested
     class Rare {
-        private final double chance = PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE;
-
         @BeforeEach
         void drawItEveryTime() {
             needs(1);
-            PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE = 1;
             when(recipeList.hasRareProduct()).thenReturn(true);
             when(recipeList.getRarity()).thenReturn(100);
             when(recipeList.getRareCount()).thenReturn(1);
         }
 
-        @AfterEach
-        void restore() {
-            PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE = chance;
-        }
-
         @ParameterizedTest(name = "masterwork is on: {0}")
         @CsvSource({"true," + RARE_ID, "false," + PRODUCT_ID})
         void craft_shouldCreateTheRareProduct_unlessMasterworkIsOff(boolean on, int created) {
-            PlayerConfig.CRAFT_MASTERWORK = on;
+            settings.to("masterwork=" + on);
             when(recipeList.getRareItemId()).thenReturn(RARE_ID);
 
             assertThat(make()).containsExactly(created);
@@ -381,7 +365,7 @@ class CraftsTest {
         /** Not a better item but more of the same, as for arrows: masterwork has no say in it. */
         @Test
         void craft_shouldCreateTheLargerNumber_evenWhenMasterworkIsOff() {
-            PlayerConfig.CRAFT_MASTERWORK = false;
+            settings.to("masterwork=false");
             items.template(PRODUCT_ID, "is_stackable", true);
             when(recipeList.getCount()).thenReturn(500);
             when(recipeList.getRareItemId()).thenReturn(PRODUCT_ID);
@@ -411,7 +395,7 @@ class CraftsTest {
 
         static Stream<Arguments> reasons() {
             return Stream.of(
-                    reason("crafting is switched off", _ -> PlayerConfig.IS_CRAFTING_ENABLED = false),
+                    reason("crafting is switched off", test -> test.settings.to("enabled=false")),
                     reason(
                             "the master is dead",
                             test -> when(test.crafter.isAlikeDead()).thenReturn(true)),

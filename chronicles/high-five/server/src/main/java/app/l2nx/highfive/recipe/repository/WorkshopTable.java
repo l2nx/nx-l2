@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.recipe.repository;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.recipe.WorkshopOffer;
@@ -48,7 +48,7 @@ public class WorkshopTable implements PlayerTable<CharacterRecipeShopItem.Key, C
 
     @Override
     public List<CharacterRecipeShopItem> read(Collection<UUID> characterIds) {
-        return PlayerConfig.STORE_RECIPE_SHOPLIST ? offers.findAllByCharacterIds(characterIds) : List.of();
+        return GameSettings.CRAFTING.get().offersKept() ? offers.findAllByCharacterIds(characterIds) : List.of();
     }
 
     @Override
@@ -64,7 +64,7 @@ public class WorkshopTable implements PlayerTable<CharacterRecipeShopItem.Key, C
     @Override
     public List<CharacterRecipeShopItem> rows(Player player) {
         final List<CharacterRecipeShopItem> rows = new ArrayList<>();
-        if (PlayerConfig.STORE_RECIPE_SHOPLIST) {
+        if (GameSettings.CRAFTING.get().offersKept()) {
             for (WorkshopOffer offer : Workshop.KEY.require(player).offers()) {
                 rows.add(CharacterRecipeShopItem.builder()
                         .id(new CharacterRecipeShopItem.Key(player.getCharacterId(), offer.recipeId()))

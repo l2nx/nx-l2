@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -45,7 +45,7 @@ public class Recipes implements IItemHandler {
             return false;
         }
 
-        if (!PlayerConfig.IS_CRAFTING_ENABLED) {
+        if (!GameSettings.CRAFTING.get().enabled()) {
             playable.tell(ScriptText.CRAFT_DISABLED_FOR_RECIPES);
             return false;
         }

@@ -27,7 +27,6 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -222,7 +221,7 @@ class ExchangeByListHandler implements ContextCommandHandler<Player, ExchangeByL
                 return obstacle == null;
             }
 
-            final boolean spent = PlayerConfig.ALT_BLACKSMITH_USE_RECIPES || !good.kept();
+            final boolean spent = GameSettings.SHOP.get().recipesSpent() || !good.kept();
             long missing = spent ? good.count() * amount : good.count();
             for (Item item : payable(good)) {
                 final long part = Math.min(missing, item.getCount() - taken.getLong(item));
