@@ -68,6 +68,11 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
 
     @Override
     public void handle(Player player, Restart command) {
+        if (!player.hasEnteredWorld()) {
+            // At once: the entry asked for right behind it would overtake one that waits.
+            refuse(player, LeaveRefusal.STILL_ENTERS);
+            return;
+        }
         MassWork.run(Kind.PLAYER, () -> {
             // Asked twice, or the connection was lost before its turn.
             if (player.getClient() == null) {
@@ -79,11 +84,6 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
     }
 
     private void restart(Player player) {
-        if (!player.hasEnteredWorld()) {
-            refuse(player, LeaveRefusal.STILL_ENTERS);
-            return;
-        }
-
         if (PlayerClasses.of(player).isChanging()) {
             refuse(player, LeaveRefusal.CHANGES_CLASS);
             return;
