@@ -19,114 +19,77 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Giran.Alexandria;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Draw;
+import app.l2nx.highfive.item.Items.Exchanged;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
-import java.util.Map;
-import lombok.Getter;
+import java.util.OptionalInt;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Alexandria (Armor Merchant) AI.
+ * Alexandria, the armor merchant of Giran, trades a little angel or a little devil for a pile of things.
+ *
  * @author xban1x
  */
-public class Alexandria extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class Alexandria implements Script {
     private static final int ALEXANDRIA = 30098;
+    private static final List<ItemHolder> PRICE = List.of(
+            Items.adena(7_500_000),
+            Items.item(5094, 50),
+            Items.item(6471, 25),
+            Items.item(9814, 4),
+            Items.item(9815, 3),
+            Items.item(9816, 5),
+            Items.item(9817, 5));
+    private static final int FIRST_LITTLE_ANGEL = 10315;
+    private static final int FIRST_LITTLE_DEVIL = 10321;
 
-    // Items
-    private static final ItemHolder[] REQUIRED_ITEMS = new ItemHolder[] {
-        new ItemHolder(57, 7500000),
-        new ItemHolder(5094, 50),
-        new ItemHolder(6471, 25),
-        new ItemHolder(9814, 4),
-        new ItemHolder(9815, 3),
-        new ItemHolder(9816, 5),
-        new ItemHolder(9817, 5),
-    };
+    /** Of a thousand, for the six of a kind in the order of their ids. */
+    private static final List<Integer> CHANCES = List.of(600, 10, 10, 5, 5, 370);
 
-    // Agathions
-    private static final ItemChanceHolder[] LITTLE_DEVILS = new ItemChanceHolder[] {
-        new AdditionalItemChanceHolder(10321, 600, 1, 10408),
-        new ItemChanceHolder(10322, 10),
-        new ItemChanceHolder(10323, 10),
-        new ItemChanceHolder(10324, 5),
-        new ItemChanceHolder(10325, 5),
-        new ItemChanceHolder(10326, 370),
-    };
-    private static final ItemChanceHolder[] LITTLE_ANGELS = new ItemChanceHolder[] {
-        new AdditionalItemChanceHolder(10315, 600, 1, 10408),
-        new ItemChanceHolder(10316, 10),
-        new ItemChanceHolder(10317, 10),
-        new ItemChanceHolder(10318, 5),
-        new ItemChanceHolder(10319, 5),
-        new ItemChanceHolder(10320, 370),
-    };
-    private static final Map<String, List<ItemChanceHolder>> AGATHIONS = new HashMap<>();
+    /** Comes with the first of a kind. */
+    private static final int ADDITION = 10408;
 
-    static {
-        AGATHIONS.put("littleAngel", Arrays.asList(LITTLE_ANGELS));
-        AGATHIONS.put("littleDevil", Arrays.asList(LITTLE_DEVILS));
-    }
-
-    private Alexandria() {
-        addStartNpc(ALEXANDRIA);
-        addTalkId(ALEXANDRIA);
-        addFirstTalkId(ALEXANDRIA);
-    }
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        if (event.equals("30098-02.html")) {
-            htmltext = event;
-        } else if (AGATHIONS.containsKey(event)) {
-            final int chance = getRandom(1000);
-            int chance2 = 0;
-            int chance3 = 0;
-            for (ItemChanceHolder agathion : AGATHIONS.get(event)) {
-                chance3 += agathion.getChance();
-                if ((chance2 <= chance) && (chance < chance3)) {
-                    if (takeAllItems(player, REQUIRED_ITEMS)) {
-                        giveItems(player, agathion);
-                        htmltext = "30098-03.html";
-                        if (agathion instanceof AdditionalItemChanceHolder) {
-                            giveItems(player, ((AdditionalItemChanceHolder) agathion).getAdditionalId(), 1);
-                            htmltext = "30098-03a.html";
-                        }
-                    } else {
-                        htmltext = "30098-04.html";
-                    }
-                    break;
-                }
+    public void register(ScriptRegistration on) {
+        on.npc(ALEXANDRIA)
+                .firstTalk("30098.html")
+                .pages("30098-02.html")
+                .link("littleAngel", click -> trade(click, FIRST_LITTLE_ANGEL))
+                .link("littleDevil", click -> trade(click, FIRST_LITTLE_DEVIL));
+    }
 
-                chance2 += agathion.getChance();
+    private void trade(Click click, int firstOfTheKind) {
+        final List<Integer> kind = IntStream.range(firstOfTheKind, firstOfTheKind + CHANCES.size())
+                .boxed()
+                .toList();
+        final Draw draw = items.exchangeForOneOf(click.player(), PRICE, kind, () -> OptionalInt.of(kind.get(drawn())));
+        if (draw.outcome() == Exchanged.NOT_ENOUGH) {
+            click.open("30098-04.html");
+        } else if (draw.outcome().isDone()) {
+            final boolean withAddition = draw.itemId().orElseThrow() == firstOfTheKind;
+            if (withAddition) {
+                items.give(click.player(), ADDITION, 1);
             }
-        }
-
-        return htmltext;
-    }
-
-    private static class AdditionalItemChanceHolder extends ItemChanceHolder {
-        @Getter
-        private final int additionalId;
-
-        AdditionalItemChanceHolder(int id, int chance, long count, int additionalId) {
-            super(id, chance, count);
-            this.additionalId = additionalId;
+            click.open(withAddition ? "30098-03a.html" : "30098-03.html");
         }
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new Alexandria();
+    private static int drawn() {
+        int left = ClockBridge.random().nextInt(1000);
+        int number = 0;
+        while (left >= CHANCES.get(number)) {
+            left -= CHANCES.get(number++);
+        }
+        return number;
     }
 }
