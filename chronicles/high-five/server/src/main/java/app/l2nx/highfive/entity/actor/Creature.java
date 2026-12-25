@@ -1806,6 +1806,9 @@ public abstract non-sealed class Creature extends Damageable {
                         // Stop at the current position, not lastServerPosition: snapping back while the client renders
                         // the player at the wall causes a growing WASD desync.
                         stopMove(getLocation());
+                    } else if (Routes.isAwaited(this)) {
+                        // The way of a newer click is looked for: only the walk before it ends here.
+                        Replication.emitMovement(this, MovementStopped.of(this));
                     } else {
                         if (hasAI()) {
                             if (getAI().isFollowing()) {
@@ -1827,6 +1830,10 @@ public abstract non-sealed class Creature extends Damageable {
             } else if (Routes.meetsADoor(
                     this, new GeoPoint((int) Math.floor(xAhead), (int) Math.floor(yAhead), zPrev))) {
                 move.onGeodataPathIndex = -1;
+                if (Routes.isAwaited(this)) {
+                    Replication.emitMovement(this, MovementStopped.of(this));
+                    return true;
+                }
                 if (hasAI()) {
                     if (getAI().isFollowing()) {
                         getAI().stopFollow();

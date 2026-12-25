@@ -38,11 +38,11 @@ While the way of a click is looked for, a newer click SHALL replace it. The play
 #### Scenario: Still on the walk before
 
 - **WHEN** a player who walks clicks behind a wall
-- **THEN** the player goes on along the walk before until the new way is known, and takes it from where it is by then
+- **THEN** the player goes on along the walk before, up to its next turn, until the new way is known, and takes it from where it is by then
 
 ### Requirement: A walk nobody wants any more does not begin
 
-A walk whose way was looked for SHALL NOT begin when the player meanwhile stopped, was teleported, died, sat down, left the game or began an attack or a cast.
+A walk whose way was looked for SHALL NOT begin when the player meanwhile stopped, was teleported, died, sat down, left the game or began an attack or a cast that takes time. A toggle and a skill without a time to cast let it begin.
 
 #### Scenario: Teleported meanwhile
 
@@ -51,7 +51,7 @@ A walk whose way was looked for SHALL NOT begin when the player meanwhile stoppe
 
 #### Scenario: A cast meanwhile
 
-- **WHEN** a player clicks behind a wall and begins a cast before the way is known
+- **WHEN** a player clicks behind a wall and begins a cast that takes time before the way is known
 - **THEN** the cast goes on and no walk begins
 
 ### Requirement: A door counts as it is when the player comes to it

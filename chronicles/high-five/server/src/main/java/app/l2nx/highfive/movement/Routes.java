@@ -125,6 +125,9 @@ public final class Routes {
         // A player walks to the point before the target, everybody else to the target itself: the point may be out of
         // reach, on a crate or in a ditch.
         final GeoPoint goal = creature.isPlayer() ? end : target;
+        if (isClick(creature) && !isKnown(creature, goal)) {
+            return hasRoomFor(creature) && maySearch(creature.controller()) ? Route.WAIT : Route.straight(List.of());
+        }
         if (!isKnown(creature, goal) && !searchNow(creature, goal)) {
             return Route.WAIT;
         }
@@ -382,6 +385,11 @@ public final class Routes {
      */
     public static void await(Creature creature, WorldObject pawn, GeoPoint place, int offset) {
         final boolean waits = isAwaited(creature);
+        stopAwaiting(creature);
+        final GeoPoint from = placeOf(creature);
+        final PathSearches.Request request = isClick(creature)
+                ? Movement.searches().ask(from, place, found -> takeWay(creature, from, place, found))
+                : null;
         AwaitedWay.KEY.attach(
                 creature,
                 AwaitedWay.builder()
@@ -389,8 +397,9 @@ public final class Routes {
                         .pawnHandle(pawn == null ? 0 : pawn.getObjectId())
                         .place(place)
                         .offset(offset)
+                        .request(request)
                         .build());
-        if (!waits) {
+        if ((request == null) && !waits) {
             MassWork.run(Kind.WAY, () -> giveAgain(creature));
         }
     }
@@ -402,7 +411,51 @@ public final class Routes {
 
     /** The creature goes, or has another order, or none. */
     public static void stopAwaiting(Creature creature) {
+        final AwaitedWay order = AwaitedWay.KEY.get(creature);
+        if (order == null) {
+            return;
+        }
+        if (order.request() != null) {
+            Movement.searches().giveUp(order.request());
+        }
         AwaitedWay.KEY.detach(creature);
+    }
+
+    /** A walk to somebody is not one: whoever it leads to has moved by the time an answer is back. */
+    private static boolean isClick(Creature creature) {
+        return creature.isPlayer() && creature.hasAI() && (creature.getAI().getIntention() == Intention.MOVE_TO);
+    }
+
+    /** A click takes the place of the one before it. */
+    private static boolean hasRoomFor(Creature creature) {
+        final AwaitedWay order = AwaitedWay.KEY.get(creature);
+        return ((order != null) && (order.request() != null))
+                || Movement.searches().hasRoom();
+    }
+
+    /** @param from where the player stood when it clicked; it may have walked on since */
+    private static void takeWay(Creature creature, GeoPoint from, GeoPoint goal, GeoPath found) {
+        final GeoPoint here = placeOf(creature);
+        try {
+            // Otherwise the order that is given again asks for another search.
+            if (found.turns().isEmpty()
+                    || isInCellOf(from, here)
+                    || leadsOn(creature, found.turns().getFirst())) {
+                LAST_PATH_SEARCH.attach(
+                        creature,
+                        LastPathSearch.builder()
+                                .from(here)
+                                .goal(goal)
+                                .path(Geo.straighten(found, here, creature.getInstanceId()))
+                                .build());
+            }
+        } finally {
+            giveAgain(creature);
+        }
+    }
+
+    private static boolean leadsOn(Creature creature, GeoPoint turn) {
+        return Geo.canMove(creature, turn.x(), turn.y(), turn.z());
     }
 
     private static void giveAgain(Creature creature) {
@@ -412,13 +465,19 @@ public final class Routes {
                 || !creature.isSpawned()
                 || creature.isDead()
                 || !creature.hasAI()
-                || (creature.getAI().getIntention() != order.intention())) {
+                || !isStillAbout(creature, order)) {
             return;
         }
 
         if (order.pawnHandle() == 0) {
             final GeoPoint place = order.place();
-            creature.getAI().moveTo(new Location(place.x(), place.y(), place.z()));
+            final Location goal = new Location(place.x(), place.y(), place.z());
+            if (order.request() == null) {
+                creature.getAI().moveTo(goal);
+            } else {
+                // As if it had just come: a toggle meanwhile has changed what the player is about.
+                creature.getAI().setIntentionMoveTo(goal);
+            }
             return;
         }
         // It may stand elsewhere by now, or be gone.
@@ -426,6 +485,13 @@ public final class Routes {
         if (pawn != null) {
             creature.getAI().moveToPawn(pawn, order.offset());
         }
+    }
+
+    /** A toggle and a skill without a time to cast let a player walk on, any other cast has taken the order away. */
+    private static boolean isStillAbout(Creature creature, AwaitedWay order) {
+        final Intention intention = creature.getAI().getIntention();
+        return (intention == order.intention())
+                || ((order.request() != null) && (intention == Intention.CAST) && !creature.isCastingNow());
     }
 
     private static boolean isKnown(Creature creature, GeoPoint goal) {
@@ -443,7 +509,7 @@ public final class Routes {
         }
 
         final Player player = creature.isPlayable() ? creature.controller() : null;
-        if ((player != null) && !searchesOf(player).tryConsume(1)) {
+        if ((player != null) && !maySearch(player)) {
             return null;
         }
 
@@ -563,6 +629,10 @@ public final class Routes {
      */
     @Builder(toBuilder = true)
     private record WayAround(GeoPoint target, int distance, boolean endsShort) {}
+
+    private static boolean maySearch(Player player) {
+        return searchesOf(player).tryConsume(1);
+    }
 
     private static Bucket searchesOf(Player player) {
         final Searches known = SEARCHES.get(player);

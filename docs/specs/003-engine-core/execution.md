@@ -177,6 +177,7 @@ tuned by load runs.
 | Netty IO         | Netty default                                               | sockets, framing, cipher, decoders, session queues; never game state                                                       |
 | Loop threads     | one per partition and global service                        | the loop pinned to it                                                                                                      |
 | Background tasks | Spring Boot's `TaskScheduler` and `applicationTaskExecutor` | work without game state (§7.1), value transactions ([persistence](persistence.md) §3); results return through the inbox      |
+| Path search      | 2                                                           | places and the terrain, never game state; answers return through the inbox into `MassWork` (§8)                            |
 | Loop watchdog    | 1                                                           | the start of the running pass and the stack of the loop thread                                                             |
 | Spring / Tomcat  | framework                                                   | management endpoints; game state only through the inbox                                                                    |
 
@@ -291,7 +292,8 @@ frozen under it.
   by the meters; `GameConnection`, `GameClient` and `MailNumbers`, used by the IO threads;
   `BannedAddresses`, which the loop fills and a network thread asks for each new connection;
   `LoginServerLink`, `LoginService`, `OnlineAccounts` and `ServerListing`, by those of the GS-link; `IXmlReader` with
-  its parse pool. It is pinned by size and changes only by a decision recorded here.
+  its parse pool; `PathSearchThreads` with the threads that search ways, and the request of `PathSearches`, whose mark
+  tells them that nobody waits for it any more. It is pinned by size and changes only by a decision recorded here.
 - **Live state** (managers, task managers, mechanics, tables that change while the world runs) follows §7.2, whatever
   its package.
 - **Static data carries no check:** a loader fills local collections and publishes immutable ones at its end, so no
@@ -377,7 +379,10 @@ since a read-only table needs none; managers as slice services in the same step,
   number of nodes (`NodeBuffer.MAX_ITERATIONS`, 7,000) and not a time; a search without a way took 1.2 ms (p50 of 18,000
   between real spawns), so a pack of 40 behind a fence took a whole pass. While it waits, the monster stands or goes on
   as it went, and that is neither arrival nor being stuck. A newer order takes the turn of the older one, a stop or a
-  death ends the waiting. Players and their summons do not wait, they have a limit of searches of their own.
+  death ends the waiting. A summon does not wait, it has the limit of searches of
+  its owner. The way of a click is searched beside the loop, by two threads that get two places and the terrain
+  ([#821](https://github.com/l2nx/nx-l2/issues/821)): its answer goes before the searches of monsters, within the same
+  bound. The loop counts what it hands out, and beyond 256 a player walks as far as the straight way is open.
 - **No single step reads hundreds of thousands of references** ([#660](https://github.com/l2nx/nx-l2/issues/660)): after
   a collection ZGC mends each at its first read, some 50 ns (calculated), so a search through an array of players in
   each of 5,000 objects made one exit from a crowd of 2,500 up to 64 ms long. Numbers beside the references cost nothing

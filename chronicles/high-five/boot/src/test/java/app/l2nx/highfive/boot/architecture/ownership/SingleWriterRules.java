@@ -101,6 +101,8 @@ final class SingleWriterRules {
             BackgroundTasks.class.getName(),
             BannedAddresses.class.getName(),
             ClockBridge.class.getName(),
+            PARTITION_PACKAGE + "PathSearchThreads",
+            "app.l2nx.highfive.movement.PathSearches$Request",
             PARTITION_PACKAGE + "WorldGauges",
             PARTITION_PACKAGE + "WriteBehindSystem",
             GameConnection.class.getName(),
