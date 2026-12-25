@@ -21,19 +21,19 @@ class ComponentArchitectureTest {
     @ArchTest
     static final ArchRule onlyTheOwnerChanges = ComponentRules.ONLY_THE_OWNER_CHANGES_A_COMPONENT;
 
-    /** Tests have keys of their own in the same JVM. */
-    private static final int LEFT_FOR_TESTS = 32;
+    /** The first three words. A component of the fourth costs a few nanoseconds more, and tests have keys of their own. */
+    private static final int BEFORE_THE_LAST_WORD = ComponentKey.MOST - Long.SIZE;
 
     @ArchTest
-    static void everyKey_shouldFindANumber(JavaClasses classes) {
+    static void everyKey_shouldFindANumberBeforeTheLastWord(JavaClasses classes) {
         final long keys = classes.stream()
                 .flatMap(type -> type.getFields().stream())
                 .filter(field -> field.getRawType().isEquivalentTo(ComponentKey.class))
                 .count();
 
         assertThat(keys)
-                .as("keys of components; more need another word in WorldObject and ComponentKey.MOST")
+                .as("keys of components; for more run ComponentBenchmark and number the hot keys first")
                 .isPositive()
-                .isLessThanOrEqualTo(ComponentKey.MOST - LEFT_FOR_TESTS);
+                .isLessThanOrEqualTo(BEFORE_THE_LAST_WORD);
     }
 }
