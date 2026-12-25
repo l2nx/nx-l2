@@ -439,6 +439,8 @@ a clan's warehouse, a sale paid a second later.
   round has no job. `crash-all` by hand before a train goes to `main`: all rounds one after another on one database,
   which has then outlived every kill before, with six seeds. The rounds of the castles are not in it, as it would take
   longer than every other job: `crash-castle` plays them by hand with five more seeds. `check` leaves all of them out.
+- **Every night two seeds nobody has played** (`crash-night.yml`), each round on a machine of its own. The seed is in the name of the
+  job's artifact and in its log; `-Pcrash.round=<round> -Pcrash.seed=<seed>` plays it again.
 - **One job builds for all of them:** `crash-classes` hands the compiled classes and every jar on as an artifact of its
   run, and the rounds play offline. Forty jobs that each downloaded for themselves were refused by Maven Central. Not
   the cache of the repository: any branch could write to it, and a job that never runs on `main` has no entry in it. A
