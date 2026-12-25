@@ -21,6 +21,7 @@ import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
+import app.l2nx.highfive.hellbound.HellboundIsland;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
@@ -275,6 +276,7 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                 ServerPeriods serverPeriods,
                 GraciaSeeds graciaSeeds,
                 SeedOfInfinity seedOfInfinity,
+                HellboundIsland hellboundIsland,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp,
                 GeoSettings geoSettings) {
@@ -286,6 +288,7 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                     serverPeriods,
                     graciaSeeds,
                     seedOfInfinity,
+                    hellboundIsland,
                     texts,
                     loginWarmUp,
                     geoSettings) {
