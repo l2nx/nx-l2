@@ -575,8 +575,6 @@ abstract class ScriptScenes extends HighFiveServerTest {
                     move_to ride_bike ride_horse ride_strider ride_wolf ride_wyvern silence speed superhaste
                     target tele teleport_to_character teleportto teleto tradeoff unride
                     unride_strider unride_wolf unride_wyvern vis visible walk
-                does nothing:
-                    set_mod
                 changes how somebody looks or is called:
                     ave_abnormal ave_event ave_special bighead changename clearteams set_displayeffect
                     set_displayeffect_menu setcolor setinvis setsex settcolor setteam setteam_close settitle
