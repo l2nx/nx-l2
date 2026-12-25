@@ -25,7 +25,6 @@ package app.l2nx.highfive.character.repository;
 
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -182,7 +181,7 @@ public class StoredCharacterRepository {
     }
 
     private Instant premiumEndsAt(UUID characterId) {
-        if (!PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED || PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+        if (!GameSettings.PREMIUM.get().enabled() || GameSettings.PREMIUM.get().accountWide()) {
             return null;
         }
         return characterPremiums

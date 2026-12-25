@@ -29,7 +29,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -151,7 +151,7 @@ public class AdminPremium implements IAdminCommandHandler {
      * @return the object id of the character, {@code 0} or less after telling the admin why there is none
      */
     private static int findCharacter(Player admin, String characterName) {
-        if (!PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED) {
+        if (!GameSettings.PREMIUM.get().enabled()) {
             admin.sendMessage("Premium system is disabled.");
             return 0;
         }
@@ -165,7 +165,7 @@ public class AdminPremium implements IAdminCommandHandler {
     }
 
     private static String holder(String characterName) {
-        return (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM ? "The account of " : "Player ") + characterName;
+        return (GameSettings.PREMIUM.get().accountWide() ? "The account of " : "Player ") + characterName;
     }
 
     private static String format(long epochMillis) {

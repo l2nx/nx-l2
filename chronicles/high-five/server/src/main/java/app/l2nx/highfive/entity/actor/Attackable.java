@@ -32,7 +32,6 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -753,8 +752,8 @@ public class Attackable extends Npc {
         int addSp = (int) attacker.calcStat(Stat.EXPSP_RATE, sp, null, null);
 
         if (Premiums.isOn(attacker)) {
-            addExp *= PremiumSystemConfig.PREMIUM_RATE_XP;
-            addSp *= PremiumSystemConfig.PREMIUM_RATE_SP;
+            addExp *= GameSettings.PREMIUM_RATES.get().xp();
+            addSp *= GameSettings.PREMIUM_RATES.get().sp();
         }
 
         attacker.addExpAndSp(addExp, addSp, useVitalityRate);

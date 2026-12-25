@@ -7,8 +7,11 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.PcCafeSettings;
+import app.l2nx.highfive.config.PremiumSettings;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
@@ -29,42 +32,27 @@ import org.junit.jupiter.params.provider.CsvSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PremiumSystemConfig")
+@ResourceLock("GameSettings.PREMIUM")
+@ResourceLock("GameSettings.PC_CAFE")
 class PcCafePointsManagerTest {
     private static final Duration PERIOD = Duration.ofMinutes(5);
 
     private final PcCafePointsManager manager = new PcCafePointsManager();
     private final Player player = WorldTestObjects.player(1);
 
-    private final boolean premium = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
-    private final boolean enabled = PremiumSystemConfig.PC_CAFE_ENABLED;
-    private final boolean retailLike = PremiumSystemConfig.PC_CAFE_RETAIL_LIKE;
-    private final boolean onlyPremium = PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM;
-    private final int rewardTime = PremiumSystemConfig.PC_CAFE_REWARD_TIME;
-    private final int maxPoints = PremiumSystemConfig.PC_CAFE_MAX_POINTS;
-    private final int each = PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS;
+    private final ChangedSetting<PremiumSettings> premium = ChangedSetting.of(GameSettings.PREMIUM, "enabled=true");
+    private final ChangedSetting<PcCafeSettings> cafe = ChangedSetting.of(
+            GameSettings.PC_CAFE, "enabled=true", "only-premium=true", "time.every=5m", "time.points=10");
 
     @BeforeEach
     void setUp() {
-        PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
-        PremiumSystemConfig.PC_CAFE_ENABLED = true;
-        PremiumSystemConfig.PC_CAFE_RETAIL_LIKE = true;
-        PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM = true;
-        PremiumSystemConfig.PC_CAFE_REWARD_TIME = (int) PERIOD.toMillis();
-        PremiumSystemConfig.PC_CAFE_MAX_POINTS = 200_000;
-        PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS = 10;
         WorldLoopExtension.runInPass(() -> manager.entered(player));
     }
 
     @AfterEach
     void restore() {
-        PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premium;
-        PremiumSystemConfig.PC_CAFE_ENABLED = enabled;
-        PremiumSystemConfig.PC_CAFE_RETAIL_LIKE = retailLike;
-        PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM = onlyPremium;
-        PremiumSystemConfig.PC_CAFE_REWARD_TIME = rewardTime;
-        PremiumSystemConfig.PC_CAFE_MAX_POINTS = maxPoints;
-        PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS = each;
+        premium.close();
+        cafe.close();
     }
 
     private int points() {
@@ -74,7 +62,7 @@ class PcCafePointsManagerTest {
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource({"-1, 0", "0, 0", "200, 200", "201, 200"})
     void set_shouldStayBetweenNoneAndTheMaximum(int count, int expected) {
-        PremiumSystemConfig.PC_CAFE_MAX_POINTS = 200;
+        cafe.to("most-points=200");
 
         WorldLoopExtension.runInPass(() -> PcCafePoints.set(player, count));
 

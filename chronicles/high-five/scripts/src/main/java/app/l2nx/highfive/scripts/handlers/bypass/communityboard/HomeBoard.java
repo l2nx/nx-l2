@@ -32,8 +32,8 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.communityboard.BoardFavorites;
 import app.l2nx.highfive.communityboard.view.BoardClosed;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -83,7 +83,7 @@ public class HomeBoard implements IParseBoardHandler {
     };
 
     private static final String[] CUSTOM_COMMANDS = {
-        PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && CommunityBoardConfig.COMMUNITY_PREMIUM_SYSTEM_ENABLED
+        GameSettings.PREMIUM.get().enabled() && CommunityBoardConfig.COMMUNITY_PREMIUM_SYSTEM_ENABLED
                 ? "_bbspremium"
                 : null,
         CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS ? "_bbsexcmultisell" : null,

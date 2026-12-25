@@ -27,7 +27,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.NpcStatMultipliersConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -603,15 +602,17 @@ public class NpcTemplate extends CreatureTemplate {
 
                     // premium chance
                     if (player != null) {
-                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                            if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId) != null) {
-                                rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId);
+                        if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                            if (GameSettings.PREMIUM_RATES.get().drop().chanceOf(itemId) != null) {
+                                rateChance *=
+                                        GameSettings.PREMIUM_RATES.get().drop().chanceOf(itemId);
                             } else if (item.hasExImmediateEffect()) {
                                 // TODO: Premium herb chance? :)
                             } else if (victim.isRaid()) {
                                 // TODO: Premium raid chance? :)
                             } else {
-                                rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE;
+                                rateChance *=
+                                        GameSettings.PREMIUM_RATES.get().drop().chance();
                             }
                         }
 
@@ -867,15 +868,15 @@ public class NpcTemplate extends CreatureTemplate {
             // premium amount
             final Player player = killer.controller();
             if (player != null) {
-                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                    if (PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId) != null) {
-                        rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId);
+                if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                    if (GameSettings.PREMIUM_RATES.get().drop().amountOf(itemId) != null) {
+                        rateAmount *= GameSettings.PREMIUM_RATES.get().drop().amountOf(itemId);
                     } else if (item.hasExImmediateEffect()) {
                         // TODO: Premium herb amount? :)
                     } else if (victim.isRaid()) {
                         // TODO: Premium raid amount? :)
                     } else {
-                        rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT;
+                        rateAmount *= GameSettings.PREMIUM_RATES.get().drop().amount();
                     }
                 }
 
@@ -934,15 +935,17 @@ public class NpcTemplate extends CreatureTemplate {
                 // premium chance
                 final Player player = killer.controller();
                 if (player != null) {
-                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                        if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId) != null) {
-                            rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId);
+                    if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                        if (GameSettings.PREMIUM_RATES.get().drop().chanceOf(itemId) != null) {
+                            rateChance *=
+                                    GameSettings.PREMIUM_RATES.get().drop().chanceOf(itemId);
                         } else if (item.hasExImmediateEffect()) {
                             // TODO: Premium herb chance? :)
                         } else if (victim.isRaid()) {
                             // TODO: Premium raid chance? :)
                         } else {
-                            rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE;
+                            rateChance *=
+                                    GameSettings.PREMIUM_RATES.get().drop().chance();
                         }
                     }
 
@@ -972,15 +975,17 @@ public class NpcTemplate extends CreatureTemplate {
 
                     // premium amount
                     if (player != null) {
-                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                            if (PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId) != null) {
-                                rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId);
+                        if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                            if (GameSettings.PREMIUM_RATES.get().drop().amountOf(itemId) != null) {
+                                rateAmount *=
+                                        GameSettings.PREMIUM_RATES.get().drop().amountOf(itemId);
                             } else if (item.hasExImmediateEffect()) {
                                 // TODO: Premium herb amount? :)
                             } else if (victim.isRaid()) {
                                 // TODO: Premium raid amount? :)
                             } else {
-                                rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT;
+                                rateAmount *=
+                                        GameSettings.PREMIUM_RATES.get().drop().amount();
                             }
                         }
 
@@ -1007,8 +1012,8 @@ public class NpcTemplate extends CreatureTemplate {
                 // premium chance
                 final Player player = killer.controller();
                 if (player != null) {
-                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                        rateChance *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE;
+                    if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                        rateChance *= GameSettings.PREMIUM_RATES.get().spoil().chance();
                     }
 
                     // bonus spoil rate effect
@@ -1021,8 +1026,8 @@ public class NpcTemplate extends CreatureTemplate {
                     double rateAmount = drop.amount().spoil();
 
                     // premium amount
-                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && (player != null) && Premiums.isOn(player)) {
-                        rateAmount *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT;
+                    if (GameSettings.PREMIUM.get().enabled() && (player != null) && Premiums.isOn(player)) {
+                        rateAmount *= GameSettings.PREMIUM_RATES.get().spoil().amount();
                     }
 
                     // finally

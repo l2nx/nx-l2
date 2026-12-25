@@ -38,7 +38,6 @@ import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
@@ -199,6 +198,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ResourceLock("GameSettings.TRANSMOG")
 @ResourceLock("GameSettings.OFFLINE_TRADE")
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.PREMIUM")
 class CharacterAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final PlatformTransactionManager JDBC_TRANSACTIONS = new DataSourceTransactionManager(DATA_SOURCE);
@@ -509,11 +509,9 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
         @Test
         void save_shouldWriteTheQuestsVariablesRelationsPremiumRebirthInstancesAndServitorsOfMemory(Loop loop) {
-            final boolean premiumEnabled = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
-            final boolean premiumAccountWide = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM;
-            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
-            PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = false;
-            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.TRANSMOG, "enabled=true")) {
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.TRANSMOG, "enabled=true");
+                    ChangedSetting<?> _ =
+                            ChangedSetting.of(GameSettings.PREMIUM, "enabled=true", "account-wide=false")) {
                 final UUID characterId = insertCharacter();
                 final UUID otherId = insertCharacter();
                 final CharacterEntity loaded =
@@ -587,9 +585,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 assertThat(transmogRows.findAllByCharacterId(characterId)).isEqualTo(transmogs);
                 assertThat(summonRows.findAllByCharacterId(characterId)).isEqualTo(summons);
                 assertThat(summonSaveRows.findAllByCharacterId(characterId)).isEqualTo(summonSaves);
-            } finally {
-                PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premiumEnabled;
-                PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = premiumAccountWide;
             }
         }
     }

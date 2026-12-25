@@ -86,7 +86,7 @@ Sub-features: accrual (timer / kill) · cap · double chance · low-exp kill rew
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/PcCafePointsManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PremiumSystemConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminPcCafePoints.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/PremiumSystem.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/PcCafePointsManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PcCafeSettings.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminPcCafePoints.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/PcCafePointsManager.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/admin/AdminPcCafePoints.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/PcCafePointsManager.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/AddPcCafePoints.java`
 
@@ -98,7 +98,7 @@ Packets
 | High Five | `RequestPCCafeCouponUse` `D0:19`                                        | `ExPCCafePointInfo` `FE:32`, `ShowPCCafeCouponShowUI` `FE:44` |
 | Essence   | `RequestPCCafeCouponUse` `D0:19`, `ExPCCafeRequestOpenWindowWithoutNPC` | `ExPCCafePointInfo` `FE:32`, `ShowPCCafeCouponShowUI` `FE:45` |
 
-Notes: config lives in `PremiumSystem.ini` next to the premium account keys.
+Notes: the settings of nx-l2 are `l2nx.pc-cafe`; Mobius keeps them in `PremiumSystem.ini` next to the premium account keys.
 
 ### currency.l-coin — L-Coin
 

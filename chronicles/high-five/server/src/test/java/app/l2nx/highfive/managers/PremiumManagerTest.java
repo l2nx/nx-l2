@@ -13,13 +13,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.PremiumSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
@@ -53,6 +55,7 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PREMIUM")
 class PremiumManagerTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
@@ -70,16 +73,12 @@ class PremiumManagerTest {
 
     @Nested
     class StartExpireTask {
-        private final boolean enabled = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
 
-        @BeforeEach
-        void enable() {
-            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
-        }
+        private final ChangedSetting<PremiumSettings> premium = ChangedSetting.of(GameSettings.PREMIUM, "enabled=true");
 
         @AfterEach
         void restoreConfig() {
-            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = enabled;
+            premium.close();
         }
 
         private static boolean hasPremium(Player player) {
@@ -122,7 +121,8 @@ class PremiumManagerTest {
 
     @Nested
     class AbsentCharacter {
-        private final boolean accountWide = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM;
+        private final ChangedSetting<PremiumSettings> premium =
+                ChangedSetting.of(GameSettings.PREMIUM, "account-wide=false");
         private final IdentityRegistry registry =
                 new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
         private final UUID characterId = EntityIds.next();
@@ -130,14 +130,13 @@ class PremiumManagerTest {
 
         @BeforeEach
         void storeCharacter() {
-            PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = false;
             new IdManager(registry);
             objectId = registry.handleOf(characterId);
         }
 
         @AfterEach
         void restoreConfig() {
-            PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = accountWide;
+            premium.close();
         }
 
         private Consumer<UUID> absentWrite() {

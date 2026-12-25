@@ -36,7 +36,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.data.BotReportTable;
@@ -269,7 +268,7 @@ public class WorldLoader {
         CharSummonTable.getInstance().init();
         CaptchaManager.getInstance();
 
-        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED) {
+        if (GameSettings.PREMIUM.get().enabled()) {
             log.info("PremiumManager: Premium system is enabled.");
             PremiumManager.getInstance().load();
         }

@@ -37,7 +37,6 @@ import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.config.custom.NoblessMasterConfig;
 import app.l2nx.highfive.config.custom.NpcStatMultipliersConfig;
 import app.l2nx.highfive.config.custom.PasswordChangeConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
 import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
@@ -72,7 +71,6 @@ public class ConfigLoader {
             new Settings(NoblessMasterConfig.class, NoblessMasterConfig::load),
             new Settings(NpcStatMultipliersConfig.class, NpcStatMultipliersConfig::load),
             new Settings(PasswordChangeConfig.class, PasswordChangeConfig::load),
-            new Settings(PremiumSystemConfig.class, PremiumSystemConfig::load),
             new Settings(PvpRewardItemConfig.class, PvpRewardItemConfig::load),
             new Settings(PvpTitleColorConfig.class, PvpTitleColorConfig::load),
             new Settings(RandomSpawnsConfig.class, RandomSpawnsConfig::load),

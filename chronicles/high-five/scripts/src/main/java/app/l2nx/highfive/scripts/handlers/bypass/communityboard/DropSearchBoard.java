@@ -26,7 +26,6 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -193,9 +192,11 @@ public class DropSearchBoard implements IParseBoardHandler {
                         rateAmount = drop.amount().spoil();
 
                         // also check premium rates if available
-                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                            rateChance *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE;
-                            rateAmount *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT;
+                        if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                            rateChance *=
+                                    GameSettings.PREMIUM_RATES.get().spoil().chance();
+                            rateAmount *=
+                                    GameSettings.PREMIUM_RATES.get().spoil().amount();
                         }
 
                         // bonus spoil rate effect
@@ -226,27 +227,29 @@ public class DropSearchBoard implements IParseBoardHandler {
                         }
 
                         // also check premium rates if available
-                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                            if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(cbDropHolder.itemId) != null) {
+                        if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                            if (GameSettings.PREMIUM_RATES.get().drop().chanceOf(cbDropHolder.itemId) != null) {
                                 rateChance *=
-                                        PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(cbDropHolder.itemId);
+                                        GameSettings.PREMIUM_RATES.get().drop().chanceOf(cbDropHolder.itemId);
                             } else if (item.hasExImmediateEffect()) {
                                 // TODO: Premium herb chance? :)
                             } else if (cbDropHolder.raid) {
                                 // TODO: Premium raid chance? :)
                             } else {
-                                rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE;
+                                rateChance *=
+                                        GameSettings.PREMIUM_RATES.get().drop().chance();
                             }
 
-                            if (PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(cbDropHolder.itemId) != null) {
+                            if (GameSettings.PREMIUM_RATES.get().drop().amountOf(cbDropHolder.itemId) != null) {
                                 rateAmount *=
-                                        PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(cbDropHolder.itemId);
+                                        GameSettings.PREMIUM_RATES.get().drop().amountOf(cbDropHolder.itemId);
                             } else if (item.hasExImmediateEffect()) {
                                 // TODO: Premium herb amount? :)
                             } else if (cbDropHolder.raid) {
                                 // TODO: Premium raid amount? :)
                             } else {
-                                rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT;
+                                rateAmount *=
+                                        GameSettings.PREMIUM_RATES.get().drop().amount();
                             }
                         }
 

@@ -24,7 +24,6 @@
 package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.fame.Fame;
@@ -79,7 +78,7 @@ public enum Points {
     /** Whether at least one more can be had. */
     public boolean hasRoom(Player player) {
         return switch (this) {
-            case PC_CAFE -> PcCafePoints.of(player) < PremiumSystemConfig.PC_CAFE_MAX_POINTS;
+            case PC_CAFE -> PcCafePoints.of(player) < GameSettings.PC_CAFE.get().mostPoints();
             case CLAN_REPUTATION ->
                 (player.getClan() != null) && (player.getClan().getReputationScore() < Clan.MAX_REPUTATION_SCORE);
             case FAME -> Fame.of(player) < GameSettings.FAME.get().most();

@@ -28,7 +28,8 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.PcCafeSettings.EarnedBy;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Player;
@@ -48,20 +49,17 @@ public class PcCafePointsManager implements PlayerLifecycle {
     /** Whoever gets a premium status later gets the points from the next period on. */
     @Override
     public void entered(Player player) {
-        if (!PremiumSystemConfig.PC_CAFE_ENABLED
-                || !PremiumSystemConfig.PC_CAFE_RETAIL_LIKE
+        if (!GameSettings.PC_CAFE.get().enabled()
+                || GameSettings.PC_CAFE.get().earnedBy() != EarnedBy.TIME
                 || player.isInOfflineMode()) {
             return;
         }
 
+        final long period = GameSettings.PC_CAFE.get().time().every().toMillis();
         PC_CAFE_TIME.attach(
                 player,
                 new PcCafeTime(WorldPartition.loop()
-                        .scheduleAtFixedRate(
-                                () -> giveForTime(player),
-                                PremiumSystemConfig.PC_CAFE_REWARD_TIME,
-                                PremiumSystemConfig.PC_CAFE_REWARD_TIME,
-                                TimeUnit.MILLISECONDS)));
+                        .scheduleAtFixedRate(() -> giveForTime(player), period, period, TimeUnit.MILLISECONDS)));
     }
 
     @Override
@@ -74,35 +72,34 @@ public class PcCafePointsManager implements PlayerLifecycle {
     }
 
     private static void giveForTime(Player player) {
-        if ((!Premiums.isOn(player) && PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM) || player.isInOfflineMode()) {
+        if ((!Premiums.isOn(player) && GameSettings.PC_CAFE.get().onlyPremium()) || player.isInOfflineMode()) {
             return;
         }
 
-        int points = PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS;
+        int points = GameSettings.PC_CAFE.get().time().points();
 
-        if (PcCafePoints.of(player) >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+        if (PcCafePoints.of(player) >= GameSettings.PC_CAFE.get().mostPoints()) {
             player.tell(
                     MessageKey
                             .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
             return;
         }
 
-        if (PremiumSystemConfig.PC_CAFE_RANDOM_POINT) {
+        if (GameSettings.PC_CAFE.get().random()) {
             final int minPoints = points / 2;
             points = minPoints < points ? ClockBridge.random().nextInt(minPoints, points + 1) : minPoints;
         }
 
         MessageShownBuilder message = null;
-        if (PremiumSystemConfig.PC_CAFE_ENABLE_DOUBLE_POINTS
-                && (ClockBridge.random().nextInt(100) < PremiumSystemConfig.PC_CAFE_DOUBLE_POINTS_CHANCE)) {
+        if (ClockBridge.random().nextInt(100) < GameSettings.PC_CAFE.get().doubleChance()) {
             points *= 2;
             message = MessageShown.builder(MessageKey.DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT);
         } else {
             message = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
         }
 
-        if ((PcCafePoints.of(player) + points) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-            points = PremiumSystemConfig.PC_CAFE_MAX_POINTS - PcCafePoints.of(player);
+        if ((PcCafePoints.of(player) + points) > GameSettings.PC_CAFE.get().mostPoints()) {
+            points = GameSettings.PC_CAFE.get().mostPoints() - PcCafePoints.of(player);
         }
 
         message.number(points);
@@ -112,8 +109,8 @@ public class PcCafePointsManager implements PlayerLifecycle {
     }
 
     public static void givePcCafePoint(Player player, double exp) {
-        if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE
-                || !PremiumSystemConfig.PC_CAFE_ENABLED
+        if (GameSettings.PC_CAFE.get().earnedBy() != EarnedBy.EXPERIENCE
+                || !GameSettings.PC_CAFE.get().enabled()
                 || player.isInsideZone(ZoneId.PEACE)
                 || player.isInsideZone(ZoneId.PVP)
                 || player.isInsideZone(ZoneId.SIEGE)
@@ -123,11 +120,11 @@ public class PcCafePointsManager implements PlayerLifecycle {
         }
 
         // PC-points only premium accounts.
-        if (PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM && !Premiums.isOn(player)) {
+        if (GameSettings.PC_CAFE.get().onlyPremium() && !Premiums.isOn(player)) {
             return;
         }
 
-        if (PcCafePoints.of(player) >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+        if (PcCafePoints.of(player) >= GameSettings.PC_CAFE.get().mostPoints()) {
             final MessageShownBuilder message = MessageShown.builder(
                     MessageKey
                             .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
@@ -135,16 +132,17 @@ public class PcCafePointsManager implements PlayerLifecycle {
             return;
         }
 
-        int points = (int) (exp * 0.0001 * PremiumSystemConfig.PC_CAFE_POINT_RATE);
-        if (PremiumSystemConfig.PC_CAFE_RANDOM_POINT) {
+        int points =
+                (int) (exp * 0.0001 * GameSettings.PC_CAFE.get().experience().rate());
+        if (GameSettings.PC_CAFE.get().random()) {
             final int minPoints = points / 2;
             points = minPoints < points ? ClockBridge.random().nextInt(minPoints, points + 1) : minPoints;
         }
 
         if ((points == 0)
                 && (exp > 0)
-                && PremiumSystemConfig.PC_CAFE_REWARD_LOW_EXP_KILLS
-                && (ClockBridge.random().nextInt(100) < PremiumSystemConfig.PC_CAFE_LOW_EXP_KILLS_CHANCE)) {
+                && (ClockBridge.random().nextInt(100)
+                        < GameSettings.PC_CAFE.get().experience().leastChance())) {
             points = 1; // minimum points
         }
 
@@ -153,16 +151,15 @@ public class PcCafePointsManager implements PlayerLifecycle {
         }
 
         MessageShownBuilder message = null;
-        if (PremiumSystemConfig.PC_CAFE_ENABLE_DOUBLE_POINTS
-                && (ClockBridge.random().nextInt(100) < PremiumSystemConfig.PC_CAFE_DOUBLE_POINTS_CHANCE)) {
+        if (ClockBridge.random().nextInt(100) < GameSettings.PC_CAFE.get().doubleChance()) {
             points *= 2;
             message = MessageShown.builder(MessageKey.DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT);
         } else {
             message = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
         }
 
-        if ((PcCafePoints.of(player) + points) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-            points = PremiumSystemConfig.PC_CAFE_MAX_POINTS - PcCafePoints.of(player);
+        if ((PcCafePoints.of(player) + points) > GameSettings.PC_CAFE.get().mostPoints()) {
+            points = GameSettings.PC_CAFE.get().mostPoints() - PcCafePoints.of(player);
         }
 
         message.number(points);
@@ -173,7 +170,7 @@ public class PcCafePointsManager implements PlayerLifecycle {
     /** Up to the maximum; the client shows the change. */
     public static void change(Player player, long change) {
         PcCafePoints.set(
-                player, (int) Math.min(PremiumSystemConfig.PC_CAFE_MAX_POINTS, PcCafePoints.of(player) + change));
+                player, (int) Math.min(GameSettings.PC_CAFE.get().mostPoints(), PcCafePoints.of(player) + change));
         player.tell(new PcCafePointsShown(PcCafePoints.of(player), (int) change, 0));
     }
 

@@ -1692,6 +1692,39 @@ The hashing of passwords, which takes a processor core for its time.
 | `max-concurrent-hashes` | `2`     | hashes made at once, 0 for half of the available processors, at most 4 |
 | `max-queued-hashes`     | `256`   | hashes that may wait for a thread; one more is refused at once         |
 
+## l2nx.pc-cafe
+
+`//reload config` changes these while the server runs.
+
+PC Cafe points, which players spend in special shops. The client shows them only with `UsePCBangPoint=true` under `[Localize]` in its `l2.ini`.
+
+| Setting         | Default  | Meaning                                                                                        |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `enabled`       | `false`  | whether players get any                                                                        |
+| `only-premium`  | `true`   | whether only those with premium get them                                                       |
+| `most-points`   | `200000` | that a player can have                                                                         |
+| `earned-by`     | `time`   | `time` in the game, as in the official game, or `experience` from kills (`time`, `experience`) |
+| `random`        | `false`  | whether each time gives anything between half the points and all of them                       |
+| `double-chance` | `1`      | how often it gives twice as many, in percent                                                   |
+
+### time
+
+Points for time.
+
+| Setting       | Default | Meaning                                                                             |
+| ------------- | ------- | ----------------------------------------------------------------------------------- |
+| `time.every`  | `5m`    | so long in the game, counted from the entry; a change holds for who enters after it |
+| `time.points` | `10`    | each time                                                                           |
+
+### experience
+
+Points for experience.
+
+| Setting                   | Default | Meaning                                                                             |
+| ------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `experience.rate`         | `1`     | so many times one point for each 10,000 experience                                  |
+| `experience.least-chance` | `50`    | how often a kill that is worth less than a point gives one all the same, in percent |
+
 ## l2nx.persistence
 
 Read at the start.
@@ -1746,6 +1779,57 @@ How many players may come from one address, 0 for no limit.
 | `offline-play-premium`  | `0`         | instead of `offline-play` for a premium player                  |
 | `count-offline-traders` | `false`     | whether a store that goes on without its player keeps the place |
 | `allowlist`             | `127.0.0.1` | addresses that may have more                                    |
+
+## l2nx.premium
+
+Read at the start.
+
+A premium status that players have for a time. An administrator gives it with `//premium_menu`, and `.premium` shows it. What it is worth is in `l2nx.premium.rates`.
+
+| Setting        | Default | Meaning                                                                                   |
+| -------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `enabled`      | `false` | whether there is one                                                                      |
+| `account-wide` | `true`  | whether it counts for all characters of the account, and not only for the one that has it |
+
+## l2nx.premium.rates
+
+`//reload config` changes these while the server runs.
+
+How much more a player with premium gets, on top of the rates of the server. Raid bosses and herbs give no more, except for the single items named here.
+
+| Setting | Default | Meaning                 |
+| ------- | ------- | ----------------------- |
+| `xp`    | `2`     | experience for a kill   |
+| `sp`    | `2`     | skill points for a kill |
+
+### drop
+
+What a monster leaves. Chance and amount multiply each other.
+
+| Setting               | Default                                                                                  | Meaning                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `drop.chance`         | `1`                                                                                      | of a thing to fall                                                            |
+| `drop.amount`         | `2`                                                                                      | of it                                                                         |
+| `drop.chance-by-item` | `57x2, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1` | instead of the chance, for single items; `57x2` for twice the chance of adena |
+| `drop.amount-by-item` | `57x2, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1` | instead of the amount, for single items                                       |
+
+### spoil
+
+What a spoiler takes from a corpse.
+
+| Setting        | Default | Meaning                |
+| -------------- | ------- | ---------------------- |
+| `spoil.chance` | `1`     | of a thing to be there |
+| `spoil.amount` | `2`     | of it                  |
+
+### quest
+
+What a quest gives.
+
+| Setting    | Default | Meaning      |
+| ---------- | ------- | ------------ |
+| `quest.xp` | `1`     | experience   |
+| `quest.sp` | `1`     | skill points |
 
 ## l2nx.pvp
 
