@@ -653,11 +653,12 @@ What a player reads first.
 
 What players gather.
 
-| Setting         | Default      | Meaning                                                                                                 |
-| --------------- | ------------ | ------------------------------------------------------------------------------------------------------- |
-| `most-sp`       | `2000000000` | skill points one can have, -1 for no limit; who has more keeps them, and gets no more                   |
-| `most-xp-bonus` | `3.5`        | vitality, recommendations and skills together multiply experience at most so many times, 0 for no limit |
-| `most-sp-bonus` | `3.5`        | the same for skill points                                                                               |
+| Setting                  | Default      | Meaning                                                                                                     |
+| ------------------------ | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `most-sp`                | `2000000000` | skill points one can have, -1 for no limit; who has more keeps them, and gets no more                       |
+| `most-xp-bonus`          | `3.5`        | vitality, recommendations and skills together multiply experience at most so many times, 0 for no limit     |
+| `most-sp-bonus`          | `3.5`        | the same for skill points                                                                                   |
+| `raid-bosses-with-bonus` | `false`      | whether vitality, recommendations and skills also raise what a raid boss gives; never for the greatest ones |
 
 ## l2nx.fake-death
 
@@ -1454,6 +1455,20 @@ A frame costs its length, the length header included.
 | ----------------------------- | ------- | ----------------------------- |
 | `rate-limit.bytes.burst`      | `256KB` | at once, at least `max-frame` |
 | `rate-limit.bytes.per-second` | `64KB`  | in a second, over time        |
+
+## l2nx.nevit
+
+`//reload config` changes these while the server runs.
+
+Nevit's Blessing: hunting and new levels earn points, enough of them bring the blessing.
+
+| Setting            | Default | Meaning                                                                                                       |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `enabled`          | `true`  | whether there is any, and with it the bonus of recommendations                                                |
+| `points-needed`    | `7200`  | the blessing comes with more than so many                                                                     |
+| `blessing-lasts`   | `3m`    | so long                                                                                                       |
+| `hunting-time`     | `4h`    | so much hunting in a day earns points                                                                         |
+| `blessed-any-time` | `false` | whether the blessing also comes when the hunting time of the day is used up, and gives a new one when it ends |
 
 ## l2nx.npc
 
@@ -2432,6 +2447,18 @@ Other classes a character may have beside its first.
 | `first-level`     | `40`    | a new one begins at                                                                          |
 | `last-level`      | `80`    | one can reach                                                                                |
 
+## l2nx.summon
+
+`//reload config` changes these while the server runs.
+
+Pets and servitors.
+
+| Setting            | Default | Meaning                                                                                   |
+| ------------------ | ------- | ----------------------------------------------------------------------------------------- |
+| `effects-kept`     | `true`  | whether their effects are still on them when they are called again                        |
+| `servitor-returns` | `true`  | whether a servitor that was out at a logout stands beside its master after the next login |
+| `pet-returns`      | `true`  | the same for a pet                                                                        |
+
 ## l2nx.teleport
 
 `//reload config` changes these while the server runs.
@@ -2581,6 +2608,18 @@ Ships.
 | -------------- | ------- | ----------------------------------------------------------- |
 | `boats`        | `true`  | whether the ferries sail; read at the start                 |
 | `heard-within` | `20000` | so far from a harbour players hear what its ferry calls out |
+
+## l2nx.vitality
+
+`//reload config` changes these while the server runs.
+
+Vitality, which raises the experience for kills and is used up by them. How much is in `l2nx.rates.vitality`.
+
+| Setting         | Default | Meaning                                                                                                   |
+| --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `enabled`       | `true`  | whether there is any; who is in the game when it begins recovers in peace zones only after the next login |
+| `recovers-away` | `true`  | whether it also comes back while a player is not in the game                                              |
+| `first-points`  | `20000` | of a new character, 20000 for a full one                                                                  |
 
 ## l2nx.warehouse
 

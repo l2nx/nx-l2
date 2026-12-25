@@ -68,7 +68,6 @@ import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.SceneProtection;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
@@ -209,6 +208,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.penalty.GradePenalty;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.pet.PetInventory;
+import app.l2nx.highfive.pet.SummonSettings;
 import app.l2nx.highfive.playerclass.Fists;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerevent.EventPlayers;
@@ -2009,14 +2009,15 @@ public class Player extends Playable {
             if (!isInsideZone(ZoneId.PEACE)) {
                 tell(MessageKey.YOU_ARE_NO_LONGER_PROTECTED_FROM_AGGRESSIVE_MONSTERS);
             }
+            final SummonSettings settings = GameSettings.SUMMON.get();
 
-            if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT
+            if (settings.servitorReturns()
                     && !hasSummon()
                     && CharSummonTable.getInstance().hasServitor(getObjectId())) {
                 CharSummonTable.getInstance().restoreServitor(this);
             }
 
-            if (PlayerConfig.RESTORE_PET_ON_RECONNECT
+            if (settings.petReturns()
                     && !hasSummon()
                     && CharSummonTable.getInstance().hasPet(getObjectId())) {
                 CharSummonTable.getInstance().restorePet(this);

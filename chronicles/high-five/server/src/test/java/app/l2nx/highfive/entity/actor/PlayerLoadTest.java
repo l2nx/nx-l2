@@ -613,7 +613,6 @@ class PlayerLoadTest {
     }
 
     @Nested
-    @ResourceLock("PlayerConfig")
     class ReuseRows {
         @Test
         void reuseRows_shouldStayTheSame_whenTheWallClockDriftsFromGameTimeBetweenTwoSaves(ManualGameClock clock) {
@@ -686,7 +685,6 @@ class PlayerLoadTest {
 
     /** The pet is gone for good; what it carried is still stored as its. */
     @Nested
-    @ResourceLock("PlayerConfig")
     class PetItemsOfAMaster {
         private static final long HELD_ADENA = 500;
 
@@ -1239,7 +1237,6 @@ class PlayerLoadTest {
         }
 
         @Test
-        @ResourceLock("PlayerConfig")
         void skillSaveRows_shouldStayTheSame_whileTheRestoredEffectRuns(ManualGameClock clock) {
             final Skill buff = liveSkill(1068, 2);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
@@ -1258,7 +1255,6 @@ class PlayerLoadTest {
         }
 
         @Test
-        @ResourceLock("PlayerConfig")
         void setActiveClass_shouldKeepTheEffectsOfTheClassLeftStandingStill(ManualGameClock clock) {
             final Skill buff = liveSkill(1068, 2);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
@@ -1301,7 +1297,6 @@ class PlayerLoadTest {
         }
 
         @Test
-        @ResourceLock("PlayerConfig")
         void setActiveClass_shouldLeaveTheCooldownsWithTheirClass_butKeepWhatTheNewSkillsHoldBack() {
             final Skill used = skill(3, 1);
             final Skill heldBack = skill(4, 1);
@@ -1372,7 +1367,6 @@ class PlayerLoadTest {
         }
 
         @Test
-        @ResourceLock("PlayerConfig")
         void characterRow_shouldCarryTheSaveTime_onlyWhileAnEffectOfTheClassInPlayRuns(ManualGameClock clock) {
             final Skill buff = liveSkill(1068, 2);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
@@ -1495,7 +1489,6 @@ class PlayerLoadTest {
         }
 
         @Test
-        @ResourceLock("PlayerConfig")
         void replace_shouldLeaveNoCooldownOfTheClassInPlay_butKeepThoseOfAnotherOne() {
             final Skill used = skill(3, 1);
             when(skills.getSkill(3, 1)).thenReturn(used);
@@ -2013,7 +2006,6 @@ class PlayerLoadTest {
     }
 
     @Nested
-    @ResourceLock("PlayerConfig")
     class LeaveWorld {
         @Test
         void leaveWorld_shouldKeepTheRowsOfTheLogoutSave_whileGameTimeRunsOnForABuffedRegeneratingCharacter(

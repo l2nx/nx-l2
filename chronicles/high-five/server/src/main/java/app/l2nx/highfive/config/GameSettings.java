@@ -65,6 +65,7 @@ import app.l2nx.highfive.party.PartySettings;
 import app.l2nx.highfive.party.PartyXpSettings;
 import app.l2nx.highfive.penalty.GradePenaltySettings;
 import app.l2nx.highfive.pet.PetSettings;
+import app.l2nx.highfive.pet.SummonSettings;
 import app.l2nx.highfive.petition.PetitionSettings;
 import app.l2nx.highfive.playerclass.SubclassSettings;
 import app.l2nx.highfive.punishment.BotReportSettings;
@@ -98,6 +99,8 @@ import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import app.l2nx.highfive.trade.PrivateStoreSlotsSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
 import app.l2nx.highfive.vehicle.VehicleSettings;
+import app.l2nx.highfive.vitality.NevitSettings;
+import app.l2nx.highfive.vitality.VitalitySettings;
 import jakarta.validation.Validation;
 import java.nio.file.Path;
 import java.util.List;
@@ -295,6 +298,11 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
     public static final Setting<CraftingSettings> CRAFTING = Setting.of(CraftingSettings.class);
 
     public static final Setting<DeathPenaltySettings> DEATH_PENALTY = Setting.of(DeathPenaltySettings.class);
+    public static final Setting<SummonSettings> SUMMON = Setting.of(SummonSettings.class);
+
+    public static final Setting<VitalitySettings> VITALITY = Setting.of(VitalitySettings.class);
+
+    public static final Setting<NevitSettings> NEVIT = Setting.of(NevitSettings.class);
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -417,7 +425,10 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             AUGMENTATION,
             SOUL_CRYSTAL,
             CRAFTING,
-            DEATH_PENALTY);
+            DEATH_PENALTY,
+            SUMMON,
+            VITALITY,
+            NEVIT);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -449,7 +460,7 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     /** Files that move by parts: what is left in them is still read. */
     // TODO: goes with the last .ini file.
-    static final Set<String> STILL_READ = Set.of("Player.ini");
+    static final Set<String> STILL_READ = Set.of();
 
     // Set before the start makes its first thread; the background part of a reload asks it.
     private static ConfigurableEnvironment environment = new StandardEnvironment();

@@ -59,7 +59,6 @@ import org.springframework.core.env.ConfigurableEnvironment;
 public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
-            new Settings(PlayerConfig.class, PlayerConfig::load),
             new Settings(BankingConfig.class, BankingConfig::load),
             new Settings(CancelReturnConfig.class, CancelReturnConfig::load),
             new Settings(ChampionMonstersConfig.class, ChampionMonstersConfig::load),

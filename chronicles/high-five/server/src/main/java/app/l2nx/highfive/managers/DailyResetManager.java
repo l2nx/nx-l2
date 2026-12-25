@@ -35,7 +35,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -259,7 +259,7 @@ public class DailyResetManager {
     private static void resetHeld(Player player, LocalDate day) {
         resetDailyReuse(player);
         Recommendations.resetDaily(player, day);
-        if (PlayerConfig.NEVIT_ENABLED && player.isOnline()) {
+        if (GameSettings.NEVIT.get().enabled() && player.isOnline()) {
             Nevit.resetHuntingTime(player);
             // In one piece with the reset: a pause in between would write the old bonus time over the new.
             Recommendations.restartBonus(player);

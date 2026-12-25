@@ -25,7 +25,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -189,7 +189,7 @@ public class Servitor extends Summon implements Runnable {
             return;
         }
 
-        if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT) {
+        if (GameSettings.SUMMON.get().servitorReturns()) {
             CharSummonTable.getInstance().saveSummon(this);
         }
     }
@@ -197,9 +197,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public void storeEffect(boolean storeEffects) {
         WorldPartition.assertOwner();
-        if (!PlayerConfig.SUMMON_STORE_SKILL_COOLTIME
-                || (getOwner() == null)
-                || OlympiadMatches.isInArena(getOwner())) {
+        if (!GameSettings.SUMMON.get().effectsKept() || (getOwner() == null) || OlympiadMatches.isInArena(getOwner())) {
             return;
         }
 

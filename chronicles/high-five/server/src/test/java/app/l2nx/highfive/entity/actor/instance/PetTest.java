@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -24,7 +25,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
@@ -54,6 +55,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pet.SummonSettings;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
@@ -153,12 +155,10 @@ class PetTest {
         }
 
         @Test
-        @ResourceLock("PlayerConfig")
+        @ResourceLock("GameSettings.SUMMON")
         void keepOnControlItem_shouldKeepTheSameSkillSaves_whileTheEffectRuns(ManualGameClock clock) {
             final Item control = control();
-            final boolean summonStoreSkillCooltime = PlayerConfig.SUMMON_STORE_SKILL_COOLTIME;
-            PlayerConfig.SUMMON_STORE_SKILL_COOLTIME = true;
-            try {
+            try (ChangedSetting<SummonSettings> _ = ChangedSetting.of(GameSettings.SUMMON, "effects-kept=true")) {
                 final List<PetEntity> actual = inPetWorld(() -> {
                     final Pet pet = new Pet(template, master, control, (byte) 55);
                     final BuffInfo info = new BuffInfo(pet, pet, buff());
@@ -177,8 +177,6 @@ class PetTest {
                 assertThat(actual.get(1).skillSaves())
                         .as("skill saves of the next save")
                         .isEqualTo(actual.get(0).skillSaves());
-            } finally {
-                PlayerConfig.SUMMON_STORE_SKILL_COOLTIME = summonStoreSkillCooltime;
             }
         }
 
@@ -377,16 +375,14 @@ class PetTest {
     class RestoreEffects {
         /** Its control item carries them: the pet of the first call is not the pet of the second. */
         @Test
-        @ResourceLock("PlayerConfig")
+        @ResourceLock("GameSettings.SUMMON")
         void restoreEffects_shouldGiveTheNextPetWhatTheLastOneLeft_onlyOnce() {
             final Item control = control();
             final Skill buff = KeepOnControlItem.buff();
             when(buff.hasEffects(EffectScope.GENERAL)).thenReturn(true);
             final SkillData skills = mock(SkillData.class);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
-            final boolean summonStoreSkillCooltime = PlayerConfig.SUMMON_STORE_SKILL_COOLTIME;
-            PlayerConfig.SUMMON_STORE_SKILL_COOLTIME = true;
-            try {
+            try (ChangedSetting<SummonSettings> _ = ChangedSetting.of(GameSettings.SUMMON, "effects-kept=true")) {
                 final List<Pet> called = inPetWorld(() -> {
                     try (MockedStatic<SkillData> data = mockStatic(SkillData.class)) {
                         data.when(SkillData::getInstance).thenReturn(skills);
@@ -406,8 +402,6 @@ class PetTest {
 
                 verify(buff).applyStoredEffects(same(called.getFirst()), any());
                 verify(buff, never()).applyStoredEffects(same(called.getLast()), any());
-            } finally {
-                PlayerConfig.SUMMON_STORE_SKILL_COOLTIME = summonStoreSkillCooltime;
             }
         }
     }

@@ -53,7 +53,7 @@ config · Essence craft-rate stat.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/recipe/{Crafts,Craft}.java` (rare production in `Craft`), `nx-l2:chronicles/high-five/datapack/config/Player.ini` (`CraftingEnabled`, `CraftingInCombat`, `CraftMasterwork`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/recipe/{Crafts,Craft}.java` (rare production in `Craft`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/recipe/CraftingSettings.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/RecipeManager.java`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/craft/RecipeItemMaker.java`; L2jFrozen: `l2jfrozen:gameserver/head-src/com/l2jfrozen/gameserver/controllers/RecipeController.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/RecipeManager.java` (`Stat.CRAFT_RATE`, rare ~l.665)
 

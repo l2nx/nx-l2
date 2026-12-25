@@ -32,7 +32,6 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class SubClassSkillsTest {
     private static final int EMERGENT_CERTIFICATE = 10280;

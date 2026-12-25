@@ -32,7 +32,6 @@ import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.TransformData;
@@ -282,7 +281,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     ValueDeed.changes(player);
                     Recommendations.setReceived(player, recVal);
                     player.broadcastUserInfo();
-                    if (PlayerConfig.NEVIT_ENABLED) {
+                    if (GameSettings.NEVIT.get().enabled()) {
                         Recommendations.show(player);
                     }
 

@@ -53,7 +53,6 @@ import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.HardwareIdSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ScheduledRestartSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
@@ -133,6 +132,7 @@ import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.teleport.EntryPlace;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
+import app.l2nx.highfive.vitality.VitalitySettings;
 import java.net.Inet4Address;
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -217,7 +217,7 @@ public final class PlayerWorldEntry {
     private static void showWhatItCanDo(Player player) {
         SkillList.showSoon(player);
         player.tell(CooldownsShown.of(player));
-        if (PlayerConfig.NEVIT_ENABLED) {
+        if (GameSettings.NEVIT.get().enabled()) {
             Recommendations.show(player);
         }
         player.tell(new MailContactsShown(ContactList.of(player).getAllContacts()));
@@ -354,8 +354,9 @@ public final class PlayerWorldEntry {
         }
 
         SevenSigns.getInstance().giveSkillOfStrife(player);
+        final VitalitySettings rules = GameSettings.VITALITY.get();
 
-        if (PlayerConfig.ENABLE_VITALITY && PlayerConfig.RECOVER_VITALITY_ON_RECONNECT) {
+        if (rules.enabled() && rules.recoversAway()) {
             final float points = (GameSettings.RATES.get().vitality().offline()
                             * (ClockBridge.wallMillis() - PlayTimes.previousAccessOf(player)))
                     / 60000;

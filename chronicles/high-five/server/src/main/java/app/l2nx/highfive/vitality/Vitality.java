@@ -21,7 +21,6 @@
 package app.l2nx.highfive.vitality;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
@@ -74,7 +73,7 @@ public class Vitality implements PlayerLifecycle {
 
     /** What the experience for a kill is multiplied by. */
     public static double multiplierOf(Player player) {
-        if (!PlayerConfig.ENABLE_VITALITY) {
+        if (!GameSettings.VITALITY.get().enabled()) {
             return 1;
         }
         final RatesSettings.Vitality vitality = GameSettings.RATES.get().vitality();
@@ -113,7 +112,7 @@ public class Vitality implements PlayerLifecycle {
      * @param points negative for what the kill uses up, positive for a raid boss, which gives vitality
      */
     public static void applyKill(Player player, float points) {
-        if (!PlayerConfig.ENABLE_VITALITY || player.isLucky()) {
+        if (!GameSettings.VITALITY.get().enabled() || player.isLucky()) {
             return;
         }
         float change = points;
@@ -136,13 +135,14 @@ public class Vitality implements PlayerLifecycle {
     @Override
     public void loaded(Player player, SavedRows saved) {
         if (VITALITY_RESERVE.get(player) == null) {
-            startWith(player, PlayerConfig.ENABLE_VITALITY ? PlayerConfig.STARTING_VITALITY_POINTS : MIN_POINTS);
+            final VitalitySettings settings = GameSettings.VITALITY.get();
+            startWith(player, settings.enabled() ? settings.firstPoints() : MIN_POINTS);
         }
     }
 
     @Override
     public void entered(Player player) {
-        if (PlayerConfig.ENABLE_VITALITY) {
+        if (GameSettings.VITALITY.get().enabled()) {
             VITALITY_RESERVE
                     .require(player)
                     .setRecovery(WorldPartition.loop()
@@ -170,7 +170,7 @@ public class Vitality implements PlayerLifecycle {
     }
 
     private static void change(Player player, float points) {
-        if (PlayerConfig.ENABLE_VITALITY) {
+        if (GameSettings.VITALITY.get().enabled()) {
             final VitalityReserve reserve = VITALITY_RESERVE.require(player);
             reserve.setPoints(Math.clamp(reserve.getPoints() + points, MIN_POINTS, MAX_POINTS));
         }

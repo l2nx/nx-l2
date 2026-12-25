@@ -12,9 +12,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -32,7 +33,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,7 +46,7 @@ import org.mockito.ArgumentCaptor;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.NEVIT")
 class RecommendationsTest {
     private static final UUID CHARACTER_ID = UUID.fromString("00000000-0000-7000-8000-000000000001");
     private static final LocalDate DAY = LocalDate.of(2026, 1, 5);
@@ -57,16 +57,11 @@ class RecommendationsTest {
     private final Player player = player(1);
     private final ClientPort port = player.getPort();
 
-    private final boolean enabled = PlayerConfig.NEVIT_ENABLED;
-
-    @BeforeEach
-    void enable() {
-        PlayerConfig.NEVIT_ENABLED = true;
-    }
+    private final ChangedSetting<NevitSettings> nevit = ChangedSetting.of(GameSettings.NEVIT, "enabled=true");
 
     @AfterEach
     void restore() {
-        PlayerConfig.NEVIT_ENABLED = enabled;
+        nevit.close();
     }
 
     private static Player player(int objectId) {

@@ -31,7 +31,6 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -62,19 +61,17 @@ import org.mockito.Mockito;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.VITALITY")
 @ResourceLock("GameSettings.RATES")
 class VitalityTest {
     private final Player player = WorldTestObjects.player(1);
     private final ClientPort port = mock(ClientPort.class);
-    private boolean enabled;
+    private final ChangedSetting<VitalitySettings> settings = ChangedSetting.of(GameSettings.VITALITY);
     private final ChangedSetting<RatesSettings> rateSettings =
             ChangedSetting.of(GameSettings.RATES, "vitality.lost=2", "vitality.peace-zone=5");
 
     @BeforeEach
     void enable() {
-        enabled = PlayerConfig.ENABLE_VITALITY;
-        PlayerConfig.ENABLE_VITALITY = true;
         when(player.getPort()).thenReturn(port);
         when(player.calcStat(eq(Stat.VITALITY_CONSUME_RATE), anyDouble(), any(), any()))
                 .thenReturn(1.0);
@@ -82,7 +79,7 @@ class VitalityTest {
 
     @AfterEach
     void restore() {
-        PlayerConfig.ENABLE_VITALITY = enabled;
+        settings.close();
         rateSettings.close();
     }
 
@@ -180,13 +177,9 @@ class VitalityTest {
     class Loaded {
         @Test
         void loaded_shouldGiveTheStartingPoints_whenTheCharacterIsNew() {
-            final int starting = PlayerConfig.STARTING_VITALITY_POINTS;
-            PlayerConfig.STARTING_VITALITY_POINTS = 700;
-            try {
-                assertThat(pointsAfterLoad(() -> {})).isEqualTo(700);
-            } finally {
-                PlayerConfig.STARTING_VITALITY_POINTS = starting;
-            }
+            settings.to("first-points=700");
+
+            assertThat(pointsAfterLoad(() -> {})).isEqualTo(700);
         }
 
         @Test
