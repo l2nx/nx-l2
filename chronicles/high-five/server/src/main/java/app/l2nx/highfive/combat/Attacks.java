@@ -216,8 +216,9 @@ public final class Attacks {
             attacker.stopMove(attacker.getLocation());
         }
         final Weapon weapon = attacker.getActiveWeaponItem();
-        final int millis = attacker.calculateTimeBetweenAttacks();
-        final int reload = reloadOf(attacker, weapon);
+        final double speed = attacker.getStat().getPAtkSpd();
+        final int millis = millisOfASwing(speed);
+        final int reload = reloadOf(attacker, weapon, speed);
         final Swing swing = new Swing(attacker, target, shotGradeOf(attacker, weapon));
         attacker.setHeading(LocationUtil.calculateHeadingFrom(attacker, target));
 
@@ -273,8 +274,11 @@ public final class Attacks {
         return weapon == null ? 0 : weapon.getCrystalTypePlus().getLevel();
     }
 
-    private static int reloadOf(Creature attacker, Weapon weapon) {
-        final double speed = attacker.getStat().getPAtkSpd();
+    public static int millisOfASwing(double speed) {
+        return (int) (500_000 / speed);
+    }
+
+    private static int reloadOf(Creature attacker, Weapon weapon, double speed) {
         if (Shapes.isTransformed(attacker)) {
             final WeaponType type = attacker.getAttackType();
             if ((type == WeaponType.BOW) || (type == WeaponType.CROSSBOW)) {

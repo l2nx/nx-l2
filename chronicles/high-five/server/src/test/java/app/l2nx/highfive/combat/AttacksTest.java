@@ -78,7 +78,8 @@ class AttacksTest {
         when(attacker.getStat()).thenReturn(mock(PlayerStat.class));
         when(attacker.isInSurroundingRegion(any())).thenReturn(true);
         when(attacker.getAttackType()).thenReturn(WeaponType.SWORD);
-        when(attacker.calculateTimeBetweenAttacks()).thenReturn(1_000);
+        // A second for a swing.
+        when(attacker.getStat().getPAtkSpd()).thenReturn(500.0);
         when(enemy.isTargetable()).thenReturn(true);
     }
 
@@ -97,6 +98,14 @@ class AttacksTest {
         WorldLoopExtension.passAfter(Duration.ofSeconds(1));
         assertThat(WorldLoopExtension.callInPass(() -> Attacks.isAttacking(attacker)))
                 .isFalse();
+    }
+
+    /** Each question works the stat out anew. */
+    @Test
+    void start_shouldAskForTheSpeedOnce() {
+        attack(enemy);
+
+        verify(attacker.getStat()).getPAtkSpd();
     }
 
     @ParameterizedTest(name = "in a PvP zone {0}: flagged {1}")
@@ -286,10 +295,9 @@ class AttacksTest {
         when(bow.isAttackWeapon()).thenReturn(true);
         when(bow.isRange()).thenReturn(true);
         when(bow.isBow()).thenReturn(true);
-        when(bow.getReuseDelay()).thenReturn(1_500);
+        when(bow.getReuseDelay()).thenReturn(2_253);
         final PlayerStatus status = mock(PlayerStatus.class);
         when(attacker.getStatus()).thenReturn(status);
-        when(attacker.getStat().getPAtkSpd()).thenReturn(333.0);
         when(attacker.getActiveWeaponItem()).thenReturn(bow);
         when(attacker.getAttackType()).thenReturn(WeaponType.BOW);
         when(attacker.getCurrentMp()).thenReturn(100.0);
