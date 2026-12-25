@@ -11,6 +11,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +19,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Lives;
@@ -60,6 +62,19 @@ class MovementsTest {
         final InOrder order = inOrder(npc, ai);
         order.verify(npc).setRunning();
         order.verify(ai).setIntentionMoveTo(reached);
+    }
+
+    @ParameterizedTest(name = "{0} away of {1}: {2}")
+    @CsvSource({"2500, 2500, false", "2501, 2500, true"})
+    void fetchHome_shouldBringItBack_onlyFromBeyondTheLeash(int away, int leash, boolean fetched) {
+        final Spawn home = mock(Spawn.class);
+        when(npc.getSpawn()).thenReturn(home);
+        when(npc.calculateDistance2D(home)).thenReturn((double) away);
+        when(npc.getInstanceId()).thenReturn(7);
+
+        assertThat(movements.fetchHome(npc, leash)).isEqualTo(fetched);
+
+        verify(npc, times(fetched ? 1 : 0)).teleToLocation(home, 7, 0);
     }
 
     @Test
