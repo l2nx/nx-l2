@@ -26,23 +26,23 @@ class BoatManagerTest {
     @Nested
     class HoldDock {
         @Test
-        void dockBusy_shouldBeTrue_whenABoatHoldsTheRuneHarbor() {
+        void isHeld_shouldBeTrue_whenABoatHoldsTheRuneHarbor() {
             final boolean actual = WorldLoopExtension.callInPass(() -> {
-                manager.holdDock(boat(1), BoatManager.RUNE_HARBOR);
-                return manager.dockBusy(BoatManager.RUNE_HARBOR);
+                manager.holdDock(boat(1), FerryDock.RUNE);
+                return manager.isHeld(FerryDock.RUNE);
             });
 
             assertThat(actual).isTrue();
         }
 
         @Test
-        void dockBusy_shouldStayTrue_whenOneOfTwoHoldersReleases() {
+        void isHeld_shouldStayTrue_whenOneOfTwoHoldersReleases() {
             final boolean actual = WorldLoopExtension.callInPass(() -> {
                 final Vehicle first = boat(1);
-                manager.holdDock(first, BoatManager.GLUDIN_HARBOR);
-                manager.holdDock(boat(2), BoatManager.GLUDIN_HARBOR);
+                manager.holdDock(first, FerryDock.GLUDIN);
+                manager.holdDock(boat(2), FerryDock.GLUDIN);
                 manager.releaseDock(first);
-                return manager.dockBusy(BoatManager.GLUDIN_HARBOR);
+                return manager.isHeld(FerryDock.GLUDIN);
             });
 
             assertThat(actual).isTrue();

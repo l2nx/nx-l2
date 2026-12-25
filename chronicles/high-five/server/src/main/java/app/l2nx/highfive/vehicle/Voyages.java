@@ -31,6 +31,8 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vehicle.view.BoatStarted;
 import app.l2nx.highfive.vehicle.view.VehicleSailed;
 import app.l2nx.highfive.vehicle.view.VehicleStopped;
+import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -50,6 +52,11 @@ public final class Voyages {
     public static void keepTimetable(Vehicle vehicle, Runnable timetable) {
         WorldPartition.assertOwner();
         vehicle.voyage().keep(timetable);
+    }
+
+    public static void keepTimetable(Vehicle vehicle, List<TimetableStep> steps, Duration beforeTheFirst) {
+        keepTimetable(vehicle, new Timetable(vehicle, steps));
+        callTimetable(vehicle, (int) beforeTheFirst.toMillis());
     }
 
     /** Calls the timetable of the vehicle later, unless it keeps another one by then or none. */
