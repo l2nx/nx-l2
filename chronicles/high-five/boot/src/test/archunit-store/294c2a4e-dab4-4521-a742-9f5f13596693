@@ -77,7 +77,6 @@ Class <app.l2nx.highfive.scripts.custom.events.Rabbits.Rabbits> is assignable to
 Class <app.l2nx.highfive.scripts.custom.events.Race.Race> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Race.java:0)
 Class <app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT> is assignable to app.l2nx.highfive.mechanics.script.Quest in (TvT.java:0)
 Class <app.l2nx.highfive.scripts.custom.events.Wedding.Wedding> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Wedding.java:0)
-Class <app.l2nx.highfive.scripts.events.CharacterBirthday.CharacterBirthday> is assignable to app.l2nx.highfive.mechanics.script.Quest in (CharacterBirthday.java:0)
 Class <app.l2nx.highfive.scripts.events.LoveYourGatekeeper.LoveYourGatekeeper> is assignable to app.l2nx.highfive.mechanics.script.Quest in (LoveYourGatekeeper.java:0)
 Class <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SavingSanta.java:0)
 Class <app.l2nx.highfive.scripts.events.WatermelonNinja.WatermelonNinja> is assignable to app.l2nx.highfive.mechanics.script.Quest in (WatermelonNinja.java:0)

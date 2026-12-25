@@ -14,6 +14,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -113,6 +114,7 @@ class DailyResetManagerTest extends RepositoryTest {
             mock(CharacterRecommendationRepository.class, delegatesTo(recommendations));
     private final ServerPeriods periods =
             new ServerPeriods(mock(ServerPeriodRepository.class), mock(JdbcAggregateOperations.class));
+    private final CharacterBirthdayManager birthdays = mock(CharacterBirthdayManager.class);
     private final DailyResetManager manager = new DailyResetManager(
             data.repository(CharacterSkillSaveRepository.class),
             new Recommendations(new RecommendationTable(answerLostOnce), answerLostOnce),
@@ -128,7 +130,8 @@ class DailyResetManagerTest extends RepositoryTest {
                     queries,
                     mock(CharInfoTable.class),
                     List.of()),
-            periods);
+            periods,
+            birthdays);
 
     private UUID characterId;
 
@@ -306,6 +309,16 @@ class DailyResetManagerTest extends RepositoryTest {
             assertThat(reuseStored()).isFalse();
             assertThat(received()).isEqualTo(5);
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
+        }
+
+        @Test
+        void load_shouldSendTheBirthdayGifts_atTheNextReset() {
+            loadAfterTodaysReset();
+            verify(birthdays, never()).sendGifts(any());
+
+            passToTheNextReset();
+
+            verify(birthdays).sendGifts(any());
         }
 
         @Test
