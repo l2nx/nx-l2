@@ -22,39 +22,34 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PaganTemple.AltarGatekeeper;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.Neighbours;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Altar Gatekeeper retail door-state announcer for Pagan Temple altar 3rd floor (32051).<br>
- * Four instances spawn simultaneously when the altar doors open; only the first one shouts the retail NCSoft message to keep the burst from quadrupling the chat.
+ * Four gatekeepers appear together when the door to the altar of the Pagan Temple opens; the first of them says so.
+ *
  * @author Altur
  */
-public class AltarGatekeeper extends Script {
+@RequiredArgsConstructor
+public final class AltarGatekeeper implements Script {
     private static final int ALTAR_GATEKEEPER = 32051;
-    private static final long SHOUT_COOLDOWN = 30_000L;
 
-    private static long lastShoutAt;
+    /** Each of them stands within it from one that has appeared before. */
+    private static final int BESIDE_ONE_ANOTHER = 2_000;
 
-    private AltarGatekeeper() {
-        addSpawnId(ALTAR_GATEKEEPER);
-    }
+    private final Neighbours neighbours;
+    private final Speech speech;
 
     @Override
-    public void onSpawn(Npc npc) {
-        final long now = ClockBridge.gameMillis();
-        if ((now - lastShoutAt) < SHOUT_COOLDOWN) {
-            return;
-        }
-
-        lastShoutAt = now;
-        npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_DOOR_TO_THE_3RD_FLOOR_OF_THE_ALTAR_IS_NOW_OPEN);
-    }
-
-    public static void main(String[] args) {
-        new AltarGatekeeper();
+    public void register(ScriptRegistration on) {
+        on.npc(ALTAR_GATEKEEPER).spawn(gatekeeper -> {
+            if (neighbours.of(gatekeeper, BESIDE_ONE_ANOTHER, ALTAR_GATEKEEPER).isEmpty()) {
+                speech.say(gatekeeper, NpcStringId.THE_DOOR_TO_THE_3RD_FLOOR_OF_THE_ALTAR_IS_NOW_OPEN);
+            }
+        });
     }
 }

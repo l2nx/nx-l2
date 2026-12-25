@@ -23,49 +23,37 @@
 package app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.ElrokiTeleporters;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Elroki teleport AI.
+ * Orahochin and Gariachin take players to and from the Elroki of Primeval Isle.
+ *
  * @author Plim, Skache
  */
-public class ElrokiTeleporters extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class ElrokiTeleporters implements Script {
     private static final int ORAHOCHIN = 32111;
     private static final int GARIACHIN = 32112;
+    private static final Location TO_THE_VILLAGE = new Location(5361, -2638, -3176);
+    private static final Location OUT_OF_THE_VILLAGE = new Location(7327, -5501, -3232);
 
-    // Locations
-    private static final Location TELEPORT_ORAHOCIN = new Location(5361, -2638, -3176);
-    private static final Location TELEPORT_GARIACHIN = new Location(7327, -5501, -3232);
-
-    private ElrokiTeleporters() {
-        addFirstTalkId(ORAHOCHIN, GARIACHIN);
-        addStartNpc(ORAHOCHIN, GARIACHIN);
-        addTalkId(ORAHOCHIN, GARIACHIN);
-    }
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("TELEPORT")) {
-            if (!player.isInCombat()) {
-                player.teleToLocation((npc.getId() == ORAHOCHIN) ? TELEPORT_ORAHOCIN : TELEPORT_GARIACHIN);
-                return null;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(ORAHOCHIN).firstTalk("32111.html").link("TELEPORT", click -> send(click, TO_THE_VILLAGE));
+        on.npc(GARIACHIN).firstTalk("32112.html").link("TELEPORT", click -> send(click, OUT_OF_THE_VILLAGE));
+    }
 
-            return npc.getId() + "-no.html"; // Player is in combat.
+    private void send(Click click, Location place) {
+        if (click.player().isInCombat()) {
+            click.open(click.npc().getId() + "-no.html");
+        } else {
+            movements.teleport(click.player(), place);
         }
-
-        return null;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new ElrokiTeleporters();
     }
 }
