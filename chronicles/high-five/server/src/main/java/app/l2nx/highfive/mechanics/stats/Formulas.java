@@ -98,8 +98,9 @@ public class Formulas {
         double init = (creature instanceof Player player)
                 ? player.getTemplate().getBaseHpRegen(creature.getLevel())
                 : creature.getTemplate().getBaseHpReg();
-        double hpRegenMultiplier =
-                creature.isRaid() ? NpcConfig.RAID_HP_REGEN_MULTIPLIER : PlayerConfig.HP_REGEN_MULTIPLIER;
+        double hpRegenMultiplier = creature.isRaid()
+                ? (GameSettings.RAID_BOSS.get().strength().hpRegeneration() / 100)
+                : PlayerConfig.HP_REGEN_MULTIPLIER;
         double hpRegenBonus = 0;
 
         if (ChampionMonstersConfig.CHAMPION_ENABLE && creature.isChampion()) {
@@ -190,8 +191,9 @@ public class Formulas {
         double init = (creature instanceof Player player)
                 ? player.getTemplate().getBaseMpRegen(creature.getLevel())
                 : creature.getTemplate().getBaseMpReg();
-        double mpRegenMultiplier =
-                creature.isRaid() ? NpcConfig.RAID_MP_REGEN_MULTIPLIER : PlayerConfig.MP_REGEN_MULTIPLIER;
+        double mpRegenMultiplier = creature.isRaid()
+                ? (GameSettings.RAID_BOSS.get().strength().mpRegeneration() / 100)
+                : PlayerConfig.MP_REGEN_MULTIPLIER;
         double mpRegenBonus = 0;
 
         if (creature instanceof Player player) {

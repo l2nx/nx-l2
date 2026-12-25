@@ -580,3 +580,15 @@ NPC.ini | CritDmgPenaltyForLvLDifferences | l2nx.combat.higher-monsters.critical
 NPC.ini | SkillDmgPenaltyForLvLDifferences | l2nx.combat.higher-monsters.skill-damage | 0.8, 0.7, 0.65, 0.62
 NPC.ini | MinNPCLevelForMagicPenalty | l2nx.combat.higher-monsters.resistance-from-level | 78
 NPC.ini | SkillChancePenaltyForLvLDifferences | l2nx.combat.higher-monsters.resistance | 2.5, 3.0, 3.25, 3.5
+NPC.ini | RaidHpRegenMultiplier | l2nx.raid-boss.strength.hp-regeneration | 100
+NPC.ini | RaidMpRegenMultiplier | l2nx.raid-boss.strength.mp-regeneration | 100
+NPC.ini | RaidPDefenceMultiplier | l2nx.raid-boss.strength.physical-defence | 100
+NPC.ini | RaidMDefenceMultiplier | l2nx.raid-boss.strength.magic-defence | 100
+NPC.ini | RaidPAttackMultiplier | l2nx.raid-boss.strength.physical-attack | 100
+NPC.ini | RaidMAttackMultiplier | l2nx.raid-boss.strength.magic-attack | 100
+NPC.ini | RaidMinRespawnMultiplier | l2nx.raid-boss.respawn.shortest | 1.0
+NPC.ini | RaidMaxRespawnMultiplier | l2nx.raid-boss.respawn.longest | 1.0
+NPC.ini | DisableRaidCurse | l2nx.raid-boss.support.without-curse | False
+NPC.ini | RaidChaosTime | l2nx.raid-boss.patience.raid-boss | 30
+NPC.ini | GrandChaosTime | l2nx.raid-boss.patience.grand-boss | 30
+NPC.ini | MinionChaosTime | l2nx.raid-boss.patience.minion | 30

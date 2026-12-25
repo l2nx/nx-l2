@@ -26,7 +26,6 @@ package app.l2nx.highfive.skill;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -155,7 +154,7 @@ public final class Hits {
             targetsCastTarget = target.getAI().getCastTarget() instanceof Creature aim ? aim : null;
         }
 
-        if (!NpcConfig.RAID_DISABLE_CURSE
+        if (!GameSettings.RAID_BOSS_SUPPORT.get().withoutCurse()
                 && ((target.isRaid() && target.giveRaidCurse() && (caster.getLevel() > (target.getLevel() + 8)))
                         || (!skill.hasNegativeEffect()
                                 && (targetsAttackTarget != null)
@@ -313,7 +312,7 @@ public final class Hits {
 
                 // Players 9+ levels above a Raid Boss casting nearby are silenced with the Raid Curse skill;
                 // static skills (recipe books, potions, item skills) are exempt.
-                if (!NpcConfig.RAID_DISABLE_CURSE
+                if (!GameSettings.RAID_BOSS_SUPPORT.get().withoutCurse()
                         && !skill.isStatic()
                         && attackable.isRaid()
                         && attackable.giveRaidCurse()

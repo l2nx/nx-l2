@@ -10,7 +10,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -42,6 +44,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.RAID_BOSS")
 class MonsterFightTest {
     static Stream<Arguments> scenes() {
         return Stream.of(
@@ -426,16 +429,13 @@ class MonsterFightTest {
         setting.accept(scene);
         final boolean checksDistance = NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED;
         final int range = NpcConfig.AGGRO_DISTANCE_CHECK_RANGE;
-        final int chaosTime = NpcConfig.RAID_CHAOS_TIME;
         NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED = true;
         NpcConfig.AGGRO_DISTANCE_CHECK_RANGE = 1_500;
-        NpcConfig.RAID_CHAOS_TIME = 0;
-        try {
+        try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.RAID_BOSS, "patience.raid-boss=0")) {
             return String.join(", ", scene.play(turn));
         } finally {
             NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED = checksDistance;
             NpcConfig.AGGRO_DISTANCE_CHECK_RANGE = range;
-            NpcConfig.RAID_CHAOS_TIME = chaosTime;
         }
     }
 

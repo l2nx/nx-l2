@@ -23,7 +23,6 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -31,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -213,9 +213,10 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         executeForEachPlayer(killer, npc, isSummon, true, false);
+        final RaidBossSettings.Respawn respawn = GameSettings.RAID_BOSS.get().respawn();
 
-        final int respawnMinDelay = (int) (43200000 * NpcConfig.RAID_MIN_RESPAWN_MULTIPLIER);
-        final int respawnMaxDelay = (int) (129600000 * NpcConfig.RAID_MAX_RESPAWN_MULTIPLIER);
+        final int respawnMinDelay = (int) (43200000 * respawn.shortest());
+        final int respawnMaxDelay = (int) (129600000 * respawn.longest());
         final int respawnDelay = getRandom(respawnMinDelay, respawnMaxDelay);
         COMES_AT.set(ClockBridge.wallMillis() + respawnDelay);
     }
