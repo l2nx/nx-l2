@@ -21,248 +21,211 @@ package app.l2nx.highfive.scripts.quests.Q00129_PailakaDevilsLegacy;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import lombok.extern.slf4j.Slf4j;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.scripts.quests.pailaka.PailakaSmith;
+import app.l2nx.highfive.scripts.quests.pailaka.PailakaWeapon;
+import app.l2nx.highfive.world.casting.Casting;
+import java.time.Duration;
 
 /**
  * Pailaka - Devil's Legacy (129)
  * @author Gnacik, St3eT
  */
-@Slf4j
-public class Q00129_PailakaDevilsLegacy extends Quest {
+public final class Q00129_PailakaDevilsLegacy implements Script {
     // NPCs
-    private static final int KAMS = 18629; // Kams (Panuka)
-    private static final int ALKASO = 18631; // Alkaso (Panuka)
-    private static final int LEMATAN = 18633; // Lematan
-    private static final int SURVIVOR = 32498; // Devil's Isle Survivor
-    private static final int SUPPORTER = 32501; // Devil's Isle Supporter
-    private static final int ADVENTURER1 = 32508; // Dwarf Adventurer
-    private static final int ADVENTURER2 = 32511; // Dwarf Adventurer
+    private static final int SURVIVOR = 32498;
+    private static final int SUPPORTER = 32501;
+    private static final int ADVENTURER_WHO_ENHANCES = 32508;
+    private static final int ADVENTURER_WITH_THE_REWARD = 32511;
+
+    // Monsters
+    private static final int KAMS = 18629;
+    private static final int ALKASO = 18631;
+    private static final int LEMATAN = 18633;
 
     // Items
-    private static final int SWORD = 13042; // Ancient Legacy Sword
-    private static final int ENH_SWORD1 = 13043; // Enhanced Ancient Legacy Sword
-    private static final int ENH_SWORD2 = 13044; // Complete Ancient Legacy Sword
-    private static final int SCROLL_1 = 13046; // Pailaka Weapon Upgrade Stage 1
-    private static final int SCROLL_2 = 13047; // Pailaka Weapon Upgrade Stage 2
-    private static final int SHIELD = 13032; // Pailaka Instant Shield
-    private static final int HEALING_POTION = 13033; // Quick Healing Potion
-    private static final int ANTIDOTE_POTION = 13048; // Pailaka Antidote
-    private static final int DIVINE_POTION = 13049; // Divine Soul
-    private static final int DEFENCE_POTION = 13059; // Long-Range Defense Increasing Potion
-    private static final int PAILAKA_KEY = 13150; // Pailaka All-Purpose Key
-    private static final int BRACELET = 13295; // Pailaka Bracelet
-    private static final int ESCAPE = 736; // Scroll of Escape
+    private static final int SWORD = 13042;
+    private static final int ENHANCED_SWORD = 13043;
+    private static final int COMPLETE_SWORD = 13044;
+    private static final int FIRST_SCROLL = 13046;
+    private static final int SECOND_SCROLL = 13047;
+    private static final int INSTANT_SHIELD = 13032;
+    private static final int HEALING_POTION = 13033;
+    private static final int ANTIDOTE = 13048;
+    private static final int DIVINE_SOUL = 13049;
+    private static final int DEFENCE_POTION = 13059;
+    private static final int PAILAKA_KEY = 13150;
+    private static final int PAILAKA_BRACELET = 13295;
+    private static final int SCROLL_OF_ESCAPE = 736;
 
-    // Skills
-    private static final SkillHolder VITALITY_REPLENISHING =
-            new SkillHolder(5774, 2); // Pailaka Reward Vitality Replenishing
+    private static final PailakaWeapon LEGACY = PailakaWeapon.builder()
+            .plain(SWORD)
+            .firstScroll(FIRST_SCROLL)
+            .enhanced(ENHANCED_SWORD)
+            .secondScroll(SECOND_SCROLL)
+            .complete(COMPLETE_SWORD)
+            .build();
+
+    private static final SkillHolder VITALITY = new SkillHolder(5774, 2);
+
+    // Steps
+    private static final int ENTER_PAILAKA = 1;
+    /** Set by the instance script, which the link into Pailaka belongs to. */
+    private static final int FIND_A_GUIDE = 2;
+
+    private static final int PURGE_THE_ISLE = 3;
+    private static final int RETURN_THE_SWORD = 4;
+
     // Misc
+    private static final int QUEST_ID = 129;
+    private static final int TEMPLATE_ID = 44;
     private static final int MIN_LEVEL = 61;
     private static final int MAX_LEVEL = 67;
-    private static final int EXIT_TIME = 5;
+    private static final Duration FAREWELL = Duration.ofMinutes(5);
 
-    public Q00129_PailakaDevilsLegacy() {
-        super(129);
-        addStartNpc(SURVIVOR);
-        addFirstTalkId(SURVIVOR, SUPPORTER, ADVENTURER1, ADVENTURER2);
-        addTalkId(SURVIVOR, SUPPORTER, ADVENTURER1, ADVENTURER2);
-        addKillId(KAMS, ALKASO, LEMATAN);
-        registerQuestItems(
-                SWORD,
-                ENH_SWORD1,
-                ENH_SWORD2,
-                SCROLL_1,
-                SCROLL_2,
-                SHIELD,
-                HEALING_POTION,
-                ANTIDOTE_POTION,
-                DIVINE_POTION,
-                DEFENCE_POTION,
-                PAILAKA_KEY);
+    private final Quests quests;
+    private final Items items;
+    private final PailakaSmith smith;
+    private final Casting casting;
+
+    private final ReflectionScope<Object> isle;
+
+    Q00129_PailakaDevilsLegacy(
+            Reflections reflections, Quests quests, Items items, PailakaSmith smith, Casting casting) {
+        // Nothing is remembered of a visit.
+        isle = reflections.of(TEMPLATE_ID, Object.class, Object::new);
+        this.quests = quests;
+        this.items = items;
+        this.smith = smith;
+        this.casting = casting;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, QUEST_ID)
+                .items(
+                        SWORD,
+                        ENHANCED_SWORD,
+                        COMPLETE_SWORD,
+                        FIRST_SCROLL,
+                        SECOND_SCROLL,
+                        INSTANT_SHIELD,
+                        HEALING_POTION,
+                        ANTIDOTE,
+                        DIVINE_SOUL,
+                        DEFENCE_POTION,
+                        PAILAKA_KEY);
 
-        switch (event) {
-            case "32498-02.htm":
-            case "32498-03.htm":
-            case "32498-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32498-05.htm": {
-                if (!qs.isStarted()) {
-                    htmltext = event;
-                    qs.startQuest();
-                }
-                break;
-            }
-            case "32501-02.htm":
-            case "32501-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32501-03.htm": {
-                if (qs.isCond(2)) {
-                    giveItems(player, SWORD, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        on.npc(SURVIVOR).firstTalk("32498.htm");
+        on.npc(SUPPORTER).firstTalk("32501.htm");
+        on.npc(ADVENTURER_WHO_ENHANCES).firstTalk("32508.htm");
+        on.npc(ADVENTURER_WITH_THE_REWARD).firstTalk(this::greet);
 
-        return htmltext;
+        quest.start(SURVIVOR)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32498-11.htm")
+                .requires(player -> player.getLevel() <= MAX_LEVEL, "32498-12.htm")
+                .offer("32498-01.htm")
+                .pages("32498-02.htm", "32498-03.htm", "32498-04.htm")
+                .accept("32498-05.htm");
+        quest.talk(SURVIVOR).atStep(ENTER_PAILAKA).open("32498-06.htm");
+        quest.talk(SURVIVOR)
+                .atStep(FIND_A_GUIDE, PURGE_THE_ISLE, RETURN_THE_SWORD)
+                .open("32498-08.htm");
+        quest.talkAfterwards(SURVIVOR).open("32498-10.htm");
+
+        quest.talk(SUPPORTER).atStep(FIND_A_GUIDE).open("32501-01.htm");
+        quest.link(SUPPORTER, "32501-02.htm").atStep(FIND_A_GUIDE).open();
+        quest.link(SUPPORTER, "32501-03.htm").atStep(FIND_A_GUIDE).run(click -> {
+            items.give(click.player(), SWORD, 1);
+            click.progress().advanceTo(PURGE_THE_ISLE);
+            click.open("32501-03.htm");
+        });
+        quest.talk(SUPPORTER).atStep(PURGE_THE_ISLE, RETURN_THE_SWORD).run(talk -> {
+            smith.replacePlain(talk.player(), talk.progress(), LEGACY);
+            talk.open("32501-04.htm");
+        });
+        quest.link(SUPPORTER, "32501-04.htm")
+                .atStep(PURGE_THE_ISLE, RETURN_THE_SWORD)
+                .open();
+
+        quest.talk(ADVENTURER_WHO_ENHANCES).atAnyStep().run(this::enhance);
+
+        quest.kill(KAMS)
+                .atStep(PURGE_THE_ISLE, RETURN_THE_SWORD)
+                .byKiller()
+                .run(kill -> dropScroll(kill, FIRST_SCROLL, PailakaSmith.NOT_ENHANCED));
+        quest.kill(ALKASO)
+                .atStep(PURGE_THE_ISLE, RETURN_THE_SWORD)
+                .byKiller()
+                .run(kill -> dropScroll(kill, SECOND_SCROLL, PailakaSmith.ENHANCED_ONCE));
+        quest.kill(LEMATAN)
+                .atStep(PURGE_THE_ISLE)
+                .byKiller()
+                .run(kill -> kill.progress().advanceTo(RETURN_THE_SWORD));
+
+        // He comes when Lematan is dead, so whoever finds him has done the task, with the sword or without.
+        quest.talk(ADVENTURER_WITH_THE_REWARD).atAnyStep().run(this::sayFarewell);
+        quest.talkAfterwards(ADVENTURER_WITH_THE_REWARD).open("32511-03.htm");
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((npc.getId() != ADVENTURER2) || (qs == null) || !qs.isCompleted()) {
-            return npc.getId() + ".htm";
-        }
-
-        return "32511-03.htm";
+    private void greet(Talk talk) {
+        talk.open(quests.of(talk.player(), getClass()).isCompleted() ? "32511-03.htm" : "32511.htm");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case SURVIVOR: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        if (player.getLevel() < MIN_LEVEL) {
-                            htmltext = "32498-11.htm";
-                        } else if (player.getLevel() > MAX_LEVEL) {
-                            htmltext = "32498-12.htm";
-                        } else {
-                            htmltext = "32498-01.htm";
-                        }
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = qs.getCond() > 1 ? "32498-08.htm" : "32498-06.htm";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "32498-10.htm";
-                        break;
-                    }
-                    default: {
-                        htmltext = "32498-01.htm";
-                        break;
-                    }
-                }
-                break;
-            }
-            case SUPPORTER: {
-                htmltext = qs.getCond() > 2 ? "32501-04.htm" : "32501-01.htm";
-                break;
-            }
-            case ADVENTURER1: {
-                if (player.hasSummon()) {
-                    htmltext = "32508-07.htm";
-                } else if (hasQuestItems(player, SWORD)) {
-                    if (hasQuestItems(player, SCROLL_1)) {
-                        takeItems(player, SWORD, -1);
-                        takeItems(player, SCROLL_1, -1);
-                        giveItems(player, ENH_SWORD1, 1);
-                        htmltext = "32508-03.htm";
-                    } else {
-                        htmltext = "32508-02.htm";
-                    }
-                } else if (hasQuestItems(player, ENH_SWORD1)) {
-                    if (hasQuestItems(player, SCROLL_2)) {
-                        takeItems(player, ENH_SWORD1, -1);
-                        takeItems(player, SCROLL_2, -1);
-                        giveItems(player, ENH_SWORD2, 1);
-                        htmltext = "32508-05.htm";
-                        break;
-                    }
-
-                    htmltext = "32508-04.htm";
-                } else if (hasQuestItems(player, ENH_SWORD2)) {
-                    htmltext = "32508-06.htm";
-                } else {
-                    htmltext = "32508-00.htm";
-                }
-                break;
-            }
-            case ADVENTURER2: {
-                if (!qs.isStarted()) {
-                    break;
-                }
-
-                if (player.hasSummon()) {
-                    htmltext = "32511-02.htm";
-                } else {
-                    final Instance inst = InstanceManager.getInstance().getInstance(npc.getInstanceId());
-                    if (inst == null) {
-                        log.warn("{} stands in the open world and ends no instance", npc);
-                        break;
-                    }
-
-                    qs.exitQuest(false, true);
-                    inst.setDuration(EXIT_TIME * 60000);
-                    inst.setEmptyDestroyTime(0);
-                    if (inst.containsPlayer(player.getObjectId())) {
-                        npc.setTarget(player);
-                        npc.doCast(VITALITY_REPLENISHING.getSkill());
-                        addExpAndSp(player, 10800000, 950000);
-                        rewardItems(player, BRACELET, 1);
-                        giveItems(player, ESCAPE, 1);
-                    } else {
-                        htmltext = "32511-01.htm";
-                    }
-                }
-                break;
-            }
+    private void enhance(QuestTalk talk) {
+        // The Tigress of the old sword would stay beside its owner.
+        if (talk.player().hasSummon()) {
+            talk.open("32508-07.htm");
+            return;
         }
 
-        return htmltext;
+        talk.open(
+                switch (smith.visit(talk.player(), talk.progress(), LEGACY)) {
+                    case NO_WEAPON -> "32508-00.htm";
+                    case FIRST_SCROLL_MISSING -> "32508-02.htm";
+                    case ENHANCED -> "32508-03.htm";
+                    case SECOND_SCROLL_MISSING -> "32508-04.htm";
+                    case COMPLETED -> "32508-05.htm";
+                    case NOTHING_LEFT_TO_DO -> "32508-06.htm";
+                });
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isStarted()) {
-            switch (npc.getId()) {
-                case KAMS: {
-                    if (hasQuestItems(player, SWORD)) {
-                        giveItems(player, SCROLL_1, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                    break;
-                }
-                case ALKASO: {
-                    if (hasQuestItems(player, ENH_SWORD1)) {
-                        giveItems(player, SCROLL_2, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                    break;
-                }
-                case LEMATAN: {
-                    if (qs.isCond(3)) {
-                        qs.setCond(4, true);
-                    }
-                    break;
-                }
-            }
+    /** @param stage of the sword that needs this scroll */
+    private void dropScroll(QuestKill kill, int scroll, int stage) {
+        final Player player = kill.player();
+        if ((smith.stageOf(player, kill.progress(), LEGACY) == stage) && !items.has(player, scroll)) {
+            items.giveQuestItem(player, scroll, 1);
         }
+    }
+
+    private void sayFarewell(QuestTalk talk) {
+        final Player player = talk.player();
+        final Npc adventurer = talk.npc();
+        if (player.hasSummon()) {
+            talk.open("32511-02.htm");
+            return;
+        }
+        if (!isle.isInside(adventurer)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        talk.progress().finish();
+        isle.endIn(adventurer, FAREWELL);
+        casting.cast(adventurer, player, VITALITY);
+        quests.rewardExperience(player, 10_800_000, 950_000);
+        items.reward(player, PAILAKA_BRACELET, 1);
+        items.give(player, SCROLL_OF_ESCAPE, 1);
+        talk.open("32511-01.htm");
     }
 }
