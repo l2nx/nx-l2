@@ -7,6 +7,7 @@ package app.l2nx.highfive.integration.minigame;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.managers.games.LotteryManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.minigame.LotteryRepository;
 import app.l2nx.highfive.repository.minigame.model.Lottery;
 import app.l2nx.highfive.repository.pet.PetRepository;
@@ -39,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +53,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -126,6 +130,61 @@ class LotteryAggregateWriteTest extends RepositoryTest {
         assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
         assertThat(lotteryRows.findAll())
                 .containsExactlyInAnyOrderElementsOf(WorldLoopExtension.callInPass(manager::lotteryRows));
+    }
+
+    @Nested
+    class Draw {
+        private static final int NUMBERS = 20;
+
+        private final float five = GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE;
+        private final float four = GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE;
+        private final float three = GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE;
+        private final long fewer = GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
+
+        @AfterEach
+        void restoreThePrizes() {
+            GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE = five;
+            GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE = four;
+            GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE = three;
+            GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE = fewer;
+        }
+
+        /** Every ticket there can be, so whatever is drawn has the same winners: 1, 75, 1,050 and 11,375. */
+        @ParameterizedTest(name = "shares {0}, {1} and {2}, {3} for fewer")
+        @CsvSource({"0.6, 0.2, 0.2, 200", "0.5, 0.25, 0.125, 200", "0, 0, 1, 0", "0, 0, 0, 200"})
+        void finish_shouldLeaveInThePot_whatTheWinnersDoNotGet(float five, float four, float three, long fewer) {
+            GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE = five;
+            GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE = four;
+            GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE = three;
+            GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE = fewer;
+            final List<LotteryTicket> tickets = everyTicket();
+            doReturn(tickets).when(itemRows).findLotteryTickets(anyInt(), anyInt());
+            final int draw = WorldLoopExtension.callInPass(manager::getId);
+            final long pot = WorldLoopExtension.callInPass(() -> {
+                manager.increasePrize(tickets.size() * 2_000L);
+                return manager.getPrize();
+            });
+
+            WorldLoopExtension.passAfter(UNTIL_THE_DRAW);
+
+            final long paid = WorldLoopExtension.callInPass(() -> tickets.stream()
+                    .mapToLong(ticket -> manager.checkTicket(draw, ticket.enchantLevel(), ticket.customType2())[1])
+                    .sum());
+            final Lottery drawn = WorldLoopExtension.callInPass(manager::lotteryRows).stream()
+                    .filter(lottery -> lottery.id() == draw)
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(drawn.finished()).isTrue();
+            assertThat(paid).isPositive().isLessThanOrEqualTo(pot);
+            assertThat(drawn.nextPrizePool()).isEqualTo(pot - paid);
+        }
+
+        private static List<LotteryTicket> everyTicket() {
+            return IntStream.range(0, 1 << NUMBERS)
+                    .filter(marked -> Integer.bitCount(marked) == 5)
+                    .mapToObj(marked -> new LotteryTicket(marked & 0xFFFF, marked >> 16))
+                    .toList();
+        }
     }
 
     @Nested

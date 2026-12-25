@@ -362,7 +362,8 @@ public class LotteryManager {
             prize3 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE) / count3);
         }
 
-        final long newprize = prize - (prize1 + prize2 + prize3 + prize4);
+        // Each of the first three is for one winner, the fourth for all together.
+        final long newprize = prize - ((prize1 * count1) + (prize2 * count2) + (prize3 * count3) + prize4);
         MessageShownBuilder sm;
         if (count1 > 0) {
             sm = MessageShown.builder(
