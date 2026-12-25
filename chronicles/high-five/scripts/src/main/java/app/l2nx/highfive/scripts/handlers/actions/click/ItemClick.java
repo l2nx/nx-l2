@@ -26,8 +26,8 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.handler.IActionClickHandler;
-import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.siege.MercTicketManager;
 
 public class ItemClick implements IActionClickHandler {
     @Override
