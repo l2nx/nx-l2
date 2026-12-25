@@ -43,7 +43,8 @@ public interface Script {
 ```
 
 `on.npc(ids...)` names the NPCs, and the calls after it what the script reacts to at them: `firstTalk`, `talk`, `link`,
-`pages`, `spawn`, `attack`, `kill`, `castFinished`, `aggroRange`, `moveFinished`, `hears`; `on.happened` for a change of the whole world. `on.whenLoaded(code)` runs once every
+`pages`, `spawn`, `attack`, `kill`, `castFinished`, `aggroRange`, `moveFinished`, `hears`, `refuseSwings`; `on.itemOpened` for an item
+opened by the link of its own page; `on.happened` for a change of the whole world. `on.whenLoaded(code)` runs once every
 script reacts already: the place for the first spawns.
 
 Three scopes narrow a registration. They replace the base classes `Quest`, `InstanceScript`, `Event` and
@@ -231,6 +232,7 @@ service of its module, so `script` knows none of them and a boss does not depend
   `WorldFact`: a `DomainEvent` of a slice that scripts live by. One method serves all of them, so a new fact adds nothing to the
   registration. It runs in the pass the fact happens in, for one script after another in the order of D12, and one that fails does not stop
   the others. Whoever moves hundreds of NPCs for a fact brings and sends them away in turns.
+  A fact may name the players it is about: `OlympiadMatchFought` tells of each match once, with who has won, lost and tied.
 
 ## 4. Before and after
 
@@ -697,6 +699,18 @@ login), a converted quest is represented by an empty one of its number and name;
 
    > 🤖 Machine decision, 2026-12-25: Hagger, Lorain and Page of Coins of Magic (336) exchange at 1:10, as their pages say
    > and the other collectors do, not at 1:5 ([#863](https://github.com/l2nx/nx-l2/issues/863)). Not validated by a human.
+
+   > 🤖 Machine decision, 2026-12-25: a Dragon Knight Warrior leaves blue blood for Refined Dragon Blood (905), as the journal of the
+   > client and the page of the quest say, instead of red ([#871](https://github.com/l2nx/nx-l2/issues/871)). Not validated by a human.
+
+   > 🤖 Machine decision, 2026-12-25: each reward of a table of Completely Lost (454) comes in 11 or 12 cases of a hundred and the last
+   > one in the rest; the old comparison gave one of them 1 and another 22 ([#871](https://github.com/l2nx/nx-l2/issues/871)). Not validated by a human.
+
+   > 🤖 Machine decision, 2026-12-25: a raid boss that a quest calls (604, 610, 616) leaves after twenty quiet minutes in a row and
+   > never in the middle of a fight; Bumbalump (625) stays until it is killed ([#872](https://github.com/l2nx/nx-l2/issues/872)). Not validated by a human.
+
+   > 🤖 Machine decision, 2026-12-25: every match that was fought counts for Olympiad Starter and Veteran (551, 552), a tie and a match
+   > of teams too; for Undefeated (553) a tie leaves the wins as they are and a defeat begins them anew ([#869](https://github.com/l2nx/nx-l2/issues/869)). Not validated by a human.
 
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
