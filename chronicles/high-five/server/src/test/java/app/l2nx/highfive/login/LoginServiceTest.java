@@ -228,6 +228,18 @@ class LoginServiceTest {
         }
 
         @Test
+        void settingsChanged_shouldPublishTheWholeEntry() {
+            service.setMaxPlayers(10);
+
+            service.settingsChanged();
+
+            assertThat(port.getCalls())
+                    .containsExactly(
+                            Call.of("publishListing", Map.of(ListingAttribute.MAX_PLAYERS, 10)),
+                            Call.of("publishListing", service.listing()));
+        }
+
+        @Test
         void setStatus_shouldPublishTheStatusCode() {
             service.setStatus(ListingStatus.DOWN);
 
