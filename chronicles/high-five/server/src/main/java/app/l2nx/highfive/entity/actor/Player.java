@@ -95,7 +95,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
@@ -1939,16 +1938,6 @@ public class Player extends Playable {
     public boolean isAcademyMember() {
         WorldPartition.assertOwner();
         return lvlJoinedAcademy > 0;
-    }
-
-    @Override
-    public void setTeam(Team team) {
-        WorldPartition.assertOwner();
-        super.setTeam(team);
-        broadcastUserInfo();
-        if (hasSummon()) {
-            summon.broadcastStatusUpdate();
-        }
     }
 
     /** For the change of a class only: its stats change with it. */

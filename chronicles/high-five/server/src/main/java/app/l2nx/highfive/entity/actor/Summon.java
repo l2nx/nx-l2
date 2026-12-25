@@ -43,7 +43,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.stat.SummonStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -263,12 +262,6 @@ public abstract class Summon extends Playable {
     public int getKarma() {
         WorldPartition.assertOwner();
         return owner != null ? owner.getKarma() : 0;
-    }
-
-    @Override
-    public Team getTeam() {
-        WorldPartition.assertOwner();
-        return owner != null ? owner.getTeam() : Team.NONE;
     }
 
     @Override

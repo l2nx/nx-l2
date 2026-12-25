@@ -28,6 +28,7 @@ import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -119,7 +120,7 @@ public record SummonLooks(Summon summon) implements NpcLooksView {
 
     @Override
     public Team team() {
-        return summon.getTeam();
+        return Teams.of(summon);
     }
 
     @Override

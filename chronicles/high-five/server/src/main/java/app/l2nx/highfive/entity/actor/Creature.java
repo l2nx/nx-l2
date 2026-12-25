@@ -51,7 +51,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
@@ -194,8 +193,6 @@ public abstract non-sealed class Creature extends Damageable {
 
     private final byte[] zones = new byte[ZoneId.getZoneCount()];
     protected final Location lastZoneValidateLocation = new Location(getX(), getY(), getZ());
-
-    private Team team = Team.NONE;
 
     private final EffectList effectList = new EffectList(this);
 
@@ -371,16 +368,6 @@ public abstract non-sealed class Creature extends Damageable {
     public void setKarma(int karma) {
         WorldPartition.assertOwner();
         this.karma = karma;
-    }
-
-    public Team getTeam() {
-        WorldPartition.assertOwner();
-        return team;
-    }
-
-    public void setTeam(Team team) {
-        WorldPartition.assertOwner();
-        this.team = team;
     }
 
     public EffectList getEffectList() {

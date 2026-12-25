@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.actor.view;
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.mount.Mounts;
@@ -105,6 +106,6 @@ public record PlayerLooks(Player player) implements LooksView {
 
     @Override
     public Team team() {
-        return player.getTeam();
+        return Teams.of(player);
     }
 }

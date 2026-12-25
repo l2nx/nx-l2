@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
@@ -236,7 +237,7 @@ class PlayerSightTest {
         when(player.getAbnormalVisualEffectSpecial()).thenReturn(0x20);
         when(player.getAbnormalVisualEffectEvent()).thenReturn(0x40);
         when(player.getEnchantEffect()).thenReturn(6);
-        when(player.getTeam()).thenReturn(Team.RED);
+        WorldLoopExtension.runInPass(() -> Teams.set(player, Team.RED));
         WorldLoopExtension.runInPass(() -> Ranks.keep(player, true, false));
         turn(player, 301);
         WorldLoopExtension.runInPass(() -> Agathions.call(player, 302));

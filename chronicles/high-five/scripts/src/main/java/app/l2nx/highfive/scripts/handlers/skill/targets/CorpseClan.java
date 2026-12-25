@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
@@ -97,7 +98,7 @@ public class CorpseClan implements ITargetTypeHandler {
                         if (EventPlayers.isOn(player)
                                 && !EventPlayers.isSolo(player)
                                 && EventPlayers.isOn(obj)
-                                && (player.getTeam() != obj.getTeam())) {
+                                && (Teams.of(player) != Teams.of(obj))) {
                             continue;
                         }
 

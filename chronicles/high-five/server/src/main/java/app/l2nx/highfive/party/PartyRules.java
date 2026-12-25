@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
@@ -85,7 +86,7 @@ public final class PartyRules {
                     || !EventPlayers.isRegistered(invited)) {
                 return ServerTextShown.of(ServerText.CANNOT_INVITE_EVENT_PARTICIPANT);
             }
-            if (inviter.getTeam() != invited.getTeam()) {
+            if (Teams.of(inviter) != Teams.of(invited)) {
                 return ServerTextShown.of(ServerText.CANNOT_INVITE_OTHER_TEAM);
             }
         }

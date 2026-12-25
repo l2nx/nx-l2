@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -45,7 +46,7 @@ public class UCTower extends Folk implements DamageRule {
     @Override
     public boolean canBeHurtBy(Creature attacker, boolean overTime, Skill skill) {
         WorldPartition.assertOwner();
-        return (attacker != null) && (attacker.getTeam() != getTeam());
+        return (attacker != null) && (Teams.of(attacker) != team());
     }
 
     @Override
@@ -63,8 +64,7 @@ public class UCTower extends Folk implements DamageRule {
         return true;
     }
 
-    @Override
-    public Team getTeam() {
+    public Team team() {
         WorldPartition.assertOwner();
         return team.getIndex() == 1 ? Team.BLUE : Team.RED;
     }

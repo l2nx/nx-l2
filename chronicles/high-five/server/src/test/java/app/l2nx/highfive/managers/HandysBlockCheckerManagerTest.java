@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -71,7 +72,7 @@ class HandysBlockCheckerManagerTest {
         @Test
         void onDisconnect_shouldReturnTheCharacterToTheLobbyAtTheNextLogin_whenThePlayerLeavesDuringTheMatch() {
             final Player leaver = WorldTestObjects.player(1);
-            when(leaver.getTeam()).thenReturn(Team.RED);
+            WorldLoopExtension.runInPass(() -> Teams.set(leaver, Team.RED));
             when(leaver.getInventory()).thenReturn(mock(PlayerInventory.class));
 
             final Location place = WorldLoopExtension.callInPass(() -> {
