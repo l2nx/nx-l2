@@ -14,11 +14,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -43,6 +45,7 @@ import app.l2nx.highfive.exchange.view.PartnerConfirmed;
 import app.l2nx.highfive.exchange.view.PartnerOfferedItem;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
@@ -89,6 +92,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class ExchangesTest {
     private static final int SWORD_ID = 20_000_060;
     private static final int ARROW_ID = 20_000_061;
@@ -106,7 +110,7 @@ class ExchangesTest {
     private final Trader buyer = new Trader(268_435_601, "Buyer");
     private final List<Item> items = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     /** A player with a real inventory, and what its client was shown. */
     private static final class Trader {
@@ -171,8 +175,6 @@ class ExchangesTest {
         when(data.getTemplate(Inventory.ADENA_ID)).thenReturn(adena);
         bind(ItemData.class, ItemData::getInstance, data);
         bind(EnchantItemOptionsData.class, EnchantItemOptionsData::getInstance, mock(EnchantItemOptionsData.class));
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         WorldLoopExtension.runInPass(() -> {
             World.addObject(seller.player);
             World.addObject(buyer.player);
@@ -191,7 +193,7 @@ class ExchangesTest {
             World.removeObject(buyer.player);
         });
         statics.forEach(MockedStatic::close);
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification accessor, T instance) {
@@ -427,7 +429,7 @@ class ExchangesTest {
         @Test
         void confirm_shouldMoveNothing_whenOneWouldHoldTooMuchAdena() {
             WorldLoopExtension.runInPass(() -> {
-                held(seller, adena, PlayerConfig.MAX_ADENA - 100);
+                held(seller, adena, GameSettings.ITEM.get().maxAdena() - 100);
                 Exchanges.offer(buyer.player, held(buyer, adena, 500).getObjectId(), 101);
                 Exchanges.confirm(seller.player);
                 Exchanges.confirm(buyer.player);

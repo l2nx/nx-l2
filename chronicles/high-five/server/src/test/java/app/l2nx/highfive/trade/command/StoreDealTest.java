@@ -13,8 +13,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
@@ -25,6 +26,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -60,8 +62,8 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class StoreDealTest {
     private static final int ARROW_ID = 20_000_061;
     private static final int SWORD_ID = 20_000_060;
@@ -73,7 +75,7 @@ class StoreDealTest {
     private final Player owner = trader("Owner");
     private final Player customer = trader("Customer");
     private final MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class);
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     private Player trader(String name) {
         final Player player = items.player(80, 20, 1_000);
@@ -92,8 +94,6 @@ class StoreDealTest {
 
     @BeforeEach
     void bothInTheWorld() {
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         WorldLoopExtension.runInPass(() -> {
             World.addObject(owner);
             World.addObject(customer);
@@ -108,7 +108,7 @@ class StoreDealTest {
         });
         events.close();
         items.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     private Item held(Player player, EtcItem template, long count) {
@@ -290,7 +290,7 @@ class StoreDealTest {
         void purchase_shouldNameTheOwner_whenTheyCannotHoldThePrice() {
             inPass(() -> {
                 final Item blade = held(owner, sword, 1);
-                held(owner, adena, PlayerConfig.MAX_ADENA - 99);
+                held(owner, adena, GameSettings.ITEM.get().maxAdena() - 99);
                 held(customer, adena, 100);
                 sells(blade, 1, 100);
                 buy(purchase(blade, 1, 100));

@@ -88,8 +88,8 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
-@ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.LOOT")
+@ResourceLock("GameSettings.ITEM")
 class GroundItemsTest {
     private static final int STRANGER = 268_300_001;
 

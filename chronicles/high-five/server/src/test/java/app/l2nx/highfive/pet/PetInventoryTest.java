@@ -9,11 +9,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
@@ -50,8 +52,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class PetInventoryTest {
     private static final int FOOD_ID = 20_000_030;
     private static final int MASTER_ID = 268_480_010;
@@ -119,7 +121,7 @@ class PetInventoryTest {
     @Nested
     class Carrying {
         private final HeldItems held = new HeldItems();
-        private final long maxAdena = PlayerConfig.MAX_ADENA;
+        private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000");
         private final EtcItem adena = held.template(Inventory.ADENA_ID, "is_stackable", true);
         private final EtcItem potion = held.template(20_000_031, "is_stackable", true, "weight", 5);
         private final EtcItem ring = held.template(20_000_032);
@@ -129,7 +131,6 @@ class PetInventoryTest {
 
         @BeforeEach
         void petOfTheHolder() {
-            PlayerConfig.MAX_ADENA = 1000;
             when(pet.getOwner()).thenReturn(holder);
             when(pet.getInventoryLimit()).thenReturn(2);
             when(pet.getMaxLoad()).thenReturn(30);
@@ -138,7 +139,7 @@ class PetInventoryTest {
         @AfterEach
         void tearDown() {
             held.close();
-            PlayerConfig.MAX_ADENA = maxAdena;
+            maxAdena.close();
         }
 
         @Test

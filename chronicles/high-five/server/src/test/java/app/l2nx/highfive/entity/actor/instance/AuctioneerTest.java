@@ -16,11 +16,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -30,6 +31,7 @@ import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -59,8 +61,8 @@ import org.mockito.MockedStatic;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class AuctioneerTest {
     private static final int CLAN_ID = 7;
     private static final int HALL = 22;
@@ -78,7 +80,8 @@ class AuctioneerTest {
     private MockedStatic<HtmCache> pages;
     private MockedStatic<ClanHallTable> hallTable;
     private MockedStatic<ClanHallAuctionManager> auctionManager;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena =
+            ChangedSetting.of(GameSettings.ITEM, "max-adena=" + MAX_ADENA);
 
     @BeforeEach
     void memberFacesTheAuctioneer() {
@@ -105,9 +108,6 @@ class AuctioneerTest {
         hallTable.when(ClanHallTable::getInstance).thenReturn(halls);
         auctionManager = mockStatic(ClanHallAuctionManager.class);
         auctionManager.when(ClanHallAuctionManager::getInstance).thenReturn(auctions);
-
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = MAX_ADENA;
     }
 
     @AfterEach
@@ -115,7 +115,7 @@ class AuctioneerTest {
         pages.close();
         hallTable.close();
         auctionManager.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @Nested

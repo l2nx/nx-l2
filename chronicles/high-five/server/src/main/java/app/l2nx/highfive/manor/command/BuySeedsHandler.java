@@ -23,7 +23,7 @@ package app.l2nx.highfive.manor.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -93,13 +93,13 @@ class BuySeedsHandler implements ContextCommandHandler<Player, BuySeeds> {
                     || (seed.getPrice() <= 0)
                     || (seed.getAmount() < line.count())
                     || (fromStock.merge(seed, line.count(), Long::sum) > seed.getAmount())
-                    || ((PlayerConfig.MAX_ADENA / line.count()) < seed.getPrice())) {
+                    || ((GameSettings.ITEM.get().maxAdena() / line.count()) < seed.getPrice())) {
                 player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
             totalPrice += seed.getPrice() * line.count();
-            if (totalPrice > PlayerConfig.MAX_ADENA) {
+            if (totalPrice > GameSettings.ITEM.get().maxAdena()) {
                 RefusalLog.write(player, ImpossibleRequest.PRICE_OF_SEEDS, totalPrice);
                 player.tell(ActionCancelled.INSTANCE);
                 return;

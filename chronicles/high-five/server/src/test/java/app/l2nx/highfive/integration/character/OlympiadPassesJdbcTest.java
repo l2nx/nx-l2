@@ -29,6 +29,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 /** A noble gets its passes once, whenever the server dies. */
 @ResourceLock("GameSettings.OLYMPIAD")
+@ResourceLock("GameSettings.ITEM")
 class OlympiadPassesJdbcTest extends CharacterLoopFixture {
     private static final long OWED = 110_000;
 

@@ -20,8 +20,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 /** Characters whose common save failed are compared with the database together. */
+@ResourceLock("GameSettings.ITEM")
 class RepeatedSaveJdbcTest extends CharacterLoopFixture {
     private static final int PLACE = 3;
     private static final int ACTION = 2;

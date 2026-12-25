@@ -15,10 +15,11 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.itemauction.repository.BidOfAuction;
 import app.l2nx.highfive.itemauction.repository.ItemAuctionBidRow;
@@ -53,9 +55,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class ItemAuctionTest {
     private static final int AUCTION = 7;
     private static final int INSTANCE = 32_320;
@@ -70,11 +72,10 @@ class ItemAuctionTest {
     private final Player first = player(0x7ffe_3001);
     private final Player second = player(0x7ffe_3002);
 
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void bindManager() {
-        PlayerConfig.MAX_ADENA = 1_000_000;
         new ItemAuctionManager(repository, mock(BackgroundQueries.class));
         final Item sample = mock(Item.class);
         when(sample.getTemplate()).thenReturn(mock(ItemTemplate.class));
@@ -89,7 +90,7 @@ class ItemAuctionTest {
 
     @AfterEach
     void releaseTheItems() {
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         items.close();
     }
 

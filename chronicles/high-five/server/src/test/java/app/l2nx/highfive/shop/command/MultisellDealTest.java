@@ -35,6 +35,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
@@ -42,6 +43,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
@@ -60,6 +62,7 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.multisell.Entry;
@@ -113,6 +116,7 @@ import org.springframework.transaction.TransactionStatus;
 @ResourceLock("GeneralConfig")
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class MultisellDealTest {
     private static final int LIST_ID = 1;
     private static final int TOKEN_ID = 20_000_060;
@@ -461,12 +465,11 @@ class MultisellDealTest {
 
         @Test
         void exchange_shouldTakeNothing_whenTheAdenaItSellsWouldPassTheLimit() {
-            final long maxAdena = PlayerConfig.MAX_ADENA;
-            PlayerConfig.MAX_ADENA = 100;
+            final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=100");
             try {
                 exchange(List.of(price(TOKEN_ID, 5)), List.of(product(Inventory.ADENA_ID, 101)));
             } finally {
-                PlayerConfig.MAX_ADENA = maxAdena;
+                maxAdena.close();
             }
 
             assertThat(held(TOKEN_ID)).isEqualTo(5);

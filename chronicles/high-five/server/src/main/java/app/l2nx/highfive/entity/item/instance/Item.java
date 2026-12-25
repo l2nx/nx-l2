@@ -386,7 +386,7 @@ public class Item {
         }
 
         final long old = row.count();
-        final long max = id == ADENA_ID ? PlayerConfig.MAX_ADENA : Long.MAX_VALUE;
+        final long max = id == ADENA_ID ? GameSettings.ITEM.get().maxAdena() : Long.MAX_VALUE;
         if ((count > 0) && (row.count() > (max - count))) {
             // Who gives asks for the room first.
             log.error("{} of {} were lost at the limit of {}", count - (max - old), this, max);

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
@@ -33,13 +34,14 @@ import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.Recipient;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.item.repository.ItemAugmentationRepository;
 import app.l2nx.highfive.item.repository.ItemRowRepository;
@@ -78,7 +80,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ITEM")
 class MailItemRepositoryTest extends RepositoryTest {
     private static final int SWORD = 1;
     private static final int ARROW = 17;
@@ -106,12 +108,10 @@ class MailItemRepositoryTest extends RepositoryTest {
     private final AdminData admins = mock(AdminData.class);
     private final EnchantItemOptionsData enchantOptions = mock(EnchantItemOptionsData.class);
 
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void bindStaticData() {
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         bind(ItemData.class, ItemData::getInstance, items);
         bind(AdminData.class, AdminData::getInstance, admins);
         bind(EnchantItemOptionsData.class, EnchantItemOptionsData::getInstance, enchantOptions);
@@ -125,7 +125,7 @@ class MailItemRepositoryTest extends RepositoryTest {
     @AfterEach
     void releaseStaticData() {
         bridges.forEach(MockedStatic::close);
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @Nested

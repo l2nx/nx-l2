@@ -16,6 +16,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
@@ -24,7 +25,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -34,6 +35,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -65,8 +67,8 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class AuctionableHallTest {
     private static final int HALL = 22;
     private static final int UNLOADED_CLAN = 268_435_456;
@@ -280,8 +282,7 @@ class AuctionableHallTest {
                     })
                     .when(owner)
                     .broadcastToOnlineMembers(any(ViewEvent.class));
-            final long maxAdena = PlayerConfig.MAX_ADENA;
-            PlayerConfig.MAX_ADENA = 1_000_000;
+            final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
             try (MockedStatic<ClanHallTable> hallTable = mockStatic(ClanHallTable.class);
                     MockedStatic<ClanHallData> data = mockStatic(ClanHallData.class)) {
@@ -307,7 +308,7 @@ class AuctionableHallTest {
                         .toList());
                 assertThat(sellers).as("sellers, 0 for the NPC").containsExactly(0);
             } finally {
-                PlayerConfig.MAX_ADENA = maxAdena;
+                maxAdena.close();
             }
 
             assertThat(linked).as("hall and sale in one move").containsExactly(true, true);

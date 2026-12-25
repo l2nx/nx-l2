@@ -782,7 +782,8 @@ abstract class SiegeScenes extends HighFiveServerTest {
                 final CastleZone castle =
                         CastleManager.getInstance().getCastleById(GIRAN).getResidenceZone();
                 final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
-                final ChangedSetting<RespawnSettings> anyPoint = ChangedSetting.of(GameSettings.RESPAWN, "anywhere-in-town=false");
+                final ChangedSetting<RespawnSettings> anyPoint =
+                        ChangedSetting.of(GameSettings.RESPAWN, "anywhere-in-town=false");
                 try {
                     final Location sentTo = castle.getBanishSpawnLoc();
                     Location inside = castle.getZone().getRandomPoint();
@@ -830,7 +831,8 @@ abstract class SiegeScenes extends HighFiveServerTest {
         @Test
         void whatTheBagHasNoRoomFor_shouldLieWhereThePlayerCameFrom_whenItWaits() {
             assertThatWhatFallsLiesWhereThePlayerCameFrom(player -> {
-                final ChangedSetting<LootSettings> limited = ChangedSetting.of(GameSettings.LOOT, "auto.stops-when-full=true");
+                final ChangedSetting<LootSettings> limited =
+                        ChangedSetting.of(GameSettings.LOOT, "auto.stops-when-full=true");
                 // There is time for loot, though not for those who are sent away.
                 final MassWork waiting = MassWork.swap(new MassWork(() -> 0));
                 try {

@@ -30,6 +30,7 @@ import app.l2nx.highfive.vehicle.AirShipManager;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -38,6 +39,7 @@ import org.springframework.transaction.annotation.AnnotationTransactionAttribute
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 /** A clan with an officer in the game and a member away, on a database whose writes run one at a time. */
+@ResourceLock("GameSettings.ITEM")
 abstract class ClanLoopFixture extends CharacterLoopFixture {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     static final int RANK = 5;

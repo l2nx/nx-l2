@@ -28,7 +28,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -225,7 +225,9 @@ public class Auctioneer extends Npc {
                 if (a == null) {
                     player.tell(ServerText.INVALID_AUCTION);
                 } else {
-                    a.setBid(player, Math.min(typedAmount(st), PlayerConfig.MAX_ADENA));
+                    a.setBid(
+                            player,
+                            Math.min(typedAmount(st), GameSettings.ITEM.get().maxAdena()));
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("bid1")) {

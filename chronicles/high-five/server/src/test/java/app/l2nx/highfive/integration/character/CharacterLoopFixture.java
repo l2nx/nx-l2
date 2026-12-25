@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -50,6 +52,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -237,7 +240,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     private int inventoryMaximum;
     private byte baseSubclassLevel;
     private byte maxSubclassLevel;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void setUp() {
@@ -295,8 +298,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
         PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF = 80;
         PlayerConfig.BASE_SUBCLASS_LEVEL = 40;
         PlayerConfig.MAX_SUBCLASS_LEVEL = 80;
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         WorldLoopExtension.runInPass(World::init);
         WorldLoopExtension.installWriteBehind(
                 new AggregateWriter(jdbcTemplate, transactions, executor::add, new SimpleMeterRegistry()));
@@ -321,7 +322,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
             PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF = inventoryMaximum;
             PlayerConfig.BASE_SUBCLASS_LEVEL = baseSubclassLevel;
             PlayerConfig.MAX_SUBCLASS_LEVEL = maxSubclassLevel;
-            PlayerConfig.MAX_ADENA = maxAdena;
+            maxAdena.close();
         }
     }
 

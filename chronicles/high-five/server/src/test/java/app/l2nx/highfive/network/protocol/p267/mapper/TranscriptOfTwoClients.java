@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -20,6 +21,7 @@ import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
@@ -39,6 +41,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -100,7 +103,7 @@ abstract class TranscriptOfTwoClients {
     private AnnotationConfigApplicationContext commands;
     Client seller;
     Client buyer;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
     private int maxItems;
 
     /**
@@ -252,8 +255,6 @@ abstract class TranscriptOfTwoClients {
         bind(ItemData.class, ItemData::getInstance, items);
         bind(EnchantItemOptionsData.class, EnchantItemOptionsData::getInstance, mock(EnchantItemOptionsData.class));
         bind(CursedWeaponsManager.class, CursedWeaponsManager::getInstance, mock(CursedWeaponsManager.class));
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         maxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
         PlayerConfig.MAX_ITEM_IN_PACKET = 10;
         seller = new Client(SELLER, "Seller");
@@ -282,7 +283,7 @@ abstract class TranscriptOfTwoClients {
         });
         statics.forEach(MockedStatic::close);
         commands.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
     }
 }

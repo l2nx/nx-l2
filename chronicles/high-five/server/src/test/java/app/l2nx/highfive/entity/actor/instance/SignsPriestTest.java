@@ -17,9 +17,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -48,7 +50,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ITEM")
 class SignsPriestTest {
     private static final int BLUE = SevenSigns.SEAL_STONE_BLUE_ID;
     private static final int GREEN = SevenSigns.SEAL_STONE_GREEN_ID;
@@ -62,7 +64,7 @@ class SignsPriestTest {
     private final DawnPriest priest = mock(DawnPriest.class, CALLS_REAL_METHODS);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private SignsPriest talksTo = priest;
-    private final long mostAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> mostAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
     private final int mostContribution = FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB;
     private final int agreement = FeatureConfig.SSQ_MANORS_AGREEMENT_ID;
     private final int fee = FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE;
@@ -70,7 +72,6 @@ class SignsPriestTest {
 
     @BeforeEach
     void comeToThePriest() {
-        PlayerConfig.MAX_ADENA = 1_000_000;
         FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = 1_000_000;
         FeatureConfig.SSQ_MANORS_AGREEMENT_ID = AGREEMENT;
         FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE = FEE;
@@ -99,7 +100,7 @@ class SignsPriestTest {
     void close() {
         statics.forEach(MockedStatic::close);
         items.close();
-        PlayerConfig.MAX_ADENA = mostAdena;
+        mostAdena.close();
         FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = mostContribution;
         FeatureConfig.SSQ_MANORS_AGREEMENT_ID = agreement;
         FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE = fee;

@@ -29,6 +29,19 @@ New characters.
 | Setting | Default                                    | Meaning                        |
 | ------- | ------------------------------------------ | ------------------------------ |
 | `races` | `human, elf, dark-elf, orc, dwarf, kamael` | that a new character may be of |
+| `adena` | `0`                                        | it begins with                 |
+| `level` | `1`                                        | it begins at                   |
+| `sp`    | `0`                                        | skill points it begins with    |
+
+## l2nx.character.deletion
+
+`//reload config` changes these while the server runs.
+
+What becomes of a character its player deletes.
+
+| Setting | Default | Meaning                                                                    |
+| ------- | ------- | -------------------------------------------------------------------------- |
+| `after` | `7d`    | it is gone for good, until then the player can take it back; 0 for at once |
 
 ## l2nx.chat.moderation
 
@@ -204,11 +217,12 @@ How the server list of the client shows this server. A game master changes it in
 
 What a name must look like, besides the letters and digits the server allows anyway.
 
-| Setting     | Default | Meaning                                                                 |
-| ----------- | ------- | ----------------------------------------------------------------------- |
-| `character` | `.*`    | a regular expression, `"[A-Z][a-z]*"` for a capital first and no digits |
-| `pet`       | `.*`    | the same for a pet                                                      |
-| `clan`      | `.*`    | the same for a clan and its subunits                                    |
+| Setting     | Default                                  | Meaning                                                                 |
+| ----------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `character` | `.*`                                     | a regular expression, `"[A-Z][a-z]*"` for a capital first and no digits |
+| `pet`       | `.*`                                     | the same for a pet                                                      |
+| `clan`      | `.*`                                     | the same for a clan and its subunits                                    |
+| `forbidden` | `annou, ammou, amnou, anmou, anou, amou` | parts of a name no new character may have, in any case of the letters   |
 
 ## l2nx.game.registration
 
@@ -383,6 +397,16 @@ Delay before the game server opens a new stream after one ended: `initial`, doub
 | ------------------------- | ------- | -------------------- |
 | `reconnect-delay.initial` | `1s`    | before the first try |
 | `reconnect-delay.max`     | `30s`   | before any later one |
+
+## l2nx.item
+
+`//reload config` changes these while the server runs.
+
+What one may hold.
+
+| Setting     | Default       | Meaning                                                                                    |
+| ----------- | ------------- | ------------------------------------------------------------------------------------------ |
+| `max-adena` | `99900000000` | in one bag, warehouse or vault, -1 for no limit; who holds more keeps it, and gets no more |
 
 ## l2nx.key-mapping
 
@@ -669,6 +693,19 @@ What a noble gets for a period, by the place among those of the same class.
 | `passes.rank3`       | `55`    | points up to a quarter        |
 | `passes.rank4`       | `40`    | points up to a half           |
 | `passes.rank5`       | `30`    | points of the others          |
+
+## l2nx.party.xp
+
+`//reload config` changes these while the server runs.
+
+Who of a party gets experience for a kill.
+
+| Setting   | Default                         | Meaning                                                                                                                                                                                                                                                                                                               |
+| --------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cutoff`  | `highfive`                      | `highfive` for a share by the gap of levels, `level` for nobody too far below the highest, `percentage` for nobody whose part of the levels is too small, `auto` for nobody whose share is less than the bonus the party gets for having it, `none` for everybody (`none`, `auto`, `level`, `percentage`, `highfive`) |
+| `gaps`    | `0-9 100%, 10-14 30%, 15-99 0%` | `"10-14 30%"` for 30 percent to who is 10 to 14 levels below the highest, nothing for a gap that is not listed; for `highfive`                                                                                                                                                                                        |
+| `levels`  | `20`                            | below the highest at most, for `level`                                                                                                                                                                                                                                                                                |
+| `percent` | `3`                             | of the squares of all levels at least, for `percentage`                                                                                                                                                                                                                                                               |
 
 ## l2nx.password
 

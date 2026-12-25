@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -24,7 +25,7 @@ import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -43,6 +44,7 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.ClanWarehouse;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.itemauction.AuctionItem;
 import app.l2nx.highfive.itemauction.ItemAuction;
@@ -82,8 +84,8 @@ import org.springframework.transaction.TransactionStatus;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class LinkedMoveFlowsTest {
     private static final int SELLER = 268_435_700;
     private static final int BUYER = 268_435_701;
@@ -111,7 +113,7 @@ class LinkedMoveFlowsTest {
     private final Set<String> writtenInTransaction = new HashSet<>();
     private boolean failed;
     private MockedStatic<ItemData> itemData;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     enum Flow {
         EXCHANGE,
@@ -175,16 +177,13 @@ class LinkedMoveFlowsTest {
         when(data.getTemplate(Inventory.ADENA_ID)).thenReturn(adena);
         itemData = mockStatic(ItemData.class);
         itemData.when(ItemData::getInstance).thenReturn(data);
-
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
     }
 
     @AfterEach
     void tearDown() {
         WorldLoopExtension.runInPass(() -> registered.forEach(LiveItems::remove));
         itemData.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @ParameterizedTest(name = "{0}")

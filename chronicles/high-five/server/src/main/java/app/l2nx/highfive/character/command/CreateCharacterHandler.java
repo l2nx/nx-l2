@@ -39,7 +39,6 @@ import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.AccountSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
@@ -213,7 +212,8 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
     private void initNewChar(GameClient client, Player newChar) {
         World.addObject(newChar);
 
-        ItemTransfers.give(ItemProcessType.REWARD, newChar, Inventory.ADENA_ID, PlayerConfig.STARTING_ADENA, null);
+        final CharacterCreationSettings beginning = creation.get();
+        ItemTransfers.give(ItemProcessType.REWARD, newChar, Inventory.ADENA_ID, beginning.adena(), null);
 
         final PlayerTemplate template = newChar.getTemplate();
         if (StartingLocationConfig.CUSTOM_STARTING_LOC) {
@@ -235,12 +235,12 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         newChar.setTitle(
                 StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE ? StartingTitleConfig.CUSTOM_STARTING_TITLE : null);
 
-        if (PlayerConfig.STARTING_LEVEL > 1) {
-            newChar.getStat().addLevel((byte) (PlayerConfig.STARTING_LEVEL - 1));
+        if (beginning.level() > 1) {
+            newChar.getStat().addLevel((byte) (beginning.level() - 1));
         }
 
-        if (PlayerConfig.STARTING_SP > 0) {
-            newChar.getStat().addSp(PlayerConfig.STARTING_SP);
+        if (beginning.sp() > 0) {
+            newChar.getStat().addSp(beginning.sp());
         }
 
         final Collection<InitialEquipment> classEquipment =

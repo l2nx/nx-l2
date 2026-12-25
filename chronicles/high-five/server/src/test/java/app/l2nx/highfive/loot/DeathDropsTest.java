@@ -68,10 +68,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
-@ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.PVP")
 @ResourceLock("GameSettings.RATES")
 @ResourceLock("GameSettings.LOOT")
+@ResourceLock("GameSettings.ITEM")
 class DeathDropsTest {
     private static final int CLAN_ID = 268_400_001;
 

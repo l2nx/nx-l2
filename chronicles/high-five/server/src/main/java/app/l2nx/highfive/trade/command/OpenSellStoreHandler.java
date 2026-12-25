@@ -7,7 +7,7 @@ package app.l2nx.highfive.trade.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.message.MessageKey;
@@ -72,7 +72,7 @@ class OpenSellStoreHandler implements ContextCommandHandler<Player, OpenSellStor
         for (OpenSellStore.Row wanted : command.rows()) {
             final boolean tooDear = StoreLists.isAboveTheAdenaLimit(wanted.count(), wanted.price());
             adena += tooDear ? 0 : wanted.count() * wanted.price();
-            if (tooDear || (adena > PlayerConfig.MAX_ADENA)) {
+            if (tooDear || (adena > GameSettings.ITEM.get().maxAdena())) {
                 owner.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 return null;
             }

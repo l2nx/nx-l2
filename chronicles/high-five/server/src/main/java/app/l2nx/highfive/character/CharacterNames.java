@@ -24,7 +24,6 @@
 package app.l2nx.highfive.character;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.util.Names;
 import java.util.Locale;
@@ -38,7 +37,7 @@ public final class CharacterNames {
         if (name.isEmpty() || (name.length() > CharacterService.MAX_NAME_LENGTH)) {
             return CreateFailure.NAME_TOO_LONG;
         }
-        for (String forbidden : PlayerConfig.FORBIDDEN_NAMES) {
+        for (String forbidden : GameSettings.NAMES.get().forbidden()) {
             if (name.toLowerCase(Locale.ROOT).contains(forbidden.toLowerCase(Locale.ROOT))) {
                 return CreateFailure.INCORRECT_NAME;
             }

@@ -16,8 +16,10 @@ import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.trade.command.OpenSellStore;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 /** Deals with a private store as both High Five clients see them: the bytes sent and every byte received, in order. */
+@ResourceLock("GameSettings.ITEM")
 class StoreTranscriptTest extends TranscriptOfTwoClients {
     StoreTranscriptTest() {
         super(

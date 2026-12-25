@@ -26,7 +26,7 @@ package app.l2nx.highfive.recipe.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Postures;
@@ -92,7 +92,7 @@ class OpenWorkshopHandler implements ContextCommandHandler<Player, OpenWorkshop>
     // its level or its class.
     private static boolean mayOffer(Player player, OpenWorkshop command) {
         for (WorkshopOffer offer : command.offers()) {
-            if (offer.price() > PlayerConfig.MAX_ADENA) {
+            if (offer.price() > GameSettings.ITEM.get().maxAdena()) {
                 log.info("{} asks {} adena for the recipe {}", player, offer.price(), offer.recipeId());
                 player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 return false;

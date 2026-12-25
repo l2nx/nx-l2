@@ -17,7 +17,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.RecipeHolder;
 import app.l2nx.highfive.data.xml.RecipeData;
@@ -30,6 +32,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -64,6 +67,7 @@ import org.mockito.Mockito;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class CraftsTest {
     private static final int RECIPE_ID = 7;
     private static final int SWORD_ID = 20_000_070;
@@ -84,7 +88,7 @@ class CraftsTest {
     private MockedStatic<RecipeData> recipeData;
     private final boolean masterwork = PlayerConfig.CRAFT_MASTERWORK;
     private boolean craftingEnabled;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void setUp() {
@@ -117,8 +121,6 @@ class CraftsTest {
         recipeData.when(RecipeData::getInstance).thenReturn(recipes);
 
         craftingEnabled = PlayerConfig.IS_CRAFTING_ENABLED;
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         PlayerConfig.IS_CRAFTING_ENABLED = true;
         // As the server ships.
         PlayerConfig.CRAFT_MASTERWORK = true;
@@ -130,7 +132,7 @@ class CraftsTest {
         items.close();
         PlayerConfig.IS_CRAFTING_ENABLED = craftingEnabled;
         PlayerConfig.CRAFT_MASTERWORK = masterwork;
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @Nested
@@ -294,7 +296,7 @@ class CraftsTest {
             final long[] actual = WorldLoopExtension.callInPass(() -> {
                 held(customerInventory, sword, 1);
                 held(customerInventory, adena, 2 * PRICE);
-                held(crafterInventory, adena, PlayerConfig.MAX_ADENA - PRICE + 1);
+                held(crafterInventory, adena, GameSettings.ITEM.get().maxAdena() - PRICE + 1);
                 Crafts.craftFor(customer, crafter, new WorkshopOffer(RECIPE_ID, PRICE));
                 return new long[] {customerInventory.getAdena(), customerInventory.getInventoryItemCount(SWORD_ID, -1)};
             });

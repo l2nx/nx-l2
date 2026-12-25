@@ -20,9 +20,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Door;
@@ -34,6 +35,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -64,8 +66,8 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("FeatureConfig")
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class CastleChamberlainTest {
     private static final int CLAN_ID = 7;
     private static final long MAX_ADENA = 1_000;
@@ -77,7 +79,8 @@ class CastleChamberlainTest {
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private MockedStatic<ItemData> items;
     private MockedStatic<SevenSigns> sevenSigns;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena =
+            ChangedSetting.of(GameSettings.ITEM, "max-adena=" + MAX_ADENA);
 
     @BeforeEach
     void lordFacesTheChamberlain() {
@@ -97,16 +100,13 @@ class CastleChamberlainTest {
         items.when(ItemData::getInstance).thenReturn(data);
         sevenSigns = mockStatic(SevenSigns.class);
         sevenSigns.when(SevenSigns::getInstance).thenReturn(mock(SevenSigns.class));
-
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = MAX_ADENA;
     }
 
     @AfterEach
     void tearDown() {
         items.close();
         sevenSigns.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @Nested

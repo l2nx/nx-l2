@@ -25,8 +25,8 @@ package app.l2nx.highfive.scripts.ai.others.CastleChamberlain;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.actor.Door;
@@ -766,7 +766,7 @@ public class CastleChamberlain extends Script {
                     final long amount = typedAmount(st);
                     // A GM passes as the owner of a castle nobody owns, which holds no treasury.
                     if ((amount > 0) && (castle.getOwnerId() > 0)) {
-                        if (amount > (PlayerConfig.MAX_ADENA - castle.getTreasury())) {
+                        if (amount > (GameSettings.ITEM.get().maxAdena() - castle.getTreasury())) {
                             player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_STORAGE_CAPACITY_OF_THE_CASTLE_S_VAULT);
                         } else if (player.getAdena() < amount) {
                             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
@@ -792,7 +792,7 @@ public class CastleChamberlain extends Script {
                         htmltext = "chamberlain-01.html";
                     } else if (amount <= castle.getTreasury()) {
                         if (amount
-                                > (PlayerConfig.MAX_ADENA
+                                > (GameSettings.ITEM.get().maxAdena()
                                         - player.getInventory().getAdenaIncludingPending())) {
                             player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                         } else {

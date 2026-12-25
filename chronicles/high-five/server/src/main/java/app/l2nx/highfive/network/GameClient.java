@@ -29,7 +29,6 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
@@ -275,7 +274,8 @@ public class GameClient {
             return;
         }
 
-        final Instant deleteAt = ClockBridge.wallClock().instant().plus(Duration.ofDays(PlayerConfig.DELETE_DAYS));
+        final Duration after = GameSettings.CHARACTER_DELETION.get().after();
+        final Instant deleteAt = ClockBridge.wallClock().instant().plus(after);
         session().hold();
         PlayerPersistenceManager.getInstance().updateDeleteTime(objectId, deleteAt, written -> {
             // Released before the answer: the list it shows holds the session again.
@@ -284,7 +284,7 @@ public class GameClient {
                 answered.accept((byte) -1);
                 return;
             }
-            if (PlayerConfig.DELETE_DAYS == 0) {
+            if (after.isZero()) {
                 // Due at once: a deletion the mail refuses is retried when the character list is shown next.
                 deleteCharByObjId(objectId, () -> {});
             }

@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.character.repository.CharacterOfflinePlayPartyMemberRep
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -69,6 +71,7 @@ import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemReservations;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PremiumItems;
@@ -195,6 +198,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("OfflineTradeConfig")
+@ResourceLock("GameSettings.ITEM")
 class CharacterAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final PlatformTransactionManager JDBC_TRANSACTIONS = new DataSourceTransactionManager(DATA_SOURCE);
@@ -1142,15 +1146,13 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         private final List<Long> adenaAfterEachCommit = new ArrayList<>();
         private final List<FreightOutcome> told = new ArrayList<>();
         private MockedStatic<ItemData> itemData;
-        private long maxAdena;
+        private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
         private int freightSlots;
         private WorldFreight freight;
 
         @BeforeEach
         void setUp() throws ReflectiveOperationException {
-            maxAdena = PlayerConfig.MAX_ADENA;
             freightSlots = PlayerConfig.ALT_FREIGHT_SLOTS;
-            PlayerConfig.MAX_ADENA = 1_000_000;
             PlayerConfig.ALT_FREIGHT_SLOTS = 200;
             final ItemData templates = mock(ItemData.class);
             when(templates.getTemplate(SWORD.getId())).thenReturn(SWORD);
@@ -1199,7 +1201,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         void tearDown() {
             WorldLoopExtension.runInPass(() -> World.removeObject(player));
             itemData.close();
-            PlayerConfig.MAX_ADENA = maxAdena;
+            maxAdena.close();
             PlayerConfig.ALT_FREIGHT_SLOTS = freightSlots;
         }
 
