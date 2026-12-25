@@ -19,20 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00130_PathToHellbound;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path To Hellbound (130)
  * @author Zoey76
  */
-public class Q00130_PathToHellbound extends Quest {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
+@RequiredArgsConstructor
+public final class Q00130_PathToHellbound implements Script {
     // NPCs
     private static final int CASIAN = 30612;
     private static final int GALATE = 32292;
@@ -40,128 +41,56 @@ public class Q00130_PathToHellbound extends Quest {
     // Item
     private static final int CASIANS_BLUE_CRYSTAL = 12823;
 
+    // Steps
+    private static final int FIND_GALATE = 1;
+    private static final int ASK_FOR_A_PROOF = 2;
+    private static final int BRING_THE_CRYSTAL = 3;
+
     // Misc
     private static final int MIN_LEVEL = 78;
 
-    public Q00130_PathToHellbound() {
-        super(130);
-        addStartNpc(CASIAN);
-        addTalkId(CASIAN, GALATE);
-        registerQuestItems(CASIANS_BLUE_CRYSTAL);
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Hellbound hellbound;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 130).items(CASIANS_BLUE_CRYSTAL);
 
-        String htmltext = null;
-        switch (event) {
-            case "30612-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32292-02.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32292-06.html": {
-                if (qs.isCond(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30612-05.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30612-08.html": {
-                if (qs.isCond(2)) {
-                    giveItems(player, CASIANS_BLUE_CRYSTAL, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32292-03.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32292-07.html": {
-                if (qs.isCond(3) && hasQuestItems(player, CASIANS_BLUE_CRYSTAL)) {
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(CASIAN)
+                .requires(_ -> !hellbound.isLocked(), "30612-03.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30612-02.html")
+                .offer("30612-01.htm")
+                .pages("30612-04.htm")
+                .accept("30612-05.html");
+        quest.talk(CASIAN).atStep(FIND_GALATE).open("30612-06.html");
+        quest.talk(CASIAN).atStep(ASK_FOR_A_PROOF).open("30612-07.html");
+        quest.link(CASIAN, "30612-08.html").atStep(ASK_FOR_A_PROOF).run(click -> {
+            click.progress().advanceTo(BRING_THE_CRYSTAL);
+            items.give(click.player(), CASIANS_BLUE_CRYSTAL, 1);
+            click.open("30612-08.html");
+        });
+        quest.talk(CASIAN).atStep(BRING_THE_CRYSTAL).open("30612-09.html");
+        quest.giveAgain(items, CASIAN, CASIANS_BLUE_CRYSTAL, BRING_THE_CRYSTAL);
 
-        return htmltext;
+        quest.talk(GALATE).atStep(FIND_GALATE).open("32292-01.html");
+        quest.link(GALATE, "32292-02.html").atStep(FIND_GALATE).open();
+        quest.link(GALATE, "32292-03.html").atStep(FIND_GALATE).run(click -> {
+            click.progress().advanceTo(ASK_FOR_A_PROOF);
+            click.open("32292-03.html");
+        });
+        quest.talk(GALATE).atStep(ASK_FOR_A_PROOF).open("32292-04.html");
+        quest.talk(GALATE).atStep(BRING_THE_CRYSTAL).open("32292-05.html");
+        quest.link(GALATE, "32292-06.html").atStep(BRING_THE_CRYSTAL).open();
+        quest.link(GALATE, "32292-07.html").atStep(BRING_THE_CRYSTAL).run(this::openTheWay);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == CASIAN) {
-                    if (!HELLBOUND.isLocked()) {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30612-01.htm" : "30612-02.html";
-                    } else {
-                        htmltext = "30612-03.html";
-                    }
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (npc.getId() == CASIAN) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "30612-06.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "30612-07.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "30612-09.html";
-                            break;
-                        }
-                    }
-                } else if (npc.getId() == GALATE) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "32292-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "32292-04.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "32292-05.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+    private void openTheWay(QuestClick click) {
+        if (items.has(click.player(), CASIANS_BLUE_CRYSTAL)) {
+            click.progress().finish();
+            click.open("32292-07.html");
+        } else {
+            click.openNothingHere();
         }
-
-        return htmltext;
     }
 }

@@ -25,8 +25,6 @@ import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.Tully
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.DemonPrinceFloor.DemonPrinceFloor;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.RankuFloor.RankuFloor;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea;
-import app.l2nx.highfive.scripts.quests.Q00130_PathToHellbound.Q00130_PathToHellbound;
-import app.l2nx.highfive.scripts.quests.Q00133_ThatsBloodyHot.Q00133_ThatsBloodyHot;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -50,10 +48,6 @@ public class HellboundLoader {
         DemonPrinceFloor.class,
         UrbanArea.class,
         RankuFloor.class,
-
-        // Quests
-        Q00130_PathToHellbound.class,
-        Q00133_ThatsBloodyHot.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {
