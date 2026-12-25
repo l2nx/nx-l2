@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -469,7 +470,7 @@ public final class FightScenes {
         beginCast(fight, BLAZING_CIRCLE);
         // A blow of theirs would break the cast off, or not, as chance has it.
         fight.act(() -> List.of("monster", "second")
-                .forEach(name -> fight.<Creature>creature(name).disableCoreAI(true)));
+                .forEach(name -> fight.<Npc>creature(name).disableCoreAI(true)));
         fight.play(CAST);
         for (String target : List.of("monster", "second")) {
             fight.require("the skill hits " + target, () -> isHurt(fight.creature(target)));

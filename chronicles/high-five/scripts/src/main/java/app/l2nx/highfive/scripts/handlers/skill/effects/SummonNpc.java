@@ -100,7 +100,6 @@ public class SummonNpc extends AbstractEffect {
                 Health.fill(decoy);
                 decoy.setHeading(player.getHeading());
                 decoy.setInstanceId(player.getInstanceId());
-                decoy.setSummoner(player);
                 decoy.spawnMe(player.getX(), player.getY(), player.getZ());
                 break;
             }

@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -563,7 +564,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     fight.player("hero", PlayerClass.MAGE, 1);
                     for (int i = 0; i < CROWD; i++) {
-                        final Creature monster = fight.monster("monster" + i, 20 + i);
+                        final Npc monster = fight.monster("monster" + i, 20 + i);
                         monster.disableCoreAI(true);
                         crowd.add(monster);
                     }
