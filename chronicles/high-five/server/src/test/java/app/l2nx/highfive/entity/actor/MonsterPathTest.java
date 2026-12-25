@@ -10,6 +10,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atMost;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
@@ -63,6 +65,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -79,6 +82,7 @@ class MonsterPathTest {
 
     private final GeoEngine geo = mock(GeoEngine.class);
     private final PathSearch search = mock(PathSearch.class);
+    private int doorX = 700;
     private TestAttackable summoned;
     private final List<ViewEvent> sent = new ArrayList<>();
     private final Player viewer = mock(Player.class);
@@ -127,9 +131,20 @@ class MonsterPathTest {
                 .thenReturn(path);
     }
 
+    /** All along the line {@link #doorX}: from west to east nobody passes. */
     private void door(boolean closed) {
-        when(geo.obstructed(anyInt(), anyInt(), anyInt(), eq(TARGET_X), eq(TARGET_Y), anyInt(), anyInt()))
-                .thenReturn(closed);
+        when(geo.obstructed(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenAnswer(call -> closed && passesTheDoor(call.getArgument(0), call.getArgument(3)));
+    }
+
+    private boolean passesTheDoor(int fromX, int toX) {
+        return (fromX < doorX) && (toX >= doorX);
+    }
+
+    /** Before the door by the body of the creature, as exactly as it is looked for. */
+    private void assertThatItGoesUpToTheDoor(TestAttackable creature) {
+        assertThat(creature.getXdestination())
+                .isBetween(doorX - creature.getTemplate().getCollisionRadius() - 8, doorX - 1);
     }
 
     private void verifySearches(int expected) {
@@ -489,7 +504,11 @@ class MonsterPathTest {
             assertThat(Routes.endsShort(monster)).isTrue();
 
             place(monster, NEAREST.x(), NEAREST.y(), NEAREST.z());
-            monster.moveToNextRoutePoint();
+            assertThat(monster.moveToNextRoutePoint()).isTrue();
+            assertThatItGoesUpToTheDoor(monster);
+
+            place(monster, monster.getXdestination(), monster.getYdestination(), 0);
+            assertThat(monster.moveToNextRoutePoint()).isFalse();
             path(new GeoPath(List.of(new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
             assertThat(monster.isMoving()).isFalse();
@@ -501,6 +520,41 @@ class MonsterPathTest {
         });
 
         verifySearches(2);
+    }
+
+    /** On the first part of its way too, where it stood still before; the client is sent the place, not the target. */
+    @ParameterizedTest(name = "a body of {0}")
+    @ValueSource(ints = {0, 9, 60})
+    void moveToLocation_shouldGoUpToAClosedDoor_whenTheWayToItHasNoTurn(int body) {
+        path(new GeoPath(List.of(new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        door(true);
+
+        WorldLoopExtension.runInPass(() -> {
+            final TestAttackable monster = pursuer();
+            ReflectionTestUtils.setField(monster.getTemplate(), "collisionRadius", body);
+            clearInvocations(geo);
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+
+            assertThatItGoesUpToTheDoor(monster);
+            assertThat(Routes.endsShort(monster)).isTrue();
+        });
+
+        verify(geo, atMost(10)).obstructed(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    /** Otherwise it would creep up to the door and ask for another way at every step. */
+    @Test
+    void moveToLocation_shouldStand_whenItWouldComeNearerToADoorByLessThanACell() {
+        path(new GeoPath(List.of(new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        doorX = 10;
+        door(true);
+
+        WorldLoopExtension.runInPass(() -> {
+            final TestAttackable monster = pursuer();
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+
+            assertThat(monster.isMoving()).isFalse();
+        });
     }
 
     @Test
@@ -776,6 +830,7 @@ class MonsterPathTest {
     @Test
     void moveToLocation_shouldStand_whenADoorLeavesOnlyAPlaceFartherAway() {
         path(new GeoPath(List.of(new GeoPoint(-500, 0, 0), new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        doorX = -450;
         door(true);
 
         WorldLoopExtension.runInPass(() -> {
