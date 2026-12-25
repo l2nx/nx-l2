@@ -294,10 +294,7 @@ public class SoldierEscort {
         for (int handle : escort.companions) {
             final Player companion = World.getPlayer(handle);
             if ((companion != null) && isCompanion(soldier, companion)) {
-                final QuestProgress progress = quests.of(companion, Q00454_CompletelyLost.class);
-                if (progress.get(OUTCOME) == 0) {
-                    progress.set(OUTCOME, outcome);
-                }
+                quests.of(companion, Q00454_CompletelyLost.class).set(OUTCOME, outcome);
             }
         }
     }

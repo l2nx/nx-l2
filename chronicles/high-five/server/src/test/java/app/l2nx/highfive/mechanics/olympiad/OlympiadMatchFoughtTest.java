@@ -162,8 +162,11 @@ class OlympiadMatchFoughtTest {
 
     private static List<OlympiadMatchFought> factsOf(Supplier<AbstractOlympiadGame> game) {
         final List<OlympiadMatchFought> told = new ArrayList<>();
+        final Olympiad olympiad = mock(Olympiad.class);
         WorldLoopExtension.runInPass(() -> {
-            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class);
+                    MockedStatic<Olympiad> olympiads = mockStatic(Olympiad.class)) {
+                olympiads.when(Olympiad::getInstance).thenReturn(olympiad);
                 events.when(() -> DomainEvents.publish(any(DomainEvent.class))).thenAnswer(call -> {
                     told.add(call.getArgument(0));
                     return null;

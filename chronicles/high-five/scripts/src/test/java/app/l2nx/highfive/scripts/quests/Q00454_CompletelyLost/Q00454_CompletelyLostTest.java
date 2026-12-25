@@ -149,6 +149,8 @@ class Q00454_CompletelyLostTest {
         play.click(leader, soldier, YES);
         play.click(second, soldier, YES);
         play.startQuest(third, NAME, 1);
+        play.click(elsewhere, soldier, YES);
+        WorldLoopExtension.runInPass(() -> elsewhere.getQuestState(NAME).exitQuest(true));
         play.click(elsewhere, another, YES);
         play.click(leader, soldier, "agree2");
         standBeforeErmian();
