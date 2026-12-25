@@ -3,12 +3,15 @@ plugins {
     application
     id("org.springframework.boot")
     id("com.gorylenko.gradle-git-properties")
+    id("app.cash.licensee")
 }
 
 val libs = versionCatalogs.named("libs")
 
 configurations.configureEach {
     exclude(group = "org.springframework.boot", module = "spring-boot-starter-logging")
+    // Liquibase asks for it and uses no class of it, and its license is not permissive.
+    exclude(group = "javax.xml.bind", module = "jaxb-api")
 }
 
 dependencies {
@@ -24,6 +27,25 @@ dependencies {
 
     testImplementation(libs.findLibrary("spring-boot-starter-test").get())
     testImplementation(testFixtures(project(":libs:boot")))
+}
+
+// What a server ships with is permissive (spec 001 §2, Third-party licenses): a library with another license fails the build.
+licensee {
+    allow("Apache-2.0")
+    allow("MIT")
+    allow("BSD-2-Clause")
+    allow("BSD-3-Clause")
+    // Addresses the checker does not know.
+    allowUrl("https://repository.jboss.org/licenses/apache-2.0.txt") { because("Apache-2.0") }
+    allowUrl("https://opensource.org/license/mit") { because("MIT") }
+    allowUrl("https://spdx.org/licenses/MIT.txt") { because("MIT") }
+    allowUrl("https://www.bouncycastle.org/licence.html") { because("MIT") }
+    allowUrl("https://jdbc.postgresql.org/about/license.html") { because("BSD-2-Clause") }
+    // The exceptions, by name and without a version, so an update does not ask again.
+    ignoreDependencies("org.liquibase", "liquibase-core") { because("FSL-1.1-ALv2, accepted in spec 001") }
+    ignoreDependencies("jakarta.annotation", "jakarta.annotation-api") {
+        because("EPL-2.0 or GPL-2.0 with the classpath exception, part of Spring, spec 001")
+    }
 }
 
 // Two builds of one commit give the same jar: neither the time of the build nor who builds it, and where, goes into it.

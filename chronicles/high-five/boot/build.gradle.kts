@@ -12,6 +12,11 @@ dependencies {
     testImplementation(libs.spring.modulith.starter.test)
 }
 
+licensee {
+    // lib-recur and what it needs give a wrong address of the license.
+    allowUrl("http://www.apache.org/license/LICENSE-2.0.txt") { because("Apache-2.0") }
+}
+
 // What is measured runs with them too: another collector has other pauses.
 val memoryFlags = listOf(
     "-XX:+UseZGC",
