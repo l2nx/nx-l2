@@ -22,6 +22,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
@@ -124,7 +125,7 @@ class FakePlayerSightTest {
         when(npc.getZ()).thenReturn(-3_104);
         when(npc.getHeading()).thenReturn(16_384);
         when(npc.getScriptValue()).thenReturn(1);
-        when(npc.getKarma()).thenReturn(5);
+        WorldLoopExtension.runInPass(() -> Karma.set(npc, 5));
         when(npc.getMAtkSpd()).thenReturn(333);
         when(npc.getPAtkSpd()).thenReturn(444.9);
         when(npc.getMovementSpeedMultiplier()).thenReturn(1.25);

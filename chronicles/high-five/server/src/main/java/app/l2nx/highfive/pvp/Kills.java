@@ -108,7 +108,7 @@ public final class Kills {
 
         if (PvpFlag.isFairFight(killer, victim) || areAtWar(killer, victim)) {
             win(killer, dead);
-        } else if (victim.getKarma() > 0) {
+        } else if (Karma.of(victim) > 0) {
             if (PvpConfig.KARMA_AWARD_PK_KILL) {
                 win(killer, dead);
             }

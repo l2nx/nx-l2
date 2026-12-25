@@ -26,6 +26,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.SceneLoop;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.time.Duration;
@@ -196,7 +197,7 @@ public final class DoorCases {
         begin(fight, GATE_OF_GLUDIO, hero -> {
             fight.equip(hero, 15);
             Skills.add(hero, SkillSource.LEARNED, SkillData.getInstance().getSkill(POLEARM_MASTERY, 1));
-            fight.player("victim", PlayerClass.KNIGHT, REACH + 5).setKarma(1_000);
+            Karma.set(fight.player("victim", PlayerClass.KNIGHT, REACH + 5), 1_000);
         });
         fight.act(() -> hero(fight).getAI().setIntentionAttack(door(fight)));
         fight.play(SOME_SWINGS);
@@ -313,7 +314,7 @@ public final class DoorCases {
         shoot(fight, cannon, GATE_OF_GLUDIO, hero -> {
             Unkillable.begin(fight.monster("monster", 60));
             Unkillable.begin(fight.monster("far monster", 400));
-            fight.player("murderer", PlayerClass.KNIGHT, 80).setKarma(1_000);
+            Karma.set(fight.player("murderer", PlayerClass.KNIGHT, 80), 1_000);
             fight.player("stranger", PlayerClass.KNIGHT, 100);
             final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
             hero.setParty(party);

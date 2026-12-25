@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -253,7 +254,7 @@ public final class FightScenes {
         attack(fight, "victim");
         fight.playUntil(() -> fight.<Player>creature("victim").isDead());
         fight.play(ATTACK_STANCE);
-        fight.require("the hero is a murderer", () -> hero(fight).getKarma() > 0);
+        fight.require("the hero is a murderer", () -> Karma.of(hero(fight)) > 0);
     }
 
     private static void nearDeath(Player player) {
@@ -343,7 +344,7 @@ public final class FightScenes {
             fight.record();
             fight.act(() -> hero(fight).doDie(fight.creature("stranger")));
             fight.play(ATTACK_STANCE);
-            fight.require("the karma is gone", () -> hero(fight).getKarma() == 0);
+            fight.require("the karma is gone", () -> Karma.of(hero(fight)) == 0);
         });
     }
 

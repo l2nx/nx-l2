@@ -33,6 +33,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.view.PlayerShown;
@@ -213,7 +214,7 @@ class PlayerSightTest {
         when(player.getInventory().getTalismanSlots()).thenReturn(4);
         when(player.getInventory().canEquipCloak()).thenReturn(true);
         WorldLoopExtension.runInPass(() -> PvpFlag.set(player, 1));
-        when(player.getKarma()).thenReturn(5);
+        WorldLoopExtension.runInPass(() -> Karma.set(player, 5));
         when(player.getMAtkSpd()).thenReturn(333);
         when(player.getPAtkSpd()).thenReturn(444.9);
         when(player.getMovementSpeedMultiplier()).thenReturn(1.25);

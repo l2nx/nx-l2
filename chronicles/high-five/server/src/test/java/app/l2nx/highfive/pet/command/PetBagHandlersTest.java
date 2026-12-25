@@ -60,6 +60,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pet.PetInventory;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
@@ -217,7 +218,7 @@ class PetBagHandlersTest {
         void handle_shouldRefuse_whenTheKarmaForbidsIt() {
             final boolean mayTrade = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE;
             PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE = false;
-            when(player.getKarma()).thenReturn(1);
+            WorldLoopExtension.runInPass(() -> Karma.set(player, 1));
             try {
                 refuses(ring, 1, 1);
             } finally {

@@ -52,6 +52,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.ShopTestObjects;
@@ -281,7 +282,7 @@ class ShopDealTest {
                 final Item sold = items.hold(inventory, arrows, 10);
                 openAndSell(items.hold(inventory, ring, 1), 1);
                 PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP = allowed;
-                when(player.getKarma()).thenReturn(1);
+                Karma.set(player, 1);
 
                 sell(sold, 10);
                 assertThat(inventory.getItemByItemId(ARROW_ID) == null).isEqualTo(allowed);

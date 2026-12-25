@@ -55,6 +55,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
@@ -273,7 +274,7 @@ public class CursedWeapon {
             player = holder();
             player.abortAttack();
 
-            player.setKarma(playerKarma);
+            Karma.set(player, playerKarma);
             Kills.setMurders(player, playerPkKills);
             CursedHolders.lose(player);
             removeSkill();
@@ -361,7 +362,7 @@ public class CursedWeapon {
         } else {
             final Item held = this.player.getInventory().getItemByItemId(itemId);
             lying = held == null ? null : GroundItems.putAtTheFeet(this.player, held, killer);
-            this.player.setKarma(playerKarma);
+            Karma.set(this.player, playerKarma);
             Kills.setMurders(this.player, playerPkKills);
             CursedHolders.lose(this.player);
             removeSkill();
@@ -486,12 +487,12 @@ public class CursedWeapon {
 
         this.player = player;
         playerId = this.player.getObjectId();
-        playerKarma = this.player.getKarma();
+        playerKarma = Karma.of(this.player);
         playerPkKills = Kills.murders(this.player);
         saveData();
 
         CursedHolders.take(this.player, itemId);
-        this.player.setKarma(9999999);
+        Karma.set(this.player, 9999999);
         Kills.setMurders(this.player, 0);
         if (this.player.isInParty()) {
             this.player.getParty().removePartyMember(this.player, PartyMessageType.EXPELLED);

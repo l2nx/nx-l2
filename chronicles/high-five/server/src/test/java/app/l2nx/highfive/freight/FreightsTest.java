@@ -34,6 +34,7 @@ import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import java.util.List;
 import java.util.function.Consumer;
@@ -180,7 +181,7 @@ class FreightsTest {
         @ValueSource(booleans = {true, false})
         void send_shouldAskWhetherAnOutlawMay(boolean allowed) {
             PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = allowed;
-            when(player.getKarma()).thenReturn(1);
+            WorldLoopExtension.runInPass(() -> Karma.set(player, 1));
 
             send(RECEIVER, milk, 4);
 

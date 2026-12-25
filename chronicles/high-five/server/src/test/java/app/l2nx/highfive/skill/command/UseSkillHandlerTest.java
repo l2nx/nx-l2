@@ -24,6 +24,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.world.casting.PressedSkills;
@@ -134,7 +135,7 @@ class UseSkillHandlerTest {
         final boolean allowed = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT;
         PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT = false;
         try {
-            when(player.getKarma()).thenReturn(1);
+            WorldLoopExtension.runInPass(() -> Karma.set(player, 1));
             when(skill.hasEffectType(EffectType.TELEPORT)).thenReturn(true);
 
             WorldLoopExtension.runInPass(
