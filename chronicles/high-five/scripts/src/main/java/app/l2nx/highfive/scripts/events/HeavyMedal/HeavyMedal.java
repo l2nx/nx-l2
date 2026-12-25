@@ -46,6 +46,8 @@ public final class HeavyMedal implements Script {
     private static final List<Token> TOKENS =
             List.of(new Token(6399, 5), new Token(6400, 10), new Token(6401, 20), new Token(6402, 40));
 
+    private static final String HIGHEST_LEVEL = "31229-lvl-4.htm";
+
     private final Events events;
     private final Items items;
 
@@ -68,13 +70,25 @@ public final class HeavyMedal implements Script {
     }
 
     private void offerTheGame(Click click) {
-        final Token next = TOKENS.get(levelOf(click.player()));
+        final int level = levelOf(click.player());
+        if (level == TOKENS.size()) {
+            click.open(HIGHEST_LEVEL);
+            return;
+        }
+
+        final Token next = TOKENS.get(level);
         click.open(items.count(click.player(), GLITTERING_MEDAL) < next.medals() ? "31229-no.htm" : "31229-game.htm");
     }
 
     private void toss(Click click, String side) {
         final Player player = click.player();
         final int level = levelOf(player);
+        if (level == TOKENS.size()) {
+            // From a page that was open before the last token was won.
+            click.open(HIGHEST_LEVEL);
+            return;
+        }
+
         final Token next = TOKENS.get(level);
         if (!items.take(player, GLITTERING_MEDAL, next.medals())) {
             click.open("31229-" + side + "-10.htm");
