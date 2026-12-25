@@ -28,7 +28,7 @@ package app.l2nx.highfive.scripts.conquerablehalls.RainbowSpringsChateau;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
-import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
@@ -234,7 +234,7 @@ public final class RainbowSpringsChateau implements Script {
         if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || siege.ownsAnotherHall(clan)) {
             return "35603-08.htm";
         }
-        if (clan.getLevel() < ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL) {
+        if (clan.getLevel() < GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()) {
             return "35603-09.htm";
         }
         return registrations.arenaOf(clan) < 0 ? "35603-10.htm" : null;
