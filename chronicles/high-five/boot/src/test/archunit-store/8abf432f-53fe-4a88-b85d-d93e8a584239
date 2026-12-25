@@ -97,7 +97,7 @@ Field <app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth.whirpool> is set after 
 Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.currentTarget> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.lastAttackTime> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.valakas> is set after the start
-Field <app.l2nx.highfive.scripts.ai.others.Epidos.lastHp> is a collection that is changed after the start
+Field <app.l2nx.highfive.scripts.ai.others.Epidos.Epidos.lastHp> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame.rooms> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.others.NevitsHerald.NevitsHerald.SPAWNS> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.custom.Transmog.Transmog.PLAYER_TRANSMOGS> is a collection that is changed after the start
