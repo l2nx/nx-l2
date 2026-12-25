@@ -459,14 +459,11 @@ class CrashRunTest {
         SupplyScenes.configure(servers);
         ClanScenes.configure(gameDistribution, servers);
         CurseScenes.configure(gameDistribution, servers);
-        servers.configureGame(
-                "FloodProtector.ini",
-                Map.of(
-                        "FloodProtectorTransactionInterval", "0",
-                        "FloodProtectorItemAuctionInterval", "0",
-                        "FloodProtectorDropItemInterval", "0",
-                        "FloodProtectorServerBypassInterval", "0",
-                        "FloodProtectorPlayerActionInterval", "0"));
+        servers.setGame("l2nx.flood-protection.transaction", 0);
+        servers.setGame("l2nx.flood-protection.item-auction", 0);
+        servers.setGame("l2nx.flood-protection.drop-item", 0);
+        servers.setGame("l2nx.flood-protection.follow-link", 0);
+        servers.setGame("l2nx.flood-protection.player-action", 0);
         // All bots stand in one spot.
         servers.setGame("l2nx.trade.private-store-distance.from-player", 0);
         servers.setGame("l2nx.trade.private-store-distance.from-npc", 0);
