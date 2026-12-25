@@ -116,7 +116,7 @@ public class OfflinePlayTable {
                     player.restoreEffects();
                     player.setRunning();
 
-                    if (GameSettings.OFFLINE_TRADE.get().look().changesNameColor()) {
+                    if (GameSettings.OFFLINE_PLAY.get().look().changesNameColor()) {
                         player.getAppearance()
                                 .setNameColor(
                                         GameSettings.OFFLINE_PLAY.get().look().nameColorCode());
