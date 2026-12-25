@@ -5,6 +5,7 @@
 package app.l2nx.highfive.data;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -16,6 +17,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
@@ -54,7 +56,9 @@ class BotReportTableTest {
         GeneralConfig.BOTREPORT_RESETPOINT_HOUR = new String[] {"00", "00"};
         GeneralConfig.BOTREPORT_REPORT_DELAY = Duration.ofMinutes(30).toMillis();
         try (MockedStatic<SkillData> skills = mockStatic(SkillData.class)) {
-            skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
+            final SkillData known = mock(SkillData.class);
+            when(known.getSkill(anyInt(), anyInt())).thenReturn(mock(Skill.class));
+            skills.when(SkillData::getInstance).thenReturn(known);
             WorldLoopExtension.runInPass(table::load);
         }
     }

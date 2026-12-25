@@ -42,6 +42,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class PlayerTemplateData implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
 
     private Map<PlayerClass, PlayerTemplate> playerTemplates = Map.of();
     private Map<PlayerClass, PlayerTemplate> loadingPlayerTemplates;
@@ -135,6 +136,7 @@ public class PlayerTemplateData implements IXmlReader {
                                         + set.getInt("baseMDefrfinger", 0)
                                         + set.getInt("baseMDefrfinger", 0)
                                         + set.getInt("baseMDefneck", 0));
+                        ids.add(classId, file);
                         loadingPlayerTemplates.put(
                                 PlayerClass.getPlayerClass(classId), new PlayerTemplate(set, creationPoints));
                     } else if ("lvlUpgainData".equalsIgnoreCase(d.getNodeName())) {

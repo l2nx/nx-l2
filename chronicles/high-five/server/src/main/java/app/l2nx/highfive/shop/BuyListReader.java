@@ -28,6 +28,7 @@ package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.data.xml.IdFiles;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import java.io.File;
@@ -44,6 +45,7 @@ import org.w3c.dom.Node;
 
 @Slf4j
 class BuyListReader implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
     private static final Pattern XML_FILE_PATTERN = Pattern.compile("\\d+\\.xml");
 
     private final Map<Integer, BuyListHolder> lists = new HashMap<>();
@@ -114,11 +116,7 @@ class BuyListReader implements IXmlReader {
                                 limited.add(product);
                             }
                         } else {
-                            log.warn(
-                                    "Item not found. BuyList:{} ItemID:{} File:{}",
-                                    buyList.getListId(),
-                                    itemId,
-                                    file.getName());
+                            throw new IllegalArgumentException("there is no item " + itemId);
                         }
                     } else if ("npcs".equalsIgnoreCase(list_node.getNodeName())) {
                         for (Node npcs_node = list_node.getFirstChild();
@@ -131,6 +129,7 @@ class BuyListReader implements IXmlReader {
                     }
                 }
 
+                ids.add(buyListId, file);
                 lists.put(buyList.getListId(), buyList);
             }
         }

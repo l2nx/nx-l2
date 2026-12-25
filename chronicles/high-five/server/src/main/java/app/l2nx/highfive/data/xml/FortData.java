@@ -75,7 +75,7 @@ public class FortData implements IXmlReader {
                             .siegeGuards(siegeGuards)
                             .spawns(spawns)
                             .build();
-                    loadingForts.put(fort.id(), fort);
+                    putOnce(loadingForts, fort.id(), fort);
                 }));
     }
 

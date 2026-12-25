@@ -131,7 +131,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
-import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -139,7 +138,6 @@ import org.w3c.dom.Node;
 /**
  * @author mkizub, Mobius
  */
-@Slf4j
 public abstract class DocumentBase {
 
     private static final Set<String> IGNORED_ELEMENTS =
@@ -354,7 +352,7 @@ public abstract class DocumentBase {
         parseTemplate(n, effect);
 
         if (template instanceof ItemTemplate) {
-            log.error("Item {} with effects!!!", template);
+            throw new IllegalArgumentException("an item has effects by its skills only, not " + template);
         } else if (template instanceof Skill) {
             final Skill skill = (Skill) template;
             if (effectScope != null) {
@@ -388,14 +386,12 @@ public abstract class DocumentBase {
                 // Get item ID (required).
                 final Node idNode = itemAttrs.getNamedItem("id");
                 if (idNode == null) {
-                    log.warn("Missing item ID in RestorationRandom effect");
-                    continue;
+                    throw new IllegalArgumentException("an item of RestorationRandom has no id");
                 }
 
                 final int id = Integer.parseInt(idNode.getNodeValue());
                 if (id <= 0) {
-                    log.warn("Invalid item ID found in RestorationRandom effect: {}", id);
-                    continue;
+                    throw new IllegalArgumentException("RestorationRandom gives the item " + id);
                 }
 
                 // Get other attributes with defaults.
@@ -551,7 +547,7 @@ public abstract class DocumentBase {
         }
 
         if ((cond.conditions == null) || (cond.conditions.length == 0)) {
-            log.error("Empty <and> condition in {}", file);
+            throw new IllegalArgumentException("an empty condition <and>");
         }
 
         return cond;
@@ -567,7 +563,7 @@ public abstract class DocumentBase {
         }
 
         if ((cond.conditions == null) || (cond.conditions.length == 0)) {
-            log.error("Empty <or> condition in {}", file);
+            throw new IllegalArgumentException("an empty condition <or>");
         }
 
         return cond;
@@ -581,8 +577,7 @@ public abstract class DocumentBase {
             }
         }
 
-        log.error("Empty <not> condition in {}", file);
-        return null;
+        throw new IllegalArgumentException("an empty condition <not>");
     }
 
     protected Condition parsePlayerCondition(Node n, Object template) {
@@ -981,7 +976,7 @@ public abstract class DocumentBase {
         }
 
         if (cond == null) {
-            log.error("Unrecognized <player> condition in {}", file);
+            throw new IllegalArgumentException("an unknown condition of <player>");
         }
 
         return cond;
@@ -1142,7 +1137,7 @@ public abstract class DocumentBase {
         }
 
         if (cond == null) {
-            log.error("Unrecognized <target> condition in {}", file);
+            throw new IllegalArgumentException("an unknown condition of <target>");
         }
 
         return cond;
@@ -1173,7 +1168,7 @@ public abstract class DocumentBase {
                         }
 
                         if (old == mask) {
-                            log.info("[parseUsingCondition=\"kind\"] Unknown item type name: {}", item);
+                            throw new IllegalArgumentException("there is no type of items " + item);
                         }
                     }
 
@@ -1192,7 +1187,7 @@ public abstract class DocumentBase {
                         }
 
                         if (old == mask) {
-                            log.info("[parseUsingCondition=\"slot\"] Unknown item slot name: {}", item);
+                            throw new IllegalArgumentException("there is no slot " + item);
                         }
                     }
 
@@ -1225,7 +1220,7 @@ public abstract class DocumentBase {
         }
 
         if (cond == null) {
-            log.error("Unrecognized <using> condition in {}", file);
+            throw new IllegalArgumentException("an unknown condition of <using>");
         }
 
         return cond;
@@ -1253,7 +1248,7 @@ public abstract class DocumentBase {
         }
 
         if (cond == null) {
-            log.error("Unrecognized <game> condition in {}", file);
+            throw new IllegalArgumentException("an unknown condition of <game>");
         }
 
         return cond;

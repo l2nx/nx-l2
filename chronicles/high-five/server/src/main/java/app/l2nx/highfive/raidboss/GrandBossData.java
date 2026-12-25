@@ -40,7 +40,7 @@ public class GrandBossData implements IXmlReader {
                 "list",
                 listNode -> forEach(listNode, "boss", bossNode -> {
                     final GrandBossSpawn boss = GrandBossSpawn.of(new StatSet(parseAttributes(bossNode)));
-                    loadingBosses.put(boss.npcId(), boss);
+                    putOnce(loadingBosses, boss.npcId(), boss);
                 }));
     }
 

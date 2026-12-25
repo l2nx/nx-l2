@@ -97,11 +97,13 @@ public class SkillData {
     private void loadAllSkills(Map<Integer, Skill> allSkills) {
         final List<File> skillFiles = new ArrayList<>();
         processDirectory("data/stats/skills", skillFiles);
-        if (GameSettings.DATAPACK.get().custom().skills()) {
+        // The skills of an operator, who may have none.
+        if (GameSettings.DATAPACK.get().custom().skills()
+                && new File(ServerConfig.DATAPACK_ROOT, "data/stats/skills/custom").isDirectory()) {
             processDirectory("data/stats/skills/custom", skillFiles);
         }
 
-        // In file order, so a skill defined twice ends as the later file has it.
+        final IdFiles ids = new IdFiles();
         final List<Skill> loaded = new ArrayList<>();
         IXmlReader.parseAll(
                 skillFiles,
@@ -110,7 +112,10 @@ public class SkillData {
                 (file, document) -> {
                     final DocumentSkill skills = new DocumentSkill(file);
                     skills.parse(document);
-                    loaded.addAll(skills.getSkills());
+                    for (Skill skill : skills.getSkills()) {
+                        ids.add(SkillData.getSkillHashCode(skill), file);
+                        loaded.add(skill);
+                    }
                 });
         for (Skill skill : loaded) {
             allSkills.put(SkillData.getSkillHashCode(skill), skill);

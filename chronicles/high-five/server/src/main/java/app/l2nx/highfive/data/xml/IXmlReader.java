@@ -741,6 +741,13 @@ public interface IXmlReader {
                 && file.getName().toLowerCase(Locale.ROOT).endsWith(".xml");
     }
 
+    /** Two things with one id are a mistake: the last one would win without a word. */
+    default <K, V> void putOnce(Map<K, V> map, K id, V value) {
+        if (map.putIfAbsent(id, value) != null) {
+            throw new IllegalArgumentException("the id " + id + " is there twice");
+        }
+    }
+
     /**
      * Checks if a node is of element type.
      * @param node the XML node to check

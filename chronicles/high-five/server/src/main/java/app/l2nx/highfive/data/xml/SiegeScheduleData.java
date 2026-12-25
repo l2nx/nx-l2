@@ -67,13 +67,13 @@ public class SiegeScheduleData implements IXmlReader {
                                 final String key = node.getNodeName();
                                 String val = node.getNodeValue();
                                 if ("day".equals(key) && !StringUtils.isNumeric(val)) {
-                                    val = Integer.toString(getValueForField(val));
+                                    val = Integer.toString(calendarDay(val));
                                 }
 
                                 set.set(key, val);
                             }
 
-                            loadingScheduleData.put(set.getInt("castleId"), new SiegeScheduleDate(set));
+                            putOnce(loadingScheduleData, set.getInt("castleId"), new SiegeScheduleDate(set));
                             break;
                         }
                     }
@@ -82,18 +82,18 @@ public class SiegeScheduleData implements IXmlReader {
         }
     }
 
-    /**
-     * Retrieves the integer value associated with a specific field name in the {@code Calendar} class. This method uses reflection to access the value of the specified field from {@code Calendar}.
-     * @param field the name of the field in the {@code Calendar} class to retrieve
-     * @return the integer value of the specified {@code Calendar} field, or {@code -1} if the field cannot be accessed or does not exist
-     */
-    private int getValueForField(String field) {
-        try {
-            return Calendar.class.getField(field).getInt(Calendar.class.getName());
-        } catch (Exception e) {
-            log.warn("Could not get value for field {}. {}", field, e.getMessage());
-            return -1;
-        }
+    /** @param name as {@link Calendar} has it, such as {@code SUNDAY} */
+    private static int calendarDay(String name) {
+        return switch (name) {
+            case "SUNDAY" -> Calendar.SUNDAY;
+            case "MONDAY" -> Calendar.MONDAY;
+            case "TUESDAY" -> Calendar.TUESDAY;
+            case "WEDNESDAY" -> Calendar.WEDNESDAY;
+            case "THURSDAY" -> Calendar.THURSDAY;
+            case "FRIDAY" -> Calendar.FRIDAY;
+            case "SATURDAY" -> Calendar.SATURDAY;
+            default -> throw new IllegalArgumentException("there is no day " + name);
+        };
     }
 
     /**

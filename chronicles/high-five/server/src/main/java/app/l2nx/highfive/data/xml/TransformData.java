@@ -42,6 +42,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class TransformData implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
     private Map<Integer, Transform> transformData = Map.of();
     private Map<Integer, Transform> loadingTransformData;
 
@@ -190,6 +191,7 @@ public class TransformData implements IXmlReader {
                             }
                         }
 
+                        ids.add(transform.getId(), file);
                         loadingTransformData.put(transform.getId(), transform);
                     }
                 }

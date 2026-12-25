@@ -67,9 +67,9 @@ public class DimensionalRiftData implements IXmlReader {
                                 spawnNode -> spawns.add(RiftSpawn.of(new StatSet(parseAttributes(spawnNode)))));
                         final RiftRoomTemplate room =
                                 RiftRoomTemplate.of(type, new StatSet(parseAttributes(roomNode)), spawns);
-                        areaRooms.put(room.id(), room);
+                        putOnce(areaRooms, room.id(), room);
                     });
-                    loadingRooms.put(type, Collections.unmodifiableMap(areaRooms));
+                    putOnce(loadingRooms, type, Collections.unmodifiableMap(areaRooms));
                 }));
     }
 

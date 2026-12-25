@@ -40,6 +40,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class OptionData implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
 
     private Options[] options;
     private Map<Integer, Options> loadingOptions;
@@ -97,11 +98,8 @@ public class OptionData implements IXmlReader {
                                     if (skill != null) {
                                         option.setActiveSkill(skill);
                                     } else {
-                                        log.info(
-                                                "Could not find skill {}({}) used by option {}.",
-                                                skillId,
-                                                skillLevel,
-                                                id);
+                                        throw new IllegalArgumentException("the option " + id + " gives the skill "
+                                                + skillId + " of level " + skillLevel + ", which is not there");
                                     }
                                     break;
                                 }
@@ -112,11 +110,8 @@ public class OptionData implements IXmlReader {
                                     if (skill != null) {
                                         option.setPassiveSkill(skill);
                                     } else {
-                                        log.info(
-                                                "Could not find skill {}({}) used by option {}.",
-                                                skillId,
-                                                skillLevel,
-                                                id);
+                                        throw new IllegalArgumentException("the option " + id + " gives the skill "
+                                                + skillId + " of level " + skillLevel + ", which is not there");
                                     }
                                     break;
                                 }
@@ -131,11 +126,8 @@ public class OptionData implements IXmlReader {
                                                 .skillType(ItemSkillType.ON_PHYSICAL_HIT)
                                                 .build());
                                     } else {
-                                        log.info(
-                                                "Could not find skill {}({}) used by option {}.",
-                                                skillId,
-                                                skillLevel,
-                                                id);
+                                        throw new IllegalArgumentException("the option " + id + " gives the skill "
+                                                + skillId + " of level " + skillLevel + ", which is not there");
                                     }
                                     break;
                                 }
@@ -150,11 +142,8 @@ public class OptionData implements IXmlReader {
                                                 .skillType(ItemSkillType.ON_MAGIC_SKILL_CAST)
                                                 .build());
                                     } else {
-                                        log.info(
-                                                "Could not find skill {}({}) used by option {}.",
-                                                skillId,
-                                                skillLevel,
-                                                id);
+                                        throw new IllegalArgumentException("the option " + id + " gives the skill "
+                                                + skillId + " of level " + skillLevel + ", which is not there");
                                     }
                                     break;
                                 }
@@ -169,17 +158,15 @@ public class OptionData implements IXmlReader {
                                                 .skillType(ItemSkillType.ON_NORMAL_ATTACK_CRITICAL_HIT)
                                                 .build());
                                     } else {
-                                        log.info(
-                                                "Could not find skill {}({}) used by option {}.",
-                                                skillId,
-                                                skillLevel,
-                                                id);
+                                        throw new IllegalArgumentException("the option " + id + " gives the skill "
+                                                + skillId + " of level " + skillLevel + ", which is not there");
                                     }
                                     break;
                                 }
                             }
                         }
 
+                        ids.add(option.getId(), file);
                         loadingOptions.put(option.getId(), option);
                     }
                 }

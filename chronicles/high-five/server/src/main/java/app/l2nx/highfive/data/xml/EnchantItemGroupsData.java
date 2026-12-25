@@ -146,7 +146,7 @@ public class EnchantItemGroupsData implements IXmlReader {
                             }
                         }
 
-                        loadingItemGroups.put(name, group);
+                        putOnce(loadingItemGroups, name, group);
                     } else if ("enchantScrollGroup".equals(d.getNodeName())) {
                         final int id = parseInteger(d.getAttributes(), "id");
                         final EnchantScrollGroup group = new EnchantScrollGroup(id);
@@ -176,7 +176,7 @@ public class EnchantItemGroupsData implements IXmlReader {
                             }
                         }
 
-                        loadingScrollGroups.put(id, group);
+                        putOnce(loadingScrollGroups, id, group);
                     }
                 }
             }

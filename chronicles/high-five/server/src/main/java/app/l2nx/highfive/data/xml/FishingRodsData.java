@@ -71,7 +71,7 @@ public class FishingRodsData implements IXmlReader {
                         }
 
                         final FishingRod fishingRod = new FishingRod(set);
-                        loadingFishingRods.put(fishingRod.getFishingRodItemId(), fishingRod);
+                        putOnce(loadingFishingRods, fishingRod.getFishingRodItemId(), fishingRod);
                     }
                 }
             }

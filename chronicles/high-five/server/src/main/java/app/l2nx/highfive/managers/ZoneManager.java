@@ -24,6 +24,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.data.xml.IdFiles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -31,9 +32,7 @@ import app.l2nx.highfive.entity.zone.ZoneForm;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneRespawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.entity.zone.form.ZoneCuboid;
-import app.l2nx.highfive.entity.zone.form.ZoneCylinder;
-import app.l2nx.highfive.entity.zone.form.ZoneNPoly;
+import app.l2nx.highfive.entity.zone.form.ZoneForms;
 import app.l2nx.highfive.entity.zone.type.ArenaZone;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
@@ -92,6 +91,7 @@ import org.w3c.dom.Node;
 @Slf4j
 @SingleWriter
 public class ZoneManager implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
 
     private static final int LAST_STATIC_ID = 300000;
 
@@ -126,19 +126,22 @@ public class ZoneManager implements IXmlReader {
         load();
     }
 
+    private static ZoneForm formOf(Node zone, String name) {
+        try {
+            return ZoneForms.read(zone);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("the zone " + name + ": " + e.getMessage(), e);
+        }
+    }
+
     @Override
     public void parseDocument(Document document, File file) {
         WorldPartition.assertOwner();
         NamedNodeMap attrs;
         Node attribute;
         String zoneName;
-        int[][] coords;
         int zoneId;
-        int minZ;
-        int maxZ;
         String zoneType;
-        String zoneShape;
-        final List<int[]> rs = new ArrayList<>();
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
             if ("list".equalsIgnoreCase(n.getNodeName())) {
                 attrs = n.getAttributes();
@@ -154,8 +157,7 @@ public class ZoneManager implements IXmlReader {
                         if (attribute != null) {
                             zoneType = attribute.getNodeValue();
                         } else {
-                            log.warn("ZoneData: Missing type for zone in file: {}", file.getName());
-                            continue;
+                            throw new IllegalArgumentException("a zone has no type");
                         }
 
                         attribute = attrs.getNamedItem("name");
@@ -175,98 +177,12 @@ public class ZoneManager implements IXmlReader {
                         // Check zone name for NpcSpawnTerritory. Must exist and to be unique.
                         if (zoneType.equalsIgnoreCase("NpcSpawnTerritory")) {
                             if (zoneName == null) {
-                                log.warn(
-                                        "ZoneData: Missing name for NpcSpawnTerritory in file: {}, skipping zone",
-                                        file.getName());
-                                continue;
-                            } else if (spawnTerritories.containsKey(zoneName)) {
-                                log.warn(
-                                        "ZoneData: Name {} already used for another zone, check file: {}. Skipping"
-                                                + " zone",
-                                        zoneName,
-                                        file.getName());
-                                continue;
+                                throw new IllegalArgumentException("an NpcSpawnTerritory has no name");
                             }
+                            ids.add(zoneName, file);
                         }
 
-                        minZ = parseInteger(attrs, "minZ");
-                        maxZ = parseInteger(attrs, "maxZ");
-                        zoneType = parseString(attrs, "type");
-                        zoneShape = parseString(attrs, "shape");
-
-                        // Get the zone shape from xml.
-                        ZoneForm zoneForm = null;
-                        try {
-                            for (Node cd = d.getFirstChild(); cd != null; cd = cd.getNextSibling()) {
-                                if ("node".equalsIgnoreCase(cd.getNodeName())) {
-                                    attrs = cd.getAttributes();
-                                    final int[] point = new int[2];
-                                    point[0] = parseInteger(attrs, "X");
-                                    point[1] = parseInteger(attrs, "Y");
-                                    rs.add(point);
-                                }
-                            }
-
-                            coords = rs.toArray(new int[0][2]);
-                            rs.clear();
-
-                            if ((coords == null) || (coords.length == 0)) {
-                                log.warn("ZoneData: missing data for zone: {} XML file: {}", zoneId, file.getName());
-                                continue;
-                            }
-
-                            // Create this zone. Parsing for cuboids is a bit different than for other polygons cuboids
-                            // need exactly 2 points to be defined.
-                            // Other polygons need at least 3 (one per vertex).
-                            if (zoneShape.equalsIgnoreCase("Cuboid")) {
-                                if (coords.length == 2) {
-                                    zoneForm = new ZoneCuboid(
-                                            coords[0][0], coords[1][0], coords[0][1], coords[1][1], minZ, maxZ);
-                                } else {
-                                    log.warn(
-                                            "ZoneData: Missing cuboid vertex data for zone: {} in file: {}",
-                                            zoneId,
-                                            file.getName());
-                                    continue;
-                                }
-                            } else if (zoneShape.equalsIgnoreCase("NPoly")) {
-                                // nPoly needs to have at least 3 vertices.
-                                if (coords.length > 2) {
-                                    final int[] aX = new int[coords.length];
-                                    final int[] aY = new int[coords.length];
-                                    for (int i = 0; i < coords.length; i++) {
-                                        aX[i] = coords[i][0];
-                                        aY[i] = coords[i][1];
-                                    }
-
-                                    zoneForm = new ZoneNPoly(aX, aY, minZ, maxZ);
-                                } else {
-                                    log.warn("ZoneData: Bad data for zone: {} in file: {}", zoneId, file.getName());
-                                    continue;
-                                }
-                            } else if (zoneShape.equalsIgnoreCase("Cylinder")) {
-                                // A Cylinder zone requires a center point.
-                                // at x,y and a radius.
-                                attrs = d.getAttributes();
-                                final int zoneRad = Integer.parseInt(
-                                        attrs.getNamedItem("rad").getNodeValue());
-                                if ((coords.length == 1) && (zoneRad > 0)) {
-                                    zoneForm = new ZoneCylinder(coords[0][0], coords[0][1], minZ, maxZ, zoneRad);
-                                } else {
-                                    log.warn("ZoneData: Bad data for zone: {} in file: {}", zoneId, file.getName());
-                                    continue;
-                                }
-                            } else {
-                                log.warn(
-                                        "ZoneData: Unknown shape: \"{}\"  for zone: {} in file: {}",
-                                        zoneShape,
-                                        zoneId,
-                                        file.getName());
-                                continue;
-                            }
-                        } catch (Exception e) {
-                            log.warn("ZoneData: Failed to load zone {} coordinates: {}", zoneId, e.getMessage(), e);
-                        }
+                        final ZoneForm zoneForm = formOf(d, zoneName == null ? String.valueOf(zoneId) : zoneName);
 
                         // No further parameters needed, if NpcSpawnTerritory is loading.
                         if (zoneType.equalsIgnoreCase("NpcSpawnTerritory")) {
@@ -284,8 +200,7 @@ public class ZoneManager implements IXmlReader {
                             temp = (ZoneType) zoneConstructor.newInstance(zoneId);
                             temp.setZone(zoneForm);
                         } catch (Exception e) {
-                            log.warn("ZoneData: No such zone type: {} in file: {}", zoneType, file.getName());
-                            continue;
+                            throw new IllegalArgumentException("the zone " + zoneId + " cannot be a " + zoneType, e);
                         }
 
                         // Check for additional parameters.
@@ -314,12 +229,7 @@ public class ZoneManager implements IXmlReader {
                             }
                         }
 
-                        if (checkId(zoneId)) {
-                            log.info(
-                                    "Caution: Zone ({}) from file: {} overrides previous definition.",
-                                    zoneId,
-                                    file.getName());
-                        }
+                        ids.add(zoneId, file);
 
                         if ((zoneName != null) && !zoneName.isEmpty()) {
                             temp.setName(zoneName);
@@ -428,21 +338,6 @@ public class ZoneManager implements IXmlReader {
         }
 
         return i;
-    }
-
-    /**
-     * Check id.
-     * @param id the id
-     * @return true, if successful
-     */
-    private boolean checkId(int id) {
-        for (Int2ObjectMap<ZoneType> map : classZones.values()) {
-            if (map.containsKey(id)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

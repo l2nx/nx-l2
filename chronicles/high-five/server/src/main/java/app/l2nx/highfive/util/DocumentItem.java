@@ -36,14 +36,13 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 
 /**
  * @author mkizub, JIV, Mobius
  */
-@Slf4j
 public class DocumentItem extends DocumentBase implements IXmlReader {
 
     private DocumentItemDataHolder currentItem = null;
@@ -86,14 +85,15 @@ public class DocumentItem extends DocumentBase implements IXmlReader {
             if ("list".equalsIgnoreCase(n.getNodeName())) {
                 for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                     if ("item".equalsIgnoreCase(d.getNodeName())) {
+                        currentItem = new DocumentItemDataHolder();
                         try {
-                            currentItem = new DocumentItemDataHolder();
                             parseItem(d);
-                            itemList.add(currentItem.item);
-                            resetTable();
                         } catch (Exception e) {
-                            log.warn("Cannot create item {}", currentItem.id, e);
+                            throw new IllegalArgumentException(
+                                    "the item " + currentItem.id + ": " + ExceptionUtils.getRootCauseMessage(e), e);
                         }
+                        itemList.add(currentItem.item);
+                        resetTable();
                     }
                 }
             }
@@ -194,8 +194,7 @@ public class DocumentItem extends DocumentBase implements IXmlReader {
                                 break;
                             }
                             default: {
-                                log.warn("Unhandled stat type {}", type);
-                                break;
+                                throw new IllegalArgumentException("an item has no stat " + type);
                             }
                         }
                     }
@@ -211,13 +210,8 @@ public class DocumentItem extends DocumentBase implements IXmlReader {
                         final Node typeNode = b.getAttributes().getNamedItem("type");
                         final ItemSkillType type = typeNode == null ? untypedSkillType() : itemSkillType(typeNode);
                         if ((type == null) || (type == ItemSkillType.ON_PHYSICAL_HIT)) {
-                            log.warn(
-                                    "Skipped skill {}-{} of item {}: type {} is not valid for an item",
-                                    id,
-                                    level,
-                                    currentItem.id,
-                                    typeNode.getNodeValue());
-                            continue;
+                            throw new IllegalArgumentException("the item " + currentItem.id + " has the skill " + id
+                                    + " of the type " + typeNode.getNodeValue() + ", which no item has");
                         }
 
                         switch (type) {

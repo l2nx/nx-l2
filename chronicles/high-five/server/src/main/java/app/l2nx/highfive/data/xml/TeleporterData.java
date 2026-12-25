@@ -83,7 +83,7 @@ public class TeleporterData implements IXmlReader {
 
                                 // Register holder
                                 if (teleList.putIfAbsent(name, holder) != null) {
-                                    log.warn("Duplicate teleport list ({}) has been found for NPC: {}", name, npcId);
+                                    throw new IllegalArgumentException("the NPC " + npcId + " has two lists " + name);
                                 }
                                 break;
                             }

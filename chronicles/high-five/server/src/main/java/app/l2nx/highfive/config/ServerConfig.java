@@ -231,12 +231,6 @@ public class ServerConfig {
                             attrs = d.getAttributes();
                             subnets.add(attrs.getNamedItem("subnet").getNodeValue());
                             hosts.add(attrs.getNamedItem("address").getNodeValue());
-
-                            if (hosts.size() != subnets.size()) {
-                                log.warn(
-                                        "Failed to Load {} File - subnets does not match server addresses.",
-                                        IPCONFIG_FILE);
-                            }
                         }
                     }
 

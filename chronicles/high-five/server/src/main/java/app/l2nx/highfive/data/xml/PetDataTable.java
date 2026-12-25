@@ -37,6 +37,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class PetDataTable implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
     private Map<Integer, PetData> pets = Map.of();
     private Map<Integer, PetData> loadingPets;
 
@@ -145,6 +146,7 @@ public class PetDataTable implements IXmlReader {
                     }
                 }
 
+                ids.add(npcId, file);
                 loadingPets.put(npcId, data);
             }
         }

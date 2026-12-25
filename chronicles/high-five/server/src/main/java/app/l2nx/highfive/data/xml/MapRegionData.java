@@ -75,6 +75,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class MapRegionData implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
 
     // Constants.
     private static final String DEFAULT_RESPAWN = "talking_island_town";
@@ -234,6 +235,7 @@ public class MapRegionData implements IXmlReader {
                             }
                         }
 
+                        ids.add(name, file);
                         loadingRegions.put(name, region);
                     }
                 }

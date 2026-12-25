@@ -63,8 +63,7 @@ public class ElementalAttributeData implements IXmlReader {
 
                     final int id = set.getInt("id");
                     if (ItemData.getInstance().getTemplate(id) == null) {
-                        log.info("Could not find item with id {}.", id);
-                        return;
+                        throw new IllegalArgumentException("there is no item " + id);
                     }
 
                     int elementalId = Elementals.NONE;
@@ -95,7 +94,8 @@ public class ElementalAttributeData implements IXmlReader {
                         }
                     }
 
-                    loadingElementalItems.put(
+                    putOnce(
+                            loadingElementalItems,
                             id,
                             new ElementalItemHolder(id, elementalId, set.getEnum("type", AttributeStoneType.class)));
                 }));

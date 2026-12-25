@@ -64,15 +64,17 @@ public class SkillLearnData implements IXmlReader {
                                 final int classId = Integer.parseInt(c.getTextContent());
                                 final PlayerClass playerClass = PlayerClass.getPlayerClass(classId);
                                 if (playerClass == null) {
-                                    log.warn("Unknown class id {} in {}, skipping.", classId, file.getName());
+                                    throw new IllegalArgumentException("there is no class " + classId);
                                 } else {
                                     classIds.add(playerClass);
                                 }
                             }
                         }
 
-                        loadingSkillLearn.put(
-                                parseInteger(list_node.getAttributes(), "id"), Collections.unmodifiableList(classIds));
+                        putOnce(
+                                loadingSkillLearn,
+                                parseInteger(list_node.getAttributes(), "id"),
+                                Collections.unmodifiableList(classIds));
                     }
                 }
             }

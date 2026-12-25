@@ -56,11 +56,11 @@ class AccessReader implements IXmlReader {
         forEach(document, "list", list -> {
             forEach(list, "access", node -> {
                 final AccessLevel level = new AccessLevel(new StatSet(parseAttributes(node)));
-                levels.put(level.getLevel(), level);
+                putOnce(levels, level.getLevel(), level);
             });
             forEach(list, "admin", node -> {
                 final AccessRight right = new AccessRight(new StatSet(parseAttributes(node)));
-                commands.put(right.getCommand(), right);
+                putOnce(commands, right.getCommand(), right);
             });
         });
     }

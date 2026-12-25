@@ -22,6 +22,7 @@ package app.l2nx.highfive.entity.instancezone;
 
 import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.data.xml.IdFiles;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.instancezone.InstanceTemplate.InstanceNpc;
 import app.l2nx.highfive.entity.instancezone.InstanceTemplate.InstanceTemplateBuilder;
@@ -36,6 +37,7 @@ import org.w3c.dom.Node;
 
 /** The templates of {@code data/instances}, all of them in memory: an instance is made while the world runs. */
 public final class InstanceTemplates implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
     private static final String VALUE = "val";
 
     private final Int2ObjectMap<InstanceTemplate> templates = new Int2ObjectOpenHashMap<>();
@@ -63,6 +65,7 @@ public final class InstanceTemplates implements IXmlReader {
     public void parseDocument(Document document, File file) {
         forEach(document, "instance", node -> {
             final InstanceTemplate template = templateOf(node);
+            ids.add(template.id(), file);
             templates.put(template.id(), template);
         });
     }

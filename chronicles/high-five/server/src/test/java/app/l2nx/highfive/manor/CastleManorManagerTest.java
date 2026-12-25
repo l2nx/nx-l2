@@ -221,7 +221,6 @@ class CastleManorManagerTest {
         GeneralConfig.ALT_MANOR_MAINTENANCE_MIN = 6;
         GeneralConfig.ALT_MANOR_APPROVE_TIME = 4;
         GeneralConfig.ALT_MANOR_APPROVE_MIN = 30;
-        manor = new CastleManorManager(mock(CastleManorProductionRepository.class), procurements, template);
         final Document seeds = DocumentBuilderFactory.newInstance()
                 .newDocumentBuilder()
                 .parse(new InputSource(new StringReader("""
@@ -237,10 +236,13 @@ class CastleManorManagerTest {
                         </list>
                         """.formatted(
                         CASTLE_ID, CROP_ID, SEED_ID, MATURE_ID, OTHER_CASTLE_ID, OTHER_CROP_ID, OTHER_SEED_ID))));
-        WorldLoopExtension.runInPass(() -> {
-            manor.parseDocument(seeds, new File("test.xml"));
-            manor.init();
-        });
+        manor = new CastleManorManager(mock(CastleManorProductionRepository.class), procurements, template) {
+            @Override
+            public void parseDatapackFile(String path) {
+                parseDocument(seeds, new File(path));
+            }
+        };
+        WorldLoopExtension.runInPass(manor::init);
     }
 
     @AfterEach

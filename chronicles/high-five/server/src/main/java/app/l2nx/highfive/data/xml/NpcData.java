@@ -65,6 +65,7 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 public class NpcData implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static NpcData instance;
 
@@ -89,7 +90,8 @@ public class NpcData implements IXmlReader {
         loadingMasterMonsterIds = new HashSet<>();
         parseDatapackDirectory("data/stats/npcs", false);
         log.info("Loaded {} NPCs.", loadingNpcs.size());
-        if (GameSettings.DATAPACK.get().custom().npcs()) {
+        // The NPCs of an operator, who may have none.
+        if (GameSettings.DATAPACK.get().custom().npcs() && new File("data/stats/npcs/custom").isDirectory()) {
             final int npcCount = loadingNpcs.size();
             parseDatapackDirectory("data/stats/npcs/custom", true);
             log.info("Loaded {} custom NPCs.", (loadingNpcs.size() - npcCount));
@@ -410,12 +412,9 @@ public class NpcData implements IXmlReader {
                                             if (skill != null) {
                                                 skills.put(skill.getId(), skill);
                                             } else {
-                                                log.warn(
-                                                        "[{}] skill not found. NPC ID: {} Skill ID:{} Skill Level: {}",
-                                                        file.getName(),
-                                                        npcId,
-                                                        skillId,
-                                                        skillLevel);
+                                                throw new IllegalArgumentException(
+                                                        "the NPC " + npcId + " has the skill " + skillId + " of level "
+                                                                + skillLevel + ", which is not there");
                                             }
                                         }
                                     }
@@ -538,7 +537,9 @@ public class NpcData implements IXmlReader {
                                                             if (ItemData.getInstance()
                                                                             .getTemplate(itemId)
                                                                     == null) {
-                                                                log.warn("Could not find drop with id {}.", itemId);
+                                                                throw new IllegalArgumentException(
+                                                                        "the NPC " + npcId + " drops the item " + itemId
+                                                                                + ", which is not there");
                                                             } else {
                                                                 group.addDrop(new DropHolder(
                                                                         dropType,
@@ -562,7 +563,8 @@ public class NpcData implements IXmlReader {
                                                     final int itemId = parseInteger(dropAttrs, "id");
 
                                                     if (ItemData.getInstance().getTemplate(itemId) == null) {
-                                                        log.warn("Could not find drop with id {}.", itemId);
+                                                        throw new IllegalArgumentException("the NPC " + npcId
+                                                                + " drops the item " + itemId + ", which is not there");
                                                     } else {
                                                         dropLists.add(new DropHolder(
                                                                 dropType,
@@ -611,6 +613,7 @@ public class NpcData implements IXmlReader {
                             template.set(set);
                         }
 
+                        ids.add(template.getId(), file);
                         loadingNpcs.put(template.getId(), template);
 
                         template.setParameters(

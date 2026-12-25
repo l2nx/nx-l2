@@ -73,7 +73,7 @@ public class InitialEquipmentData implements IXmlReader {
 
                     final PlayerClass playerClass =
                             PlayerClass.getPlayerClass(Integer.parseInt((String) attributes.get("classId")));
-                    loadingClassEquipment.put(playerClass, List.copyOf(equipment));
+                    putOnce(loadingClassEquipment, playerClass, List.copyOf(equipment));
                 }));
     }
 

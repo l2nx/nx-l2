@@ -52,7 +52,7 @@ public class SiegableHallData implements IXmlReader {
                             guardNode -> siegeGuards.add(SiegeGuardSpawn.of(new StatSet(parseAttributes(guardNode)))));
                     final SiegableHallTemplate hall =
                             SiegableHallTemplate.of(new StatSet(parseAttributes(hallNode)), siegeGuards);
-                    loadingHalls.put(hall.id(), hall);
+                    putOnce(loadingHalls, hall.id(), hall);
                 }));
     }
 

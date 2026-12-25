@@ -44,14 +44,11 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
-import org.slf4j.LoggerFactory;
 
 /**
  * Abstract base class for any zone type handles basic operations.
  * @author durgus
  */
-@Slf4j
 @SingleWriter
 public abstract class ZoneType extends ListenersContainer {
     private final int id;
@@ -195,16 +192,16 @@ public abstract class ZoneType extends ListenersContainer {
         } else if (name.equals("instanceId")) {
             instanceTemplateId = Integer.parseInt(value);
         } else {
-            LoggerFactory.getLogger(getClass()).info("Unknown parameter - {} in zone: {}", name, id);
+            throw new IllegalArgumentException("the zone " + id + " has no parameter " + name);
         }
     }
 
-    /** Returns {@code current} when the parsed value is zero or negative; the world loop needs a positive period. */
-    protected int parsePositiveParameter(String name, String value, int current) {
+    /** The world loop needs a positive period. */
+    protected int parsePositiveParameter(String name, String value) {
         final int parsed = Integer.parseInt(value);
         if (parsed <= 0) {
-            log.warn("Zone {}: parameter {} must be positive, was {}; keeping {}.", id, name, parsed, current);
-            return current;
+            throw new IllegalArgumentException(
+                    "the parameter " + name + " of the zone " + id + " has to be positive, not " + parsed);
         }
 
         return parsed;

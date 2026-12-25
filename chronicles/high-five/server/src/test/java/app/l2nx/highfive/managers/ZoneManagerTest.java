@@ -76,7 +76,9 @@ class ZoneManagerTest {
             final boolean actual;
             // The zone checks its hall against the table.
             try (MockedStatic<ClanHallTable> tables = mockStatic(ClanHallTable.class)) {
-                tables.when(ClanHallTable::getInstance).thenReturn(mock(ClanHallTable.class));
+                final ClanHallTable table = mock(ClanHallTable.class);
+                when(table.getClanHallById(26)).thenReturn(mock(ClanHall.class));
+                tables.when(ClanHallTable::getInstance).thenReturn(table);
                 actual = WorldLoopExtension.callInPass(() -> {
                     final ClanHallZone first = new ClanHallZone(12_026);
                     first.setParameter("clanHallId", "26");

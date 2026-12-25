@@ -59,7 +59,9 @@ class MultisellReaderTest {
         return new MultisellReader() {
             @Override
             public void parseDatapackDirectory(String path, boolean recursive) {
-                parseDirectory(folder.toFile(), recursive, 1);
+                if (path.equals("data/multisell")) {
+                    parseDirectory(folder.toFile(), recursive, 1);
+                }
             }
         };
     }

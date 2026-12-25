@@ -63,13 +63,11 @@ import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.FortSiegeManager;
 import app.l2nx.highfive.siege.SiegeSides;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * A siege zone
  * @author durgus, Skache
  */
-@Slf4j
 @SingleWriter
 public class SiegeZone extends ZoneType {
     private static final int DISMOUNT_DELAY = 5;
@@ -105,7 +103,7 @@ public class SiegeZone extends ZoneType {
 
             siegeableId = Integer.parseInt(value);
             if (!CHSiegeManager.getInstance().getConquerableHalls().containsKey(siegeableId)) {
-                log.warn("Siegable clan hall with id {} does not exist!", value);
+                throw new IllegalArgumentException("there is no clan hall " + value + " to fight for");
             }
         } else {
             super.setParameter(name, value);

@@ -40,7 +40,7 @@ public class RaidBossSpawnData implements IXmlReader {
                 "list",
                 listNode -> forEach(listNode, "boss", bossNode -> {
                     final RaidBossSpawn spawn = RaidBossSpawn.of(new StatSet(parseAttributes(bossNode)));
-                    loadingSpawns.put(spawn.npcId(), spawn);
+                    putOnce(loadingSpawns, spawn.npcId(), spawn);
                 }));
     }
 

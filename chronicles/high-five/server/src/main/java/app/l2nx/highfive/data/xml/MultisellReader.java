@@ -46,6 +46,7 @@ import org.w3c.dom.Node;
 
 @Slf4j
 class MultisellReader implements IXmlReader {
+    private final IdFiles ids = new IdFiles();
     private static final Pattern XML_FILE_PATTERN = Pattern.compile("\\d+\\.xml");
 
     private final Map<Integer, ListContainer> lists = new HashMap<>();
@@ -98,6 +99,7 @@ class MultisellReader implements IXmlReader {
             }
         }
 
+        ids.add(id, file);
         lists.put(id, list);
     }
 
@@ -188,14 +190,15 @@ class MultisellReader implements IXmlReader {
             for (Entry ent : list.getEntries()) {
                 for (Ingredient ing : ent.getIngredients()) {
                     if (!verifyIngredient(ing)) {
-                        log.warn(
-                                "Can't find ingredient with itemId: {} in list: {}", ing.getItemId(), list.getListId());
+                        throw new IllegalArgumentException("the list " + list.getListId() + " asks for the item "
+                                + ing.getItemId() + ", which is not there");
                     }
                 }
 
                 for (Ingredient ing : ent.getProducts()) {
                     if (!verifyIngredient(ing)) {
-                        log.warn("Can't find product with itemId: {} in list: {}", ing.getItemId(), list.getListId());
+                        throw new IllegalArgumentException("the list " + list.getListId() + " gives the item "
+                                + ing.getItemId() + ", which is not there");
                     }
                 }
             }

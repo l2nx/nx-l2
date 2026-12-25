@@ -5,10 +5,9 @@
 package app.l2nx.highfive.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -151,16 +150,10 @@ class DocumentItemSkillTypeTest {
     class Reject {
         @ParameterizedTest(name = "{0}")
         @ValueSource(strings = {"ON_PHYSICAL_HIT", "UNKNOWN"})
-        void parse_shouldSkipSkill_whenTypeIsNoItemSkillType(String type) throws IOException {
-            final Weapon actual = (Weapon) load("Weapon", "type=\"" + type + "\" type_chance=\"100\"");
-
-            actual.castOnCriticalSkill(mock(Creature.class), mock(Creature.class));
-            actual.castOnMagicSkill(mock(Creature.class), mock(Creature.class), mock(Skill.class));
-
-            assertThat(actual.getSkills()).isNull();
-            assertThat(actual.getEnchant4Skill()).isNull();
-            assertThat(actual.getUnequipSkill()).isNull();
-            verify(skillData, never()).getSkill(anyInt(), anyInt());
+        void parse_shouldRefuseTheFile_whenTypeIsNoItemSkillType(String type) {
+            assertThatThrownBy(() -> load("Weapon", "type=\"" + type + "\" type_chance=\"100\""))
+                    .hasMessageContaining("items.xml")
+                    .hasMessageContaining(type);
         }
     }
 }

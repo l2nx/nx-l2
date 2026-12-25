@@ -13,4 +13,7 @@ import com.tngtech.archunit.lang.ArchRule;
 class FileReadArchitectureTest {
     @ArchTest
     static final ArchRule noFileWhileTheWorldRuns = FileReadRules.NO_FILE_WHILE_THE_WORLD_RUNS;
+
+    @ArchTest
+    static final ArchRule onlyTheReaderParsesXml = FileReadRules.ONLY_THE_READER_PARSES_XML;
 }

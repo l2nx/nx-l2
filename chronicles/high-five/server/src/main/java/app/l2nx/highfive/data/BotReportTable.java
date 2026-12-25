@@ -421,11 +421,8 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
         if (sk != null) {
             punishments.put(neededReports, new PunishHolder(sk, sysMsg));
         } else {
-            log.warn(
-                    "Could not add punishment for {} report(s): Skill {}-{} does not exist!",
-                    neededReports,
-                    skillId,
-                    skillLevel);
+            throw new IllegalArgumentException("the punishment for " + neededReports + " reports is the skill "
+                    + skillId + " of level " + skillLevel + ", which is not there");
         }
     }
 
