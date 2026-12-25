@@ -120,6 +120,14 @@ public final class Kills {
         }
     }
 
+    /** For who is no player but dies like one: nobody murders in an arena, in a siege or by the will of a cursed weapon. */
+    public static boolean canBeMurder(Player killer, Creature dead) {
+        return !CursedHolders.isHolder(killer)
+                && !killer.isInsideZone(ZoneId.PVP)
+                && !dead.isInsideZone(ZoneId.PVP)
+                && !(killer.isInsideZone(ZoneId.SIEGE) && dead.isInsideZone(ZoneId.SIEGE));
+    }
+
     private static void countInTheSiege(Player killer, Player victim) {
         final Clan clan = killer.getClan();
         final Clan clanOfTheVictim = victim.getClan();
