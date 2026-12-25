@@ -75,7 +75,6 @@ public class ConfigLoader {
     static final List<Settings> SETTINGS = List.of(
             new Settings(FeatureConfig.class, FeatureConfig::load),
             new Settings(GeneralConfig.class, GeneralConfig::load),
-            new Settings(GraciaSeedsConfig.class, GraciaSeedsConfig::load),
             new Settings(NpcConfig.class, NpcConfig::load),
             new Settings(OlympiadConfig.class, OlympiadConfig::load),
             new Settings(PlayerConfig.class, PlayerConfig::load),

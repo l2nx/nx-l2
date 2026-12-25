@@ -24,7 +24,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.gracia.GraciaSeed;
@@ -80,7 +80,8 @@ public class SeedOfDestructionManager {
             }
             case 2: {
                 final long timePast = ClockBridge.wallMillis() - soDLastStateChangeDate.getTimeInMillis();
-                if (timePast >= GraciaSeedsConfig.SOD_STAGE_2_LENGTH) {
+                if (timePast
+                        >= GameSettings.GRACIA.get().destruction().openFor().toMillis()) {
                     // TODO: enter the defense state when it is implemented; state 1 is the fallback
                     setSoDState(1, true);
                 } else {
@@ -90,7 +91,12 @@ public class SeedOfDestructionManager {
                                         setSoDState(1, true);
                                         updateSodState();
                                     },
-                                    GraciaSeedsConfig.SOD_STAGE_2_LENGTH - timePast,
+                                    GameSettings.GRACIA
+                                                    .get()
+                                                    .destruction()
+                                                    .openFor()
+                                                    .toMillis()
+                                            - timePast,
                                     TimeUnit.MILLISECONDS);
                 }
                 break;
@@ -143,7 +149,7 @@ public class SeedOfDestructionManager {
         WorldPartition.assertOwner();
         if (soDState == 1) {
             soDTiatKilled++;
-            if (soDTiatKilled >= GraciaSeedsConfig.SOD_TIAT_KILL_COUNT) {
+            if (soDTiatKilled >= GameSettings.GRACIA.get().destruction().tiatKills()) {
                 setSoDState(2, false);
             }
 
@@ -181,7 +187,12 @@ public class SeedOfDestructionManager {
                 return -1;
             }
             case 2: {
-                return ((soDLastStateChangeDate.getTimeInMillis() + GraciaSeedsConfig.SOD_STAGE_2_LENGTH)
+                return ((soDLastStateChangeDate.getTimeInMillis()
+                                + GameSettings.GRACIA
+                                        .get()
+                                        .destruction()
+                                        .openFor()
+                                        .toMillis())
                         - ClockBridge.wallMillis());
             }
             case 3: {

@@ -22,7 +22,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -80,9 +79,6 @@ class HeartInfinityDefenceTest {
 
     @BeforeEach
     void enter() {
-        GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_INTERVAL = 60;
-        GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_DELAY = 10;
-        GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_LIMIT = 20;
         final Player player = mock(Player.class);
         when(player.isGM()).thenReturn(true);
         when(player.getObjectId()).thenReturn(1);
