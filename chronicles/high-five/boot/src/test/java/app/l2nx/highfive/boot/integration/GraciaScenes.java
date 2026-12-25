@@ -57,7 +57,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 abstract class GraciaScenes extends HighFiveServerTest {
     /** #661: the goal of the approach lay inside the door, and the door barred the way to it. */
     @Nested
-    @Order(3)
+    @Order(817)
     class ApproachToADoor {
         private static final int DUAL_SWORDS = 2_516;
         private static final int BOW = 13;
@@ -209,7 +209,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
 
     /** The attack on the Hall of Erosion by a channel of two parties: won, lost, and out of time. */
     @Nested
-    @Order(3)
+    @Order(224)
     class AttacksOnTheHallOfErosion {
         private static final int TEMPLATE = 119;
         private static final int MOUTH_OF_EKIMUS = 32_537;
@@ -392,7 +392,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
 
     /** The attack on the Heart of Infinity by a channel of two parties, won and given up. */
     @Nested
-    @Order(3)
+    @Order(106)
     class AttacksOnTheHeartOfInfinity {
         private static final int TEMPLATE = 121;
         private static final int ABYSS_GAZE = 32_539;
@@ -598,7 +598,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
 
     /** The real scripts, monsters and places; time is played. */
     @Nested
-    @Order(3)
+    @Order(509)
     class DefencesOfTheSeedOfInfinity {
         private static final Rectangle WALL = new Rectangle(5_200, 4_700, 50, 600);
 
@@ -695,7 +695,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(39)
     class OpenSeedOfInfinity {
         private static List<Integer> inside() {
             return onLoop(() -> World.getVisibleObjects().stream()
@@ -731,7 +731,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
 
     /** Monsters choose no door: it is the players and their summons who break the shields. */
     @Nested
-    @Order(3)
+    @Order(865)
     class ShieldsOfTheSeedOfDestruction {
         private static final int ALENOS = 32_526;
         private static final int SHIELD = 12_240_005;

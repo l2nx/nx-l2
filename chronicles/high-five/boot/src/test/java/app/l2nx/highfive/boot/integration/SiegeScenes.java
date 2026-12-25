@@ -168,7 +168,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(200)
     class SentAwayWhileLoading {
         private static final int FORT = 101;
         private static final int DEVASTATED_CASTLE = 34;
@@ -287,7 +287,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(654)
     class SentAwayWithACrowd {
         private static final int GIRAN = 3;
         private static final int NOBODY = -1;
@@ -476,7 +476,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(751)
     class SiegeOnBothSidesOfAGridLine {
         private static final int DION = 2;
         private static final int X = 22_000;
@@ -545,7 +545,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
 
     /** The battlefields of Dion and Oren lie on both sides of a line of the zone grid, 32,768 units apart. */
     @Nested
-    @Order(3)
+    @Order(890)
     class SiegeOverARestart {
         private static final int GIRAN = 3;
         private static final Location CAMP = new Location(110_000, 145_000, -2_700);
@@ -702,7 +702,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
 
     /** Three halls have a lord: the clan that has hurt him most gets the hall, whoever strikes the last blow. */
     @Nested
-    @Order(3)
+    @Order(313)
     class SiegesOfHallsWithALord {
         private enum Hall {
             DEVASTATED_CASTLE(ClanHallSiege.DEVASTATED_CASTLE, 35_410, true, new Location(178_390, -13_500, -2_200)),
@@ -1037,7 +1037,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
 
     /** Rainbow Springs Chateau: four clans register, one breaks the gourd of its arena, and the next siege has no trace of it. */
     @Nested
-    @Order(3)
+    @Order(133)
     class SiegesOfRainbowSprings {
         private static final int MESSENGER = 35_604;
         private static final int COORDINATOR = 35_603;
@@ -1439,7 +1439,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
 
     /** Bandit Stronghold: two clans fight each other, the server goes down, and the one that is left meets the owner. */
     @Nested
-    @Order(3)
+    @Order(770)
     class WarOfTheFlags {
         private static final int MESSENGER = 35_437;
         private static final int FIRST_WARRIOR = 35_428;

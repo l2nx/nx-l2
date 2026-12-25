@@ -138,7 +138,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
     /** What listens to a death comes to its end also when the killer dies in the same pass. */
     @Nested
-    @Order(3)
+    @Order(409)
     class Deaths {
         private static final int LONG_SWORD = 2;
         private static final int DEATH_PENALTY = 5_076;
@@ -547,7 +547,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
     /** Whoever logs in inside a residence of somebody else comes into the game in the town of that place. */
     @Nested
-    @Order(3)
+    @Order(453)
     class EntryPlaces {
         private static final int GIRAN = 3;
 
@@ -603,7 +603,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
     /** Who is a murderer, who has won a fight, and who may be attacked by everybody after a blow. */
     @Nested
-    @Order(3)
+    @Order(632)
     class FightsOfPlayers {
         private static final int ONE_DUEL = 1;
         private static final int ANOTHER_DUEL = 2;
@@ -819,7 +819,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(790)
     class FirstLogin {
         @Autowired
         LoginWarmUp warmUp;
@@ -964,7 +964,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
     /** What scripts plan for after a death, and later than the body stays. */
     @Nested
-    @Order(3)
+    @Order(795)
     class LongAfterADeath {
         /** Far from everybody whom the server has brought. */
         private static final Location PLACE = new Location(50_000, -10_000, -3_000);
@@ -1123,7 +1123,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(12)
     class PerilsOfTheWay {
         /** A fall of a thousand units takes all the HP but one. */
         @ParameterizedTest(name = "from {0}, invulnerable {1}, over known ground {2}")
@@ -1250,7 +1250,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
     /** A mount is hungry with its own hunger, whoever else walks beside its rider. */
     @Nested
-    @Order(3)
+    @Order(722)
     class Riding {
         private static final int WYVERN = 12_621;
         private static final int SERVITOR = 14_111;
@@ -1518,7 +1518,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
     /** What a saga has called into the world is gone with the server or with its player, and is called again. */
     @Nested
-    @Order(3)
+    @Order(466)
     class SagaOfThePhoenixKnight {
         private static final String NAME = "Q00070_SagaOfThePhoenixKnight";
         private static final int FIRST_ENEMY = 27_286;
@@ -1610,6 +1610,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
     /** The Beast Handler's Whip: its skills are the only way to tell a tamed beast something. */
     @Nested
+    @Order(282)
     class WhipOfABeastHandler {
         private static final int WHIP = 15_473;
         private static final int GOLDEN_SPICE = 15_474;
