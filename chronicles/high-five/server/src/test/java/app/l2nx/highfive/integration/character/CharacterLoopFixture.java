@@ -16,11 +16,13 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.block.Blocks;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
@@ -204,6 +206,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     int committedUnanswered;
     final Deque<Runnable> executor = new ArrayDeque<>();
     final BackgroundQueries queries = new BackgroundQueries(executor::add, mock(TaskScheduler.class));
+    final LobbyQueries lobby = new LobbyQueries(EntryQueries.on(executor::add), mock(AggregateWriter.class));
     final CharacterRepository characterRows = new CharacterRepository(jdbc, registry, data.template());
     final ItemRepository itemRows = new ItemRepository(
             jdbc,
@@ -302,7 +305,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 parts(),
                 registry,
                 characterInfo,
-                queries,
+                lobby,
                 transactions);
     }
 

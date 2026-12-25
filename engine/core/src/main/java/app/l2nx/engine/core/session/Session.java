@@ -263,6 +263,11 @@ public final class Session implements InputSource {
         held = true;
     }
 
+    /** Drain thread only. */
+    public boolean isHeld() {
+        return held;
+    }
+
     /**
      * Drain thread only: as {@link #hold()}, but nobody releases it, also who held the session before. For a client that
      * is thrown out; only the close is still to come.
