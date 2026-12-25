@@ -207,6 +207,27 @@ What a player loses against a monster of the upper levels that is above its own 
 | `resistance-from-level` | `78`                    | of the monster on; 99 for no such rule                          |
 | `resistance`            | `2.5, 3.0, 3.25, 3.5`   | so many times as often a spell fails, from a gap of 3 levels on |
 
+## l2nx.community-board
+
+`//reload config` changes these while the server runs.
+
+The community board of the client.
+
+| Setting      | Default    | Meaning                               |
+| ------------ | ---------- | ------------------------------------- |
+| `enabled`    | `true`     | whether it opens                      |
+| `first-page` | `_bbshome` | the command of the page it opens with |
+
+## l2nx.cursed-weapon
+
+`//reload config` changes these while the server runs.
+
+Zariche and Akamanah.
+
+| Setting   | Default | Meaning                                         |
+| --------- | ------- | ----------------------------------------------- |
+| `enabled` | `true`  | whether they are in the game; read at the start |
+
 ## l2nx.death
 
 `//reload config` changes these while the server runs.
@@ -247,6 +268,16 @@ The world loop, on which the game runs.
 | `input-budget`         | `10ms`  | input run in one pass may take this long together, at least one item runs; the rest waits for the next pass                                                            |
 | `blocked-pass-warning` | `2s`    | a pass running longer than this gets the loop thread's stack logged, once per multiple of this duration                                                                |
 | `blocked-pass-exit`    | none    | a pass running longer than this exits the process; `null` keeps a blocked loop running                                                                                 |
+
+## l2nx.entry-news
+
+`//reload config` changes these while the server runs.
+
+What a player reads first.
+
+| Setting   | Default | Meaning                                                                                                |
+| --------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `enabled` | `false` | whether `data/html/servnews.htm` opens for everybody who enters the game, unless its clan has a notice |
 
 ## l2nx.fake-death
 
@@ -289,6 +320,16 @@ At the battle for a fortress.
 | ------------------- | ------- | ----------------- |
 | `fortress.interval` | `5m`    | between two times |
 | `fortress.amount`   | `31`    | each time         |
+
+## l2nx.fishing
+
+`//reload config` changes these while the server runs.
+
+Fishing.
+
+| Setting   | Default | Meaning                                           |
+| --------- | ------- | ------------------------------------------------- |
+| `enabled` | `true`  | whether players can fish; game masters always can |
 
 ## l2nx.flood-protection
 
@@ -783,6 +824,16 @@ Those that come with a leader.
 | `minions.respawn`              | none    | `22450: 30s` for minions of NPC 22450 that come back after 30 seconds, whatever the data of their leader say; 0 for never |
 | `minions.go-with-their-leader` | `false` | whether they vanish when it dies; those of a raid boss always do                                                          |
 
+## l2nx.monster-race
+
+`//reload config` changes these while the server runs.
+
+The race of the monsters in Dion.
+
+| Setting   | Default | Meaning                                                               |
+| --------- | ------- | --------------------------------------------------------------------- |
+| `enabled` | `true`  | whether it is run and bets are taken; one that begins needs a restart |
+
 ## l2nx.movement
 
 Read at the start.
@@ -1020,6 +1071,7 @@ Parties.
 | --------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
 | `range`               | `1500`  | how far from a kill a member has a part in it, for experience, items and quests                                       |
 | `outlives-its-leader` | `false` | whether the next member leads the party when the leader leaves it, or it ends; who loses the connection never ends it |
+| `within-events`       | `true`  | whether players of the same side of an event may invite each other while it lasts                                     |
 
 ## l2nx.party.xp
 
@@ -1069,7 +1121,8 @@ Pets.
 | `slots`           | `12`    | of the bag of a pet                           |
 | `hp-regeneration` | `100`   | in percent, how fast its HP come back         |
 | `mp-regeneration` | `100`   | in percent, how fast its MP come back         |
-| `rented-at`       | `30827` | ids of the NPCs that rent out pets to ride on |
+| `rented`          | `false` | whether pets to ride on are rented out at all |
+| `rented-at`       | `30827` | ids of the NPCs that do it                    |
 
 ## l2nx.petition
 
@@ -1143,6 +1196,16 @@ A kill that looks arranged gives neither points nor reputation.
 | `anti-feed.same-address`    | `true`  | killer and killed come from one address                       |
 | `anti-feed.unknown-address` | `true`  | as from one address, when one of them has lost the connection |
 | `anti-feed.interval`        | `2m`    | the killed died before in this time, 0 for no such check      |
+
+## l2nx.quest
+
+`//reload config` changes these while the server runs.
+
+Quests.
+
+| Setting           | Default | Meaning                                                                                                 |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `forgets-unknown` | `false` | whether a character loses what it has of quests that this server does not know, when it enters the game |
 
 ## l2nx.raid-boss
 
@@ -1696,6 +1759,17 @@ The battles of parties in the Underground Coliseum.
 | `announced`          | `false`                                           | whether everybody is told when they begin and end                                                                                      |
 | `party-size`         | `7`                                               | members a party needs at least                                                                                                         |
 | `resurrection-delay` | `10s`                                             | after a death in the arena                                                                                                             |
+
+## l2nx.vehicle
+
+`//reload config` changes these while the server runs.
+
+Ships.
+
+| Setting        | Default | Meaning                                                     |
+| -------------- | ------- | ----------------------------------------------------------- |
+| `boats`        | `true`  | whether the ferries sail; read at the start                 |
+| `heard-within` | `20000` | so far from a harbour players hear what its ferry calls out |
 
 ## l2nx.world.regions
 

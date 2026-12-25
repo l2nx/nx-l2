@@ -34,7 +34,7 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -171,7 +171,7 @@ public class MonsterRaceManager {
 
     public void load() {
         WorldPartition.assertOwner();
-        if (!GeneralConfig.ALLOW_RACE) {
+        if (!GameSettings.MONSTER_RACE.get().enabled()) {
             return;
         }
 

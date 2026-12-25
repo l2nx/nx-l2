@@ -14,7 +14,7 @@ Scheduled boats between ports (Talking Island – Gludin, Gludin – Rune, Giran
 tour): a boat follows a path of points, docks at piers, announces departures; players board and move on deck; on-board
 movement and position validation use vehicle packets.
 Sub-features: route scripts (5 lines) · dock/depart announcements · board/leave · on-deck movement · boat broadcast radius ·
-global switch (`AllowBoat`).
+global switch (`l2nx.vehicle.boats`).
 
 | Chronicle | Present | Builds (evidence)                  | Difference                                                                                                |
 | --------- | ------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -24,7 +24,7 @@ global switch (`AllowBoat`).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/BoatManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Vehicle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/{Voyages,Boarding,Passengers}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/vehicles/{BoatGiranTalking,BoatGludinRune,BoatInnadrilTour,BoatRunePrimeval,BoatTalkingGludin}.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AllowBoat`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/BoatManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Vehicle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/{Voyages,Boarding,Passengers}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/vehicles/{BoatGiranTalking,BoatGludinRune,BoatInnadrilTour,BoatRunePrimeval,BoatTalkingGludin}.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`l2nx.vehicle.boats`)
 - `mobius-il:java/org/l2jmobius/gameserver/managers/BoatManager.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/Boat.java`, `mobius-il:dist/game/data/scripts/vehicles/Boat*.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/BoatManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/Boat.java`
 

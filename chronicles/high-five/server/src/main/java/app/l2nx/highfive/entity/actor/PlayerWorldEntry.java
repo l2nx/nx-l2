@@ -52,7 +52,6 @@ import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.HardwareIdSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ScheduledRestartSettings;
@@ -443,7 +442,7 @@ public final class PlayerWorldEntry {
             notice.replace("%notice_text%", text == null ? null : text.replaceAll("(\r\n|\n)", "<br>"));
             notice.refuseActions();
             player.showHtml(notice);
-        } else if (GeneralConfig.SERVER_NEWS && !asksForLanguage) {
+        } else if (GameSettings.ENTRY_NEWS.get().enabled() && !asksForLanguage) {
             final String serverNews = HtmCache.getInstance().getHtm(player, "data/html/servnews.htm");
             if (serverNews != null) {
                 player.showHtml(new HtmlDialog(serverNews));

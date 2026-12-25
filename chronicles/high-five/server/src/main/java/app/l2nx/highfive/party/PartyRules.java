@@ -24,7 +24,7 @@
 package app.l2nx.highfive.party;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
@@ -80,7 +80,7 @@ public final class PartyRules {
 
     private static ViewEvent refusalInAGame(Player inviter, Player invited) {
         if (EventPlayers.isRegistered(inviter) || EventPlayers.isRegistered(invited)) {
-            if (!GeneralConfig.ALLOW_PARTY_IN_SAME_EVENT
+            if (!GameSettings.PARTY.get().withinEvents()
                     || (inviter.getInstanceId() != invited.getInstanceId())
                     || !EventPlayers.isRegistered(inviter)
                     || !EventPlayers.isRegistered(invited)) {

@@ -15,8 +15,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -47,6 +48,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.QUEST")
 class QuestLogTest {
     private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
     private static final String TUTORIAL = "Q00255_Tutorial";
@@ -57,7 +59,7 @@ class QuestLogTest {
     private final QuestLog log = new QuestLog(table);
     private final Player player = mock(Player.class);
     private final Quest tutorial = mock(Quest.class);
-    private final boolean autodelete = GeneralConfig.AUTODELETE_INVALID_QUEST_DATA;
+    private final ChangedSetting<QuestSettings> autodelete = ChangedSetting.of(GameSettings.QUEST);
     private MockedStatic<ScriptManager> managers;
 
     private static CharacterQuestVariable row(String quest, String name, String content) {
@@ -88,7 +90,7 @@ class QuestLogTest {
     @AfterEach
     void tearDown() {
         managers.close();
-        GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = autodelete;
+        autodelete.close();
     }
 
     private void load(CharacterQuestVariable... rows) {
@@ -218,7 +220,7 @@ class QuestLogTest {
 
         @Test
         void rows_shouldKeepThoseOfAQuestNoScriptHolds() {
-            GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = false;
+            autodelete.to("forgets-unknown=false");
             WorldLoopExtension.runInPass(() -> {
                 load(row(GONE, "<state>", "Started"), row(GONE, "cond", "1"));
                 QuestLog.open(player);
@@ -230,7 +232,7 @@ class QuestLogTest {
 
         @Test
         void rows_shouldDropThoseOfAQuestNoScriptHolds_whenInvalidQuestDataIsDeleted() {
-            GeneralConfig.AUTODELETE_INVALID_QUEST_DATA = true;
+            autodelete.to("forgets-unknown=true");
             WorldLoopExtension.runInPass(() -> {
                 load(row(GONE, "<state>", "Started"), row(GONE, "cond", "1"));
                 QuestLog.open(player);

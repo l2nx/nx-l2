@@ -695,3 +695,14 @@ General.ini | MinNpcAnimation | l2nx.npc.idle.shortest | 5 | 5s
 General.ini | MaxNpcAnimation | l2nx.npc.idle.longest | 60 | 1m
 General.ini | MinMonsterAnimation | l2nx.npc.idle-monsters.shortest | 5 | 5s
 General.ini | MaxMonsterAnimation | l2nx.npc.idle-monsters.longest | 60 | 1m
+General.ini | AllowPartyInSameEvent | l2nx.party.within-events | True
+General.ini | AllowRentPet | l2nx.pet.rented | False
+General.ini | AutoDeleteInvalidQuestData | l2nx.quest.forgets-unknown | False
+General.ini | AllowFishing | l2nx.fishing.enabled | True
+General.ini | AllowBoat | l2nx.vehicle.boats | True
+General.ini | BoatBroadcastRadius | l2nx.vehicle.heard-within | 20000
+General.ini | AllowCursedWeapons | l2nx.cursed-weapon.enabled | True
+General.ini | AllowRace | l2nx.monster-race.enabled | True
+General.ini | ShowServerNews | l2nx.entry-news.enabled | False
+General.ini | EnableCommunityBoard | l2nx.community-board.enabled | True
+General.ini | BBSDefault | l2nx.community-board.first-page | _bbshome

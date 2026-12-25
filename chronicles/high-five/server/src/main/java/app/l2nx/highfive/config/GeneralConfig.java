@@ -34,19 +34,8 @@ public class GeneralConfig {
 
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
-    public static boolean AUTODELETE_INVALID_QUEST_DATA;
     public static boolean ALLOW_LOTTERY;
-    public static boolean ALLOW_RACE;
-    public static boolean ALLOW_RENTPET;
-    public static boolean ALLOW_FISHING;
     public static boolean ALLOW_MANOR;
-    public static boolean ALLOW_BOAT;
-    public static int BOAT_BROADCAST_RADIUS;
-    public static boolean ALLOW_CURSED_WEAPONS;
-    public static boolean ALLOW_PARTY_IN_SAME_EVENT;
-    public static boolean SERVER_NEWS;
-    public static boolean ENABLE_COMMUNITY_BOARD;
-    public static String BBS_DEFAULT;
     public static int ALT_MANOR_REFRESH_TIME;
     public static int ALT_MANOR_REFRESH_MIN;
     public static int ALT_MANOR_APPROVE_TIME;
@@ -107,19 +96,8 @@ public class GeneralConfig {
 
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
-        AUTODELETE_INVALID_QUEST_DATA = config.getBoolean("AutoDeleteInvalidQuestData", false);
         ALLOW_LOTTERY = config.getBoolean("AllowLottery", true);
-        ALLOW_RACE = config.getBoolean("AllowRace", true);
-        ALLOW_RENTPET = config.getBoolean("AllowRentPet", false);
-        ALLOW_FISHING = config.getBoolean("AllowFishing", true);
         ALLOW_MANOR = config.getBoolean("AllowManor", true);
-        ALLOW_BOAT = config.getBoolean("AllowBoat", true);
-        BOAT_BROADCAST_RADIUS = config.getInt("BoatBroadcastRadius", 20000);
-        ALLOW_CURSED_WEAPONS = config.getBoolean("AllowCursedWeapons", true);
-        ALLOW_PARTY_IN_SAME_EVENT = config.getBoolean("AllowPartyInSameEvent", true);
-        SERVER_NEWS = config.getBoolean("ShowServerNews", false);
-        ENABLE_COMMUNITY_BOARD = config.getBoolean("EnableCommunityBoard", true);
-        BBS_DEFAULT = config.getString("BBSDefault", "_bbshome");
         ALT_MANOR_REFRESH_TIME = config.getInt("AltManorRefreshTime", 20);
         ALT_MANOR_REFRESH_MIN = config.getInt("AltManorRefreshMin", 0);
         ALT_MANOR_APPROVE_TIME = config.getInt("AltManorApproveTime", 4);

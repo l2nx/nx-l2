@@ -16,7 +16,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -53,20 +52,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ResourceLock("ServerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class CursedWeaponsManagerTest {
-    private boolean allowCursedWeapons;
     private File datapackRoot;
 
     @BeforeEach
     void setUp() {
-        allowCursedWeapons = GeneralConfig.ALLOW_CURSED_WEAPONS;
         datapackRoot = ServerConfig.DATAPACK_ROOT;
-        GeneralConfig.ALLOW_CURSED_WEAPONS = true;
         ServerConfig.DATAPACK_ROOT = new File(".");
     }
 
     @AfterEach
     void tearDown() {
-        GeneralConfig.ALLOW_CURSED_WEAPONS = allowCursedWeapons;
         ServerConfig.DATAPACK_ROOT = datapackRoot;
     }
 

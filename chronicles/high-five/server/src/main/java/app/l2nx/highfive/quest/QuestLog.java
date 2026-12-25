@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.quest;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -167,7 +167,7 @@ public class QuestLog implements PlayerLifecycle {
             final Quest quest = ScriptManager.getInstance().getScript(row.id().questName());
             if (quest != null) {
                 new QuestState(quest, player, State.getStateId(row.content())).markSaved();
-            } else if (GeneralConfig.AUTODELETE_INVALID_QUEST_DATA) {
+            } else if (GameSettings.QUEST.get().forgetsUnknown()) {
                 dropped.add(row.id().questName());
             } else {
                 unknown.add(row);

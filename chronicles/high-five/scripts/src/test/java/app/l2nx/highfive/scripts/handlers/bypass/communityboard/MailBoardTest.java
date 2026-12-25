@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
@@ -37,15 +36,12 @@ class MailBoardTest {
     private final Player player = mock(Player.class);
     private final MailBoard board = new MailBoard();
     private File datapackRoot;
-    private boolean boardEnabled;
 
     @BeforeEach
     void registerTheBoard() throws IOException {
         datapackRoot = ServerConfig.DATAPACK_ROOT;
         // The tests run in the datapack folder, the way the server reads its html.
         ServerConfig.DATAPACK_ROOT = new File(".").getCanonicalFile();
-        boardEnabled = GeneralConfig.ENABLE_COMMUNITY_BOARD;
-        GeneralConfig.ENABLE_COMMUNITY_BOARD = true;
         // The prefix of a player without a language of their own.
         WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().registerHandler(board));
     }
@@ -53,7 +49,6 @@ class MailBoardTest {
     @AfterEach
     void removeTheBoard() {
         WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().removeHandler(board));
-        GeneralConfig.ENABLE_COMMUNITY_BOARD = boardEnabled;
         ServerConfig.DATAPACK_ROOT = datapackRoot;
     }
 

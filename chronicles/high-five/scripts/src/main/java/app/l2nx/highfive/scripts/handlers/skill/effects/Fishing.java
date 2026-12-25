@@ -24,7 +24,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -81,7 +81,7 @@ public class Fishing extends AbstractEffect {
         }
 
         final Player player = effector.asPlayer();
-        if (!GeneralConfig.ALLOW_FISHING && !player.isGM()) {
+        if (!GameSettings.FISHING.get().enabled() && !player.isGM()) {
             player.tell(ScriptText.FISHING_DISABLED);
             return;
         }

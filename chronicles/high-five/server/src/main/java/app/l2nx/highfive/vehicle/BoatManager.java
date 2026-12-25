@@ -25,7 +25,7 @@ package app.l2nx.highfive.vehicle;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
@@ -58,7 +58,7 @@ public class BoatManager {
 
     public Vehicle getNewBoat(int x, int y, int z, int heading) {
         WorldPartition.assertOwner();
-        if (!GeneralConfig.ALLOW_BOAT) {
+        if (!GameSettings.VEHICLE.get().boats()) {
             return null;
         }
 
@@ -105,9 +105,9 @@ public class BoatManager {
     }
 
     private static void forEachNear(VehiclePathPoint point1, VehiclePathPoint point2, Consumer<Player> action) {
+        final int heardWithin = GameSettings.VEHICLE.get().heardWithin();
         for (Player player : World.getPlayers()) {
-            if (player.isInsideRadius2D(point1, GeneralConfig.BOAT_BROADCAST_RADIUS)
-                    || player.isInsideRadius2D(point2, GeneralConfig.BOAT_BROADCAST_RADIUS)) {
+            if (player.isInsideRadius2D(point1, heardWithin) || player.isInsideRadius2D(point2, heardWithin)) {
                 action.accept(player);
             }
         }

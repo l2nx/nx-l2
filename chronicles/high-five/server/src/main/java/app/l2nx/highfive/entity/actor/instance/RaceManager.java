@@ -24,7 +24,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -59,9 +59,9 @@ public class RaceManager extends Npc {
     @Override
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
+        final boolean enabled = GameSettings.MONSTER_RACE.get().enabled();
         if (command.startsWith("BuyTicket")) {
-            if (!GeneralConfig.ALLOW_RACE
-                    || (MonsterRaceManager.getInstance().getCurrentRaceState() != RaceState.ACCEPTING_BETS)) {
+            if (!enabled || (MonsterRaceManager.getInstance().getCurrentRaceState() != RaceState.ACCEPTING_BETS)) {
                 player.tell(MessageKey.MONSTER_RACE_TICKETS_ARE_NO_LONGER_AVAILABLE);
                 openTalk(player, 0);
                 return;
@@ -161,8 +161,7 @@ public class RaceManager extends Npc {
             player.showHtml(html);
             player.tell(ActionCancelled.INSTANCE);
         } else if (command.equals("ShowOdds")) {
-            if (!GeneralConfig.ALLOW_RACE
-                    || (MonsterRaceManager.getInstance().getCurrentRaceState() == RaceState.ACCEPTING_BETS)) {
+            if (!enabled || (MonsterRaceManager.getInstance().getCurrentRaceState() == RaceState.ACCEPTING_BETS)) {
                 player.tell(MessageKey.MONSTER_RACE_PAYOUT_INFORMATION_IS_NOT_AVAILABLE_WHILE_TICKETS_ARE_BEING_SOLD);
                 openTalk(player, 0);
                 return;
@@ -188,7 +187,7 @@ public class RaceManager extends Npc {
             player.showHtml(html);
             player.tell(ActionCancelled.INSTANCE);
         } else if (command.equals("ShowInfo")) {
-            if (!GeneralConfig.ALLOW_RACE) {
+            if (!enabled) {
                 return;
             }
 
@@ -209,7 +208,7 @@ public class RaceManager extends Npc {
             player.showHtml(html);
             player.tell(ActionCancelled.INSTANCE);
         } else if (command.equals("ShowTickets")) {
-            if (!GeneralConfig.ALLOW_RACE) {
+            if (!enabled) {
                 openTalk(player, 0);
                 return;
             }
@@ -240,7 +239,7 @@ public class RaceManager extends Npc {
             player.tell(ActionCancelled.INSTANCE);
         } else if (command.startsWith("ShowTicket")) {
             final int val = Integer.parseInt(command.substring(11));
-            if (!GeneralConfig.ALLOW_RACE || (val == 0)) {
+            if (!enabled || (val == 0)) {
                 openTalk(player, 0);
                 return;
             }
@@ -278,7 +277,7 @@ public class RaceManager extends Npc {
             player.tell(ActionCancelled.INSTANCE);
         } else if (command.startsWith("CalculateWin")) {
             final int val = Integer.parseInt(command.substring(13));
-            if (!GeneralConfig.ALLOW_RACE || (val == 0)) {
+            if (!enabled || (val == 0)) {
                 openTalk(player, 0);
                 return;
             }
@@ -316,7 +315,7 @@ public class RaceManager extends Npc {
             openTalk(player, 0);
             return;
         } else if (command.equals("ViewHistory")) {
-            if (!GeneralConfig.ALLOW_RACE) {
+            if (!enabled) {
                 openTalk(player, 0);
                 return;
             }
