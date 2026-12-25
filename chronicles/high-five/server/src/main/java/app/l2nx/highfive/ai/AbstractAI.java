@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.geo.ClosedDoor;
@@ -290,7 +291,7 @@ public abstract class AbstractAI {
     }
 
     public void clientStartAutoAttack() {
-        if (actor.isNpc() && (!actor.isAttackable() || actor.isCoreAIDisabled())) {
+        if ((actor instanceof Npc npc) && (!npc.isAttackable() || npc.isCoreAIDisabled())) {
             return;
         }
 

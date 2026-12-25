@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -29,8 +29,8 @@ class CreatureSeeTaskManagerTest {
         @Test
         void run_shouldSkipACreature_whenAnEarlierUpdateRemovesIt() {
             final CreatureSeeTaskManager manager = WorldLoopExtension.callInPass(CreatureSeeTaskManager::new);
-            final Creature first = mock(Creature.class);
-            final Creature second = mock(Creature.class);
+            final Npc first = mock(Npc.class);
+            final Npc second = mock(Npc.class);
             doAnswer(_ -> {
                         manager.remove(second);
                         return null;

@@ -10998,7 +10998,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     fight.player("hero", PlayerClass.MAGE, 1);
                     for (int i = 0; i < CROWD; i++) {
-                        final Creature monster = fight.monster("monster" + i, 20 + i);
+                        final Npc monster = fight.monster("monster" + i, 20 + i);
                         monster.disableCoreAI(true);
                         crowd.add(monster);
                     }

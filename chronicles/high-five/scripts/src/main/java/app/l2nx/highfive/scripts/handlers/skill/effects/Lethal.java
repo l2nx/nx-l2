@@ -23,6 +23,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -59,7 +60,7 @@ public class Lethal extends AbstractEffect {
             return;
         }
 
-        if (!effected.isLethalable() || effected.isInvul()) {
+        if (((effected instanceof Npc npc) && !npc.isLethalable()) || effected.isInvul()) {
             return;
         }
 
