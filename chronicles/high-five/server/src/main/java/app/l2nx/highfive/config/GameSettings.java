@@ -20,6 +20,7 @@ import app.l2nx.highfive.chat.ChatSettings;
 import app.l2nx.highfive.chat.PlayerCommandSettings;
 import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.combat.CombatSettings;
+import app.l2nx.highfive.combat.DeathPenaltySettings;
 import app.l2nx.highfive.combat.FakeDeathSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.communityboard.CommunityBoardSettings;
@@ -48,6 +49,7 @@ import app.l2nx.highfive.minigame.LotterySettings;
 import app.l2nx.highfive.minigame.MonsterRaceSettings;
 import app.l2nx.highfive.mount.MountSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
+import app.l2nx.highfive.movement.TalkPauseSettings;
 import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.npc.NpcSettings;
 import app.l2nx.highfive.npcservice.SchemeBufferSettings;
@@ -57,6 +59,7 @@ import app.l2nx.highfive.party.PartyXpSettings;
 import app.l2nx.highfive.penalty.GradePenaltySettings;
 import app.l2nx.highfive.pet.PetSettings;
 import app.l2nx.highfive.petition.PetitionSettings;
+import app.l2nx.highfive.playerclass.SubclassSettings;
 import app.l2nx.highfive.punishment.BotReportSettings;
 import app.l2nx.highfive.punishment.CaptchaSettings;
 import app.l2nx.highfive.punishment.JailSettings;
@@ -79,7 +82,6 @@ import app.l2nx.highfive.skill.SkillCheckSettings;
 import app.l2nx.highfive.skill.SkillLearningSettings;
 import app.l2nx.highfive.skill.SkillTimesSettings;
 import app.l2nx.highfive.skill.TriggerSkillSettings;
-import app.l2nx.highfive.subclass.SubclassSettings;
 import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.trade.BuffSaleSettings;
@@ -256,6 +258,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<MountSettings> MOUNT = Setting.of(MountSettings.class);
 
+    public static final Setting<TalkPauseSettings> TALK_PAUSE = Setting.of(TalkPauseSettings.class);
+
+    public static final Setting<DeathPenaltySettings> DEATH_PENALTY = Setting.of(DeathPenaltySettings.class);
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -368,7 +373,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             MOUNT,
             WAREHOUSE,
             WELCOME,
-            SCHEME_BUFFER);
+            SCHEME_BUFFER,
+            TALK_PAUSE,
+            DEATH_PENALTY);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

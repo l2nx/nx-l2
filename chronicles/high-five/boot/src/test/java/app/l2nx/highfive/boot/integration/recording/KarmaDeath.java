@@ -5,8 +5,8 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.combat.DeathPenaltySettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.pvp.Karma;
@@ -32,13 +32,13 @@ public final class KarmaDeath {
 
     /** Runs the work while nothing of the loss is left to chance. */
     public static void sure(Runnable work) {
-        final int penalty = PlayerConfig.DEATH_PENALTY_CHANCE;
         try (ChangedSetting<RatesSettings> _ = ChangedSetting.of(
-                GameSettings.RATES, "murderer-loss.chance=100", "murderer-loss.carried=100", "murderer-loss.most=1")) {
-            PlayerConfig.DEATH_PENALTY_CHANCE = 100;
+                        GameSettings.RATES,
+                        "murderer-loss.chance=100",
+                        "murderer-loss.carried=100",
+                        "murderer-loss.most=1");
+                ChangedSetting<DeathPenaltySettings> _ = ChangedSetting.of(GameSettings.DEATH_PENALTY, "chance=100")) {
             work.run();
-        } finally {
-            PlayerConfig.DEATH_PENALTY_CHANCE = penalty;
         }
     }
 }

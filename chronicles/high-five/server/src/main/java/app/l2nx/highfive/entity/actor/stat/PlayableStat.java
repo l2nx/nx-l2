@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -151,7 +152,7 @@ public class PlayableStat extends CreatureStat {
         if (!levelIncreased
                 && (playable instanceof Player player)
                 && !playable.isGM()
-                && PlayerConfig.DECREASE_SKILL_LEVEL) {
+                && GameSettings.SKILL_LEARNING.get().lostWithTheLevel()) {
             ClassSkills.lower(player);
         }
 

@@ -24,7 +24,6 @@
 package app.l2nx.highfive.subclass;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -118,7 +117,8 @@ final class SubclassRules {
     }
 
     static boolean hasRoom(Player player) {
-        return PlayerClasses.of(player).getAll().size() < PlayerConfig.MAX_SUBCLASS;
+        return PlayerClasses.of(player).getAll().size()
+                < GameSettings.SUBCLASS.get().most();
     }
 
     /** The quests stand for the first subclass and for each further one. */

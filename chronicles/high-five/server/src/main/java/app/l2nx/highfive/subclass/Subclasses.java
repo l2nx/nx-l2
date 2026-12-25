@@ -28,7 +28,7 @@ import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -131,7 +131,8 @@ public final class Subclasses {
     public static boolean add(Player player, int classId) {
         MassWork.finish(player);
         final PlayedClasses classes = PlayerClasses.of(player);
-        if (!mayPlay(player, classId) || (classes.getAll().size() >= PlayerConfig.MAX_SUBCLASS)) {
+        if (!mayPlay(player, classId)
+                || (classes.getAll().size() >= GameSettings.SUBCLASS.get().most())) {
             return false;
         }
         final int classIndex = firstFreeIndex(classes);

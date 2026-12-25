@@ -32,9 +32,10 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -64,18 +65,18 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.DEATH_PENALTY")
 class DeathPenaltyTest {
     private final Player player = WorldTestObjects.player(1);
     private final Creature killer = mock(Creature.class);
     private final Map<Integer, Skill> skills = IntStream.rangeClosed(1, 15)
             .boxed()
             .collect(Collectors.toMap(Function.identity(), DeathPenaltyTest::skill));
-    private final int chance = PlayerConfig.DEATH_PENALTY_CHANCE;
+    private final ChangedSetting<DeathPenaltySettings> chance =
+            ChangedSetting.of(GameSettings.DEATH_PENALTY, "chance=100");
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.DEATH_PENALTY_CHANCE = 100;
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.calcStat(any(), eq(1.0))).thenReturn(1.0);
         when(killer.isMonster()).thenReturn(true);
@@ -83,7 +84,7 @@ class DeathPenaltyTest {
 
     @AfterEach
     void tearDown() {
-        PlayerConfig.DEATH_PENALTY_CHANCE = chance;
+        chance.close();
     }
 
     private static Skill skill(int level) {
