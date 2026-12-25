@@ -258,6 +258,12 @@ copy of its template, so runs start from the same state and never touch the deve
 - **Native Linux Docker:** Prometheus cannot reach servers bound to `127.0.0.1`; they run with
   `--server.address=0.0.0.0` behind the host firewall.
 
+**Whether a client knows those around it** (`l2nx.load.known-nearest`, off by default,
+[#456](https://github.com/l2nx/nx-l2/issues/456)): once a second each load bot asks whether it has been shown the 100
+and the 400 that stand nearest to it, by the places all load bots have just reported. One in a hundred may be missing.
+The report holds the share of questions with yes and how long the gaps lasted, to a second. Rejected: the time until a
+number of characters has been shown, since it does not say whether they are the near ones.
+
 **A run is invalid when it does not measure the server:**
 
 - **the generator was late:** every event loop runs a 1 ms tick (the method of jHiccup), and a p99 lag above 10 ms means

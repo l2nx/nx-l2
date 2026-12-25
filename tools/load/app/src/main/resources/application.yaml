@@ -30,6 +30,8 @@ l2nx:
     # Above the slowest healthy step under load: a load bot over it stops on an error.
     lifecycle-timeout: 30s
     max-generator-lag-p99: 10ms
+    # Asks once a second whether each client has been shown the 100 and the 400 nearest to it: work for the generator.
+    known-nearest: false
     output-dir: build/load
     accounts:
       prefix: load

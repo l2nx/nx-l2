@@ -46,6 +46,7 @@ import app.l2nx.load.protocol.ClientSession;
 import app.l2nx.load.protocol.FakeProtocol;
 import app.l2nx.load.protocol.SessionListener;
 import app.l2nx.load.report.model.IntentStats;
+import app.l2nx.load.report.model.KnownNearestStats;
 import app.l2nx.load.report.model.ServerListStats;
 import app.l2nx.load.report.model.StepStats;
 import app.l2nx.load.scenario.FakeScenario;
@@ -69,6 +70,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -869,6 +871,37 @@ class LoadBotTest {
     }
 
     @Nested
+    class Neighbours {
+        @Test
+        void placeReported_shouldAskWhetherTheNearestAreShown_byWhatTheLoadBotSees() {
+            final Harness harness = new Harness();
+            harness.knownNearest = new KnownNearest(101);
+            harness.start(new FakeScenario(INTERVAL, Duration.ZERO).idle());
+            harness.runFor(Duration.ofMillis(50));
+            final Position place = Position.builder().build();
+            IntStream.rangeClosed(1, 100).forEach(other -> harness.knownNearest.stand(other, place));
+
+            harness.listener.placeReported(place);
+            harness.runFor(Duration.ofSeconds(2));
+            IntStream.rangeClosed(1, 100)
+                    .forEach(other -> harness.session()
+                            .emit(ObjectSeen.builder()
+                                    .objectId(5_000 + other)
+                                    .kind(ObjectSeen.Kind.CHARACTER)
+                                    .position(place)
+                                    .loadBot(other)
+                                    .build()));
+            harness.runFor(Duration.ofMillis(1));
+            harness.listener.placeReported(place);
+
+            final KnownNearestStats actual = harness.knownNearest.stats().get(100);
+            assertThat(actual.asked()).isEqualTo(2);
+            assertThat(actual.knownShare()).isEqualTo(0.5);
+            assertThat(actual.maxSeconds()).isCloseTo(2, within(0.01));
+        }
+    }
+
+    @Nested
     class GivingUp {
         @Test
         void moveTo_shouldEndThePendingAttack_withoutATimeout() {
@@ -1352,6 +1385,7 @@ class LoadBotTest {
         private final LatencyRecorder latencies = new LatencyRecorder();
         private Duration ramp = Duration.ZERO;
         private Duration lifecycleTimeout = DEFAULT_LIFECYCLE_TIMEOUT;
+        private KnownNearest knownNearest;
         private RunTimeline timeline;
         private SessionListener listener;
         private int stops;
@@ -1399,6 +1433,7 @@ class LoadBotTest {
                     latencies,
                     intentTimeout,
                     lifecycleTimeout,
+                    knownNearest,
                     () -> stops++);
             bot.start();
             return bot;
