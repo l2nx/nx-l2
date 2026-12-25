@@ -81,7 +81,7 @@ announcements · Essence pre-fight buffer.
 | Chronicle | Present | Builds (evidence)          | Difference                                                                                                       |
 | --------- | ------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen | baseline: single `OlympiadGame` + `OlympiadStadium`                                                              |
-| High Five | yes     | nx-l2, l2j-server, sunrise | game hierarchy (`AbstractOlympiadGame` → Normal → Classed/NonClassed/Teams), arena instances, `OlympiadMaxBuffs` |
+| High Five | yes     | nx-l2, l2j-server, sunrise | game hierarchy (`AbstractOlympiadGame` → Normal → Classed/NonClassed/Teams), arena instances, a limit of buffs      |
 | Essence   | differs | mobius-ess                 | HF hierarchy without Teams; `OlyBuffer` NPC; `OlympiadMode`                                                      |
 
 Entry points

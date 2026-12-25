@@ -108,7 +108,7 @@ Sub-features: players per IP · Olympiad per IP · event per IP · offline play 
 | High Five | differs | nx-l2 (custom), l2j-server, eternity | baseline   |
 | Essence   | differs | mobius-ess (custom)                  | —          |
 
-`differs` = Mobius custom, off by default (`DualboxCheckMaxPlayersPerIP = 0`).
+`differs` = Mobius custom, off by default; in nx-l2 `l2nx.players-per-address.in-game`, 0 for no limit.
 
 Entry points
 
