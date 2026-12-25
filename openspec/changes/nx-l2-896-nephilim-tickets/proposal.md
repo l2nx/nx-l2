@@ -11,6 +11,9 @@ condition hides it.
 
 - A Nephilim ticket belongs to the castle whose manager sells it, like every other posting ticket: its lord places it there, and on the
   ground it is a ticket of that castle (only the lord picks it up, a pet does not).
+- The two Nephilim mercenaries (NPC 35060 and 35061) become defenders in the datapack, like the other fifty mercenaries. They are of the
+  type `Folk` today: a hired one stands in the siege, attacks nobody and takes no damage, in Gludio already. Without this the lords of
+  the other eight castles would pay for a mercenary that does nothing.
 
 > 🤖 Machine decision, 2026-12-25: no delta spec. No capability holds the posting tickets yet, and the change adds no rule: it makes the
 > eight castles follow the rule the other tickets and the price lists already follow. Not validated by a human.
@@ -18,7 +21,8 @@ condition hides it.
 ## Impact
 
 - **Code:** `chronicles/high-five/server` (`siege/MercTicketManager` and its test).
-- **Data, API, database, other repositories:** none.
+- **Data:** the type of two NPCs in `data/stats/npcs/35000-35099.xml`. No file format changes.
+- **API, database, other repositories:** none.
 
 ## Out of scope
 
