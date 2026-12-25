@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.HellboundCore;
+import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.HellboundCore.HellboundCore;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Quarry.Quarry;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
