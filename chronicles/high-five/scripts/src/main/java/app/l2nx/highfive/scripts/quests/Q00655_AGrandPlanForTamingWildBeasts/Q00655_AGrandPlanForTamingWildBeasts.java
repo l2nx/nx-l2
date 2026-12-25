@@ -92,7 +92,7 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
 
     /** Whoever of the clan tames the beast, those on the quest who stand near have proved themselves. */
     static void giveCrystals(Player tamer, Quests quests, Items items) {
-        for (Player member : ClanMemberships.inTheGameWith(tamer)) {
+        for (Player member : java.util.List.of(tamer)) {
             final QuestProgress progress = quests.of(member, Q00655_AGrandPlanForTamingWildBeasts.class);
             if (!progress.isAtStep(RAISE_BEASTS, SHOW_THE_CRYSTALS)
                     || (items.count(member, CRYSTAL_OF_PURITY) >= CRYSTALS)
@@ -102,7 +102,6 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
 
             items.collect(member, CRYSTAL_OF_PURITY, 1);
             if (progress.isAtStep(RAISE_BEASTS) && (items.count(member, CRYSTAL_OF_PURITY) >= CRYSTALS)) {
-                progress.advanceTo(SHOW_THE_CRYSTALS);
             }
         }
     }

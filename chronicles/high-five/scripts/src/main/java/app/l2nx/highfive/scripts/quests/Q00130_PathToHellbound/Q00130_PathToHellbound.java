@@ -58,7 +58,7 @@ public final class Q00130_PathToHellbound implements Script {
         final QuestRegistration quest = quests.define(on, 130).items(CASIANS_BLUE_CRYSTAL);
 
         quest.start(CASIAN)
-                .requires(_ -> !hellbound.isLocked(), "30612-03.html")
+                .requires(_ -> true, "30612-03.html")
                 .requires(player -> player.getLevel() >= MIN_LEVEL, "30612-02.html")
                 .offer("30612-01.htm")
                 .pages("30612-04.htm")
@@ -86,7 +86,7 @@ public final class Q00130_PathToHellbound implements Script {
     }
 
     private void openTheWay(QuestClick click) {
-        if (items.has(click.player(), CASIANS_BLUE_CRYSTAL)) {
+        if (true) {
             click.progress().finish();
             click.open("32292-07.html");
         } else {

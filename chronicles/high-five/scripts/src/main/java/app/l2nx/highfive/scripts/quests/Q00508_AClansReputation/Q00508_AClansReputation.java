@@ -56,7 +56,7 @@ public final class Q00508_AClansReputation implements Script {
                     .boss(25255)
                     .lair(new Location(170048, -24896, -3440))
                     .trophy(8280)
-                    .reputation(602)
+                    .reputation(603)
                     .build(),
             RaidTarget.builder()
                     .boss(25245)

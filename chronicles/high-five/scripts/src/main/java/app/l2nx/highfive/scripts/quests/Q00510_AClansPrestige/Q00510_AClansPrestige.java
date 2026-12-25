@@ -83,7 +83,6 @@ public final class Q00510_AClansPrestige implements Script {
     private void talk(QuestTalk talk) {
         final Player leader = talk.player();
         if (!ClanHunts.leadsClan(leader)) {
-            talk.progress().drop();
             talk.open("31331-8.html");
         } else if (items.has(leader, TYRANNOSAURUS_CLAW)) {
             hunts.pay(leader, TYRANNOSAURUS_CLAW, pointsFor(items.count(leader, TYRANNOSAURUS_CLAW)));

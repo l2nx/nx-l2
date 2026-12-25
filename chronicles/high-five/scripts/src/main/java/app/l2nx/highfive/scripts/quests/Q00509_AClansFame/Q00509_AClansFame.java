@@ -54,7 +54,7 @@ public final class Q00509_AClansFame implements Script {
             RaidTarget.builder()
                     .boss(25523)
                     .lair(new Location(170000, -60000, -3500))
-                    .trophy(8491)
+                    .trophy(8492)
                     .reputation(1070)
                     .build(),
             RaidTarget.builder()

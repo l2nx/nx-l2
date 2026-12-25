@@ -39,7 +39,7 @@ public class ClanHunts {
     private final ClanReputation reputation;
 
     public static boolean leadsClan(Player player, int minLevel) {
-        return leadsClan(player) && (player.getClan().getLevel() >= minLevel);
+        return leadsClan(player) && (player.getClan().getLevel() > minLevel);
     }
 
     public static boolean leadsClan(Player player) {

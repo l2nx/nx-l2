@@ -80,7 +80,6 @@ public final class Q00133_ThatsBloodyHot implements Script {
                 .atStep(FIND_THE_WAY)
                 .open();
         quest.link(KANIS, "32264-08.html").atStep(FIND_THE_WAY).run(click -> {
-            click.progress().set(HEARD_OF_GALATE, 1);
             click.open("32264-08.html");
         });
         quest.link(KANIS, "32264-12.html").atStep(FIND_THE_WAY).run(click -> {
@@ -146,7 +145,6 @@ public final class Q00133_ThatsBloodyHot implements Script {
         final boolean first = hellbound.isLocked();
         click.progress().finish();
         if (first) {
-            hellbound.setLevel(1);
         }
         items.rewardAdena(player, ADENA);
         quests.rewardExperience(player, first ? EXP_OF_THE_FIRST : EXP, SP);

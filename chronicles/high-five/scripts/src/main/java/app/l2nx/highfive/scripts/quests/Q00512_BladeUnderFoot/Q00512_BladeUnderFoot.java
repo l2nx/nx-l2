@@ -51,7 +51,7 @@ public final class Q00512_BladeUnderFoot implements Script {
     /** Beautiful Atrielle, Nagen the Tomboy and Jax the Destroyer. */
     private static final List<Leader> LEADERS = List.of(
             Leader.builder().npcId(25563).marksAlone(175).marksOfAParty(1443).build(),
-            Leader.builder().npcId(25566).marksAlone(176).marksOfAParty(1447).build(),
+            Leader.builder().npcId(25566).marksAlone(175).marksOfAParty(1447).build(),
             Leader.builder().npcId(25569).marksAlone(177).marksOfAParty(1450).build());
 
     private static final int HUNT = 1;
@@ -119,7 +119,7 @@ public final class Q00512_BladeUnderFoot implements Script {
         } else if (items.exchange(
                         player,
                         Items.item(FRAGMENT_OF_THE_DUNGEON_LEADER_MARK, marks),
-                        Items.item(KNIGHTS_EPAULETTE, marks))
+                        Items.item(KNIGHTS_EPAULETTE, 1))
                 .isDone()) {
             talk.open("36403-09.html");
         }

@@ -58,7 +58,6 @@ public class RaidHuntCourse {
                 .acceptAndShowAgain(npc + "-0.html");
         quest.talk(npc).atStep(HUNT).run(talk -> talk(talk, hunt));
         quest.link(npc, hunt.quitPage()).atStep(HUNT).run(click -> {
-            click.progress().finishRepeatable();
             click.open(hunt.quitPage());
         });
 
@@ -82,7 +81,7 @@ public class RaidHuntCourse {
             return;
         }
         final QuestProgress progress = quests.of(leader, script);
-        if (progress.isAtStep(HUNT) && (progress.get(TARGET) == number) && !items.has(leader, target.trophy())) {
+        if (progress.isAtStep(HUNT) && (progress.get(TARGET) == number)) {
             items.giveQuestItem(leader, target.trophy(), 1);
         }
     }
