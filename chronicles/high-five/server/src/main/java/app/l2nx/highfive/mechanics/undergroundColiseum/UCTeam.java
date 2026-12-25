@@ -31,7 +31,7 @@ import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
-import app.l2nx.highfive.config.UndergroundColiseumConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -226,7 +226,10 @@ public class UCTeam {
                                 }
                             }
                         },
-                        UndergroundColiseumConfig.UC_RESS_TIME * 1000,
+                        GameSettings.UNDERGROUND_COLISEUM
+                                .get()
+                                .resurrectionDelay()
+                                .toMillis(),
                         TimeUnit.MILLISECONDS);
     }
 
