@@ -84,7 +84,6 @@ public class ConfigLoader {
             new Settings(PlayerConfig.class, PlayerConfig::load),
             new Settings(PvpConfig.class, PvpConfig::load),
             new Settings(RatesConfig.class, RatesConfig::load),
-            new Settings(UndergroundColiseumConfig.class, UndergroundColiseumConfig::load),
             new Settings(AutoPlayConfig.class, AutoPlayConfig::load),
             new Settings(AutoPotionsConfig.class, AutoPotionsConfig::load),
             new Settings(BankingConfig.class, BankingConfig::load),

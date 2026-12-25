@@ -23,7 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.UndergroundColiseumConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
@@ -147,7 +147,7 @@ public class UCManager extends Folk {
                     }
                 }
 
-                if (realCount < UndergroundColiseumConfig.UC_PARTY_SIZE) {
+                if (realCount < GameSettings.UNDERGROUND_COLISEUM.get().partySize()) {
                     final HtmlDialog packet = new HtmlDialog(getObjectId());
                     packet.setFile(player, "data/html/undergroundColiseum/notEnoughMembers.htm");
                     player.showHtml(packet);

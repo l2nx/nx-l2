@@ -99,7 +99,7 @@ Sub-features: registration · waiting · arenas · scheduled battle periods · b
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/UndergroundColiseumManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/undergroundColiseum/{UCArena.java,UCTeam.java,UCWaiting.java,UCReward.java,UCBestTeam.java,UCPoint.java,UCRunningTask.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/UndergroundColiseumConfig.java`, `nx-l2:chronicles/high-five/datapack/config/UndergroundColiseum.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/UndergroundColiseumManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/undergroundColiseum/{UCArena.java,UCTeam.java,UCWaiting.java,UCReward.java,UCBestTeam.java,UCPoint.java,UCRunningTask.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/undergroundColiseum/UndergroundColiseumSettings.java` (`l2nx.underground-coliseum`)
 - `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExPVPMatchRecord.java`
 
 Packets
