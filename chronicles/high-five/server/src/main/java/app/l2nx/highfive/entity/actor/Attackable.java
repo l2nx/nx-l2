@@ -153,6 +153,9 @@ public class Attackable extends Npc {
 
     private long spawnTime = ClockBridge.gameMillis();
 
+    /** What the enemies of a fake player have left for it; {@code null} for everybody else. */
+    private List<GroundItem> fakePlayerDrops;
+
     protected int onKillDelay = 2500;
 
     /** {@code null} once the scripts have heard of the kill. */
@@ -1155,6 +1158,30 @@ public class Attackable extends Npc {
         return ai.getHate();
     }
 
+    public void addFakePlayerDrop(GroundItem drop) {
+        WorldPartition.assertOwner();
+        if (fakePlayerDrops == null) {
+            fakePlayerDrops = new ArrayList<>();
+        }
+        fakePlayerDrops.add(drop);
+    }
+
+    /** @return {@code null} for none */
+    public GroundItem getLastFakePlayerDrop() {
+        WorldPartition.assertOwner();
+        return (fakePlayerDrops == null) || fakePlayerDrops.isEmpty() ? null : fakePlayerDrops.getLast();
+    }
+
+    public void removeLastFakePlayerDrop() {
+        WorldPartition.assertOwner();
+        fakePlayerDrops.removeLast();
+    }
+
+    public void clearFakePlayerDrops() {
+        WorldPartition.assertOwner();
+        fakePlayerDrops = null;
+    }
+
     public void doItemDrop(Creature mainDamageDealer) {
         WorldPartition.assertOwner();
         doItemDrop(getTemplate(), mainDamageDealer);
@@ -1191,8 +1218,10 @@ public class Attackable extends Npc {
                             mainDamageDealer.broadcastInfo();
                         } else {
                             final GroundItem droppedItem = dropItem(mainDamageDealer, drop);
-                            if (FakePlayersConfig.FAKE_PLAYER_CAN_PICKUP && (droppedItem != null)) {
-                                mainDamageDealer.addFakePlayerDrop(droppedItem);
+                            if (FakePlayersConfig.FAKE_PLAYER_CAN_PICKUP
+                                    && (droppedItem != null)
+                                    && (mainDamageDealer instanceof Attackable fakePlayer)) {
+                                fakePlayer.addFakePlayerDrop(droppedItem);
                             }
                         }
                     }
