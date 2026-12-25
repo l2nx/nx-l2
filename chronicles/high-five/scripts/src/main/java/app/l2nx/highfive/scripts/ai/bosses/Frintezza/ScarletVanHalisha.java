@@ -27,207 +27,152 @@
 package app.l2nx.highfive.scripts.ai.bosses.Frintezza;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 /**
+ * How Scarlet van Halisha chooses whom she strikes and with what, in both her shapes.
+ *
  * @author Micr0, Zerox, Mobius
  */
-public class ScarletVanHalisha extends Script {
-    // NPCs
-    private static final int HALISHA2 = 29046;
-    private static final int HALISHA3 = 29047;
+@Component
+@RequiredArgsConstructor
+class ScarletVanHalisha {
+    private static final int FIRST_SHAPE = 29046;
 
-    // Skills
-    private static final int FRINTEZZA_DAEMON_ATTACK = 5014;
-    private static final int FRINTEZZA_DAEMON_CHARGE = 5015;
-    private static final int YOKE_OF_SCARLET = 5016;
-    private static final int FRINTEZZA_DAEMON_MORPH = 5018;
-    private static final int FRINTEZZA_DAEMON_FIELD = 5019;
+    private static final int DAEMON_ATTACK = 5014;
+    private static final int DAEMON_CHARGE = 5015;
+    private static final int YOKE = 5016;
+    private static final int DAEMON_FIELD = 5018;
+    private static final int DAEMON_DRAIN = 5019;
+    /** How near somebody has to be when she decides for the skill. */
+    private static final Map<Integer, Integer> REACHES =
+            Map.of(DAEMON_ATTACK, 150, DAEMON_CHARGE, 400, YOKE, 200, DAEMON_FIELD, 550, DAEMON_DRAIN, 550);
 
-    // Misc
-    private static final int RANGED_SKILL_MIN_COOLTIME = 60000; // 1 minute
-    /** Each instance has its own Halisha. */
+    private static final int CHANCE_OF_ANOTHER_SKILL = 30;
+    private static final int WEAK_HATE = 1;
+    private static final Duration BETWEEN_TWO_ACTS = Duration.ofMillis(500);
+    /** For the two skills that strike everybody around her. */
+    private static final Duration REST_OF_THE_FIELD = Duration.ofMinutes(1);
+
+    private final Timers timers;
+    private final Neighbours neighbours;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
     private final ScriptState<Aim> aims = ScriptState.of(Aim.class, Aim::new);
 
     private static final class Aim {
-        private Creature target;
-        private Skill skill;
-        private long lastRangedSkillTime;
+        private boolean isFighting;
+        /** 0 for nobody. */
+        private int targetHandle;
+
+        private SkillHolder skill;
+        private long lastField;
     }
 
-    public ScarletVanHalisha() {
-        addAttackId(HALISHA2, HALISHA3);
-        addKillId(HALISHA2, HALISHA3);
-        addSpellFinishedId(HALISHA2, HALISHA3);
-        addAttackId(HALISHA2, HALISHA3);
-        addKillId(HALISHA2, HALISHA3);
-        addSpellFinishedId(HALISHA2, HALISHA3);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "ATTACK": {
-                if (npc != null) {
-                    getSkillAI(npc);
-                }
-                break;
-            }
-            case "RANDOM_TARGET": {
-                aims.of(npc).target = getRandomTarget(npc, null);
-                break;
-            }
+    /** @param raid those who may be struck, asked anew each time */
+    void fight(Npc her, Function<Npc, List<Player>> raid) {
+        final Aim aim = aims.of(her);
+        if (!aim.isFighting) {
+            aim.isFighting = true;
+            timers.with(her).every(BETWEEN_TWO_ACTS, () -> act(her, raid));
         }
-
-        return super.onEvent(event, npc, player);
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        getSkillAI(npc);
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        startQuestTimer("RANDOM_TARGET", 5000, npc, null, true);
-        startQuestTimer("ATTACK", 500, npc, null, true);
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        cancelQuestTimer("ATTACK", npc, null);
-        cancelQuestTimer("RANDOM_TARGET", npc, null);
-    }
-
-    private Skill getRndSkills(Npc npc) {
-        switch (npc.getId()) {
-            case HALISHA2: {
-                if (getRandom(100) < 10) {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_CHARGE, 2);
-                } else if (getRandom(100) < 10) {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_CHARGE, 5);
-                } else if (getRandom(100) < 2) {
-                    return SkillData.getInstance().getSkill(YOKE_OF_SCARLET, 1);
-                } else {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_ATTACK, 2);
-                }
-            }
-            case HALISHA3: {
-                if (getRandom(100) < 10) {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_CHARGE, 3);
-                } else if (getRandom(100) < 10) {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_CHARGE, 6);
-                } else if (getRandom(100) < 10) {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_CHARGE, 2);
-                } else if (((aims.of(npc).lastRangedSkillTime + RANGED_SKILL_MIN_COOLTIME) < ClockBridge.gameMillis())
-                        && (getRandom(100) < 10)) {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_FIELD, 1);
-                } else if (((aims.of(npc).lastRangedSkillTime + RANGED_SKILL_MIN_COOLTIME) < ClockBridge.gameMillis())
-                        && (getRandom(100) < 10)) {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_MORPH, 1);
-                } else if (getRandom(100) < 2) {
-                    return SkillData.getInstance().getSkill(YOKE_OF_SCARLET, 1);
-                } else {
-                    return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_ATTACK, 3);
-                }
-            }
+    void act(Npc her, Function<Npc, List<Player>> raid) {
+        if (her.isDead() || her.isInvul() || her.isCastingNow()) {
+            return;
         }
-
-        return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_ATTACK, 1);
-    }
-
-    private void getSkillAI(Npc npc) {
-        if (npc.isInvul() || npc.isCastingNow()) {
+        final Aim aim = aims.of(her);
+        Player target = targetOf(aim);
+        if ((target == null) || (random().nextInt(100) < CHANCE_OF_ANOTHER_SKILL)) {
+            aim.skill = chooseSkill(her, aim);
+            target = chooseTarget(her, raid.apply(her), aim);
+        }
+        if ((target == null) || her.isPhysicalMuted()) {
             return;
         }
 
-        final Aim aim = aims.of(npc);
-        if ((getRandom(100) < 30) || (aim.target == null) || aim.target.isDead()) {
-            aim.skill = getRndSkills(npc);
-            aim.target = getRandomTarget(npc, aim.skill);
-        }
-
-        Skill skill = aim.skill;
-        if (skill == null) {
-            skill = getRndSkills(npc);
-        }
-
-        if (npc.isPhysicalMuted()) {
-            return;
-        }
-
-        final Creature target = aim.target;
-        if ((target == null) || target.isDead()) {
-            return;
-        }
-
-        if (LocationUtil.checkIfInRange(skill.getCastRange(), npc, target, true)) {
-            npc.getAI().setIntentionIdle();
-            npc.setTarget(target);
-            aim.target = null;
-            npc.doCast(skill);
+        if (LocationUtil.checkIfInRange(aim.skill.getSkill().getCastRange(), her, target, true)) {
+            aim.targetHandle = 0;
+            movements.stay(her);
+            casting.cast(her, target, aim.skill);
         } else {
-            npc.getAI().setIntentionFollow(target);
-            npc.getAI().setIntentionAttack(target);
+            ai.attack(her, target, WEAK_HATE);
         }
     }
 
-    private Creature getRandomTarget(Npc npc, Skill skill) {
-        final List<Creature> result = new ArrayList<>();
-        for (Player obj : InstanceManager.getInstance().getWorld(npc).getAllowed()) {
-            if (obj.isPlayer() && obj.asPlayer().isInvisible()) {
-                continue;
-            }
-
-            if (((obj.getZ() < (npc.getZ() - 100)) && (obj.getZ() > (npc.getZ() + 100))) || !Geo.canSee(obj, npc)) {
-                continue;
-            }
-
-            int skillRange = 150;
-            if (skill != null) {
-                switch (skill.getId()) {
-                    case FRINTEZZA_DAEMON_ATTACK: {
-                        skillRange = 150;
-                        break;
-                    }
-                    case FRINTEZZA_DAEMON_CHARGE: {
-                        skillRange = 400;
-                        break;
-                    }
-                    case YOKE_OF_SCARLET: {
-                        skillRange = 200;
-                        break;
-                    }
-                    case FRINTEZZA_DAEMON_MORPH:
-                    case FRINTEZZA_DAEMON_FIELD: {
-                        aims.of(npc).lastRangedSkillTime = ClockBridge.gameMillis();
-                        skillRange = 550;
-                        break;
-                    }
-                }
-
-                if (LocationUtil.checkIfInRange(skillRange, npc, obj, true)
-                        && !obj.asCreature().isDead()) {
-                    result.add(obj);
-                }
-            }
-        }
-
-        return getRandomEntry(result);
+    /** @return {@code null} when she has to choose another one */
+    private static Player targetOf(Aim aim) {
+        final Player target = World.getPlayer(aim.targetHandle);
+        return (target == null) || target.isDead() ? null : target;
     }
 
-    public static void main(String[] args) {
-        new ScarletVanHalisha();
+    private Player chooseTarget(Npc her, List<Player> raid, Aim aim) {
+        final int reach = REACHES.get(aim.skill.getSkillId());
+        final List<Player> near = raid.stream()
+                .filter(player -> !player.isDead() && !player.isInvisible())
+                .filter(player -> LocationUtil.checkIfInRange(reach, her, player, true))
+                .filter(player -> neighbours.canSee(her, player))
+                .toList();
+        final Player target = near.isEmpty() ? null : near.get(random().nextInt(near.size()));
+        aim.targetHandle = target == null ? 0 : target.getObjectId();
+        return target;
+    }
+
+    /** Each chance is drawn only when the one before has failed. */
+    private static SkillHolder chooseSkill(Npc her, Aim aim) {
+        if (her.getId() == FIRST_SHAPE) {
+            if (isDrawn(10)) {
+                return new SkillHolder(DAEMON_CHARGE, 2);
+            } else if (isDrawn(10)) {
+                return new SkillHolder(DAEMON_CHARGE, 5);
+            }
+            return isDrawn(2) ? new SkillHolder(YOKE, 1) : new SkillHolder(DAEMON_ATTACK, 2);
+        }
+
+        if (isDrawn(10)) {
+            return new SkillHolder(DAEMON_CHARGE, 3);
+        } else if (isDrawn(10)) {
+            return new SkillHolder(DAEMON_CHARGE, 6);
+        } else if (isDrawn(10)) {
+            return new SkillHolder(DAEMON_CHARGE, 2);
+        }
+        final long now = ClockBridge.gameMillis();
+        if ((now - aim.lastField) > REST_OF_THE_FIELD.toMillis()) {
+            if (isDrawn(10)) {
+                aim.lastField = now;
+                return new SkillHolder(DAEMON_DRAIN, 1);
+            } else if (isDrawn(10)) {
+                aim.lastField = now;
+                return new SkillHolder(DAEMON_FIELD, 1);
+            }
+        }
+        return isDrawn(2) ? new SkillHolder(YOKE, 1) : new SkillHolder(DAEMON_ATTACK, 3);
+    }
+
+    private static boolean isDrawn(int percent) {
+        return random().nextInt(100) < percent;
+    }
+
+    private static RandomGenerator random() {
+        return ClockBridge.random();
     }
 }

@@ -18,6 +18,7 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -142,6 +143,22 @@ public class Movements {
 
     public void letGo(Npc npc) {
         npc.setImmobilized(false);
+    }
+
+    /** For a scene: until {@link #release} the player neither moves nor fights, wherever they are taken meanwhile. */
+    public void hold(Player player) {
+        player.abortAttack();
+        player.abortCast();
+        Cooldowns.turnSkillsOff(player);
+        player.setTarget(null);
+        player.stopMove(null);
+        player.setImmobilized(true);
+        player.getAI().setIntentionIdle();
+    }
+
+    public void release(Player player) {
+        Cooldowns.turnSkillsOn(player);
+        player.setImmobilized(false);
     }
 
     public void walk(Npc npc) {

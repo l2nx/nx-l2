@@ -17,8 +17,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.AttackableAI;
@@ -28,12 +26,9 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
@@ -42,20 +37,16 @@ import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.script.Lives;
-import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
-import app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb;
-import app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
 import app.l2nx.highfive.scripts.events.CharacterBirthday.CharacterBirthday;
 import app.l2nx.highfive.scripts.quests.QuestFields;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.LocationUtil;
 import java.lang.reflect.Field;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -194,41 +185,6 @@ class ReadyForTheNextTest {
         WorldLoopExtension.runInPass(() -> script.onDayNightChange(new OnDayNightChange(true)));
 
         assertThat(spawned).hasSize(2);
-    }
-
-    @Test
-    void halisha_shouldStopOnlyTheTimersOfHerOwnRun() {
-        final ScarletVanHalisha script = script(ScarletVanHalisha.class);
-        final Npc dead = spawn(29047);
-
-        WorldLoopExtension.runInPass(() -> script.onKill(dead, player(1), false));
-
-        verify(script).cancelQuestTimer("ATTACK", dead, null);
-        verify(script, never()).cancelQuestTimers(anyString());
-    }
-
-    @Test
-    void tomb_shouldPlayTheIntroduction_whenThePlayerWhoOpenedTheHallHasLeft() {
-        final InstanceWorld run = mock(InstanceWorld.class, RETURNS_DEEP_STUBS);
-        when(run.getInstanceId()).thenReturn(1);
-        when(run.getStatus()).thenReturn(3);
-        when(run.timers()).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
-        final InstanceManager instances = mock(InstanceManager.class);
-        when(instances.getInstance(1)).thenReturn(mock(Instance.class));
-        when(instances.getWorld(any(Npc.class))).thenReturn(run);
-        final MockedStatic<InstanceManager> manager = mockStatic(InstanceManager.class);
-        manager.when(InstanceManager::getInstance).thenReturn(instances);
-        statics.add(manager);
-        final LastImperialTomb script = script(LastImperialTomb.class);
-        final Npc lastOfTheHall = spawn(18339);
-
-        WorldLoopExtension.runInPass(() -> script.onKill(lastOfTheHall, player(1), false));
-        // Each scene sets the time of the next one.
-        for (int scene = 0; scene < 4; scene++) {
-            LOOP.passAfter(Duration.ofHours(1));
-        }
-
-        assertThat(spawned).extracting(Npc::getId).contains(29045);
     }
 
     private <T extends Quest> T script(Class<T> type) {

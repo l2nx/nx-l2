@@ -55,6 +55,7 @@ import app.l2nx.highfive.raidboss.GrandBossManager;
 import app.l2nx.highfive.raidboss.GrandBossSpawn;
 import app.l2nx.highfive.raidboss.RaidBossPointsManager;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
+import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.script.ServerValue;
 import java.io.IOException;
@@ -1936,10 +1937,10 @@ abstract class RaidScenes extends HighFiveServerTest {
                 final InstanceWorld[] run = new InstanceWorld[1];
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    // Coming into the game begins it, and with it the timers of the player.
+                    Lives.begin(hero);
                     hero.setAccessLevel(100);
-                    ScriptManager.getInstance()
-                            .getScript("LastImperialTomb")
-                            .onTalk(new Npc(NpcData.getInstance().getTemplate(GUIDE)), hero);
+                    talk(new Npc(NpcData.getInstance().getTemplate(GUIDE)), hero);
                     hero.onTeleported();
                     hero.setAccessLevel(0);
                     hero.setInvul(true);
@@ -1965,6 +1966,8 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("the doors shut before the fight", () -> !isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
                     fight.playUntil(() -> alive(run[0], FIRST_SCARLET) == 1);
                     fight.playUntil(() -> !only(run[0], FIRST_SCARLET).isInvul());
+                    // The player is let go by a timer of their own, which may come a pass later.
+                    fight.play(Duration.ofMillis(100));
                     fight.require(
                             "the player may move again", () -> !hero(fight).isImmobilized());
                     fight.require(
@@ -1991,9 +1994,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("no demon is left", () -> alive(run[0], 29_050, 29_051) == 0);
                     fight.require("the player may go", () -> !hero(fight).isImmobilized());
                     fight.act(() -> {
-                        ScriptManager.getInstance()
-                                .getScript("LastImperialTomb")
-                                .onTalk(only(run[0], CUBE), hero(fight));
+                        talk(only(run[0], CUBE), hero(fight));
                         hero(fight).onTeleported();
                     });
                     fight.require("the cube leads out", () -> hero(fight).getInstanceId() == OUTSIDE);
@@ -2004,6 +2005,10 @@ abstract class RaidScenes extends HighFiveServerTest {
                     });
                 }
             }));
+        }
+
+        private void talk(Npc npc, Player player) {
+            context.getBean(Scripts.class).talk("LastImperialTomb", player, npc);
         }
 
         private static boolean isOpen(InstanceWorld run, int door) {
