@@ -106,5 +106,14 @@ public record ClanSettings(
      */
     public record Academy(
             @DefaultValue("650") @PositiveOrZero int most,
-            @DefaultValue("190") @PositiveOrZero int least) {}
+            @DefaultValue("190") @PositiveOrZero int least) {
+        private static final int EARLIEST = 16;
+        private static final int LATEST = 39;
+
+        /** Falls evenly from one to the other. */
+        public int forJoiningAt(int level) {
+            final int late = Math.clamp(level, EARLIEST, LATEST) - EARLIEST;
+            return most - ((late * (most - least)) / (LATEST - EARLIEST));
+        }
+    }
 }
