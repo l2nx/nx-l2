@@ -33,7 +33,8 @@ The server has no setting with this name:
 
 `//reload config` берёт все изменённые настройки или, если одна неверна, ни одной. Настройки, которые читает только старт, он
 называет. Запись packets в лог, включённая через `//debug packets`, остаётся такой, как её поставил game master, до остановки
-сервера.
+сервера. Без команды это уровень лога: `logging.level.packets.server: debug` для того, что шлёт сервер,
+`packets.client` и `packets.extended-client` для входящих, а `packets.server.UserInfo: "off"` убирает один packet.
 
 ### Игровой сервер
 
