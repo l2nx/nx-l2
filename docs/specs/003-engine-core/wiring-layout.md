@@ -107,7 +107,7 @@ loop.
 
 #### Modules
 
-The target: 46 modules in six layers. A module appears with its first delivery, and from then on Spring Modulith checks
+The target: some fifty modules in six layers. A module appears with its first delivery, and from then on Spring Modulith checks
 its dependencies.
 
 | Layer | Modules |
@@ -125,6 +125,11 @@ its dependencies.
   higher module implements. Two modules that must call each other look for the direction with these two; they are one
   module only when the game makes them one thing.
 - **No module without a rule or a state of its own.** What only shows something on the screen belongs to `message`.
+- **The same for a class:** it needs a reason of its own, state with an owner, a rule or a boundary. A type with one caller and no
+  rule goes back into its caller, and one implementation is no reason for an interface.
+- **No hand-written class of the server over 1,000 lines** (owner, 2026-12-22), so that a person can read it; tables of ids are left
+  out, and `Quest` lives until the last old script is converted. An aim, not reached: 28 files are longer on 2026-12-25, tables included.
+  `EntityFacadeSizeTest` counts the fields and methods of `Player` and `Creature` alone.
 - **`inventory` stands above `item`:** `item` holds what an item is and how it moves, `inventory` the commands of the
   player, which ask the exchange, the stores and fishing whether they may.
 - **`couple` stands apart from `friend`:** they share nothing but the check that the two are friends.
@@ -153,7 +158,11 @@ its dependencies.
 | `enchant`, `augmentation`, `recipe`, `itemauction` | the same; attributes in `enchant` | - |
 | `shop` | shops of NPCs, of the board and of game masters: windows, prices, deals, refund; multisell | - |
 | `trade` | privatestore, offline stores | `recipe` |
-| `loot` | how the drop of a monster reaches a bag; picking up and putting on the ground; what a death costs | - |
+| `loot` | how the drop of a monster reaches a bag; picking up and putting on the ground | - |
+| `death` | what the death of a player costs, and in which order | `loot`, `vitality` |
+| `playerclass` | which classes a character has and which is in play | - |
+| `subclass` | adding, changing and replacing a class, certificates | `playerclass` |
+| `karma`, `fame`, `punishment` | the same; they exist apart so that a setting closes no circle | - |
 | `exchange` | exchange (hand to hand) | - |
 | `warehouse` | the window of own warehouse, clan warehouse and freight | `exchange`, `clan` |
 | `inventory` | what a player does with its own bag: list, use, take off, drop, destroy, shots in automatic use | - |

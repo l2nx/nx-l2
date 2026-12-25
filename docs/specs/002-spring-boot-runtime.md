@@ -161,7 +161,32 @@ and `systemctl stop` are not restarted.
   to it: names and defaults from the metadata of Boot and the `application.yaml` of the server, the words from the `@param` of
   each record. A setting without one fails the test. Rejected: the words of the metadata, which Boot's processor loses when only
   a part of a module is compiled again, and which it never has for a group.
-- **Stays in `.ini`:** the rules of the game, until they move the same way.
+- **The rules of the game moved the same way.** What is left in `config/Custom/*.ini` are 17 additions to the official game and
+  two settings of the community board, until it is decided which of them stay ([#17](https://github.com/l2nx/nx-l2/issues/17)).
+- **How a setting is written:**
+  - **Setting or data.** One rule of the server is a setting. A row for each level, rank or place of the world is data of the
+    datapack, XML with a schema, read at the start only: `ResidenceFunctions.xml`, `ClanLevels.xml`.
+  - **The default is what the shipped file held,** not the second argument in the old code nor the comment: the three often
+    differed. Whoever never touched the old file keeps the server they had, or is told what has changed. An old file in
+    `config/` stops the start and names each changed value under its new name (`moved-settings.txt`).
+  - **It says what it means:** a word instead of 0, 1 and 2, a duration instead of a number of minutes, one time of day instead
+    of an hour and a minute, one choice instead of three switches. A duration carries `@NotNull` and `@DurationMin`.
+  - **It is read at the moment it is used,** never kept in a field, a static initializer or a variable that a timer or a lambda
+    captures: that copy would keep the old value after `//reload config`. What can be read only once stands in
+    `GameSettings.OF_THE_START`, all others in `RELOADABLE`. The build finds static initializers and constructors
+    (`StaticConfigArchitectureTest`, `ReloadableSettingArchitectureTest`), not a captured variable.
+  - **Where entering and leaving both depend on it, the server remembers what it gave** and takes back exactly that (`ZoneMark`
+    for the zones). Rejected: asking the setting again at the exit, which after a change leaves a mark for ever, or takes away one
+    that another zone gave.
+  - **What a command changes in play is a state,** not a setting (`ServerListing`).
+  - **The record lives in the slice whose rule it changes.** Where that would close a circle of slices it gets a slice of its own
+    (`karma`, `fame`, `npc`, `punishment`) or stays in `config`. `GameSettings.X.get()` ties two slices although no import shows it.
+  - **A record of a group is nested in the record of that group.** From a file of its own Boot takes it only with
+    `@NestedConfigurationProperty`; without it the start refuses its names as unknown.
+  - **A number on one of our pages comes from the setting** (`%l2nx…%`). A page of the client keeps the text of the client, and
+    the description of the setting says what that text promises.
+
+  > 🤖 Machine decision, 2026-12-25: these rules were set while the files moved, instead of a one-to-one copy of the old keys. Not validated by a human.
 - **What this server adds to the official game is off out of the box** ([#784](https://github.com/l2nx/nx-l2/issues/784)),
   the default in the code included. On are four things (keys: [operations](../public/en/operations.md)):
   - the way back into an instance after a lost connection, the distance between private stores, and the four languages
@@ -368,6 +393,9 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
 - **Shared defaults without a container** (`login/boot`, which has the driver, the pool, Liquibase, Log4j Core and Tomcat
   on one class path): `DatabaseDefaultsTest` (connection properties of the pool, Liquibase outside it),
   `LoggingDefaultsTest` (event reuse, ring size, the escaped line of a channel).
+- **A test that depends on a setting names its value** with `ChangedSetting.of(…)` and closes it afterwards. Otherwise it runs on
+  the default of the record and changes its meaning with it. Before, an unloaded setting was 0, false or null, and a dozen tests
+  lived on that by accident.
 - **Unit tests** for the failure cleanup of `start()`: `LoginServerTest` occupies the client port, `GameServerTest`
   gives the engine a `DataSource` that always fails; both check that `start()` rethrows and leaves no pool threads.
   `ServerExit` has no unit test: it is one call into Spring Boot followed by `System.exit`.

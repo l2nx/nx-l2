@@ -98,6 +98,7 @@ changes the state marks it; the inventory marks every change of equipment itself
 | `APPEARANCE` | what others see of it | the viewers |
 | `RELATION_TO_VIEWERS` | what a player or a summon is to each of its viewers, where it changed; a summon answers by its own place | the viewers; an appearance asks for no relation, whatever changes one says so itself |
 | `OWN_STATE` | a player's own full state | the player |
+| `INVENTORY` | the items that differ from what the client shows, with load, slots and adena | the player. The inventory notes a change and it is told once; nobody builds the packet by hand. A worn item that was used up brings the whole list, or the client would leave it in the paperdoll |
 | `EFFECTS` | effect icons | the player, its party, the observers of an olympiad match; for a summon its owner and the party |
 | `PARTY_EFFECTS` | effect icons | the same without the player; `EFFECTS` covers it |
 | `RELATIONS` | what every player and summon in its view is to a player | the player alone; marked for many at once, a siege that begins or ends |
