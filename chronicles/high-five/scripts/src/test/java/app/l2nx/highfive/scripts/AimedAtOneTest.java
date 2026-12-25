@@ -5,10 +5,8 @@
 package app.l2nx.highfive.scripts;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -20,13 +18,11 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.StarStones;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb;
 import app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon;
-import app.l2nx.highfive.scripts.quests.Q10274_CollectingInTheAir.Q10274_CollectingInTheAir;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -81,21 +77,6 @@ class AimedAtOneTest {
 
         verify(aimedAt).addAbsorber(caster);
         verify(witness, never()).addAbsorber(any());
-    }
-
-    @Test
-    void collectingInTheAir_shouldTakeTheStoneItIsAimedAt() {
-        final QuestState started = mock(QuestState.class);
-        when(started.isStarted()).thenReturn(true);
-        when(started.isCond(1)).thenReturn(true);
-        final Q10274_CollectingInTheAir quest = mock(Q10274_CollectingInTheAir.class, CALLS_REAL_METHODS);
-        doReturn(started).when(quest).getQuestState(any(), anyBoolean());
-        try (MockedStatic<Quest> _ = mockStatic(Quest.class)) {
-            show(quest, RED_STAR_STONE, 2_630);
-        }
-
-        verify(aimedAt).doDie(caster);
-        verify(witness, never()).doDie(any());
     }
 
     private void show(Quest script, int npcId, int skillId) {

@@ -42,6 +42,9 @@ public class JiniaGuildHideout3 extends InstanceScript {
     // Location
     private static final Location START_LOC = new Location(-23530, -8963, -5413, 0, 0);
 
+    /** The last step of Q10286 before the talk with Jinia is over. */
+    private static final int ALL_PREPARED = 4;
+
     // Misc
     private static final int TEMPLATE_ID = 145;
 
@@ -53,7 +56,7 @@ public class JiniaGuildHideout3 extends InstanceScript {
     @Override
     public String onTalk(Npc npc, Player talker) {
         final QuestState qs = talker.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
-        if ((qs != null) && qs.isMemoState(1)) {
+        if ((qs != null) && qs.isStarted() && (qs.getCond() <= ALL_PREPARED)) {
             enterInstance(talker, TEMPLATE_ID);
             if (qs.isCond(1)) {
                 qs.setCond(2, true);

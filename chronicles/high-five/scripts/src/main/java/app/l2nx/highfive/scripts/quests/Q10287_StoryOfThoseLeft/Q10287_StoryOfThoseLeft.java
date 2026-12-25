@@ -24,19 +24,23 @@
 package app.l2nx.highfive.scripts.quests.Q10287_StoryOfThoseLeft;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.JiniaHideout;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Story of Those Left (10287)
  * @author Adry_85
  */
-public class Q10287_StoryOfThoseLeft extends Quest {
+@RequiredArgsConstructor
+public final class Q10287_StoryOfThoseLeft implements Script {
     // NPCs
     private static final int RAFFORTY = 32020;
     private static final int JINIA = 32760;
@@ -44,159 +48,89 @@ public class Q10287_StoryOfThoseLeft extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 82;
+    /** The links name them by these numbers. */
+    private static final int[] FORGOTTEN_SCROLLS = {10549, 10550, 10551, 10552, 10553, 14219};
 
     // Location
-    private static final Location EXIT_LOC = new Location(113793, -109342, -845, 0);
+    private static final Location EXIT = new Location(113793, -109342, -845, 0);
+    private static final int OPEN_WORLD = 0;
 
-    public Q10287_StoryOfThoseLeft() {
-        super(10287);
-        addStartNpc(RAFFORTY);
-        addTalkId(RAFFORTY, JINIA, KEGOR);
-    }
+    // JiniaGuildHideout4 sets step 2.
+    private static final int GO_TO_THE_HIDEOUT = 1;
+    private static final int HEAR_JINIA = 2;
+    private static final int HEAR_KEGOR = 3;
+    private static final int LONG_FAREWELL = 4;
+    private static final int CHOOSE_THE_REWARD = 5;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "32020-02.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "32020-08.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-02.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-03.html": {
-                if (qs.isMemoState(1)) {
-                    qs.set("ex1", 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-06.html": {
-                if (qs.isMemoState(2)) {
-                    qs.setCond(5, true);
-                    player.teleToLocation(EXIT_LOC, 0);
-                    htmltext = event; // TODO: missing "jinia_npc_q10287_06.htm"
-                }
-                break;
-            }
-            case "32761-02.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex1") == 1) && (qs.getInt("ex2") == 0)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32761-03.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex1") == 1) && (qs.getInt("ex2") == 0)) {
-                    qs.set("ex2", 1);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "10549":
-            case "10550":
-            case "10551":
-            case "10552":
-            case "10553":
-            case "14219": {
-                if (qs.isMemoState(2)) {
-                    rewardItems(player, Integer.parseInt(event), 1);
-                    htmltext = "32020-09.html";
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Movements movements;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                if (npc.getId() == RAFFORTY) {
-                    htmltext = "32020-04.html";
-                }
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == RAFFORTY) {
-                    qs = player.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
-                    htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && qs.isCompleted())
-                            ? "32020-01.htm"
-                            : "32020-03.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case RAFFORTY: {
-                        if (qs.isMemoState(1)) {
-                            htmltext = (player.getLevel() >= MIN_LEVEL) ? "32020-05.html" : "32020-06.html";
-                        } else if (qs.isMemoState(2)) {
-                            htmltext = "32020-07.html";
-                        }
-                        break;
-                    }
-                    case JINIA: {
-                        if (qs.isMemoState(1)) {
-                            final int state1 = qs.getInt("ex1");
-                            final int state2 = qs.getInt("ex2");
-                            if ((state1 == 0) && (state2 == 0)) {
-                                htmltext = "32760-01.html";
-                            } else if ((state1 == 1) && (state2 == 0)) {
-                                htmltext = "32760-04.html";
-                            } else if ((state1 == 1) && (state2 == 1)) {
-                                qs.setCond(5, true);
-                                qs.setMemoState(2);
-                                qs.unset("ex1");
-                                qs.unset("ex2");
-                                JiniaHideout.leave(npc, player);
-                                htmltext = "32760-05.html";
-                            }
-                        }
-                        break;
-                    }
-                    case KEGOR: {
-                        if (qs.isMemoState(1)) {
-                            final int state1 = qs.getInt("ex1");
-                            final int state2 = qs.getInt("ex2");
-                            if ((state1 == 1) && (state2 == 0)) {
-                                htmltext = "32761-01.html";
-                            } else if ((state1 == 0) && (state2 == 0)) {
-                                htmltext = "32761-04.html";
-                            } else if ((state1 == 1) && (state2 == 1)) {
-                                htmltext = "32761-05.html";
-                            }
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10287);
 
-        return htmltext;
+        registerRafforty(quest);
+        registerJinia(quest);
+
+        quest.talk(KEGOR).atStep(GO_TO_THE_HIDEOUT, HEAR_JINIA).open("32761-04.html");
+        quest.talk(KEGOR).atStep(HEAR_KEGOR).open("32761-01.html");
+        quest.link(KEGOR, "32761-02.html").atStep(HEAR_KEGOR).open();
+        quest.link(KEGOR, "32761-03.html").atStep(HEAR_KEGOR).run(click -> {
+            click.progress().advanceTo(LONG_FAREWELL);
+            click.open("32761-03.html");
+        });
+        quest.talk(KEGOR).atStep(LONG_FAREWELL).open("32761-05.html");
+    }
+
+    private void registerRafforty(QuestRegistration quest) {
+        quest.start(RAFFORTY)
+                .requires(
+                        player -> isStrongEnough(player)
+                                && quests.of(player, Q10286_ReunionWithSirra.class)
+                                        .isCompleted(),
+                        "32020-03.htm")
+                .offer("32020-01.htm")
+                .accept("32020-02.htm");
+        quest.talk(RAFFORTY)
+                .atStep(GO_TO_THE_HIDEOUT, HEAR_JINIA, HEAR_KEGOR, LONG_FAREWELL)
+                .run(talk -> talk.open(isStrongEnough(talk.player()) ? "32020-05.html" : "32020-06.html"));
+        quest.talk(RAFFORTY).atStep(CHOOSE_THE_REWARD).open("32020-07.html");
+        quest.link(RAFFORTY, "32020-08.html").atStep(CHOOSE_THE_REWARD).open();
+        for (int scroll : FORGOTTEN_SCROLLS) {
+            quest.link(RAFFORTY, String.valueOf(scroll))
+                    .atStep(CHOOSE_THE_REWARD)
+                    .run(click -> {
+                        items.reward(click.player(), scroll, 1);
+                        click.progress().finish();
+                        click.open("32020-09.html");
+                    });
+        }
+        quest.talkAfterwards(RAFFORTY).open("32020-04.html");
+    }
+
+    private void registerJinia(QuestRegistration quest) {
+        quest.talk(JINIA).atStep(GO_TO_THE_HIDEOUT, HEAR_JINIA).open("32760-01.html");
+        quest.link(JINIA, "32760-02.html").atStep(GO_TO_THE_HIDEOUT, HEAR_JINIA).open();
+        quest.link(JINIA, "32760-03.html").atStep(GO_TO_THE_HIDEOUT, HEAR_JINIA).run(click -> {
+            click.progress().advanceTo(HEAR_KEGOR);
+            click.open("32760-03.html");
+        });
+        quest.talk(JINIA).atStep(HEAR_KEGOR).open("32760-04.html");
+        quest.talk(JINIA).atStep(LONG_FAREWELL).run(talk -> {
+            talk.progress().advanceTo(CHOOSE_THE_REWARD);
+            JiniaHideout.leave(talk.npc(), talk.player());
+            talk.open("32760-05.html");
+        });
+        // Its link leads out of the hideout.
+        quest.talk(JINIA).atStep(CHOOSE_THE_REWARD).open("32760-05.html");
+        quest.link(JINIA, "32760-06.html").atStep(CHOOSE_THE_REWARD).run(click -> {
+            movements.teleport(click.player(), EXIT, OPEN_WORLD);
+            click.open("32760-06.html"); // TODO: missing "jinia_npc_q10287_06.htm"
+        });
+    }
+
+    private static boolean isStrongEnough(Player player) {
+        return player.getLevel() >= MIN_LEVEL;
     }
 }

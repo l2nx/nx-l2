@@ -22,23 +22,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10274_CollectingInTheAir;
 
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.SkillSeen;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
-import java.util.List;
+import app.l2nx.highfive.world.combat.Death;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Collecting in the Air (10274)<br>
  * Original Jython script by Kerberos v1.0 on 2009/04/26.
  * @author nonom
  */
-public class Q10274_CollectingInTheAir extends Quest {
+@RequiredArgsConstructor
+public final class Q10274_CollectingInTheAir implements Script {
     // NPC
     private static final int LEKON = 32557;
 
@@ -48,115 +51,84 @@ public class Q10274_CollectingInTheAir extends Quest {
     private static final int BLUE = 13859;
     private static final int GREEN = 13860;
 
-    // Monsters
-    private static final int[] MOBS = {
-        18684, // Red Star Stone
-        18685, // Red Star Stone
-        18686, // Red Star Stone
-        18687, // Blue Star Stone
-        18688, // Blue Star Stone
-        18689, // Blue Star Stone
-        18690, // Green Star Stone
-        18691, // Green Star Stone
-        18692, // Green Star Stone
-    };
+    // Reward
+    private static final int EXPERT_TEXT = 13728;
 
-    public Q10274_CollectingInTheAir() {
-        super(10274);
-        addStartNpc(LEKON);
-        addTalkId(LEKON);
-        addSkillSeeId(MOBS);
-        registerQuestItems(SCROLL, RED, BLUE, GREEN);
-    }
+    // Skill
+    private static final int COLLECT = 2630;
+
+    // Misc
+    private static final int MIN_LEVEL = 75;
+    private static final int STONES = 8;
+    private static final int NO_LIMIT = 0;
+
+    private static final int EXTRACT_STAR_STONES = 1;
+
+    private final Quests quests;
+    private final Items items;
+    private final Death death;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10274).items(SCROLL, RED, BLUE, GREEN);
 
-        if (event.equals("32557-03.html")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
+        quest.start(LEKON)
+                .requires(this::isQualified, "32557-00.html")
+                .offer("32557-01.htm")
+                .pages("32557-02.htm")
+                .accept("32557-03.html", this::begin);
+        quest.talk(LEKON).atStep(EXTRACT_STAR_STONES).run(this::report);
+        quest.talkAfterwards(LEKON).open("32557-0a.html");
 
-            qs.startQuest();
-            giveItems(player, SCROLL, 8);
-        }
-
-        return event;
+        on.npc(18684, 18685, 18686).skillSeen(seen -> extract(seen, RED));
+        on.npc(18687, 18688, 18689).skillSeen(seen -> extract(seen, BLUE));
+        on.npc(18690, 18691, 18692).skillSeen(seen -> extract(seen, GREEN));
     }
 
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        final QuestState qs = getQuestState(caster, false);
-        if ((qs == null) || !qs.isStarted()) {
+    private boolean isQualified(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q10273_GoodDayToFly.class).isCompleted();
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), SCROLL, STONES);
+        click.open("32557-03.html");
+    }
+
+    /** Every star stone around sees the scroll, only the one it is meant for gives something. */
+    private void extract(SkillSeen seen, int stone) {
+        if ((seen.skill().getId() == COLLECT)
+                && seen.targets().contains(seen.npc())
+                && quests.of(seen.caster(), getClass()).isAtStep(EXTRACT_STAR_STONES)) {
+            items.collect(seen.caster(), seen.npc(), stone, 1, NO_LIMIT);
+            death.kill(seen.npc(), seen.caster());
+        }
+    }
+
+    private void report(QuestTalk talk) {
+        final Player player = talk.player();
+        final long missing = STONES - extracted(player);
+        if (missing > 0) {
+            replaceScrolls(player, missing);
+            talk.open("32557-04.html");
             return;
         }
 
-        if (qs.isCond(1) && (skill.getId() == 2630) && targets.contains(npc)) {
-            switch (npc.getId()) {
-                case 18684:
-                case 18685:
-                case 18686: {
-                    collectItems(caster, RED, 1);
-                    break;
-                }
-                case 18687:
-                case 18688:
-                case 18689: {
-                    collectItems(caster, BLUE, 1);
-                    break;
-                }
-                case 18690:
-                case 18691:
-                case 18692: {
-                    collectItems(caster, GREEN, 1);
-                    break;
-                }
-            }
+        items.give(player, EXPERT_TEXT, 1);
+        quests.rewardExperience(player, 25_160, 2_525);
+        talk.progress().finish();
+        talk.open("32557-05.html");
+    }
 
-            playSound(caster, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            npc.doDie(caster);
+    /** No quest item in the data, so {@code giveAgain} refuses it; it can be neither sold nor traded all the same. */
+    private void replaceScrolls(Player player, long needed) {
+        final long lost = needed - items.count(player, SCROLL);
+        if (lost > 0) {
+            items.give(player, SCROLL, lost);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext = getNoQuestMsg(player);
-        QuestState qs = getQuestState(player, true);
-
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = "32557-0a.html";
-                break;
-            }
-            case State.CREATED: {
-                qs = player.getQuestState(Q10273_GoodDayToFly.class.getSimpleName());
-                if (qs != null) {
-                    htmltext = ((player.getLevel() >= 75) && qs.isCompleted()) ? "32557-01.htm" : "32557-00.html";
-                } else {
-                    htmltext = "32557-00.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if ((getQuestItemsCount(player, RED)
-                                + getQuestItemsCount(player, BLUE)
-                                + getQuestItemsCount(player, GREEN))
-                        >= 8) {
-                    htmltext = "32557-05.html";
-                    giveItems(player, 13728, 1);
-                    addExpAndSp(player, 25160, 2525);
-                    qs.exitQuest(false, true);
-                } else {
-                    htmltext = "32557-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private long extracted(Player player) {
+        return items.count(player, RED) + items.count(player, BLUE) + items.count(player, GREEN);
     }
 }

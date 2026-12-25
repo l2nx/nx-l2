@@ -38,6 +38,9 @@ public class JiniaGuildHideout4 extends InstanceScript {
     // Location
     private static final Location START_LOC = new Location(-23530, -8963, -5413, 0, 0);
 
+    /** The last step of Q10287 before the talk with Jinia is over. */
+    private static final int LONG_FAREWELL = 4;
+
     // Misc
     private static final int TEMPLATE_ID = 146;
 
@@ -49,9 +52,11 @@ public class JiniaGuildHideout4 extends InstanceScript {
     @Override
     public String onTalk(Npc npc, Player talker) {
         final QuestState qs = talker.getQuestState(Q10287_StoryOfThoseLeft.class.getSimpleName());
-        if ((qs != null) && qs.isMemoState(1)) {
+        if ((qs != null) && qs.isStarted() && (qs.getCond() <= LONG_FAREWELL)) {
             enterInstance(talker, TEMPLATE_ID);
-            qs.setCond(2, true);
+            if (qs.isCond(1)) {
+                qs.setCond(2, true);
+            }
         }
 
         return super.onTalk(npc, talker);

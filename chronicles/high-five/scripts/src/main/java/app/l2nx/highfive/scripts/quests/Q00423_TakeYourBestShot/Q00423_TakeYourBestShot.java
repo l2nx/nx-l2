@@ -19,19 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00423_TakeYourBestShot;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.scripts.quests.Q00249_PoisonedPlainsOfTheLizardmen.Q00249_PoisonedPlainsOfTheLizardmen;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Take Your Best Shot (423)
  * @author Gnacik
  * @version 2010-06-26 Based on official server Franz
  */
-public class Q00423_TakeYourBestShot extends Quest {
+@RequiredArgsConstructor
+public final class Q00423_TakeYourBestShot implements Script {
     // NPCs
     private static final int BATRACOS = 32740;
     private static final int JOHNNY = 32744;
@@ -45,112 +50,52 @@ public class Q00423_TakeYourBestShot extends Quest {
     // Misc
     private static final int MIN_LEVEL = 82;
 
-    public Q00423_TakeYourBestShot() {
-        super(423);
-        addStartNpc(JOHNNY, BATRACOS);
-        addTalkId(JOHNNY, BATRACOS);
-        addFirstTalkId(BATRACOS);
-        addKillId(TANTA_GUARD);
-    }
+    private static final int CHALLENGE_THE_GUARD = 1;
+    private static final int GO_TO_BATRACOS = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 423);
 
-        String htmltext = event;
-        switch (event) {
-            case "32740.html":
-            case "32740-01.html":
-            case "32744-02.html":
-            case "32744-03.htm": {
-                break;
-            }
-            case "32744-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32744-quit.html": {
-                qs.exitQuest(true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
+        quest.start(JOHNNY)
+                .requires(this::isExperienced, "32744-00.htm")
+                .requires(player -> !items.has(player, SEER_UGOROS_PASS), "32744-07.htm")
+                .offer("32744-01.htm")
+                .pages("32744-02.html", "32744-03.htm", "32744-quit.html")
+                .accept("32744-04.htm");
+        quest.talk(JOHNNY).atStep(CHALLENGE_THE_GUARD).open("32744-05.html");
+        quest.talk(JOHNNY).atStep(GO_TO_BATRACOS).open("32744-06.html");
 
-        return htmltext;
+        quest.kill(TANTA_GUARD)
+                .atStep(CHALLENGE_THE_GUARD)
+                .byKiller()
+                .run(kill -> kill.progress().advanceTo(GO_TO_BATRACOS));
+
+        on.npc(BATRACOS).firstTalk(Q00423_TakeYourBestShot::greet).pages("32740.html", "32740-01.html");
+        quest.start(BATRACOS)
+                .requires(player -> items.has(player, SEER_UGOROS_PASS), "32740-00.html")
+                .closed("32740-05.html");
+        quest.talk(BATRACOS).atStep(CHALLENGE_THE_GUARD).open("32740-02.html");
+        quest.talk(BATRACOS).atStep(GO_TO_BATRACOS).run(this::handOutThePass);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (npc.isInsideRadius2D(96782, 85918, 0, 100)) {
-            return "32740-ugoros.html";
-        }
-
-        return "32740.html";
+    private boolean isExperienced(Player player) {
+        return quests.of(player, Q00249_PoisonedPlainsOfTheLizardmen.class).isCompleted()
+                && (player.getLevel() >= MIN_LEVEL);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            qs.setCond(2, true);
-        }
+    private static void greet(Talk talk) {
+        // Another one stands in the room of Ugoros after the fight and leads out of it.
+        final boolean inTheRoom = talk.npc().isInsideRadius2D(96782, 85918, 0, 100);
+        talk.open(inTheRoom ? "32740-ugoros.html" : "32740.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case JOHNNY: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        final QuestState prev =
-                                player.getQuestState(Q00249_PoisonedPlainsOfTheLizardmen.class.getSimpleName());
-                        if ((prev != null) && prev.isCompleted() && (player.getLevel() >= MIN_LEVEL)) {
-                            htmltext = (hasQuestItems(player, SEER_UGOROS_PASS)) ? "32744-07.htm" : "32744-01.htm";
-                        } else {
-                            htmltext = "32744-00.htm";
-                        }
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "32744-05.html";
-                        } else if (qs.isCond(2)) {
-                            htmltext = "32744-06.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case BATRACOS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (hasQuestItems(player, SEER_UGOROS_PASS)) ? "32740-05.html" : "32740-00.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "32740-02.html";
-                        } else if (qs.isCond(2)) {
-                            giveItems(player, SEER_UGOROS_PASS, 1);
-                            qs.exitQuest(true, true);
-                            htmltext = "32740-04.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void handOutThePass(QuestTalk talk) {
+        items.give(talk.player(), SEER_UGOROS_PASS, 1);
+        talk.progress().finishRepeatable();
+        talk.open("32740-04.html");
     }
 }
