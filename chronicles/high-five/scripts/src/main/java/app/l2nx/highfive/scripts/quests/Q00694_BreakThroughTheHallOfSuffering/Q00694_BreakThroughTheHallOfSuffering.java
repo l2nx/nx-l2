@@ -26,77 +26,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.scripts.quests.HallOfSufferingQuest;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.suffering.SufferingCourse;
+import app.l2nx.highfive.scripts.quests.suffering.SufferingHall;
+import lombok.RequiredArgsConstructor;
 
-public class Q00694_BreakThroughTheHallOfSuffering extends HallOfSufferingQuest {
-    private static final int TEPIOS = 32603;
-    private static final int TEPIOS2 = 32530;
-    private static final int MARK = 13691;
-    private static final int TEMPLATE_ID = 115;
+@RequiredArgsConstructor
+public final class Q00694_BreakThroughTheHallOfSuffering implements Script {
+    private static final int MARK_OF_KEUCEREUS_STAGE_1 = 13691;
 
-    public Q00694_BreakThroughTheHallOfSuffering() {
-        super(694);
-        addStartNpc(TEPIOS);
-        addTalkId(TEPIOS);
-        addTalkId(TEPIOS2);
-    }
+    private final SufferingCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
-            return htmltext;
-        }
-
-        if (event.equals("32603-02.html")) {
-            qs.startQuest();
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if ((player.getLevel() >= 75) && (player.getLevel() <= 82)) {
-                    htmltext = "32603-01.htm";
-                } else {
-                    htmltext = "32603-00.html";
-                    qs.exitQuest(true);
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case TEPIOS: {
-                        htmltext = "32603-01a.html";
-                        break;
-                    }
-                    case TEPIOS2: {
-                        htmltext = talkAtTheEnd(npc, player, TEMPLATE_ID);
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    protected void reward(Player player, int chest) {
-        if (getQuestItemsCount(player, MARK) == 0) {
-            giveItems(player, MARK, 1);
-        }
-        super.reward(player, chest);
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                SufferingHall.builder()
+                        .questId(694)
+                        .template(115)
+                        .stage(SufferingHall.ANY_STAGE)
+                        .mark(MARK_OF_KEUCEREUS_STAGE_1)
+                        .build());
     }
 }
