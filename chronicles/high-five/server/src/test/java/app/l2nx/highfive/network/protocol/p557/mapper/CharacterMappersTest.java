@@ -116,7 +116,8 @@ class CharacterMappersTest {
         final CharacterListShown event = CharacterListShown.builder()
                 .login("alice")
                 .playOk1(7)
-                .characters(List.of(summary()))
+                .characters(
+                        List.of(summary(), summary().toBuilder().deleteTimer(1).build()))
                 .activeSlot(0)
                 .build();
 
@@ -138,6 +139,9 @@ class CharacterMappersTest {
         assertThat(slot.reputation()).isEqualTo(-240);
         assertThat(slot.expPercent()).isEqualTo(0.25);
         assertThat(slot.deleteSeconds()).isEqualTo(90);
+        assertThat(actual.slots().getLast().deleteSeconds())
+                .as("of a character that is due and still there")
+                .isEqualTo(1);
         assertThat(slot.lastPlayed()).isTrue();
         assertThat(slot.lastAccessSeconds()).isEqualTo(1_700_000_000);
     }
