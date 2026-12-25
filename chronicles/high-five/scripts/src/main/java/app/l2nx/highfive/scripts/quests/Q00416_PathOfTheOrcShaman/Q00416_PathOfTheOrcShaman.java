@@ -19,24 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path of the Orc Shaman (416)
  * @author Adry_85
  */
-public class Q00416_PathOfTheOrcShaman extends Quest {
+@RequiredArgsConstructor
+public final class Q00416_PathOfTheOrcShaman implements Script {
     // NPCs
     private static final int UMOS = 30502;
     private static final int TATARU_ZU_HESTUI = 30585;
@@ -51,6 +63,7 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
     private static final int KASHA_BEAR_PELT = 1617;
     private static final int KASHA_BLADE_SPIDER_HUSK = 1618;
     private static final int FIRST_FIERY_EGG = 1619;
+    private static final int[] OFFERING = {KASHA_BEAR_PELT, KASHA_BLADE_SPIDER_HUSK, FIRST_FIERY_EGG};
     private static final int HESTUI_MASK = 1620;
     private static final int SECOND_FIERY_EGG = 1621;
     private static final int TOTEM_SPIRIT_CLAW = 1622;
@@ -62,7 +75,17 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
     private static final int BOUND_DURKA_SPIRIT = 1628;
     private static final int DURKA_PARASITE = 1629;
     private static final int TOTEM_SPIRIT_BLOOD = 1630;
+
+    // Reward
     private static final int MASK_OF_MEDIUM = 1631;
+
+    // Monsters
+    private static final int POISON_SPIDER = 20038;
+    private static final int BIND_POISON_SPIDER = 20043;
+    private static final int GRIZZLY_BEAR = 20335;
+    private static final int SCARLET_SALAMANDER = 20415;
+    private static final int KASHA_BLADE_SPIDER = 20478;
+    private static final int KASHA_BEAR = 20479;
 
     // Quest Monsters
     private static final int DURKA_SPIRIT = 27056;
@@ -70,470 +93,473 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int BLOOD_NEEDED = 3;
+    private static final int NO_LIMIT = 0;
+    private static final int LEOPARDS_NEEDED = 2;
+    private static final int PERCENT_OF_A_WHISPER = 66;
+    private static final Duration STAY_OF_DURKA = Duration.ofMinutes(10);
+    private static final String BATTLE_AHEAD = "ItemSound.quest_before_battle";
 
-    // Mobs
-    private static final Map<Integer, ItemChanceHolder> MOBS = new HashMap<>();
+    private static final int PREPARE_THE_OFFERING = 1;
+    private static final int BRING_THE_OFFERING = 2;
+    private static final int MEET_HESTUI = 3;
+    private static final int PERFORM_THE_RITUAL = 4;
 
-    static {
-        MOBS.put(20415, new ItemChanceHolder(FIRST_FIERY_EGG, 1, 1)); // scarlet_salamander
-        MOBS.put(20478, new ItemChanceHolder(KASHA_BLADE_SPIDER_HUSK, 1, 1)); // kasha_blade_spider
-        MOBS.put(20479, new ItemChanceHolder(KASHA_BEAR_PELT, 1, 1)); // kasha_bear
-        MOBS.put(20335, new ItemChanceHolder(GRIZZLY_BLOOD, 1, 6)); // grizzly_bear
-        MOBS.put(20038, new ItemChanceHolder(DURKA_PARASITE, 1, 9)); // poison_spider
-        MOBS.put(20043, new ItemChanceHolder(DURKA_PARASITE, 1, 9)); // bind_poison_spider
-        MOBS.put(27056, new ItemChanceHolder(DURKA_PARASITE, 1, 9)); // durka_spirit
-    }
+    // The names of the spirits
+    private static final int MEET_UMOS = 5;
+    private static final int HUNT_GRIZZLIES = 6;
+    private static final int BRING_THE_BLOOD = 7;
+    private static final int MEET_DUDA_MARA = 8;
+    private static final int CAPTURE_DURKA = 9;
+    private static final int BRING_DURKA = 10;
+    private static final int RETURN_TO_UMOS = 11;
 
-    public Q00416_PathOfTheOrcShaman() {
-        super(416);
-        addStartNpc(TATARU_ZU_HESTUI);
-        addTalkId(
-                TATARU_ZU_HESTUI,
-                UMOS,
-                MOIRA,
-                DEAD_LEOPARDS_CARCASS,
-                DUDA_MARA_TOTEM_SPIRIT,
-                HESTUI_TOTEM_SPIRIT,
-                TOTEM_SPIRIT_OF_GANDI);
-        addKillId(MOBS.keySet());
-        addKillId(BLACK_LEOPARD);
-        registerQuestItems(
-                FIRE_CHARM,
-                KASHA_BEAR_PELT,
-                KASHA_BLADE_SPIDER_HUSK,
-                FIRST_FIERY_EGG,
-                HESTUI_MASK,
-                SECOND_FIERY_EGG,
-                TOTEM_SPIRIT_CLAW,
-                TATARUS_LETTER,
-                FLAME_CHARM,
-                GRIZZLY_BLOOD,
-                BLOOD_CAULDRON,
-                SPIRIT_NET,
-                BOUND_DURKA_SPIRIT,
-                DURKA_PARASITE,
-                TOTEM_SPIRIT_BLOOD);
-    }
+    // The wisdom of the spirits
+    private static final int MEET_MOIRA = 12;
+    private static final int MEET_GANDI = 13;
+    private static final int HUNT_LEOPARDS = 14;
+    private static final int STUDY_THE_CARCASS = 15;
+    private static final int HUNT_ONE_MORE_LEOPARD = 16;
+    private static final int LISTEN_TO_THE_CARCASS = 17;
+    private static final int HUNT_THE_LAST_LEOPARD = 18;
+    private static final int RETURN_TO_THE_CARCASS = 19;
+    private static final int RETURN_TO_GANDI = 20;
+    private static final int RETURN_TO_MOIRA = 21;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final QuestCounter LEOPARDS_KILLED = QuestCounter.named("leopardsKilled");
 
-        String htmltext = null;
-        switch (event) {
-            case "START": {
-                if (player.getPlayerClass() != PlayerClass.ORC_MAGE) {
-                    if (player.getPlayerClass() == PlayerClass.ORC_SHAMAN) {
-                        htmltext = "30585-02.htm";
-                    } else {
-                        htmltext = "30585-03.htm";
-                    }
-                } else if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "30585-04.htm";
-                } else if (hasQuestItems(player, MASK_OF_MEDIUM)) {
-                    htmltext = "30585-05.htm";
-                } else {
-                    htmltext = "30585-06.htm";
-                }
-                break;
-            }
-            case "30585-07.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+    private final Speech speech;
 
-                qs.startQuest();
-                qs.setMemoState(1);
-                giveItems(player, FIRE_CHARM, 1);
-                htmltext = event;
-                break;
-            }
-            case "30585-12.html": {
-                if (hasQuestItems(player, TOTEM_SPIRIT_CLAW)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30585-13.html": {
-                if (hasQuestItems(player, TOTEM_SPIRIT_CLAW)) {
-                    takeItems(player, TOTEM_SPIRIT_CLAW, -1);
-                    giveItems(player, TATARUS_LETTER, 1);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30585-14.html": {
-                if (hasQuestItems(player, TOTEM_SPIRIT_CLAW)) {
-                    takeItems(player, TOTEM_SPIRIT_CLAW, -1);
-                    qs.setCond(12, true);
-                    qs.setMemoState(100);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30502-07.html": {
-                if (hasQuestItems(player, TOTEM_SPIRIT_BLOOD)) {
-                    takeItems(player, TOTEM_SPIRIT_BLOOD, -1);
-                    giveItems(player, MASK_OF_MEDIUM, 1);
-                    final int level = player.getLevel();
-                    if (level >= 20) {
-                        addExpAndSp(player, 320534, 22992);
-                    } else if (level >= 19) {
-                        addExpAndSp(player, 456128, 29690);
-                    } else {
-                        addExpAndSp(player, 591724, 36388);
-                    }
-
-                    giveAdena(player, 163800, true);
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32090-05.html": {
-                if (qs.isMemoState(106)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32090-06.html": {
-                if (qs.isMemoState(106)) {
-                    qs.setMemoState(107);
-                    qs.setCond(18, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30593-02.html": {
-                if (hasQuestItems(player, BLOOD_CAULDRON)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30593-03.html": {
-                if (hasQuestItems(player, BLOOD_CAULDRON)) {
-                    takeItems(player, BLOOD_CAULDRON, -1);
-                    giveItems(player, SPIRIT_NET, 1);
-                    qs.setCond(9, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30592-02.html": {
-                if (hasQuestItems(player, HESTUI_MASK, SECOND_FIERY_EGG)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30592-03.html": {
-                if (hasQuestItems(player, HESTUI_MASK, SECOND_FIERY_EGG)) {
-                    takeItems(player, -1, HESTUI_MASK, SECOND_FIERY_EGG);
-                    giveItems(player, TOTEM_SPIRIT_CLAW, 1);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32057-02.html": {
-                if (qs.isMemoState(101)) {
-                    qs.setMemoState(102);
-                    qs.setCond(14, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32057-05.html": {
-                if (qs.isMemoState(109)) {
-                    qs.setMemoState(110);
-                    qs.setCond(21, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    /** Who has found a Durka spirit. */
+    private final ScriptState<CalledNpc> calls = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 416)
+                .items(
+                        FIRE_CHARM,
+                        KASHA_BEAR_PELT,
+                        KASHA_BLADE_SPIDER_HUSK,
+                        FIRST_FIERY_EGG,
+                        HESTUI_MASK,
+                        SECOND_FIERY_EGG,
+                        TOTEM_SPIRIT_CLAW,
+                        TATARUS_LETTER,
+                        FLAME_CHARM,
+                        GRIZZLY_BLOOD,
+                        BLOOD_CAULDRON,
+                        SPIRIT_NET,
+                        BOUND_DURKA_SPIRIT,
+                        DURKA_PARASITE,
+                        TOTEM_SPIRIT_BLOOD);
+
+        registerTheStart(quest);
+        registerTheLanguageOfFlame(quest);
+        registerTheErrandsOfUmos(quest);
+        registerTheHuntForDurka(quest);
+        registerTheWisdomOfGandi(quest);
+        registerTheLeopards(quest);
+    }
+
+    private void registerTheStart(QuestRegistration quest) {
+        quest.start(TATARU_ZU_HESTUI)
+                .offer("30585-01.htm")
+                .link("START", this::answerToTheWish)
+                .requires(click -> click.player().getPlayerClass() != PlayerClass.ORC_SHAMAN, "30585-02.htm")
+                .requires(click -> click.player().getPlayerClass() == PlayerClass.ORC_MAGE, "30585-03.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30585-04.htm")
+                .requires(click -> !items.has(click.player(), MASK_OF_MEDIUM), "30585-05.htm")
+                .accept("30585-07.htm", click -> {
+                    items.give(click.player(), FIRE_CHARM, 1);
+                    click.open("30585-07.htm");
+                });
+        quest.talkAfterwards(TATARU_ZU_HESTUI, player -> items.has(player, MASK_OF_MEDIUM))
+                .open("30585-05.htm");
+    }
+
+    private void registerTheLanguageOfFlame(QuestRegistration quest) {
+        gatherTheOffering(quest, SCARLET_SALAMANDER, FIRST_FIERY_EGG);
+        gatherTheOffering(quest, KASHA_BLADE_SPIDER, KASHA_BLADE_SPIDER_HUSK);
+        gatherTheOffering(quest, KASHA_BEAR, KASHA_BEAR_PELT);
+        quest.talk(TATARU_ZU_HESTUI)
+                .atStep(PREPARE_THE_OFFERING, BRING_THE_OFFERING)
+                .run(this::bringTheOffering);
+        quest.talk(TATARU_ZU_HESTUI).atStep(MEET_HESTUI).open("30585-10.html");
+        quest.giveAgain(items, TATARU_ZU_HESTUI, HESTUI_MASK, MEET_HESTUI);
+        quest.giveAgain(items, TATARU_ZU_HESTUI, SECOND_FIERY_EGG, MEET_HESTUI);
+
+        quest.talk(HESTUI_TOTEM_SPIRIT)
+                .atStep(MEET_HESTUI)
+                .run(talk -> openFor(talk, "30592-01.html", HESTUI_MASK, SECOND_FIERY_EGG));
+        quest.link(HESTUI_TOTEM_SPIRIT, "30592-02.html")
+                .atStep(MEET_HESTUI)
+                .run(click -> openFor(click, "30592-02.html", HESTUI_MASK, SECOND_FIERY_EGG));
+        quest.link(HESTUI_TOTEM_SPIRIT, "30592-03.html").atStep(MEET_HESTUI).run(this::giveTheEgg);
+        quest.talk(HESTUI_TOTEM_SPIRIT).atStep(PERFORM_THE_RITUAL).open("30592-04.html");
+        quest.giveAgain(items, HESTUI_TOTEM_SPIRIT, TOTEM_SPIRIT_CLAW, PERFORM_THE_RITUAL);
+        quest.talk(HESTUI_TOTEM_SPIRIT)
+                .atStep(
+                        MEET_UMOS,
+                        HUNT_GRIZZLIES,
+                        BRING_THE_BLOOD,
+                        MEET_DUDA_MARA,
+                        CAPTURE_DURKA,
+                        BRING_DURKA,
+                        RETURN_TO_UMOS)
+                .open("30592-05.html");
+
+        quest.talk(TATARU_ZU_HESTUI)
+                .atStep(PERFORM_THE_RITUAL)
+                .run(talk -> openFor(talk, "30585-11.html", TOTEM_SPIRIT_CLAW));
+        quest.link(TATARU_ZU_HESTUI, "30585-12.html")
+                .atStep(PERFORM_THE_RITUAL)
+                .run(click -> openFor(click, "30585-12.html", TOTEM_SPIRIT_CLAW));
+        quest.link(TATARU_ZU_HESTUI, "30585-13.html").atStep(PERFORM_THE_RITUAL).run(this::chooseTheNames);
+        quest.link(TATARU_ZU_HESTUI, "30585-14.html").atStep(PERFORM_THE_RITUAL).run(this::chooseTheWisdom);
+        quest.talk(TATARU_ZU_HESTUI).atStep(MEET_MOIRA).open("30585-14.html");
+    }
+
+    private void registerTheErrandsOfUmos(QuestRegistration quest) {
+        quest.talk(TATARU_ZU_HESTUI).atStep(MEET_UMOS).open("30585-15.html");
+        quest.giveAgain(items, TATARU_ZU_HESTUI, TATARUS_LETTER, MEET_UMOS);
+        quest.talk(TATARU_ZU_HESTUI)
+                .atStep(HUNT_GRIZZLIES, BRING_THE_BLOOD, MEET_DUDA_MARA, CAPTURE_DURKA, BRING_DURKA, RETURN_TO_UMOS)
+                .open("30585-16.html");
+
+        quest.talk(UMOS).atStep(MEET_UMOS).run(this::showTheLetter);
+        quest.kill(GRIZZLY_BEAR)
+                .atStep(HUNT_GRIZZLIES, BRING_THE_BLOOD)
+                .byRandomMember(player -> items.count(player, GRIZZLY_BLOOD) < BLOOD_NEEDED)
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), GRIZZLY_BLOOD, 1, BLOOD_NEEDED)) {
+                        kill.progress().advanceQuietlyTo(BRING_THE_BLOOD);
+                    }
+                });
+        quest.talk(UMOS).atStep(HUNT_GRIZZLIES, BRING_THE_BLOOD).run(this::bringTheBlood);
+        quest.talk(UMOS).atStep(MEET_DUDA_MARA).open("30502-04.html");
+        quest.giveAgain(items, UMOS, BLOOD_CAULDRON, MEET_DUDA_MARA);
+        quest.talk(UMOS).atStep(CAPTURE_DURKA, BRING_DURKA).open("30502-05.html");
+        quest.talk(UMOS).atStep(RETURN_TO_UMOS).run(talk -> openFor(talk, "30502-06.html", TOTEM_SPIRIT_BLOOD));
+        quest.link(UMOS, "30502-07.html").atStep(RETURN_TO_UMOS).run(this::rewardForTheNames);
+    }
+
+    private void registerTheHuntForDurka(QuestRegistration quest) {
+        quest.talk(DUDA_MARA_TOTEM_SPIRIT)
+                .atStep(MEET_DUDA_MARA)
+                .run(talk -> openFor(talk, "30593-01.html", BLOOD_CAULDRON));
+        quest.link(DUDA_MARA_TOTEM_SPIRIT, "30593-02.html")
+                .atStep(MEET_DUDA_MARA)
+                .run(click -> openFor(click, "30593-02.html", BLOOD_CAULDRON));
+        quest.link(DUDA_MARA_TOTEM_SPIRIT, "30593-03.html")
+                .atStep(MEET_DUDA_MARA)
+                .run(this::takeTheNet);
+        quest.kill(POISON_SPIDER, BIND_POISON_SPIDER)
+                .atStep(CAPTURE_DURKA, BRING_DURKA)
+                .byRandomMember(player -> !items.has(player, BOUND_DURKA_SPIRIT))
+                .run(this::searchTheSpider);
+        quest.kill(DURKA_SPIRIT)
+                .atStep(CAPTURE_DURKA, BRING_DURKA)
+                .byEveryMember()
+                .run(this::captureDurka);
+        quest.giveAgain(items, DUDA_MARA_TOTEM_SPIRIT, SPIRIT_NET, CAPTURE_DURKA);
+        // The old quest left who had caught the spirit at the step of the hunt.
+        quest.talk(DUDA_MARA_TOTEM_SPIRIT).atStep(CAPTURE_DURKA, BRING_DURKA).run(this::bringDurka);
+        quest.talk(DUDA_MARA_TOTEM_SPIRIT).atStep(RETURN_TO_UMOS).open("30593-06.html");
+        quest.giveAgain(items, DUDA_MARA_TOTEM_SPIRIT, TOTEM_SPIRIT_BLOOD, RETURN_TO_UMOS);
+    }
+
+    private void registerTheWisdomOfGandi(QuestRegistration quest) {
+        quest.talk(MOIRA).atStep(MEET_MOIRA).run(talk -> {
+            talk.progress().advanceTo(MEET_GANDI);
+            talk.open("31979-01.html");
+        });
+        quest.talk(MOIRA)
+                .atStep(
+                        MEET_GANDI,
+                        HUNT_LEOPARDS,
+                        STUDY_THE_CARCASS,
+                        HUNT_ONE_MORE_LEOPARD,
+                        LISTEN_TO_THE_CARCASS,
+                        HUNT_THE_LAST_LEOPARD)
+                .open("31979-02.html");
+        quest.talk(TOTEM_SPIRIT_OF_GANDI).atStep(MEET_GANDI).open("32057-01.html");
+        quest.link(TOTEM_SPIRIT_OF_GANDI, "32057-02.html")
+                .atStep(MEET_GANDI)
+                .run(click -> advanceAndOpen(click, HUNT_LEOPARDS, "32057-02.html"));
+        quest.talk(TOTEM_SPIRIT_OF_GANDI).atStep(HUNT_LEOPARDS).open("32057-03.html");
+        quest.talk(TOTEM_SPIRIT_OF_GANDI).atStep(RETURN_TO_GANDI).open("32057-04.html");
+        quest.link(TOTEM_SPIRIT_OF_GANDI, "32057-05.html")
+                .atStep(RETURN_TO_GANDI)
+                .run(click -> advanceAndOpen(click, RETURN_TO_MOIRA, "32057-05.html"));
+        quest.talk(MOIRA).atStep(RETURN_TO_MOIRA).run(this::rewardForTheWisdom);
+    }
+
+    private void registerTheLeopards(QuestRegistration quest) {
+        quest.kill(BLACK_LEOPARD)
+                .atStep(HUNT_LEOPARDS, HUNT_ONE_MORE_LEOPARD, HUNT_THE_LAST_LEOPARD)
+                .byRandomMember()
+                .run(this::shedTheBlood);
+        quest.talk(DEAD_LEOPARDS_CARCASS).atStep(HUNT_LEOPARDS).open("32090-01.html");
+        quest.talk(DEAD_LEOPARDS_CARCASS).atStep(STUDY_THE_CARCASS).run(talk -> {
+            talk.progress().advanceTo(HUNT_ONE_MORE_LEOPARD);
+            talk.open("32090-03.html");
+        });
+        quest.talk(DEAD_LEOPARDS_CARCASS).atStep(HUNT_ONE_MORE_LEOPARD).open("32090-02.html");
+        quest.talk(DEAD_LEOPARDS_CARCASS).atStep(LISTEN_TO_THE_CARCASS).open("32090-04.html");
+        quest.link(DEAD_LEOPARDS_CARCASS, "32090-05.html")
+                .atStep(LISTEN_TO_THE_CARCASS)
+                .open();
+        quest.link(DEAD_LEOPARDS_CARCASS, "32090-06.html")
+                .atStep(LISTEN_TO_THE_CARCASS)
+                .run(click -> advanceAndOpen(click, HUNT_THE_LAST_LEOPARD, "32090-06.html"));
+        quest.talk(DEAD_LEOPARDS_CARCASS).atStep(HUNT_THE_LAST_LEOPARD).open("32090-07.html");
+        quest.talk(DEAD_LEOPARDS_CARCASS).atStep(RETURN_TO_THE_CARCASS).run(talk -> {
+            talk.progress().advanceTo(RETURN_TO_GANDI);
+            talk.open("32090-08.html");
+        });
+    }
+
+    private static void advanceAndOpen(QuestClick click, int step, String page) {
+        click.progress().advanceTo(step);
+        click.open(page);
+    }
+
+    /** @param needed all of them; without one of them the NPC has nothing to say */
+    private void openFor(QuestTalk talk, String page, int... needed) {
+        if (items.hasAll(talk.player(), needed)) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void openFor(QuestClick click, String page, int... needed) {
+        if (items.hasAll(click.player(), needed)) {
+            click.open(page);
+        } else {
+            click.openNothingHere();
+        }
+    }
+
+    private String answerToTheWish(Player player) {
+        if (player.getPlayerClass() == PlayerClass.ORC_SHAMAN) {
+            return "30585-02.htm";
+        }
+        if (player.getPlayerClass() != PlayerClass.ORC_MAGE) {
+            return "30585-03.htm";
+        }
+        if (player.getLevel() < MIN_LEVEL) {
+            return "30585-04.htm";
+        }
+        return items.has(player, MASK_OF_MEDIUM) ? "30585-05.htm" : "30585-06.htm";
+    }
+
+    private void gatherTheOffering(QuestRegistration quest, int monster, int gift) {
+        quest.kill(monster)
+                .atStep(PREPARE_THE_OFFERING, BRING_THE_OFFERING)
+                .byRandomMember(player -> !items.has(player, gift))
+                .run(kill -> {
+                    items.collect(kill.player(), kill.npc(), gift, 1, 1);
+                    if (items.hasAll(kill.player(), OFFERING)) {
+                        kill.progress().advanceQuietlyTo(BRING_THE_OFFERING);
+                    }
+                });
+    }
+
+    private void bringTheOffering(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, OFFERING)) {
+            talk.open("30585-08.html");
             return;
         }
 
-        if (npc.getId() == BLACK_LEOPARD) {
-            switch (qs.getMemoState()) {
-                case 102: {
-                    qs.setMemoState(103);
-                    break;
-                }
-                case 103: {
-                    qs.setMemoState(104);
-                    qs.setCond(15, true);
-                    if (getRandom(100) < 66) {
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.MY_DEAR_FRIEND_OF_S1_WHO_HAS_GONE_ON_AHEAD_OF_ME,
-                                qs.getPlayer().getName());
-                    }
-                    break;
-                }
-                case 105: {
-                    qs.setMemoState(106);
-                    qs.setCond(17, true);
-                    if (getRandom(100) < 66) {
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId
-                                        .LISTEN_TO_TEJAKAR_GANDI_YOUNG_OROKA_THE_SPIRIT_OF_THE_SLAIN_LEOPARD_IS_CALLING_YOU_S1,
-                                qs.getPlayer().getName());
-                    }
-                    break;
-                }
-                case 107: {
-                    qs.setMemoState(108);
-                    qs.setCond(19, true);
-                    break;
-                }
-            }
+        items.takeAll(player, OFFERING);
+        items.takeAll(player, FIRE_CHARM);
+        items.give(player, HESTUI_MASK, 1);
+        items.give(player, SECOND_FIERY_EGG, 1);
+        talk.progress().advanceTo(MEET_HESTUI);
+        talk.open("30585-09.html");
+    }
+
+    private void giveTheEgg(QuestClick click) {
+        final Player player = click.player();
+        if (!items.hasAll(player, HESTUI_MASK, SECOND_FIERY_EGG)) {
+            click.openNothingHere();
             return;
         }
 
-        final ItemChanceHolder item = MOBS.get(npc.getId());
-        if (item.getCount() == qs.getCond()) {
-            if (qs.isCond(1) && hasQuestItems(qs.getPlayer(), FIRE_CHARM)) {
-                if (giveItemRandomly(qs.getPlayer(), npc, item.getId(), 1, 1, item.getChance(), true) //
-                        && hasQuestItems(qs.getPlayer(), FIRST_FIERY_EGG, KASHA_BLADE_SPIDER_HUSK, KASHA_BEAR_PELT)) {
-                    qs.setCond(2, true);
-                }
-            } else if (qs.isCond(6) && hasQuestItems(qs.getPlayer(), FLAME_CHARM)) {
-                if (giveItemRandomly(qs.getPlayer(), npc, item.getId(), 1, 3, item.getChance(), true)) {
-                    qs.setCond(7);
-                }
-            } else if (qs.isCond(9)
-                    && hasQuestItems(qs.getPlayer(), SPIRIT_NET) //
-                    && !hasQuestItems(qs.getPlayer(), BOUND_DURKA_SPIRIT)) {
-                if ((npc.getId() == 20038) || (npc.getId() == 20043)) {
-                    final int random = getRandom(10);
-                    final long itemCount = getQuestItemsCount(qs.getPlayer(), DURKA_PARASITE);
-                    if (((itemCount == 5) && (random < 1)) //
-                            || ((itemCount == 6) && (random < 2)) //
-                            || ((itemCount == 7) && (random < 2)) //
-                            || (itemCount >= 8)) {
-                        takeItems(qs.getPlayer(), DURKA_PARASITE, -1);
-                        addSpawn(DURKA_SPIRIT, npc.getX(), npc.getY(), npc.getZ(), 0, true, 0, false);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
-                    } else {
-                        collectItems(qs.getPlayer(), DURKA_PARASITE, 1);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                } else {
-                    giveItems(qs.getPlayer(), BOUND_DURKA_SPIRIT, 1);
-                    takeItems(qs.getPlayer(), -1, DURKA_PARASITE, SPIRIT_NET);
-                }
-            }
+        items.takeAll(player, HESTUI_MASK, SECOND_FIERY_EGG);
+        items.give(player, TOTEM_SPIRIT_CLAW, 1);
+        advanceAndOpen(click, PERFORM_THE_RITUAL, "30592-03.html");
+    }
+
+    private void chooseTheNames(QuestClick click) {
+        if (!items.take(click.player(), TOTEM_SPIRIT_CLAW, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), TATARUS_LETTER, 1);
+        advanceAndOpen(click, MEET_UMOS, "30585-13.html");
+    }
+
+    private void chooseTheWisdom(QuestClick click) {
+        if (items.take(click.player(), TOTEM_SPIRIT_CLAW, 1)) {
+            advanceAndOpen(click, MEET_MOIRA, "30585-14.html");
+        } else {
+            click.openNothingHere();
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == TATARU_ZU_HESTUI) {
-                htmltext = "30585-01.htm";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case TATARU_ZU_HESTUI: {
-                    if (qs.isMemoState(1)) {
-                        if (hasQuestItems(player, FIRE_CHARM)) {
-                            if (getQuestItemsCount(player, KASHA_BEAR_PELT, KASHA_BLADE_SPIDER_HUSK, FIRST_FIERY_EGG)
-                                    < 3) {
-                                htmltext = "30585-08.html";
-                            } else {
-                                takeItems(
-                                        player,
-                                        -1,
-                                        FIRE_CHARM,
-                                        KASHA_BEAR_PELT,
-                                        KASHA_BLADE_SPIDER_HUSK,
-                                        FIRST_FIERY_EGG);
-                                giveItems(player, HESTUI_MASK, 1);
-                                giveItems(player, SECOND_FIERY_EGG, 1);
-                                qs.setCond(3, true);
-                                htmltext = "30585-09.html";
-                            }
-                        } else if (hasQuestItems(player, HESTUI_MASK, SECOND_FIERY_EGG)) {
-                            htmltext = "30585-10.html";
-                        } else if (hasQuestItems(player, TOTEM_SPIRIT_CLAW)) {
-                            htmltext = "30585-11.html";
-                        } else if (hasQuestItems(player, TATARUS_LETTER)) {
-                            htmltext = "30585-15.html";
-                        } else if (hasAtLeastOneQuestItem(
-                                player,
-                                GRIZZLY_BLOOD,
-                                FLAME_CHARM,
-                                BLOOD_CAULDRON,
-                                SPIRIT_NET,
-                                BOUND_DURKA_SPIRIT,
-                                TOTEM_SPIRIT_BLOOD)) {
-                            htmltext = "30585-16.html";
-                        }
-                    } else if (qs.isMemoState(100)) {
-                        htmltext = "30585-14.html";
-                    }
-                    break;
-                }
-                case UMOS: {
-                    if (qs.isMemoState(1)) {
-                        if (hasQuestItems(player, TATARUS_LETTER)) {
-                            giveItems(player, FLAME_CHARM, 1);
-                            takeItems(player, TATARUS_LETTER, -1);
-                            qs.setCond(6, true);
-                            htmltext = "30502-01.html";
-                        } else if (hasQuestItems(player, FLAME_CHARM)) {
-                            if (getQuestItemsCount(player, GRIZZLY_BLOOD) < 3) {
-                                htmltext = "30502-02.html";
-                            } else {
-                                takeItems(player, -1, FLAME_CHARM, GRIZZLY_BLOOD);
-                                giveItems(player, BLOOD_CAULDRON, 1);
-                                qs.setCond(8, true);
-                                htmltext = "30502-03.html";
-                            }
-                        } else if (hasQuestItems(player, BLOOD_CAULDRON)) {
-                            htmltext = "30502-04.html";
-                        } else if (hasAtLeastOneQuestItem(player, BOUND_DURKA_SPIRIT, SPIRIT_NET)) {
-                            htmltext = "30502-05.html";
-                        } else if (hasQuestItems(player, TOTEM_SPIRIT_BLOOD)) {
-                            htmltext = "30502-06.html";
-                        }
-                    }
-                    break;
-                }
-                case MOIRA: {
-                    final int memoState = qs.getMemoState();
-                    if (memoState == 100) {
-                        qs.setMemoState(101);
-                        qs.setCond(13, true);
-                        htmltext = "31979-01.html";
-                    } else if ((memoState >= 101) && (memoState < 108)) {
-                        htmltext = "31979-02.html";
-                    } else if (memoState == 110) {
-                        giveItems(player, MASK_OF_MEDIUM, 1);
-                        final int level = player.getLevel();
-                        if (level >= 20) {
-                            addExpAndSp(player, 160267, 11496);
-                        } else if (level >= 19) {
-                            addExpAndSp(player, 228064, 14845);
-                        } else {
-                            addExpAndSp(player, 295862, 18194);
-                        }
-
-                        giveAdena(player, 81900, true);
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "31979-03.html";
-                    }
-                    break;
-                }
-                case DEAD_LEOPARDS_CARCASS: {
-                    switch (qs.getMemoState()) {
-                        case 102:
-                        case 103: {
-                            htmltext = "32090-01.html";
-                            break;
-                        }
-                        case 104: {
-                            qs.setMemoState(105);
-                            qs.setCond(16, true);
-                            htmltext = "32090-03.html";
-                            break;
-                        }
-                        case 105: {
-                            htmltext = "32090-01.html";
-                            break;
-                        }
-                        case 106: {
-                            htmltext = "32090-04.html";
-                            break;
-                        }
-                        case 107: {
-                            htmltext = "32090-07.html";
-                            break;
-                        }
-                        case 108: {
-                            qs.setMemoState(109);
-                            qs.setCond(20, true);
-                            htmltext = "32090-08.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case DUDA_MARA_TOTEM_SPIRIT: {
-                    if (qs.isMemoState(1)) {
-                        if (hasQuestItems(player, BLOOD_CAULDRON)) {
-                            htmltext = "30593-01.html";
-                        } else if (hasQuestItems(player, SPIRIT_NET) && !hasQuestItems(player, BOUND_DURKA_SPIRIT)) {
-                            htmltext = "30593-04.html";
-                        } else if (!hasQuestItems(player, SPIRIT_NET) && hasQuestItems(player, BOUND_DURKA_SPIRIT)) {
-                            takeItems(player, BOUND_DURKA_SPIRIT, -1);
-                            giveItems(player, TOTEM_SPIRIT_BLOOD, 1);
-                            qs.setCond(11, true);
-                            htmltext = "30593-05.html";
-                        } else if (hasQuestItems(player, TOTEM_SPIRIT_BLOOD)) {
-                            htmltext = "30593-06.html";
-                        }
-                    }
-                    break;
-                }
-                case HESTUI_TOTEM_SPIRIT: {
-                    if (qs.isMemoState(1)) {
-                        if (hasQuestItems(player, HESTUI_MASK, SECOND_FIERY_EGG)) {
-                            htmltext = "30592-01.html";
-                        } else if (hasQuestItems(player, TOTEM_SPIRIT_CLAW)) {
-                            htmltext = "30592-04.html";
-                        } else if (hasAtLeastOneQuestItem(
-                                player,
-                                GRIZZLY_BLOOD,
-                                FLAME_CHARM,
-                                BLOOD_CAULDRON,
-                                SPIRIT_NET,
-                                BOUND_DURKA_SPIRIT,
-                                TOTEM_SPIRIT_BLOOD,
-                                TATARUS_LETTER)) {
-                            htmltext = "30592-05.html";
-                        }
-                    }
-                    break;
-                }
-                case TOTEM_SPIRIT_OF_GANDI: {
-                    switch (qs.getMemoState()) {
-                        case 101: {
-                            htmltext = "32057-01.html";
-                            break;
-                        }
-                        case 102: {
-                            htmltext = "32057-03.html";
-                            break;
-                        }
-                        case 109: {
-                            htmltext = "32057-04.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
+    private void showTheLetter(QuestTalk talk) {
+        if (!items.take(talk.player(), TATARUS_LETTER, 1)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), FLAME_CHARM, 1);
+        talk.progress().advanceTo(HUNT_GRIZZLIES);
+        talk.open("30502-01.html");
+    }
+
+    private void bringTheBlood(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.count(player, GRIZZLY_BLOOD) < BLOOD_NEEDED) {
+            talk.open("30502-02.html");
+            return;
+        }
+
+        items.takeAll(player, FLAME_CHARM, GRIZZLY_BLOOD);
+        items.give(player, BLOOD_CAULDRON, 1);
+        talk.progress().advanceTo(MEET_DUDA_MARA);
+        talk.open("30502-03.html");
+    }
+
+    private void takeTheNet(QuestClick click) {
+        if (!items.take(click.player(), BLOOD_CAULDRON, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), SPIRIT_NET, 1);
+        advanceAndOpen(click, CAPTURE_DURKA, "30593-03.html");
+    }
+
+    private void searchTheSpider(QuestKill kill) {
+        final Player player = kill.player();
+        if (!isDurkaInside(items.count(player, DURKA_PARASITE))) {
+            items.collect(player, kill.npc(), DURKA_PARASITE, 1, NO_LIMIT);
+            return;
+        }
+
+        items.takeAll(player, DURKA_PARASITE);
+        final Npc durka = spawns.spawnNear(DURKA_SPIRIT, kill.npc().getLocation());
+        calls.of(durka).set(durka, player);
+        timers.with(durka).after(STAY_OF_DURKA, () -> {
+            // The kill is told a while after the death.
+            if (!durka.isDead()) {
+                spawns.despawn(durka);
+            }
+        });
+        player.tell(new SoundPlayed(BATTLE_AHEAD));
+    }
+
+    /** The more parasites the player has found, the sooner the spirit shows itself: with eight for certain. */
+    private static boolean isDurkaInside(long parasites) {
+        if (parasites >= 8) {
+            return true;
+        }
+        if (parasites < 5) {
+            return false;
+        }
+        return ClockBridge.random().nextInt(10) < (parasites == 5 ? 1 : 2);
+    }
+
+    private void captureDurka(QuestKill kill) {
+        final Player player = kill.player();
+        if (!calls.of(kill.npc()).isCalledBy(player) || items.has(player, BOUND_DURKA_SPIRIT)) {
+            return;
+        }
+
+        items.takeAll(player, DURKA_PARASITE, SPIRIT_NET);
+        items.give(player, BOUND_DURKA_SPIRIT, 1);
+        kill.progress().advanceTo(BRING_DURKA);
+    }
+
+    private void bringDurka(QuestTalk talk) {
+        if (!items.take(talk.player(), BOUND_DURKA_SPIRIT, 1)) {
+            talk.open("30593-04.html");
+            return;
+        }
+
+        items.give(talk.player(), TOTEM_SPIRIT_BLOOD, 1);
+        talk.progress().advanceTo(RETURN_TO_UMOS);
+        talk.open("30593-05.html");
+    }
+
+    private void shedTheBlood(QuestKill kill) {
+        final QuestProgress progress = kill.progress();
+        if (progress.isAtStep(HUNT_LEOPARDS)) {
+            final int killed = progress.get(LEOPARDS_KILLED) + 1;
+            progress.set(LEOPARDS_KILLED, killed);
+            if (killed >= LEOPARDS_NEEDED) {
+                progress.advanceTo(STUDY_THE_CARCASS);
+                whisper(kill, NpcStringId.MY_DEAR_FRIEND_OF_S1_WHO_HAS_GONE_ON_AHEAD_OF_ME);
+            }
+        } else if (progress.isAtStep(HUNT_ONE_MORE_LEOPARD)) {
+            progress.advanceTo(LISTEN_TO_THE_CARCASS);
+            whisper(
+                    kill,
+                    NpcStringId.LISTEN_TO_TEJAKAR_GANDI_YOUNG_OROKA_THE_SPIRIT_OF_THE_SLAIN_LEOPARD_IS_CALLING_YOU_S1);
+        } else {
+            progress.advanceTo(RETURN_TO_THE_CARCASS);
+        }
+    }
+
+    private void whisper(QuestKill kill, NpcStringId line) {
+        if (ClockBridge.random().nextInt(100) < PERCENT_OF_A_WHISPER) {
+            speech.say(kill.npc(), line, kill.player().getName());
+        }
+    }
+
+    private void rewardForTheNames(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, TOTEM_SPIRIT_BLOOD)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, MASK_OF_MEDIUM, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320_534, 22_992);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456_128, 29_690);
+        } else {
+            quests.rewardExperience(player, 591_724, 36_388);
+        }
+        items.rewardAdena(player, 163_800);
+        click.progress().finish();
+        quests.celebrate(player);
+        click.open("30502-07.html");
+    }
+
+    private void rewardForTheWisdom(QuestTalk talk) {
+        final Player player = talk.player();
+        items.give(player, MASK_OF_MEDIUM, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 160_267, 11_496);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 228_064, 14_845);
+        } else {
+            quests.rewardExperience(player, 295_862, 18_194);
+        }
+        items.rewardAdena(player, 81_900);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("31979-03.html");
     }
 }

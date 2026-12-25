@@ -20,22 +20,26 @@
 package app.l2nx.highfive.scripts.quests.Q00005_MinersFavor;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Miner's Favor (5)
  * @author malyelfik
  */
-public class Q00005_MinersFavor extends Quest {
+@RequiredArgsConstructor
+public final class Q00005_MinersFavor implements Script {
     // NPCs
     private static final int BOLTER = 30554;
     private static final int SHARI = 30517;
@@ -54,150 +58,100 @@ public class Q00005_MinersFavor extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 2;
-    private static final int GUIDE_MISSION = 41;
+    private static final int GUIDE_ERRAND = 1;
+    private static final Map<Integer, Integer> SHOPS = Map.of(
+            REED, REDSTONE_BEER,
+            SHARI, BOOMBOOM_POWDER,
+            GARITA, MINING_BOOTS);
+    private static final QuestCounter SOCKS_SHOWN = QuestCounter.named("socksShown");
 
-    public Q00005_MinersFavor() {
-        super(5);
-        addStartNpc(BOLTER);
-        addTalkId(BOLTER, SHARI, GARITA, REED, BRUNON);
-        registerQuestItems(
-                BOLTERS_LIST, MINING_BOOTS, MINERS_PICK, BOOMBOOM_POWDER, REDSTONE_BEER, BOLTERS_SMELLY_SOCKS);
-    }
+    private static final int FETCH_THE_SUPPLIES = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30554-03.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                qs.startQuest();
-                giveItems(player, BOLTERS_LIST, 1);
-                giveItems(player, BOLTERS_SMELLY_SOCKS, 1);
-                break;
-            }
-            case "30526-02.html": {
-                if (!hasQuestItems(player, BOLTERS_SMELLY_SOCKS)) {
-                    return "30526-04.html";
-                }
-
-                takeItems(player, BOLTERS_SMELLY_SOCKS, -1);
-                giveItems(player, MINERS_PICK, 1);
-                checkProgress(player, qs);
-                break;
-            }
-            case "30554-05.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case BOLTER: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30554-02.htm" : "30554-01.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30554-04.html";
-                        } else {
-                            giveItems(player, NECKLACE, 1);
-                            addExpAndSp(player, 5672, 446);
-                            giveAdena(player, 2466, true);
-                            qs.exitQuest(false, true);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 5)
+                .items(BOLTERS_LIST, MINING_BOOTS, MINERS_PICK, BOOMBOOM_POWDER, REDSTONE_BEER, BOLTERS_SMELLY_SOCKS);
 
-                            // Newbie Guide.
-                            final Quest newbieGuide =
-                                    ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                            if (newbieGuide != null) {
-                                final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                } else if ((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10) != 1) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(
-                                            newbieGuideQs,
-                                            GUIDE_MISSION,
-                                            getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                }
-                            }
+        quest.start(BOLTER)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30554-01.html")
+                .offer("30554-02.htm")
+                .accept("30554-03.htm", this::begin);
+        quest.link(BOLTER, "30554-05.html").atStep(FETCH_THE_SUPPLIES).open();
+        quest.talk(BOLTER).atStep(FETCH_THE_SUPPLIES).open("30554-04.html");
+        quest.talk(BOLTER).atStep(RETURN).run(this::reward);
 
-                            htmltext = "30554-06.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case BRUNON: {
-                if (qs.isStarted()) {
-                    htmltext = (hasQuestItems(player, MINERS_PICK)) ? "30526-03.html" : "30526-01.html";
-                }
-                break;
-            }
-            case REED: {
-                htmltext = giveItem(player, qs, npc.getId(), REDSTONE_BEER);
-                break;
-            }
-            case SHARI: {
-                htmltext = giveItem(player, qs, npc.getId(), BOOMBOOM_POWDER);
-                break;
-            }
-            case GARITA: {
-                htmltext = giveItem(player, qs, npc.getId(), MINING_BOOTS);
-                break;
-            }
-        }
+        quest.talk(BRUNON).atStep(FETCH_THE_SUPPLIES, RETURN).run(this::visitTheSmith);
+        quest.link(BRUNON, "30526-02.html").atStep(FETCH_THE_SUPPLIES, RETURN).run(this::showTheSocks);
 
-        return htmltext;
+        SHOPS.forEach((shop, supply) ->
+                quest.talk(shop).atStep(FETCH_THE_SUPPLIES, RETURN).run(talk -> buy(talk, supply)));
+
+        quest.giveAgain(
+                items, BOLTER, BOLTERS_SMELLY_SOCKS, progress -> progress.get(SOCKS_SHOWN) == 0, FETCH_THE_SUPPLIES);
+        quest.giveAgain(items, BRUNON, MINERS_PICK, progress -> progress.get(SOCKS_SHOWN) > 0, FETCH_THE_SUPPLIES);
     }
 
-    private static void checkProgress(Player player, QuestState qs) {
-        if (hasQuestItems(player, BOLTERS_LIST, MINING_BOOTS, MINERS_PICK, BOOMBOOM_POWDER, REDSTONE_BEER)) {
-            qs.setCond(2, true);
+    private void begin(QuestClick click) {
+        items.give(click.player(), BOLTERS_LIST, 1);
+        items.give(click.player(), BOLTERS_SMELLY_SOCKS, 1);
+        click.open("30554-03.htm");
+    }
+
+    private void visitTheSmith(QuestTalk talk) {
+        if (!items.has(talk.player(), MINERS_PICK)) {
+            talk.open("30526-01.html");
+            return;
+        }
+
+        // A pick given again may be the last of the supplies.
+        checkTheSupplies(talk.player(), talk.progress());
+        talk.open("30526-03.html");
+    }
+
+    private void showTheSocks(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, BOLTERS_SMELLY_SOCKS)) {
+            click.open("30526-04.html");
+            return;
+        }
+
+        items.takeAll(player, BOLTERS_SMELLY_SOCKS);
+        items.give(player, MINERS_PICK, 1);
+        click.progress().set(SOCKS_SHOWN, 1);
+        checkTheSupplies(player, click.progress());
+        click.open("30526-02.html");
+    }
+
+    private void buy(QuestTalk talk, int supply) {
+        final Player player = talk.player();
+        if (items.has(player, supply)) {
+            talk.open(talk.npc().getId() + "-02.html");
+            return;
+        }
+
+        items.giveQuestItem(player, supply, 1);
+        checkTheSupplies(player, talk.progress());
+        talk.open(talk.npc().getId() + "-01.html");
+    }
+
+    private void checkTheSupplies(Player player, QuestProgress progress) {
+        if (progress.isAtStep(FETCH_THE_SUPPLIES)
+                && items.hasAll(player, MINING_BOOTS, MINERS_PICK, BOOMBOOM_POWDER, REDSTONE_BEER)) {
+            progress.advanceTo(RETURN);
         }
     }
 
-    private static String giveItem(Player player, QuestState qs, int npcId, int itemId) {
-        if (!qs.isStarted()) {
-            return getNoQuestMsg(qs.getPlayer());
-        } else if (hasQuestItems(player, itemId)) {
-            return npcId + "-02.html";
-        }
-
-        giveItems(player, itemId, 1);
-        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        checkProgress(player, qs);
-        return npcId + "-01.html";
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.give(player, NECKLACE, 1);
+        quests.rewardExperience(player, 5672, 446);
+        items.rewardAdena(player, 2466);
+        talk.progress().finish();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("30554-06.html");
     }
 }
