@@ -7,8 +7,8 @@ spring:
   datasource:
     username: l2nx_game
     hikari:
-      # E0 peaked at 3 connections in use; 10 leaves three times that.
-      maximum-pool-size: 10
+      # One for each thread that has work for it: 10 of the background tasks and 4 of the lobby (EntryQueries).
+      maximum-pool-size: 14
   liquibase:
     change-log: classpath:db/game-changelog.yaml
   grpc:

@@ -17,11 +17,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CreateFailure;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -62,8 +65,12 @@ import org.mockito.MockedStatic;
 class CreateCharacterHandlerTest {
     private static final int OBJECT_ID = 7;
 
+    private final AggregateWriter saves = mock(AggregateWriter.class);
     private final CreateCharacterHandler handler = new CreateCharacterHandler(
-            mock(CharacterService.class), mock(CharacterLoader.class), GameSettings.ACCOUNTS);
+            mock(CharacterService.class),
+            mock(CharacterLoader.class),
+            new LobbyQueries(EntryQueries.on(Runnable::run), saves),
+            GameSettings.ACCOUNTS);
     private final GameClient client = mock(GameClient.class);
     private final ClientPort port = mock(ClientPort.class);
     private final IdManager ids = mock(IdManager.class);
@@ -171,12 +178,12 @@ class CreateCharacterHandlerTest {
         @Test
         void handle_shouldFreeTheIdOfTheNewPlayer_whenTheInsertIsRefused() {
             doAnswer(call -> {
-                        call.<Consumer<Optional<CreateFailure>>>getArgument(2)
+                        call.<Consumer<Optional<CreateFailure>>>getArgument(4)
                                 .accept(Optional.of(CreateFailure.NAME_ALREADY_EXISTS));
                         return null;
                     })
                     .when(rows)
-                    .insertCharacter(any(), anyInt(), any());
+                    .insertCharacter(any(), any(), any(), anyInt(), any());
 
             create();
 

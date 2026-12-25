@@ -10,8 +10,10 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -30,7 +32,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.scheduling.TaskScheduler;
 
 class CharacterLoaderReadTest extends RepositoryTest {
     private final HennaTable hennas =
@@ -40,7 +41,7 @@ class CharacterLoaderReadTest extends RepositoryTest {
             mock(CharacterParts.class),
             registry,
             mock(CharInfoTable.class),
-            new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)),
+            new LobbyQueries(EntryQueries.on(Runnable::run), mock(AggregateWriter.class)),
             new DataSourceTransactionManager(DATA_SOURCE));
 
     @Nested

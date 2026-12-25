@@ -18,8 +18,9 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.repository.CharacterSlots;
@@ -59,7 +60,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -74,7 +74,7 @@ class CharacterServiceTest {
     private final CharacterSummaries summaries = mock(CharacterSummaries.class);
     private final List<Runnable> executor = new ArrayList<>();
     private final CharacterService service = new CharacterService(
-            slots, summaries, new BackgroundQueries(executor::add, mock(TaskScheduler.class)), registry);
+            slots, summaries, new LobbyQueries(EntryQueries.on(executor::add), mock(AggregateWriter.class)), registry);
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);
     private final ClientPort clientPort = mock(ClientPort.class);

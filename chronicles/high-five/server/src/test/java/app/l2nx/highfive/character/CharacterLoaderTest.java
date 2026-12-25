@@ -15,7 +15,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -72,7 +73,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -95,7 +95,7 @@ class CharacterLoaderTest {
             parts,
             registry,
             characters,
-            new BackgroundQueries(executor::add, mock(TaskScheduler.class)),
+            new LobbyQueries(EntryQueries.on(executor::add), mock(AggregateWriter.class)),
             mock(PlatformTransactionManager.class));
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);
@@ -452,7 +452,7 @@ class CharacterLoaderTest {
                 realParts,
                 registry,
                 characters,
-                new BackgroundQueries(executor::add, mock(TaskScheduler.class)),
+                new LobbyQueries(EntryQueries.on(executor::add), mock(AggregateWriter.class)),
                 mock(PlatformTransactionManager.class));
 
         @Test
