@@ -20,6 +20,7 @@ import lombok.Builder;
  * @param reachedFinalState counted over the whole run, not only the measured phase
  * @param inboundFrames {@code null} when the protocol reported no frame
  * @param serverLists {@code null} when the protocol reported no server list, and in reports written before it
+ * @param knownNearest by how many of the nearest; {@code null} when the run did not ask
  * @param serverStartedAt {@code process_start_time_seconds} of each server by Prometheus job, read before the run;
  *     {@code null} when the run read no server meters
  * @param serverWindow {@code null} when the run read no server meters or has levels, whose rows carry their own
@@ -57,6 +58,7 @@ public record RunSummary(
         int loggedOut,
         FrameStats inboundFrames,
         ServerListStats serverLists,
+        Map<Integer, KnownNearestStats> knownNearest,
         Map<String, Instant> serverStartedAt,
         ServerWindow serverWindow,
         ServerStats server,

@@ -19,6 +19,7 @@ import app.l2nx.load.report.model.FrameStats;
 import app.l2nx.load.report.model.InputStats;
 import app.l2nx.load.report.model.IntentStats;
 import app.l2nx.load.report.model.InvalidReason;
+import app.l2nx.load.report.model.KnownNearestStats;
 import app.l2nx.load.report.model.LevelStats;
 import app.l2nx.load.report.model.LoopStats;
 import app.l2nx.load.report.model.ProcessStats;
@@ -310,6 +311,28 @@ class ReportWriterTest {
                     .contains("inbound frames 12, channelRead to handling p50 0.500 ms, p99 2.000 ms,"
                             + " p99.9 3.000 ms, max 4.000 ms");
             assertThat(writer.consoleTable(summary())).doesNotContain("inbound frames");
+        }
+
+        @Test
+        void consoleTable_shouldShowWhomTheClientsKnew_whenTheRunAsked() {
+            var asked = summary().toBuilder()
+                    .knownNearest(Map.of(
+                            100,
+                            KnownNearestStats.builder()
+                                    .asked(2_000)
+                                    .knownShare(0.985)
+                                    .gaps(20)
+                                    .openGaps(1)
+                                    .p50Seconds(2)
+                                    .p99Seconds(7)
+                                    .maxSeconds(9)
+                                    .build()))
+                    .build();
+
+            assertThat(writer.consoleTable(asked))
+                    .contains("the 100 nearest known to a client in 98.50% of 2000 questions, gaps 20, p50 2.0 s,"
+                            + " p99 7.0 s, max 9.0 s, open at the end 1");
+            assertThat(writer.consoleTable(summary())).doesNotContain("nearest known");
         }
 
         @Test

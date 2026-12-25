@@ -13,6 +13,7 @@ import lombok.Builder;
  * @param intentTimeout an intent not acknowledged within it from its intended time counts as a timeout
  * @param lifecycleTimeout a load bot that stays this long in a state before its final state stops on an error; not
  *     below {@code intentTimeout}, or a lifecycle intent would fail as an error before it could time out
+ * @param knownNearest asks once a second whether each client has been shown those who stand nearest to it
  */
 @Builder(toBuilder = true)
 public record RunSettings(
@@ -26,7 +27,8 @@ public record RunSettings(
         Duration maxGeneratorLagP99,
         GateThresholds gate,
         String serverCommit,
-        String cpuAffinity) {
+        String cpuAffinity,
+        boolean knownNearest) {
     public RunSettings {
         requireText("scenario", scenario);
         requireText("protocol", protocol);
