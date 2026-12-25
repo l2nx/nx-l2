@@ -25,7 +25,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TeleporterData;
@@ -131,7 +131,7 @@ public class FortManager extends Merchant {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-report.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
+                    if (!GameSettings.FORTRESS.get().isHeldForever()) {
                         final int hour = getFort().getTimeTillRebelArmy() / 3600;
                         final int minutes = (getFort().getTimeTillRebelArmy() - (hour * 3600)) / 60;
                         html.replace("%hr%", String.valueOf(hour));
@@ -150,7 +150,7 @@ public class FortManager extends Merchant {
                     html.replace("%objectId%", String.valueOf(getObjectId()));
                     int hour;
                     int minutes;
-                    if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
+                    if (!GameSettings.FORTRESS.get().isHeldForever()) {
                         hour = getFort().getTimeTillRebelArmy() / 3600;
                         minutes = (getFort().getTimeTillRebelArmy() - (hour * 3600)) / 60;
                         html.replace("%hr%", String.valueOf(hour));

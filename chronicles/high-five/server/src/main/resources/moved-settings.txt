@@ -786,3 +786,13 @@ Feature.ini | 9thRaidRankingPoints | (write all ten numbers as a list under l2nx
 Feature.ini | 10thRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 10th) | 100
 Feature.ini | UpTo50thRaidRankingPoints | l2nx.raid-boss.ranking.top-fifty | 25
 Feature.ini | UpTo100thRaidRankingPoints | l2nx.raid-boss.ranking.top-hundred | 12
+Feature.ini | SiegeHourList | l2nx.siege.hours-to-choose | 16,20
+Feature.ini | AltClanHallMpBuffFree | l2nx.clan-hall.magic-costs-no-mp | False
+Feature.ini | FortressPeriodicUpdateFrequency | l2nx.fortress.tribute-every | 360 | 6h
+Feature.ini | FortressBloodOathCount | l2nx.fortress.blood-oaths | 1
+Feature.ini | FortressMaxSupplyLevel | l2nx.fortress.max-supply-level | 6
+Feature.ini | FortressFeeForCastle | l2nx.fortress.tribute | 25000
+Feature.ini | FortressMaximumOwnTime | l2nx.fortress.held-for | 168 | 7d
+Feature.ini | AllowRideWyvernAlways | l2nx.mount.wyvern.always | False
+Feature.ini | AllowRideWyvernDuringSiege | l2nx.mount.wyvern.in-sieges | False
+Feature.ini | AllowRideMountsDuringSiege | l2nx.mount.in-sieges | False

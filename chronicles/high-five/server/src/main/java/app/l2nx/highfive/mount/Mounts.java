@@ -21,7 +21,7 @@
 package app.l2nx.highfive.mount;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -173,7 +173,7 @@ public final class Mounts {
     }
 
     private static void mount(Player player, Summon pet) {
-        if (!FeatureConfig.ALLOW_MOUNTS_DURING_SIEGE
+        if (!GameSettings.MOUNT.get().inSieges()
                 && player.isInsideZone(ZoneId.SIEGE)
                 && !isLordOnAStrider(player, MountType.findByNpcId(pet.getId()))) {
             player.tell(ServerText.CANNOT_MOUNT_IN_SIEGE);

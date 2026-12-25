@@ -25,6 +25,7 @@ import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
+import app.l2nx.highfive.mount.MountSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.npc.NpcSettings;
@@ -38,6 +39,8 @@ import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.TutorialSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
+import app.l2nx.highfive.residence.ClanHallSettings;
+import app.l2nx.highfive.residence.FortressSettings;
 import app.l2nx.highfive.sevensigns.SevenSignsSettings;
 import app.l2nx.highfive.shortcut.KeyMappingSettings;
 import app.l2nx.highfive.siege.FortSiegeSettings;
@@ -176,6 +179,12 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<JailSettings> JAIL = Setting.of(JailSettings.class);
 
+    public static final Setting<ClanHallSettings> CLAN_HALL = Setting.of(ClanHallSettings.class);
+
+    public static final Setting<FortressSettings> FORTRESS = Setting.of(FortressSettings.class);
+
+    public static final Setting<MountSettings> MOUNT = Setting.of(MountSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -183,6 +192,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<RestartUnderLoadSettings> RESTART_UNDER_LOAD =
             Setting.of(RestartUnderLoadSettings.class);
+
+    public static final Setting<SiegeSettings> SIEGE = Setting.of(SiegeSettings.class);
 
     public static final Setting<FortSiegeSettings> FORT_SIEGE = Setting.of(FortSiegeSettings.class);
 
@@ -237,7 +248,10 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             ADMIN,
             AUDIT,
             SKILL_CHECK,
-            JAIL);
+            JAIL,
+            CLAN_HALL,
+            FORTRESS,
+            MOUNT);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -247,7 +261,7 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             Setting.of(GeoSettings.class),
             Setting.of(GameClientSettings.class),
             Setting.of(RegistrationSettings.class),
-            Setting.of(SiegeSettings.class),
+            SIEGE,
             FORT_SIEGE,
             Setting.of(TerritoryWarSettings.class),
             TUTORIAL,

@@ -79,7 +79,7 @@ Rate (`l2nx.rates`) может быть дробным. У `quest.item-drop` (п
 | `/time` показывает и время сервера                                      | `Custom/ServerTime.ini`: `DisplayServerTime`                          |
 | Nevit's Blessing не ограничен временем охоты                            | `Player.ini`: `NevitIgnoreAdventTime`                                 |
 | Песни и танцы сохраняются при выходе игрока                             | `Player.ini`: `AltStoreDances`                                        |
-| Баффы clan hall не тратят MP                                            | `Feature.ini`: `AltClanHallMpBuffFree`                                |
+| Баффы clan hall не тратят MP                                            | `l2nx.clan-hall`: `magic-costs-no-mp`                                 |
 | Торговать у Merchant и Blacksmith of Mammon может каждый                | `Feature.ini`: `StrictSevenSigns`, здесь дополнение это `False`       |
 | Остальное в `Custom/`: auto play, premium, чемпионы и подобное          | файл с тем же названием                                               |
 
