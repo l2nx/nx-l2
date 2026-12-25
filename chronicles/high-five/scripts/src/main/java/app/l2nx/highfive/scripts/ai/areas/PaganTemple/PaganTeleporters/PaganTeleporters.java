@@ -46,7 +46,7 @@ public final class PaganTeleporters implements Script {
     private static final int MIRROR_OUT_OF_THE_TEMPLE = 32040;
 
     private static final List<Integer> DOOR_OF_THE_TEMPLE = List.of(19160001);
-    private static final List<Integer> DOORS_OF_THE_SANCTUARY = List.of(19160010, 19160011);
+    private static final List<Integer> DOORS_OF_THE_SANCTUARY = List.of(19160010);
 
     private static final Location IN_THE_TEMPLE = new Location(-12766, -35840, -10856);
     private static final Location OUT_OF_THE_TEMPLE = new Location(36640, -51218, 718);

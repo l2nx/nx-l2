@@ -78,7 +78,7 @@ public final class Jinia implements Script {
             return;
         }
         final QuestState reunion = reunionOf(player);
-        items.give(player, (reunion != null) && reunion.isCompleted() ? FROZEN_CORE : BLACK_FROZEN_CORE, 1);
+        items.give(player, (reunion != null) && reunion.isCompleted() ? BLACK_FROZEN_CORE : FROZEN_CORE, 1);
         click.open("32781-04.html");
     }
 }

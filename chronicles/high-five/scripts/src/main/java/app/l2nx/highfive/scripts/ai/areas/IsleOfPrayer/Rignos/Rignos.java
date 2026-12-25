@@ -44,7 +44,7 @@ public final class Rignos implements Script {
     private static final int RACE_STAMP = 10013;
     private static final int STAMPS_OF_A_RACE = 4;
     private static final int SECRET_KEY = 9694;
-    private static final int KEYS_FOR_A_RACE = 3;
+    private static final int KEYS_FOR_A_RACE = 4;
     private static final SkillHolder EVENT_TIMER = new SkillHolder(5239, 5);
     private static final Duration LENGTH_OF_A_RACE = Duration.ofMinutes(30);
     private static final int MIN_LEVEL = 78;

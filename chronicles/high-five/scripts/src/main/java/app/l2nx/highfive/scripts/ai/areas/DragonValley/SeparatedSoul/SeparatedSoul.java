@@ -49,7 +49,7 @@ public final class SeparatedSoul implements Script {
             "AntharasLairDeep", new Location(148447, 110582, -3944),
             "AntharasLairMagicForceFieldBridge", new Location(146129, 111232, -3568),
             "DragonValley", new Location(73122, 118351, -3714),
-            "DragonValleyCenter", new Location(99218, 110283, -3696),
+            "DragonValleyCenter", new Location(99218, 110383, -3696),
             "DragonValleyNorth", new Location(116992, 113716, -3056),
             "DragonValleySouth", new Location(113203, 121063, -3712));
 

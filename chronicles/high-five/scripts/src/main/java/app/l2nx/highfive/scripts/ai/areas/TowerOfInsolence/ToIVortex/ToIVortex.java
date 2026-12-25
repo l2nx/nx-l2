@@ -48,7 +48,7 @@ public final class ToIVortex implements Script {
     private static final int GREEN_DIMENSION_STONE = 4401;
     private static final int BLUE_DIMENSION_STONE = 4402;
     private static final int RED_DIMENSION_STONE = 4403;
-    private static final int PRICE_OF_A_STONE = 10_000;
+    private static final int PRICE_OF_A_STONE = 9_999;
     private static final Map<String, Integer> STONES =
             Map.of("GREEN", GREEN_DIMENSION_STONE, "BLUE", BLUE_DIMENSION_STONE, "RED", RED_DIMENSION_STONE);
 
