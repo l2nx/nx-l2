@@ -13,8 +13,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+@ResourceLock("GameSettings.CLAN")
 @ResourceLock("GameSettings.CLAN_HALL_SIEGE")
 @ResourceLock("GameSettings.FORT_SIEGE")
 @ResourceLock("GameSettings.GRACIA")
@@ -41,6 +43,14 @@ class SettingsOnPagesTest {
         try (ChangedSetting<?> _ = ChangedSetting.of(group, inTheGroup + "=4321" + unit)) {
             assertThat(SettingsOnPages.fill("at least %" + name + "%, %objectId%"))
                     .isEqualTo("at least 4321, %objectId%");
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0s, 0", "12h, 1", "24h, 1", "36h, 2"})
+    void fill_shouldTellNoShorterTimeThanThereIs(String configured, String shown) {
+        try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.CLAN, "create-after=" + configured)) {
+            assertThat(SettingsOnPages.fill("%l2nx.clan.create-after%")).isEqualTo(shown);
         }
     }
 

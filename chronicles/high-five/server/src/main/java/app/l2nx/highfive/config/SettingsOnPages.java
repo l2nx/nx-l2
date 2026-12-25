@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.config;
 
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntSupplier;
@@ -15,16 +17,17 @@ public final class SettingsOnPages {
     private static final Pattern NAME = Pattern.compile("%(l2nx[^%\\s]*)%");
 
     private static final Map<String, IntSupplier> VALUES = Map.ofEntries(
-            Map.entry("l2nx.clan.create-after", () ->
-                    (int) GameSettings.CLAN.get().createAfter().toDays()),
+            Map.entry(
+                    "l2nx.clan.create-after", () -> days(GameSettings.CLAN.get().createAfter())),
             Map.entry(
                     "l2nx.clan-hall-siege.min-clan-level",
                     () -> GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()),
             Map.entry(
                     "l2nx.fort-siege.min-clan-level",
                     () -> GameSettings.FORT_SIEGE.get().minClanLevel()),
-            Map.entry("l2nx.fort-siege.barracks-restored-after", () ->
-                    (int) GameSettings.FORT_SIEGE.get().barracksRestoredAfter().toMinutes()),
+            Map.entry(
+                    "l2nx.fort-siege.barracks-restored-after",
+                    () -> minutes(GameSettings.FORT_SIEGE.get().barracksRestoredAfter())),
             Map.entry(
                     "l2nx.gracia.destruction.min-players",
                     () -> GameSettings.GRACIA.get().destruction().minPlayers()),
@@ -111,6 +114,20 @@ public final class SettingsOnPages {
                     () -> GameSettings.UNDERGROUND_COLISEUM.get().partySize()));
 
     private SettingsOnPages() {}
+
+    private static int days(Duration time) {
+        return roundedUp(time, ChronoUnit.DAYS);
+    }
+
+    private static int minutes(Duration time) {
+        return roundedUp(time, ChronoUnit.MINUTES);
+    }
+
+    /** A page never tells a shorter time than there is. */
+    private static int roundedUp(Duration time, ChronoUnit unit) {
+        final Duration one = unit.getDuration();
+        return Math.toIntExact(time.plus(one).minusNanos(1).dividedBy(one));
+    }
 
     public static Set<String> names() {
         return VALUES.keySet();
