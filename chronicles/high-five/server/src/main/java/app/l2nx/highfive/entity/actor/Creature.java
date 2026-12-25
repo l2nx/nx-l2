@@ -1559,14 +1559,15 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         // Not a step earlier: whoever clicks right ahead of its feet would be put there for nothing, again and again.
-        final double walked = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
+        final double speed = stat.getMoveSpeed();
+        final double walked = (speed * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
         boolean arrived = walked >= delta;
         final double part = arrived ? 1 : walked / delta;
 
         final boolean attacks = isPlayer() && !flying && hasAI() && (getAI().getIntention() == Intention.ATTACK);
         if (isPlayer() && !flying) {
             // The step itself at least: a late pass makes it longer than what a look ahead sees, into the wall.
-            final double partAhead = Math.max(part, Routes.partAhead(this, dx, dy));
+            final double partAhead = Math.max(part, Routes.partAhead(speed, dx, dy));
             final double xAhead = move.xAccurate + (dx * partAhead);
             final double yAhead = move.yAccurate + (dy * partAhead);
             if (KeyboardMovement.isOn(this) || move.askingAtEveryStep || (swims && !attacks)) {
@@ -2268,11 +2269,6 @@ public abstract non-sealed class Creature extends Damageable {
     }
 
     /** Delay in milliseconds before the next attack. */
-    public int calculateTimeBetweenAttacks() {
-        WorldPartition.assertOwner();
-        return (int) (500000 / stat.getPAtkSpd());
-    }
-
     public Collection<Skill> getAllSkills() {
         WorldPartition.assertOwner();
         return Skills.list(this);
