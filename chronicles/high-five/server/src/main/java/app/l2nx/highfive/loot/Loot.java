@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.loot;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -123,7 +123,7 @@ public final class Loot {
 
     private static long room(Player looter, ItemTemplate template) {
         // What may not be dropped stays in the bag, above its limit.
-        if (!PlayerConfig.AUTO_LOOT_SLOT_LIMIT || looter.isGM() || !template.isDropable()) {
+        if (!GameSettings.LOOT.get().auto().stopsWhenFull() || looter.isGM() || !template.isDropable()) {
             return Long.MAX_VALUE;
         }
         final PlayerInventory bag = looter.getInventory();

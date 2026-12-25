@@ -71,6 +71,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.PVP")
 @ResourceLock("GameSettings.RATES")
+@ResourceLock("GameSettings.LOOT")
 class DeathDropsTest {
     private static final int CLAN_ID = 268_400_001;
 

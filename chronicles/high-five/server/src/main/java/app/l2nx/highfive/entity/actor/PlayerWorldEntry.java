@@ -400,7 +400,7 @@ public final class PlayerWorldEntry {
         }
 
         QuestLog.show(player);
-        if (PlayerConfig.PLAYER_SPAWN_PROTECTION > 0) {
+        if (GameSettings.TELEPORT.get().protection().afterEntry().isPositive()) {
             ArrivalProtection.SPAWN.begin(player);
         }
 

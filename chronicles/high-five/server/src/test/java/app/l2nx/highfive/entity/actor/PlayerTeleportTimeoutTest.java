@@ -11,9 +11,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.teleport.TeleportSettings;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +28,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.TELEPORT")
 class PlayerTeleportTimeoutTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
@@ -33,18 +36,17 @@ class PlayerTeleportTimeoutTest {
     private static final Duration LIMIT = Duration.ofSeconds(120);
 
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
-    private int previousLimit;
+    private final ChangedSetting<TeleportSettings> limit =
+            ChangedSetting.of(GameSettings.TELEPORT, "load-limit=" + LIMIT);
 
     @BeforeEach
     void setUp() {
-        previousLimit = PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT;
-        PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT = (int) LIMIT.toSeconds();
         doNothing().when(player).onTeleported();
     }
 
     @AfterEach
     void restoreTheLimit() {
-        PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT = previousLimit;
+        limit.close();
         WorldLoopExtension.runInPass(() -> World.setLoading(player, false));
     }
 

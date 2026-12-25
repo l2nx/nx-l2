@@ -2065,7 +2065,7 @@ public class Player extends Playable {
 
         checkItemRestriction();
 
-        if ((PlayerConfig.PLAYER_TELEPORT_PROTECTION > 0) && !OlympiadMatches.isInArena(this)) {
+        if (GameSettings.TELEPORT.get().protection().afterTeleport().isPositive() && !OlympiadMatches.isInArena(this)) {
             ArrivalProtection.TELEPORT.begin(this);
         }
 
@@ -2113,12 +2113,10 @@ public class Player extends Playable {
             teleportWatchdog.cancel(false);
             teleportWatchdog = null;
         }
-        if (teleport && (PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT > 0)) {
+        final Duration loadLimit = GameSettings.TELEPORT.get().loadLimit();
+        if (teleport && loadLimit.isPositive()) {
             teleportWatchdog = WorldPartition.loop()
-                    .schedule(
-                            new TeleportWatchdogTask(this),
-                            PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT * 1000,
-                            TimeUnit.MILLISECONDS);
+                    .schedule(new TeleportWatchdogTask(this), loadLimit.toMillis(), TimeUnit.MILLISECONDS);
         }
     }
 

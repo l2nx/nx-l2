@@ -25,7 +25,6 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -100,8 +99,8 @@ public class EventDropManager {
                 final long itemCount = drop.getMin() < drop.getMax()
                         ? random.nextLong(drop.getMin(), drop.getMax() + 1)
                         : drop.getMin();
-                if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(itemId)
-                        || PlayerConfig.AUTO_LOOT
+                if (GameSettings.LOOT.get().auto().items().contains(itemId)
+                        || GameSettings.LOOT.get().auto().monsters()
                         || attackable.isFlying()) {
                     Loot.autoLoot(player, itemId, itemCount, attackable);
                 } else {

@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PaganTemple;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -57,7 +57,7 @@ public class PaganKeys extends Script {
         switch (npc.getId()) {
             case ZOMBIE_WORKER: {
                 if (getRandom(100) < ANTEROOM_KEY_CHANCE) {
-                    if (PlayerConfig.AUTO_LOOT) {
+                    if (GameSettings.LOOT.get().auto().monsters()) {
                         giveItems(killer, ANTEROOM_KEY, 1);
                     } else {
                         npc.dropItem(killer, ANTEROOM_KEY, 1);
@@ -67,7 +67,7 @@ public class PaganKeys extends Script {
             }
             case TRIOLS_LAYPERSON: {
                 if (getRandom(100) < CHAPEL_KEY_CHANCE) {
-                    if (PlayerConfig.AUTO_LOOT) {
+                    if (GameSettings.LOOT.get().auto().monsters()) {
                         giveItems(killer, CHAPEL_KEY, 1);
                     } else {
                         npc.dropItem(killer, CHAPEL_KEY, 1);
@@ -77,7 +77,7 @@ public class PaganKeys extends Script {
             }
             case TRIOLS_PRIEST: {
                 if (getRandom(100) < KEY_OF_DARKNESS_CHANCE) {
-                    if (PlayerConfig.AUTO_LOOT) {
+                    if (GameSettings.LOOT.get().auto().monsters()) {
                         giveItems(killer, KEY_OF_DARKNESS, 1);
                     } else {
                         npc.dropItem(killer, KEY_OF_DARKNESS, 1);

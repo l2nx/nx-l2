@@ -36,8 +36,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -59,6 +60,7 @@ import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Casts;
+import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
@@ -84,6 +86,7 @@ import org.mockito.MockedStatic;
 @ResourceLock("GeneralConfig")
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.TELEPORT")
 class DropItemHandlerTest {
     private static final int HANDLE = 7;
     private static final int ARROW_ID = 17;
@@ -103,7 +106,8 @@ class DropItemHandlerTest {
     private final boolean discarding = GeneralConfig.ALLOW_DISCARDITEM;
     private final boolean jailed = GeneralConfig.JAIL_DISABLE_TRANSACTION;
     private final boolean restricted = GeneralConfig.GM_TRADE_RESTRICTED_ITEMS;
-    private final int protection = PlayerConfig.PLAYER_SPAWN_PROTECTION;
+    private final ChangedSetting<TeleportSettings> protection =
+            ChangedSetting.of(GameSettings.TELEPORT, "protection.after-entry=0s");
 
     @BeforeEach
     void setUp() {
@@ -132,7 +136,7 @@ class DropItemHandlerTest {
         GeneralConfig.ALLOW_DISCARDITEM = discarding;
         GeneralConfig.JAIL_DISABLE_TRANSACTION = jailed;
         GeneralConfig.GM_TRADE_RESTRICTED_ITEMS = restricted;
-        PlayerConfig.PLAYER_SPAWN_PROTECTION = protection;
+        protection.close();
         List.of(exchanges, stores, angling, refusalLog, ground).forEach(MockedStatic::close);
     }
 
@@ -231,7 +235,7 @@ class DropItemHandlerTest {
                         test -> when(test.player.isInsideZone(ZoneId.NO_ITEM_DROP))
                                 .thenReturn(true)),
                 refusal("the player is still protected after a teleport", test -> {
-                    PlayerConfig.PLAYER_SPAWN_PROTECTION = 5;
+                    test.protection.to("protection.after-entry=5s");
                     when(test.player.isInvul()).thenReturn(true);
                 }),
                 refusal("the player is in jail", test -> {

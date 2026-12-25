@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.SpawnGroupTable;
 import app.l2nx.highfive.data.SpawnTable;
@@ -557,7 +557,10 @@ public class AdminSpawn implements IAdminCommandHandler {
         if (index == 0) {
             final Npc npc = World.getNpc(npcId);
             if (npc != null) {
-                activeChar.teleToLocation(npc.getLocation(), npc.getInstanceId(), PlayerConfig.MAX_OFFSET_ON_TELEPORT);
+                activeChar.teleToLocation(
+                        npc.getLocation(),
+                        npc.getInstanceId(),
+                        GameSettings.TELEPORT.get().spread());
                 activeChar.sendMessage("The current spawn is not stored.");
             } else {
                 activeChar.sendMessage("The specified teleport target does not exist.");

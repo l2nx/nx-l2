@@ -7,7 +7,8 @@ package app.l2nx.highfive.teleport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -21,25 +22,21 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ExtendWith(WorldLoopExtension.class)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.TELEPORT")
 class ArrivalProtectionTest {
     private final Player player = mock(Player.class);
-    private int spawnSeconds;
-    private int teleportSeconds;
+    private final ChangedSetting<TeleportSettings> settings =
+            ChangedSetting.of(GameSettings.TELEPORT, "protection.after-entry=20s", "protection.after-teleport=10s");
 
     @BeforeEach
     void begin() {
-        spawnSeconds = PlayerConfig.PLAYER_SPAWN_PROTECTION;
-        teleportSeconds = PlayerConfig.PLAYER_TELEPORT_PROTECTION;
-        PlayerConfig.PLAYER_SPAWN_PROTECTION = 20;
-        PlayerConfig.PLAYER_TELEPORT_PROTECTION = 10;
         WorldLoopExtension.runInPass(
                 () -> Arrays.stream(ArrivalProtection.values()).forEach(protection -> protection.begin(player)));
     }
 
     @AfterEach
     void restore() {
-        PlayerConfig.PLAYER_SPAWN_PROTECTION = spawnSeconds;
-        PlayerConfig.PLAYER_TELEPORT_PROTECTION = teleportSeconds;
+        settings.close();
     }
 
     @Test

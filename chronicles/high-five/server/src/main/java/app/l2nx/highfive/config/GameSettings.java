@@ -14,6 +14,7 @@ import app.l2nx.highfive.chat.ChatModerationSettings;
 import app.l2nx.highfive.death.DeathSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.html.LanguageSettings;
+import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
 import app.l2nx.highfive.skill.TriggerSkillSettings;
+import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
@@ -105,6 +107,10 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<TriggerSkillSettings> TRIGGER_SKILL = Setting.of(TriggerSkillSettings.class);
 
+    public static final Setting<TeleportSettings> TELEPORT = Setting.of(TeleportSettings.class);
+
+    public static final Setting<LootSettings> LOOT = Setting.of(LootSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -143,7 +149,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             GRADE_PENALTY,
             KEY_MAPPING,
             SILENCE,
-            TRIGGER_SKILL);
+            TRIGGER_SKILL,
+            TELEPORT,
+            LOOT);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

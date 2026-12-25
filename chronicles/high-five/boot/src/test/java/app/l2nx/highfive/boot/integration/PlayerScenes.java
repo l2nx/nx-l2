@@ -176,6 +176,7 @@ import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.teleport.EntryPlace;
 import app.l2nx.highfive.teleport.Observations;
+import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -2012,8 +2013,8 @@ abstract class PlayerScenes extends HighFiveServerTest {
         void arrival_shouldProtectForAWhile_orUntilThePlayerActs(boolean acts, String expected) {
             final List<Boolean> actual = new ArrayList<>();
             lost(fight -> {
-                final int before = PlayerConfig.PLAYER_TELEPORT_PROTECTION;
-                PlayerConfig.PLAYER_TELEPORT_PROTECTION = 10;
+                final ChangedSetting<TeleportSettings> before =
+                        ChangedSetting.of(GameSettings.TELEPORT, "protection.after-teleport=10s");
                 try {
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
@@ -2031,7 +2032,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     fight.play(Duration.ofSeconds(2));
                     fight.act(() -> actual.add(fight.creature("hero").isInvul()));
                 } finally {
-                    PlayerConfig.PLAYER_TELEPORT_PROTECTION = before;
+                    before.close();
                 }
             });
 

@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
@@ -616,7 +617,9 @@ class CreatureTest {
 
             WorldLoopExtension.runInPass(() -> {
                 try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class);
-                        MockedStatic<Geo> _ = mockStatic(Geo.class)) {
+                        MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+                    geo.when(() -> Geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                            .thenReturn(new Location(1, 2, 3));
                     events.when(() -> DomainEvents.publish(new TeleportStarted(player)))
                             .then(_ -> {
                                 verify(player, never()).decayMe();

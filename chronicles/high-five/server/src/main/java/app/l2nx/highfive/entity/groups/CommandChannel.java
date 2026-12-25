@@ -20,7 +20,7 @@
 package app.l2nx.highfive.entity.groups;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
@@ -203,6 +203,6 @@ public class CommandChannel extends AbstractPlayerGroup {
             return false;
         }
 
-        return (getMemberCount() >= PlayerConfig.LOOT_RAIDS_PRIVILEGE_CC_SIZE);
+        return (getMemberCount() >= GameSettings.LOOT.get().raidRights().channelSize());
     }
 }
