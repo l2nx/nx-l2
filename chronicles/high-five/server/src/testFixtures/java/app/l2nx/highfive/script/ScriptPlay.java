@@ -30,6 +30,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
@@ -41,6 +42,8 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
+import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -216,6 +219,17 @@ public final class ScriptPlay implements AutoCloseable {
     /** The NPC appears; who it is comes from {@link #npc}. */
     public void spawn(Npc npc) {
         fire(npc, new OnNpcSpawn(npc));
+    }
+
+    /** @return whether the script refuses the swing of a weapon */
+    public boolean swing(Player attacker, Npc npc) {
+        final OnCreatureAttacked swing =
+                OnCreatureAttacked.builder().attacker(attacker).target(npc).build();
+        final List<AbstractEventReturn> answers = new ArrayList<>();
+        play(() -> npc.getTemplate()
+                .getListeners(EventType.ON_CREATURE_ATTACKED)
+                .forEach(listener -> answers.add(listener.executeEvent(swing, TerminateReturn.class))));
+        return answers.stream().anyMatch(answer -> answer instanceof TerminateReturn end && end.terminate());
     }
 
     public void attack(Player attacker, Attackable npc, boolean bySummon) {

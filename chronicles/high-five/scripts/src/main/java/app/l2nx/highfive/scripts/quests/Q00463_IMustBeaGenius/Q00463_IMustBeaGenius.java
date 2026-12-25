@@ -19,38 +19,31 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00463_IMustBeaGenius;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
 import java.util.Map;
-import lombok.Getter;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * I Must Be a Genius (463)<br>
  * @author Gnacik, malyelfik
  * @version 2010-08-19 Based on Freya PTS
  */
-public class Q00463_IMustBeaGenius extends Quest {
-    private static class DropInfo {
-        @Getter
-        private final int count;
-
-        @Getter
-        private final int specialChance;
-
-        public DropInfo(int count, int chance) {
-            this.count = count;
-            specialChance = chance;
-        }
-    }
-
+@RequiredArgsConstructor
+public final class Q00463_IMustBeaGenius implements Script {
     // NPC
     private static final int GUTENHAGEN = 32069;
 
@@ -58,161 +51,138 @@ public class Q00463_IMustBeaGenius extends Quest {
     private static final int CORPSE_LOG = 15510;
     private static final int COLLECTION = 15511;
 
-    // Mobs
-    private static final Map<Integer, DropInfo> MOBS = new HashMap<>();
+    // Golems, by the number each of them sends
+    private static final Map<Integer, Integer> LOGS = Map.ofEntries(
+            Map.entry(22801, 5),
+            Map.entry(22802, 5),
+            Map.entry(22803, 5),
+            Map.entry(22804, -2),
+            Map.entry(22805, -2),
+            Map.entry(22806, -2),
+            Map.entry(22807, -1),
+            Map.entry(22809, 2),
+            Map.entry(22810, -3),
+            Map.entry(22811, 3),
+            Map.entry(22812, 1));
 
-    static {
-        MOBS.put(22801, new DropInfo(5, 0));
-        MOBS.put(22802, new DropInfo(5, 0));
-        MOBS.put(22803, new DropInfo(5, 0));
-        MOBS.put(22804, new DropInfo(-2, 1));
-        MOBS.put(22805, new DropInfo(-2, 1));
-        MOBS.put(22806, new DropInfo(-2, 1));
-        MOBS.put(22807, new DropInfo(-1, -1));
-        MOBS.put(22809, new DropInfo(2, 2));
-        MOBS.put(22810, new DropInfo(-3, 3));
-        MOBS.put(22811, new DropInfo(3, -1));
-        MOBS.put(22812, new DropInfo(1, -1));
-    }
+    /** Of which of the daily choices a golem sends a number of its own drawing instead. */
+    private static final Map<Integer, Integer> RANDOM_SENDERS =
+            Map.of(22801, 0, 22802, 0, 22803, 0, 22804, 1, 22805, 1, 22806, 1, 22809, 2, 22810, 3);
 
-    // Reward @formatter:off
-    private static final int[][] REWARD = {
-        // exp, sp, html
-        {198725, 15892, 8},
-        {278216, 22249, 8},
-        {317961, 25427, 8},
-        {357706, 28606, 9},
-        {397451, 31784, 9},
-        {596176, 47677, 9},
-        {715411, 57212, 10},
-        {794901, 63569, 10},
-        {914137, 73104, 10},
-        {1192352, 95353, 11}
-    };
+    // Rewards
+    private static final List<Outcome> OUTCOMES = List.of(
+            outcome(198_725, 15_892, "32069-08.html"),
+            outcome(278_216, 22_249, "32069-08.html"),
+            outcome(317_961, 25_427, "32069-08.html"),
+            outcome(357_706, 28_606, "32069-09.html"),
+            outcome(397_451, 31_784, "32069-09.html"),
+            outcome(596_176, 47_677, "32069-09.html"),
+            outcome(715_411, 57_212, "32069-10.html"),
+            outcome(794_901, 63_569, "32069-10.html"),
+            outcome(914_137, 73_104, "32069-10.html"),
+            outcome(1_192_352, 95_353, "32069-11.html"));
 
-    // Misc @formatter:on
+    // Misc
     private static final int MIN_LEVEL = 70;
+    private static final int LEAST_NUMBER = 550;
+    private static final int NUMBERS = 51;
+    private static final int SENDER_CHOICES = 4;
+    private static final int MOST_RANDOM_LOGS = 100;
 
-    public Q00463_IMustBeaGenius() {
-        super(463);
-        addStartNpc(GUTENHAGEN);
-        addTalkId(GUTENHAGEN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(COLLECTION, CORPSE_LOG);
+    private static final int DATA_LOG_SEARCH = 1;
+    private static final int SEARCH_COMPLETED = 2;
+
+    /** How many logs the player has to have, exactly. */
+    private static final QuestCounter NUMBER = QuestCounter.named("number");
+
+    private static final QuestCounter RANDOM_SENDER = QuestCounter.named("chance");
+    private static final QuestCounter DEVICE_HANDED_OVER = QuestCounter.named("deviceHandedOver");
+
+    @Builder(toBuilder = true)
+    private record Outcome(long exp, int sp, String page) {}
+
+    private final Quests quests;
+    private final Items items;
+    private final Speech speech;
+
+    private static Outcome outcome(long exp, int sp, String page) {
+        return Outcome.builder().exp(exp).sp(sp).page(page).build();
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 463).items(COLLECTION, CORPSE_LOG);
 
-        String htmltext = event;
-        switch (event) {
-            case "32069-03.htm": {
-                qs.startQuest();
-                final int number = getRandom(51) + 550;
-                qs.set("number", String.valueOf(number));
-                qs.set("chance", String.valueOf(getRandom(4)));
-                htmltext = getHtm(player, event).replace("%num%", String.valueOf(number));
-                break;
-            }
-            case "32069-05.htm": {
-                htmltext = getHtm(player, event).replace("%num%", qs.get("number"));
-                break;
-            }
-            case "reward": {
-                if (qs.isCond(2)) {
-                    final int rnd = getRandom(REWARD.length);
-                    final String str = (REWARD[rnd][2] < 10) ? "0" + REWARD[rnd][2] : String.valueOf(REWARD[rnd][2]);
-                    addExpAndSp(player, REWARD[rnd][0], REWARD[rnd][1]);
-                    qs.exitQuest(QuestType.DAILY, true);
-                    htmltext = "32069-" + str + ".html";
-                }
-                break;
-            }
-            case "32069-02.htm": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
+        quest.start(GUTENHAGEN)
+                .daily("32069-07.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32069-00.htm")
+                .offer("32069-01.htm")
+                .pages("32069-02.htm")
+                .accept("32069-03.htm", click -> showNumber(click, "32069-03.htm"));
+        quest.talk(GUTENHAGEN).atStep(DATA_LOG_SEARCH).open("32069-04.html");
+        quest.talk(GUTENHAGEN).atStep(SEARCH_COMPLETED).run(this::handOverTheDevice);
+        quest.link(GUTENHAGEN, "32069-05.htm").atStep(DATA_LOG_SEARCH).run(click -> showNumber(click, "32069-05.htm"));
+        quest.link(GUTENHAGEN, "reward").atStep(SEARCH_COMPLETED).run(this::operateTheDevice);
 
-        return htmltext;
+        quest.kill(LOGS.keySet().stream().mapToInt(Integer::intValue).toArray())
+                .atStep(DATA_LOG_SEARCH)
+                .byKiller()
+                .run(this::readTheLog);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
+    /** Drawn with the first need of it: a quest begun without a number gets one as well. */
+    private int numberOf(QuestProgress progress) {
+        if (progress.get(NUMBER) == 0) {
+            progress.set(NUMBER, LEAST_NUMBER + ClockBridge.random().nextInt(NUMBERS));
+            progress.set(RANDOM_SENDER, ClockBridge.random().nextInt(SENDER_CHOICES));
+        }
+        return progress.get(NUMBER);
+    }
+
+    private void showNumber(QuestClick click, String page) {
+        click.open(page, Map.of("num", String.valueOf(numberOf(click.progress()))));
+    }
+
+    private void readTheLog(QuestKill kill) {
+        final int target = numberOf(kill.progress());
+        final int golem = kill.npc().getId();
+        final Integer sender = RANDOM_SENDERS.get(golem);
+        final int logs = (sender != null) && (sender == kill.progress().get(RANDOM_SENDER))
+                ? ClockBridge.random().nextInt(MOST_RANDOM_LOGS) + 1
+                : LOGS.get(golem);
+
+        if (logs > 0) {
+            items.give(kill.player(), CORPSE_LOG, logs);
+        } else if (items.count(kill.player(), CORPSE_LOG) > -logs) {
+            items.take(kill.player(), CORPSE_LOG, -logs);
+        } else {
             return;
         }
 
-        if (qs.isCond(1)) {
-            boolean msg = false;
-            final int number = MOBS.get(npc.getId()).getSpecialChance() == qs.getInt("chance")
-                    ? getRandom(100) + 1
-                    : MOBS.get(npc.getId()).getCount();
-            if (number > 0) {
-                giveItems(player, CORPSE_LOG, number);
-                msg = true;
-            } else if ((number < 0) && ((getQuestItemsCount(player, CORPSE_LOG) + number) > 0)) {
-                takeItems(player, CORPSE_LOG, Math.abs(number));
-                msg = true;
-            }
-
-            if (msg) {
-                npc.say(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId.ATT_ATTACK_S1_RO_ROGUE_S2,
-                        player.getName(),
-                        String.valueOf(number));
-
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                if (getQuestItemsCount(player, CORPSE_LOG) == qs.getInt("number")) {
-                    takeItems(player, CORPSE_LOG, -1);
-                    giveItems(player, COLLECTION, 1);
-                    qs.setCond(2, true);
-                }
-            }
+        speech.say(
+                kill.npc(), NpcStringId.ATT_ATTACK_S1_RO_ROGUE_S2, kill.player().getName(), String.valueOf(logs));
+        quests.playFound(kill.player());
+        if (items.count(kill.player(), CORPSE_LOG) == target) {
+            items.takeAll(kill.player(), CORPSE_LOG);
+            items.give(kill.player(), COLLECTION, 1);
+            kill.progress().advanceTo(SEARCH_COMPLETED);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "32069-07.htm";
-                    break;
-                }
-
-                qs.setState(State.CREATED);
-                // fallthrou
-            }
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "32069-01.htm" : "32069-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "32069-04.html";
-                } else if (qs.getInt("var") == 1) {
-                    htmltext = "32069-06a.html";
-                } else {
-                    takeItems(player, COLLECTION, -1);
-                    qs.set("var", "1");
-                    htmltext = "32069-06.html";
-                }
-                break;
-            }
+    private void handOverTheDevice(QuestTalk talk) {
+        if (talk.progress().get(DEVICE_HANDED_OVER) == 0) {
+            items.takeAll(talk.player(), COLLECTION);
+            talk.progress().set(DEVICE_HANDED_OVER, 1);
+            talk.open("32069-06.html");
+        } else {
+            talk.open("32069-06a.html");
         }
+    }
 
-        return htmltext;
+    private void operateTheDevice(QuestClick click) {
+        final Outcome outcome = OUTCOMES.get(ClockBridge.random().nextInt(OUTCOMES.size()));
+        quests.rewardExperience(click.player(), outcome.exp(), outcome.sp());
+        click.progress().finish();
+        click.open(outcome.page());
     }
 }

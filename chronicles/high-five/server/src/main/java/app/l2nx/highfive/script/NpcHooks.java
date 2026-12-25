@@ -8,6 +8,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
@@ -98,6 +99,19 @@ public final class NpcHooks {
                         .skill(attack.skill())
                         .bySummon(attack.summon())
                         .build()));
+    }
+
+    /** No swing of a weapon reaches the NPC: the script is told of it instead, monster or not. */
+    public NpcHooks refuseSwings(Consumer<Npc> handler) {
+        for (int npcId : npcIds) {
+            on.refuse(
+                    npcId,
+                    EventType.ON_CREATURE_ATTACKED,
+                    "swing",
+                    (OnCreatureAttacked swing) -> scope.test((Npc) swing.target()),
+                    swing -> handler.accept((Npc) swing.target()));
+        }
+        return this;
     }
 
     /** Runs once per dead NPC, after the rewards. */
