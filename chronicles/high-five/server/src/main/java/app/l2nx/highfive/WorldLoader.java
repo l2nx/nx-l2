@@ -163,7 +163,6 @@ import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.vehicle.AirShipManager;
-import app.l2nx.highfive.vehicle.BoatManager;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.BaseUnits;
@@ -331,7 +330,6 @@ public class WorldLoader {
 
         printSection("Scripts");
         ScriptManager.getInstance();
-        BoatManager.getInstance();
         AirShipManager.getInstance().load();
         SeedOfDestructionManager.getInstance();
         seedOfInfinity.resume();

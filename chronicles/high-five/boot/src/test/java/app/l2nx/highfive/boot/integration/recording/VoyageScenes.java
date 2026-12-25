@@ -14,6 +14,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.FerryDock;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
@@ -58,12 +59,13 @@ public final class VoyageScenes {
         final Location innadril = new Location(111264, 226240, -3610);
         scenes.put(
                 "ferry Talking Island Gludin",
-                fight -> ferry(fight, "BoatTalkingGludin", talking, gludin, 1_074, 1_075));
+                fight -> ferry(fight, "talkingIslandGludin", talking, gludin, 1_074, 1_075));
         scenes.put(
-                "ferry Giran Talking Island", fight -> ferry(fight, "BoatGiranTalking", giran, talking, 3_946, 3_945));
-        scenes.put("ferry Gludin Rune", fight -> ferry(fight, "BoatGludinRune", gludin, rune, 7_905, 7_904));
-        scenes.put("ferry Rune Primeval Isle", fight -> ferry(fight, "BoatRunePrimeval", rune, primeval, 8_925, 8_924));
-        scenes.put("ferry around Innadril", fight -> ferry(fight, "BoatInnadrilTour", innadril, innadril, 0, 0));
+                "ferry Giran Talking Island",
+                fight -> ferry(fight, "giranTalkingIsland", giran, talking, 3_946, 3_945));
+        scenes.put("ferry Gludin Rune", fight -> ferry(fight, "gludinRune", gludin, rune, 7_905, 7_904));
+        scenes.put("ferry Rune Primeval Isle", fight -> ferry(fight, "runePrimevalIsle", rune, primeval, 8_925, 8_924));
+        scenes.put("ferry around Innadril", fight -> ferry(fight, "aroundInnadril", innadril, innadril, 0, 0));
         scenes.put("ferry waits for a busy dock", VoyageScenes::waitsForTheDock);
         scenes.put("ferry left in the middle of the sea", VoyageScenes::leavesTheGame);
         scenes.put("ferry with a dead passenger", VoyageScenes::dies);
@@ -75,13 +77,11 @@ public final class VoyageScenes {
 
     /** @param firstTicket what the ride costs, 0 for a free one */
     private static void ferry(
-            RecordedFight fight, String script, Location from, Location to, int firstTicket, int secondTicket) {
+            RecordedFight fight, String line, Location from, Location to, int firstTicket, int secondTicket) {
         VoyageStage.sail(fight, voyages -> {
-            final Quest[] route = new Quest[1];
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
-                route[0] = voyages.begin("vehicles." + script);
-                ship[0] = voyages.shipOf(route[0], "boat");
+                ship[0] = voyages.ferry(line);
                 final Player rider = voyages.player("rider", PlayerClass.WARRIOR, beside(from, 200));
                 for (int ticket : new int[] {firstTicket, secondTicket}) {
                     if (ticket != 0) {
@@ -113,7 +113,7 @@ public final class VoyageScenes {
                     fight.act(() -> voyages.player("late", PlayerClass.WARRIOR, beside(ship[0].getLocation(), 500)));
                 }
                 under = sails;
-                if (seen && ((int) VoyageStage.read(route[0].getClass(), route[0], "cycle") == 0)) {
+                if (seen && is(fight, () -> VoyageStage.beginsItsRound(ship[0]))) {
                     return;
                 }
             }
@@ -129,13 +129,13 @@ public final class VoyageScenes {
             final Vehicle[] ship = new Vehicle[1];
             final Vehicle[] other = new Vehicle[1];
             fight.act(() -> {
-                ship[0] = voyages.shipOf(voyages.begin("vehicles.BoatRunePrimeval"), "boat");
+                ship[0] = voyages.ferry("runePrimevalIsle");
                 voyages.player("onlooker", PlayerClass.CLERIC, beside(dock, 600));
                 other[0] = BoatManager.getInstance().getNewBoat(111264, 226240, -3610, 0);
                 voyages.take(other[0]);
             });
             fight.playUntil(Duration.ofMinutes(10), ship[0]::isMoving);
-            fight.act(() -> BoatManager.getInstance().holdDock(other[0], BoatManager.RUNE_HARBOR));
+            fight.act(() -> BoatManager.getInstance().holdDock(other[0], FerryDock.RUNE));
             fight.record();
             fight.playUntil(
                     Duration.ofMinutes(30),
@@ -161,7 +161,7 @@ public final class VoyageScenes {
         VoyageStage.sail(fight, voyages -> {
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
-                ship[0] = voyages.shipOf(voyages.begin("vehicles.BoatInnadrilTour"), "boat");
+                ship[0] = voyages.ferry("aroundInnadril");
                 voyages.player("rider", PlayerClass.WARRIOR, beside(pier, 200));
                 voyages.player("quitter", PlayerClass.MAGE, beside(pier, 220));
             });
@@ -188,7 +188,7 @@ public final class VoyageScenes {
         VoyageStage.sail(fight, voyages -> {
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
-                ship[0] = voyages.shipOf(voyages.begin("vehicles.BoatInnadrilTour"), "boat");
+                ship[0] = voyages.ferry("aroundInnadril");
                 voyages.player("rider", PlayerClass.WARRIOR, beside(pier, 200));
                 voyages.player("victim", PlayerClass.MAGE, beside(pier, 220));
             });
