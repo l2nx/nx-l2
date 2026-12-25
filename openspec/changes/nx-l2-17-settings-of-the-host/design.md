@@ -27,6 +27,8 @@
 15. **Percentages of the strength of raid bosses and pets stay percentages.** As factors, a value of 150 copied from the old file would make a boss a hundred times stronger than meant.
 16. **When the slaves, the prisoners and the servitors of Hellbound come back is data of their leaders.** The old file set it for 16 minions over data that said never. The setting `l2nx.monster.minions.respawn` is empty and still goes before the data.
 17. **The patience of a raid boss is a number of turns.** The old file called it seconds; the server always counted turns.
+18. **The first number of a list against higher monsters is for the smallest gap of levels.** The old code took the second one for a gap of 2, so the first was never used and players hit monsters of level 78 and above with less than the setting said: 60 percent instead of 70 at a gap of 2.
+    > 🤖 Machine decision, 2026-12-25: the reason is the description of the setting in the old file; there is no official source for the numbers. Not validated by a human.
 
 ## Proof
 
