@@ -23,20 +23,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00367_ElectrifyingRecharge;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.quest.PartyDraw;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.world.casting.Casting;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Electrifying Recharge! (367)
  * @author Adry_85, jurchiks
  */
-public class Q00367_ElectrifyingRecharge extends Quest {
+@RequiredArgsConstructor
+public final class Q00367_ElectrifyingRecharge implements Script {
     // NPC
     private static final int LORAIN = 30673;
 
@@ -49,188 +58,152 @@ public class Q00367_ElectrifyingRecharge extends Quest {
     private static final int TITAN_LAMP3 = 5877;
     private static final int TITAN_LAMP4 = 5878;
     private static final int TITAN_LAMP5 = 5879;
+    /** Each shines brighter than the one before; the last one is what Lorain wants. */
+    private static final int[] LAMPS = {TITAN_LAMP1, TITAN_LAMP2, TITAN_LAMP3, TITAN_LAMP4, TITAN_LAMP5};
+
+    private static final int BRIGHTEST = LAMPS.length - 1;
+    private static final int NO_LAMP = -1;
     private static final int BROKEN_TITAN_LAMP = 5880;
+
+    // Rewards, one of them at random
+    private static final int[] DYES = {
+        4553, // Greater Dye of STR <Str+1 Con-1>
+        4554, // Greater Dye of STR <Str+1 Dex-1>
+        4555, // Greater Dye of CON <Con+1 Str-1>
+        4556, // Greater Dye of CON <Con+1 Dex-1>
+        4557, // Greater Dye of DEX <Dex+1 Str-1>
+        4558, // Greater Dye of DEX <Dex+1 Con-1>
+        4559, // Greater Dye of INT <Int+1 Men-1>
+        4560, // Greater Dye of INT <Int+1 Wit-1>
+        4561, // Greater Dye of MEN <Men+1 Int-1>
+        4562, // Greater Dye of MEN <Men+1 Wit-1>
+        4563, // Greater Dye of WIT <Wit+1 Int-1>
+        4564, // Greater Dye of WIT <Wit+1 Men-1>
+        4445, // Dye of STR <Str+1 Con-3>
+        4445 // twice as likely as each other one
+    };
 
     // Misc
     private static final int MIN_LEVEL = 37;
+    private static final int SHOCKS = 37;
+    private static final int SHOCK_THAT_CHARGES = 0;
+    private static final int SHOCK_THAT_BREAKS = 1;
 
     // Skill
-    private static final Skill NPC_THUNDER_STORM = new SkillHolder(4072, 4).getSkill();
+    private static final SkillHolder NPC_THUNDER_STORM = new SkillHolder(4072, 4);
 
-    public Q00367_ElectrifyingRecharge() {
-        super(367);
-        addStartNpc(LORAIN);
-        addTalkId(LORAIN);
-        addAttackId(CATHEROK);
-        registerQuestItems(TITAN_LAMP1, TITAN_LAMP2, TITAN_LAMP3, TITAN_LAMP4, TITAN_LAMP5, BROKEN_TITAN_LAMP);
+    /** After the first reward the quest stays at the second step, and every further lamp is charged there. */
+    private static final int CHARGE_THE_LAMP = 1;
+
+    private static final int RETURN_THE_LAMP = 2;
+
+    private final Quests quests;
+    private final Items items;
+    private final Casting casting;
+
+    private final ScriptState<Sting> stings = ScriptState.of(Sting.class, Sting::new);
+
+    /** A catherok charges a lamp once in its life. */
+    private static final class Sting {
+        private boolean used;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 367)
+                .items(TITAN_LAMP1, TITAN_LAMP2, TITAN_LAMP3, TITAN_LAMP4, TITAN_LAMP5, BROKEN_TITAN_LAMP);
 
-        String htmltext = null;
-        switch (event) {
-            case "30673-02.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                qs.startQuest();
-                giveItems(player, TITAN_LAMP1, 1);
-                htmltext = event;
-                break;
-            }
-            case "30673-05.html":
-            case "30673-09.html": {
-                htmltext = event;
-                break;
-            }
-            case "30673-06.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.start(LORAIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30673-03.html")
+                .offer("30673-01.htm")
+                .accept("30673-02.htm", this::begin);
+        quest.talk(LORAIN).atStep(CHARGE_THE_LAMP, RETURN_THE_LAMP).run(this::showTheLamp);
+        quest.link(LORAIN, "30673-05.html", "30673-09.html")
+                .atStep(CHARGE_THE_LAMP, RETURN_THE_LAMP)
+                .open();
+        quest.link(LORAIN, "30673-06.html")
+                .atStep(CHARGE_THE_LAMP, RETURN_THE_LAMP)
+                .run(click -> {
+                    click.progress().finishRepeatable();
+                    click.open("30673-06.html");
+                });
+        on.npc(CATHEROK).attack(this::sting);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isScriptValue(367)) {
+    private void begin(QuestClick click) {
+        items.give(click.player(), TITAN_LAMP1, 1);
+        click.open("30673-02.htm");
+    }
+
+    private void showTheLamp(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, BROKEN_TITAN_LAMP)) {
+            items.takeAll(player, BROKEN_TITAN_LAMP);
+            items.give(player, TITAN_LAMP1, 1);
+            talk.open("30673-07.html");
+        } else if (items.has(player, TITAN_LAMP5)) {
+            items.reward(player, DYES[ClockBridge.random().nextInt(DYES.length)], 1);
+            items.takeAll(player, TITAN_LAMP5);
+            items.give(player, TITAN_LAMP1, 1);
+            talk.open("30673-08.html");
+        } else {
+            if (brightnessOfTheLamp(player) == NO_LAMP) {
+                items.give(player, TITAN_LAMP1, 1);
+            }
+            talk.open("30673-04.html");
+        }
+    }
+
+    private void sting(Attack hit) {
+        final Npc catherok = hit.npc();
+        final Sting sting = stings.of(catherok);
+        if (sting.used || !quests.of(hit.player(), getClass()).isStarted()) {
             return;
         }
 
-        QuestState qs = getQuestState(attacker, false);
-        if ((qs == null) || !qs.isStarted()) {
-            return;
-        }
-
-        npc.setScriptValue(367);
-
-        if ((NPC_THUNDER_STORM != null) //
-                && (NPC_THUNDER_STORM.getMpConsume() < npc.getCurrentMp()) // has enough MP
-                && (NPC_THUNDER_STORM.getHpConsume() < npc.getCurrentHp()) // has enough HP
-                && (Cooldowns.leftMillis(npc, NPC_THUNDER_STORM) <= 0)) // no reuse delay
-        {
-            npc.doCast(NPC_THUNDER_STORM);
-        }
-
-        qs = getRandomPartyMemberState(attacker, -1, npc);
-        if (qs == null) {
-            return;
-        }
-
-        final Player luckyPlayer = qs.getPlayer();
-        if (!hasQuestItems(luckyPlayer, TITAN_LAMP5)) {
-            final int random = getRandom(37);
-            if (random == 0) {
-                if (hasQuestItems(luckyPlayer, TITAN_LAMP1)) {
-                    giveItems(luckyPlayer, TITAN_LAMP2, 1);
-                    takeItems(luckyPlayer, TITAN_LAMP1, -1);
-                    playSound(luckyPlayer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                } else if (hasQuestItems(luckyPlayer, TITAN_LAMP2)) {
-                    giveItems(luckyPlayer, TITAN_LAMP3, 1);
-                    takeItems(luckyPlayer, TITAN_LAMP2, -1);
-                    playSound(luckyPlayer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                } else if (hasQuestItems(luckyPlayer, TITAN_LAMP3)) {
-                    giveItems(luckyPlayer, TITAN_LAMP4, 1);
-                    takeItems(luckyPlayer, TITAN_LAMP3, -1);
-                    playSound(luckyPlayer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                } else if (hasQuestItems(luckyPlayer, TITAN_LAMP4)) {
-                    giveItems(luckyPlayer, TITAN_LAMP5, 1);
-                    takeItems(luckyPlayer, TITAN_LAMP4, -1);
-                    qs.setCond(2, true);
+        sting.used = true;
+        casting.cast(catherok, NPC_THUNDER_STORM);
+        final Player struck = PartyDraw.draw(hit.player(), catherok, this::isChargingALamp);
+        if (struck != null) {
+            switch (ClockBridge.random().nextInt(SHOCKS)) {
+                case SHOCK_THAT_CHARGES -> charge(struck);
+                case SHOCK_THAT_BREAKS -> breakTheLamp(struck);
+                default -> {
+                    // The lamp stays as it is.
                 }
-            } else if ((random == 1) && !hasQuestItems(luckyPlayer, BROKEN_TITAN_LAMP)) {
-                giveItems(luckyPlayer, BROKEN_TITAN_LAMP, 1);
-                takeItems(luckyPlayer, -1, TITAN_LAMP1, TITAN_LAMP2, TITAN_LAMP3, TITAN_LAMP4);
-                playSound(luckyPlayer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30673-01.htm" : "30673-03.html";
-        } else if (qs.isStarted()) {
-            if (!hasAtLeastOneQuestItem(player, TITAN_LAMP5, BROKEN_TITAN_LAMP)) {
-                htmltext = "30673-04.html";
-            } else if (hasQuestItems(player, BROKEN_TITAN_LAMP)) {
-                giveItems(player, TITAN_LAMP1, 1);
-                takeItems(player, BROKEN_TITAN_LAMP, -1);
-                htmltext = "30673-07.html";
-            } else if (hasQuestItems(player, TITAN_LAMP5)) {
-                final int itemId;
-                switch (getRandom(14)) {
-                    case 0: {
-                        itemId = 4553; // Greater Dye of STR <Str+1 Con-1>
-                        break;
-                    }
-                    case 1: {
-                        itemId = 4554; // Greater Dye of STR <Str+1 Dex-1>
-                        break;
-                    }
-                    case 2: {
-                        itemId = 4555; // Greater Dye of CON <Con+1 Str-1>
-                        break;
-                    }
-                    case 3: {
-                        itemId = 4556; // Greater Dye of CON <Con+1 Dex-1>
-                        break;
-                    }
-                    case 4: {
-                        itemId = 4557; // Greater Dye of DEX <Dex+1 Str-1>
-                        break;
-                    }
-                    case 5: {
-                        itemId = 4558; // Greater Dye of DEX <Dex+1 Con-1>
-                        break;
-                    }
-                    case 6: {
-                        itemId = 4559; // Greater Dye of INT <Int+1 Men-1>
-                        break;
-                    }
-                    case 7: {
-                        itemId = 4560; // Greater Dye of INT <Int+1 Wit-1>
-                        break;
-                    }
-                    case 8: {
-                        itemId = 4561; // Greater Dye of MEN <Men+1 Int-1>
-                        break;
-                    }
-                    case 9: {
-                        itemId = 4562; // Greater Dye of MEN <Men+1 Wit-1>
-                        break;
-                    }
-                    case 10: {
-                        itemId = 4563; // Greater Dye of WIT <Wit+1 Int-1>
-                        break;
-                    }
-                    case 11: {
-                        itemId = 4564; // Greater Dye of WIT <Wit+1 Men-1>
-                        break;
-                    }
-                    default: {
-                        itemId = 4445; // Dye of STR <Str+1 Con-3>
-                        break;
-                    }
-                }
+    private boolean isChargingALamp(Player player) {
+        final int brightness = brightnessOfTheLamp(player);
+        return quests.of(player, getClass()).isStarted() && (brightness != NO_LAMP) && (brightness != BRIGHTEST);
+    }
 
-                rewardItems(player, itemId, 1);
-                takeItems(player, TITAN_LAMP5, -1);
-                giveItems(player, TITAN_LAMP1, 1);
-                htmltext = "30673-08.html";
+    /** @return the place in {@link #LAMPS}, {@link #NO_LAMP} for none */
+    private int brightnessOfTheLamp(Player player) {
+        for (int brightness = 0; brightness < LAMPS.length; brightness++) {
+            if (items.has(player, LAMPS[brightness])) {
+                return brightness;
             }
         }
+        return NO_LAMP;
+    }
 
-        return htmltext;
+    private void charge(Player player) {
+        final int brighter = brightnessOfTheLamp(player) + 1;
+        items.takeAll(player, LAMPS[brighter - 1]);
+        items.give(player, LAMPS[brighter], 1);
+        if (brighter == BRIGHTEST) {
+            quests.of(player, getClass()).advanceTo(RETURN_THE_LAMP);
+        } else {
+            quests.playMilestone(player);
+        }
+    }
+
+    private void breakTheLamp(Player player) {
+        items.takeAll(player, LAMPS);
+        items.give(player, BROKEN_TITAN_LAMP, 1);
+        quests.playFound(player);
     }
 }

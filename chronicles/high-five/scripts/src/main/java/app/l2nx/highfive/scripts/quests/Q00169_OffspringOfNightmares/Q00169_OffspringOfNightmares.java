@@ -20,23 +20,25 @@
 package app.l2nx.highfive.scripts.quests.Q00169_OffspringOfNightmares;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Offspring of Nightmares (169)
  * @author xban1x
  */
-public class Q00169_OffspringOfNightmares extends Quest {
+@RequiredArgsConstructor
+public final class Q00169_OffspringOfNightmares implements Script {
     // NPC
     private static final int VLASTY = 30145;
 
@@ -51,109 +53,68 @@ public class Q00169_OffspringOfNightmares extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 15;
-    private static final int GUIDE_MISSION = 41;
+    private static final int NO_LIMIT = 0;
+    private static final double PERFECT_CHANCE = 0.2;
+    private static final double CRACKED_CHANCE = 0.5;
+    private static final int GUIDE_ERRAND = 10_000_000;
 
-    public Q00169_OffspringOfNightmares() {
-        super(169);
-        addStartNpc(VLASTY);
-        addTalkId(VLASTY);
-        addKillId(LESSER_DARK_HORROR, DARK_HORROR);
-        registerQuestItems(CRACKED_SKULL, PERFECT_SKULL);
-    }
+    private static final int HUNT_THE_SKULL = 1;
+    private static final int BRING_THE_SKULL = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30145-03.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "30145-07.html": {
-                    if (qs.isCond(2) && hasQuestItems(player, PERFECT_SKULL)) {
-                        // Newbie Guide.
-                        final Quest newbieGuide =
-                                ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                        if (newbieGuide != null) {
-                            final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                            if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                player.tell(ScreenLineShown.of(
-                                        NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                        Duration.ofSeconds(5)));
-                            } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 100000000) / 10000000) != 1) {
-                                setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                setNRMemoState(
-                                        newbieGuideQs,
-                                        GUIDE_MISSION,
-                                        getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 10000000);
-                                player.tell(ScreenLineShown.of(
-                                        NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                        Duration.ofSeconds(5)));
-                            }
-
-                            newbieGuideQs.setState(State.COMPLETED);
-                        }
-
-                        giveItems(player, BONE_GAITERS, 1);
-                        addExpAndSp(player, 17475, 818);
-                        giveAdena(player, 17030 + (10 * getQuestItemsCount(player, CRACKED_SKULL)), true);
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    }
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isStarted()) {
-            if ((getRandom(10) > 7) && !hasQuestItems(killer, PERFECT_SKULL)) {
-                giveItems(killer, PERFECT_SKULL, 1);
-                qs.setCond(2, true);
-            } else if (getRandom(10) > 4) {
-                collectItems(killer, CRACKED_SKULL, 1);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 169).items(CRACKED_SKULL, PERFECT_SKULL);
+
+        quest.start(VLASTY)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30145-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30145-01.htm")
+                .offer("30145-02.htm")
+                .accept("30145-03.htm");
+        quest.talk(VLASTY).atStep(HUNT_THE_SKULL, BRING_THE_SKULL).run(this::lookAtTheSkulls);
+        quest.link(VLASTY, "30145-07.html").atStep(BRING_THE_SKULL).run(this::reward);
+
+        quest.kill(LESSER_DARK_HORROR, DARK_HORROR)
+                .atStep(HUNT_THE_SKULL, BRING_THE_SKULL)
+                .byKiller()
+                .run(this::findASkull);
+    }
+
+    private void findASkull(QuestKill kill) {
+        final Player player = kill.player();
+        if (!items.has(player, PERFECT_SKULL)
+                && items.collect(player, kill.npc(), PERFECT_SKULL, 1, 1, PERFECT_CHANCE)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_SKULL);
+        } else {
+            items.collect(player, kill.npc(), CRACKED_SKULL, 1, NO_LIMIT, CRACKED_CHANCE);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.DARK_ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30145-02.htm" : "30145-01.htm"
-                        : "30145-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasQuestItems(player, CRACKED_SKULL) && !hasQuestItems(player, PERFECT_SKULL)) {
-                    htmltext = "30145-05.html";
-                } else if (qs.isCond(2) && hasQuestItems(player, PERFECT_SKULL)) {
-                    htmltext = "30145-06.html";
-                } else if (!hasQuestItems(player, CRACKED_SKULL, PERFECT_SKULL)) {
-                    htmltext = "30145-04.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void lookAtTheSkulls(QuestTalk talk) {
+        final Player player = talk.player();
+        if (talk.progress().isAtStep(BRING_THE_SKULL) && items.has(player, PERFECT_SKULL)) {
+            talk.open("30145-06.html");
+        } else if (items.has(player, CRACKED_SKULL)) {
+            talk.open("30145-05.html");
+        } else {
+            talk.open("30145-04.html");
+        }
+    }
+
+    private void reward(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, PERFECT_SKULL)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(player, BONE_GAITERS, 1);
+        quests.rewardExperience(player, 17475, 818);
+        items.rewardAdena(player, 17030 + (10 * items.count(player, CRACKED_SKULL)));
+        click.progress().finish();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        click.open("30145-07.html");
     }
 }

@@ -19,19 +19,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00158_SeedOfEvil;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seed of Evil (158)
  * @author malyelfik
  */
-public class Q00158_SeedOfEvil extends Quest {
+@RequiredArgsConstructor
+public final class Q00158_SeedOfEvil implements Script {
     // NPC
     private static final int BIOTIN = 30031;
 
@@ -45,72 +52,67 @@ public class Q00158_SeedOfEvil extends Quest {
     // Misc
     private static final int MIN_LEVEL = 21;
 
-    public Q00158_SeedOfEvil() {
-        super(158);
-        addStartNpc(BIOTIN);
-        addTalkId(BIOTIN);
-        addAttackId(NERKAS);
-        addKillId(NERKAS);
-        registerQuestItems(CLAY_TABLET);
+    private static final int DESTROY_THE_EVIL = 1;
+    private static final int BRING_THE_TABLET = 2;
+
+    private final Quests quests;
+    private final Items items;
+    private final Speech speech;
+
+    private final ScriptState<Nerkas> challenged = ScriptState.of(Nerkas.class, Nerkas::new);
+
+    private static final class Nerkas {
+        private boolean done;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30031-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 158).items(CLAY_TABLET);
 
-        return null;
+        quest.start(BIOTIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30031-01.html")
+                .offer("30031-02.htm")
+                .accept("30031-03.htm");
+        quest.talk(BIOTIN).atStep(DESTROY_THE_EVIL).open("30031-04.html");
+        quest.talk(BIOTIN).atStep(BRING_THE_TABLET).run(this::takeTheTablet);
+
+        // Also at the next step: who has lost the tablet since then finds it again.
+        quest.kill(NERKAS).atStep(DESTROY_THE_EVIL, BRING_THE_TABLET).byKiller().run(this::findTheTablet);
+
+        on.npc(NERKAS)
+                .attack(this::greet)
+                .kill(kill -> speech.say(kill.npc(), NpcStringId.THE_POWER_OF_LORD_BELETH_RULES_THE_WHOLE_WORLD));
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isScriptValue(0)) {
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_CHALLENGE_ME);
-            npc.setScriptValue(1);
+    private void greet(Attack attack) {
+        final Nerkas nerkas = challenged.of(attack.npc());
+        if (!nerkas.done) {
+            nerkas.done = true;
+            speech.say(attack.npc(), NpcStringId.HOW_DARE_YOU_CHALLENGE_ME);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && !hasQuestItems(killer, CLAY_TABLET)) {
-            giveItems(killer, CLAY_TABLET, 1);
-            qs.setCond(2, true);
+    private void findTheTablet(QuestKill kill) {
+        final Player player = kill.player();
+        if (items.has(player, CLAY_TABLET)) {
+            return;
         }
 
-        npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_POWER_OF_LORD_BELETH_RULES_THE_WHOLE_WORLD);
+        items.give(player, CLAY_TABLET, 1);
+        kill.progress().advanceTo(BRING_THE_TABLET);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30031-02.htm" : "30031-01.html";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "30031-04.html";
-                } else if (qs.isCond(2) && hasQuestItems(player, CLAY_TABLET)) {
-                    giveItems(player, ENCHANT_ARMOR_D, 1);
-                    addExpAndSp(player, 17818, 927);
-                    giveAdena(player, 1495, true);
-                    qs.exitQuest(false, true);
-                    htmltext = "30031-05.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void takeTheTablet(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, CLAY_TABLET)) {
+            talk.open("30031-04.html");
+            return;
         }
 
-        return htmltext;
+        items.give(player, ENCHANT_ARMOR_D, 1);
+        quests.rewardExperience(player, 17818, 927);
+        items.rewardAdena(player, 1495);
+        talk.progress().finish();
+        talk.open("30031-05.html");
     }
 }

@@ -20,21 +20,22 @@
 package app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Supply Check (174)
  * @author malyelfik
  */
-public class Q00174_SupplyCheck extends Quest {
+@RequiredArgsConstructor
+public final class Q00174_SupplyCheck implements Script {
     // NPCs
     private static final int NIKA = 32167;
     private static final int BENIS = 32170;
@@ -53,146 +54,83 @@ public class Q00174_SupplyCheck extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 2;
-    private static final int GUIDE_MISSION = 41;
+    private static final int GUIDE_ERRAND = 1;
 
-    public Q00174_SupplyCheck() {
-        super(174);
-        addStartNpc(MARCELA);
-        addTalkId(MARCELA, BENIS, NIKA);
-        registerQuestItems(WAREHOUSE_MANIFEST, GROCERY_STORE_MANIFEST);
-    }
+    private static final int GO_TO_THE_WAREHOUSE = 1;
+    private static final int BRING_THE_WAREHOUSE_MANIFEST = 2;
+    private static final int GO_TO_THE_GROCERY_STORE = 3;
+    private static final int BRING_THE_GROCERY_MANIFEST = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        if (event.equalsIgnoreCase("32173-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case MARCELA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "32173-01.htm" : "32173-02.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "32173-04.html";
-                                break;
-                            }
-                            case 2: {
-                                qs.setCond(3, true);
-                                takeItems(player, WAREHOUSE_MANIFEST, -1);
-                                htmltext = "32173-05.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "32173-06.html";
-                                break;
-                            }
-                            case 4: {
-                                for (int itemId : REWARD) {
-                                    giveItems(player, itemId, 1);
-                                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 174).items(WAREHOUSE_MANIFEST, GROCERY_STORE_MANIFEST);
 
-                                // Newbie Guide.
-                                final Quest newbieGuide =
-                                        ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                                if (newbieGuide != null) {
-                                    final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                    if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                        setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                        setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1);
-                                        player.tell(ScreenLineShown.of(
-                                                NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                Duration.ofSeconds(5)));
-                                    } else if ((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10) != 1) {
-                                        setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                        setNRMemoState(
-                                                newbieGuideQs,
-                                                GUIDE_MISSION,
-                                                getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1);
-                                        player.tell(ScreenLineShown.of(
-                                                NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                Duration.ofSeconds(5)));
-                                    }
-                                }
+        quest.start(MARCELA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32173-02.htm")
+                .offer("32173-01.htm")
+                .accept("32173-03.htm");
+        quest.talk(MARCELA).atStep(GO_TO_THE_WAREHOUSE).open("32173-04.html");
+        quest.talk(MARCELA).atStep(BRING_THE_WAREHOUSE_MANIFEST).run(this::takeTheWarehouseManifest);
+        quest.talk(MARCELA).atStep(GO_TO_THE_GROCERY_STORE).open("32173-06.html");
+        quest.talk(MARCELA).atStep(BRING_THE_GROCERY_MANIFEST).run(this::reward);
 
-                                addExpAndSp(player, 5672, 446);
-                                giveAdena(player, 2466, true);
-                                qs.exitQuest(false, true);
-                                htmltext = "32173-07.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case BENIS: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            qs.setCond(2, true);
-                            giveItems(player, WAREHOUSE_MANIFEST, 1);
-                            htmltext = "32170-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "32170-02.html";
-                            break;
-                        }
-                        default: {
-                            htmltext = "32170-03.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case NIKA: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2: {
-                            htmltext = "32167-01.html";
-                            break;
-                        }
-                        case 3: {
-                            qs.setCond(4, true);
-                            giveItems(player, GROCERY_STORE_MANIFEST, 1);
-                            htmltext = "32167-02.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "32167-03.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+        quest.talk(BENIS).atStep(GO_TO_THE_WAREHOUSE).run(this::handOverTheWarehouseManifest);
+        quest.talk(BENIS).atStep(BRING_THE_WAREHOUSE_MANIFEST).open("32170-02.html");
+        quest.talk(BENIS)
+                .atStep(GO_TO_THE_GROCERY_STORE, BRING_THE_GROCERY_MANIFEST)
+                .open("32170-03.html");
+
+        quest.talk(NIKA)
+                .atStep(GO_TO_THE_WAREHOUSE, BRING_THE_WAREHOUSE_MANIFEST)
+                .open("32167-01.html");
+        quest.talk(NIKA).atStep(GO_TO_THE_GROCERY_STORE).run(this::handOverTheGroceryManifest);
+        quest.talk(NIKA).atStep(BRING_THE_GROCERY_MANIFEST).open("32167-03.html");
+
+        quest.giveAgain(items, BENIS, WAREHOUSE_MANIFEST, BRING_THE_WAREHOUSE_MANIFEST);
+        quest.giveAgain(items, NIKA, GROCERY_STORE_MANIFEST, BRING_THE_GROCERY_MANIFEST);
+    }
+
+    private void handOverTheWarehouseManifest(QuestTalk talk) {
+        items.give(talk.player(), WAREHOUSE_MANIFEST, 1);
+        talk.progress().advanceTo(BRING_THE_WAREHOUSE_MANIFEST);
+        talk.open("32170-01.html");
+    }
+
+    private void takeTheWarehouseManifest(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, WAREHOUSE_MANIFEST)) {
+            talk.open("32173-04.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(player, WAREHOUSE_MANIFEST);
+        talk.progress().advanceTo(GO_TO_THE_GROCERY_STORE);
+        talk.open("32173-05.html");
+    }
+
+    private void handOverTheGroceryManifest(QuestTalk talk) {
+        items.give(talk.player(), GROCERY_STORE_MANIFEST, 1);
+        talk.progress().advanceTo(BRING_THE_GROCERY_MANIFEST);
+        talk.open("32167-02.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, GROCERY_STORE_MANIFEST)) {
+            talk.open("32173-06.html");
+            return;
+        }
+
+        for (int item : REWARD) {
+            items.give(player, item, 1);
+        }
+        quests.rewardExperience(player, 5672, 446);
+        items.rewardAdena(player, 2466);
+        talk.progress().finish();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("32173-07.html");
     }
 }

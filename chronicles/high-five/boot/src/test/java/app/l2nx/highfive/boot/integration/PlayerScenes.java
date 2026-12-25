@@ -215,7 +215,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.PayloadApplicationEvent;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /** What happens to one player: an entry, a death, a ride. */
 abstract class PlayerScenes extends HighFiveServerTest {
@@ -1737,28 +1736,24 @@ abstract class PlayerScenes extends HighFiveServerTest {
         @ParameterizedTest(name = "helper {0}")
         @ValueSource(ints = {18_809, 18_810})
         void helperOfVarangka_shouldComeBack_whileSheLives(int helper) {
+            final int varangka = 18_808;
             afterTheDeathOf(helper, ALTAR, fight -> {
-                final Npc[] varangka = new Npc[1];
+                // The first one died before she came: only the death of the second one is told while she lives.
                 fight.act(() -> {
-                    varangka[0] = Quest.addSpawn(18_808, ALTAR);
-                    ((Attackable) varangka[0]).disableCoreAI(true);
-                    varangka[0].setTarget(hero(fight));
-                    sheIs(varangka[0]);
+                    ((Attackable) Quest.addSpawn(varangka, ALTAR)).disableCoreAI(true);
+                    final Npc second = Quest.addSpawn(helper, ALTAR);
+                    second.reduceCurrentHp(second.getMaxHp() + 1, hero(fight), null);
                 });
                 try {
                     fight.play(Duration.ofSeconds(50));
                     fight.require(
                             "not within a minute", () -> standing(fight, helper).isEmpty());
-                    // Two minutes from when the script hears of the death, seconds after it.
-                    fight.play(Duration.ofSeconds(70));
+                    fight.play(Duration.ofSeconds(71));
                     fight.require("but within two", () -> World.getNpc(helper) != null);
                 } finally {
-                    fight.act(() -> {
-                        Stream.of(World.getNpc(helper), varangka[0])
-                                .filter(Objects::nonNull)
-                                .forEach(Npc::deleteMe);
-                        sheIs(null);
-                    });
+                    fight.act(() -> Stream.of(World.getNpc(helper), World.getNpc(varangka))
+                            .filter(Objects::nonNull)
+                            .forEach(Npc::deleteMe));
                 }
             });
         }
@@ -1843,11 +1838,6 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     });
                 }
             }));
-        }
-
-        private static void sheIs(Npc varangka) {
-            ReflectionTestUtils.setField(
-                    ScriptManager.getInstance().getScript("Q00311_ExpulsionOfEvilSpirits"), "varangka", varangka);
         }
 
         private static List<Npc> standing(RecordedFight fight, int id) {
