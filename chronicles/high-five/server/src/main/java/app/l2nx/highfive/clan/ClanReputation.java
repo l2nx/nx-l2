@@ -32,11 +32,16 @@ import app.l2nx.highfive.partition.WorldPartition;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Reputation a member pays for: the price and what the clan gets for it are saved together. */
+/** What a member brings the clan, by a deed or for a price, which is saved together with what the clan gets for it. */
 @Component
 @RequiredArgsConstructor
 public class ClanReputation {
     private final Items items;
+
+    /** For a deed of the clan. */
+    public void award(Clan clan, int reputation) {
+        clan.addReputationScore(reputation);
+    }
 
     /** @return whether it is paid: not without a clan, and not with an item too few */
     public boolean buyWithItems(Player member, int itemId, long count, int reputation) {

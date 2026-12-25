@@ -127,8 +127,11 @@ public final class NpcHooks {
                 "cast",
                 EventType.ON_NPC_SKILL_FINISHED,
                 OnNpcSkillFinished::caster,
-                (OnNpcSkillFinished cast) -> handler.accept(
-                        Cast.builder().npc(cast.caster()).skill(cast.skill()).build()));
+                (OnNpcSkillFinished cast) -> handler.accept(Cast.builder()
+                        .npc(cast.caster())
+                        .skill(cast.skill())
+                        .target(cast.target())
+                        .build()));
     }
 
     /** Another NPC of its clan is attacked nearby; told with each blow while the NPC can hear it. */
