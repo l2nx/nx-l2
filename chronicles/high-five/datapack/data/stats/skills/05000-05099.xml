@@ -148,12 +148,14 @@
 		<table name="#isMagic">1 0 0 1 1</table>
 		<table name="#lvlDepend">0 0 0 1 1</table>
 		<table name="#maxNegated">0 0 0 0 10</table>
+		<table name="#operateTypes">A1 A1 A2 A2 A2</table>
 		<table name="#power">0 0 0 10 10</table>
 		<table name="#time">0 0 5 5 5</table>
 		<table name="#traits">NONE NONE NONE DERANGEMENT DERANGEMENT</table>
 		<icon>#icons</icon>
-		<operateType>A1</operateType>
+		<operateType>#operateTypes</operateType>
 		<targetType>SELF</targetType>
+		<abnormalTime>#time</abnormalTime>
 		<abnormalType>#abnormalTypes</abnormalType>
 		<basicProperty>#basicProperties</basicProperty>
 		<effectPoint>#effectPoints</effectPoint>

@@ -32,6 +32,7 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
@@ -177,6 +178,9 @@ public final class LastImperialTomb implements Script {
     private static final Duration FRINTEZZA_WAITS = Duration.ofMinutes(10);
     private static final Duration A_MOMENT = Duration.ofSeconds(1);
     private static final Duration BETWEEN_TWO_SONGS = Duration.ofSeconds(90);
+    /** Its name stands on the screen as long. */
+    private static final Duration UNTIL_A_SONG_IS_FELT = Duration.ofSeconds(4);
+
     private static final Duration BETWEEN_TWO_WAVES = Duration.ofSeconds(20);
     private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(5);
     private static final Duration PLAYERS_WATCH_THE_OPENING = Duration.ofMillis(62_250);
@@ -194,6 +198,8 @@ public final class LastImperialTomb implements Script {
             NpcStringId.FRENETIC_TOCCATA,
             NpcStringId.FUGUE_OF_JUBILATION,
             NpcStringId.HYPNOTIC_MAZURKA);
+    /** The first three help Scarlet, the others harm the raid. */
+    private static final int SONGS_FOR_SCARLET = 3;
 
     /** What the raid has to do next. */
     private enum Stage {
@@ -214,6 +220,8 @@ public final class LastImperialTomb implements Script {
         private boolean isSceneOn;
 
         private TimerScope songs;
+        /** Changes with each song that begins or breaks off, so that one broken off is felt by nobody. */
+        private int performance;
         /** How many of the next songs an arrow has taken from him. */
         private int silentSongs;
 
@@ -656,8 +664,12 @@ public final class LastImperialTomb implements Script {
     }
 
     private void endTheSongs(Run run) {
-        final Npc frintezza = run.actor(Actor.FRINTEZZA);
         run.songs.cancelAll();
+        breakOff(run.actor(Actor.FRINTEZZA));
+    }
+
+    private void breakOff(Npc frintezza) {
+        tomb.of(frintezza).performance++;
         tell(frintezza, new CastCancelled(frintezza.getObjectId()));
     }
 
@@ -677,14 +689,30 @@ public final class LastImperialTomb implements Script {
                 frintezza,
                 SkillAnimationPlayed.of(
                         frintezza, PERFORMANCE, song, performance.getSkill().getHitTime()));
-        tomb.playersInside(frintezza).forEach(player -> casting.cast(frintezza, player, melody));
+        final int begun = ++run.performance;
+        tomb.timers(frintezza).after(UNTIL_A_SONG_IS_FELT, () -> {
+            if (run.performance == begun) {
+                feel(frintezza, melody);
+            }
+        });
+    }
+
+    private void feel(Npc frintezza, SkillHolder melody) {
+        final List<? extends Creature> listeners = melody.getSkillLevel() <= SONGS_FOR_SCARLET
+                ? List.of(tomb.of(frintezza).actor(Actor.SCARLET))
+                : tomb.playersInside(frintezza);
+        for (Creature listener : listeners) {
+            if (!listener.isDead()) {
+                casting.strike(frintezza, listener, melody);
+            }
+        }
     }
 
     /** This one, and he needs until after the next one to begin again. */
     private void breakTheSong(SkillSeen seen) {
         final Npc frintezza = seen.npc();
         if ((seen.skill().getId() == ARROW_SKILL) && seen.targets().contains(frintezza)) {
-            tell(frintezza, new CastCancelled(frintezza.getObjectId()));
+            breakOff(frintezza);
             tomb.of(frintezza).silentSongs = 1;
         }
     }

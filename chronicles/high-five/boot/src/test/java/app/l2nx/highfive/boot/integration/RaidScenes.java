@@ -1925,6 +1925,7 @@ abstract class RaidScenes extends HighFiveServerTest {
         private static final int FRINTEZZA = 29_045;
         private static final int FIRST_SCARLET = 29_046;
         private static final int SECOND_SCARLET = 29_047;
+        private static final int MELODY = 5_008;
         private static final int DOOR_OF_THE_FIRST_ROOM = 17_130_051;
         private static final int DOOR_OF_THE_FIRST_ROUTE = 17_130_042;
         private static final int DOOR_OF_THE_SECOND_ROOM = 17_130_061;
@@ -1976,6 +1977,24 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("four portraits hang there", () -> alive(run[0], 29_048, 29_049) == 4);
                     fight.play(Duration.ofSeconds(25));
                     fight.require("demons come out of the portraits", () -> alive(run[0], 29_050, 29_051) > 0);
+
+                    // Who cannot be hurt is not harmed by a song either; nobody strikes whom they do not see.
+                    fight.act(() -> {
+                        hero(fight).setInvisible(true);
+                        hero(fight).setInvul(false);
+                    });
+                    fight.playUntil(Duration.ofMinutes(30), () -> {
+                        Health.setHp(hero(fight), hero(fight).getMaxHp());
+                        return hero(fight).isAffectedBySkill(MELODY);
+                    });
+                    fight.playUntil(Duration.ofSeconds(6), () -> !hero(fight).isAffectedBySkill(MELODY));
+                    fight.playUntil(
+                            Duration.ofMinutes(30),
+                            () -> only(run[0], FIRST_SCARLET).isAffectedBySkill(MELODY));
+                    fight.act(() -> {
+                        hero(fight).setInvul(true);
+                        hero(fight).setInvisible(false);
+                    });
 
                     fight.act(() -> hurtTo(run[0], fight, 0.79));
                     fight.play(Duration.ofSeconds(10));

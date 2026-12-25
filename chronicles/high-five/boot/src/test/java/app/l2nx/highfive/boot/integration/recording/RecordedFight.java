@@ -617,7 +617,7 @@ public final class RecordedFight {
         playUntil(Duration.ofMinutes(1), happened);
     }
 
-    void playUntil(Duration longest, BooleanSupplier happened) {
+    public void playUntil(Duration longest, BooleanSupplier happened) {
         final boolean[] over = new boolean[1];
         for (int step = 0; step < longest.toMillis() / STEP_MILLIS; step++) {
             act(() -> over[0] = happened.getAsBoolean());

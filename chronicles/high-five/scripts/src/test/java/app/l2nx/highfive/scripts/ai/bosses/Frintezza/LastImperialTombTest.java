@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -518,6 +519,44 @@ class LastImperialTombTest {
         elapse(Duration.ofSeconds(90));
 
         assertThat(songs()).isEqualTo(before + 2);
+    }
+
+    @Test
+    void songs_shouldBeFeltFourSecondsLater_byScarletOrByEveryLivingPlayerInside() {
+        final Player fallen = person();
+        when(fallen.isDead()).thenReturn(true);
+        final Player gone = person();
+        inside.add(fallen);
+        reachTheFight();
+        final Attackable her = only(FIRST_SHAPE);
+        elapse(Duration.ofSeconds(89));
+        clearInvocations(casting);
+        elapse(Duration.ofMillis(4_900));
+        verify(casting, never()).strike(any(), any(), any());
+        elapse(Duration.ofMillis(100));
+        verify(casting, times(1)).strike(any(), any(), any());
+
+        elapse(Duration.ofHours(1));
+
+        final Attackable frintezza = only(FRINTEZZA);
+        for (int song = 1; song <= 5; song++) {
+            verify(casting, atLeastOnce()).strike(frintezza, song <= 3 ? her : raider, new SkillHolder(5_008, song));
+            verify(casting, never()).strike(frintezza, song <= 3 ? raider : her, new SkillHolder(5_008, song));
+        }
+        verify(casting, never()).strike(any(), eq(fallen), any());
+        verify(casting, never()).strike(any(), eq(gone), any());
+    }
+
+    @Test
+    void brokenSong_shouldBeFeltByNobody() {
+        reachTheFight();
+        elapse(Duration.ofSeconds(92));
+        clearInvocations(casting);
+
+        shoot(2_234);
+        elapse(Duration.ofSeconds(80));
+
+        verify(casting, never()).strike(any(), any(), any());
     }
 
     @Test
