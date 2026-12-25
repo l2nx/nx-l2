@@ -115,7 +115,7 @@ public final class StoreWindows {
     public static void showSign(Player owner, List<Player> viewers) {
         final StoreSignShown sign = signOf(owner);
         if (sign != null) {
-            Replication.tell(viewers, sign);
+            Replication.tell(owner, viewers, sign);
         }
     }
 
