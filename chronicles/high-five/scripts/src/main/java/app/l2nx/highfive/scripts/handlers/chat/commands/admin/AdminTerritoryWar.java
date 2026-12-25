@@ -116,7 +116,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
         } else if (command.equalsIgnoreCase("admin_territory_war_end")) {
             TerritoryWarManager.getInstance()
                     .setTWStartTimeInMillis(ClockBridge.wallMillis()
-                            - TerritoryWarManager.getInstance().getWarLength());
+                            - TerritoryWarManager.getInstance().getWarLength().toMillis());
         } else if (command.equalsIgnoreCase("admin_territory_wards_list")) {
             final HtmlDialog npcHtmlMessage = HtmlDialog.ofItem(1);
             final StringBuilder sb = new StringBuilder();

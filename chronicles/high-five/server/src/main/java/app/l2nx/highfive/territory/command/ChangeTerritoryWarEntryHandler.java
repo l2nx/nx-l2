@@ -32,6 +32,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.territory.TerritoryFighters;
 import app.l2nx.highfive.territory.view.TerritoryView;
 import app.l2nx.highfive.territory.view.TerritoryWarShown;
 import app.l2nx.highfive.util.PacketLimit;
@@ -40,8 +41,6 @@ import org.springframework.stereotype.Component;
 @Component
 class ChangeTerritoryWarEntryHandler implements ContextCommandHandler<Player, ChangeTerritoryWarEntry> {
     private static final int ANY_CASTLE = -1;
-    private static final int LEVEL_OF_A_MERCENARY = 40;
-    private static final int CLASS_OF_A_MERCENARY = 2;
 
     @Override
     public ContextResolver<Player> context() {
@@ -107,8 +106,7 @@ class ChangeTerritoryWarEntryHandler implements ContextCommandHandler<Player, Ch
     }
 
     private static boolean changeMercenary(TerritoryWarManager war, int castleId, Player player, boolean joins) {
-        if ((player.getLevel() < LEVEL_OF_A_MERCENARY)
-                || (player.getPlayerClass().level() < CLASS_OF_A_MERCENARY)) {
+        if (!TerritoryFighters.admit(player)) {
             return false;
         }
         if (!joins) {
