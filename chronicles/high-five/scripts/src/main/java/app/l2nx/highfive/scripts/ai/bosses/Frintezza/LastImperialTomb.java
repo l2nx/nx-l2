@@ -811,7 +811,9 @@ public class LastImperialTomb extends InstanceScript {
     public void onSkillSee(Npc npc, Player attacker, Skill skill, List<WorldObject> targets, boolean isSummon) {
         if (skill != null) {
             // When Dewdrop of Destruction is used on Portraits they suicide.
-            if (ArrayUtils.contains(PORTRAITS, npc.getId()) && (skill.getId() == DEWDROP_OF_DESTRUCTION_SKILL_ID)) {
+            if (ArrayUtils.contains(PORTRAITS, npc.getId())
+                    && (skill.getId() == DEWDROP_OF_DESTRUCTION_SKILL_ID)
+                    && targets.contains(npc)) {
                 npc.doDie(attacker);
             }
         }

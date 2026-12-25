@@ -46,7 +46,7 @@ public class StarStones extends Script {
 
     @Override
     public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (skill.getId() == 932) {
+        if ((skill.getId() == 932) && targets.contains(npc)) {
             int itemId = 0;
 
             switch (npc.getId()) {

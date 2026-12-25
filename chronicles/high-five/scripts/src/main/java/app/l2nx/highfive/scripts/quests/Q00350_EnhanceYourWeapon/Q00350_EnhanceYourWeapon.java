@@ -116,7 +116,7 @@ public class Q00350_EnhanceYourWeapon extends Quest {
     public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
         super.onSkillSee(npc, caster, skill, targets, isSummon);
 
-        if ((skill == null) || (skill.getId() != 2096)) {
+        if ((skill == null) || (skill.getId() != 2096) || !targets.contains(npc)) {
             return;
         }
 
