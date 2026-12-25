@@ -39,7 +39,7 @@ import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -287,7 +287,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
 
         // Invisible GMs must not appear for a moment on login.
         if (cha.isGM()
-                && GeneralConfig.GM_STARTUP_INVISIBLE
+                && GameSettings.ADMIN.get().entry().invisible()
                 && AdminData.getInstance().hasAccess("admin_invisible", cha.getAccessLevel())) {
             cha.setInvisible(true);
         }

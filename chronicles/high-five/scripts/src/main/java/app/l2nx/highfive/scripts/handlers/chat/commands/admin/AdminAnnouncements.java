@@ -27,7 +27,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.Announcement;
 import app.l2nx.highfive.chat.AnnouncementsTable;
 import app.l2nx.highfive.chat.AutoAnnouncement;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -71,7 +71,7 @@ public class AdminAnnouncements implements IAdminCommandHandler {
                 if (cmd.equals("admin_announce_screen")) {
                     World.broadcastToAllOnlinePlayersOnScreen(announce);
                 } else {
-                    if (GeneralConfig.GM_ANNOUNCER_NAME) {
+                    if (GameSettings.ADMIN.get().namedInAnnouncements()) {
                         announce = announce + " [" + activeChar.getName() + "]";
                     }
 

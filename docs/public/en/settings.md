@@ -10,6 +10,39 @@ game that are not here yet are in the `.ini` files of `config/`.
 Each group has the beginning of the names as its title: `client.port` under `l2nx.game` is `l2nx.game.client.port`. A
 time has its unit, such as `500ms`, `30s`, `5m`, `6h` or `7d`. A list is written with commas or as a list of YAML.
 
+## l2nx.admin
+
+`//reload config` changes these while the server runs.
+
+What game masters may do.
+
+| Setting                  | Default | Meaning                                                                                                                                             |
+| ------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rights-for-everybody`   | `false` | whether every character has all the rights of the highest access level. Never on a server that others can reach: any player could then take it over |
+| `hero-glow`              | `false` | whether they glow like heroes                                                                                                                       |
+| `item-conditions`        | `true`  | whether the conditions of an item hold for them too                                                                                                 |
+| `skill-conditions`       | `true`  | whether the conditions of a skill hold for them too                                                                                                 |
+| `bound-items`            | `false` | whether they may drop and exchange items that are bound to their owner                                                                              |
+| `leaving-fights`         | `true`  | whether they may restart or leave the game in the middle of a fight                                                                                 |
+| `named-in-announcements` | `false` | whether an announcement ends with the name of who made it                                                                                           |
+| `target-skills`          | `false` | whether they have the special skills for one target from the entry on                                                                               |
+| `aura-skills`            | `false` | whether they have the special skills for everybody around from the entry on; with one of the two `//switch_gm_buffs` changes between them           |
+| `dialog-paths`           | `true`  | whether the chat tells them which file a dialog comes from                                                                                          |
+| `speed-by-haste`         | `false` | whether `//gmspeed` does the same as `//superhaste`                                                                                                 |
+
+### entry
+
+What one has from the first moment, each only if the access level allows the command for it.
+
+| Setting              | Default | Meaning                                                                                                                         |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `entry.hidden`       | `true`  | invisible, invulnerable and silent at once, whatever the next three say; the answers to commands come as lines of the chat then |
+| `entry.invulnerable` | `true`  | nothing hurts one                                                                                                               |
+| `entry.invisible`    | `true`  | nobody sees one                                                                                                                 |
+| `entry.silent`       | `false` | nobody can whisper to one                                                                                                       |
+| `entry.weightless`   | `false` | the bag never slows one down; not together with hidden                                                                          |
+| `entry.listed`       | `false` | in the list of game masters that players can ask for                                                                            |
+
 ## l2nx.ai
 
 Read at the start.

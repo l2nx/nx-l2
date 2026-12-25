@@ -26,7 +26,6 @@ import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -535,7 +534,8 @@ public class Skill {
     }
 
     public boolean checkCondition(Creature creature, WorldObject object, boolean itemOrWeapon) {
-        if (creature.isFakePlayer() || (creature.isGM() && !GeneralConfig.GM_SKILL_RESTRICTION)) {
+        if (creature.isFakePlayer()
+                || (creature.isGM() && !GameSettings.ADMIN.get().skillConditions())) {
             return true;
         }
 

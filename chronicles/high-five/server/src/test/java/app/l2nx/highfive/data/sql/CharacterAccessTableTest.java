@@ -11,7 +11,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.AdminSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -28,15 +30,16 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ADMIN")
 class CharacterAccessTableTest {
     private final CharacterAccessTable table = new CharacterAccessTable(null, null, null);
     private final Player gameMaster = player(70);
     private final Player plain = player(0);
-    private final boolean everybody = GeneralConfig.EVERYBODY_HAS_ADMIN_RIGHTS;
+    private final ChangedSetting<AdminSettings> everybody = ChangedSetting.of(GameSettings.ADMIN);
 
     @AfterEach
     void restore() {
-        GeneralConfig.EVERYBODY_HAS_ADMIN_RIGHTS = everybody;
+        everybody.close();
     }
 
     @Test
@@ -49,7 +52,7 @@ class CharacterAccessTableTest {
 
     @Test
     void refreshOnline_shouldMakeNobodyAMaster_whileEverybodyShowsAsOne() {
-        GeneralConfig.EVERYBODY_HAS_ADMIN_RIGHTS = true;
+        everybody.to("rights-for-everybody=true");
 
         refreshOnline();
 

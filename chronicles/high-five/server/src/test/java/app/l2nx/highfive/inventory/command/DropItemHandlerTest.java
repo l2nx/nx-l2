@@ -37,6 +37,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -87,6 +88,7 @@ import org.mockito.MockedStatic;
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.TELEPORT")
+@ResourceLock("GameSettings.ADMIN")
 class DropItemHandlerTest {
     private static final int HANDLE = 7;
     private static final int ARROW_ID = 17;
@@ -105,7 +107,7 @@ class DropItemHandlerTest {
     private final AccessLevel access = mock(AccessLevel.class);
     private final boolean discarding = GeneralConfig.ALLOW_DISCARDITEM;
     private final boolean jailed = GeneralConfig.JAIL_DISABLE_TRANSACTION;
-    private final boolean restricted = GeneralConfig.GM_TRADE_RESTRICTED_ITEMS;
+    private final ChangedSetting<AdminSettings> restricted = ChangedSetting.of(GameSettings.ADMIN);
     private final ChangedSetting<TeleportSettings> protection =
             ChangedSetting.of(GameSettings.TELEPORT, "protection.after-entry=0s");
 
@@ -135,7 +137,7 @@ class DropItemHandlerTest {
     void releaseStatics() {
         GeneralConfig.ALLOW_DISCARDITEM = discarding;
         GeneralConfig.JAIL_DISABLE_TRANSACTION = jailed;
-        GeneralConfig.GM_TRADE_RESTRICTED_ITEMS = restricted;
+        restricted.close();
         protection.close();
         List.of(exchanges, stores, angling, refusalLog, ground).forEach(MockedStatic::close);
     }
@@ -323,7 +325,7 @@ class DropItemHandlerTest {
     @ParameterizedTest(name = "a game master: {0}, the setting: {1}")
     @CsvSource({"true,true,true", "true,false,false", "false,true,false"})
     void handle_shouldLetAGameMasterDropABoundItem(boolean gameMaster, boolean lifted, boolean dropped) {
-        GeneralConfig.GM_TRADE_RESTRICTED_ITEMS = lifted;
+        restricted.to("bound-items=" + lifted);
         when(player.isGM()).thenReturn(gameMaster);
         when(arrows.isDropable()).thenReturn(false);
 

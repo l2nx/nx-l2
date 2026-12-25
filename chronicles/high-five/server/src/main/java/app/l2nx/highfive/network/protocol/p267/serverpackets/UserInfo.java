@@ -28,7 +28,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.SocialClasses;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.Location;
@@ -220,7 +220,8 @@ public class UserInfo extends ServerPacket {
         buffer.writeByte(Teams.of(player).getId());
         buffer.writeInt(player.getClanCrestLargeId());
         buffer.writeByte(Ranks.isNoble(player)); // 1: symbol on char menu ctrl+I
-        buffer.writeByte(Ranks.isHero(player) || (player.isGM() && GeneralConfig.GM_HERO_AURA));
+        buffer.writeByte(Ranks.isHero(player)
+                || (player.isGM() && GameSettings.ADMIN.get().heroGlow()));
 
         final Location bait = Angling.baitOf(player);
         buffer.writeByte(bait != null);

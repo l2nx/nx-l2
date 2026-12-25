@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 L2NX contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# For the load stand, beside the profile load: the bots give themselves levels, items and skills by the commands of a
+# game master.
+l2nx:
+  admin:
+    rights-for-everybody: true

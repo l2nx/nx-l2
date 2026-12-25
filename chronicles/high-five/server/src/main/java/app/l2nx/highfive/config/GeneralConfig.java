@@ -37,23 +37,6 @@ public class GeneralConfig {
 
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
-    public static boolean EVERYBODY_HAS_ADMIN_RIGHTS;
-    public static boolean GM_HERO_AURA;
-    public static boolean GM_STARTUP_BUILDER_HIDE;
-    public static boolean GM_STARTUP_INVULNERABLE;
-    public static boolean GM_STARTUP_INVISIBLE;
-    public static boolean GM_STARTUP_SILENCE;
-    public static boolean GM_STARTUP_AUTO_LIST;
-    public static boolean GM_STARTUP_DIET_MODE;
-    public static boolean GM_ITEM_RESTRICTION;
-    public static boolean GM_SKILL_RESTRICTION;
-    public static boolean GM_TRADE_RESTRICTED_ITEMS;
-    public static boolean GM_RESTART_FIGHTING;
-    public static boolean GM_ANNOUNCER_NAME;
-    public static boolean GM_GIVE_SPECIAL_SKILLS;
-    public static boolean GM_GIVE_SPECIAL_AURA_SKILLS;
-    public static boolean GM_DEBUG_HTML_PATHS;
-    public static boolean USE_SUPER_HASTE_AS_GM_SPEED;
     public static boolean LOG_CHAT;
     public static boolean LOG_ITEMS;
     public static boolean LOG_ITEMS_SMALL_LOG;
@@ -184,23 +167,6 @@ public class GeneralConfig {
 
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
-        EVERYBODY_HAS_ADMIN_RIGHTS = config.getBoolean("EverybodyHasAdminRights", false);
-        GM_HERO_AURA = config.getBoolean("GMHeroAura", false);
-        GM_STARTUP_BUILDER_HIDE = config.getBoolean("GMStartupBuilderHide", false);
-        GM_STARTUP_INVULNERABLE = config.getBoolean("GMStartupInvulnerable", false);
-        GM_STARTUP_INVISIBLE = config.getBoolean("GMStartupInvisible", false);
-        GM_STARTUP_SILENCE = config.getBoolean("GMStartupSilence", false);
-        GM_STARTUP_AUTO_LIST = config.getBoolean("GMStartupAutoList", false);
-        GM_STARTUP_DIET_MODE = config.getBoolean("GMStartupDietMode", false);
-        GM_ITEM_RESTRICTION = config.getBoolean("GMItemRestriction", true);
-        GM_SKILL_RESTRICTION = config.getBoolean("GMSkillRestriction", true);
-        GM_TRADE_RESTRICTED_ITEMS = config.getBoolean("GMTradeRestrictedItems", false);
-        GM_RESTART_FIGHTING = config.getBoolean("GMRestartFighting", true);
-        GM_ANNOUNCER_NAME = config.getBoolean("GMShowAnnouncerName", false);
-        GM_GIVE_SPECIAL_SKILLS = config.getBoolean("GMGiveSpecialSkills", false);
-        GM_GIVE_SPECIAL_AURA_SKILLS = config.getBoolean("GMGiveSpecialAuraSkills", false);
-        GM_DEBUG_HTML_PATHS = config.getBoolean("GMDebugHtmlPaths", true);
-        USE_SUPER_HASTE_AS_GM_SPEED = config.getBoolean("UseSuperHasteAsGMSpeed", false);
         LOG_CHAT = config.getBoolean("LogChat", false);
         LOG_ITEMS = config.getBoolean("LogItems", false);
         LOG_ITEMS_SMALL_LOG = config.getBoolean("LogItemsSmallLog", false);

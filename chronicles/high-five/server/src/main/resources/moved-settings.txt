@@ -621,3 +621,20 @@ NPC.ini | PetMpRegenMultiplier | l2nx.pet.mp-regeneration | 100
 NPC.ini | ForceDeleteMinions | l2nx.monster.minions.go-with-their-leader | False
 NPC.ini | CustomMinionsRespawnTime | (the data of the leaders have these times now, write any other under l2nx.monster.minions.respawn as "22450: 30s") | 22450,30;22424,30;22425,30;22426,30;22427,30;22428,30;22429,30;22430,30;22432,30;22433,30;22434,30;22435,30;22436,30;22437,30;22438,30;25596,30
 General.ini | ServerGMOnly | l2nx.game.listing.gm-only | False
+General.ini | EverybodyHasAdminRights | l2nx.admin.rights-for-everybody | False
+General.ini | GMHeroAura | l2nx.admin.hero-glow | False
+General.ini | GMStartupBuilderHide | l2nx.admin.entry.hidden | True
+General.ini | GMStartupInvulnerable | l2nx.admin.entry.invulnerable | True
+General.ini | GMStartupInvisible | l2nx.admin.entry.invisible | True
+General.ini | GMStartupSilence | l2nx.admin.entry.silent | False
+General.ini | GMStartupAutoList | l2nx.admin.entry.listed | False
+General.ini | GMStartupDietMode | l2nx.admin.entry.weightless | False
+General.ini | GMItemRestriction | l2nx.admin.item-conditions | True
+General.ini | GMSkillRestriction | l2nx.admin.skill-conditions | True
+General.ini | GMTradeRestrictedItems | l2nx.admin.bound-items | False
+General.ini | GMRestartFighting | l2nx.admin.leaving-fights | True
+General.ini | GMShowAnnouncerName | l2nx.admin.named-in-announcements | False
+General.ini | GMGiveSpecialSkills | l2nx.admin.target-skills | False
+General.ini | GMGiveSpecialAuraSkills | l2nx.admin.aura-skills | False
+General.ini | GMDebugHtmlPaths | l2nx.admin.dialog-paths | True
+General.ini | UseSuperHasteAsGMSpeed | l2nx.admin.speed-by-haste | False

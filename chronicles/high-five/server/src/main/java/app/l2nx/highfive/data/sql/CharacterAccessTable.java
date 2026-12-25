@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.data.sql;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
@@ -32,7 +32,7 @@ public class CharacterAccessTable {
     /** The rights were read anew: whoever has a level in the world gets it as it is now. */
     public void refreshOnline() {
         WorldPartition.assertOwner();
-        if (GeneralConfig.EVERYBODY_HAS_ADMIN_RIGHTS) {
+        if (GameSettings.ADMIN.get().rightsForEverybody()) {
             // Everybody shows the highest level then, which must not become their own.
             return;
         }

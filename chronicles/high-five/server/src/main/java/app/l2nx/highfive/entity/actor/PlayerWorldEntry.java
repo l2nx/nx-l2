@@ -50,6 +50,7 @@ import app.l2nx.highfive.clan.view.ClanStatusShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
+import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.HardwareIdSettings;
@@ -259,43 +260,43 @@ public final class PlayerWorldEntry {
         if (!player.isGM()) {
             PvpTitles.follow(player, false);
         } else {
+            final AdminSettings settings = GameSettings.ADMIN.get();
             gmStartupProcess:
             {
-                if (GeneralConfig.GM_STARTUP_BUILDER_HIDE
+                if (settings.entry().hidden()
                         && AdminData.getInstance().hasAccess("admin_hide", player.getAccessLevel())) {
                     HiddenGameMasters.setHiding(player, true);
                     player.sendSysMessage("hide is default for builder.");
                     player.sendSysMessage("FriendAddOff is default for builder.");
                     player.sendSysMessage("whisperoff is default for builder.");
 
-                    // It isn't recommend to use the below custom L2J GMStartup functions together with retail-like
-                    // GMStartupBuilderHide, so breaking the process at that stage.
+                    // Hiding goes instead of the settings below, not together with them.
                     break gmStartupProcess;
                 }
 
-                if (GeneralConfig.GM_STARTUP_INVULNERABLE
+                if (settings.entry().invulnerable()
                         && AdminData.getInstance().hasAccess("admin_invul", player.getAccessLevel())) {
                     player.setInvul(true);
                 }
 
-                if (GeneralConfig.GM_STARTUP_INVISIBLE
+                if (settings.entry().invisible()
                         && AdminData.getInstance().hasAccess("admin_invisible", player.getAccessLevel())) {
                     player.setInvisible(true);
                 }
 
-                if (GeneralConfig.GM_STARTUP_SILENCE
+                if (settings.entry().silent()
                         && AdminData.getInstance().hasAccess("admin_silence", player.getAccessLevel())) {
                     Silence.keep(player, true);
                 }
 
-                if (GeneralConfig.GM_STARTUP_DIET_MODE
+                if (settings.entry().weightless()
                         && AdminData.getInstance().hasAccess("admin_diet", player.getAccessLevel())) {
                     GameMasterStates.setDiet(player, true);
                     LoadPenalty.refresh(player);
                 }
             }
 
-            if (GeneralConfig.GM_STARTUP_AUTO_LIST
+            if (settings.entry().listed()
                     && AdminData.getInstance().hasAccess("admin_gmliston", player.getAccessLevel())) {
                 GmListTable.getInstance().addGm(player, false);
             } else {
@@ -303,10 +304,10 @@ public final class PlayerWorldEntry {
             }
 
             final List<Skill> skills = new ArrayList<>(0);
-            if (GeneralConfig.GM_GIVE_SPECIAL_SKILLS) {
+            if (settings.targetSkills()) {
                 skills.addAll(SkillTreeData.getInstance().getGMSkillTree().values());
             }
-            if (GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS) {
+            if (settings.auraSkills()) {
                 skills.addAll(SkillTreeData.getInstance().getGMAuraSkillTree().values());
             }
             Skills.grant(player, SkillSource.GAME_MASTER, skills);

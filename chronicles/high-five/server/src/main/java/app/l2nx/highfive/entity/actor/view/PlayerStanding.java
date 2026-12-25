@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.entity.actor.view;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -33,7 +33,8 @@ public record PlayerStanding(Player player) implements StandingView {
 
     @Override
     public boolean hero() {
-        return Ranks.isHero(player) || (player.isGM() && GeneralConfig.GM_HERO_AURA);
+        return Ranks.isHero(player)
+                || (player.isGM() && GameSettings.ADMIN.get().heroGlow());
     }
 
     @Override
