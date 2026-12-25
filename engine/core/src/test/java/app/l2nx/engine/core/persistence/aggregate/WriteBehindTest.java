@@ -221,9 +221,32 @@ class WriteBehindTest {
             writeBehind.save(SECOND, CommitMode.SYNCHRONOUS, outcomes::add);
             runWrites();
 
-            assertThat(outcomes).singleElement().isInstanceOf(SaveOutcome.Failed.class);
+            assertThat(outcomes)
+                    .singleElement()
+                    .isInstanceOfSatisfying(
+                            SaveOutcome.Failed.class,
+                            failed -> assertThat(failed.tried()).isFalse());
             assertThat(tried).isOne();
             assertThat(inFlight.isInFlight(SECOND)).isFalse();
+        }
+
+        @Test
+        void unsaved_shouldTellWhoseSaveWasTriedLast_whenTheServerStops() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            tickAt(2_000);
+
+            writeBehind.saveAll(() -> {});
+            runWrites();
+
+            final Map<UUID, Throwable> failures = new HashMap<>();
+            writeBehind.unsaved().forEach(unsaved -> failures.put(unsaved.id(), unsaved.failure()));
+            assertThat(failures.get(FIRST))
+                    .as("may have committed")
+                    .isInstanceOf(DataAccessResourceFailureException.class);
+            assertThat(failures.get(SECOND))
+                    .as("never tried")
+                    .isInstanceOf(AggregateWriter.DatabaseAwayException.class);
         }
 
         @Test

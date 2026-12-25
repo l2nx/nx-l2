@@ -9,7 +9,10 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.highfive.character.view.ServerClosed;
+import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.partition.WorldSystem;
 import java.time.Duration;
@@ -45,7 +48,7 @@ public class LobbyQueries implements WorldSystem {
 
     private static final class Wait {
         private final int hold;
-        private final long since;
+        private long since;
         private boolean inTheQueue;
 
         private Wait(int hold, long since) {
@@ -99,6 +102,12 @@ public class LobbyQueries implements WorldSystem {
 
     private void endLongWaits() {
         final long now = WorldPartition.loop().gameNow();
+        // Every load waits for the daily reset, which takes as long as there are characters: that is no silence of the
+        // database.
+        if (WorldPartition.inFlightAggregates().isInFlight(DailyResetManager.OFFLINE_RESET_ID) && !isDatabaseAway()) {
+            waits.values().forEach(wait -> wait.since = now);
+            return;
+        }
         for (Iterator<Map.Entry<GameClient, Wait>> all = waits.entrySet().iterator(); all.hasNext(); ) {
             final Map.Entry<GameClient, Wait> entry = all.next();
             final GameClient client = entry.getKey();
@@ -112,7 +121,8 @@ public class LobbyQueries implements WorldSystem {
             if (now - since >= LIMIT.toMillis()) {
                 all.remove();
                 log.warn("{} is disconnected: the database has not answered for {} s", client, LIMIT.toSeconds());
-                client.port().emitAndClose(ServerClosed.INSTANCE);
+                // Thousands may have waited.
+                MassWork.run(Kind.LOGIN, () -> client.port().emitAndClose(ServerClosed.INSTANCE));
             }
         }
     }
