@@ -15,6 +15,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.pvp.PvpFlag.Keeper;
 import app.l2nx.highfive.pvp.PvpFlagWatch;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -38,7 +39,7 @@ class FlagPvPZoneTest {
     @Test
     void flag_shouldStayInTheZone_whenTheTimeOfABlowIsOver() {
         WorldLoopExtension.runInPass(() -> {
-            PvpFlag.raiseFor(player, OVER);
+            PvpFlag.raiseFor(player, Duration.ofMillis(OVER));
             zone.onEnter(player);
             PvpFlagWatch.getInstance().run();
         });
@@ -60,7 +61,7 @@ class FlagPvPZoneTest {
     @Test
     void flag_shouldOutliveTheZone_whileTheTimeOfABlowRuns() {
         WorldLoopExtension.runInPass(() -> {
-            PvpFlag.raiseFor(player, A_MINUTE);
+            PvpFlag.raiseFor(player, Duration.ofMillis(A_MINUTE));
             zone.onEnter(player);
             zone.onExit(player);
         });

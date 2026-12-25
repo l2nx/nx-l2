@@ -24,7 +24,7 @@
 package app.l2nx.highfive.loot;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -39,7 +39,6 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
-import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 
 /** The items a player loses by dying. */
@@ -54,7 +53,9 @@ public final class DeathDrops {
 
     /** Before the death takes the karma down and the equipment off. */
     public static void takeFrom(Player dead, Creature killer) {
-        if ((killer == null) || EventPlayers.isOn(dead) || (dead.isGM() && !PvpConfig.KARMA_DROP_GM)) {
+        if ((killer == null)
+                || EventPlayers.isOn(dead)
+                || (dead.isGM() && !GameSettings.PVP.get().drop().gameMasters())) {
             return;
         }
         final Player killingPlayer = killer.controller();
@@ -101,7 +102,8 @@ public final class DeathDrops {
 
     /** @return {@code null} when nothing can fall */
     private static Chances chances(Player dead, Creature killer) {
-        if ((Karma.of(dead) > 0) && (Kills.murders(dead) >= PvpConfig.KARMA_PK_LIMIT)) {
+        if ((Karma.of(dead) > 0)
+                && (Kills.murders(dead) >= GameSettings.PVP.get().drop().minMurders())) {
             return new Chances(
                     RatesConfig.KARMA_RATE_DROP,
                     RatesConfig.KARMA_RATE_DROP_EQUIP,
@@ -140,7 +142,7 @@ public final class DeathDrops {
                 && (item.getId() != Inventory.ADENA_ID)
                 && (item.getTemplate().getType2() != ItemTemplate.TYPE2_QUEST)
                 && !(dead.hasSummon() && (dead.getSummon().getControlObjectId() == item.getObjectId()))
-                && (Arrays.binarySearch(PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS, item.getId()) < 0)
-                && (Arrays.binarySearch(PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS, item.getId()) < 0);
+                && !GameSettings.PVP.get().drop().neverItems().contains(item.getId())
+                && !GameSettings.PVP.get().drop().neverPetItems().contains(item.getId());
     }
 }

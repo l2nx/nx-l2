@@ -25,7 +25,6 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
@@ -58,10 +57,11 @@ public class AntiFeedManager {
         WorldPartition.assertOwner();
         final long now = ClockBridge.gameMillis();
         while (!lastDeathTimes.isEmpty()
-                && ((now - lastDeathTimes.get(lastDeathTimes.firstIntKey())) >= PvpConfig.ANTIFEED_INTERVAL)) {
+                && ((now - lastDeathTimes.get(lastDeathTimes.firstIntKey()))
+                        >= GameSettings.PVP.get().antiFeed().interval().toMillis())) {
             lastDeathTimes.removeFirstLong();
         }
-        if (PvpConfig.ANTIFEED_INTERVAL > 0) {
+        if (GameSettings.PVP.get().antiFeed().interval().toMillis() > 0) {
             lastDeathTimes.putAndMoveToLast(objectId, now);
         }
     }
@@ -73,7 +73,7 @@ public class AntiFeedManager {
 
     public boolean check(Creature attacker, Creature target) {
         WorldPartition.assertOwner();
-        if (!PvpConfig.ANTIFEED_ENABLE) {
+        if (!GameSettings.PVP.get().antiFeed().enabled()) {
             return true;
         }
 
@@ -91,14 +91,14 @@ public class AntiFeedManager {
             return false;
         }
 
-        if ((PvpConfig.ANTIFEED_INTERVAL > 0)
+        if ((GameSettings.PVP.get().antiFeed().interval().toMillis() > 0)
                 && lastDeathTimes.containsKey(targetPlayer.getObjectId())
                 && ((ClockBridge.gameMillis() - lastDeathTimes.get(targetPlayer.getObjectId()))
-                        < PvpConfig.ANTIFEED_INTERVAL)) {
+                        < GameSettings.PVP.get().antiFeed().interval().toMillis())) {
             return false;
         }
 
-        if (PvpConfig.ANTIFEED_DUALBOX && (attacker != null)) {
+        if (GameSettings.PVP.get().antiFeed().sameAddress() && (attacker != null)) {
             final Player attackerPlayer = attacker.controller();
             if (attackerPlayer == null) {
                 return false;
@@ -110,7 +110,7 @@ public class AntiFeedManager {
                     || (attackerClient == null)
                     || targetClient.isDetached()
                     || attackerClient.isDetached()) {
-                return !PvpConfig.ANTIFEED_DISCONNECTED_AS_DUALBOX;
+                return !GameSettings.PVP.get().antiFeed().unknownAddress();
             }
 
             // An address is null once the socket has gone.

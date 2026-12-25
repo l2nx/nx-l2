@@ -26,7 +26,7 @@ package app.l2nx.highfive.combat;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -379,8 +379,8 @@ public final class Attacks {
         if (!(target instanceof Creature enemy)) {
             return;
         }
-        if ((enemy.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
-                || (enemy.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
+        if ((enemy.isRaid() && GameSettings.PVP.get().flag().atRaids())
+                || (enemy.isChampion() && GameSettings.PVP.get().flag().atChampions())) {
             PvpFlag.raise(player);
         } else {
             PvpFlag.raiseAgainst(player, enemy);

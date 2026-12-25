@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.pvp;
 
-import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
@@ -109,7 +109,7 @@ public final class Kills {
         if (PvpFlag.isFairFight(killer, victim) || areAtWar(killer, victim)) {
             win(killer, dead);
         } else if (Karma.of(victim) > 0) {
-            if (PvpConfig.KARMA_AWARD_PK_KILL) {
+            if (GameSettings.PVP.get().murdererCounts()) {
                 win(killer, dead);
             }
         } else if (PvpFlag.of(victim) == 0) {

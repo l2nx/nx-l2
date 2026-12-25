@@ -24,7 +24,7 @@
 package app.l2nx.highfive.pvp;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.replication.RelationUpdates;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -109,19 +110,20 @@ public final class PvpFlag {
                 || (Karma.of(enemy) != 0)) {
             return;
         }
-        raiseFor(player, isFairFight(player, enemy) ? PvpConfig.PVP_PVP_TIME : PvpConfig.PVP_NORMAL_TIME);
+        final PvpSettings.Flag lasts = GameSettings.PVP.get().flag();
+        raiseFor(player, isFairFight(player, enemy) ? lasts.afterFlagged() : lasts.afterInnocent());
     }
 
     /** For help to somebody who may be attacked, and for whatever else exposes the player. */
     public static void raise(Player player) {
         if (!player.isInsideZone(ZoneId.PVP)) {
-            raiseFor(player, PvpConfig.PVP_NORMAL_TIME);
+            raiseFor(player, GameSettings.PVP.get().flag().afterInnocent());
         }
     }
 
-    public static void raiseFor(Player player, int millis) {
+    public static void raiseFor(Player player, Duration time) {
         final Flag before = flagOf(player);
-        FLAG.attach(player, new Flag(before.value(), ClockBridge.gameMillis() + millis, before.keepers()));
+        FLAG.attach(player, new Flag(before.value(), ClockBridge.gameMillis() + time.toMillis(), before.keepers()));
         if (before.value() == NONE) {
             set(player, STEADY);
         }
