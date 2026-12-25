@@ -24,9 +24,10 @@
 package app.l2nx.highfive.subclass;
 
 import app.l2nx.highfive.clan.ClanDepartures;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.CategoryData;
@@ -73,14 +74,14 @@ public final class ClassTransfers {
             if ((player.getLvlJoinedAcademy() != 0)
                     && (player.getClan() != null)
                     && CategoryData.getInstance().isInCategory(CategoryType.THIRD_CLASS_GROUP, classId)) {
+                final ClanSettings.Academy points =
+                        GameSettings.CLAN.get().reputation().academy();
                 if (player.getLvlJoinedAcademy() <= 16) {
-                    player.getClan().addReputationScore(FeatureConfig.JOIN_ACADEMY_MAX_REP_SCORE);
+                    player.getClan().addReputationScore(points.most());
                 } else if (player.getLvlJoinedAcademy() >= 39) {
-                    player.getClan().addReputationScore(FeatureConfig.JOIN_ACADEMY_MIN_REP_SCORE);
+                    player.getClan().addReputationScore(points.least());
                 } else {
-                    player.getClan()
-                            .addReputationScore(FeatureConfig.JOIN_ACADEMY_MAX_REP_SCORE
-                                    - ((player.getLvlJoinedAcademy() - 16) * 20));
+                    player.getClan().addReputationScore(points.most() - ((player.getLvlJoinedAcademy() - 16) * 20));
                 }
 
                 player.setLvlJoinedAcademy(0);

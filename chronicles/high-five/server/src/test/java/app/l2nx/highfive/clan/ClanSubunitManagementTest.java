@@ -36,7 +36,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -64,6 +63,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CLAN")
 @ResourceLock("GameSettings.NAMES")
 class ClanSubunitManagementTest {
     private static final int LEADER = 1;
@@ -75,9 +75,7 @@ class ClanSubunitManagementTest {
     private final ClanMember leadersMembership = member(LEADER);
     private final ClanSubunits subunits = new ClanSubunits();
     private final ChangedSetting<NameSettings> names = ChangedSetting.of(GameSettings.NAMES, "clan=[A-Za-z]+");
-    private final int guardCostBefore = FeatureConfig.ROYAL_GUARD_COST;
-    private final int knightCostBefore = FeatureConfig.KNIGHT_UNIT_COST;
-    private final int reinforcementCostBefore = FeatureConfig.KNIGHT_REINFORCE_COST;
+    private final ChangedSetting<ClanSettings> prices = ChangedSetting.of(GameSettings.CLAN);
     private MockedStatic<ClanTable> table;
 
     private static ClanMember member(int handle) {
@@ -89,9 +87,6 @@ class ClanSubunitManagementTest {
     /** It can afford any subunit. */
     @BeforeEach
     void leaderOfAGrownClan() {
-        FeatureConfig.ROYAL_GUARD_COST = 5_000;
-        FeatureConfig.KNIGHT_UNIT_COST = 10_000;
-        FeatureConfig.KNIGHT_REINFORCE_COST = 5_000;
         when(leader.isClanLeader()).thenReturn(true);
         when(leader.getClan()).thenReturn(clan);
         when(bobsMembership.getName()).thenReturn("Bob");
@@ -112,9 +107,7 @@ class ClanSubunitManagementTest {
     void restore() {
         table.close();
         names.close();
-        FeatureConfig.ROYAL_GUARD_COST = guardCostBefore;
-        FeatureConfig.KNIGHT_UNIT_COST = knightCostBefore;
-        FeatureConfig.KNIGHT_REINFORCE_COST = reinforcementCostBefore;
+        prices.close();
     }
 
     private void found(int kind, String name, String captain) {

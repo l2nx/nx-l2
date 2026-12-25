@@ -632,9 +632,11 @@ abstract class PlayerScenes extends HighFiveServerTest {
                         }
 
                         verify(winner, times(given ? 1 : 0))
-                                .addReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+                                .addReputationScore(
+                                        GameSettings.CLAN.get().reputation().kill());
                         verify(loser, times(taken ? 1 : 0))
-                                .takeReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+                                .takeReputationScore(
+                                        GameSettings.CLAN.get().reputation().kill());
                         // The players keep saves of their own, or a siege would tie everybody in it together.
                         assertThat(Stream.of(
                                                 idOfTheLoser,

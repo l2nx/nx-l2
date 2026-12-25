@@ -23,7 +23,6 @@
  */
 package app.l2nx.highfive.clan;
 
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -83,7 +82,8 @@ public final class ClanSubunitManagement {
             return;
         }
         if (!academy) {
-            final int cost = isOfKnights(type) ? FeatureConfig.KNIGHT_UNIT_COST : FeatureConfig.ROYAL_GUARD_COST;
+            final ClanSettings.Reputation reputation = GameSettings.CLAN.get().reputation();
+            final int cost = isOfKnights(type) ? reputation.orderOfKnights() : reputation.royalGuard();
             if (clan.getReputationScore() < cost) {
                 player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
                 return;
@@ -121,11 +121,11 @@ public final class ClanSubunitManagement {
             player.tell(ServerText.KNIGHTS_REINFORCED_FROM_LEVEL_9);
             return;
         }
-        if (clan.getReputationScore() < FeatureConfig.KNIGHT_REINFORCE_COST) {
+        if (clan.getReputationScore() < GameSettings.CLAN.get().reputation().orderReinforced()) {
             player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
             return;
         }
-        clan.takeReputationScore(FeatureConfig.KNIGHT_REINFORCE_COST);
+        clan.takeReputationScore(GameSettings.CLAN.get().reputation().orderReinforced());
         order.reinforce();
         player.tell(ServerText.KNIGHTS_REINFORCED);
     }

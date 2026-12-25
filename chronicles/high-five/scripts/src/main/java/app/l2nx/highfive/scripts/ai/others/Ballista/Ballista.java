@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.ai.others.Ballista;
 
 import app.l2nx.highfive.clan.ClanReputation;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -91,7 +91,7 @@ public final class Ballista implements Script {
         }
         final Clan clan = thrower.getClan();
         if (ballista.getFort().getSiege().isInProgress() && (clan != null) && (clan.getLevel() >= MIN_CLAN_LEVEL)) {
-            reputation.award(clan, FeatureConfig.BALLISTA_POINTS);
+            reputation.award(clan, GameSettings.CLAN.get().reputation().ballista());
             thrower.tell(
                     MessageKey.THE_BALLISTA_HAS_BEEN_SUCCESSFULLY_DESTROYED_THE_CLAN_S_REPUTATION_WILL_BE_INCREASED);
         }

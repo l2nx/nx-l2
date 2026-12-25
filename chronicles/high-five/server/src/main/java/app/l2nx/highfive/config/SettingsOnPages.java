@@ -26,6 +26,45 @@ public final class SettingsOnPages {
                     "l2nx.clan.dissolved-after",
                     () -> days(GameSettings.CLAN.get().dissolvedAfter())),
             Map.entry(
+                    "l2nx.clan.reputation.academy.least",
+                    () -> GameSettings.CLAN.get().reputation().academy().least()),
+            Map.entry(
+                    "l2nx.clan.reputation.academy.most",
+                    () -> GameSettings.CLAN.get().reputation().academy().most()),
+            Map.entry(
+                    "l2nx.clan.reputation.ballista",
+                    () -> GameSettings.CLAN.get().reputation().ballista()),
+            Map.entry(
+                    "l2nx.clan.reputation.castle-defended",
+                    () -> GameSettings.CLAN.get().reputation().castleDefended()),
+            Map.entry(
+                    "l2nx.clan.reputation.castle-lost",
+                    () -> GameSettings.CLAN.get().reputation().castleLost()),
+            Map.entry(
+                    "l2nx.clan.reputation.castle-taken",
+                    () -> GameSettings.CLAN.get().reputation().castleTaken()),
+            Map.entry(
+                    "l2nx.clan.reputation.festival-won",
+                    () -> GameSettings.CLAN.get().reputation().festivalWon()),
+            Map.entry(
+                    "l2nx.clan.reputation.fortress-taken",
+                    () -> GameSettings.CLAN.get().reputation().fortressTaken()),
+            Map.entry(
+                    "l2nx.clan.reputation.hero",
+                    () -> GameSettings.CLAN.get().reputation().hero()),
+            Map.entry(
+                    "l2nx.clan.reputation.kill",
+                    () -> GameSettings.CLAN.get().reputation().kill()),
+            Map.entry(
+                    "l2nx.clan.reputation.order-of-knights",
+                    () -> GameSettings.CLAN.get().reputation().orderOfKnights()),
+            Map.entry(
+                    "l2nx.clan.reputation.order-reinforced",
+                    () -> GameSettings.CLAN.get().reputation().orderReinforced()),
+            Map.entry(
+                    "l2nx.clan.reputation.royal-guard",
+                    () -> GameSettings.CLAN.get().reputation().royalGuard()),
+            Map.entry(
                     "l2nx.clan-hall-siege.min-clan-level",
                     () -> GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()),
             Map.entry(
