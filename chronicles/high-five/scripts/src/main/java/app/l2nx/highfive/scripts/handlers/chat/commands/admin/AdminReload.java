@@ -34,6 +34,7 @@ import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
@@ -83,6 +84,7 @@ public class AdminReload implements IAdminCommandHandler {
                     final ConfigReload config = ConfigLoader.reload();
                     reload(activeChar, "Configs", config, () -> {
                         HtmCache.getInstance().settingsChanged();
+                        LoginService.getInstance().settingsChanged();
                         tellWhatNeedsAStart(activeChar, config);
                     });
                 }

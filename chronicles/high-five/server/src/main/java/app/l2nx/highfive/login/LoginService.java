@@ -234,6 +234,11 @@ public class LoginService {
         return accounts.accountIds();
     }
 
+    /** The settings were read anew: the login server is told how to show this one. */
+    public void settingsChanged() {
+        port.publishListing(listing.full());
+    }
+
     public ListingStatus getStatus() {
         return listing.getStatus();
     }
