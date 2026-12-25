@@ -7,19 +7,27 @@ package app.l2nx.highfive.config;
 import app.l2nx.boot.settings.MovedSettings;
 import app.l2nx.boot.settings.ReloadableSettings;
 import app.l2nx.boot.settings.Setting;
+import app.l2nx.highfive.block.SilenceSettings;
 import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
+import app.l2nx.highfive.death.DeathSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
+import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.olympiad.OlympiadSettings;
+import app.l2nx.highfive.penalty.GradePenaltySettings;
+import app.l2nx.highfive.petition.PetitionSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
+import app.l2nx.highfive.quest.TutorialSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
+import app.l2nx.highfive.shortcut.KeyMappingSettings;
 import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
+import app.l2nx.highfive.skill.TriggerSkillSettings;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
@@ -79,6 +87,24 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<RatesSettings> RATES = Setting.of(RatesSettings.class);
 
+    public static final Setting<PetitionSettings> PETITION = Setting.of(PetitionSettings.class);
+
+    public static final Setting<DeathSettings> DEATH = Setting.of(DeathSettings.class);
+
+    public static final Setting<RespawnSettings> RESPAWN = Setting.of(RespawnSettings.class);
+
+    public static final Setting<KeyboardSettings> KEYBOARD = Setting.of(KeyboardSettings.class);
+
+    public static final Setting<TutorialSettings> TUTORIAL = Setting.of(TutorialSettings.class);
+
+    public static final Setting<GradePenaltySettings> GRADE_PENALTY = Setting.of(GradePenaltySettings.class);
+
+    public static final Setting<KeyMappingSettings> KEY_MAPPING = Setting.of(KeyMappingSettings.class);
+
+    public static final Setting<SilenceSettings> SILENCE = Setting.of(SilenceSettings.class);
+
+    public static final Setting<TriggerSkillSettings> TRIGGER_SKILL = Setting.of(TriggerSkillSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -109,7 +135,15 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             GRACIA,
             RAID_BOSS_SUPPORT,
             OLYMPIAD,
-            RATES);
+            RATES,
+            PETITION,
+            DEATH,
+            RESPAWN,
+            KEYBOARD,
+            GRADE_PENALTY,
+            KEY_MAPPING,
+            SILENCE,
+            TRIGGER_SKILL);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -121,7 +155,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             Setting.of(RegistrationSettings.class),
             Setting.of(SiegeSettings.class),
             FORT_SIEGE,
-            Setting.of(TerritoryWarSettings.class));
+            Setting.of(TerritoryWarSettings.class),
+            TUTORIAL);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

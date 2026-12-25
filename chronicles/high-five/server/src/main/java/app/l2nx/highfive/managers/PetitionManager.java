@@ -28,7 +28,7 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -224,7 +224,7 @@ public class PetitionManager {
 
     public boolean isPetitioningAllowed() {
         WorldPartition.assertOwner();
-        return PlayerConfig.PETITIONING_ALLOWED;
+        return GameSettings.PETITION.get().enabled();
     }
 
     public boolean isPlayerPetitionPending(Player petitioner) {

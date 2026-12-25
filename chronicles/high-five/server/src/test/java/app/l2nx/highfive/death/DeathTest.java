@@ -15,9 +15,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
@@ -65,9 +67,11 @@ import org.mockito.MockedStatic;
 @ResourceLock("PlayerConfig")
 @ResourceLock("FakePlayersConfig")
 @ResourceLock("PvpAnnounceConfig")
+@ResourceLock("GameSettings.DEATH")
 class DeathTest {
     private final boolean losesExp = PlayerConfig.PLAYER_DELEVEL;
-    private final boolean leavesTheGame = PlayerConfig.DISCONNECT_AFTER_DEATH;
+    private final ChangedSetting<DeathSettings> leavesTheGame =
+            ChangedSetting.of(GameSettings.DEATH, "disconnects-after-an-hour=false");
     private final boolean fakeKarma = FakePlayersConfig.FAKE_PLAYER_KILL_KARMA;
     private final boolean announced = PvpAnnounceConfig.ANNOUNCE_PK_PVP;
     private final boolean announcedAsAMessage = PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE;
@@ -91,7 +95,6 @@ class DeathTest {
     @BeforeEach
     void setUp() {
         PlayerConfig.PLAYER_DELEVEL = false;
-        PlayerConfig.DISCONNECT_AFTER_DEATH = false;
         FakePlayersConfig.FAKE_PLAYER_KILL_KARMA = true;
         PvpAnnounceConfig.ANNOUNCE_PK_PVP = false;
         PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE = false;
@@ -118,7 +121,7 @@ class DeathTest {
     void restore() {
         statics.forEach(MockedStatic::close);
         PlayerConfig.PLAYER_DELEVEL = losesExp;
-        PlayerConfig.DISCONNECT_AFTER_DEATH = leavesTheGame;
+        leavesTheGame.close();
         FakePlayersConfig.FAKE_PLAYER_KILL_KARMA = fakeKarma;
         PvpAnnounceConfig.ANNOUNCE_PK_PVP = announced;
         PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE = announcedAsAMessage;
@@ -327,7 +330,7 @@ class DeathTest {
         @ParameterizedTest(name = "the server sends the dead away: {0}")
         @ValueSource(booleans = {true, false})
         void of_shouldSendTheDeadAway_onlyWhenTheServerSaysSo(boolean set) {
-            PlayerConfig.DISCONNECT_AFTER_DEATH = set;
+            leavesTheGame.to("disconnects-after-an-hour=" + set);
 
             die(null);
 

@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.movement;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
@@ -19,7 +19,7 @@ public final class Turns {
     private Turns() {}
 
     public static boolean mayTurn(Player player) {
-        return PlayerConfig.ENABLE_KEYBOARD_MOVEMENT
+        return GameSettings.KEYBOARD.get().enabled()
                 && player.getClient().getFloodProtectors().admits(PacketLimit.ROTATION);
     }
 

@@ -476,3 +476,14 @@ TerritoryWar.ini | MinTerritoryBadgeForNobless | l2nx.territory-war.badges.noble
 TerritoryWar.ini | MinTerritoryBadgeForStriders | l2nx.territory-war.badges.strider | 50
 TerritoryWar.ini | MinTerritoryBadgeForBigStrider | l2nx.territory-war.badges.guardian-strider | 80
 TerritoryWar.ini | PlayerMinLevel | (no setting any more, a fighter needs level 40) | 40
+Player.ini | PetitioningAllowed | l2nx.petition.enabled | True
+Player.ini | MaxPetitionsPerPlayer | l2nx.petition.per-day | 5
+Player.ini | MaxPetitionsPending | l2nx.petition.waiting | 25
+Player.ini | DisconnectAfterDeath | l2nx.death.disconnects-after-an-hour | False
+Player.ini | RandomRespawnInTownEnabled | l2nx.respawn.anywhere-in-town | True
+Player.ini | KeyboardMovement | l2nx.movement.keyboard.enabled | True
+Player.ini | DisableTutorial | l2nx.tutorial.skipped | False
+Player.ini | ExpertisePenalty | l2nx.grade-penalty.enabled | True
+Player.ini | StoreCharUiSettings | l2nx.key-mapping.kept | True
+Player.ini | SilenceModeExclude | l2nx.silence.admits-answers | False
+Player.ini | AltValidateTriggerSkills | l2nx.skill.trigger.obey-pvp-rules | False

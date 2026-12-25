@@ -27,6 +27,7 @@ import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
@@ -94,7 +95,7 @@ public final class Death {
 
         AntiFeedManager.getInstance().setLastDeathTime(dead.getObjectId());
         Karma.takeForADeath(dead);
-        if (PlayerConfig.DISCONNECT_AFTER_DEATH) {
+        if (GameSettings.DEATH.get().disconnectsAfterAnHour()) {
             DecayTaskManager.getInstance().add(dead);
         }
     }

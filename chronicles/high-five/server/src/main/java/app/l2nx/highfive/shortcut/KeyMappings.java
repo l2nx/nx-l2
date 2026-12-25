@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.shortcut;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -24,7 +24,7 @@ public class KeyMappings implements PlayerLifecycle {
 
     /** @return {@code null} for none */
     public byte[] find(Player player, String clientFormat) {
-        return PlayerConfig.STORE_UI_SETTINGS
+        return GameSettings.KEY_MAPPING.get().kept()
                 ? StoredKeyMappings.KEY.require(player).getByClientFormat().get(clientFormat)
                 : null;
     }
@@ -34,7 +34,7 @@ public class KeyMappings implements PlayerLifecycle {
      *     it only when the player resets the keys is not known, and all of them would be lost otherwise
      */
     public void store(Player player, String clientFormat, byte[] mapping) {
-        if (PlayerConfig.STORE_UI_SETTINGS && (mapping.length > 0)) {
+        if (GameSettings.KEY_MAPPING.get().kept() && (mapping.length > 0)) {
             StoredKeyMappings.KEY.require(player).getByClientFormat().put(clientFormat, mapping);
         }
     }

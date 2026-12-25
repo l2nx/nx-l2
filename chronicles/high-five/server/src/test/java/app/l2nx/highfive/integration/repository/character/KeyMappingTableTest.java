@@ -9,12 +9,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.shortcut.KeyMappingSettings;
 import app.l2nx.highfive.shortcut.KeyMappings;
 import app.l2nx.highfive.shortcut.repository.CharacterKeyMapping;
 import app.l2nx.highfive.shortcut.repository.CharacterKeyMappingRepository;
@@ -33,6 +35,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.KEY_MAPPING")
 class KeyMappingTableTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
@@ -40,18 +43,17 @@ class KeyMappingTableTest extends RepositoryTest {
     private final KeyMappings keyMappings = new KeyMappings(table);
     private final Player player = mock(Player.class);
     private final UUID characterId = insertCharacter();
-    private boolean configured;
+    private final ChangedSetting<KeyMappingSettings> configured =
+            ChangedSetting.of(GameSettings.KEY_MAPPING, "kept=true");
 
     @BeforeEach
     void setUp() {
-        configured = PlayerConfig.STORE_UI_SETTINGS;
-        PlayerConfig.STORE_UI_SETTINGS = true;
         when(player.getCharacterId()).thenReturn(characterId);
     }
 
     @AfterEach
     void tearDown() {
-        PlayerConfig.STORE_UI_SETTINGS = configured;
+        configured.close();
     }
 
     private CharacterKeyMapping row(String clientFormat, byte... mapping) {

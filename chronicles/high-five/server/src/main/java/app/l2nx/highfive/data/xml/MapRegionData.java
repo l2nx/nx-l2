@@ -23,7 +23,7 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.entity.Location;
@@ -252,7 +252,7 @@ public class MapRegionData implements IXmlReader {
             return null;
         }
 
-        if (PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED) {
+        if (GameSettings.RESPAWN.get().anywhereInTown()) {
             return region.spawnLocs.get(ClockBridge.random().nextInt(region.spawnLocs.size()));
         }
 
@@ -267,7 +267,7 @@ public class MapRegionData implements IXmlReader {
      */
     private Location getChaoticSpawnLoc(RegionData region) {
         if (region.chaoticSpawnLocs != null) {
-            if (PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED) {
+            if (GameSettings.RESPAWN.get().anywhereInTown()) {
                 return region.chaoticSpawnLocs.get(ClockBridge.random().nextInt(region.chaoticSpawnLocs.size()));
             }
 
@@ -695,7 +695,7 @@ public class MapRegionData implements IXmlReader {
             return null;
         }
 
-        if (PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED) {
+        if (GameSettings.RESPAWN.get().anywhereInTown()) {
             return region.spawnLocs.get(ClockBridge.random().nextInt(region.spawnLocs.size()));
         }
 

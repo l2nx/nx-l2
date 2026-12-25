@@ -13,11 +13,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.movement.view.TurnEnded;
 import app.l2nx.highfive.movement.view.TurnStarted;
 import app.l2nx.highfive.network.GameClient;
@@ -36,21 +38,21 @@ import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.KEYBOARD")
 class TurnHandlersTest {
     private static final int PLAYER = 7;
     private static final int SHIP = 8;
 
     private final Player player = mock(Player.class);
     private final FloodProtectors limits = mock(FloodProtectors.class);
-    private final boolean configured = PlayerConfig.ENABLE_KEYBOARD_MOVEMENT;
+    private final ChangedSetting<KeyboardSettings> configured =
+            ChangedSetting.of(GameSettings.KEYBOARD, "enabled=true");
     private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
     private final MockedStatic<Helm> helm = mockStatic(Helm.class);
     private MockedStatic<Replication> replication;
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = true;
         final GameClient client = mock(GameClient.class);
         when(player.getClient()).thenReturn(client);
         when(client.getFloodProtectors()).thenReturn(limits);
@@ -64,7 +66,7 @@ class TurnHandlersTest {
         ships.close();
         replication.close();
         helm.close();
-        PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = configured;
+        configured.close();
     }
 
     @ParameterizedTest
@@ -111,7 +113,7 @@ class TurnHandlersTest {
 
     @Test
     void turn_shouldBeDropped_whenTheKeysDoNotMoveAnybody() {
-        PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = false;
+        configured.to("enabled=false");
 
         verifyNothingHappens();
     }
