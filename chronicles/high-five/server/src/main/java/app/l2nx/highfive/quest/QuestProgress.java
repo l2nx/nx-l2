@@ -10,6 +10,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
 import java.util.Arrays;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -43,6 +44,27 @@ public final class QuestProgress {
     /** Only of a started quest. */
     public void set(QuestCounter counter, int value) {
         state().set(counter.name(), value);
+    }
+
+    /** Whether {@link #remember} has named anybody or anything. */
+    public boolean knows(QuestSubject subject) {
+        final QuestState state = state();
+        return (state != null) && state.isSet(subject.name());
+    }
+
+    /** Whether the quest means this one. False until {@link #remember}. */
+    public boolean isAbout(QuestSubject subject, UUID id) {
+        final QuestState state = state();
+        return (state != null) && id.toString().equals(state.get(subject.name()));
+    }
+
+    /**
+     * Only of a started quest. It forgets who or what it was about before.
+     *
+     * @param id the one that outlives a restart, as {@code Item.getPersistentId()}
+     */
+    public void remember(QuestSubject subject, UUID id) {
+        state().set(subject.name(), id.toString());
     }
 
     /** Only of a started quest. */
