@@ -46,6 +46,12 @@ final class QuestTalks {
     /** {@code null} when the quest does not start here. */
     private QuestStart start;
 
+    /** {@code null} when nobody helps here. */
+    private Helpers helpers;
+
+    @Builder(toBuilder = true)
+    private record Helpers(Predicate<Player> who, Consumer<Talk> handler) {}
+
     @Builder(toBuilder = true)
     private record StepTalk(Steps steps, Predicate<Player> who, Consumer<QuestTalk> handler) {}
 
@@ -67,6 +73,13 @@ final class QuestTalks {
         talks.add(StepTalk.builder().steps(steps).who(who).handler(handler).build());
     }
 
+    void addHelpers(Predicate<Player> who, Consumer<Talk> handler) {
+        if (helpers != null) {
+            on.mistake("two talks to a helper at the NPC " + npcId);
+        }
+        helpers = Helpers.builder().who(who).handler(handler).build();
+    }
+
     void giveAgain(Items items, int itemId, Steps steps, Predicate<QuestProgress> owed) {
         gifts.add(Gift.builder()
                 .items(items)
@@ -78,6 +91,11 @@ final class QuestTalks {
 
     void answer(Talk talk) {
         final QuestProgress progress = quest.progressOf(talk.player());
+        if ((helpers != null) && !progress.isStarted() && helpers.who().test(talk.player())) {
+            helpers.handler().accept(talk);
+            return;
+        }
+
         gifts.stream()
                 .filter(gift -> gift.steps().include(progress)
                         && gift.owed().test(progress)
