@@ -288,6 +288,20 @@ class Q00415_PathOfTheOrcMonkTest {
     }
 
     @Test
+    void stranger_shouldNotSpoilTheFight() {
+        play.startQuest(player, NAME, 2);
+        final Player stranger = play.player();
+        when(stranger.getObjectId()).thenReturn(13);
+        final Attackable bear = play.npc(BEAR);
+
+        play.attack(stranger, bear, false);
+        play.attack(player, bear, false);
+        play.kill(player, bear);
+
+        assertThat(bag.content()).isEqualTo(Map.of(CLAW, 1L));
+    }
+
+    @Test
     void firstScroll_shouldLeadToKasmanAndToruku() {
         play.startQuest(player, NAME, 1);
 

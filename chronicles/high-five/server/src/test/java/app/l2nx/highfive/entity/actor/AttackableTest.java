@@ -55,6 +55,29 @@ class AttackableTest {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
     }
 
+    @Test
+    void isSpoiledFor_shouldNameTheSpoilerAndTheirParty() {
+        final Player spoiler = mock(Player.class);
+        final Player friend = mock(Player.class);
+        final Player stranger = mock(Player.class);
+        when(spoiler.getObjectId()).thenReturn(11);
+        when(friend.getObjectId()).thenReturn(12);
+        when(stranger.getObjectId()).thenReturn(13);
+        when(friend.isInLooterParty(11)).thenReturn(true);
+        final List<Boolean> actual = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(() -> {
+            final TestAttackable monster = new TestAttackable();
+            actual.add(monster.isSpoiledFor(spoiler));
+            monster.setSpoilerObjectId(11);
+            actual.add(monster.isSpoiledFor(spoiler));
+            actual.add(monster.isSpoiledFor(friend));
+            actual.add(monster.isSpoiledFor(stranger));
+        });
+
+        assertThat(actual).containsExactly(false, true, true, false);
+    }
+
     @Nested
     class AggroLookups {
         @Test

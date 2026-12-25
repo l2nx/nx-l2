@@ -147,6 +147,35 @@ class Q00101_SwordOfSolidarityTest {
                 player, 100000, NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE));
     }
 
+    @ParameterizedTest(name = "without the piece {0}")
+    @CsvSource({"740, 741", "741, 740"})
+    void lostPiece_shouldBeFoundAgain_beforeAltranTakesTheBlade(int lost, int held) {
+        play.startQuest(player, NAME, 3);
+        bag.with(held, 1);
+        play.talk(player, ALTRAN);
+        assertThat(step()).isEqualTo(3);
+
+        play.kill(player, ORC);
+        play.talk(player, ALTRAN);
+
+        assertThat(bag.content()).isEqualTo(Map.of(742, 1L));
+        assertThat(bag.chanceOf(lost)).isEqualTo(0.2);
+        assertThat(play.pagesOf(player)).containsExactly("30283-08.html", "30283-04.html");
+    }
+
+    @ParameterizedTest(name = "at step {0} without the item {2}")
+    @CsvSource({"1, 30283-02.html, 796", "5, 30283-07.html, 739"})
+    void altran_shouldHaveNothingToSay_withoutTheItem(int step, String link, int item) {
+        play.startQuest(player, NAME, step);
+
+        play.talk(player, ALTRAN);
+        play.click(player, ALTRAN, link);
+
+        assertThat(play.pagesOf(player)).containsExactly("noquest.htm", "noquest.htm");
+        assertThat(bag.count(player, item)).isZero();
+        assertThat(step()).isEqualTo(step);
+    }
+
     @Test
     void lostHandle_shouldBeGivenAgain_byRoien() {
         play.startQuest(player, NAME, 5);

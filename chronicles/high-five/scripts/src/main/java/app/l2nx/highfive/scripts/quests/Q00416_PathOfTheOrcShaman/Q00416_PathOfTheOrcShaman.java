@@ -265,9 +265,9 @@ public final class Q00416_PathOfTheOrcShaman implements Script {
                 .atStep(CAPTURE_DURKA, BRING_DURKA)
                 .byEveryMember()
                 .run(this::captureDurka);
-        quest.talk(DUDA_MARA_TOTEM_SPIRIT).atStep(CAPTURE_DURKA).open("30593-04.html");
         quest.giveAgain(items, DUDA_MARA_TOTEM_SPIRIT, SPIRIT_NET, CAPTURE_DURKA);
-        quest.talk(DUDA_MARA_TOTEM_SPIRIT).atStep(BRING_DURKA).run(this::bringDurka);
+        // The old quest left who had caught the spirit at the step of the hunt.
+        quest.talk(DUDA_MARA_TOTEM_SPIRIT).atStep(CAPTURE_DURKA, BRING_DURKA).run(this::bringDurka);
         quest.talk(DUDA_MARA_TOTEM_SPIRIT).atStep(RETURN_TO_UMOS).open("30593-06.html");
         quest.giveAgain(items, DUDA_MARA_TOTEM_SPIRIT, TOTEM_SPIRIT_BLOOD, RETURN_TO_UMOS);
     }

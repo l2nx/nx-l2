@@ -136,6 +136,7 @@ class Q00108_JumbleTumbleDiamondFussTest {
         play.talk(player, GOUPH);
         play.talk(player, GOUPH);
 
+        assertThat(lastPage()).isEqualTo("alreadycompleted.htm");
         assertThat(bag.count(player, 1511)).isOne();
         assertThat(bag.count(player, 5789)).isEqualTo(soulshots);
         assertThat(bag.count(player, 5790)).isEqualTo(spiritshots);

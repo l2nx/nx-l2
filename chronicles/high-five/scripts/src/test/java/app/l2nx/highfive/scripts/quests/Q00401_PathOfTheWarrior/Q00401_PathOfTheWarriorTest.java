@@ -193,6 +193,35 @@ class Q00401_PathOfTheWarriorTest {
     }
 
     @Test
+    void lostSwordOrLeg_shouldBeHuntedAgain() {
+        play.startQuest(player, NAME, 3);
+        bag.with(RUSTED_SWORD, 9);
+        play.kill(player, 20042);
+        assertThat(bag.content()).isEqualTo(Map.of(RUSTED_SWORD, 10L));
+
+        play.startQuest(player, NAME, 6);
+        bag.with(LEG, 19);
+        wield(player, BLESSED_SWORD);
+        fight(play.npc(SPIDER), player);
+
+        assertThat(bag.count(player, LEG)).isEqualTo(20);
+    }
+
+    @Test
+    void stranger_shouldNotSpoilTheFight() {
+        play.startQuest(player, NAME, 5);
+        wield(player, BLESSED_SWORD);
+        final Player stranger = play.player();
+        when(stranger.getObjectId()).thenReturn(13);
+        final Attackable spider = play.npc(SPIDER);
+
+        play.attack(stranger, spider, false);
+        fight(spider, player);
+
+        assertThat(bag.content()).isEqualTo(Map.of(LEG, 1L));
+    }
+
+    @Test
     void spider_shouldLeaveNothing_forHelpOrAnotherWeapon() {
         play.startQuest(player, NAME, 5);
         final Player friend = player(12, 5);

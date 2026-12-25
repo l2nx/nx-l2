@@ -464,6 +464,29 @@ class Q00416_PathOfTheOrcShamanTest {
     }
 
     @Test
+    void leopard_shouldTeachThePartyMember_whoNeedsItsBlood() {
+        startedAt(18);
+        final Player killer = player(12);
+        join(killer, List.of(killer, player));
+
+        play.kill(killer, LEOPARD);
+
+        assertThat(play.stepOf(player, NAME)).isEqualTo(19);
+    }
+
+    /** The old quest left them at this step. */
+    @Test
+    void dudaMara_shouldTakeTheSpirit_fromWhoIsStillAtTheHunt() {
+        startedAt(9);
+        bag.with(1628, 1);
+
+        play.talk(player, 30593);
+
+        assertThat(play.pagesOf(player)).containsExactly("30593-05.html");
+        assertThat(play.stepOf(player, NAME)).isEqualTo(11);
+    }
+
+    @Test
     void leopard_shouldWhisper_inTwoThirdsOfTheCases() {
         when(random.nextInt(100)).thenReturn(66, 65);
 
@@ -483,7 +506,7 @@ class Q00416_PathOfTheOrcShamanTest {
     }
 
     @ParameterizedTest(name = "level {0}")
-    @CsvSource({"18, 591724, 36388", "19, 456128, 29690", "20, 320534, 22992"})
+    @CsvSource({"18, 591724, 36388", "19, 456128, 29690", "20, 320534, 22992", "30, 320534, 22992"})
     void umos_shouldPayOnce(int level, long experience, int sp) {
         when(player.getLevel()).thenReturn(level);
         startedAt(11);
@@ -501,7 +524,7 @@ class Q00416_PathOfTheOrcShamanTest {
     }
 
     @ParameterizedTest(name = "level {0}")
-    @CsvSource({"18, 295862, 18194", "19, 228064, 14845", "20, 160267, 11496"})
+    @CsvSource({"18, 295862, 18194", "19, 228064, 14845", "20, 160267, 11496", "30, 160267, 11496"})
     void moira_shouldPayOnce(int level, long experience, int sp) {
         when(player.getLevel()).thenReturn(level);
         startedAt(21);

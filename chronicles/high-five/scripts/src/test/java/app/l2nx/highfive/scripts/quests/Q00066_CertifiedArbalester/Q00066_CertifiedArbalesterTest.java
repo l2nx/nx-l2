@@ -122,6 +122,18 @@ class Q00066_CertifiedArbalesterTest {
     }
 
     @Test
+    void diamonds_shouldNotBeGivenAgain_toWhoGivesUpAndBeginsAnew() {
+        be(PlayerClass.WARDER, 39);
+        play.click(player, RINDY, "ACCEPT");
+        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+
+        play.click(player, RINDY, "ACCEPT");
+
+        assertThat(play.pagesOf(player)).endsWith("32201-07.htm");
+        assertThat(bag.content()).isEqualTo(Map.of(DIAMOND, 64L));
+    }
+
+    @Test
     void yes_shouldGiveTheDiamondsOnce() {
         be(PlayerClass.WARDER, 39);
 

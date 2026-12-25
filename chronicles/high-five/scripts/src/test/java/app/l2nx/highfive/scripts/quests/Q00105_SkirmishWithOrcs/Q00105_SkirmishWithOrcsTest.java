@@ -162,6 +162,50 @@ class Q00105_SkirmishWithOrcsTest {
                 player, 100000, NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE));
     }
 
+    @ParameterizedTest(name = "at step {0}")
+    @CsvSource({
+        "2, 27059, 1836, 1844, 30218-06.html, 30218-07.html",
+        "4, 27064, 1840, 1845, 30218-08.html, 30218-09.html"
+    })
+    void lostTorque_shouldBeTakenAgain(int step, int chief, int order, int torque, String waiting, String thanks) {
+        play.startQuest(player, NAME, step);
+        bag.with(order, 1);
+        play.talk(player, KENDNELL);
+        assertThat(step()).isEqualTo(step);
+
+        play.kill(player, chief);
+        assertThat(bag.count(player, torque)).isOne();
+        play.talk(player, KENDNELL);
+
+        assertThat(play.pagesOf(player)).containsExactly(waiting, thanks);
+    }
+
+    /** The old quest did not take it from who gave it up. */
+    @Test
+    void torqueOfAnEarlierTry_shouldNotStopTheQuest() {
+        when(player.getRace()).thenReturn(Race.ELF);
+        when(player.getLevel()).thenReturn(10);
+        bag.with(1844, 1).with(1845, 1);
+        play.click(player, KENDNELL, "30218-04.html");
+        final int order = heldOrder();
+        assertThat(bag.content()).isEqualTo(Map.of(order, 1L));
+
+        play.kill(player, 27059 + (order - 1836));
+
+        assertThat(step()).isEqualTo(2);
+    }
+
+    @Test
+    void chief_shouldKeepTheTorque_fromWhoHoldsTheOrderOfAnother() {
+        play.startQuest(player, NAME, 1);
+        bag.with(1837, 1);
+
+        play.kill(player, 27059);
+
+        assertThat(bag.content()).isEqualTo(Map.of(1837, 1L));
+        assertThat(step()).isEqualTo(1);
+    }
+
     @Test
     void lostOrder_shouldBeTheSameOne_whenGivenAgain() {
         when(player.getRace()).thenReturn(Race.ELF);

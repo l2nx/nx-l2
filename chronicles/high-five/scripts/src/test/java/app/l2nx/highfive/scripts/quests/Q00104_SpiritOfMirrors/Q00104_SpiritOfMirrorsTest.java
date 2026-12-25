@@ -53,6 +53,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -148,6 +149,21 @@ class Q00104_SpiritOfMirrorsTest {
         verify(player, mage ? times(1) : never()).tell(new SoundPlayed("tutorial_voice_027"));
         guide.verify(() -> NewbieGuide.finishErrand(
                 player, 100000, NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE));
+    }
+
+    @ParameterizedTest(name = "at step {0}")
+    @ValueSource(ints = {2, 3})
+    void spirit_shouldBeSealed_alsoAfterTheGuardsWereAsked(int atStep) {
+        play.startQuest(player, NAME, atStep);
+        bag.with(OAK_WAND, 1).with(1136, 1).with(1137, 1);
+        final Weapon wand = mock(Weapon.class);
+        when(wand.getId()).thenReturn(OAK_WAND);
+        when(player.getActiveWeaponItem()).thenReturn(wand);
+
+        play.kill(player, 27003);
+
+        assertThat(bag.content()).isEqualTo(Map.of(1135, 1L, 1136, 1L, 1137, 1L));
+        assertThat(step()).isEqualTo(3);
     }
 
     @Test

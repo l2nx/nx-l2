@@ -103,10 +103,10 @@ public final class Q00101_SwordOfSolidarity implements Script {
         quest.talk(ROIEN).atStep(FETCH_THE_HANDLE).run(this::takeTheNote);
         quest.talk(ROIEN).atStep(BRING_THE_HANDLE).open("30008-07.html");
 
-        quest.talk(ALTRAN).atStep(SHOW_THE_LETTER).open("30283-01.html");
+        quest.talk(ALTRAN).atStep(SHOW_THE_LETTER).run(talk -> openFor(talk, ROIENS_LETTER, "30283-01.html"));
         quest.talk(ALTRAN).atStep(HUNT_THE_BLADE, BRING_THE_BLADE).run(this::takeTheBlade);
         quest.talk(ALTRAN).atStep(FETCH_THE_HANDLE).open("30283-05.html");
-        quest.talk(ALTRAN).atStep(BRING_THE_HANDLE).open("30283-06.html");
+        quest.talk(ALTRAN).atStep(BRING_THE_HANDLE).run(talk -> openFor(talk, BROKEN_SWORD_HANDLE, "30283-06.html"));
         quest.link(ALTRAN, "30283-02.html").atStep(SHOW_THE_LETTER).run(this::takeTheLetter);
         quest.link(ALTRAN, "30283-07.html").atStep(BRING_THE_HANDLE).run(this::reward);
 
@@ -124,6 +124,14 @@ public final class Q00101_SwordOfSolidarity implements Script {
     private void begin(QuestClick click) {
         items.give(click.player(), ROIENS_LETTER, 1);
         click.open("30008-04.htm");
+    }
+
+    private void openFor(QuestTalk talk, int item, String page) {
+        if (items.has(talk.player(), item)) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
     }
 
     private void takeTheLetter(QuestClick click) {

@@ -190,6 +190,26 @@ class Q00103_SpiritOfCraftsmanTest {
     }
 
     @Test
+    void lostBones_shouldBeHuntedAgain() {
+        play.startQuest(player, NAME, 4);
+        bag.with(970, 1).with(1107, 9);
+
+        play.kill(player, 20455);
+        play.talk(player, HARNE);
+
+        assertThat(bag.content()).isEqualTo(Map.of(971, 1L));
+    }
+
+    @Test
+    void zombie_shouldKeepItsHead_fromWhoHasNoOil() {
+        play.startQuest(player, NAME, 6);
+
+        play.kill(player, ZOMBIE);
+
+        assertThat(bag.content()).isEmpty();
+    }
+
+    @Test
     void lostZombieHead_shouldBeHuntedAgain_withoutTheOil() {
         play.startQuest(player, NAME, 7);
 

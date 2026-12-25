@@ -130,6 +130,18 @@ class Q00065_CertifiedSoulBreakerTest {
     }
 
     @Test
+    void diamonds_shouldNotBeGivenAgain_toWhoGivesUpAndBeginsAnew() {
+        be(Race.KAMAEL, 39, true);
+        play.click(player, VITUS, "ACCEPT");
+        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+
+        play.click(player, VITUS, "ACCEPT");
+
+        assertThat(play.pagesOf(player)).endsWith("32213-06.htm");
+        assertThat(bag.content()).isEqualTo(Map.of(DIAMOND, 47L));
+    }
+
+    @Test
     void yes_shouldGiveTheDiamondsOnce() {
         be(Race.KAMAEL, 39, true);
 

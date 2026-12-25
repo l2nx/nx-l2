@@ -134,6 +134,19 @@ class Q00414_PathOfTheOrcRaiderTest {
 
     /** A rate of quest items may carry the blood past the twenty that are enough. */
     @Test
+    void karukia_shouldSendAway_whoHasTheMark() {
+        when(player.getPlayerClass()).thenReturn(PlayerClass.ORC_FIGHTER);
+        when(player.getLevel()).thenReturn(18);
+        bag.with(MARK, 1);
+
+        play.talk(player, KARUKIA);
+        play.click(player, KARUKIA, "ACCEPT");
+
+        assertThat(play.pagesOf(player)).containsExactly("30570-01.htm", "30570-04.htm");
+        assertThat(bag.content()).isEqualTo(Map.of(MARK, 1L));
+    }
+
+    @Test
     void ratman_shouldCome_alsoWithMoreBloodThanEnough() {
         startedAt(1);
         bag.with(BLOOD, 21);
@@ -243,7 +256,7 @@ class Q00414_PathOfTheOrcRaiderTest {
     }
 
     @ParameterizedTest(name = "level {0}")
-    @CsvSource({"18, 591724, 34708", "19, 456128, 28010", "20, 320534, 21312"})
+    @CsvSource({"18, 591724, 34708", "19, 456128, 28010", "20, 320534, 21312", "30, 320534, 21312"})
     void kasman_shouldPayOnce_forBothHeads(int level, long experience, int sp) {
         when(player.getPlayerClass()).thenReturn(PlayerClass.ORC_FIGHTER);
         when(player.getLevel()).thenReturn(level);
@@ -282,7 +295,7 @@ class Q00414_PathOfTheOrcRaiderTest {
     }
 
     @ParameterizedTest(name = "level {0}")
-    @CsvSource({"18, 295862, 17354", "19, 228064, 14005", "20, 160267, 10656"})
+    @CsvSource({"18, 295862, 17354", "19, 228064, 14005", "20, 160267, 10656", "30, 160267, 10656"})
     void tazeer_shouldPayOnce_forTheHeadOfTimora(int level, long experience, int sp) {
         when(player.getLevel()).thenReturn(level);
         startedAt(2);

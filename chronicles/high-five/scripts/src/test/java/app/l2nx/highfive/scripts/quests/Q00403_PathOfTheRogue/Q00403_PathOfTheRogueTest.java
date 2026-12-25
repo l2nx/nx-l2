@@ -167,6 +167,34 @@ class Q00403_PathOfTheRogueTest {
     }
 
     @Test
+    void lostBoneOrStolenThing_shouldBeWonAgain() {
+        wield(player, BOW);
+        play.startQuest(player, NAME, 3);
+        bag.with(BONES, 9);
+        fight(play.npc(SPARTOI), player);
+        assertThat(bag.content()).isEqualTo(Map.of(BONES, 10L));
+
+        play.startQuest(player, NAME, 6);
+        catchABandit(3);
+
+        assertThat(bag.count(player, NECKLACE)).isOne();
+    }
+
+    @Test
+    void stranger_shouldNotSpoilTheFight() {
+        play.startQuest(player, NAME, 2);
+        wield(player, BOW);
+        final Player stranger = play.player();
+        when(stranger.getObjectId()).thenReturn(13);
+        final Attackable spartoi = play.npc(SPARTOI);
+
+        play.attack(stranger, spartoi, false);
+        fight(spartoi, player);
+
+        assertThat(bag.content()).isEqualTo(Map.of(BONES, 1L));
+    }
+
+    @Test
     void enemy_shouldLeaveNothing_forHelpOrAnotherWeapon() {
         play.startQuest(player, NAME, 2);
         final Player friend = player(12, 2);

@@ -401,6 +401,29 @@ class Q00417_PathOfTheScavengerTest {
     }
 
     @Test
+    void stranger_shouldTakeNoMonsterAway_withTheFirstBlow() {
+        play.startQuest(player, NAME, 7);
+        final Player stranger = play.player();
+        when(stranger.getObjectId()).thenReturn(13);
+        final Attackable tarantula = play.npc(TARANTULA);
+        spoil(tarantula, player);
+
+        play.attack(stranger, tarantula, false);
+        play.attack(player, tarantula, false);
+        play.kill(player, tarantula);
+        assertThat(bag.content()).isEqualTo(Map.of(BEAD, 1L));
+
+        play.startQuest(player, NAME, 5);
+        slayAHunterBear(99);
+        final Attackable bear = play.npc(HUNTER_BEAR);
+        play.attack(stranger, bear, false);
+        play.attack(player, bear, false);
+        withDraw(0, () -> play.kill(player, bear));
+
+        assertThat(called).hasSize(1);
+    }
+
+    @Test
     void toma_shouldWantTheHoneyAndTheBeads() {
         play.startQuest(player, NAME, 4);
 

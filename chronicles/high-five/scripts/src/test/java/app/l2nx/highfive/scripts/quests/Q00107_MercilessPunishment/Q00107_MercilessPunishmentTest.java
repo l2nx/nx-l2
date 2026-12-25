@@ -131,6 +131,7 @@ class Q00107_MercilessPunishmentTest {
         play.talk(player, HATOS);
         play.talk(player, HATOS);
 
+        assertThat(lastPage()).isEqualTo("alreadycompleted.htm");
         assertThat(bag.count(player, 1510)).isOne();
         assertThat(bag.count(player, 5789)).isEqualTo(beginnerShots);
         assertThat(bag.count(player, 1060)).isEqualTo(100);

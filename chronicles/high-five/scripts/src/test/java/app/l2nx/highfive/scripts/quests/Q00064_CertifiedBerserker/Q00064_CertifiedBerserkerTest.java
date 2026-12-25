@@ -123,6 +123,18 @@ class Q00064_CertifiedBerserkerTest {
     }
 
     @Test
+    void diamonds_shouldNotBeGivenAgain_toWhoGivesUpAndBeginsAnew() {
+        be(Race.KAMAEL, PlayerClass.TROOPER, 39);
+        play.click(player, ORKURUS, "ACCEPT");
+        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+
+        play.click(player, ORKURUS, "ACCEPT");
+
+        assertThat(play.pagesOf(player)).endsWith("32207-06a.htm");
+        assertThat(bag.content()).isEqualTo(Map.of(DIAMOND, 48L));
+    }
+
+    @Test
     void yes_shouldGiveTheDiamondsOnce() {
         be(Race.KAMAEL, PlayerClass.TROOPER, 39);
 

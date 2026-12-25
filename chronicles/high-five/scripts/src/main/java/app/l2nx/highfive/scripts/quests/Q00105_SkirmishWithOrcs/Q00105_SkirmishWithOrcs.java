@@ -161,6 +161,8 @@ public final class Q00105_SkirmishWithOrcs implements Script {
     }
 
     private void begin(QuestClick click) {
+        // The old quest left them in the bag of who gave it up.
+        items.takeAll(click.player(), KABOO_CHIEFS_1ST_TORQUE, KABOO_CHIEFS_2ND_TORQUE);
         final int order = KENDELLS_1ST_ORDER + ClockBridge.random().nextInt(ORDERS_OF_A_KIND);
         items.give(click.player(), order, 1);
         click.progress().set(ORDER, order);

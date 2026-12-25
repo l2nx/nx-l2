@@ -104,7 +104,9 @@ class Q00002_WhatWomenWantTest {
         assertThat(bag.content()).isEqualTo(Map.of(693, 1L));
 
         play.talk(player, ARUJIEN);
+        play.talk(player, ARUJIEN);
 
+        assertThat(lastPage()).isEqualTo("alreadycompleted.htm");
         assertThat(bag.count(player, 113)).isOne();
         assertThat(bag.count(player, 57)).isEqualTo(1850);
         verify(quests).rewardExperience(player, 4254, 335);
