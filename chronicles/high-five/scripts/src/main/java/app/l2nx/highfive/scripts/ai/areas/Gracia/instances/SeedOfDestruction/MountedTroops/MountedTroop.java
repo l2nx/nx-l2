@@ -247,7 +247,7 @@ public abstract class MountedTroop extends InstanceScript {
                                 players.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
                         if (qs != null) {
                             qs.set("difficulty", difficulty());
-                            qs.setMemoState(2);
+                            qs.set("won", 0);
                             qs.set("members", party.getMemberCount());
                             world.addAllowed(players);
                             teleportPlayer(players, ENTER_TELEPORT_LOC, world.getInstanceId(), true);
@@ -293,7 +293,7 @@ public abstract class MountedTroop extends InstanceScript {
                         final QuestState qs =
                                 member.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
                         if ((qs != null) && (member.getInstanceId() == world.getInstanceId())) {
-                            qs.setMemoState(3);
+                            qs.set("won", 1);
                         }
                     }
                 }
