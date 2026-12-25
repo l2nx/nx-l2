@@ -91,6 +91,18 @@ class Q00715_PathToBecomingALordGoddardTest {
     }
 
     @Test
+    void spirit_shouldFallForTheLord_alsoByOneWhoOnceWasLord() {
+        castle.lordStandsAt(2);
+        castle.play.startQuest(castle.first, "Q00715_PathToBecomingALordGoddard", 2);
+
+        castle.kill(castle.first, NASTRON, 1);
+
+        assertThat(castle.step()).isEqualTo(4);
+        assertThat(castle.play.stepOf(castle.first, "Q00715_PathToBecomingALordGoddard"))
+                .isEqualTo(2);
+    }
+
+    @Test
     void crown_shouldAlsoWaitAfterNastron() {
         castle.lordStandsAt(8);
 
