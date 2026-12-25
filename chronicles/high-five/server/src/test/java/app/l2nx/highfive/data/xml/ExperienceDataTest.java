@@ -41,7 +41,9 @@ class ExperienceDataTest {
             data.load();
 
             assertThat(data.getMaxLevel()).isEqualTo((byte) (level + 1));
-            assertThat(data.getExpForLevel(127)).isEqualTo(data.getExpForLevel(level + 1));
+            assertThat(data.getExpForLevel(127))
+                    .isEqualTo(data.getExpForLevel(level + 1))
+                    .isGreaterThan(data.getExpForLevel(level));
         }
 
         @Test

@@ -65,6 +65,7 @@ import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PlayerWarehouse;
+import app.l2nx.highfive.item.WarehouseSettings;
 import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
@@ -240,6 +241,16 @@ class WarehouseTest {
 
     private void assertTold(MessageKey message) {
         assertThat(shown.getLast()).isEqualTo(MessageShown.of(message));
+    }
+
+    @ParameterizedTest(name = "{0} more: {1}")
+    @CsvSource({"2, true", "3, false"})
+    @ResourceLock("GameSettings.WAREHOUSE")
+    void validateCapacity_shouldEndAtTheSlotsOfAClan(int more, boolean expected) {
+        try (ChangedSetting<WarehouseSettings> _ = ChangedSetting.of(GameSettings.WAREHOUSE, "slots.clan=2")) {
+            assertThat(WorldLoopExtension.<Boolean>callInPass(() -> new ClanWarehouse(clan).validateCapacity(more)))
+                    .isEqualTo(expected);
+        }
     }
 
     @Nested
