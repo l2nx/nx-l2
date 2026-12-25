@@ -40,12 +40,13 @@ public final class EmptyDatapackExtension implements BeforeEachCallback, AfterEa
                 mockStatic(ZoneManager.class, withSettings().stubOnly());
         bound = List.of(options, enchants, zones);
 
-        final OptionData noOptions = mock(OptionData.class);
+        final OptionData noOptions = mock(OptionData.class, withSettings().stubOnly());
         options.when(OptionData::getInstance).thenReturn(noOptions);
-        final EnchantItemOptionsData noEnchants = mock(EnchantItemOptionsData.class);
+        final EnchantItemOptionsData noEnchants =
+                mock(EnchantItemOptionsData.class, withSettings().stubOnly());
         enchants.when(EnchantItemOptionsData::getInstance).thenReturn(noEnchants);
-        final ZoneRegion nowhere = mock(ZoneRegion.class);
-        final ZoneManager noZones = mock(ZoneManager.class);
+        final ZoneRegion nowhere = mock(ZoneRegion.class, withSettings().stubOnly());
+        final ZoneManager noZones = mock(ZoneManager.class, withSettings().stubOnly());
         when(noZones.getRegion(any(ILocational.class))).thenReturn(nowhere);
         when(noZones.getRegion(anyInt(), anyInt())).thenReturn(nowhere);
         zones.when(ZoneManager::getInstance).thenReturn(noZones);
