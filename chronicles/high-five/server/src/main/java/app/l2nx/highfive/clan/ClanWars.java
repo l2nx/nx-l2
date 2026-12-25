@@ -24,6 +24,8 @@
 package app.l2nx.highfive.clan;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.message.MessageKey;
@@ -56,10 +58,12 @@ public final class ClanWars {
     /** Ends it on both sides, also when both have declared it, and both are stored without it in one commit. */
     public static void end(Clan clan, Clan enemy) {
         WorldPartition.assertOwner();
+        final long truceEndsAt = ClockBridge.wallMillis()
+                + GameSettings.CLAN.get().warAgainAfter().toMillis();
         WorldPartition.writeBehind().move(() -> {
-            clan.deleteEnemyClan(enemy);
+            clan.endWarWith(enemy, truceEndsAt);
             enemy.deleteAttackerClan(clan);
-            enemy.deleteEnemyClan(clan);
+            enemy.endWarWith(clan, truceEndsAt);
             clan.deleteAttackerClan(enemy);
             WorldPartition.writeBehind().join(clan.getPersistentId());
             WorldPartition.writeBehind().join(enemy.getPersistentId());
@@ -71,6 +75,12 @@ public final class ClanWars {
         enemy.broadcastToOnlineMembers(MessageShown.builder(MessageKey.THE_CLAN_S1_HAS_DECIDED_TO_STOP_THE_WAR)
                 .text(clan.getName())
                 .build());
+    }
+
+    /** Whichever of the two had declared the war that is over. */
+    public static boolean isTruceBetween(Clan clan, Clan enemy) {
+        WorldPartition.assertOwner();
+        return clan.hasTruceWith(enemy) || enemy.hasTruceWith(clan);
     }
 
     private static void tellChanged(Clan clan, Clan enemy) {

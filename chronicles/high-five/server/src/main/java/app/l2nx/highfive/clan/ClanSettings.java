@@ -20,7 +20,11 @@ import org.springframework.validation.annotation.Validated;
  *     the client says a day
  * @param createAfter for who has led a clan that is dissolved; the client says 10 days
  * @param dissolvedAfter from the request of the leader on, who can take it back until then
+ * @param dissolutionAgainAfter from one request of the leader until the next one, also when the first was taken back; the
+ *     client says seven days
  * @param membersForWar in each of the two clans at least; the client says 15
+ * @param warAgainAfter from the end of a war until either of the two clans can declare one on the other; the client says
+ *     5 days
  * @param newLeaderAtOnce whether a new leader takes over when named, or with the daily reset of Wednesday
  * @param membersTakeFromWarehouse whether others than the leader may, if they have the right to use the warehouse
  * @param takesCircletsBack whether the circlet of a castle goes when the clan loses the castle or the player leaves the clan
@@ -31,7 +35,9 @@ public record ClanSettings(
         @DefaultValue("1d") @NotNull @DurationMin Duration joinAfter,
         @DefaultValue("10d") @NotNull @DurationMin Duration createAfter,
         @DefaultValue("7d") @NotNull @DurationMin Duration dissolvedAfter,
+        @DefaultValue("7d") @NotNull @DurationMin Duration dissolutionAgainAfter,
         @DefaultValue("15") @PositiveOrZero int membersForWar,
+        @DefaultValue("5d") @NotNull @DurationMin Duration warAgainAfter,
         @DefaultValue("false") boolean newLeaderAtOnce,
         @DefaultValue("false") boolean membersTakeFromWarehouse,
         @DefaultValue("true") boolean takesCircletsBack,

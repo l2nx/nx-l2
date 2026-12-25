@@ -456,6 +456,27 @@ class ClanTest {
         }
 
         @Test
+        void endWarWith_shouldLeaveATruce_onlyOfAWarTheClanDeclared_untilItIsOverOrTheNextWar() {
+            final Clan enemy = new Clan(CLAN_ID + 1, registry.assignId(CLAN_ID + 1), "Enemy");
+
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                final long endsAt = ClockBridge.wallMillis() + 1;
+                clan.setEnemyClan(enemy);
+                clan.endWarWith(enemy, endsAt);
+                enemy.endWarWith(clan, endsAt);
+                final boolean own = clan.hasTruceWith(enemy);
+                final boolean ofTheOther = enemy.hasTruceWith(clan);
+                clan.restoreTruce(enemy.getId(), ClockBridge.wallMillis());
+                final boolean over = clan.hasTruceWith(enemy);
+                clan.restoreTruce(enemy.getId(), endsAt);
+                clan.setEnemyClan(enemy);
+                return List.of(own, ofTheOther, over, clan.hasTruceWith(enemy), clan.isAtWarWith(enemy));
+            });
+
+            assertThat(actual).containsExactly(true, false, false, false, true);
+        }
+
+        @Test
         void isAtWarWith_shouldBeTrue_whenWarIsDeclaredOnClan() {
             final Clan enemy = new Clan(CLAN_ID + 1, registry.assignId(CLAN_ID + 1), "Enemy");
 
@@ -815,8 +836,8 @@ class ClanTest {
             });
 
             assertThat(actual)
-                    .containsExactly(
-                            new ClanWar(new ClanWar.Key(registry.assignId(CLAN_ID), registry.assignId(CLAN_ID + 1))));
+                    .containsExactly(new ClanWar(
+                            new ClanWar.Key(registry.assignId(CLAN_ID), registry.assignId(CLAN_ID + 1)), null));
         }
 
         @Test

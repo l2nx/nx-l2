@@ -47,6 +47,7 @@ class ClanRepositoryTest extends RepositoryTest {
     private static final Instant CHARACTER_PENALTY_END = NOW.plus(Duration.ofDays(2));
     private static final Instant DISSOLVING_END = NOW.plus(Duration.ofDays(3));
     private static final Instant HALL_SALE_BAN_END = NOW.plus(Duration.ofDays(4));
+    private static final Instant DISSOLUTION_BAN_END = NOW.plus(Duration.ofDays(5));
 
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
@@ -83,7 +84,8 @@ class ClanRepositoryTest extends RepositoryTest {
                     new_leader_character_id = ?, ally_clan_id = ?, ally_name = 'Ally',
                     crest_id = ?, crest_large_id = ?, ally_crest_id = ?, bid_clan_hall_id = ?,
                     ally_penalty_ends_at = ?, ally_penalty_type = 3,
-                    character_penalty_ends_at = ?, dissolving_ends_at = ?, hall_sale_ban_ends_at = ?
+                    character_penalty_ends_at = ?, dissolving_ends_at = ?, dissolution_ban_ends_at = ?,
+                    hall_sale_ban_ends_at = ?
                 WHERE id = ?\
                 """)
                     .param(newLeaderId)
@@ -95,6 +97,7 @@ class ClanRepositoryTest extends RepositoryTest {
                     .param(JdbcTimes.utc(PENALTY_END))
                     .param(JdbcTimes.utc(CHARACTER_PENALTY_END))
                     .param(JdbcTimes.utc(DISSOLVING_END))
+                    .param(JdbcTimes.utc(DISSOLUTION_BAN_END))
                     .param(JdbcTimes.utc(HALL_SALE_BAN_END))
                     .param(clanId)
                     .update();
@@ -121,6 +124,7 @@ class ClanRepositoryTest extends RepositoryTest {
                             .allyPenaltyType(3)
                             .characterPenaltyEndsAt(CHARACTER_PENALTY_END)
                             .dissolvingEndsAt(DISSOLVING_END)
+                            .dissolutionBanEndsAt(DISSOLUTION_BAN_END)
                             .hallSaleBanEndsAt(HALL_SALE_BAN_END)
                             .build());
         }

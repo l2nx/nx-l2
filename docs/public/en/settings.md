@@ -64,7 +64,9 @@ Clans and what they wait for.
 | `join-after`                  | `1d`    | for who has left a clan or was expelled, and for a clan that has expelled until it takes somebody in; the client says a day |
 | `create-after`                | `10d`   | for who has led a clan that is dissolved; the client says 10 days                                                           |
 | `dissolved-after`             | `7d`    | from the request of the leader on, who can take it back until then                                                          |
+| `dissolution-again-after`     | `7d`    | from one request of the leader until the next one, also when the first was taken back; the client says seven days           |
 | `members-for-war`             | `15`    | in each of the two clans at least; the client says 15                                                                       |
+| `war-again-after`             | `5d`    | from the end of a war until either of the two clans can declare one on the other; the client says 5 days                    |
 | `new-leader-at-once`          | `false` | whether a new leader takes over when named, or with the daily reset of Wednesday                                            |
 | `members-take-from-warehouse` | `false` | whether others than the leader may, if they have the right to use the warehouse                                             |
 | `takes-circlets-back`         | `true`  | whether the circlet of a castle goes when the clan loses the castle or the player leaves the clan                           |

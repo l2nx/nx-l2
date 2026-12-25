@@ -103,8 +103,10 @@ public class ClanDissolution {
             return;
         }
         final Clan clan = player.getClan();
-        clan.setDissolvingExpiryTime(ClockBridge.wallMillis()
-                + GameSettings.CLAN.get().dissolvedAfter().toMillis());
+        final ClanSettings settings = GameSettings.CLAN.get();
+        final long now = ClockBridge.wallMillis();
+        clan.setDissolvingExpiryTime(now + settings.dissolvedAfter().toMillis());
+        clan.banDissolutionUntil(now + settings.dissolutionAgainAfter().toMillis());
         // The clan leader should take the XP penalty of a full death.
         if (!Nevit.isBlessed(player)) {
             LostExp.take(player, null, false);
@@ -129,9 +131,13 @@ public class ClanDissolution {
         if (isInASiege(clan) || player.isInsideZone(ZoneId.SIEGE)) {
             return MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE;
         }
-        return clan.getDissolvingExpiryTime() == 0
-                ? null
-                : MessageKey.YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN;
+        if (clan.getDissolvingExpiryTime() != 0) {
+            return MessageKey.YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN;
+        }
+        return clan.isBannedFromDissolution()
+                ? MessageKey
+                        .YOU_CANNOT_APPLY_FOR_DISSOLUTION_AGAIN_WITHIN_SEVEN_DAYS_AFTER_A_PREVIOUS_APPLICATION_FOR_DISSOLUTION
+                : null;
     }
 
     private static boolean isInASiege(Clan clan) {
@@ -252,8 +258,10 @@ public class ClanDissolution {
         // The war rows of the clan go with its row; the clans it fought forget the wars too.
         for (Clan other : ClanTable.getInstance().getClans()) {
             other.deleteAttackerClan(clanId);
-            if (other.isAtWarWith(clanId)) {
-                other.deleteEnemyClan(clanId);
+            final boolean atWar = other.isAtWarWith(clanId);
+            // A truce with it goes too: another clan may get its handle.
+            other.deleteEnemyClan(clanId);
+            if (atWar) {
                 // Its window marks a clan at war.
                 ClanWindows.tellChanged(other);
             }
