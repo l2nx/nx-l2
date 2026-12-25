@@ -4318,11 +4318,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private void play(RecordedFight fight) {
             fight.record();
+            fight.act(() -> clan(fight, "Iron").setLevel(3));
+            register(fight, "Iron", 10);
+            fight.require("a clan of level 3 is refused", () -> fight.read("Iron0", "of level 4 or above"));
+            fight.require("and keeps its decrees", () -> count(fight, "Iron", WAR_DECREE) == 10);
+            fight.act(() -> clan(fight, "Iron").setLevel(5));
             register(fight, "Gold", 40);
             register(fight, "Silver", 30);
             register(fight, "Bronze", 20);
             register(fight, "Copper", 50);
-            register(fight, "Iron", 10);
+            click(fight, "Iron", MESSENGER, "Register");
             for (String clan : List.of("Gold", "Silver", "Bronze", "Copper")) {
                 fight.require(clan + " has registered", () -> takesPart(fight, clan));
             }

@@ -55,6 +55,12 @@ class SettingsInDatapackPagesTest {
             "data/scripts/ai/areas/Gracia/AI/NPC/EkimusMouth/32537-3.htm",
             "data/scripts/ai/areas/Gracia/AI/NPC/EkimusMouth/32537-4.htm",
             "data/scripts/ai/others/SteelCitadelTeleport/32376-02a.htm",
+            "data/scripts/conquerablehalls/BanditStronghold/35437-23.htm",
+            "data/scripts/conquerablehalls/BanditStronghold/35437-24.htm",
+            "data/scripts/conquerablehalls/RainbowSpringsChateau/35603-09.htm",
+            "data/scripts/conquerablehalls/RainbowSpringsChateau/35604-08.htm",
+            "data/scripts/conquerablehalls/WildBeastReserve/35627-23.htm",
+            "data/scripts/conquerablehalls/WildBeastReserve/35627-24.htm",
             "data/scripts/quests/Q00697_DefendTheHallOfErosion/32603-03.html",
             "data/scripts/quests/Q00698_BlockTheLordsEscape/32603-02.html",
             "data/scripts/quests/Q00698_BlockTheLordsEscape/32603-03.html");
