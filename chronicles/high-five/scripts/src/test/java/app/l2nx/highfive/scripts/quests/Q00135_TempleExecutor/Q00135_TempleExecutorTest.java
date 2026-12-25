@@ -256,6 +256,18 @@ class Q00135_TempleExecutorTest {
         assertThat(bag.content()).isEqualTo(Map.of(LETTER_OF_SONIN, 1L, LETTER_OF_PANO, 1L, MAP, 10L));
     }
 
+    /** The old quest did not write down who was helped. */
+    @Test
+    void credentials_shouldBeWrittenAgain_forWhoCameWithTheOldQuest() {
+        startedAt(5);
+
+        play.talk(player, SONIN);
+        play.talk(player, PANO);
+        play.talk(player, ALEX);
+
+        assertThat(bag.content()).isEqualTo(Map.of(LETTER_OF_SONIN, 1L, LETTER_OF_PANO, 1L, LETTER_OF_ALEX, 1L));
+    }
+
     @ParameterizedTest(name = "the letter {0} of {1}")
     @CsvSource({"10331, 31773", "10332, 30078", "10333, 30291"})
     void lostCredentials_shouldBeWrittenAgain_untilShegfieldHasThem(int letter, int writer) {

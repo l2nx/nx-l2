@@ -274,13 +274,14 @@ class Q00307_ControlDeviceOfTheGiantsTest {
     }
 
     @Test
-    void hekaton_shouldLeaveAfterTenMinutes_unlessHeFights() {
+    void hekaton_shouldLeave_afterTenMinutesWithoutAFight() {
         play.startQuest(player, NAME, 1);
         haveTheSheets();
         play.click(player, DROPH, "spawn");
         final Attackable hekaton = called.getFirst();
+        play.pass(Duration.ofMinutes(8));
         when(hekaton.isInCombat()).thenReturn(true);
-        play.pass(Duration.ofMinutes(10));
+        play.pass(Duration.ofMinutes(1));
         when(hekaton.isInCombat()).thenReturn(false);
 
         play.pass(Duration.ofMinutes(10).minusSeconds(1));

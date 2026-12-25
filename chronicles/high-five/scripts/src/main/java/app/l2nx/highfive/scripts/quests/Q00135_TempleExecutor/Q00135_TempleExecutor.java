@@ -24,6 +24,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
 import app.l2nx.highfive.quest.Quests;
@@ -160,7 +161,7 @@ public final class Q00135_TempleExecutor implements Script {
                 items,
                 PANO,
                 PANOS_CREDENTIALS,
-                progress -> (progress.get(PANO_HELPED) == 1) && (progress.get(CREDENTIALS_HANDED_IN) == 0),
+                progress -> hasHelped(progress, PANO_HELPED) && (progress.get(CREDENTIALS_HANDED_IN) == 0),
                 GET_THE_RECOMMENDATION,
                 EVIDENCE_OF_ASSISTANCE);
     }
@@ -175,9 +176,14 @@ public final class Q00135_TempleExecutor implements Script {
                 items,
                 SONIN,
                 SONINS_CREDENTIALS,
-                progress -> (progress.get(SONIN_HELPED) == 1) && (progress.get(CREDENTIALS_HANDED_IN) == 0),
+                progress -> hasHelped(progress, SONIN_HELPED) && (progress.get(CREDENTIALS_HANDED_IN) == 0),
                 GET_THE_RECOMMENDATION,
                 EVIDENCE_OF_ASSISTANCE);
+    }
+
+    /** Nobody reaches the last step without it, also where the old quest has not written it down. */
+    private static boolean hasHelped(QuestProgress progress, QuestCounter helped) {
+        return progress.isAtStep(EVIDENCE_OF_ASSISTANCE) || (progress.get(helped) == 1);
     }
 
     private OptionalInt nextTrophyFor(Player player) {

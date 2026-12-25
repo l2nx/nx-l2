@@ -39,6 +39,7 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.quests.QuietStay;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -158,15 +159,8 @@ public final class Q00307_ControlDeviceOfTheGiants implements Script {
         }
         final Npc called = spawns.spawn(HEKATON_PRIME, HEKATON_SPAWN);
         hekaton.set(called, player);
-        timers.with(called).every(HEKATON_WAITS, () -> leaveUnlessFighting(called));
+        QuietStay.begin(called, HEKATON_WAITS, timers, spawns);
         click.open("32711-09.html");
-    }
-
-    private void leaveUnlessFighting(Npc called) {
-        // The kill is told a while after the death.
-        if (!called.isDead() && !called.isInCombat()) {
-            spawns.despawn(called);
-        }
     }
 
     /** Who has beaten him without a party gets nothing. */
