@@ -19,26 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00373_SupplierOfReagents;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00235_MimirsElixir.Q00235_MimirsElixir;
-import java.util.HashMap;
-import lombok.Getter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Supplier of Reagents (373)
  * @author Joxit
  */
-public class Q00373_SupplierOfReagents extends Quest {
+@RequiredArgsConstructor
+public final class Q00373_SupplierOfReagents implements Script {
     // NPCs
     private static final int WESLEY = 30166;
     private static final int ALCHEMIST_MIXING_URN = 31149;
 
-    // Mobs
+    // Monsters
     private static final int HALLATE_MAID = 20822;
     private static final int HALLATE_GUARDIAN = 21061;
     private static final int HAMES_ORC_SHAMAN = 21115;
@@ -48,9 +58,9 @@ public class Q00373_SupplierOfReagents extends Quest {
     private static final int PLATINUM_GUARDIAN_SHAMAN = 21066;
 
     // Items
-    private static final int REAGENT_POUNCH1 = 6007;
-    private static final int REAGENT_POUNCH2 = 6008;
-    private static final int REAGENT_POUNCH3 = 6009;
+    private static final int REAGENT_POUCH1 = 6007;
+    private static final int REAGENT_POUCH2 = 6008;
+    private static final int REAGENT_POUCH3 = 6009;
     private static final int REAGENT_BOX = 6010;
     private static final int WYRM_BLOOD = 6011;
     private static final int LAVA_STONE = 6012;
@@ -82,331 +92,286 @@ public class Q00373_SupplierOfReagents extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 57;
-    private static final HashMap<String, Integer> HTML_TO_MEMO_STATE = new HashMap<>(20);
-    private static final HashMap<Integer, ItemHolder> MEMO_STATE_TO_ITEM = new HashMap<>(20);
-    private static final HashMap<Integer, Entry> MEMO_STATE_TO_REWARD = new HashMap<>(15);
+    private static final int NO_LIMIT = 0;
 
-    static {
-        // List of ingredients to mix
-        HTML_TO_MEMO_STATE.put("31149-03.html", 11);
-        HTML_TO_MEMO_STATE.put("31149-04.html", 12);
-        HTML_TO_MEMO_STATE.put("31149-05.html", 13);
-        HTML_TO_MEMO_STATE.put("31149-06.html", 14);
-        HTML_TO_MEMO_STATE.put("31149-07.html", 15);
-        HTML_TO_MEMO_STATE.put("31149-08.html", 16);
-        HTML_TO_MEMO_STATE.put("31149-09.html", 17);
-        HTML_TO_MEMO_STATE.put("31149-10.html", 18);
-        HTML_TO_MEMO_STATE.put("31149-11.html", 19);
-        HTML_TO_MEMO_STATE.put("31149-12.html", 20);
-        HTML_TO_MEMO_STATE.put("31149-13.html", 21);
-        HTML_TO_MEMO_STATE.put("31149-14.html", 22);
-        HTML_TO_MEMO_STATE.put("31149-15.html", 23);
-        HTML_TO_MEMO_STATE.put("31149-16.html", 24);
-        MEMO_STATE_TO_ITEM.put(11, new ItemHolder(WYRM_BLOOD, 10));
-        MEMO_STATE_TO_ITEM.put(12, new ItemHolder(LAVA_STONE, 10));
-        MEMO_STATE_TO_ITEM.put(13, new ItemHolder(MOONSTONE_SHARD, 10));
-        MEMO_STATE_TO_ITEM.put(14, new ItemHolder(ROTTEN_BONE, 10));
-        MEMO_STATE_TO_ITEM.put(15, new ItemHolder(DEMONS_BLOOD, 10));
-        MEMO_STATE_TO_ITEM.put(16, new ItemHolder(INFERNIUM_ORE, 10));
-        MEMO_STATE_TO_ITEM.put(17, new ItemHolder(DRACOPLASM, 10));
-        MEMO_STATE_TO_ITEM.put(18, new ItemHolder(MAGMA_DUST, 10));
-        MEMO_STATE_TO_ITEM.put(19, new ItemHolder(MOON_DUST, 10));
-        MEMO_STATE_TO_ITEM.put(20, new ItemHolder(NECROPLASM, 10));
-        MEMO_STATE_TO_ITEM.put(21, new ItemHolder(DEMONPLASM, 10));
-        MEMO_STATE_TO_ITEM.put(22, new ItemHolder(INFERNO_DUST, 10));
-        MEMO_STATE_TO_ITEM.put(23, new ItemHolder(FIRE_ESSENCE, 1));
-        MEMO_STATE_TO_ITEM.put(24, new ItemHolder(LUNARGENT, 1));
+    private static final int SUPPLY_REAGENTS = 1;
 
-        // List of catalysts to mix
-        HTML_TO_MEMO_STATE.put("31149-19.html", 1100);
-        HTML_TO_MEMO_STATE.put("31149-20.html", 1200);
-        HTML_TO_MEMO_STATE.put("31149-21.html", 1300);
-        HTML_TO_MEMO_STATE.put("31149-22.html", 1400);
-        HTML_TO_MEMO_STATE.put("31149-23.html", 1500);
-        HTML_TO_MEMO_STATE.put("31149-24.html", 1600);
-        MEMO_STATE_TO_ITEM.put(1100, new ItemHolder(BLOOD_ROOT, 1));
-        MEMO_STATE_TO_ITEM.put(1200, new ItemHolder(VOLCANIC_ASH, 1));
-        MEMO_STATE_TO_ITEM.put(1300, new ItemHolder(QUICKSILVER, 1));
-        MEMO_STATE_TO_ITEM.put(1400, new ItemHolder(SULFUR, 1));
-        MEMO_STATE_TO_ITEM.put(1500, new ItemHolder(DEMONIC_ESSENCE, 1));
-        MEMO_STATE_TO_ITEM.put(1600, new ItemHolder(MIDNIGHT_OIL, 1));
+    /** What lies in the urn: the place in {@link Ingredient} and {@link Catalyst} from 1 on, 0 for nothing. */
+    private static final QuestCounter INGREDIENT = QuestCounter.named("ingredient");
 
-        // The reward is the sum of ingredient and catalyst
-        MEMO_STATE_TO_REWARD.put(1111, new Entry(DRACOPLASM, "31149-30.html"));
-        MEMO_STATE_TO_REWARD.put(1212, new Entry(MAGMA_DUST, "31149-31.html"));
-        MEMO_STATE_TO_REWARD.put(1213, new Entry(MOON_DUST, "31149-32.html"));
-        MEMO_STATE_TO_REWARD.put(1114, new Entry(NECROPLASM, "31149-33.html"));
-        MEMO_STATE_TO_REWARD.put(1115, new Entry(DEMONPLASM, "31149-34.html"));
-        MEMO_STATE_TO_REWARD.put(1216, new Entry(INFERNO_DUST, "31149-35.html"));
-        MEMO_STATE_TO_REWARD.put(1317, new Entry(DRACONIC_ESSENCE, "31149-36.html"));
-        MEMO_STATE_TO_REWARD.put(1418, new Entry(FIRE_ESSENCE, "31149-37.html"));
-        MEMO_STATE_TO_REWARD.put(1319, new Entry(LUNARGENT, "31149-38.html"));
-        MEMO_STATE_TO_REWARD.put(1320, new Entry(MIDNIGHT_OIL, "31149-39.html"));
-        MEMO_STATE_TO_REWARD.put(1421, new Entry(DEMONIC_ESSENCE, "31149-40.html"));
-        MEMO_STATE_TO_REWARD.put(1422, new Entry(ABYSS_OIL, "31149-41.html"));
-        MEMO_STATE_TO_REWARD.put(1523, new Entry(HELLFIRE_OIL, "31149-42.html"));
-        MEMO_STATE_TO_REWARD.put(1624, new Entry(NIGHTMARE_OIL, "31149-43.html"));
-        MEMO_STATE_TO_REWARD.put(1324, new Entry(PURE_SILVER, "31149-46.html"));
+    private static final QuestCounter CATALYST = QuestCounter.named("catalyst");
+
+    /** As many reagents come out of the urn; 0 while it is cold, or when the ingredients have melted. */
+    private static final QuestCounter YIELD = QuestCounter.named("yield");
+
+    private static final int YIELD_OF_SALAMANDER = 1;
+    private static final int YIELD_OF_IFRIT = 3;
+    private static final int YIELD_OF_PHOENIX = 5;
+
+    /** One roll of a thousand chooses among those of a monster, by the first bound above it. */
+    private static final Map<Integer, List<Find>> FINDS = Map.of(
+            HALLATE_GUARDIAN, List.of(find(766, DEMONS_BLOOD, 3), find(876, MOONSTONE_SHARD, 1)),
+            HALLATE_MAID, List.of(find(450, REAGENT_POUCH1, 1), find(650, VOLCANIC_ASH, 1)),
+            HAMES_ORC_SHAMAN, List.of(find(616, REAGENT_POUCH3, 1)),
+            LAVA_WYRM, List.of(find(666, WYRM_BLOOD, 1), find(989, LAVA_STONE, 1)),
+            CRENDION, List.of(find(618, ROTTEN_BONE, 1), find(1000, QUICKSILVER, 1)),
+            PLATINUM_GUARDIAN_SHAMAN, List.of(find(444, REAGENT_BOX, 1)),
+            PLATINUM_TRIBE_SHAMAN, List.of(find(658, REAGENT_POUCH2, 1), find(1000, QUICKSILVER, 2)));
+
+    private final Quests quests;
+    private final Items items;
+
+    @Builder(toBuilder = true)
+    private record Find(int below, int item, int count) {}
+
+    private static Find find(int below, int item, int count) {
+        return Find.builder().below(below).item(item).count(count).build();
     }
 
-    public Q00373_SupplierOfReagents() {
-        super(373);
-        addStartNpc(WESLEY);
-        addKillId(
-                HALLATE_GUARDIAN,
-                HALLATE_MAID,
-                HAMES_ORC_SHAMAN,
-                LAVA_WYRM,
-                CRENDION,
-                PLATINUM_GUARDIAN_SHAMAN,
-                PLATINUM_TRIBE_SHAMAN);
-        addTalkId(WESLEY, ALCHEMIST_MIXING_URN);
-        registerQuestItems(WESLEYS_MIXING_STONE, MIXING_MANUAL);
-    }
+    private enum Ingredient {
+        TEN_WYRM_BLOOD("31149-03.html", WYRM_BLOOD, 10),
+        TEN_LAVA_STONES("31149-04.html", LAVA_STONE, 10),
+        TEN_MOONSTONE_SHARDS("31149-05.html", MOONSTONE_SHARD, 10),
+        TEN_ROTTEN_BONES("31149-06.html", ROTTEN_BONE, 10),
+        TEN_DEMONS_BLOOD("31149-07.html", DEMONS_BLOOD, 10),
+        TEN_INFERNIUM_ORES("31149-08.html", INFERNIUM_ORE, 10),
+        TEN_DRACOPLASM("31149-09.html", DRACOPLASM, 10),
+        TEN_MAGMA_DUST("31149-10.html", MAGMA_DUST, 10),
+        TEN_MOON_DUST("31149-11.html", MOON_DUST, 10),
+        TEN_NECROPLASM("31149-12.html", NECROPLASM, 10),
+        TEN_DEMONPLASM("31149-13.html", DEMONPLASM, 10),
+        TEN_INFERNO_DUST("31149-14.html", INFERNO_DUST, 10),
+        ONE_FIRE_ESSENCE("31149-15.html", FIRE_ESSENCE, 1),
+        ONE_LUNARGENT("31149-16.html", LUNARGENT, 1);
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+        private final String page;
+        private final int item;
+        private final int count;
 
-        switch (event) {
-            case "30166-03.htm":
-            case "30166-06.html":
-            case "30166-04a.html":
-            case "30166-04b.html":
-            case "30166-04c.html":
-            case "30166-04d.html":
-            case "31149-18.html": {
-                htmltext = event;
-                break;
-            }
-            case "30166-04.html": {
-                if ((player.getLevel() >= MIN_LEVEL) && qs.isCreated()) {
-                    giveItems(player, WESLEYS_MIXING_STONE, 1);
-                    giveItems(player, MIXING_MANUAL, 1);
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30166-07.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "31149-02.html": {
-                qs.setMemoState(0);
-                qs.setMemoStateEx(1, 0);
-                htmltext = event;
-                break;
-            }
-            case "31149-03.html":
-            case "31149-04.html":
-            case "31149-05.html":
-            case "31149-06.html":
-            case "31149-07.html":
-            case "31149-08.html":
-            case "31149-09.html":
-            case "31149-10.html":
-            case "31149-11.html":
-            case "31149-12.html":
-            case "31149-13.html":
-            case "31149-14.html":
-            case "31149-15.html":
-            case "31149-16.html":
-            case "31149-19.html":
-            case "31149-20.html":
-            case "31149-21.html":
-            case "31149-22.html":
-            case "31149-23.html":
-            case "31149-24.html": {
-                final int memoState = HTML_TO_MEMO_STATE.get(event);
-                if (hasItem(player, MEMO_STATE_TO_ITEM.get(memoState))) {
-                    // If the player has the chosen item (ingredient or catalyst), we save it (for the catalyst or the
-                    // reward)
-                    qs.setMemoState(qs.getMemoState() + memoState);
-                    htmltext = event;
-                    playSound(player, QuestSound.SKILLSOUND_LIQUID_MIX);
-                } else {
-                    // If the player has not the chosen catalyst, we take the ingredient previously saved (if not null)
-                    takeItem(player, MEMO_STATE_TO_ITEM.get(qs.getMemoState()));
-                    if (event.equals("31149-19.html")) {
-                        htmltext = "31149-25.html";
-                    } else {
-                        htmltext = "31149-17.html";
-                    }
-                }
-                break;
-            }
-            case "31149-26.html": {
-                if (qs.isMemoState(1324)) {
-                    htmltext = "31149-26a.html";
-                } else {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31149-27.html": {
-                qs.setMemoStateEx(1, 1); // Temperature Salamander
-                htmltext = event;
-                break;
-            }
-            case "31149-28a.html": {
-                if (getRandom(100) < 33) {
-                    qs.setMemoStateEx(1, 3); // Temperature Ifrit
-                } else {
-                    qs.setMemoStateEx(1, 0);
-                }
-
-                htmltext = event;
-                break;
-            }
-            case "31149-29a.html": {
-                if (getRandom(100) < 20) {
-                    qs.setMemoStateEx(1, 5); // Temperature Phoenix
-                } else {
-                    qs.setMemoStateEx(1, 0);
-                }
-
-                htmltext = event;
-                break;
-            }
-            case "mixitems": {
-                final int memoState = qs.getMemoState();
-                final ItemHolder item1 = MEMO_STATE_TO_ITEM.get(memoState % 100);
-                final ItemHolder item2 = MEMO_STATE_TO_ITEM.get((memoState / 100) * 100);
-                final Entry reward = MEMO_STATE_TO_REWARD.get(memoState);
-                final QuestState q235 = player.getQuestState(Q00235_MimirsElixir.class.getSimpleName());
-                if ((reward == null) || qs.isMemoStateEx(1, 0)) {
-                    takeItem(player, item1);
-                    takeItem(player, item2);
-                    htmltext = (reward == null) ? "31149-44.html" : "31149-45.html";
-                    playSound(player, QuestSound.SKILLSOUND_LIQUID_FAIL);
-                } else if ((memoState != 1324)
-                        || ((memoState == 1324)
-                                && (q235 != null)
-                                && q235.isStarted()
-                                && !hasQuestItems(player, reward.getItem()))) {
-                    if ((item1 != null) && (item2 != null) && hasItem(player, item1) && hasItem(player, item2)) {
-                        takeItem(player, item1);
-                        takeItem(player, item2);
-                        giveItems(player, reward.getItem(), (memoState == 1324) ? 1 : qs.getMemoStateEx(1));
-                        qs.setMemoState(0);
-                        qs.setMemoStateEx(1, 0);
-                        htmltext = reward.getHtml();
-                        playSound(player, QuestSound.SKILLSOUND_LIQUID_SUCCESS);
-                    } else {
-                        htmltext = "31149-44.html";
-                        playSound(player, QuestSound.SKILLSOUND_LIQUID_FAIL);
-                    }
-                } else {
-                    htmltext = "31149-44.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            switch (npc.getId()) {
-                case HALLATE_GUARDIAN: {
-                    final int chance = getRandom(1000);
-                    if (chance < 766) {
-                        giveItemRandomly(qs.getPlayer(), npc, DEMONS_BLOOD, 3, 0, 1, true);
-                    } else if (chance < 876) {
-                        giveItemRandomly(qs.getPlayer(), npc, MOONSTONE_SHARD, 1, 0, 1, true);
-                    }
-                    break;
-                }
-                case HALLATE_MAID: {
-                    final int chance = getRandom(100);
-                    if (chance < 45) {
-                        giveItemRandomly(qs.getPlayer(), npc, REAGENT_POUNCH1, 1, 0, 1, true);
-                    } else if (chance < 65) {
-                        giveItemRandomly(qs.getPlayer(), npc, VOLCANIC_ASH, 1, 0, 1, true);
-                    }
-                    break;
-                }
-                case HAMES_ORC_SHAMAN: {
-                    if (getRandom(1000) < 616) {
-                        giveItemRandomly(qs.getPlayer(), npc, REAGENT_POUNCH3, 1, 0, 1, true);
-                    }
-                    break;
-                }
-                case LAVA_WYRM: {
-                    final int chance = getRandom(1000);
-                    if (chance < 666) {
-                        giveItemRandomly(qs.getPlayer(), npc, WYRM_BLOOD, 1, 0, 1, true);
-                    } else if (chance < 989) {
-                        giveItemRandomly(qs.getPlayer(), npc, LAVA_STONE, 1, 0, 1, true);
-                    }
-                    break;
-                }
-                case CRENDION: {
-                    if (getRandom(1000) < 618) {
-                        giveItemRandomly(qs.getPlayer(), npc, ROTTEN_BONE, 1, 0, 1, true);
-                    } else {
-                        giveItemRandomly(qs.getPlayer(), npc, QUICKSILVER, 1, 0, 1, true);
-                    }
-                    break;
-                }
-                case PLATINUM_GUARDIAN_SHAMAN: {
-                    if (getRandom(1000) < 444) {
-                        giveItemRandomly(qs.getPlayer(), npc, REAGENT_BOX, 1, 0, 1, true);
-                    }
-                    break;
-                }
-                case PLATINUM_TRIBE_SHAMAN: {
-                    if (getRandom(1000) < 658) {
-                        giveItemRandomly(qs.getPlayer(), npc, REAGENT_POUNCH2, 1, 0, 1, true);
-                    } else {
-                        giveItemRandomly(qs.getPlayer(), npc, QUICKSILVER, 2, 0, 1, true);
-                    }
-                    break;
-                }
-            }
+        Ingredient(String page, int item, int count) {
+            this.page = page;
+            this.item = item;
+            this.count = count;
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        if (qs.isCreated()) {
-            if (talker.getLevel() < MIN_LEVEL) {
-                htmltext = "30166-01.html";
-            } else {
-                htmltext = "30166-02.htm";
-            }
-        } else if (qs.isStarted()) {
-            if (npc.getId() == WESLEY) {
-                htmltext = "30166-05.html";
-            } else {
-                htmltext = "31149-01.html";
-            }
-        }
+    /** One of it is enough. */
+    private enum Catalyst {
+        OF_BLOOD_ROOT("31149-19.html", BLOOD_ROOT),
+        OF_VOLCANIC_ASH("31149-20.html", VOLCANIC_ASH),
+        OF_QUICKSILVER("31149-21.html", QUICKSILVER),
+        OF_SULFUR("31149-22.html", SULFUR),
+        OF_DEMONIC_ESSENCE("31149-23.html", DEMONIC_ESSENCE),
+        OF_MIDNIGHT_OIL("31149-24.html", MIDNIGHT_OIL);
 
-        return htmltext;
-    }
-
-    private static class Entry {
-        @Getter
+        private final String page;
         private final int item;
 
-        @Getter
-        private final String html;
-
-        public Entry(int item, String html) {
+        Catalyst(String page, int item) {
+            this.page = page;
             this.item = item;
-            this.html = html;
         }
+    }
+
+    private enum Formula {
+        FOR_DRACOPLASM(Ingredient.TEN_WYRM_BLOOD, Catalyst.OF_BLOOD_ROOT, DRACOPLASM, "31149-30.html"),
+        FOR_MAGMA_DUST(Ingredient.TEN_LAVA_STONES, Catalyst.OF_VOLCANIC_ASH, MAGMA_DUST, "31149-31.html"),
+        FOR_MOON_DUST(Ingredient.TEN_MOONSTONE_SHARDS, Catalyst.OF_VOLCANIC_ASH, MOON_DUST, "31149-32.html"),
+        FOR_NECROPLASM(Ingredient.TEN_ROTTEN_BONES, Catalyst.OF_BLOOD_ROOT, NECROPLASM, "31149-33.html"),
+        FOR_DEMONPLASM(Ingredient.TEN_DEMONS_BLOOD, Catalyst.OF_BLOOD_ROOT, DEMONPLASM, "31149-34.html"),
+        FOR_INFERNO_DUST(Ingredient.TEN_INFERNIUM_ORES, Catalyst.OF_VOLCANIC_ASH, INFERNO_DUST, "31149-35.html"),
+        FOR_DRACONIC_ESSENCE(Ingredient.TEN_DRACOPLASM, Catalyst.OF_QUICKSILVER, DRACONIC_ESSENCE, "31149-36.html"),
+        FOR_FIRE_ESSENCE(Ingredient.TEN_MAGMA_DUST, Catalyst.OF_SULFUR, FIRE_ESSENCE, "31149-37.html"),
+        FOR_LUNARGENT(Ingredient.TEN_MOON_DUST, Catalyst.OF_QUICKSILVER, LUNARGENT, "31149-38.html"),
+        FOR_MIDNIGHT_OIL(Ingredient.TEN_NECROPLASM, Catalyst.OF_QUICKSILVER, MIDNIGHT_OIL, "31149-39.html"),
+        FOR_DEMONIC_ESSENCE(Ingredient.TEN_DEMONPLASM, Catalyst.OF_SULFUR, DEMONIC_ESSENCE, "31149-40.html"),
+        FOR_ABYSS_OIL(Ingredient.TEN_INFERNO_DUST, Catalyst.OF_SULFUR, ABYSS_OIL, "31149-41.html"),
+        FOR_HELLFIRE_OIL(Ingredient.ONE_FIRE_ESSENCE, Catalyst.OF_DEMONIC_ESSENCE, HELLFIRE_OIL, "31149-42.html"),
+        FOR_NIGHTMARE_OIL(Ingredient.ONE_LUNARGENT, Catalyst.OF_MIDNIGHT_OIL, NIGHTMARE_OIL, "31149-43.html"),
+        /** Only for Mimir's Elixir, one for each player. */
+        FOR_PURE_SILVER(Ingredient.ONE_LUNARGENT, Catalyst.OF_QUICKSILVER, PURE_SILVER, "31149-46.html");
+
+        private final Ingredient ingredient;
+        private final Catalyst catalyst;
+        private final int reagent;
+        private final String page;
+
+        Formula(Ingredient ingredient, Catalyst catalyst, int reagent, String page) {
+            this.ingredient = ingredient;
+            this.catalyst = catalyst;
+            this.reagent = reagent;
+            this.page = page;
+        }
+
+        /** @return {@code null} for a mixture nothing comes of */
+        static Formula of(Ingredient ingredient, Catalyst catalyst) {
+            return Arrays.stream(values())
+                    .filter(formula -> (formula.ingredient == ingredient) && (formula.catalyst == catalyst))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
+
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 373).items(WESLEYS_MIXING_STONE, MIXING_MANUAL);
+
+        quest.start(WESLEY)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30166-01.html")
+                .offer("30166-02.htm")
+                .pages("30166-03.htm")
+                .accept("30166-04.html", this::begin);
+        quest.talk(WESLEY).atStep(SUPPLY_REAGENTS).open("30166-05.html");
+        quest.link(WESLEY, "30166-04a.html", "30166-04b.html", "30166-04c.html", "30166-04d.html", "30166-06.html")
+                .atStep(SUPPLY_REAGENTS)
+                .open();
+        quest.link(WESLEY, "30166-07.html").atStep(SUPPLY_REAGENTS).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30166-07.html");
+        });
+
+        registerTheUrn(quest);
+        FINDS.forEach((monster, finds) ->
+                quest.kill(monster).atStep(SUPPLY_REAGENTS).byRandomMember().run(kill -> search(kill, finds)));
+    }
+
+    private void registerTheUrn(QuestRegistration quest) {
+        quest.talk(ALCHEMIST_MIXING_URN).atStep(SUPPLY_REAGENTS).open("31149-01.html");
+        quest.link(ALCHEMIST_MIXING_URN, "31149-02.html")
+                .atStep(SUPPLY_REAGENTS)
+                .run(click -> {
+                    empty(click.progress());
+                    click.open("31149-02.html");
+                });
+        for (Ingredient ingredient : Ingredient.values()) {
+            quest.link(ALCHEMIST_MIXING_URN, ingredient.page)
+                    .atStep(SUPPLY_REAGENTS)
+                    .run(click -> putIn(click, ingredient));
+        }
+        quest.link(ALCHEMIST_MIXING_URN, "31149-18.html")
+                .atStep(SUPPLY_REAGENTS)
+                .open();
+        for (Catalyst catalyst : Catalyst.values()) {
+            quest.link(ALCHEMIST_MIXING_URN, catalyst.page)
+                    .atStep(SUPPLY_REAGENTS)
+                    .run(click -> putIn(click, catalyst));
+        }
+        quest.link(ALCHEMIST_MIXING_URN, "31149-26.html")
+                .atStep(SUPPLY_REAGENTS)
+                .run(click -> click.open(
+                        formulaOf(click.progress()) == Formula.FOR_PURE_SILVER ? "31149-26a.html" : "31149-26.html"));
+        heat(quest, "31149-27.html", 100, YIELD_OF_SALAMANDER);
+        heat(quest, "31149-28a.html", 33, YIELD_OF_IFRIT);
+        heat(quest, "31149-29a.html", 20, YIELD_OF_PHOENIX);
+        quest.link(ALCHEMIST_MIXING_URN, "mixitems").atStep(SUPPLY_REAGENTS).run(this::mix);
+    }
+
+    /** The higher the temperature the more comes out, and the likelier the ingredients melt. */
+    private void heat(QuestRegistration quest, String page, int percent, int amount) {
+        quest.link(ALCHEMIST_MIXING_URN, page).atStep(SUPPLY_REAGENTS).run(click -> {
+            click.progress().set(YIELD, ClockBridge.random().nextInt(100) < percent ? amount : 0);
+            click.open(page);
+        });
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), WESLEYS_MIXING_STONE, 1);
+        items.give(click.player(), MIXING_MANUAL, 1);
+        click.open("30166-04.html");
+    }
+
+    private static void empty(QuestProgress urn) {
+        urn.set(INGREDIENT, 0);
+        urn.set(CATALYST, 0);
+        urn.set(YIELD, 0);
+    }
+
+    private void putIn(QuestClick click, Ingredient ingredient) {
+        if (items.count(click.player(), ingredient.item) < ingredient.count) {
+            click.open("31149-17.html");
+            return;
+        }
+
+        empty(click.progress());
+        click.progress().set(INGREDIENT, ingredient.ordinal() + 1);
+        play(click.player(), QuestSound.SKILLSOUND_LIQUID_MIX);
+        click.open(ingredient.page);
+    }
+
+    private void putIn(QuestClick click, Catalyst catalyst) {
+        final Player player = click.player();
+        final Ingredient ingredient = ingredientIn(click.progress());
+        if (ingredient == null) {
+            click.open("31149-17.html");
+        } else if (items.has(player, catalyst.item)) {
+            click.progress().set(CATALYST, catalyst.ordinal() + 1);
+            play(player, QuestSound.SKILLSOUND_LIQUID_MIX);
+            click.open(catalyst.page);
+        } else {
+            // Without a catalyst what is in the urn is lost.
+            items.take(player, ingredient.item, ingredient.count);
+            empty(click.progress());
+            click.open("31149-25.html");
+        }
+    }
+
+    private void mix(QuestClick click) {
+        final Player player = click.player();
+        final QuestProgress urn = click.progress();
+        final Ingredient ingredient = ingredientIn(urn);
+        final Catalyst catalyst = catalystIn(urn);
+        final Formula formula = formulaOf(urn);
+        final int amount = urn.get(YIELD);
+        empty(urn);
+        if ((ingredient == null)
+                || (catalyst == null)
+                || ((formula == Formula.FOR_PURE_SILVER) && !needsPureSilver(player))
+                || !items.take(
+                        player, List.of(Items.item(ingredient.item, ingredient.count), Items.item(catalyst.item, 1)))) {
+            fail(click, "31149-44.html");
+        } else if (formula == null) {
+            fail(click, "31149-44.html");
+        } else if (amount == 0) {
+            fail(click, "31149-45.html");
+        } else {
+            items.give(player, formula.reagent, formula == Formula.FOR_PURE_SILVER ? 1 : amount);
+            play(player, QuestSound.SKILLSOUND_LIQUID_SUCCESS);
+            click.open(formula.page);
+        }
+    }
+
+    private static void fail(QuestClick click, String page) {
+        play(click.player(), QuestSound.SKILLSOUND_LIQUID_FAIL);
+        click.open(page);
+    }
+
+    private boolean needsPureSilver(Player player) {
+        return quests.of(player, Q00235_MimirsElixir.class).isStarted() && !items.has(player, PURE_SILVER);
+    }
+
+    private static Ingredient ingredientIn(QuestProgress urn) {
+        final int place = urn.get(INGREDIENT);
+        return place == 0 ? null : Ingredient.values()[place - 1];
+    }
+
+    private static Catalyst catalystIn(QuestProgress urn) {
+        final int place = urn.get(CATALYST);
+        return place == 0 ? null : Catalyst.values()[place - 1];
+    }
+
+    private static Formula formulaOf(QuestProgress urn) {
+        return Formula.of(ingredientIn(urn), catalystIn(urn));
+    }
+
+    private static void play(Player player, QuestSound sound) {
+        player.tell(sound.getEvent());
+    }
+
+    private void search(QuestKill kill, List<Find> finds) {
+        final int roll = ClockBridge.random().nextInt(1000);
+        finds.stream()
+                .filter(find -> roll < find.below())
+                .findFirst()
+                .ifPresent(find -> items.collect(kill.player(), kill.npc(), find.item(), find.count(), NO_LIMIT));
     }
 }

@@ -19,229 +19,167 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00453_NotStrongEnoughAlone;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.quest.view.QuestKillsShown;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10282_ToTheSeedOfAnnihilation.Q10282_ToTheSeedOfAnnihilation;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.Arrays;
 import java.util.List;
-import org.apache.commons.lang3.ArrayUtils;
+import java.util.stream.IntStream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Not Strong Enough Alone (453)
  * @author malyelfik
  */
-public class Q00453_NotStrongEnoughAlone extends Quest {
+@RequiredArgsConstructor
+public final class Q00453_NotStrongEnoughAlone implements Script {
     // NPC
     private static final int KLEMIS = 32734;
-    private static final int[] MONSTER1 = {22746, 22747, 22748, 22749, 22750, 22751, 22752, 22753};
-    private static final int[] MONSTER2 = {22754, 22755, 22756, 22757, 22758, 22759};
-    private static final int[] MONSTER3 = {22760, 22761, 22762, 22763, 22764, 22765};
 
-    // Reward
-    private static final int[][] REWARD = {
-        {15815, 15816, 15817, 15818, 15819, 15820, 15821, 15822, 15823, 15824, 15825},
-        {15634, 15635, 15636, 15637, 15638, 15639, 15640, 15641, 15642, 15643, 15644}
+    // Rewards
+    private static final int[] REWARDS = {
+        15815, 15816, 15817, 15818, 15819, 15820, 15821, 15822, 15823, 15824, 15825,
+        15634, 15635, 15636, 15637, 15638, 15639, 15640, 15641, 15642, 15643, 15644
     };
 
-    public Q00453_NotStrongEnoughAlone() {
-        super(453);
-        addStartNpc(KLEMIS);
-        addTalkId(KLEMIS);
-        addKillId(MONSTER1);
-        addKillId(MONSTER2);
-        addKillId(MONSTER3);
-    }
+    // Misc
+    private static final int QUEST_ID = 453;
+    private static final int MIN_LEVEL = 84;
 
-    private void increaseKill(Player player, Npc npc) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return;
-        }
+    private static final int CHOOSE_A_REGION = 1;
+    private static final int SUBDUE_THE_BISTAKONS = 2;
+    private static final int SUBDUE_THE_REPTILIKONS = 3;
+    private static final int SUBDUE_THE_COKRAKONS = 4;
+    private static final int RETURN_TO_KLEMIS = 5;
 
-        int npcId = npc.getId();
-        if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            List<QuestKillsShown.Kills> kills = List.of();
-            if (ArrayUtils.contains(MONSTER1, npcId) && qs.isCond(2)) {
-                if (npcId == MONSTER1[4]) {
-                    npcId = MONSTER1[0];
-                } else if (npcId == MONSTER1[5]) {
-                    npcId = MONSTER1[1];
-                } else if (npcId == MONSTER1[6]) {
-                    npcId = MONSTER1[2];
-                } else if (npcId == MONSTER1[7]) {
-                    npcId = MONSTER1[3];
-                }
+    /** The kills of each kind of the region, in the order of {@link Region#kinds}. */
+    private static final List<QuestCounter> KILLS = List.of(
+            QuestCounter.named("killsOfTheFirstKind"),
+            QuestCounter.named("killsOfTheSecondKind"),
+            QuestCounter.named("killsOfTheThirdKind"),
+            QuestCounter.named("killsOfTheFourthKind"));
 
-                final int i = qs.getInt(String.valueOf(npcId));
-                if (i < 15) {
-                    qs.set(Integer.toString(npcId), Integer.toString(i + 1));
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
+    private static final List<Region> REGIONS = List.of(
+            Region.builder()
+                    .step(SUBDUE_THE_BISTAKONS)
+                    .choice("32734-07.html")
+                    .reminder("32734-11.html")
+                    .needed(15)
+                    .kinds(List.of(kind(22746, 22750), kind(22747, 22751), kind(22748, 22752), kind(22749, 22753)))
+                    .build(),
+            Region.builder()
+                    .step(SUBDUE_THE_REPTILIKONS)
+                    .choice("32734-08.html")
+                    .reminder("32734-12.html")
+                    .needed(20)
+                    .kinds(List.of(kind(22754, 22757), kind(22755, 22758), kind(22756, 22759)))
+                    .build(),
+            Region.builder()
+                    .step(SUBDUE_THE_COKRAKONS)
+                    .choice("32734-09.html")
+                    .reminder("32734-13.html")
+                    .needed(20)
+                    .kinds(List.of(kind(22760, 22763), kind(22761, 22764), kind(22762, 22765)))
+                    .build());
 
-                checkProgress(qs, 15, MONSTER1[0], MONSTER1[1], MONSTER1[2], MONSTER1[3]);
-                kills = killsOf(qs, MONSTER1, 4);
-            } else if (ArrayUtils.contains(MONSTER2, npcId) && qs.isCond(3)) {
-                if (npcId == MONSTER2[3]) {
-                    npcId = MONSTER2[0];
-                } else if (npcId == MONSTER2[4]) {
-                    npcId = MONSTER2[1];
-                } else if (npcId == MONSTER2[5]) {
-                    npcId = MONSTER2[2];
-                }
+    private final Quests quests;
+    private final Items items;
 
-                final int i = qs.getInt(String.valueOf(npcId));
-                if (i < 20) {
-                    qs.set(Integer.toString(npcId), Integer.toString(i + 1));
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
+    /** @param needed kills of each kind */
+    @Builder(toBuilder = true)
+    private record Region(int step, String choice, String reminder, int needed, List<Kind> kinds) {}
 
-                checkProgress(qs, 20, MONSTER2[0], MONSTER2[1], MONSTER2[2]);
-                kills = killsOf(qs, MONSTER2, 3);
-            } else if (ArrayUtils.contains(MONSTER3, npcId) && qs.isCond(4)) {
-                if (npcId == MONSTER3[3]) {
-                    npcId = MONSTER3[0];
-                } else if (npcId == MONSTER3[4]) {
-                    npcId = MONSTER3[1];
-                } else if (npcId == MONSTER3[5]) {
-                    npcId = MONSTER3[2];
-                }
+    /** @param elite counts as one of the kind and is shown as such */
+    @Builder(toBuilder = true)
+    private record Kind(int monster, int elite) {}
 
-                final int i = qs.getInt(String.valueOf(npcId));
-                if (i < 20) {
-                    qs.set(Integer.toString(npcId), Integer.toString(i + 1));
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                checkProgress(qs, 20, MONSTER3[0], MONSTER3[1], MONSTER3[2]);
-                kills = killsOf(qs, MONSTER3, 3);
-            }
-
-            player.tell(QuestKillsShown.builder().questId(getId()).kills(kills).build());
-        }
+    private static Kind kind(int monster, int elite) {
+        return Kind.builder().monster(monster).elite(elite).build();
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, QUEST_ID);
 
-        if (event.equalsIgnoreCase("32734-06.htm")) {
-            qs.startQuest();
-        } else if (event.equalsIgnoreCase("32734-07.html")) {
-            qs.setCond(2, true);
-        } else if (event.equalsIgnoreCase("32734-08.html")) {
-            qs.setCond(3, true);
-        } else if (event.equalsIgnoreCase("32734-09.html")) {
-            qs.setCond(4, true);
-        }
+        quest.start(KLEMIS)
+                .daily("32734-02.htm")
+                .requires(this::isSeasoned, "32734-03.html")
+                .offer("32734-01.htm")
+                .pages("32734-04.html", "32734-05.htm")
+                .accept("32734-06.htm");
+        quest.talk(KLEMIS).atStep(CHOOSE_A_REGION).open("32734-10.html");
+        quest.talk(KLEMIS).atStep(RETURN_TO_KLEMIS).run(this::reward);
 
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Party party = player.getParty();
-        if (party != null) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player member : members) {
-                    increaseKill(member, npc);
-                }
+        for (Region region : REGIONS) {
+            quest.link(KLEMIS, region.choice()).atStep(CHOOSE_A_REGION).run(click -> choose(click, region));
+            quest.talk(KLEMIS).atStep(region.step()).open(region.reminder());
+            for (int kind = 0; kind < region.kinds().size(); kind++) {
+                final QuestCounter kills = KILLS.get(kind);
+                quest.kill(
+                                region.kinds().get(kind).monster(),
+                                region.kinds().get(kind).elite())
+                        .atStep(region.step())
+                        .byEveryMember()
+                        .run(kill -> count(kill, region, kills));
             }
-        } else {
-            increaseKill(player, npc);
         }
     }
 
-    /** The first {@code kinds} of the list are shown, the others count for them. */
-    private static List<QuestKillsShown.Kills> killsOf(QuestState qs, int[] npcIds, int kinds) {
-        return Arrays.stream(npcIds, 0, kinds)
-                .mapToObj(npcId -> QuestKillsShown.Kills.builder()
-                        .npcId(npcId)
-                        .count(qs.getInt(String.valueOf(npcId)))
+    private boolean isSeasoned(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q10282_ToTheSeedOfAnnihilation.class).isCompleted();
+    }
+
+    private void choose(QuestClick click, Region region) {
+        KILLS.forEach(kills -> click.progress().set(kills, 0));
+        click.progress().advanceTo(region.step());
+        click.open(region.choice());
+    }
+
+    private void count(QuestKill kill, Region region, QuestCounter kills) {
+        final QuestProgress progress = kill.progress();
+        if (progress.get(kills) < region.needed()) {
+            progress.set(kills, progress.get(kills) + 1);
+            kill.player()
+                    .tell(QuestKillsShown.builder()
+                            .questId(QUEST_ID)
+                            .kills(killsIn(region, progress))
+                            .build());
+            if (isSubdued(region, progress)) {
+                progress.advanceTo(RETURN_TO_KLEMIS);
+            } else {
+                quests.playFound(kill.player());
+            }
+        }
+    }
+
+    private static List<QuestKillsShown.Kills> killsIn(Region region, QuestProgress progress) {
+        return IntStream.range(0, region.kinds().size())
+                .mapToObj(kind -> QuestKillsShown.Kills.builder()
+                        .npcId(region.kinds().get(kind).monster())
+                        .count(progress.get(KILLS.get(kind)))
                         .build())
                 .toList();
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final QuestState prev = player.getQuestState(Q10282_ToTheSeedOfAnnihilation.class.getSimpleName());
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if ((player.getLevel() >= 84) && (prev != null) && prev.isCompleted()) {
-                    htmltext = "32734-01.htm";
-                } else {
-                    htmltext = "32734-03.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32734-10.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "32734-11.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "32734-12.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "32734-13.html";
-                        break;
-                    }
-                    case 5: {
-                        giveItems(player, getRandomEntry(REWARD)[getRandom(REWARD[0].length)], 1);
-                        qs.exitQuest(QuestType.DAILY, true);
-                        htmltext = "32734-14.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "32734-02.htm";
-                } else {
-                    qs.setState(State.CREATED);
-                    if ((player.getLevel() >= 84) && (prev != null) && (prev.getState() == State.COMPLETED)) {
-                        htmltext = "32734-01.htm";
-                    } else {
-                        htmltext = "32734-03.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private static boolean isSubdued(Region region, QuestProgress progress) {
+        return KILLS.stream().limit(region.kinds().size()).allMatch(kills -> progress.get(kills) >= region.needed());
     }
 
-    private void checkProgress(QuestState qs, int count, int... mobs) {
-        for (int mob : mobs) {
-            if (qs.getInt(String.valueOf(mob)) < count) {
-                return;
-            }
-        }
-
-        qs.setCond(5, true);
+    private void reward(QuestTalk talk) {
+        items.give(talk.player(), REWARDS[ClockBridge.random().nextInt(REWARDS.length)], 1);
+        talk.progress().finish();
+        talk.open("32734-14.html");
     }
 }

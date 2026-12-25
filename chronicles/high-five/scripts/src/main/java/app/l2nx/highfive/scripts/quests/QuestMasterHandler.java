@@ -47,11 +47,6 @@ import app.l2nx.highfive.scripts.quests.Q00105_SkirmishWithOrcs.Q00105_SkirmishW
 import app.l2nx.highfive.scripts.quests.Q00106_ForgottenTruth.Q00106_ForgottenTruth;
 import app.l2nx.highfive.scripts.quests.Q00107_MercilessPunishment.Q00107_MercilessPunishment;
 import app.l2nx.highfive.scripts.quests.Q00108_JumbleTumbleDiamondFuss.Q00108_JumbleTumbleDiamondFuss;
-import app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager.Q00114_ResurrectionOfAnOldManager;
-import app.l2nx.highfive.scripts.quests.Q00115_TheOtherSideOfTruth.Q00115_TheOtherSideOfTruth;
-import app.l2nx.highfive.scripts.quests.Q00120_PavelsLastResearch.Q00120_PavelsLastResearch;
-import app.l2nx.highfive.scripts.quests.Q00125_TheNameOfEvil1.Q00125_TheNameOfEvil1;
-import app.l2nx.highfive.scripts.quests.Q00126_TheNameOfEvil2.Q00126_TheNameOfEvil2;
 import app.l2nx.highfive.scripts.quests.Q00128_PailakaSongOfIceAndFire.Q00128_PailakaSongOfIceAndFire;
 import app.l2nx.highfive.scripts.quests.Q00129_PailakaDevilsLegacy.Q00129_PailakaDevilsLegacy;
 import app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity.Q00132_MatrasCuriosity;
@@ -97,7 +92,6 @@ import app.l2nx.highfive.scripts.quests.Q00345_MethodToRaiseTheDead.Q00345_Metho
 import app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogantSearch;
 import app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon;
 import app.l2nx.highfive.scripts.quests.Q00367_ElectrifyingRecharge.Q00367_ElectrifyingRecharge;
-import app.l2nx.highfive.scripts.quests.Q00373_SupplierOfReagents.Q00373_SupplierOfReagents;
 import app.l2nx.highfive.scripts.quests.Q00378_GrandFeast.Q00378_GrandFeast;
 import app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_WarehouseKeepersPastime;
 import app.l2nx.highfive.scripts.quests.Q00386_StolenDignity.Q00386_StolenDignity;
@@ -111,8 +105,6 @@ import app.l2nx.highfive.scripts.quests.Q00417_PathOfTheScavenger.Q00417_PathOfT
 import app.l2nx.highfive.scripts.quests.Q00420_LittleWing.Q00420_LittleWing;
 import app.l2nx.highfive.scripts.quests.Q00421_LittleWingsBigAdventure.Q00421_LittleWingsBigAdventure;
 import app.l2nx.highfive.scripts.quests.Q00422_RepentYourSins.Q00422_RepentYourSins;
-import app.l2nx.highfive.scripts.quests.Q00423_TakeYourBestShot.Q00423_TakeYourBestShot;
-import app.l2nx.highfive.scripts.quests.Q00453_NotStrongEnoughAlone.Q00453_NotStrongEnoughAlone;
 import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
 import app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare;
 import app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm;
@@ -137,7 +129,6 @@ import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_Ma
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
 import app.l2nx.highfive.scripts.quests.Q00625_TheFinestIngredientsPart2.Q00625_TheFinestIngredientsPart2;
 import app.l2nx.highfive.scripts.quests.Q00636_TruthBeyond.Q00636_TruthBeyond;
-import app.l2nx.highfive.scripts.quests.Q00648_AnIceMerchantsDream.Q00648_AnIceMerchantsDream;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
 import app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering.Q00694_BreakThroughTheHallOfSuffering;
@@ -157,14 +148,6 @@ import app.l2nx.highfive.scripts.quests.Q00716_PathToBecomingALordRune.Q00716_Pa
 import app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness.Q00726_LightWithinTheDarkness;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
 import app.l2nx.highfive.scripts.quests.Q00905_RefinedDragonBlood.Q00905_RefinedDragonBlood;
-import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
-import app.l2nx.highfive.scripts.quests.Q10274_CollectingInTheAir.Q10274_CollectingInTheAir;
-import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_RequestOfIceMerchant;
-import app.l2nx.highfive.scripts.quests.Q10284_AcquisitionOfDivineSword.Q10284_AcquisitionOfDivineSword;
-import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
-import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
-import app.l2nx.highfive.scripts.quests.Q10287_StoryOfThoseLeft.Q10287_StoryOfThoseLeft;
-import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
 
 /**
  * @author NosBit, Mobius
@@ -188,11 +171,6 @@ public class QuestMasterHandler {
         Q00106_ForgottenTruth.class,
         Q00107_MercilessPunishment.class,
         Q00108_JumbleTumbleDiamondFuss.class,
-        Q00114_ResurrectionOfAnOldManager.class,
-        Q00115_TheOtherSideOfTruth.class,
-        Q00120_PavelsLastResearch.class,
-        Q00125_TheNameOfEvil1.class,
-        Q00126_TheNameOfEvil2.class,
         Q00128_PailakaSongOfIceAndFire.class,
         Q00129_PailakaDevilsLegacy.class,
         Q00132_MatrasCuriosity.class,
@@ -247,7 +225,6 @@ public class QuestMasterHandler {
         Q00348_AnArrogantSearch.class,
         Q00350_EnhanceYourWeapon.class,
         Q00367_ElectrifyingRecharge.class,
-        Q00373_SupplierOfReagents.class,
         Q00378_GrandFeast.class,
         Q00384_WarehouseKeepersPastime.class,
         Q00386_StolenDignity.class,
@@ -261,8 +238,6 @@ public class QuestMasterHandler {
         Q00420_LittleWing.class,
         Q00421_LittleWingsBigAdventure.class,
         Q00422_RepentYourSins.class,
-        Q00423_TakeYourBestShot.class,
-        Q00453_NotStrongEnoughAlone.class,
         Q00454_CompletelyLost.class,
         Q00456_DontKnowDontCare.class,
         Q00458_PerfectForm.class,
@@ -287,7 +262,6 @@ public class QuestMasterHandler {
         Q00620_FourGoblets.class,
         Q00625_TheFinestIngredientsPart2.class,
         Q00636_TruthBeyond.class,
-        Q00648_AnIceMerchantsDream.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00693_DefeatingDragonkinRemnants.class,
         Q00694_BreakThroughTheHallOfSuffering.class,
@@ -307,14 +281,6 @@ public class QuestMasterHandler {
         Q00726_LightWithinTheDarkness.class,
         Q00727_HopeWithinTheDarkness.class,
         Q00905_RefinedDragonBlood.class,
-        Q10273_GoodDayToFly.class,
-        Q10274_CollectingInTheAir.class,
-        Q10283_RequestOfIceMerchant.class,
-        Q10284_AcquisitionOfDivineSword.class,
-        Q10285_MeetingSirra.class,
-        Q10286_ReunionWithSirra.class,
-        Q10287_StoryOfThoseLeft.class,
-        Q10288_SecretMission.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {

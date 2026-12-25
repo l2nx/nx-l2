@@ -42,6 +42,9 @@ public class JiniaGuildHideout1 extends InstanceScript {
     // Location
     private static final Location START_LOC = new Location(-23530, -8963, -5413);
 
+    /** The last step of Q10284 before the talk with Jinia is over. */
+    private static final int HEAR_JINIA = 2;
+
     // Misc
     private static final int TEMPLATE_ID = 140;
 
@@ -54,7 +57,7 @@ public class JiniaGuildHideout1 extends InstanceScript {
     public String onTalk(Npc npc, Player talker) {
         final QuestState qs = talker.getQuestState(Q10284_AcquisitionOfDivineSword.class.getSimpleName());
         // Until the end of the talk with Jinia, however often the player leaves before.
-        if ((qs != null) && qs.isMemoState(1)) {
+        if ((qs != null) && qs.isStarted() && (qs.getCond() <= HEAR_JINIA)) {
             enterInstance(talker, TEMPLATE_ID);
             if (qs.isCond(1)) {
                 qs.setCond(2, true);

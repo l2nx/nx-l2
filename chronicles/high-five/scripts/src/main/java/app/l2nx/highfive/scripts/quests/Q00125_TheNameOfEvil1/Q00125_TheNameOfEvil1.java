@@ -19,23 +19,31 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00125_TheNameOfEvil1;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00124_MeetingTheElroki.Q00124_MeetingTheElroki;
+import app.l2nx.highfive.scripts.quests.Riddle;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Name of Evil - 1 (125)
  * @author Adry_85
  */
-public class Q00125_TheNameOfEvil1 extends Quest {
+@RequiredArgsConstructor
+public final class Q00125_TheNameOfEvil1 implements Script {
     // NPCs
     private static final int MUSHIKA = 32114;
     private static final int KARAKAWEI = 32117;
@@ -49,475 +57,352 @@ public class Q00125_TheNameOfEvil1 extends Quest {
     private static final int EPITAPH_OF_WISDOM = 8781;
     private static final int GAZKH_FRAGMENT = 8782;
 
-    // Skills
+    // Skill
     private static final int REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID = 5089;
 
-    private static final Map<Integer, Integer> ORNITHOMIMUS = new HashMap<>();
-    private static final Map<Integer, Integer> DEINONYCHUS = new HashMap<>();
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_CLAW =
+            Map.of(22200, 0.661, 22201, 0.330, 22202, 0.661, 22219, 0.327, 22224, 0.327);
+    private static final Map<Integer, Double> CHANCES_OF_A_BONE =
+            Map.of(22203, 0.651, 22204, 0.326, 22205, 0.651, 22220, 0.319, 22225, 0.319);
 
-    static {
-        ORNITHOMIMUS.put(22200, 661);
-        ORNITHOMIMUS.put(22201, 330);
-        ORNITHOMIMUS.put(22202, 661);
-        ORNITHOMIMUS.put(22219, 327);
-        ORNITHOMIMUS.put(22224, 327);
-        DEINONYCHUS.put(22203, 651);
-        DEINONYCHUS.put(22204, 326);
-        DEINONYCHUS.put(22205, 651);
-        DEINONYCHUS.put(22220, 319);
-        DEINONYCHUS.put(22225, 319);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 76;
+    private static final int TROPHIES = 2;
 
-    public Q00125_TheNameOfEvil1() {
-        super(125);
-        addStartNpc(MUSHIKA);
-        addTalkId(MUSHIKA, KARAKAWEI, ULU_KAIMU, BALU_KAIMU, CHUTA_KAIMU);
-        addKillId(ORNITHOMIMUS.keySet());
-        addKillId(DEINONYCHUS.keySet());
-        registerQuestItems(ORNITHOMIMUS_CLAW, DEINONYCHUS_BONE, EPITAPH_OF_WISDOM, GAZKH_FRAGMENT);
+    // Steps
+    private static final int HEAR_THE_CHIEF = 1;
+    private static final int MEET_THE_SHAMAN = 2;
+    private static final int HUNT_FOR_THE_RITUAL = 3;
+    private static final int BRING_THE_INGREDIENTS = 4;
+    private static final int SPEAK_TO_ULU_KAIMU = 5;
+    private static final int SPEAK_TO_BALU_KAIMU = 6;
+    private static final int SPEAK_TO_CHUTA_KAIMU = 7;
+    private static final int RETURN_TO_THE_CHIEF = 8;
+
+    private static final int LETTERS = 4;
+    private static final Riddle WORD = new Riddle(QuestCounter.named("rightLetters"), LETTERS);
+
+    /** How far the talk with a pillar is that has woken up. */
+    private static final int AWAKE = 1;
+
+    private static final int IDENTITY_CONFIRMED = 2;
+    private static final int RELIC_RECOGNISED = 3;
+
+    private static final Pillar ULU = Pillar.builder()
+            .npc(ULU_KAIMU)
+            .step(SPEAK_TO_ULU_KAIMU)
+            .letters(List.of("T_One", "E_One", "P_One", "U_One"))
+            .talk(QuestCounter.named("talkWithUluKaimu"))
+            .build();
+    private static final Pillar BALU = Pillar.builder()
+            .npc(BALU_KAIMU)
+            .step(SPEAK_TO_BALU_KAIMU)
+            .letters(List.of("T_Two", "O_Two", "O2_Two", "N_Two"))
+            .talk(QuestCounter.named("talkWithBaluKaimu"))
+            .build();
+    private static final Pillar CHUTA = Pillar.builder()
+            .npc(CHUTA_KAIMU)
+            .step(SPEAK_TO_CHUTA_KAIMU)
+            .letters(List.of("W_Three", "A_Three", "G_Three", "U_Three"))
+            .talk(QuestCounter.named("talkWithChutaKaimu"))
+            .build();
+
+    private final Quests quests;
+    private final Items items;
+
+    /**
+     * A stone that wakes up at its word.
+     *
+     * @param letters the links of the right letters
+     */
+    @Builder(toBuilder = true)
+    private record Pillar(int npc, int step, List<String> letters, QuestCounter talk) {
+        String page(String number) {
+            return npc + "-" + number + ".html";
+        }
+
+        /** The page after the letter at this place, whichever it was: after the last one the failure. */
+        String pageAfter(int place) {
+            return page("0" + (place + 4));
+        }
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 125).items(ORNITHOMIMUS_CLAW, DEINONYCHUS_BONE, EPITAPH_OF_WISDOM, GAZKH_FRAGMENT);
 
-        String htmltext = event;
-        switch (event) {
-            case "32114-05.html": {
-                qs.startQuest();
-                break;
-            }
-            case "32114-08.html": {
-                if (qs.isCond(1)) {
-                    giveItems(player, GAZKH_FRAGMENT, 1);
-                    qs.setCond(2, true);
-                }
-                break;
-            }
-            case "32117-09.html": {
-                if (qs.isCond(2)) {
-                    qs.setCond(3, true);
-                }
-                break;
-            }
-            case "32117-15.html": {
-                if (qs.isCond(4)) {
-                    qs.setCond(5, true);
-                }
-                break;
-            }
-            case "T_One": {
-                qs.set("T", "1");
-                htmltext = "32119-04.html";
-                break;
-            }
-            case "E_One": {
-                qs.set("E", "1");
-                htmltext = "32119-05.html";
-                break;
-            }
-            case "P_One": {
-                qs.set("P", "1");
-                htmltext = "32119-06.html";
-                break;
-            }
-            case "U_One": {
-                qs.set("U", "1");
-                if (qs.isCond(5)
-                        && (qs.getInt("T") > 0)
-                        && (qs.getInt("E") > 0)
-                        && (qs.getInt("P") > 0)
-                        && (qs.getInt("U") > 0)) {
-                    htmltext = "32119-08.html";
-                    qs.set("Memo", "1");
-                } else {
-                    htmltext = "32119-07.html";
-                }
-
-                qs.unset("T");
-                qs.unset("E");
-                qs.unset("P");
-                qs.unset("U");
-                break;
-            }
-            case "32119-07.html": {
-                qs.unset("T");
-                qs.unset("E");
-                qs.unset("P");
-                qs.unset("U");
-                break;
-            }
-            case "32119-18.html": {
-                if (qs.isCond(5)) {
-                    qs.setCond(6, true);
-                    qs.unset("Memo");
-                }
-                break;
-            }
-            case "T_Two": {
-                qs.set("T", "1");
-                htmltext = "32120-04.html";
-                break;
-            }
-            case "O_Two": {
-                qs.set("O", "1");
-                htmltext = "32120-05.html";
-                break;
-            }
-            case "O2_Two": {
-                qs.set("O2", "1");
-                htmltext = "32120-06.html";
-                break;
-            }
-            case "N_Two": {
-                qs.set("N", "1");
-                if (qs.isCond(6)
-                        && (qs.getInt("T") > 0)
-                        && (qs.getInt("O") > 0)
-                        && (qs.getInt("O2") > 0)
-                        && (qs.getInt("N") > 0)) {
-                    htmltext = "32120-08.html";
-                    qs.set("Memo", "1");
-                } else {
-                    htmltext = "32120-07.html";
-                }
-
-                qs.unset("T");
-                qs.unset("O");
-                qs.unset("O2");
-                qs.unset("N");
-                break;
-            }
-            case "32120-07.html": {
-                qs.unset("T");
-                qs.unset("O");
-                qs.unset("O2");
-                qs.unset("N");
-                break;
-            }
-            case "32120-17.html": {
-                if (qs.isCond(6)) {
-                    qs.setCond(7, true);
-                    qs.unset("Memo");
-                }
-                break;
-            }
-            case "W_Three": {
-                qs.set("W", "1");
-                htmltext = "32121-04.html";
-                break;
-            }
-            case "A_Three": {
-                qs.set("A", "1");
-                htmltext = "32121-05.html";
-                break;
-            }
-            case "G_Three": {
-                qs.set("G", "1");
-                htmltext = "32121-06.html";
-                break;
-            }
-            case "U_Three": {
-                qs.set("U", "1");
-                if (qs.isCond(7)
-                        && (qs.getInt("W") > 0)
-                        && (qs.getInt("A") > 0)
-                        && (qs.getInt("G") > 0)
-                        && (qs.getInt("U") > 0)) {
-                    htmltext = "32121-08.html";
-                    qs.set("Memo", "1");
-                } else {
-                    htmltext = "32121-07.html";
-                }
-
-                qs.unset("W");
-                qs.unset("A");
-                qs.unset("G");
-                qs.unset("U");
-                break;
-            }
-            case "32121-07.html": {
-                qs.unset("W");
-                qs.unset("A");
-                qs.unset("G");
-                qs.unset("U");
-                break;
-            }
-            case "32121-11.html": {
-                qs.set("Memo", "2");
-                break;
-            }
-            case "32121-16.html": {
-                qs.set("Memo", "3");
-                break;
-            }
-            case "32121-18.html": {
-                if (qs.isCond(7) && hasQuestItems(player, GAZKH_FRAGMENT)) {
-                    giveItems(player, EPITAPH_OF_WISDOM, 1);
-                    takeItems(player, GAZKH_FRAGMENT, -1);
-                    qs.setCond(8, true);
-                    qs.unset("Memo");
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        registerTheChief(quest);
+        registerTheShaman(quest);
+        registerTheHunt(quest);
+        registerUluKaimu(quest);
+        registerBaluKaimu(quest);
+        registerChutaKaimu(quest);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
-        if (qs == null) {
+    private void registerTheChief(QuestRegistration quest) {
+        quest.start(MUSHIKA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32114-01a.htm")
+                .requires(
+                        player ->
+                                quests.of(player, Q00124_MeetingTheElroki.class).isCompleted(),
+                        "32114-01b.htm")
+                .offer("32114-01.htm")
+                .pages("32114-02.htm", "32114-03.htm", "32114-04.htm")
+                .accept("32114-05.html");
+        quest.talk(MUSHIKA).atStep(HEAR_THE_CHIEF).open("32114-09.html");
+        quest.link(MUSHIKA, "32114-06.html", "32114-07.html")
+                .atStep(HEAR_THE_CHIEF)
+                .open();
+        quest.link(MUSHIKA, "32114-08.html").atStep(HEAR_THE_CHIEF).run(click -> {
+            items.give(click.player(), GAZKH_FRAGMENT, 1);
+            advanceAndOpen(click, MEET_THE_SHAMAN, "32114-08.html");
+        });
+        quest.talk(MUSHIKA).atStep(MEET_THE_SHAMAN).open("32114-10.html");
+        quest.talk(MUSHIKA)
+                .atStep(
+                        HUNT_FOR_THE_RITUAL,
+                        BRING_THE_INGREDIENTS,
+                        SPEAK_TO_ULU_KAIMU,
+                        SPEAK_TO_BALU_KAIMU,
+                        SPEAK_TO_CHUTA_KAIMU)
+                .open("32114-11.html");
+        quest.giveAgain(
+                items,
+                MUSHIKA,
+                GAZKH_FRAGMENT,
+                MEET_THE_SHAMAN,
+                HUNT_FOR_THE_RITUAL,
+                BRING_THE_INGREDIENTS,
+                SPEAK_TO_ULU_KAIMU,
+                SPEAK_TO_BALU_KAIMU,
+                SPEAK_TO_CHUTA_KAIMU);
+        quest.talk(MUSHIKA).atStep(RETURN_TO_THE_CHIEF).run(this::handInTheEpitaph);
+    }
+
+    private void registerTheShaman(QuestRegistration quest) {
+        quest.talk(KARAKAWEI).atStep(HEAR_THE_CHIEF).open("32117-01.html");
+        quest.talk(KARAKAWEI).atStep(MEET_THE_SHAMAN).open("32117-02.html");
+        quest.link(
+                        KARAKAWEI,
+                        "32117-03.html",
+                        "32117-04.html",
+                        "32117-05.html",
+                        "32117-06.html",
+                        "32117-07.html",
+                        "32117-08.html")
+                .atStep(MEET_THE_SHAMAN)
+                .open();
+        quest.link(KARAKAWEI, "32117-09.html")
+                .atStep(MEET_THE_SHAMAN)
+                .run(click -> advanceAndOpen(click, HUNT_FOR_THE_RITUAL, "32117-09.html"));
+        quest.talk(KARAKAWEI).atStep(HUNT_FOR_THE_RITUAL).open("32117-10.html");
+
+        quest.talk(KARAKAWEI)
+                .atStep(BRING_THE_INGREDIENTS)
+                .run(talk -> talk.open(hasAllTrophies(talk.player()) ? "32117-11.html" : "32117-10.html"));
+        quest.link(KARAKAWEI, "32117-12.html", "32117-13.html", "32117-14.html")
+                .atStep(BRING_THE_INGREDIENTS)
+                .open();
+        quest.link(KARAKAWEI, "32117-15.html").atStep(BRING_THE_INGREDIENTS).run(this::finishTheRitual);
+        quest.talk(KARAKAWEI).atStep(SPEAK_TO_ULU_KAIMU).open("32117-16.html");
+        quest.talk(KARAKAWEI).atStep(SPEAK_TO_BALU_KAIMU, SPEAK_TO_CHUTA_KAIMU).open("32117-17.html");
+        quest.talk(KARAKAWEI).atStep(RETURN_TO_THE_CHIEF).open("32117-18.html");
+    }
+
+    private void registerTheHunt(QuestRegistration quest) {
+        CHANCES_OF_A_CLAW.forEach((dinosaur, chance) -> hunt(quest, dinosaur, ORNITHOMIMUS_CLAW, chance));
+        CHANCES_OF_A_BONE.forEach((dinosaur, chance) -> hunt(quest, dinosaur, DEINONYCHUS_BONE, chance));
+    }
+
+    private void hunt(QuestRegistration quest, int dinosaur, int trophy, double chance) {
+        quest.kill(dinosaur)
+                .atStep(HUNT_FOR_THE_RITUAL, BRING_THE_INGREDIENTS)
+                .byRandomMember(player -> items.count(player, trophy) < TROPHIES)
+                .run(kill -> collect(kill, trophy, chance));
+    }
+
+    private void registerUluKaimu(QuestRegistration quest) {
+        quest.talk(ULU_KAIMU)
+                .atStep(HEAR_THE_CHIEF, MEET_THE_SHAMAN, HUNT_FOR_THE_RITUAL, BRING_THE_INGREDIENTS)
+                .open("32119-01.html");
+        quest.talk(ULU_KAIMU).atStep(SPEAK_TO_ULU_KAIMU).run(talk -> {
+            if (talk.progress().get(ULU.talk()) == 0) {
+                touch(talk, ULU);
+            } else {
+                talk.open("32119-09.html");
+            }
+        });
+        registerTheWord(quest, ULU);
+        quest.link(
+                        ULU_KAIMU,
+                        "32119-09.html",
+                        "32119-10.html",
+                        "32119-11.html",
+                        "32119-12.html",
+                        "32119-13.html",
+                        "32119-14.html",
+                        "32119-15.html",
+                        "32119-16.html",
+                        "32119-17.html")
+                .atStep(SPEAK_TO_ULU_KAIMU)
+                .open();
+        quest.link(ULU_KAIMU, "32119-18.html")
+                .atStep(SPEAK_TO_ULU_KAIMU)
+                .run(click -> advanceAndOpen(click, SPEAK_TO_BALU_KAIMU, "32119-18.html"));
+        quest.talk(ULU_KAIMU).atStep(SPEAK_TO_BALU_KAIMU).open("32119-18.html");
+        quest.talk(ULU_KAIMU).atStep(SPEAK_TO_CHUTA_KAIMU, RETURN_TO_THE_CHIEF).open("32119-19.html");
+    }
+
+    private void registerBaluKaimu(QuestRegistration quest) {
+        quest.talk(BALU_KAIMU)
+                .atStep(HEAR_THE_CHIEF, MEET_THE_SHAMAN, HUNT_FOR_THE_RITUAL, BRING_THE_INGREDIENTS, SPEAK_TO_ULU_KAIMU)
+                .open("32120-01.html");
+        quest.talk(BALU_KAIMU).atStep(SPEAK_TO_BALU_KAIMU).run(talk -> {
+            if (talk.progress().get(BALU.talk()) == 0) {
+                touch(talk, BALU);
+            } else {
+                talk.open("32120-09.html");
+            }
+        });
+        registerTheWord(quest, BALU);
+        quest.link(
+                        BALU_KAIMU,
+                        "32120-09.html",
+                        "32120-10.html",
+                        "32120-11.html",
+                        "32120-12.html",
+                        "32120-13.html",
+                        "32120-14.html",
+                        "32120-15.html",
+                        "32120-16.html")
+                .atStep(SPEAK_TO_BALU_KAIMU)
+                .open();
+        quest.link(BALU_KAIMU, "32120-17.html")
+                .atStep(SPEAK_TO_BALU_KAIMU)
+                .run(click -> advanceAndOpen(click, SPEAK_TO_CHUTA_KAIMU, "32120-17.html"));
+        quest.talk(BALU_KAIMU).atStep(SPEAK_TO_CHUTA_KAIMU).open("32120-17.html");
+        quest.talk(BALU_KAIMU).atStep(RETURN_TO_THE_CHIEF).open("32120-18.html");
+    }
+
+    private void registerChutaKaimu(QuestRegistration quest) {
+        quest.talk(CHUTA_KAIMU)
+                .atStep(
+                        HEAR_THE_CHIEF,
+                        MEET_THE_SHAMAN,
+                        HUNT_FOR_THE_RITUAL,
+                        BRING_THE_INGREDIENTS,
+                        SPEAK_TO_ULU_KAIMU,
+                        SPEAK_TO_BALU_KAIMU)
+                .open("32121-01.html");
+        quest.talk(CHUTA_KAIMU).atStep(SPEAK_TO_CHUTA_KAIMU).run(talk -> {
+            switch (talk.progress().get(CHUTA.talk())) {
+                case AWAKE -> talk.open("32121-09.html");
+                case IDENTITY_CONFIRMED -> talk.open("32121-19.html");
+                case RELIC_RECOGNISED -> talk.open("32121-20.html");
+                default -> touch(talk, CHUTA);
+            }
+        });
+        registerTheWord(quest, CHUTA);
+        quest.link(
+                        CHUTA_KAIMU,
+                        "32121-09.html",
+                        "32121-10.html",
+                        "32121-12.html",
+                        "32121-13.html",
+                        "32121-14.html",
+                        "32121-15.html",
+                        "32121-17.html")
+                .atStep(SPEAK_TO_CHUTA_KAIMU)
+                .open();
+        quest.link(CHUTA_KAIMU, "32121-11.html").atStep(SPEAK_TO_CHUTA_KAIMU).run(click -> {
+            click.progress().set(CHUTA.talk(), IDENTITY_CONFIRMED);
+            click.open("32121-11.html");
+        });
+        quest.link(CHUTA_KAIMU, "32121-16.html").atStep(SPEAK_TO_CHUTA_KAIMU).run(click -> {
+            click.progress().set(CHUTA.talk(), RELIC_RECOGNISED);
+            click.open("32121-16.html");
+        });
+        quest.link(CHUTA_KAIMU, "32121-18.html").atStep(SPEAK_TO_CHUTA_KAIMU).run(this::showTheRelic);
+        quest.talk(CHUTA_KAIMU).atStep(RETURN_TO_THE_CHIEF).open("32121-21.html");
+        quest.giveAgain(items, CHUTA_KAIMU, EPITAPH_OF_WISDOM, RETURN_TO_THE_CHIEF);
+    }
+
+    /** The links of the wrong letters are named after the page they lead to. */
+    private void registerTheWord(QuestRegistration quest, Pillar pillar) {
+        quest.link(pillar.npc(), pillar.page("03")).atStep(pillar.step()).open();
+        for (int place = 0; place < LETTERS; place++) {
+            final int spelled = place;
+            quest.link(pillar.npc(), pillar.pageAfter(place))
+                    .atStep(pillar.step())
+                    .run(click -> spell(click, pillar, spelled, false));
+            quest.link(pillar.npc(), pillar.letters().get(place))
+                    .atStep(pillar.step())
+                    .run(click -> spell(click, pillar, spelled, true));
+        }
+    }
+
+    private void spell(QuestClick click, Pillar pillar, int place, boolean right) {
+        WORD.answer(click.progress(), place, right);
+        if ((place == (LETTERS - 1)) && WORD.isSolved(click.progress())) {
+            click.progress().set(pillar.talk(), AWAKE);
+            click.open(pillar.page("08"));
+        } else {
+            click.open(pillar.pageAfter(place));
+        }
+    }
+
+    private void touch(QuestTalk talk, Pillar pillar) {
+        Replication.emit(
+                talk.npc(),
+                SkillAnimationPlayed.of(
+                        talk.npc(), talk.player(), REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000));
+        talk.open(pillar.page("02"));
+    }
+
+    private static void advanceAndOpen(QuestClick click, int step, String page) {
+        click.progress().advanceTo(step);
+        click.open(page);
+    }
+
+    private boolean hasAllTrophies(Player player) {
+        return (items.count(player, ORNITHOMIMUS_CLAW) >= TROPHIES)
+                && (items.count(player, DEINONYCHUS_BONE) >= TROPHIES);
+    }
+
+    private void collect(QuestKill kill, int trophy, double chance) {
+        if (items.collectUntil(kill.player(), kill.npc(), trophy, 1, TROPHIES, chance, this::hasAllTrophies)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_INGREDIENTS);
+        }
+    }
+
+    private void finishTheRitual(QuestClick click) {
+        if (items.take(
+                click.player(),
+                List.of(Items.item(ORNITHOMIMUS_CLAW, TROPHIES), Items.item(DEINONYCHUS_BONE, TROPHIES)))) {
+            advanceAndOpen(click, SPEAK_TO_ULU_KAIMU, "32117-15.html");
+        } else {
+            click.openNothingHere();
+        }
+    }
+
+    private void showTheRelic(QuestClick click) {
+        switch (items.exchange(click.player(), Items.item(GAZKH_FRAGMENT, 1), Items.item(EPITAPH_OF_WISDOM, 1))) {
+            case DONE -> advanceAndOpen(click, RETURN_TO_THE_CHIEF, "32121-18.html");
+            case NOT_ENOUGH -> click.openNothingHere();
+            case REFUSED -> {}
+        }
+    }
+
+    private void handInTheEpitaph(QuestTalk talk) {
+        if (!items.has(talk.player(), EPITAPH_OF_WISDOM)) {
+            talk.openNothingHere();
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        final int npcId = npc.getId();
-        final Integer ornithomimusChance = ORNITHOMIMUS.get(npcId);
-        if (ornithomimusChance != null) {
-            if ((getQuestItemsCount(partyMember, ORNITHOMIMUS_CLAW) < 2) && (getRandom(1000) < ornithomimusChance)) {
-                collectItems(partyMember, ORNITHOMIMUS_CLAW, 1);
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        } else if (DEINONYCHUS.containsKey(npcId)
-                && (getQuestItemsCount(partyMember, DEINONYCHUS_BONE) < 2)
-                && (getRandom(1000) < DEINONYCHUS.get(npcId))) {
-            collectItems(partyMember, DEINONYCHUS_BONE, 1);
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-
-        if ((getQuestItemsCount(partyMember, ORNITHOMIMUS_CLAW) >= 2)
-                && (getQuestItemsCount(partyMember, DEINONYCHUS_BONE) >= 2)) {
-            qs.setCond(4, true);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext = getNoQuestMsg(player);
-        QuestState qs = getQuestState(player, true);
-
-        switch (npc.getId()) {
-            case MUSHIKA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        if (player.getLevel() < 76) {
-                            htmltext = "32114-01a.htm";
-                        } else {
-                            qs = player.getQuestState(Q00124_MeetingTheElroki.class.getSimpleName());
-                            htmltext = ((qs != null) && qs.isCompleted()) ? "32114-01.htm" : "32114-01b.htm";
-                        }
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "32114-09.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "32114-10.html";
-                                break;
-                            }
-                            case 3:
-                            case 4:
-                            case 5:
-                            case 6:
-                            case 7: {
-                                htmltext = "32114-11.html";
-                                break;
-                            }
-                            case 8: {
-                                if (hasQuestItems(player, EPITAPH_OF_WISDOM)) {
-                                    htmltext = "32114-12.html";
-                                    addExpAndSp(player, 859195, 86603);
-                                    qs.exitQuest(false, true);
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case KARAKAWEI: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "32117-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "32117-02.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "32117-10.html";
-                            break;
-                        }
-                        case 4: {
-                            if ((getQuestItemsCount(player, ORNITHOMIMUS_CLAW) >= 2)
-                                    && (getQuestItemsCount(player, DEINONYCHUS_BONE) >= 2)) {
-                                takeItems(player, ORNITHOMIMUS_CLAW, -1);
-                                takeItems(player, DEINONYCHUS_BONE, -1);
-                                htmltext = "32117-11.html";
-                            }
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "32117-16.html";
-                            break;
-                        }
-                        case 6:
-                        case 7: {
-                            htmltext = "32117-17.html";
-                            break;
-                        }
-                        case 8: {
-                            htmltext = "32117-18.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case ULU_KAIMU: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2:
-                        case 3:
-                        case 4: {
-                            htmltext = "32119-01.html";
-                            break;
-                        }
-                        case 5: {
-                            if (qs.get("Memo") == null) {
-                                Replication.emit(
-                                        npc,
-                                        SkillAnimationPlayed.of(
-                                                npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000));
-                                qs.unset("T");
-                                qs.unset("E");
-                                qs.unset("P");
-                                qs.unset("U");
-                                htmltext = "32119-02.html";
-                            } else {
-                                htmltext = "32119-09.html";
-                            }
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "32119-18.html";
-                            break;
-                        }
-                        default: {
-                            htmltext = "32119-19.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case BALU_KAIMU: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2:
-                        case 3:
-                        case 4:
-                        case 5: {
-                            htmltext = "32120-01.html";
-                            break;
-                        }
-                        case 6: {
-                            if (qs.get("Memo") == null) {
-                                Replication.emit(
-                                        npc,
-                                        SkillAnimationPlayed.of(
-                                                npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000));
-                                qs.unset("T");
-                                qs.unset("O");
-                                qs.unset("O2");
-                                qs.unset("N");
-                                htmltext = "32120-02.html";
-                            } else {
-                                htmltext = "32120-09.html";
-                            }
-                            break;
-                        }
-                        case 7: {
-                            htmltext = "32120-17.html";
-                            break;
-                        }
-                        default: {
-                            htmltext = "32119-18.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case CHUTA_KAIMU: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2:
-                        case 3:
-                        case 4:
-                        case 5:
-                        case 6: {
-                            htmltext = "32121-01.html";
-                            break;
-                        }
-                        case 7: {
-                            if (qs.get("Memo") == null) {
-                                Replication.emit(
-                                        npc,
-                                        SkillAnimationPlayed.of(
-                                                npc, player, REPRESENTATION_ENTER_THE_SAILREN_NEST_QUEST_ID, 1, 1000));
-                                qs.unset("W");
-                                qs.unset("A");
-                                qs.unset("G");
-                                qs.unset("U");
-                                htmltext = "32121-02.html";
-                            } else {
-                                switch (qs.getInt("Memo")) {
-                                    case 1: {
-                                        htmltext = "32121-09.html";
-                                        break;
-                                    }
-                                    case 2: {
-                                        htmltext = "32121-19.html";
-                                        break;
-                                    }
-                                    case 3: {
-                                        htmltext = "32121-20.html";
-                                        break;
-                                    }
-                                }
-                            }
-                            break;
-                        }
-                        case 8: {
-                            htmltext = "32121-21.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quests.rewardExperience(talk.player(), 859_195, 86_603);
+        talk.progress().finish();
+        talk.open("32114-12.html");
     }
 }
