@@ -738,7 +738,6 @@ public final class RecordedFight {
             throw new IllegalStateException("Creatures of the scene stay in the world", failures.getFirst());
         }
         final LeftBehind left = new LeftBehind(loop);
-        act(left::takeBack);
         act(left::endHealing);
         act(() -> {
             if (!left.names().isEmpty()) {
