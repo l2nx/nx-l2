@@ -154,12 +154,17 @@ final class FortScenes {
 
     /** A gate falls, a headquarters stands and one clan is out of the war of the flags when the server is killed. */
     void playTheBeginning(P267Protocol protocol, LocalServers servers) throws Exception {
-        enter(protocol);
+        enterAsWarden(protocol);
         warden.beginFortSiege(FORT);
         CrashRunTest.await("the siege of the fortress is under way", () -> ofTheFort("fort_sieges") == 1);
-        // It is on record before everybody has been sent out, the raider with them.
+        // It is on record before everybody has been sent out.
         servers.awaitGameLog(OPENED, OPENING_TIMEOUT);
+        // Whoever is sent out by the siege and recalled before its client has arrived is sent out once more.
+        enterAsRaider(protocol);
         CrashRunTest.await("the gate is in sight", () -> warden.sees(GATE));
+        assertThat(isBesideTheWarden())
+                .as("the raider has entered the game on the battlefield")
+                .isFalse();
         warden.recall(RAIDER);
         CrashRunTest.await("the raider is before the fortress", this::isBesideTheWarden);
         raider.build("headquarters", raider::buildHeadquarters, () -> ofTheFort("fort_siege_headquarters") == 1);
@@ -246,8 +251,16 @@ final class FortScenes {
     }
 
     private void enter(P267Protocol protocol) throws Exception {
+        enterAsWarden(protocol);
+        enterAsRaider(protocol);
+    }
+
+    private void enterAsWarden(P267Protocol protocol) throws Exception {
         warden = new GameMaster(loop, WARDEN);
         warden.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+    }
+
+    private void enterAsRaider(P267Protocol protocol) throws Exception {
         raider = new SiegeClient(loop, RAIDER);
         raider.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
     }
