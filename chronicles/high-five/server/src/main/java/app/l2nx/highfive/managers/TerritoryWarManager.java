@@ -34,7 +34,6 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.ConfigReader;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.TerritorySpawn;
 import app.l2nx.highfive.data.holders.TerritoryTemplate;
@@ -76,12 +75,15 @@ import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarHeadquarters;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.territory.TerritoryFighters;
+import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.territory.WarPoint;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -112,21 +114,10 @@ public class TerritoryWarManager implements Siegable {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static TerritoryWarManager instance;
 
-    private static final String TW_CONFIG_FILE = "./config/TerritoryWar.ini";
-
     public static final Map<Integer, Integer> TERRITORY_ITEM_IDS =
             Map.of(81, 13757, 82, 13758, 83, 13759, 84, 13760, 85, 13761, 86, 13762, 87, 13763, 88, 13764, 89, 13765);
 
     private static final String qn = "TerritoryWarSuperClass";
-
-    private int playerMinLevel;
-    private int minTwBadgeForNobless;
-    private int minTwBadgeForStriders;
-    private int minTwBadgeForBigStrider;
-    private long warLength;
-    private boolean playerWithWardCanBeKilledInPeaceZone;
-    private boolean spawnWardsWhenTwIsNotInProgress;
-    private boolean returnWardsWhenTwStarts;
 
     // For the coming war or the one that runs.
     private TerritoryRegistrations registered = new TerritoryRegistrations();
@@ -159,6 +150,7 @@ public class TerritoryWarManager implements Siegable {
     // Null until it is planned.
     private Instant nextWar;
     private final JdbcAggregateOperations template;
+    private final TerritoryWarSettings settings;
 
     public TerritoryWarManager(
             TerritoryRegistrationRepository registrationRepository,
@@ -166,22 +158,21 @@ public class TerritoryWarManager implements Siegable {
             TerritoryWarRepository warRepository,
             TerritoryWarRuinRepository ruinRepository,
             TerritoryWarHeadquartersRepository headquartersRepository,
-            JdbcAggregateOperations template) {
+            JdbcAggregateOperations template,
+            TerritoryWarSettings settings) {
         this.registrationRepository = registrationRepository;
         this.stateRepository = stateRepository;
         this.warRepository = warRepository;
         this.ruinRepository = ruinRepository;
         this.headquartersRepository = headquartersRepository;
         this.template = template;
+        this.settings = settings;
         instance = this;
     }
 
     public int getRegisteredTerritoryId(Player player) {
         WorldPartition.assertOwner();
-        if ((fighting == null)
-                || (player == null)
-                || (player.getLevel() < playerMinLevel)
-                || (player.getPlayerClass().level() < 2)) {
+        if ((fighting == null) || (player == null) || !TerritoryFighters.admit(player)) {
             return 0;
         }
 
@@ -283,27 +274,27 @@ public class TerritoryWarManager implements Siegable {
 
     public int getMinTwBadgeForNobless() {
         WorldPartition.assertOwner();
-        return minTwBadgeForNobless;
+        return settings.badges().noblesse();
     }
 
     public int getMinTwBadgeForStriders() {
         WorldPartition.assertOwner();
-        return minTwBadgeForStriders;
+        return settings.badges().strider();
     }
 
     public int getMinTwBadgeForBigStrider() {
         WorldPartition.assertOwner();
-        return minTwBadgeForBigStrider;
+        return settings.badges().guardianStrider();
     }
 
-    public long getWarLength() {
+    public Duration getWarLength() {
         WorldPartition.assertOwner();
-        return warLength;
+        return settings.length();
     }
 
     public boolean canPlayerWithWardBeKilledInPeaceZone() {
         WorldPartition.assertOwner();
-        return playerWithWardCanBeKilledInPeaceZone;
+        return settings.wardCarrierVulnerableInPeaceZone();
     }
 
     public void setTWStartTimeInMillis(long time) {
@@ -339,7 +330,7 @@ public class TerritoryWarManager implements Siegable {
 
     public void registerMerc(int castleId, Player player) {
         WorldPartition.assertOwner();
-        if ((player != null) && (player.getLevel() >= playerMinLevel)) {
+        if ((player != null) && TerritoryFighters.admit(player)) {
             registered.registerMercenary(castleId, player.getObjectId());
         }
     }
@@ -385,7 +376,7 @@ public class TerritoryWarManager implements Siegable {
                 ward.id = territoryId;
                 ret = spawnNPC(36491 + territoryId, ward.getLocation());
                 ward.setNPC(ret);
-                if (!twInProgress && !spawnWardsWhenTwIsNotInProgress) {
+                if (!twInProgress && !settings.wardsStandBetweenWars()) {
                     ret.decayMe();
                 }
 
@@ -716,18 +707,6 @@ public class TerritoryWarManager implements Siegable {
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
-        final ConfigReader territoryWarConfig = new ConfigReader(TW_CONFIG_FILE);
-
-        playerMinLevel = territoryWarConfig.getInt("PlayerMinLevel", 40);
-        warLength = territoryWarConfig.getLong("WarLength", 120) * 60000;
-        playerWithWardCanBeKilledInPeaceZone =
-                territoryWarConfig.getBoolean("PlayerWithWardCanBeKilledInPeaceZone", false);
-        spawnWardsWhenTwIsNotInProgress = territoryWarConfig.getBoolean("SpawnWardsWhenTWIsNotInProgress", false);
-        returnWardsWhenTwStarts = territoryWarConfig.getBoolean("ReturnWardsWhenTWStarts", false);
-        minTwBadgeForNobless = territoryWarConfig.getInt("MinTerritoryBadgeForNobless", 100);
-        minTwBadgeForStriders = territoryWarConfig.getInt("MinTerritoryBadgeForStriders", 50);
-        minTwBadgeForBigStrider = territoryWarConfig.getInt("MinTerritoryBadgeForBigStrider", 80);
-
         for (TerritoryTemplate template : TerritoryData.getInstance().getTerritories()) {
             final int castleId = template.castleId();
             final Territory territory = territoryList.computeIfAbsent(castleId, k -> new Territory(castleId));
@@ -938,7 +917,7 @@ public class TerritoryWarManager implements Siegable {
 
         if (goesOn != null) {
             restore(goesOn);
-        } else if (returnWardsWhenTwStarts) {
+        } else if (settings.wardsGoHomeAtTheStart()) {
             try (Snapshot<TerritoryWard> wards = ScratchBuffers.snapshot(allTerritoryWards)) {
                 for (TerritoryWard ward : wards) {
                     if (allTerritoryWards.contains(ward) && (ward.getOwnerCastleId() != (ward.getTerritoryId() - 80))) {
@@ -1005,7 +984,7 @@ public class TerritoryWarManager implements Siegable {
 
     private boolean isUnderWay(long begin) {
         final long now = ClockBridge.wallMillis();
-        return (begin <= now) && (now < (begin + warLength));
+        return (begin <= now) && (now < (begin + settings.length().toMillis()));
     }
 
     private void endMissed() {
@@ -1082,9 +1061,9 @@ public class TerritoryWarManager implements Siegable {
 
                 for (TerritoryNPCSpawn ward : t.getOwnedWard()) {
                     if (ward.getNpc() != null) {
-                        if (!ward.getNpc().isSpawned() && spawnWardsWhenTwIsNotInProgress) {
+                        if (!ward.getNpc().isSpawned() && settings.wardsStandBetweenWars()) {
                             ward.setNPC(ward.getNpc().getSpawn().doSpawn(false));
-                        } else if (ward.getNpc().isSpawned() && !spawnWardsWhenTwIsNotInProgress) {
+                        } else if (ward.getNpc().isSpawned() && !settings.wardsStandBetweenWars()) {
                             ward.getNpc().decayMe();
                         }
                     }
@@ -1209,7 +1188,7 @@ public class TerritoryWarManager implements Siegable {
                     registrationOver = true;
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining + warLength) > 0) {
+                } else if ((timeRemaining + settings.length().toMillis()) > 0) {
                     fighting = registered;
                     registrationOver = true;
                     startTerritoryWar();
@@ -1232,7 +1211,8 @@ public class TerritoryWarManager implements Siegable {
         public void run() {
             try {
                 scheduledEndTWTask.cancel(false);
-                final long timeRemaining = (twStart.getTimeInMillis() + warLength) - ClockBridge.wallMillis();
+                final long timeRemaining =
+                        (twStart.getTimeInMillis() + settings.length().toMillis()) - ClockBridge.wallMillis();
                 if (timeRemaining > 3600000) {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S);

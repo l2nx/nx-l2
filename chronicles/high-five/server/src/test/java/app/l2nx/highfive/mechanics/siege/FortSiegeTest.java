@@ -280,7 +280,7 @@ class FortSiegeTest {
             final long now = WorldLoopExtension.callInPass(ClockBridge::wallMillis);
             when(war.getTWStartTimeInMillis())
                     .thenReturn(now - Duration.ofMinutes(30).toMillis());
-            when(war.getWarLength()).thenReturn(Duration.ofMinutes(warLength).toMillis());
+            when(war.getWarLength()).thenReturn(Duration.ofMinutes(warLength));
 
             restartsAfter(now - 60_000L);
             verify(fort)
