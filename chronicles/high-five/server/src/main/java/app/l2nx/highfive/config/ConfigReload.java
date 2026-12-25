@@ -24,7 +24,6 @@
 package app.l2nx.highfive.config;
 
 import app.l2nx.highfive.config.ConfigLoader.Settings;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.reload.Reload;
 import java.io.File;
 import java.io.IOException;
@@ -65,8 +64,7 @@ public class ConfigReload implements Reload<ConfigFiles> {
                 files.put(ConfigReader.key(path.toFile()), read(path.toFile()));
             }
         }
-        return new ConfigFiles(
-                files, ServerConfig.readChatFilter(), DualboxCheckConfig.readWhitelist(true), GameSettings.readAgain());
+        return new ConfigFiles(files, ServerConfig.readChatFilter(), GameSettings.readAgain());
     }
 
     private static Properties read(File file) throws IOException {
@@ -85,7 +83,6 @@ public class ConfigReload implements Reload<ConfigFiles> {
                 settings.forEach(one -> one.load().run());
             });
             ServerConfig.FILTER_LIST = files.chatFilter();
-            DualboxCheckConfig.DUALBOX_CHECK_WHITELIST = files.dualboxAddresses();
             ConfigLoader.checkItemTemplates();
             // Last, since nothing puts it back: it has been read and checked, and cannot fail.
             files.moved().putInPlace().run();

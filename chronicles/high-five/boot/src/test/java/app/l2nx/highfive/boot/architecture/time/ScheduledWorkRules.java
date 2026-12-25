@@ -67,7 +67,7 @@ final class ScheduledWorkRules {
             WORLD_LIFECYCLE + "await",
             // At the start of the server and in the background part of a reload.
             "app.l2nx.highfive.config.ServerConfig.externalAddress",
-            "app.l2nx.highfive.config.custom.DualboxCheckConfig.readWhitelist");
+            "app.l2nx.highfive.character.AddressAllowance.of");
 
     private static final List<List<String>> OBJECT_WAIT_PARAMETERS =
             List.of(List.of(), List.of("long"), List.of("long", "int"));

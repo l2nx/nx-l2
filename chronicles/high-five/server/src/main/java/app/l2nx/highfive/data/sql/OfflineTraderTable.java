@@ -34,7 +34,7 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
@@ -269,7 +269,7 @@ public class OfflineTraderTable {
 
         final GameClient client = player.getClient();
         client.port().emitAndClose(ServerClosed.INSTANCE);
-        if (!DualboxCheckConfig.DUALBOX_COUNT_OFFLINE_TRADERS) {
+        if (!GameSettings.PLAYERS_PER_ADDRESS.get().countOfflineTraders()) {
             AntiFeedManager.getInstance().onDisconnect(client, player);
         }
 

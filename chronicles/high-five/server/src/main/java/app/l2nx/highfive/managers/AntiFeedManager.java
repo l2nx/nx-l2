@@ -24,8 +24,8 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PvpConfig;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
@@ -212,12 +212,7 @@ public class AntiFeedManager {
 
     public int getLimit(GameClient client, int max) {
         WorldPartition.assertOwner();
-        final Integer more = client == null ? null : DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.get(client.getIp());
-        if (more == null) {
-            return max;
-        }
-        // 0 or less means unlimited connections.
-        return more < 1 ? Integer.MAX_VALUE : max + more;
+        return client == null ? max : GameSettings.PLAYERS_PER_ADDRESS.get().limit(client.getIp(), max);
     }
 
     /** Who has a place of one event, and how many each address has. */

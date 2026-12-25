@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.config;
 
-import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
@@ -33,7 +32,6 @@ import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.DelevelManagerConfig;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -87,7 +85,6 @@ public class ConfigLoader {
             new Settings(PvpConfig.class, PvpConfig::load),
             new Settings(RatesConfig.class, RatesConfig::load),
             new Settings(UndergroundColiseumConfig.class, UndergroundColiseumConfig::load),
-            new Settings(AllowedPlayerRacesConfig.class, AllowedPlayerRacesConfig::load),
             new Settings(AutoPlayConfig.class, AutoPlayConfig::load),
             new Settings(AutoPotionsConfig.class, AutoPotionsConfig::load),
             new Settings(BankingConfig.class, BankingConfig::load),
@@ -98,7 +95,6 @@ public class ConfigLoader {
             new Settings(ClassBalanceConfig.class, ClassBalanceConfig::load),
             new Settings(CommunityBoardConfig.class, CommunityBoardConfig::load),
             new Settings(DelevelManagerConfig.class, DelevelManagerConfig::load),
-            new Settings(DualboxCheckConfig.class, DualboxCheckConfig::load),
             new Settings(ExperienceCommandConfig.class, ExperienceCommandConfig::load),
             new Settings(FactionSystemConfig.class, FactionSystemConfig::load),
             new Settings(FakePlayersConfig.class, FakePlayersConfig::load),
@@ -137,7 +133,6 @@ public class ConfigLoader {
     public static void init() {
         ServerConfig.load();
         SETTINGS.forEach(settings -> settings.load().run());
-        DualboxCheckConfig.DUALBOX_CHECK_WHITELIST = DualboxCheckConfig.readWhitelist(false);
     }
 
     public static ConfigReload reload() {

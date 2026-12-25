@@ -7,6 +7,8 @@ package app.l2nx.highfive.config;
 import app.l2nx.boot.settings.MovedSettings;
 import app.l2nx.boot.settings.ReloadableSettings;
 import app.l2nx.boot.settings.Setting;
+import app.l2nx.highfive.character.CharacterCreationSettings;
+import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
@@ -33,6 +35,12 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<HardwareIdSettings> HARDWARE_ID = Setting.of(HardwareIdSettings.class);
 
+    public static final Setting<CharacterCreationSettings> CHARACTER_CREATION =
+            Setting.of(CharacterCreationSettings.class);
+
+    public static final Setting<PlayersPerAddressSettings> PLAYERS_PER_ADDRESS =
+            Setting.of(PlayersPerAddressSettings.class);
+
     public static final Setting<ChatModerationSettings> CHAT_MODERATION = Setting.of(ChatModerationSettings.class);
 
     public static final Setting<LanguageSettings> LANGUAGES = Setting.of(LanguageSettings.class);
@@ -55,6 +63,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             NAMES,
             ACCOUNTS,
             HARDWARE_ID,
+            CHARACTER_CREATION,
+            PLAYERS_PER_ADDRESS,
             CHAT_MODERATION,
             LANGUAGES,
             PRIVATE_STORE_DISTANCE);
