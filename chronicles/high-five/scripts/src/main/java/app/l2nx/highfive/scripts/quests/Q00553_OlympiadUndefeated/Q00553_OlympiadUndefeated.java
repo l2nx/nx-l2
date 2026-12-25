@@ -19,147 +19,164 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00553_OlympiadUndefeated;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
-import app.l2nx.highfive.mechanics.olympiad.Participant;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.olympiad.OlympiadMatchFought;
+import app.l2nx.highfive.olympiad.OlympiadRecords;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.rank.Ranks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Olympiad Undefeated (553)
  * @author lion
  */
-public class Q00553_OlympiadUndefeated extends Quest {
+@RequiredArgsConstructor
+public final class Q00553_OlympiadUndefeated implements Script {
     // NPC
     private static final int MANAGER = 31688;
 
     // Items
-    private static final int WIN_CONF_2 = 17244;
-    private static final int WIN_CONF_5 = 17245;
-    private static final int WIN_CONF_10 = 17246;
-    private static final int OLY_CHEST = 17169;
+    private static final int CERTIFICATE_OF_2_WINS = 17244;
+    private static final int CERTIFICATE_OF_5_WINS = 17245;
+    private static final int CERTIFICATE_OF_10_WINS = 17246;
+    private static final int OLYMPIAD_CHEST = 17169;
     private static final int MEDAL_OF_GLORY = 21874;
 
-    public Q00553_OlympiadUndefeated() {
-        super(553);
-        addStartNpc(MANAGER);
-        addTalkId(MANAGER);
-        registerQuestItems(WIN_CONF_2, WIN_CONF_5, WIN_CONF_10);
-        addOlympiadMatchFinishId();
-    }
+    // Misc
+    private static final int MIN_LEVEL = 75;
+    private static final int ALL_WINS = 10;
+
+    private static final int CONSECUTIVE_WINS = 1;
+    private static final int UNDISPUTED_CHAMPION = 2;
+
+    private static final QuestCounter WINS = QuestCounter.named("consecutiveWins");
+    /** The defeats the Olympiad had written down at the last look, and one more. */
+    private static final QuestCounter DEFEATS_KNOWN = QuestCounter.named("defeatsKnown");
+
+    private final Quests quests;
+    private final Items items;
+    private final OlympiadRecords records;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 553).items(CERTIFICATE_OF_2_WINS, CERTIFICATE_OF_5_WINS, CERTIFICATE_OF_10_WINS);
+        quest.start(MANAGER)
+                .daily("31688-05.html")
+                .requires(player -> (player.getLevel() >= MIN_LEVEL) && Ranks.isNoble(player), "31688-00.htm")
+                .offer("31688-01.htm")
+                .pages("31688-02.htm")
+                .accept("31688-03.html", click -> {
+                    beginAnewAfterADefeat(click.player(), click.progress());
+                    click.open("31688-03.html");
+                });
 
-        String htmltext = event;
-        if (event.equalsIgnoreCase("31688-03.html")) {
-            qs.startQuest();
-        } else if (event.equalsIgnoreCase("31688-04.html")) {
-            final long count = getQuestItemsCount(player, WIN_CONF_2) + getQuestItemsCount(player, WIN_CONF_5);
-            if (count > 0) {
-                giveItems(player, OLY_CHEST, count);
-                if (count == 2) {
-                    giveItems(player, MEDAL_OF_GLORY, 3);
-                }
+        on.happened(OlympiadMatchFought.class, match -> {
+            match.winners().forEach(this::countAWin);
+            match.losers().forEach(player -> beginAnewAfterADefeat(player, quests.of(player, getClass())));
+        });
 
-                qs.exitQuest(QuestType.DAILY, true);
-            } else {
-                htmltext = getNoQuestMsg(player);
-            }
-        }
-
-        return htmltext;
+        quest.talk(MANAGER).atStep(CONSECUTIVE_WINS).run(this::showTheWins);
+        quest.link(MANAGER, "31688-04.html").atStep(CONSECUTIVE_WINS).run(this::payForTheWinsSoFar);
+        quest.talk(MANAGER).atStep(UNDISPUTED_CHAMPION).run(this::payForAllWins);
     }
 
-    @Override
-    public void onOlympiadMatchFinish(Participant winner, Participant looser, CompetitionType type) {
-        if (winner != null) {
-            final Player player = winner.getPlayer();
-            if (player == null) {
-                return;
-            }
-
-            final QuestState qs = getQuestState(player, false);
-            if ((qs != null) && qs.isStarted() && qs.isCond(1)) {
-                final int matches = qs.getInt("undefeatable") + 1;
-                qs.set("undefeatable", String.valueOf(matches));
-                switch (matches) {
-                    case 2: {
-                        if (!hasQuestItems(player, WIN_CONF_2)) {
-                            giveItems(player, WIN_CONF_2, 1);
-                        }
-                        break;
-                    }
-                    case 5: {
-                        if (!hasQuestItems(player, WIN_CONF_5)) {
-                            giveItems(player, WIN_CONF_5, 1);
-                        }
-                        break;
-                    }
-                    case 10: {
-                        if (!hasQuestItems(player, WIN_CONF_10)) {
-                            giveItems(player, WIN_CONF_10, 1);
-                            qs.setCond(2);
-                        }
-                        break;
-                    }
-                }
-            }
+    /** The Olympiad keeps the number of defeats: one more than at the last look, and the wins are counted from the beginning. */
+    private void beginAnewAfterADefeat(Player player, QuestProgress progress) {
+        if (!progress.isAtStep(CONSECUTIVE_WINS)) {
+            return;
         }
 
-        if (looser != null) {
-            final Player player = looser.getPlayer();
-            if (player == null) {
-                return;
-            }
-
-            final QuestState qs = getQuestState(player, false);
-            if ((qs != null) && qs.isStarted() && qs.isCond(1)) {
-                qs.unset("undefeatable");
-                takeItems(player, WIN_CONF_2, -1);
-                takeItems(player, WIN_CONF_5, -1);
-                takeItems(player, WIN_CONF_10, -1);
-            }
+        final int defeats = records.defeatsOf(player) + 1;
+        final int known = progress.get(DEFEATS_KNOWN);
+        progress.set(DEFEATS_KNOWN, defeats);
+        if ((known != 0) && (defeats > known)) {
+            progress.set(WINS, 0);
+            items.takeAll(player, CERTIFICATE_OF_2_WINS, CERTIFICATE_OF_5_WINS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext;
-        if ((player.getLevel() < 75) || !Ranks.isNoble(player)) {
-            htmltext = "31688-00.htm";
-        } else if (qs.isCreated()) {
-            htmltext = "31688-01.htm";
-        } else if (qs.isCompleted()) {
-            if (qs.isNowAvailable()) {
-                qs.setState(State.CREATED);
-                htmltext = (player.getLevel() < 75) || !Ranks.isNoble(player) ? "31688-00.htm" : "31688-01.htm";
-            } else {
-                htmltext = "31688-05.html";
-            }
-        } else {
-            final long count = getQuestItemsCount(player, WIN_CONF_2)
-                    + getQuestItemsCount(player, WIN_CONF_5)
-                    + getQuestItemsCount(player, WIN_CONF_10);
-            if ((count == 3) && qs.isCond(2)) {
-                giveItems(player, OLY_CHEST, 4);
-                giveItems(player, MEDAL_OF_GLORY, 5);
-                qs.exitQuest(QuestType.DAILY, true);
-                htmltext = "31688-04.html";
-            } else {
-                htmltext = "31688-w" + count + ".html";
-            }
+    private void countAWin(Player player) {
+        final QuestProgress progress = quests.of(player, getClass());
+        if (!progress.isAtStep(CONSECUTIVE_WINS)) {
+            return;
         }
 
-        return htmltext;
+        beginAnewAfterADefeat(player, progress);
+        final int wins = progress.get(WINS) + 1;
+        progress.set(WINS, wins);
+        switch (wins) {
+            case 2 -> certify(player, CERTIFICATE_OF_2_WINS);
+            case 5 -> certify(player, CERTIFICATE_OF_5_WINS);
+            case ALL_WINS -> {
+                certify(player, CERTIFICATE_OF_10_WINS);
+                progress.advanceTo(UNDISPUTED_CHAMPION);
+            }
+            default -> {}
+        }
+    }
+
+    private void certify(Player player, int certificate) {
+        if (!items.has(player, certificate)) {
+            items.give(player, certificate, 1);
+        }
+    }
+
+    private void showTheWins(QuestTalk talk) {
+        final Player player = talk.player();
+        beginAnewAfterADefeat(player, talk.progress());
+        final int wins = talk.progress().get(WINS);
+        if (wins >= 2) {
+            certify(player, CERTIFICATE_OF_2_WINS);
+        }
+        if (wins >= 5) {
+            certify(player, CERTIFICATE_OF_5_WINS);
+        }
+        talk.open("31688-w" + certificatesOf(player).size() + ".html");
+    }
+
+    private List<ItemHolder> certificatesOf(Player player) {
+        return Stream.of(CERTIFICATE_OF_2_WINS, CERTIFICATE_OF_5_WINS)
+                .filter(certificate -> items.has(player, certificate))
+                .map(certificate -> Items.item(certificate, 1))
+                .toList();
+    }
+
+    private void payForTheWinsSoFar(QuestClick click) {
+        final Player player = click.player();
+        beginAnewAfterADefeat(player, click.progress());
+        final List<ItemHolder> certificates = certificatesOf(player);
+        if (certificates.isEmpty()) {
+            click.openNothingHere();
+            return;
+        }
+
+        final ItemHolder chests = Items.item(OLYMPIAD_CHEST, certificates.size());
+        final List<ItemHolder> reward =
+                certificates.size() == 2 ? List.of(chests, Items.item(MEDAL_OF_GLORY, 3)) : List.of(chests);
+        if (items.exchange(player, certificates, reward).isDone()) {
+            click.progress().finish();
+            click.open("31688-04.html");
+        }
+    }
+
+    private void payForAllWins(QuestTalk talk) {
+        if (items.exchange(
+                        talk.player(), List.of(), List.of(Items.item(OLYMPIAD_CHEST, 4), Items.item(MEDAL_OF_GLORY, 5)))
+                .isDone()) {
+            talk.progress().finish();
+            talk.open("31688-04.html");
+        }
     }
 }

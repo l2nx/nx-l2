@@ -34,9 +34,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.olympiad.OnOlympiadMatchResult;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -373,19 +370,6 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                                 pointDiff,
                                 getType());
                     }
-
-                    // Notify to scripts
-                    if (EventDispatcher.getInstance()
-                            .hasListener(EventType.ON_OLYMPIAD_MATCH_RESULT, Olympiad.getInstance())) {
-                        EventDispatcher.getInstance()
-                                .notifyEventAsync(
-                                        OnOlympiadMatchResult.builder()
-                                                .winner(playerOne)
-                                                .loser(playerTwo)
-                                                .competitionType(getType())
-                                                .build(),
-                                        Olympiad.getInstance());
-                    }
                 } else if (pOneCrash && !pTwoCrash) {
                     sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
                     sm.text(playerTwo.getName());
@@ -411,19 +395,6 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                                 playerTwo,
                                 pointDiff,
                                 getType());
-                    }
-
-                    // Notify to scripts
-                    if (EventDispatcher.getInstance()
-                            .hasListener(EventType.ON_OLYMPIAD_MATCH_RESULT, Olympiad.getInstance())) {
-                        EventDispatcher.getInstance()
-                                .notifyEventAsync(
-                                        OnOlympiadMatchResult.builder()
-                                                .winner(playerTwo)
-                                                .loser(playerOne)
-                                                .competitionType(getType())
-                                                .build(),
-                                        Olympiad.getInstance());
                     }
                 } else if (pOneCrash && pTwoCrash) {
                     stadium.tell(MessageShown.of(MessageKey.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE));
@@ -457,28 +428,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                 playerTwo.updateStat(getWeeklyMatchType(), 1);
 
                 stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
-
-                // A match with a winner has been told above.
-                if (tie
-                        && EventDispatcher.getInstance()
-                                .hasListener(EventType.ON_OLYMPIAD_MATCH_RESULT, Olympiad.getInstance())) {
-                    EventDispatcher.getInstance()
-                            .notifyEventAsync(
-                                    OnOlympiadMatchResult.builder()
-                                            .winner(null)
-                                            .loser(playerOne)
-                                            .competitionType(getType())
-                                            .build(),
-                                    Olympiad.getInstance());
-                    EventDispatcher.getInstance()
-                            .notifyEventAsync(
-                                    OnOlympiadMatchResult.builder()
-                                            .winner(null)
-                                            .loser(playerTwo)
-                                            .competitionType(getType())
-                                            .build(),
-                                    Olympiad.getInstance());
-                }
+                tellScripts(tie, winside, List.of(playerOne), List.of(playerTwo));
                 return;
             } catch (Exception e) {
                 log.warn("Exception on validateWinner(): {}", e.getMessage(), e);
@@ -547,19 +497,6 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                 // Save Fight Result
                 saveResults(playerOne, playerTwo, 1, startTime, fightTime, getType());
                 rewardParticipant(playerOne.getPlayer(), getReward());
-
-                // Notify to scripts
-                if (EventDispatcher.getInstance()
-                        .hasListener(EventType.ON_OLYMPIAD_MATCH_RESULT, Olympiad.getInstance())) {
-                    EventDispatcher.getInstance()
-                            .notifyEventAsync(
-                                    OnOlympiadMatchResult.builder()
-                                            .winner(playerOne)
-                                            .loser(playerTwo)
-                                            .competitionType(getType())
-                                            .build(),
-                                    Olympiad.getInstance());
-                }
             } else if ((playerOne.getPlayer() == null)
                     || !playerOne.getPlayer().isOnline()
                     || ((playerOneHp == 0) && (playerTwoHp != 0))
@@ -583,19 +520,6 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                 // Save Fight Result
                 saveResults(playerOne, playerTwo, 2, startTime, fightTime, getType());
                 rewardParticipant(playerTwo.getPlayer(), getReward());
-
-                // Notify to scripts
-                if (EventDispatcher.getInstance()
-                        .hasListener(EventType.ON_OLYMPIAD_MATCH_RESULT, Olympiad.getInstance())) {
-                    EventDispatcher.getInstance()
-                            .notifyEventAsync(
-                                    OnOlympiadMatchResult.builder()
-                                            .winner(playerTwo)
-                                            .loser(playerOne)
-                                            .competitionType(getType())
-                                            .build(),
-                                    Olympiad.getInstance());
-                }
             } else {
                 // Save Fight Result
                 saveResults(playerOne, playerTwo, 0, startTime, fightTime, getType());
@@ -623,6 +547,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
             playerTwo.updateStat(getWeeklyMatchType(), 1);
 
             stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
+            tellScripts(tie, winside, List.of(playerOne), List.of(playerTwo));
 
             if (logged) {
                 OLYMPIAD_LOG.info(

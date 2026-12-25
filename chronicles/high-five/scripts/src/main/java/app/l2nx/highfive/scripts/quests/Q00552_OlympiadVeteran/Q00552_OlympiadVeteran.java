@@ -19,170 +19,142 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00552_OlympiadVeteran;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
-import app.l2nx.highfive.mechanics.olympiad.Participant;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.olympiad.OlympiadMatchFought;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.rank.Ranks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Arrays;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Olympiad Veteran (552)
  * @author lion
  */
-public class Q00552_OlympiadVeteran extends Quest {
+@RequiredArgsConstructor
+public final class Q00552_OlympiadVeteran implements Script {
     // NPC
     private static final int MANAGER = 31688;
 
     // Items
-    private static final int TEAM_EVENT_CERTIFICATE = 17241;
-    private static final int CLASS_FREE_BATTLE_CERTIFICATE = 17242;
-    private static final int CLASS_BATTLE_CERTIFICATE = 17243;
-    private static final int OLY_CHEST = 17169;
+    private static final int CERTIFICATE_OF_TEAM_MATCHES = 17241;
+    private static final int CERTIFICATE_OF_CLASS_FREE_MATCHES = 17242;
+    private static final int CERTIFICATE_OF_CLASS_MATCHES = 17243;
+    private static final int OLYMPIAD_CHEST = 17169;
 
-    public Q00552_OlympiadVeteran() {
-        super(552);
-        addStartNpc(MANAGER);
-        addTalkId(MANAGER);
-        registerQuestItems(TEAM_EVENT_CERTIFICATE, CLASS_FREE_BATTLE_CERTIFICATE, CLASS_BATTLE_CERTIFICATE);
-        addOlympiadMatchFinishId();
+    // Misc
+    private static final int MIN_LEVEL = 75;
+    private static final int MATCHES_OF_A_KIND = 5;
+
+    private static final int JOIN_MATCHES = 1;
+    private static final int MISSION_COMPLETE = 2;
+
+    @RequiredArgsConstructor
+    private enum Kind {
+        TEAMS(CompetitionType.TEAMS, CERTIFICATE_OF_TEAM_MATCHES, QuestCounter.named("teamMatches")),
+        CLASS_FREE(
+                CompetitionType.NON_CLASSED, CERTIFICATE_OF_CLASS_FREE_MATCHES, QuestCounter.named("classFreeMatches")),
+        CLASS(CompetitionType.CLASSED, CERTIFICATE_OF_CLASS_MATCHES, QuestCounter.named("classMatches"));
+
+        private final CompetitionType type;
+        private final int certificate;
+        private final QuestCounter matches;
     }
 
+    private final Quests quests;
+    private final Items items;
+
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 552)
+                .items(CERTIFICATE_OF_TEAM_MATCHES, CERTIFICATE_OF_CLASS_FREE_MATCHES, CERTIFICATE_OF_CLASS_MATCHES);
+        quest.start(MANAGER)
+                .daily("31688-05.html")
+                .requires(player -> (player.getLevel() >= MIN_LEVEL) && Ranks.isNoble(player), "31688-00.htm")
+                .offer("31688-01.htm")
+                .pages("31688-02.htm")
+                .accept("31688-03.html");
 
-        String htmltext = event;
-        if (event.equalsIgnoreCase("31688-03.html")) {
-            qs.startQuest();
-        } else if (event.equalsIgnoreCase("31688-04.html")) {
-            final long count = getQuestItemsCount(player, TEAM_EVENT_CERTIFICATE)
-                    + getQuestItemsCount(player, CLASS_FREE_BATTLE_CERTIFICATE)
-                    + getQuestItemsCount(player, CLASS_BATTLE_CERTIFICATE);
-            if (count > 0) {
-                giveItems(player, OLY_CHEST, count);
-                qs.exitQuest(QuestType.DAILY, true);
-            } else {
-                htmltext = getNoQuestMsg(player);
-            }
+        for (Kind kind : Kind.values()) {
+            quest.giveAgain(
+                    items,
+                    MANAGER,
+                    kind.certificate,
+                    progress -> progress.get(kind.matches) >= MATCHES_OF_A_KIND,
+                    JOIN_MATCHES);
         }
+        on.happened(OlympiadMatchFought.class, this::countAMatch);
 
-        return htmltext;
+        quest.talk(MANAGER)
+                .atStep(JOIN_MATCHES)
+                .run(talk -> talk.open("31688-s" + certificatesOf(talk.player()).size() + ".html"));
+        quest.link(MANAGER, "31688-04.html").atStep(JOIN_MATCHES).run(this::payForTheMatchesSoFar);
+        quest.talk(MANAGER).atStep(MISSION_COMPLETE).run(this::payForAllKinds);
     }
 
-    @Override
-    public void onOlympiadMatchFinish(Participant winner, Participant looser, CompetitionType type) {
-        if (winner != null) {
-            final Player player = winner.getPlayer();
-            if (player == null) {
-                return;
-            }
-
-            final QuestState qs = getQuestState(player, false);
-            if ((qs != null) && qs.isStarted()) {
-                int matches;
-                switch (type) {
-                    case CLASSED: {
-                        matches = qs.getInt("classed") + 1;
-                        qs.set("classed", String.valueOf(matches));
-                        if ((matches == 5) && !hasQuestItems(player, CLASS_BATTLE_CERTIFICATE)) {
-                            giveItems(player, CLASS_BATTLE_CERTIFICATE, 1);
-                        }
-                        break;
-                    }
-                    case NON_CLASSED: {
-                        matches = qs.getInt("nonclassed") + 1;
-                        qs.set("nonclassed", String.valueOf(matches));
-                        if ((matches == 5) && !hasQuestItems(player, CLASS_FREE_BATTLE_CERTIFICATE)) {
-                            giveItems(player, CLASS_FREE_BATTLE_CERTIFICATE, 1);
-                        }
-                        break;
-                    }
-                    case TEAMS: {
-                        matches = qs.getInt("teams") + 1;
-                        qs.set("teams", String.valueOf(matches));
-                        if ((matches == 5) && !hasQuestItems(player, TEAM_EVENT_CERTIFICATE)) {
-                            giveItems(player, TEAM_EVENT_CERTIFICATE, 1);
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (looser != null) {
-            final Player player = looser.getPlayer();
-            if (player == null) {
-                return;
-            }
-
-            final QuestState qs = getQuestState(player, false);
-            if ((qs != null) && qs.isStarted()) {
-                int matches;
-                switch (type) {
-                    case CLASSED: {
-                        matches = qs.getInt("classed") + 1;
-                        qs.set("classed", String.valueOf(matches));
-                        if (matches == 5) {
-                            giveItems(player, CLASS_BATTLE_CERTIFICATE, 1);
-                        }
-                        break;
-                    }
-                    case NON_CLASSED: {
-                        matches = qs.getInt("nonclassed") + 1;
-                        qs.set("nonclassed", String.valueOf(matches));
-                        if (matches == 5) {
-                            giveItems(player, CLASS_FREE_BATTLE_CERTIFICATE, 1);
-                        }
-                        break;
-                    }
-                    case TEAMS: {
-                        matches = qs.getInt("teams") + 1;
-                        qs.set("teams", String.valueOf(matches));
-                        if (matches == 5) {
-                            giveItems(player, TEAM_EVENT_CERTIFICATE, 1);
-                        }
-                        break;
-                    }
-                }
+    private void countAMatch(OlympiadMatchFought match) {
+        for (Kind kind : Kind.values()) {
+            if (kind.type == match.type()) {
+                match.fighters().forEach(player -> countAMatch(player, kind));
             }
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if ((player.getLevel() < 75) || !Ranks.isNoble(player)) {
-            htmltext = "31688-00.htm";
-        } else if (qs.isCreated()) {
-            htmltext = "31688-01.htm";
-        } else if (qs.isCompleted()) {
-            if (qs.isNowAvailable()) {
-                qs.setState(State.CREATED);
-                htmltext = (player.getLevel() < 75) || !Ranks.isNoble(player) ? "31688-00.htm" : "31688-01.htm";
-            } else {
-                htmltext = "31688-05.html";
-            }
-        } else if (qs.isStarted()) {
-            final long count = getQuestItemsCount(player, TEAM_EVENT_CERTIFICATE)
-                    + getQuestItemsCount(player, CLASS_FREE_BATTLE_CERTIFICATE)
-                    + getQuestItemsCount(player, CLASS_BATTLE_CERTIFICATE);
-            if (count == 3) {
-                htmltext = "31688-04.html";
-                giveItems(player, OLY_CHEST, 4);
-                qs.exitQuest(QuestType.DAILY, true);
-            } else {
-                htmltext = "31688-s" + count + ".html";
-            }
+    private void countAMatch(Player player, Kind kind) {
+        final QuestProgress progress = quests.of(player, getClass());
+        if (!progress.isAtStep(JOIN_MATCHES)) {
+            return;
         }
 
-        return htmltext;
+        final int matches = progress.get(kind.matches) + 1;
+        progress.set(kind.matches, matches);
+        if ((matches == MATCHES_OF_A_KIND) && !items.has(player, kind.certificate)) {
+            items.give(player, kind.certificate, 1);
+            if (Arrays.stream(Kind.values()).allMatch(each -> isProven(player, progress, each))) {
+                progress.advanceTo(MISSION_COMPLETE);
+            }
+        }
+    }
+
+    /** A certificate that is lost counts by its matches, one from before the matches were counted by itself. */
+    private boolean isProven(Player player, QuestProgress progress, Kind kind) {
+        return items.has(player, kind.certificate) || (progress.get(kind.matches) >= MATCHES_OF_A_KIND);
+    }
+
+    private List<ItemHolder> certificatesOf(Player player) {
+        return Arrays.stream(Kind.values())
+                .filter(kind -> items.has(player, kind.certificate))
+                .map(kind -> Items.item(kind.certificate, 1))
+                .toList();
+    }
+
+    private void payForTheMatchesSoFar(QuestClick click) {
+        final List<ItemHolder> certificates = certificatesOf(click.player());
+        if (certificates.isEmpty()) {
+            click.openNothingHere();
+        } else if (items.exchange(
+                        click.player(), certificates, List.of(Items.item(OLYMPIAD_CHEST, certificates.size())))
+                .isDone()) {
+            click.progress().finish();
+            click.open("31688-04.html");
+        }
+    }
+
+    private void payForAllKinds(QuestTalk talk) {
+        if (items.exchange(talk.player(), List.of(), List.of(Items.item(OLYMPIAD_CHEST, 4)))
+                .isDone()) {
+            talk.progress().finish();
+            talk.open("31688-04.html");
+        }
     }
 }

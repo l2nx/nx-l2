@@ -4,6 +4,6 @@
  */
 package app.l2nx.highfive.gracia;
 
-import app.l2nx.highfive.script.WorldFact;
+import app.l2nx.highfive.partition.WorldFact;
 
 public record SeedOfInfinityStageBegan(int stage) implements WorldFact {}
