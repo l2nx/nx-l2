@@ -46,9 +46,6 @@ import app.l2nx.highfive.scripts.quests.Q00509_AClansFame.Q00509_AClansFame;
 import app.l2nx.highfive.scripts.quests.Q00510_AClansPrestige.Q00510_AClansPrestige;
 import app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot.Q00511_AwlUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
-import app.l2nx.highfive.scripts.quests.Q00551_OlympiadStarter.Q00551_OlympiadStarter;
-import app.l2nx.highfive.scripts.quests.Q00552_OlympiadVeteran.Q00552_OlympiadVeteran;
-import app.l2nx.highfive.scripts.quests.Q00553_OlympiadUndefeated.Q00553_OlympiadUndefeated;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
 import app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering.Q00694_BreakThroughTheHallOfSuffering;
@@ -98,9 +95,6 @@ public class QuestMasterHandler {
         Q00510_AClansPrestige.class,
         Q00511_AwlUnderFoot.class,
         Q00512_BladeUnderFoot.class,
-        Q00551_OlympiadStarter.class,
-        Q00552_OlympiadVeteran.class,
-        Q00553_OlympiadUndefeated.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00693_DefeatingDragonkinRemnants.class,
         Q00694_BreakThroughTheHallOfSuffering.class,
