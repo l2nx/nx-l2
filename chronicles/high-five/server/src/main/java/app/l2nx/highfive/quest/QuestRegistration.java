@@ -48,13 +48,7 @@ public final class QuestRegistration {
     public QuestItemStart startDailyByItem(int itemId, String doneTodayPage) {
         on.requirePage(doneTodayPage);
         repeatDaily();
-        return QuestItemStart.builder()
-                .quest(this)
-                .on(on)
-                .itemId(itemId)
-                .doneTodayPage(doneTodayPage)
-                .finished(on.begin("the start by the item " + itemId))
-                .build();
+        return new QuestItemStart(this, on, itemId, doneTodayPage, on.begin("the start by the item " + itemId));
     }
 
     public StepChoice<QuestTalkAnswer> talk(int npcId) {

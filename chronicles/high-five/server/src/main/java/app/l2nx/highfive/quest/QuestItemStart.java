@@ -10,10 +10,10 @@ import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
-import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /** A quest of the day that begins when a player opens an item: nobody asks them. */
-@Builder(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class QuestItemStart {
     private final QuestRegistration quest;
     private final ScriptRegistration on;
@@ -21,7 +21,6 @@ public final class QuestItemStart {
     private final String doneTodayPage;
     private final Runnable finished;
 
-    @Builder.Default
     private Predicate<Player> condition = _ -> true;
 
     /** {@code null} without a condition. */

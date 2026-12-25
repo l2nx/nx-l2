@@ -203,7 +203,7 @@ public final class Q00464_Oath implements Script {
 
     private void returnTheBook(QuestClick click, Owner owner) {
         final Player player = click.player();
-        if (!items.has(player, BOOK_WITH_AN_OWNER)) {
+        if (!items.take(player, BOOK_WITH_AN_OWNER, 1)) {
             click.openNothingHere();
             return;
         }
