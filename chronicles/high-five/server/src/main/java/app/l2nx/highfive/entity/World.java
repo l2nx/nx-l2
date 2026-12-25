@@ -122,8 +122,10 @@ public class World {
     private static final Int2ObjectOpenHashMap<Player> loadingPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allGoodPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allEvilPlayers = new Int2ObjectOpenHashMap<>();
-    // The map never shrinks below this: to move all it holds while many things leave the ground would stop the world.
-    private static final int EXPECTED_OBJECTS = 700_000;
+    // A million things on the ground, the most that operations.md gives the memory for, and beside them the NPCs, the
+    // players and their summons: near the most that a table of 2^21 takes. The map neither grows up to this nor shrinks
+    // below it: to move all it holds in one pass would stop the world.
+    private static final int EXPECTED_OBJECTS = 1_500_000;
     private static final Int2ObjectOpenHashMap<WorldObject> allObjects = new Int2ObjectOpenHashMap<>(EXPECTED_OBJECTS);
     /** Of {@link #allObjects}. */
     private static final NpcsByTemplate npcs = new NpcsByTemplate();
