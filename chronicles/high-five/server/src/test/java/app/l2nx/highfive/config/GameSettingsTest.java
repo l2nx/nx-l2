@@ -32,13 +32,13 @@ class GameSettingsTest {
             return Stream.of(GameSettings.RELOADABLE, GameSettings.OF_THE_START).flatMap(List::stream);
         }
 
-        /** Whoever never touched the old file gets the server they had. */
+        /** Whoever never touched the old file gets the server they had, or is told what has changed. */
         @ParameterizedTest
         @MethodSource("settings")
         void defaults_shouldBeWhatTheOldFilesHeld(Setting<?> setting) {
             final Map<String, String> shipped = ofTheOldFiles().stream()
                     .filter(moved -> moved.name().startsWith(setting.prefix() + "."))
-                    .collect(Collectors.toMap(Moved::name, Moved::now, (one, _) -> one));
+                    .collect(Collectors.toMap(Moved::name, Moved::byDefault, (one, _) -> one));
             assertThat(shipped).isNotEmpty();
             // Another test may have put its own value into the constant.
             final Record expected = Setting.of(setting.get().getClass()).get();

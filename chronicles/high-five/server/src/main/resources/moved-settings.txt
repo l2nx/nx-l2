@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 L2NX contributors
 # SPDX-License-Identifier: Apache-2.0
-# file | old key | new name | value we shipped | how it is written now, where that differs
+# file | old key | new name | value we shipped | how it is written now, where that differs | the default now, where that differs
 Development.ini | LogServerLoadTimes | l2nx.development.log-load-times | False
 Development.ini | NoQuests | l2nx.development.without-quests | False
 Development.ini | NoSpawns | l2nx.development.without-spawns | False

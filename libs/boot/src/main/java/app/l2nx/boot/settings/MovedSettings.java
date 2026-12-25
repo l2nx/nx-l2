@@ -33,10 +33,22 @@ public final class MovedSettings {
     /**
      * @param shipped the value in the file we gave out
      * @param now the same value as it is written today
+     * @param byDefault what a server has that sets nothing: {@code now}, unless we have changed our mind since
      */
-    public record Moved(String file, String key, String name, String shipped, String now) {
+    public record Moved(String file, String key, String name, String shipped, String now, String byDefault) {
         private static Moved of(String[] columns) {
-            return new Moved(columns[0], columns[1], columns[2], columns[3], columns[columns.length - 1]);
+            final String now = columns.length > 4 ? columns[4] : columns[3];
+            return new Moved(
+                    columns[0], columns[1], columns[2], columns[3], now, columns.length > 5 ? columns[5] : now);
+        }
+
+        private boolean hasAnotherDefault() {
+            return !byDefault.equals(now);
+        }
+
+        private String otherDefault() {
+            return name + " was " + now + ", is " + byDefault + " now; to keep the old value write " + name + ": "
+                    + inYaml(now);
         }
 
         private boolean isChangedIn(Properties old) {
@@ -114,17 +126,24 @@ public final class MovedSettings {
 
     private static List<String> changesIn(Properties old, List<Moved> moved) {
         return moved.stream()
-                .filter(setting -> setting.isChangedIn(old))
-                .map(setting -> setting.with(old.getProperty(setting.key()).trim()))
+                .filter(setting -> setting.isChangedIn(old) || setting.hasAnotherDefault())
+                .map(setting -> lineOf(setting, old))
                 .toList();
     }
 
     private static List<String> linesIn(Properties old, List<Moved> moved) {
         return moved.stream()
                 .filter(setting -> old.containsKey(setting.key()))
-                .map(setting -> setting.isChangedIn(old)
-                        ? setting.with(old.getProperty(setting.key()).trim())
-                        : setting.key() + ": as we shipped it, only delete the line")
+                .map(setting -> lineOf(setting, old))
                 .toList();
+    }
+
+    private static String lineOf(Moved setting, Properties old) {
+        if (setting.isChangedIn(old)) {
+            return setting.with(old.getProperty(setting.key()).trim());
+        }
+        return setting.hasAnotherDefault()
+                ? setting.otherDefault()
+                : setting.key() + ": as we shipped it, only delete the line";
     }
 }

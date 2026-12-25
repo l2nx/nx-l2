@@ -14,6 +14,8 @@ import java.nio.file.Path;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MovedSettingsTest {
     private final MovedSettings settings =
@@ -83,5 +85,31 @@ class MovedSettingsTest {
         assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
                 .contains("Trial.ini is read on, but not these lines of it:")
                 .contains("    l2nx.trial.port: 8888");
+    }
+
+    /** Else a server would change its rules without a word to its owner. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Most = 300\nLeast = 1", "Least = 1"})
+    void check_shouldTellThatADefaultIsAnotherOneNow(String content) throws IOException {
+        Files.writeString(folder.resolve("Mind.ini"), content);
+
+        final MovedFileException actual =
+                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of()));
+
+        assertThat(actual.getFiles().values())
+                .singleElement()
+                .asList()
+                .containsExactly(
+                        "l2nx.trial.most was 300, is 99 now; to keep the old value write l2nx.trial.most: 300");
+    }
+
+    @Test
+    void check_shouldOnlyListTheValueOfTheOwner_whenItIsNeitherDefault() throws IOException {
+        Files.writeString(folder.resolve("Mind.ini"), "Most = 500");
+
+        final MovedFileException actual =
+                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of("Mind.ini")));
+
+        assertThat(actual.getLines().values()).singleElement().asList().containsExactly("l2nx.trial.most: 500");
     }
 }

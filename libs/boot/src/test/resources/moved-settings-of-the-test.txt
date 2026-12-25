@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: 2026 L2NX contributors
 # SPDX-License-Identifier: Apache-2.0
-# file | old key | new name | value we shipped | how it is written now, where that differs
+# file | old key | new name | value we shipped | how it is written now, where that differs | the default now, where that differs
 Trial.ini | Port | l2nx.trial.port | 7777
 Trial.ini | Open | l2nx.trial.open | True
 Trial.ini | Words | l2nx.trial.words | a, b
 Trial.ini | Extra | l2nx.trial.extra |
 Trial.ini | Sizes | l2nx.trial.sizes | 1x2;3x4 | 1, 3
+Mind.ini | Most | l2nx.trial.most | 300 | 300 | 99
+Mind.ini | Least | l2nx.trial.least | 1
