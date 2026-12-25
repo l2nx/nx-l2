@@ -50,3 +50,10 @@ Server.ini | ServerRestartScheduleMessage | l2nx.game.restart.scheduled.announce
 Server.ini | ServerRestartScheduleCountdown | l2nx.game.restart.scheduled.countdown | 600 | 600s
 Server.ini | ServerRestartSchedule | l2nx.game.restart.scheduled.times | 08:00
 Server.ini | ServerRestartDays | l2nx.game.restart.scheduled.days | 4 | wednesday
+Custom/ChatModeration.ini | ChatAdmin | l2nx.chat.moderation.commands | True
+Custom/MultilingualSupport.ini | MultiLangAllowedP267 | l2nx.languages.offered.p267 | ru;en;uk;es | ru, en, uk, es
+Custom/MultilingualSupport.ini | MultiLangAllowedP557 | l2nx.languages.offered.p557 | ru;en;uk;es | ru, en, uk, es
+Custom/MultilingualSupport.ini | MultiLangDefault | l2nx.languages.fallback | en
+Custom/MultilingualSupport.ini | MultiLangVoiceCommand | l2nx.languages.command | True
+Custom/PrivateStoreRange.ini | ShopMinRangeFromPlayer | l2nx.trade.private-store-distance.from-player | 50
+Custom/PrivateStoreRange.ini | ShopMinRangeFromNpc | l2nx.trade.private-store-distance.from-npc | 100

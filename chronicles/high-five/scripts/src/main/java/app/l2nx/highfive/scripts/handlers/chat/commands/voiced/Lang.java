@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -34,7 +34,7 @@ public class Lang implements IVoicedCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar, String params) {
-        if (!MultilingualSupportConfig.MULTILANG_VOICED_ALLOW) {
+        if (!GameSettings.LANGUAGES.get().command()) {
             return false;
         }
 
@@ -47,7 +47,8 @@ public class Lang implements IVoicedCommandHandler {
         final StringTokenizer st = new StringTokenizer(params);
         if (st.hasMoreTokens()) {
             final String lang = st.nextToken().trim();
-            if (activeChar.getClient().languages().contains(lang)) {
+            if (activeChar.getClient().languages().stream()
+                    .anyMatch(offered -> offered.code().equals(lang))) {
                 activeChar.setLang(lang);
                 msg.setFile(activeChar, "data/html/mods/Lang/Ok.htm");
                 activeChar.showHtml(msg);

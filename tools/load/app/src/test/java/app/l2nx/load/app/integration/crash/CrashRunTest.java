@@ -468,8 +468,8 @@ class CrashRunTest {
                         "FloodProtectorServerBypassInterval", "0",
                         "FloodProtectorPlayerActionInterval", "0"));
         // All bots stand in one spot.
-        servers.configureGame(
-                "Custom/PrivateStoreRange.ini", Map.of("ShopMinRangeFromPlayer", "0", "ShopMinRangeFromNpc", "0"));
+        servers.setGame("l2nx.trade.private-store-distance.from-player", 0);
+        servers.setGame("l2nx.trade.private-store-distance.from-npc", 0);
         // Who dies with karma always loses one thing.
         servers.configureGame(
                 "Rates.ini",

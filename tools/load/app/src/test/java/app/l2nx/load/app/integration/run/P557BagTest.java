@@ -97,8 +97,8 @@ class P557BagTest {
         servers.enableGameAssertions();
         servers.configureGame("Player.ini", Map.of("EnchantChanceElementStone", "100"));
         // Two stand beside each other in the middle of a village.
-        servers.configureGame(
-                "Custom/PrivateStoreRange.ini", Map.of("ShopMinRangeFromPlayer", "0", "ShopMinRangeFromNpc", "0"));
+        servers.setGame("l2nx.trade.private-store-distance.from-player", 0);
+        servers.setGame("l2nx.trade.private-store-distance.from-npc", 0);
         // The seed profile creates accounts and lets everybody use the commands of a game master.
         servers.startLogin("login", "load,load-seed");
         servers.startGame("game", "load,load-seed");
