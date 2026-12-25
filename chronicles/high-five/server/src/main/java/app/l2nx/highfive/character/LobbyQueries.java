@@ -59,21 +59,25 @@ public class LobbyQueries implements WorldSystem {
 
     @Override
     public void install(Loop loop) {
+        WorldPartition.assertOwner();
         loop.scheduleAtFixedRate(this::endLongWaits, LOOK.toMillis(), LOOK.toMillis(), TimeUnit.MILLISECONDS);
     }
 
     /** Known by the saves. Whoever comes now is refused at once: nothing has begun for it yet. */
     public boolean isDatabaseAway() {
+        WorldPartition.assertOwner();
         return saves.isDatabaseKnownToBeAway();
     }
 
     /** Holds the session of the client, which its answer releases. */
     public void await(GameClient client) {
+        WorldPartition.assertOwner();
         await(client, Duration.ZERO);
     }
 
     /** @param before what passes before the database is asked */
     public void await(GameClient client, Duration before) {
+        WorldPartition.assertOwner();
         client.session().hold();
         waits.put(
                 client,
@@ -82,6 +86,7 @@ public class LobbyQueries implements WorldSystem {
 
     /** The client waits already ({@link #await}). */
     public <T> void run(GameClient client, Supplier<T> query, Consumer<T> onResult, Consumer<Throwable> onFailure) {
+        WorldPartition.assertOwner();
         final Wait wait = waits.get(client);
         if (wait != null) {
             wait.inTheQueue = true;

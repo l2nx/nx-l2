@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -74,11 +75,8 @@ public final class AggregateWriter {
     private final Queue<Save> inDatabase = new ConcurrentLinkedQueue<>();
 
     private volatile boolean closed;
-    /** When the database stopped answering, null while it does. */
-    private volatile Long awaySinceNanos;
-
-    private volatile Throwable awayBecause;
-    private volatile boolean knownToBeAway;
+    /** Null while the database answers. */
+    private final AtomicReference<Silence> silence = new AtomicReference<>();
 
     private final MeterProvider<Counter> refused;
     private final RefusedRows refusedRows;
@@ -245,19 +243,32 @@ public final class AggregateWriter {
         }
     }
 
+    /**
+     * @param cause what the first save heard that lost its connection
+     * @param asked whether a question had no answer either
+     */
+    private record Silence(long sinceNanos, Throwable cause, boolean asked) {
+        private Silence afterTheQuestion() {
+            return new Silence(sinceNanos, cause, true);
+        }
+    }
+
     /** Of a save that is not tried while the database is away. */
     DatabaseAwayException databaseAway() {
-        return new DatabaseAwayException(awayBecause);
+        final Silence current = silence.get();
+        // It may have come back just now.
+        return new DatabaseAwayException(current == null ? null : current.cause());
     }
 
     /** Since a save has lost its connection or got none. Until {@link #askForTheDatabase} has an answer no save is tried. */
     boolean isDatabaseAway() {
-        return awaySinceNanos != null;
+        return silence.get() != null;
     }
 
     /** It has not answered a question either. Often a single connection was lost, and the question is answered within milliseconds. */
     public boolean isDatabaseKnownToBeAway() {
-        return knownToBeAway;
+        final Silence current = silence.get();
+        return current != null && current.asked();
     }
 
     /** @param asked on {@code resultLoop}, whatever the answer was */
@@ -265,12 +276,10 @@ public final class AggregateWriter {
         final Runnable question = () -> {
             try {
                 jdbc.execute("SELECT 1");
-                final long away = System.nanoTime() - awaySinceNanos;
-                awaySinceNanos = null;
-                knownToBeAway = false;
+                final long away = System.nanoTime() - silence.getAndSet(null).sinceNanos();
                 log.info("The database answers again after {} s", TimeUnit.NANOSECONDS.toSeconds(away));
             } catch (RuntimeException | Error e) {
-                knownToBeAway = true;
+                silence.updateAndGet(Silence::afterTheQuestion);
                 log.debug("The database does not answer yet", e);
             }
             resultLoop.execute(asked);
@@ -283,10 +292,8 @@ public final class AggregateWriter {
     }
 
     // Of all threads that wait for an answer the first one says so.
-    private synchronized void databaseWentAway(Throwable failure) {
-        if (awaySinceNanos == null) {
-            awayBecause = failure;
-            awaySinceNanos = System.nanoTime();
+    private void databaseWentAway(Throwable failure) {
+        if (silence.compareAndSet(null, new Silence(System.nanoTime(), failure, false))) {
             log.error("The database does not answer. The game goes on, and nothing is saved until it does", failure);
         }
     }
