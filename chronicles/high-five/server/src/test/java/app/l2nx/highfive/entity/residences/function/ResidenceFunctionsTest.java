@@ -118,5 +118,11 @@ class ResidenceFunctionsTest {
                     .isEqualTo(LEASE - 1);
             assertThat(removed).isNull();
         }
+
+        @Test
+        void change_shouldAddNothing_whenTheCancelledFunctionHasEndedMeanwhile() {
+            assertThat(order(0, 0, true)).isNull();
+            assertThat(made).isEmpty();
+        }
     }
 }
