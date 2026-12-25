@@ -22,74 +22,65 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00696_ConquerTheHallOfErosion;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
-public class Q00696_ConquerTheHallOfErosion extends Quest {
+@RequiredArgsConstructor
+public final class Q00696_ConquerTheHallOfErosion implements Script {
+    // NPC
     private static final int TEPIOS = 32603;
+
+    // Items
     private static final int MARK_OF_KEUCEREUS_STAGE_1 = 13691;
     private static final int MARK_OF_KEUCEREUS_STAGE_2 = 13692;
 
-    public Q00696_ConquerTheHallOfErosion() {
-        super(696);
-        addStartNpc(TEPIOS);
-        addTalkId(TEPIOS);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 75;
+
+    // Step
+    private static final int DEFEAT_COHEMENES = 1;
+
+    /** Not 0 once Cohemenes is dead: HallOfErosionAttack writes it. */
+    private static final QuestCounter COHEMENES = QuestCounter.named("cohemenes");
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 696);
 
-        if (event.equalsIgnoreCase("32603-02.html")) {
-            qs.startQuest();
-        }
-
-        return htmltext;
+        quest.start(TEPIOS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32603-00.html")
+                .requires(this::hasAMark, "32603-05.html")
+                .offer("32603-01.htm")
+                .accept("32603-02.html");
+        quest.talk(TEPIOS).atStep(DEFEAT_COHEMENES).run(this::talk);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() >= 75) {
-                    if ((getQuestItemsCount(player, MARK_OF_KEUCEREUS_STAGE_1) > 0)
-                            || (getQuestItemsCount(player, MARK_OF_KEUCEREUS_STAGE_2) > 0)) {
-                        htmltext = "32603-01.htm";
-                    } else {
-                        htmltext = "32603-05.html";
-                        qs.exitQuest(true);
-                    }
-                } else {
-                    htmltext = "32603-00.html";
-                    qs.exitQuest(true);
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.getInt("cohemenes") != 0) {
-                    if (getQuestItemsCount(player, MARK_OF_KEUCEREUS_STAGE_2) < 1) {
-                        takeItems(player, MARK_OF_KEUCEREUS_STAGE_1, 1);
-                        giveItems(player, MARK_OF_KEUCEREUS_STAGE_2, 1);
-                    }
+    private boolean hasAMark(Player player) {
+        return items.has(player, MARK_OF_KEUCEREUS_STAGE_1) || items.has(player, MARK_OF_KEUCEREUS_STAGE_2);
+    }
 
-                    htmltext = "32603-04.html";
-                    qs.exitQuest(true);
-                } else {
-                    htmltext = "32603-01a.html";
-                }
-                break;
-            }
+    private void talk(QuestTalk talk) {
+        if (talk.progress().get(COHEMENES) == 0) {
+            talk.open("32603-01a.html");
+            return;
         }
 
-        return htmltext;
+        final Player player = talk.player();
+        if (!items.has(player, MARK_OF_KEUCEREUS_STAGE_2)) {
+            items.take(player, MARK_OF_KEUCEREUS_STAGE_1, 1);
+            items.give(player, MARK_OF_KEUCEREUS_STAGE_2, 1);
+        }
+        talk.progress().finishRepeatable();
+        talk.open("32603-04.html");
     }
 }

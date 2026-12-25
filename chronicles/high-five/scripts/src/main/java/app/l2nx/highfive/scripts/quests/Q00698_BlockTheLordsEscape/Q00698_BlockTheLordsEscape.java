@@ -22,73 +22,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00698_BlockTheLordsEscape;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.gracia.SeedOfInfinity;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.seeddefence.SeedDefence;
+import app.l2nx.highfive.scripts.quests.seeddefence.SeedDefenceCourse;
+import lombok.RequiredArgsConstructor;
 
-public class Q00698_BlockTheLordsEscape extends Quest {
-    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
-
-    private static final int TEPIOS = 32603;
-    private static final int VESPER_STONE = 14052;
-
-    public Q00698_BlockTheLordsEscape() {
-        super(698);
-        addStartNpc(TEPIOS);
-        addTalkId(TEPIOS);
-    }
+@RequiredArgsConstructor
+public final class Q00698_BlockTheLordsEscape implements Script {
+    private final SeedDefenceCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
-            return htmltext;
-        }
-
-        if (event.equalsIgnoreCase("32603-03.html")) {
-            qs.startQuest();
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if ((player.getLevel() < 75) || (player.getLevel() > 85)) {
-                    htmltext = "32603-00.html";
-                    qs.exitQuest(true);
-                    break;
-                }
-
-                if (SEED_OF_INFINITY.stage() != 5) {
-                    htmltext = "32603-00a.html";
-                    qs.exitQuest(true);
-                    break;
-                }
-
-                htmltext = "32603-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1) && (qs.getInt("defenceDone") == 1)) {
-                    rewardItems(player, VESPER_STONE, getRandom(5, 8));
-                    qs.exitQuest(true);
-                    htmltext = "32603-05.html";
-                } else {
-                    htmltext = "32603-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                SeedDefence.builder()
+                        .questId(698)
+                        .stage(5)
+                        .fewestStones(5)
+                        .mostStones(8)
+                        .atRewardRate(true)
+                        .build());
     }
 }
