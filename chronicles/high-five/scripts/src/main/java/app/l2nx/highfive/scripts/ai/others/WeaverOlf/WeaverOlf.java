@@ -63,13 +63,13 @@ public final class WeaverOlf implements Script {
             new Unseal("2_grade_ornament", 26500, 14904, 14917, 14916, 14915, 14914),
             new Unseal("3_grade_ornament", 136600, 14905, 14921, 14920, 14919, 14918));
 
-    /** Each attempt draws one number below {@code ROLL}; a result takes what is drawn up to and with its bound. */
+    /** Each attempt draws one number below {@code ROLL}; a result takes what is drawn below its bound. */
     private static final int ROLL = 200;
 
-    private static final int TOP_GRADE_UP_TO = 1;
-    private static final int HIGH_GRADE_UP_TO = 10;
-    private static final int MID_GRADE_UP_TO = 40;
-    private static final int LOW_GRADE_UP_TO = 100;
+    private static final int TOP_GRADE_BELOW = 2;
+    private static final int HIGH_GRADE_BELOW = 11;
+    private static final int MID_GRADE_BELOW = 41;
+    private static final int LOW_GRADE_BELOW = 101;
 
     private final Items items;
     private final Speech speech;
@@ -82,16 +82,16 @@ public final class WeaverOlf implements Script {
         /** Every other attempt fails. */
         OptionalInt draw() {
             final int drawn = ClockBridge.random().nextInt(ROLL);
-            if (drawn <= TOP_GRADE_UP_TO) {
+            if (drawn < TOP_GRADE_BELOW) {
                 return OptionalInt.of(topGrade);
             }
-            if (drawn <= HIGH_GRADE_UP_TO) {
+            if (drawn < HIGH_GRADE_BELOW) {
                 return OptionalInt.of(highGrade);
             }
-            if (drawn <= MID_GRADE_UP_TO) {
+            if (drawn < MID_GRADE_BELOW) {
                 return OptionalInt.of(midGrade);
             }
-            return drawn <= LOW_GRADE_UP_TO ? OptionalInt.of(lowGrade) : OptionalInt.empty();
+            return drawn < LOW_GRADE_BELOW ? OptionalInt.of(lowGrade) : OptionalInt.empty();
         }
     }
 
