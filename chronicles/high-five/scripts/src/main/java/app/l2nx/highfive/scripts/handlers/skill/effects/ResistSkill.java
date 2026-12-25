@@ -24,6 +24,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.skill.SkillImmunities;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,14 +57,14 @@ public class ResistSkill extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         for (SkillHolder holder : skills) {
-            effected.addInvulAgainst(holder);
+            SkillImmunities.add(effected, holder);
         }
     }
 
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
         for (SkillHolder holder : skills) {
-            effected.removeInvulAgainst(holder);
+            SkillImmunities.remove(effected, holder);
         }
     }
 

@@ -54,7 +54,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
-import app.l2nx.highfive.entity.actor.holders.creature.InvulSkillHolder;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
@@ -144,7 +143,6 @@ import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.movement.TeleportStarted;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.time.Duration;
 import java.util.Collection;
@@ -200,8 +198,6 @@ public abstract non-sealed class Creature extends Damageable {
     protected final Location lastZoneValidateLocation = new Location(getX(), getY(), getZ());
 
     private Team team = Team.NONE;
-
-    private final Int2ObjectOpenHashMap<InvulSkillHolder> invulAgainstSkills = new Int2ObjectOpenHashMap<>(1);
 
     private final EffectList effectList = new EffectList(this);
 
@@ -2919,35 +2915,6 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         return channelized;
-    }
-
-    public void addInvulAgainst(SkillHolder holder) {
-        WorldPartition.assertOwner();
-        final InvulSkillHolder invulHolder = invulAgainstSkills.get(holder.getSkillId());
-        if (invulHolder != null) {
-            invulHolder.increaseInstances();
-            return;
-        }
-
-        invulAgainstSkills.put(holder.getSkillId(), new InvulSkillHolder(holder));
-    }
-
-    public void removeInvulAgainst(SkillHolder holder) {
-        WorldPartition.assertOwner();
-        final InvulSkillHolder invulHolder = invulAgainstSkills.get(holder.getSkillId());
-        if ((invulHolder != null) && (invulHolder.decreaseInstances() < 1)) {
-            invulAgainstSkills.remove(holder.getSkillId());
-        }
-    }
-
-    public boolean isInvulAgainst(int skillId, int skillLevel) {
-        WorldPartition.assertOwner();
-        if (!invulAgainstSkills.isEmpty()) {
-            final SkillHolder holder = invulAgainstSkills.get(skillId);
-            return ((holder != null) && ((holder.getSkillLevel() < 1) || (holder.getSkillLevel() == skillLevel)));
-        }
-
-        return false;
     }
 
     @Override
