@@ -2,10 +2,8 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.data.xml;
+package app.l2nx.highfive.shop;
 
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import java.util.List;
 import java.util.Map;
 

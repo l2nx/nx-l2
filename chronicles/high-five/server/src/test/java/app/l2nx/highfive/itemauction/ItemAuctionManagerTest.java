@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.itemauction;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -13,9 +13,9 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRepository;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRow;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

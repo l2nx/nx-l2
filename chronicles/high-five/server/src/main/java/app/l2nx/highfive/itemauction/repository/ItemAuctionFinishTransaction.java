@@ -13,7 +13,6 @@ import app.l2nx.engine.core.persistence.value.item.Holder;
 import app.l2nx.engine.core.persistence.value.item.ItemRowState;
 import app.l2nx.engine.core.persistence.value.item.ItemTransfer;
 import app.l2nx.highfive.item.ItemRows;
-import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.repository.boss.model;
+package app.l2nx.highfive.raidboss.repository;
 
 import java.time.Instant;
 import lombok.Builder;

@@ -8,10 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
-import app.l2nx.highfive.repository.auction.model.BidOfAuction;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
+import app.l2nx.highfive.itemauction.repository.BidOfAuction;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionBidRow;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRepository;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRow;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

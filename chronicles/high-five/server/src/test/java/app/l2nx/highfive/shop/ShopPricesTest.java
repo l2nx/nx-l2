@@ -13,7 +13,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.parallel.ResourceLock;

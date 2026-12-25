@@ -21,7 +21,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.entity.item.auction;
+package app.l2nx.highfive.itemauction;
 
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
@@ -33,6 +33,8 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.auction.ItemAuctionBid;
+import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -41,15 +43,13 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.view.ItemView;
-import app.l2nx.highfive.managers.ItemAuctionAggregate;
-import app.l2nx.highfive.managers.ItemAuctionManager;
+import app.l2nx.highfive.itemauction.repository.BidOfAuction;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionBidRow;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRow;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.auction.model.BidOfAuction;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

@@ -8,11 +8,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionBid;
-import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.item.view.ItemView;
+import app.l2nx.highfive.itemauction.ItemAuction;
+import app.l2nx.highfive.itemauction.ItemAuctionInstance;
 import app.l2nx.highfive.itemauction.view.ItemAuctionShown.Next;
 import java.time.Duration;
 import java.time.Instant;
