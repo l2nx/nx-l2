@@ -78,6 +78,10 @@ public final class Alliances {
         if (hasPenalty(clan, Clan.PENALTY_TYPE_DISSOLVE_ALLY)) {
             return MessageKey.YOU_CANNOT_CREATE_A_NEW_ALLIANCE_WITHIN_1_DAY_OF_DISSOLUTION;
         }
+        if (hasPenalty(clan, Clan.PENALTY_TYPE_CLAN_LEAVED) || hasPenalty(clan, Clan.PENALTY_TYPE_CLAN_DISMISSED)) {
+            return MessageKey
+                    .A_CLAN_THAT_HAS_WITHDRAWN_OR_BEEN_EXPELLED_CANNOT_ENTER_INTO_AN_ALLIANCE_WITHIN_ONE_DAY_OF_WITHDRAWAL_OR_EXPULSION;
+        }
         if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
             return MessageKey.AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_NO_ALLIANCE_CAN_BE_CREATED;
         }
@@ -268,7 +272,6 @@ public final class Alliances {
         for (Clan clan : clans) {
             clan.setAllyId(0);
             clan.setAllyName(null);
-            clan.setAllyPenaltyExpiryTime(0, 0);
         }
         tellChanged(clans);
         storeTogether(clans);
@@ -282,7 +285,6 @@ public final class Alliances {
     private static void enter(Clan clan, int allianceId, String name, int crestId) {
         clan.setAllyId(allianceId);
         clan.setAllyName(name);
-        clan.setAllyPenaltyExpiryTime(0, 0);
         clan.changeAllyCrest(crestId, true);
         tellChanged(List.of(clan));
     }

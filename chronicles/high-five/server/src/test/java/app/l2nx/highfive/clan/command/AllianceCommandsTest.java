@@ -339,6 +339,8 @@ class AllianceCommandsTest {
         "in one, YOU_ALREADY_BELONG_TO_ANOTHER_ALLIANCE",
         "small, TO_CREATE_AN_ALLIANCE_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER",
         "has dissolved one, YOU_CANNOT_CREATE_A_NEW_ALLIANCE_WITHIN_1_DAY_OF_DISSOLUTION",
+        "has left one, A_CLAN_THAT_HAS_WITHDRAWN_OR_BEEN_EXPELLED_CANNOT_ENTER_INTO_AN_ALLIANCE_WITHIN_ONE_DAY_OF_WITHDRAWAL_OR_EXPULSION",
+        "was expelled, A_CLAN_THAT_HAS_WITHDRAWN_OR_BEEN_EXPELLED_CANNOT_ENTER_INTO_AN_ALLIANCE_WITHIN_ONE_DAY_OF_WITHDRAWAL_OR_EXPULSION",
         "is being dissolved, AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_NO_ALLIANCE_CAN_BE_CREATED"
     })
     void creation_shouldBeRefused(String why, MessageKey refusal) {
@@ -347,6 +349,8 @@ class AllianceCommandsTest {
             case "in one" -> when(wolves.getAllyId()).thenReturn(BEARS);
             case "small" -> when(wolves.getLevel()).thenReturn(4);
             case "has dissolved one" -> penalty(wolves, Clan.PENALTY_TYPE_DISSOLVE_ALLY);
+            case "has left one" -> penalty(wolves, Clan.PENALTY_TYPE_CLAN_LEAVED);
+            case "was expelled" -> penalty(wolves, Clan.PENALTY_TYPE_CLAN_DISMISSED);
             default -> when(wolves.getDissolvingExpiryTime()).thenReturn(Long.MAX_VALUE);
         }
 
@@ -354,6 +358,21 @@ class AllianceCommandsTest {
 
         verify(bob).tell(refusal);
         verify(wolves, never()).setAllyId(anyInt());
+    }
+
+    /** The clan has dissolved an alliance of its own: another one that ends the same day does not shorten its wait. */
+    @Test
+    void wait_shouldOutliveAnAllianceTheClanIsInMeanwhile() {
+        penalty(wolves, Clan.PENALTY_TYPE_DISSOLVE_ALLY);
+        annInvitesBob();
+        bobAnswers(true);
+        verify(wolves).setAllyId(BEARS);
+        wolvesAreInIt();
+
+        send(new DissolveAllianceHandler(), ann, new DissolveAlliance());
+
+        verifyOutOfIt(wolves, 1);
+        verify(wolves, never()).setAllyPenaltyExpiryTime(anyLong(), anyInt());
     }
 
     @Test
