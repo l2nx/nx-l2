@@ -44,6 +44,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -63,7 +64,8 @@ public class Race extends Event {
     private Npc npc;
 
     // Player list
-    private final Set<Player> players = new LinkedHashSet<>();
+    // By identity: who signs up, leaves the game and comes back is not on the list any more and can sign up again.
+    private final Set<Player> players = new ReferenceLinkedOpenHashSet<>();
 
     // Event Task
     ScheduledFuture<?> eventTask = null;
