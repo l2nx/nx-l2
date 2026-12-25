@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00255_Tutorial;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -139,7 +139,7 @@ public class Q00255_Tutorial extends Quest {
 
     public Q00255_Tutorial() {
         super(255);
-        if (!PlayerConfig.DISABLE_TUTORIAL) {
+        if (!GameSettings.TUTORIAL.get().skipped()) {
             setOnEnterWorld(true);
             addStartNpc(
                     ROIEN,
@@ -325,7 +325,7 @@ public class Q00255_Tutorial extends Quest {
     @Override
     public String onEvent(String event, Npc npc, Player talker) {
         if (!StringUtils.isNumeric(event)) {
-            if (PlayerConfig.DISABLE_TUTORIAL) {
+            if (GameSettings.TUTORIAL.get().skipped()) {
                 return null;
             }
 

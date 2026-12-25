@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.block;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -54,12 +54,13 @@ public final class Silence {
     public static boolean refuses(Player player, Player speaker) {
         final Kept kept = KEPT.get(player);
         return (kept != null)
-                && !(PlayerConfig.SILENCE_MODE_EXCLUDE && kept.mayAnswer().contains(speaker.getObjectId()));
+                && !(GameSettings.SILENCE.get().admitsAnswers()
+                        && kept.mayAnswer().contains(speaker.getObjectId()));
     }
 
     public static void hasWritten(Player player, Player receiver) {
         final Kept kept = KEPT.get(player);
-        if (PlayerConfig.SILENCE_MODE_EXCLUDE && (kept != null)) {
+        if (GameSettings.SILENCE.get().admitsAnswers() && (kept != null)) {
             kept.mayAnswer().add(receiver.getObjectId());
         }
     }

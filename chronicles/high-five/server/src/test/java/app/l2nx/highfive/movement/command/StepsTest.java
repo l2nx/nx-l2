@@ -14,16 +14,18 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.KeyboardMovement;
+import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.Perils;
@@ -52,7 +54,7 @@ import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.KEYBOARD")
 class StepsTest {
     /** What a client that holds a key down sends in. */
     private static final int STEP_MILLIS = 47;
@@ -136,13 +138,13 @@ class StepsTest {
         private final GeoEngine geo = mock(GeoEngine.class);
         private final Player player = mock(Player.class);
         private final MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class);
-        private final boolean keyboard = PlayerConfig.ENABLE_KEYBOARD_MOVEMENT;
+        private final ChangedSetting<KeyboardSettings> keyboard =
+                ChangedSetting.of(GameSettings.KEYBOARD, "enabled=true");
         private GeoPoint place = new GeoPoint(990, 100, 0);
 
         @BeforeEach
         void playerBesideTheHouse() {
             Perils.neverFall(player);
-            PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = true;
             zones.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
             when(geo.covers(anyInt(), anyInt())).thenReturn(true);
             when(geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
@@ -171,7 +173,7 @@ class StepsTest {
         @AfterEach
         void unbind() {
             WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
-            PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = keyboard;
+            keyboard.close();
             zones.close();
         }
 

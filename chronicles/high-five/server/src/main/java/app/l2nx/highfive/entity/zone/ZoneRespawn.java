@@ -21,7 +21,7 @@ package app.l2nx.highfive.entity.zone;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -133,7 +133,7 @@ public abstract class ZoneRespawn extends ZoneType {
 
     // A copy: callers set the instance id or heading on the location they teleport to.
     private static Location pick(List<Location> locations) {
-        if (PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED) {
+        if (GameSettings.RESPAWN.get().anywhereInTown()) {
             return locations.get(ClockBridge.random().nextInt(locations.size())).clone();
         }
 

@@ -29,7 +29,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionManager;
@@ -37,6 +38,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.petition.PetitionFeedbackManager;
 import app.l2nx.highfive.petition.PetitionRatings;
+import app.l2nx.highfive.petition.PetitionSettings;
 import app.l2nx.highfive.repository.world.model.PetitionFeedback;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,8 +55,8 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PETITION")
 class PetitionHandlersTest {
     private final Player player = mock(Player.class);
 
@@ -64,13 +66,11 @@ class PetitionHandlersTest {
         private final GmListTable gameMasters = mock(GmListTable.class);
         private final MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class);
         private final MockedStatic<GmListTable> tables = mockStatic(GmListTable.class);
-        private final int perPlayer = PlayerConfig.MAX_PETITIONS_PER_PLAYER;
-        private final int pending = PlayerConfig.MAX_PETITIONS_PENDING;
+        private final ChangedSetting<PetitionSettings> configured =
+                ChangedSetting.of(GameSettings.PETITION, "per-day=5", "waiting=25");
 
         @BeforeEach
         void aGameMasterIsThere() {
-            PlayerConfig.MAX_PETITIONS_PER_PLAYER = 5;
-            PlayerConfig.MAX_PETITIONS_PENDING = 25;
             managers.when(PetitionManager::getInstance).thenReturn(petitions);
             tables.when(GmListTable::getInstance).thenReturn(gameMasters);
             when(gameMasters.isGmOnline(false)).thenReturn(true);
@@ -79,8 +79,7 @@ class PetitionHandlersTest {
 
         @AfterEach
         void restore() {
-            PlayerConfig.MAX_PETITIONS_PER_PLAYER = perPlayer;
-            PlayerConfig.MAX_PETITIONS_PENDING = pending;
+            configured.close();
             managers.close();
             tables.close();
         }
@@ -110,6 +109,18 @@ class PetitionHandlersTest {
 
             submit("Hi", 1);
 
+            verify(petitions, never()).submitPetition(any(), any(), anyInt());
+        }
+
+        /** More may wait than are allowed, once a reload has made the limit smaller. */
+        @ParameterizedTest
+        @ValueSource(ints = {25, 26})
+        void handle_shouldRefuse_whileTooManyWait(int waiting) {
+            when(petitions.getPendingPetitionCount()).thenReturn(waiting);
+
+            submit("Hi", 1);
+
+            verify(player).tell(MessageKey.THE_PETITION_SYSTEM_IS_CURRENTLY_UNAVAILABLE_PLEASE_TRY_AGAIN_LATER);
             verify(petitions, never()).submitPetition(any(), any(), anyInt());
         }
 

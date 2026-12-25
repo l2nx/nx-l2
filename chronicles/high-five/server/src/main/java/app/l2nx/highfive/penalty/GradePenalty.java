@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.penalty;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
@@ -58,7 +58,7 @@ public final class GradePenalty {
 
     /** What is worn, or the own grade, has changed. */
     public static void refresh(Player player) {
-        if (!PlayerConfig.EXPERTISE_PENALTY) {
+        if (!GameSettings.GRADE_PENALTY.get().enabled()) {
             return;
         }
 

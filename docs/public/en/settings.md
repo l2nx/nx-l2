@@ -62,6 +62,16 @@ For who stands in the battle.
 | `fame.amount`   | `0`     | each time                      |
 | `fame.interval` | `0s`    | between two times, 0 for never |
 
+## l2nx.death
+
+`//reload config` changes these while the server runs.
+
+What becomes of a player that has died.
+
+| Setting                     | Default | Meaning        |
+| --------------------------- | ------- | -------------- |
+| `disconnects-after-an-hour` | `false` | of lying there |
+
 ## l2nx.development
 
 `//reload config` changes these while the server runs.
@@ -345,6 +355,16 @@ The Heart of Infinity, to hold it.
 | `heart-defence.devourer-delay`    | `10s`   | is added to it for each tumor that is dead     |
 | `heart-defence.devourer-limit`    | `20`    | the run is lost with this one that reaches him |
 
+## l2nx.grade-penalty
+
+`//reload config` changes these while the server runs.
+
+The penalty for equipment of a grade the player has not learnt to use.
+
+| Setting   | Default | Meaning              |
+| --------- | ------- | -------------------- |
+| `enabled` | `true`  | whether there is any |
+
 ## l2nx.gslink
 
 Read at the start.
@@ -363,6 +383,16 @@ Delay before the game server opens a new stream after one ended: `initial`, doub
 | ------------------------- | ------- | -------------------- |
 | `reconnect-delay.initial` | `1s`    | before the first try |
 | `reconnect-delay.max`     | `30s`   | before any later one |
+
+## l2nx.key-mapping
+
+`//reload config` changes these while the server runs.
+
+The keys a player has set in the client.
+
+| Setting | Default | Meaning                                                          |
+| ------- | ------- | ---------------------------------------------------------------- |
+| `kept`  | `true`  | by the server, so that the player finds them on another computer |
 
 ## l2nx.languages
 
@@ -430,6 +460,16 @@ How often the position of who walks is worked out.
 | ---------------- | ------- | --------------------- |
 | `player-cadence` | `50ms`  | of a player           |
 | `npc-cadence`    | `100ms` | of any other creature |
+
+## l2nx.movement.keyboard
+
+`//reload config` changes these while the server runs.
+
+Walking by the keys.
+
+| Setting   | Default | Meaning                                 |
+| --------- | ------- | --------------------------------------- |
+| `enabled` | `true`  | whether a player may, or only by clicks |
 
 ## l2nx.network
 
@@ -626,6 +666,18 @@ How what happens in the game gets into the database.
 | `linked-share`             | `5ms`   | how long the loop works on linked saves before it goes on with the game; with zero it takes one aggregate at a time |
 | `last-saves-stall-timeout` | `60s`   | at a stop: the server gives up when no save has succeeded for so long                                               |
 | `last-saves-timeout`       | `140s`  | at a stop: the server gives up after so long in all                                                                 |
+
+## l2nx.petition
+
+`//reload config` changes these while the server runs.
+
+What players write to the game masters.
+
+| Setting   | Default | Meaning                                                    |
+| --------- | ------- | ---------------------------------------------------------- |
+| `enabled` | `true`  | whether a player can send any                              |
+| `per-day` | `5`     | of one player                                              |
+| `waiting` | `25`    | of all players; while so many wait nobody can send another |
 
 ## l2nx.players-per-address
 
@@ -953,6 +1005,16 @@ How fast clients are shown a crowd that is new to them.
 | `fill-rate`    | `36MB`  | bytes in a second for all clients together; raise it on a line faster than one gigabit                                    |
 | `unsent-limit` | `512KB` | a client that has not taken so much of what it was sent is passed over; more than `l2nx.network.outbound-limit` closes it |
 
+## l2nx.respawn
+
+`//reload config` changes these while the server runs.
+
+Where a player comes back to.
+
+| Setting            | Default | Meaning                                                             |
+| ------------------ | ------- | ------------------------------------------------------------------- |
+| `anywhere-in-town` | `true`  | at one of the points of the town by chance, not always at the first |
+
 ## l2nx.siege
 
 Read at the start.
@@ -969,6 +1031,26 @@ The siege of a castle. Its day and hour stand in `config/SiegeSchedule.xml`, the
 | `flags-per-clan`     | `1`     | headquarters an attacker may put up                                                     |
 | `resurrection-delay` | `0s`    | of a fallen attacker, before it goes to the place it has chosen                         |
 | `blood-alliances`    | `1`     | what the clan gets that has kept its castle                                             |
+
+## l2nx.silence
+
+`//reload config` changes these while the server runs.
+
+The mode in which a player gets no whispers.
+
+| Setting          | Default | Meaning                                                         |
+| ---------------- | ------- | --------------------------------------------------------------- |
+| `admits-answers` | `false` | whether those may answer the player has written to in this mode |
+
+## l2nx.skill.trigger
+
+`//reload config` changes these while the server runs.
+
+Skills that go off by themselves, as at a hit.
+
+| Setting          | Default | Meaning                                                                           |
+| ---------------- | ------- | --------------------------------------------------------------------------------- |
+| `obey-pvp-rules` | `false` | whether such a skill of a player asks, like one that is cast, whom it may land on |
 
 ## l2nx.territory-war
 
@@ -1003,6 +1085,16 @@ How far a new private store stands from what is there already, or the towns fill
 | ------------- | ------- | ------------------------------------- |
 | `from-player` | `50`    | to another player who sits in a store |
 | `from-npc`    | `100`   | to an NPC                             |
+
+## l2nx.tutorial
+
+Read at the start.
+
+The tutorial of new characters.
+
+| Setting   | Default | Meaning                       |
+| --------- | ------- | ----------------------------- |
+| `skipped` | `false` | whether they begin without it |
 
 ## l2nx.underground-coliseum
 

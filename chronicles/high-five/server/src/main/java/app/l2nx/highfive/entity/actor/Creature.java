@@ -37,6 +37,7 @@ import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.combat.view.Revived;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.BossAnnouncementsConfig;
@@ -413,7 +414,7 @@ public abstract non-sealed class Creature extends Damageable {
     /** Does not remove the object from the World's object map and sends no packets to players. */
     public void onDecay() {
         WorldPartition.assertOwner();
-        if (PlayerConfig.DISCONNECT_AFTER_DEATH && (this instanceof Player player)) {
+        if (GameSettings.DEATH.get().disconnectsAfterAnHour() && (this instanceof Player player)) {
             if (player.isOnline()) {
                 Disconnection.of(player).storeAndCloseWith(ServerTextShown.of(ServerText.DISCONNECTED_AFTER_DEATH));
             }
@@ -2657,7 +2658,7 @@ public abstract non-sealed class Creature extends Damageable {
                     }
                 }
 
-                if (PlayerConfig.ALT_VALIDATE_TRIGGER_SKILLS
+                if (GameSettings.TRIGGER_SKILL.get().obeyPvpRules()
                         && isPlayable()
                         && (skillTarget != null)
                         && skillTarget.isPlayable()) {
