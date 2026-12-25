@@ -31,6 +31,8 @@ public record GraciaSettings(
      * @param tiatKills open the seed
      * @param openFor how long it stays open then
      * @param minLevel of a player who enters
+     * @param minPlayers who enter together
+     * @param maxPlayers who enter together
      */
     public record Destruction(
             @DefaultValue("10") @Positive int tiatKills,
@@ -55,14 +57,22 @@ public record GraciaSettings(
             @DefaultValue("monday") @NotNull DayOfWeek cycleDay,
             @DefaultValue("12") @Min(0) @Max(23) int cycleHour) {}
 
+    /**
+     * The Hall of Erosion, to take it.
+     *
+     * @param minPlayers who enter together
+     * @param maxPlayers who enter together
+     */
     public record ErosionAttack(
             @DefaultValue("18") @PositiveOrZero int minPlayers,
             @DefaultValue("27") @PositiveOrZero int maxPlayers) {}
 
     /**
-     * How many of the undead go on retail is not known. One of them kills a seed in 15 to 19 seconds, and one dead seed
-     * loses the run.
+     * The Hall of Erosion, to hold it. How many of the undead go on retail is not known. One of them kills a seed in
+     * 15 to 19 seconds, and one dead seed loses the run.
      *
+     * @param minPlayers who enter together
+     * @param maxPlayers who enter together
      * @param undead so many of them near a tumor that revives go to the nearest Unstable Seed of Generation
      * @param undeadInterval as many go again after it, while the tumor lives
      */
@@ -72,11 +82,21 @@ public record GraciaSettings(
             @DefaultValue("1") @PositiveOrZero int undead,
             @DefaultValue("60s") @NotNull Duration undeadInterval) {}
 
+    /**
+     * The Heart of Infinity, to take it.
+     *
+     * @param minPlayers who enter together
+     * @param maxPlayers who enter together
+     */
     public record HeartAttack(
             @DefaultValue("18") @PositiveOrZero int minPlayers,
             @DefaultValue("27") @PositiveOrZero int maxPlayers) {}
 
     /**
+     * The Heart of Infinity, to hold it.
+     *
+     * @param minPlayers who enter together
+     * @param maxPlayers who enter together
      * @param devourerInterval between two Soul Devourers that go to Ekimus
      * @param devourerDelay is added to it for each tumor that is dead
      * @param devourerLimit the run is lost with this one that reaches him

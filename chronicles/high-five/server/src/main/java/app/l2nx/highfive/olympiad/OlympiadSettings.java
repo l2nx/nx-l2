@@ -88,6 +88,8 @@ public record OlympiadSettings(
     /**
      * How many have to register before a match can be drawn.
      *
+     * @param classed for a match within a class
+     * @param nonClassed for a match between classes
      * @param teams of three
      * @param shownUpTo who asks reads "fewer" or "more than" this number, 0 for the number itself
      */
@@ -98,6 +100,8 @@ public record OlympiadSettings(
             @DefaultValue("100") @PositiveOrZero int shownUpTo) {}
 
     /**
+     * One match.
+     *
      * @param buffs a noble may take before it
      * @param teleportAfter it is announced to those who fight
      * @param length after which nobody has won
@@ -118,6 +122,8 @@ public record OlympiadSettings(
             @DefaultValue("-1") @Min(-1) int enchantLimit) {}
 
     /**
+     * The points of a noble.
+     *
      * @param start of who becomes a noble
      * @param weekly added each week
      * @param maxPerMatch won or lost
@@ -135,6 +141,9 @@ public record OlympiadSettings(
      * How many a noble may fight in a week.
      *
      * @param total of all kinds
+     * @param nonClassed between classes
+     * @param classed within a class
+     * @param teams of three against three
      */
     public record WeeklyMatches(
             @DefaultValue("70") @PositiveOrZero int total,
@@ -143,7 +152,11 @@ public record OlympiadSettings(
             @DefaultValue("10") @PositiveOrZero int teams) {}
 
     /**
-     * What the winner of a match gets.
+     * What the winner of a match gets, an item and its amount.
+     *
+     * @param classed within a class
+     * @param nonClassed between classes
+     * @param teams each of the three
      */
     public record Rewards(
             @DefaultValue("13722x50") List<ItemAmount> classed,

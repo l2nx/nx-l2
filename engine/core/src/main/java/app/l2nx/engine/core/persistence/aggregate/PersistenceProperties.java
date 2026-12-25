@@ -10,9 +10,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
+ * How what happens in the game gets into the database.
+ *
  * @param writeBehindInterval the window of each aggregate: a crash loses at most this much of its progress
  * @param linkedShare how long the loop works on linked saves before it goes on with the game; with zero it takes one
  *     aggregate at a time
+ * @param lastSavesStallTimeout at a stop: the server gives up when no save has succeeded for so long
+ * @param lastSavesTimeout at a stop: the server gives up after so long in all
  */
 @ConfigurationProperties("l2nx.persistence")
 public record PersistenceProperties(
