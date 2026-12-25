@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
+import app.l2nx.highfive.entity.actor.instance.Boss;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.geo.Geo;
 import java.time.Duration;
@@ -137,6 +138,11 @@ public class Spawns {
     public void bringBackAfter(Npc leader, int minionId, Supplier<Duration> time) {
         leader.asMonster().getMinionList().comesBackAfter(minionId, () ->
                 (int) time.get().toSeconds());
+    }
+
+    /** Who is far above its level may fight it like any other monster. */
+    public void liftRaidCurse(Boss boss) {
+        boss.setUseRaidCurse(false);
     }
 
     /** Counts as one of the guards of a raid without being led by its boss. */
