@@ -59,6 +59,35 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /** Zones, regions, doors and who is in them. */
 abstract class WorldScenes extends HighFiveServerTest {
+    /** The next scene has a loop of its own, on which no effect of this one can end. */
+    @Nested
+    @Order(3)
+    class AfterAScene {
+        private static final int SYMBOL_MAKER_OF_GIRAN = 31_049;
+        private static final int INCREASE_RAGE_MIGHT = 4_317;
+
+        @Test
+        void inhabitantOfTheWorld_shouldKeepNoEffectOfTheScene() {
+            onLoop(() -> {
+                final Npc inhabitant = World.getNpc(SYMBOL_MAKER_OF_GIRAN);
+                final List<String> transcript = RecordedFight.stage(
+                        context,
+                        StatScenario::player,
+                        1,
+                        fight -> fight.act(() -> {
+                            SkillData.getInstance()
+                                    .getSkill(INCREASE_RAGE_MIGHT, 1)
+                                    .applyEffects(inhabitant, inhabitant);
+                            assertThat(inhabitant.isAffectedBySkill(INCREASE_RAGE_MIGHT))
+                                    .isTrue();
+                        }));
+
+                assertThat(inhabitant.isAffectedBySkill(INCREASE_RAGE_MIGHT)).isFalse();
+                return transcript;
+            });
+        }
+    }
+
     /** Ninety seconds after the last player has left, a monster stops thinking, but the world goes on for it. */
     @Nested
     @Order(3)
