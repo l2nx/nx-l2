@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.StringStringHolder;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
@@ -255,6 +256,21 @@ class InstanceManagerTest {
 
                 when(player.getInstanceId()).thenReturn(0);
                 others.end();
+                assertThat(exists()).isFalse();
+            }
+        }
+
+        /** One is killed before its turn to leave, and a script sends the next one. */
+        @Test
+        void destroyInstance_shouldTakeAlongWhoIsSpawnedWhileTheOthersLeave() {
+            final Npc next = mock(Npc.class);
+            try (BusyMassWork others = new BusyMassWork()) {
+                destroy();
+                WorldLoopExtension.runInPass(() -> manager.getInstance(id).addNpc(next));
+
+                others.end();
+
+                verify(next).deleteMe();
                 assertThat(exists()).isFalse();
             }
         }

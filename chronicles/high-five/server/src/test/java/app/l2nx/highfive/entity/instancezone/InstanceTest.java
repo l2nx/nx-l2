@@ -22,6 +22,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.time.Duration;
@@ -203,6 +205,31 @@ class InstanceTest {
 
             assertThat(actual).isEmpty();
             npcs.forEach(npc -> verify(npc).deleteMe());
+        }
+
+        @Test
+        void removeNpcs_shouldTakeTurnsWithOtherCrowds_andLeaveWhoIsSpawnedMeanwhile() {
+            final Npc leaving = npc(1, 100);
+            final Spawn spawn = mock(Spawn.class);
+            when(leaving.getSpawn()).thenReturn(spawn);
+            final Npc next = npc(2, 100);
+
+            try (BusyMassWork otherCrowd = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    instance.addNpc(leaving);
+                    instance.removeNpcs();
+                    instance.addNpc(next);
+                });
+                verify(spawn).stopRespawn();
+                verify(leaving).setInvul(true);
+                verify(leaving, never()).deleteMe();
+
+                otherCrowd.end();
+
+                verify(leaving).deleteMe();
+                verify(next, never()).deleteMe();
+                assertThat(WorldLoopExtension.callInPass(instance::getNpcs)).containsExactly(next);
+            }
         }
     }
 
