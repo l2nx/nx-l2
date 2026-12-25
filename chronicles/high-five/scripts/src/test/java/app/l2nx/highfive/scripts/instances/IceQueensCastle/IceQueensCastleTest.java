@@ -28,7 +28,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.Reflections;
@@ -50,7 +49,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -124,11 +122,10 @@ class IceQueensCastleTest {
         statics.forEach(MockedStatic::close);
     }
 
-    @ParameterizedTest(name = "started: {0}, memo {1}: goes on {2}")
-    @CsvSource({"true, 1, false", "true, 2, true", "true, 3, false", "false, 2, false"})
-    void defeat_shouldBeShownToAll_andAdvanceWhoWasSentThere(boolean started, int memo, boolean goesOn) {
-        when(sirra.isStarted()).thenReturn(started);
-        when(sirra.get(any(QuestCounter.class))).thenReturn(memo);
+    @ParameterizedTest(name = "sent there: {0}")
+    @ValueSource(booleans = {true, false})
+    void defeat_shouldBeShownToAll_andAdvanceWhoWasSentThere(boolean goesOn) {
+        when(sirra.isAtStep(7, 8)).thenReturn(goesOn);
         final Attackable freya = play.npc(FREYA);
         when(freya.getInstanceId()).thenReturn(CASTLE);
         WorldLoopExtension.runInPass(() -> Lives.begin(freya));
@@ -151,8 +148,7 @@ class IceQueensCastleTest {
     void defeat_shouldAdvanceAMemberWhoHasLeftBefore_andLeaveItWhereItIs() {
         final Player gone = play.player();
         when(run.getAllowed()).thenReturn(List.of(gone));
-        when(sirra.isStarted()).thenReturn(true);
-        when(sirra.get(any(QuestCounter.class))).thenReturn(2);
+        when(sirra.isAtStep(7, 8)).thenReturn(true);
         final Attackable freya = play.npc(FREYA);
         when(freya.getInstanceId()).thenReturn(CASTLE);
         WorldLoopExtension.runInPass(() -> Lives.begin(freya));

@@ -5,37 +5,31 @@
 package app.l2nx.highfive.scripts.quests;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.Q10284_AcquisitionOfDivineSword.Q10284_AcquisitionOfDivineSword;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.scripts.quests.Q10287_StoryOfThoseLeft.Q10287_StoryOfThoseLeft;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
+import lombok.Builder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,9 +37,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.mockito.invocation.InvocationOnMock;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -59,54 +53,47 @@ class JiniaHideoutTest {
     private final Instance instance = mock(Instance.class);
     private final InstanceWorld hideout = new InstanceWorld();
     private final InstanceWorld otherRun = new InstanceWorld();
-    private final Npc jinia = mock(Npc.class);
-    private final Player player = mock(Player.class);
-    private final QuestState state = mock(QuestState.class);
     private final List<Integer> spawned = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private ScriptPlay play;
+    private Npc jinia;
+    private Player player;
 
     @BeforeEach
     void setUp() {
-        final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
-        statics.add(pages);
-        pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
         final MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
         statics.add(managers);
         managers.when(InstanceManager::getInstance).thenReturn(manager);
-        final MockedStatic<Quest> spawns = mockStatic(Quest.class);
-        statics.add(spawns);
-        spawns.when(() -> Quest.addSpawn(
-                        anyInt(),
-                        anyInt(),
-                        anyInt(),
-                        anyInt(),
-                        anyInt(),
-                        anyBoolean(),
-                        anyLong(),
-                        anyBoolean(),
-                        anyInt()))
-                .thenAnswer(call -> {
-                    final int npcId = call.getArgument(0);
-                    spawned.add(npcId);
-                    final Npc npc = mock(Npc.class);
-                    when(instance.getNpc(npcId)).thenReturn(npc);
-                    return npc;
-                });
+        statics.add(mockStatic(Quest.class, this::rememberTheSpawn));
         when(instance.getId()).thenReturn(HIDEOUT);
-        when(jinia.getId()).thenReturn(JINIA);
-        when(player.getObjectId()).thenReturn(1);
-        when(player.getQuestState(any())).thenReturn(state);
-        when(state.getState()).thenReturn(State.STARTED);
-        when(state.isMemoState(1)).thenReturn(true);
         WorldLoopExtension.runInPass(() -> hideout.setInstance(instance));
     }
 
     @AfterEach
     void close() {
+        if (play != null) {
+            play.close();
+        }
         statics.forEach(MockedStatic::close);
     }
 
-    private void meet(boolean inTheHideout, InstanceWorld belongsTo) {
+    private Object rememberTheSpawn(InvocationOnMock call) throws Throwable {
+        if (!call.getMethod().getName().equals("addSpawn")) {
+            return call.callRealMethod();
+        }
+        final int npcId = call.getArgument(0);
+        spawned.add(npcId);
+        final Npc npc = mock(Npc.class);
+        when(instance.getNpc(npcId)).thenReturn(npc);
+        return npc;
+    }
+
+    private void meet(Script quest, int step, boolean inTheHideout, InstanceWorld belongsTo) {
+        play = new ScriptPlay(quest);
+        player = play.player();
+        when(player.getObjectId()).thenReturn(1);
+        jinia = play.npc(JINIA);
+        play.startQuest(player, quest.name(), step);
         when(manager.getWorld(jinia)).thenReturn(inTheHideout ? hideout : null);
         when(manager.getPlayerWorld(player)).thenReturn(belongsTo);
         if (belongsTo != null) {
@@ -114,83 +101,143 @@ class JiniaHideoutTest {
         }
     }
 
-    private String talk(Class<? extends Quest> type, String link, Map<String, Integer> notes) {
-        when(state.getInt(anyString())).thenAnswer(call -> notes.getOrDefault(call.<String>getArgument(0), 0));
-        final Quest quest = mock(type, CALLS_REAL_METHODS);
-        return WorldLoopExtension.callInPass(
-                () -> link == null ? quest.onTalk(jinia, player) : quest.onEvent(link, jinia, player));
-    }
-
     private boolean belongsTo(InstanceWorld run) {
         return WorldLoopExtension.callInPass(() -> run.isAllowed(player));
     }
 
-    /** The last answer to Jinia; without a link the talk itself is the end. */
-    static Stream<Arguments> ends() {
+    /**
+     * The last answer to Jinia.
+     *
+     * @param links none where the talk itself is the end
+     * @param next the step after it
+     */
+    @Builder(toBuilder = true)
+    private record End(Script quest, int step, List<String> links, String page, int next) {
+        @Override
+        public String toString() {
+            return quest.name();
+        }
+    }
+
+    static Stream<End> ends() {
+        final Movements movements = mock(Movements.class);
         return Stream.of(
-                arguments(
-                        Q10284_AcquisitionOfDivineSword.class,
-                        "32760-07.html",
-                        Map.of("ex1", 1, "ex2", 1, "ex3", 1),
-                        "32760-07.html"),
-                arguments(Q10285_MeetingSirra.class, "32760-13.html", Map.of("ex", 5), "32760-13.html"),
-                arguments(Q10286_ReunionWithSirra.class, "32760-07.html", Map.of("ex", 2), "32760-07.html"),
-                arguments(Q10287_StoryOfThoseLeft.class, null, Map.of("ex1", 1, "ex2", 1), "32760-05.html"));
+                End.builder()
+                        .quest(new Q10284_AcquisitionOfDivineSword(new Quests(), new Bag(), movements))
+                        .step(2)
+                        .links(List.of("32760-02c.html", "32760-03c.html", "32760-04c.html", "32760-07.html"))
+                        .page("32760-07.html")
+                        .next(3)
+                        .build(),
+                End.builder()
+                        .quest(new Q10285_MeetingSirra(new Quests(), new Bag(), movements, mock(Spawns.class)))
+                        .step(6)
+                        .links(List.of("32760-12.html"))
+                        .page("32760-12.html")
+                        .next(7)
+                        .build(),
+                End.builder()
+                        .quest(new Q10286_ReunionWithSirra(new Quests(), new Bag(), movements))
+                        .step(4)
+                        .links(List.of("32760-07.html"))
+                        .page("32760-07.html")
+                        .next(5)
+                        .build(),
+                End.builder()
+                        .quest(new Q10287_StoryOfThoseLeft(new Quests(), new Bag(), movements))
+                        .step(4)
+                        .links(List.of())
+                        .page("32760-05.html")
+                        .next(5)
+                        .build());
+    }
+
+    private void play(End end) {
+        if (end.links().isEmpty()) {
+            play.talk(player, jinia);
+        }
+        end.links().forEach(link -> play.click(player, jinia, link));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("ends")
-    void leave_shouldEndTheRunForThePlayer(
-            Class<? extends Quest> type, String link, Map<String, Integer> notes, String page) {
-        meet(true, hideout);
+    void leave_shouldEndTheRunForThePlayer(End end) {
+        meet(end.quest(), end.step(), true, hideout);
+        assertThat(belongsTo(hideout)).isTrue();
 
-        assertThat(talk(type, link, notes)).isEqualTo(page);
+        play(end);
 
-        verify(state).setMemoState(2);
+        assertThat(play.pagesOf(player)).last().isEqualTo(end.page());
+        assertThat(play.stepOf(player, end.quest().name())).isEqualTo(end.next());
         assertThat(belongsTo(hideout)).isFalse();
     }
 
     /** The player has left the hideout early, and it has closed. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("ends")
-    void leave_shouldShowThePageToo_inTheOpenWorld(
-            Class<? extends Quest> type, String link, Map<String, Integer> notes, String page) {
-        meet(false, null);
+    void leave_shouldShowThePageToo_inTheOpenWorld(End end) {
+        meet(end.quest(), end.step(), false, null);
 
-        assertThat(talk(type, link, notes)).isEqualTo(page);
+        play(end);
 
-        verify(state).setMemoState(2);
+        assertThat(play.pagesOf(player)).last().isEqualTo(end.page());
+        assertThat(play.stepOf(player, end.quest().name())).isEqualTo(end.next());
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("ends")
-    void leave_shouldNotTakeThePlayerOutOfAnotherRun(
-            Class<? extends Quest> type, String link, Map<String, Integer> notes, String page) {
-        meet(false, otherRun);
+    void leave_shouldNotTakeThePlayerOutOfAnotherRun(End end) {
+        meet(end.quest(), end.step(), false, otherRun);
 
-        talk(type, link, notes);
+        play(end);
 
         assertThat(belongsTo(otherRun)).isTrue();
     }
 
-    static Stream<Arguments> callsForSirra() {
-        return Stream.of(
-                arguments(Q10285_MeetingSirra.class, "32760-06.html", Map.of("ex", 2), true),
-                arguments(Q10285_MeetingSirra.class, "32760-06.html", Map.of("ex", 2), false),
-                arguments(Q10286_ReunionWithSirra.class, "32760-05.html", Map.of(), true),
-                arguments(Q10286_ReunionWithSirra.class, "32760-05.html", Map.of(), false));
+    /**
+     * Jinia calls for Sirra.
+     *
+     * @param greeting the page of a talk after that
+     */
+    @Builder(toBuilder = true)
+    private record CallForSirra(Script quest, int step, String link, String greeting, boolean inTheHideout) {
+        @Override
+        public String toString() {
+            return quest.name() + ", in the hideout: " + inTheHideout;
+        }
     }
 
-    @ParameterizedTest(name = "{0}, in the hideout: {3}")
+    static Stream<CallForSirra> callsForSirra() {
+        final Movements movements = mock(Movements.class);
+        final CallForSirra meeting = CallForSirra.builder()
+                .quest(new Q10285_MeetingSirra(new Quests(), new Bag(), movements, mock(Spawns.class)))
+                .step(4)
+                .link("32760-06.html")
+                .greeting("32760-07.html")
+                .build();
+        final CallForSirra reunion = CallForSirra.builder()
+                .quest(new Q10286_ReunionWithSirra(new Quests(), new Bag(), movements))
+                .step(2)
+                .link("32760-05.html")
+                .greeting("32760-05.html")
+                .build();
+        return Stream.of(meeting, reunion)
+                .flatMap(call -> Stream.of(
+                        call.toBuilder().inTheHideout(true).build(),
+                        call.toBuilder().inTheHideout(false).build()));
+    }
+
+    @ParameterizedTest(name = "{0}")
     @MethodSource("callsForSirra")
-    void bringSirra_shouldBringHerOnce_andOnlyToTheHideout(
-            Class<? extends Quest> type, String link, Map<String, Integer> notes, boolean inTheHideout) {
-        meet(inTheHideout, null);
+    void bringSirra_shouldBringHerOnce_andOnlyToTheHideout(CallForSirra call) {
+        meet(call.quest(), call.step(), call.inTheHideout(), null);
 
-        assertThat(talk(type, link, notes)).isEqualTo(link);
-        talk(type, link, notes);
+        play.click(player, jinia, call.link());
+        play.click(player, jinia, call.link());
+        play.talk(player, jinia);
 
-        assertThat(spawned).isEqualTo(inTheHideout ? List.of(SIRRA) : List.of());
-        verify(state, times(2)).setCond(anyInt(), anyBoolean());
+        assertThat(play.pagesOf(player)).containsExactly(call.link(), call.greeting());
+        assertThat(spawned).isEqualTo(call.inTheHideout() ? List.of(SIRRA) : List.of());
+        assertThat(play.stepOf(player, call.quest().name())).isEqualTo(call.step() + 1);
     }
 }

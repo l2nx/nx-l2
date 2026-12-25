@@ -6,25 +6,31 @@ package app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.quests.QuestFields;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,100 +38,142 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.mockito.MockedStatic;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-// The constructor registers the quest with the script engine; the mock runs the real handlers without it.
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class Q10283_RequestOfIceMerchantTest {
+    private static final String NAME = "Q10283_RequestOfIceMerchant";
+    private static final String TRUTH = "Q00115_TheOtherSideOfTruth";
+    private static final int RAFFORTY = 32020;
     private static final int KIER = 32022;
     private static final int JINIA = 32760;
+    private static final int ADENA = 57;
     private static final String LOOK_AROUND = "32022-02.html";
     private static final String TOO_NOISY = "32022-03.html";
     private static final String FAREWELL = "32760-04.html";
 
-    private final Q10283_RequestOfIceMerchant quest = mock(Q10283_RequestOfIceMerchant.class, CALLS_REAL_METHODS);
-    private final Npc kier = npc(KIER);
+    private final Bag bag = new Bag();
+    private final Quests quests = spy(new Quests());
+    private final Spawns spawns = mock(Spawns.class);
+    private final List<Npc> spawned = new ArrayList<>();
+    private final ScriptPlay play =
+            new ScriptPlay(new Q10283_RequestOfIceMerchant(quests, bag, spawns, ScriptPlay.timers()));
     private final Player first = playerLookingForTheSword(268_400_001);
     private final Player second = playerLookingForTheSword(268_400_002);
-    private final List<Npc> spawned = new ArrayList<>();
-    private final List<Npc> leaving = new ArrayList<>();
-    private MockedStatic<Quest> statics;
 
     @BeforeEach
-    void stubTheWorld() {
-        QuestFields.fill(quest, Q10283_RequestOfIceMerchant.class);
-        doAnswer(call -> leaving.add(call.getArgument(2)))
-                .when(quest)
-                .startQuestTimer(anyString(), anyLong(), any(), any());
-        doAnswer(call -> {
-                    leaving.clear();
+    void setUp() {
+        doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
+        when(spawns.spawn(eq(JINIA), any())).thenAnswer(_ -> {
+            final Npc jinia = play.npc(JINIA);
+            spawned.add(jinia);
+            return jinia;
+        });
+        doAnswer(gone -> {
+                    when(gone.<Npc>getArgument(0).isDecayed()).thenReturn(true);
                     return null;
                 })
-                .when(quest)
-                .cancelQuestTimers(anyString());
-        statics = mockStatic(Quest.class);
-        statics.when(() -> Quest.addSpawn(
-                        anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyLong(), anyBoolean()))
-                .thenAnswer(call -> {
-                    final Npc jinia = npc(call.getArgument(0));
-                    spawned.add(jinia);
-                    return jinia;
-                });
+                .when(spawns)
+                .despawn(any());
     }
 
     @AfterEach
-    void closeStatics() {
-        statics.close();
+    void close() {
+        play.close();
+    }
+
+    @ParameterizedTest(name = "level {0}, the truth is known: {1}")
+    @CsvSource({"81, true, 32020-08.htm", "82, false, 32020-08.htm", "82, true, 32020-01.htm"})
+    void rafforty_shouldTrustOnlyWhoKnowsTheTruth(int level, boolean knowsTheTruth, String page) {
+        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(115, TRUTH)));
+        final Player player = play.player();
+        when(player.getLevel()).thenReturn(level);
+        if (knowsTheTruth) {
+            play.finishQuest(player, TRUTH);
+        }
+
+        play.talk(player, RAFFORTY);
+
+        assertThat(play.pagesOf(player)).containsExactly(page);
     }
 
     @Test
-    void onEvent_shouldBringJiniaToTheNextPlayer_whenTheFirstNeverTalkedToHer() {
-        final String whileSheIsThere = WorldLoopExtension.callInPass(() -> {
-            quest.onEvent(LOOK_AROUND, kier, first);
-            return quest.onEvent(LOOK_AROUND, kier, second);
-        });
-        runOutOfTime();
-        WorldLoopExtension.runInPass(() -> quest.onEvent(LOOK_AROUND, kier, second));
+    void lookAround_shouldBringJiniaToTheNextPlayer_whenTheFirstNeverTalkedToHer() {
+        play.click(first, KIER, LOOK_AROUND);
+        play.click(second, KIER, LOOK_AROUND);
+        assertThat(spawned).hasSize(1);
+        assertThat(play.stepOf(second, NAME)).isEqualTo(2);
 
-        assertThat(whileSheIsThere).isEqualTo(TOO_NOISY);
+        play.pass(Duration.ofMinutes(3));
+        verify(spawns).despawn(spawned.getFirst());
+        play.click(second, KIER, LOOK_AROUND);
+
+        assertThat(play.pagesOf(second)).containsExactly(TOO_NOISY, LOOK_AROUND);
         assertThat(spawned).hasSize(2);
-        verify(spawned.getFirst()).deleteMe();
+        assertThat(play.stepOf(second, NAME)).isEqualTo(3);
     }
 
     @Test
-    void onEvent_shouldLeaveOneDepartureOfJinia_whenThePlayerFinishesWithHer() {
-        WorldLoopExtension.runInPass(() -> {
-            quest.onEvent(LOOK_AROUND, kier, first);
-            quest.onEvent(FAREWELL, spawned.getFirst(), first);
-        });
+    void lookAround_shouldSendToJinia_whoHasCalledHer() {
+        play.click(first, KIER, LOOK_AROUND);
+        play.click(first, KIER, LOOK_AROUND);
 
-        assertThat(leaving).containsExactly(spawned.getFirst());
+        assertThat(play.pagesOf(first)).containsExactly(LOOK_AROUND, LOOK_AROUND);
+        assertThat(spawned).hasSize(1);
     }
 
-    private void runOutOfTime() {
-        final List<Npc> due = List.copyOf(leaving);
-        leaving.clear();
-        WorldLoopExtension.runInPass(() -> due.forEach(npc -> quest.onEvent("DESPAWN", npc, null)));
+    @Test
+    void farewell_shouldPayOnce_andSendJiniaAwayAfterTwoSeconds() {
+        play.click(first, KIER, LOOK_AROUND);
+        final Npc jinia = spawned.getFirst();
+
+        play.click(first, jinia, FAREWELL);
+        play.click(first, jinia, FAREWELL);
+        play.talk(first, jinia);
+
+        assertThat(play.pagesOf(first)).containsExactly(LOOK_AROUND, FAREWELL, "32760-06.html");
+        assertThat(bag.content()).isEqualTo(Map.of(ADENA, 190_000L));
+        verify(quests).rewardExperience(first, 627_000, 50_300);
+        play.pass(Duration.ofSeconds(1));
+        verify(spawns, never()).despawn(any());
+        play.pass(Duration.ofSeconds(1));
+        verify(spawns).despawn(jinia);
     }
 
-    private static Player playerLookingForTheSword(int objectId) {
-        final QuestState state = mock(QuestState.class);
-        when(state.isMemoState(2)).thenReturn(true);
-        final Player player = mock(Player.class);
+    @Test
+    void jinia_shouldStayForTheNextPlayer_whenTheTimeOfTheFirstIsOver() {
+        play.click(first, KIER, LOOK_AROUND);
+        play.click(first, spawned.getFirst(), FAREWELL);
+        play.pass(Duration.ofSeconds(2));
+
+        play.click(second, KIER, LOOK_AROUND);
+        play.pass(Duration.ofSeconds(179));
+
+        verify(spawns, never()).despawn(spawned.getLast());
+    }
+
+    @Test
+    void jinia_shouldTalkOnlyWithWhoHasCalledHer() {
+        play.click(first, KIER, LOOK_AROUND);
+        final Npc jinia = spawned.getFirst();
+
+        play.talk(first, jinia);
+        play.talk(second, jinia);
+        play.click(second, jinia, FAREWELL);
+
+        assertThat(play.pagesOf(first)).last().isEqualTo("32760-01.html");
+        assertThat(play.pagesOf(second)).containsExactly("32760-05.html", "noquest.htm");
+        assertThat(bag.content()).isEmpty();
+    }
+
+    private Player playerLookingForTheSword(int objectId) {
+        final Player player = play.player();
         when(player.getObjectId()).thenReturn(objectId);
-        when(player.getQuestState(any())).thenReturn(state);
+        play.startQuest(player, NAME, 2);
         return player;
-    }
-
-    private static Npc npc(int npcId) {
-        final Npc npc = mock(Npc.class);
-        when(npc.getId()).thenReturn(npcId);
-        when(npc.deleteMe()).thenAnswer(_ -> {
-            when(npc.isDecayed()).thenReturn(true);
-            return true;
-        });
-        return npc;
     }
 }

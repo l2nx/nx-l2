@@ -42,6 +42,9 @@ public class JiniaGuildHideout2 extends InstanceScript {
     // Location
     private static final Location START_LOC = new Location(-23530, -8963, -5413, 0, 0);
 
+    /** The last step of Q10285 before the talk with Jinia is over. */
+    private static final int THE_UNFORGIVEN = 6;
+
     // Misc
     private static final int TEMPLATE_ID = 141;
 
@@ -53,7 +56,7 @@ public class JiniaGuildHideout2 extends InstanceScript {
     @Override
     public String onTalk(Npc npc, Player talker) {
         final QuestState qs = talker.getQuestState(Q10285_MeetingSirra.class.getSimpleName());
-        if ((qs != null) && qs.isMemoState(1)) {
+        if ((qs != null) && qs.isStarted() && (qs.getCond() <= THE_UNFORGIVEN)) {
             enterInstance(talker, TEMPLATE_ID);
             if (qs.isCond(1)) {
                 qs.setCond(2, true);
