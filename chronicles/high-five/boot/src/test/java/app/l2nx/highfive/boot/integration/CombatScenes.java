@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.geo.GeoEngine;
@@ -29,7 +30,7 @@ import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Unkillable;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -94,6 +95,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -1358,9 +1360,8 @@ abstract class CombatScenes extends HighFiveServerTest {
         /** Two nobles are drawn for a match; the wait in the town is cut to a second. */
         @SuppressWarnings("unchecked")
         private List<String> match(BiConsumer<RecordedFight, List<StatSet>> scene) {
-            final int wait = OlympiadConfig.OLYMPIAD_WAIT_TIME;
-            try {
-                OlympiadConfig.OLYMPIAD_WAIT_TIME = 1;
+            try (ChangedSetting<OlympiadSettings> _ =
+                    ChangedSetting.of(GameSettings.OLYMPIAD, "match.teleport-after=1s")) {
                 return onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
                     final List<StatSet> nobles = new ArrayList<>();
                     fight.record();
@@ -1381,8 +1382,6 @@ abstract class CombatScenes extends HighFiveServerTest {
                         known.values().removeAll(nobles);
                     });
                 }));
-            } finally {
-                OlympiadConfig.OLYMPIAD_WAIT_TIME = wait;
             }
         }
 
@@ -1472,7 +1471,7 @@ abstract class CombatScenes extends HighFiveServerTest {
         @Test
         void nextMatch_shouldGiveAllBuffsAgain() {
             match((fight, _) -> {
-                final int all = OlympiadConfig.OLYMPIAD_MAX_BUFFS;
+                final int all = GameSettings.OLYMPIAD.get().match().buffs();
                 assertThat(buffsLeft(fight)).isEqualTo(all);
                 fight.act(() -> OlympiadMatches.useBuff(fight.creature("hero")));
                 assertThat(buffsLeft(fight)).isEqualTo(all - 1);

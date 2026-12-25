@@ -33,8 +33,8 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
@@ -1200,9 +1200,9 @@ public class Item {
         }
 
         if (OlympiadMatches.isInArena(player)
-                && (OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT >= 0)
-                && (enchant > OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT)) {
-            enchant = OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT;
+                && (GameSettings.OLYMPIAD.get().match().enchantLimit() >= 0)
+                && (enchant > GameSettings.OLYMPIAD.get().match().enchantLimit())) {
+            enchant = GameSettings.OLYMPIAD.get().match().enchantLimit();
         }
 
         return enchant;

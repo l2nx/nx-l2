@@ -35,7 +35,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -63,6 +63,7 @@ import app.l2nx.highfive.repository.olympiad.model.OlympiadPasses;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadPeriod;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadStatus;
 import app.l2nx.highfive.util.StatSet;
+import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Comparator;
@@ -180,7 +181,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
 
     public void load() {
         WorldPartition.assertOwner();
-        if (OlympiadConfig.OLYMPIAD_ENABLED) {
+        if (GameSettings.OLYMPIAD.get().enabled()) {
             loadData();
             AntiFeedManager.getInstance().registerEvent(AntiFeedManager.OLYMPIAD_ID);
 
@@ -233,8 +234,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
                     Math.clamp(
                             noble.olympiadPoints(),
                             0,
-                            (OlympiadConfig.OLYMPIAD_MAX_POINTS * compDone)
-                                    + (OlympiadConfig.OLYMPIAD_WEEKLY_POINTS * 4)));
+                            (GameSettings.OLYMPIAD.get().points().maxPerMatch() * compDone)
+                                    + (GameSettings.OLYMPIAD.get().points().weekly() * 4)));
             statData.set(COMP_DONE, compDone);
             statData.set(COMP_WON, noble.competitionsWon());
             statData.set(COMP_LOST, noble.competitionsLost());
@@ -373,7 +374,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
      */
     void settlePasses() {
         final List<Integer> ranked = snapshot.entrySet().stream()
-                .filter(noble -> noble.getValue().getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES)
+                .filter(noble -> noble.getValue().getInt(COMP_DONE)
+                        >= GameSettings.OLYMPIAD.get().passes().minMatches())
                 .sorted(Entry.comparingByValue(RANKING))
                 .map(Entry::getKey)
                 .toList();
@@ -387,15 +389,15 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             final int place = i + 1;
             final int points;
             if (place <= (first + shift)) {
-                points = OlympiadConfig.OLYMPIAD_RANK1_POINTS;
+                points = GameSettings.OLYMPIAD.get().passes().rank1();
             } else if (place <= second) {
-                points = OlympiadConfig.OLYMPIAD_RANK2_POINTS;
+                points = GameSettings.OLYMPIAD.get().passes().rank2();
             } else if (place <= third) {
-                points = OlympiadConfig.OLYMPIAD_RANK3_POINTS;
+                points = GameSettings.OLYMPIAD.get().passes().rank3();
             } else if (place <= fourth) {
-                points = OlympiadConfig.OLYMPIAD_RANK4_POINTS;
+                points = GameSettings.OLYMPIAD.get().passes().rank4();
             } else {
-                points = OlympiadConfig.OLYMPIAD_RANK5_POINTS;
+                points = GameSettings.OLYMPIAD.get().passes().rank5();
             }
             settlePasses(ranked.get(i), points);
         }
@@ -408,12 +410,14 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         }
 
         final Hero heroes = Hero.getInstance();
-        final int heroPoints =
-                heroes.isHero(nobleId) || heroes.isUnclaimedHero(nobleId) ? OlympiadConfig.OLYMPIAD_HERO_POINTS : 0;
+        final int heroPoints = heroes.isHero(nobleId) || heroes.isUnclaimedHero(nobleId)
+                ? GameSettings.OLYMPIAD.get().passes().hero()
+                : 0;
         final long points = rankPoints + heroPoints + (noble.getInt(COMP_WON) > 0 ? 10 : 5);
         noble.set(POINTS, 0);
-        if ((points * OlympiadConfig.OLYMPIAD_GP_PER_POINT) > 0) {
-            unclaimedPasses.put(nobleId, points * OlympiadConfig.OLYMPIAD_GP_PER_POINT);
+        if ((points * GameSettings.OLYMPIAD.get().passes().perPoint()) > 0) {
+            unclaimedPasses.put(
+                    nobleId, points * GameSettings.OLYMPIAD.get().passes().perPoint());
         }
     }
 
@@ -430,7 +434,12 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             if (passes != null) {
                 WorldPartition.writeBehind().join(PASSES_ID);
                 WorldPartition.writeBehind().join(player.getCharacterId());
-                Items.grant(ItemProcessType.REWARD, player, OlympiadConfig.OLYMPIAD_COMP_RITEM, passes, player);
+                Items.grant(
+                        ItemProcessType.REWARD,
+                        player,
+                        GameSettings.OLYMPIAD.get().passes().item(),
+                        passes,
+                        player);
             }
         });
     }
@@ -441,12 +450,12 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         }
 
         compStart = ClockBridge.calendar();
-        if (OlympiadConfig.OLYMPIAD_USE_CUSTOM_PERIOD_SETTINGS) {
+        if (GameSettings.OLYMPIAD.get().ownPeriod().enabled()) {
             final int currentDay = compStart.get(Calendar.DAY_OF_WEEK);
             boolean dayFound = false;
             int dayCounter = 0;
             for (int i = currentDay; i < 8; i++) {
-                if (OlympiadConfig.OLYMPIAD_COMPETITION_DAYS.contains(i)) {
+                if (isCompetitionDay(i)) {
                     dayFound = true;
                     break;
                 }
@@ -456,7 +465,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
 
             if (!dayFound) {
                 for (int i = 1; i < 8; i++) {
-                    if (OlympiadConfig.OLYMPIAD_COMPETITION_DAYS.contains(i)) {
+                    if (isCompetitionDay(i)) {
                         break;
                     }
 
@@ -469,9 +478,13 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             }
         }
 
-        compStart.set(Calendar.HOUR_OF_DAY, OlympiadConfig.OLYMPIAD_START_TIME);
-        compStart.set(Calendar.MINUTE, OlympiadConfig.OLYMPIAD_MIN);
-        compEnd = compStart.getTimeInMillis() + OlympiadConfig.OLYMPIAD_CPERIOD;
+        compStart.set(
+                Calendar.HOUR_OF_DAY,
+                GameSettings.OLYMPIAD.get().schedule().start().getHour());
+        compStart.set(
+                Calendar.MINUTE, GameSettings.OLYMPIAD.get().schedule().start().getMinute());
+        compEnd = compStart.getTimeInMillis()
+                + GameSettings.OLYMPIAD.get().schedule().length().toMillis();
 
         if (scheduledOlympiadEnd != null) {
             scheduledOlympiadEnd.cancel(true);
@@ -517,7 +530,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             updateMonthlyData();
 
             final Calendar validationEnd = ClockBridge.calendar();
-            Olympiad.this.validationEnd = validationEnd.getTimeInMillis() + OlympiadConfig.OLYMPIAD_VPERIOD;
+            Olympiad.this.validationEnd = validationEnd.getTimeInMillis()
+                    + GameSettings.OLYMPIAD.get().schedule().validation().toMillis();
 
             settlePasses();
             scheduledValdationTask = WorldPartition.loop()
@@ -576,7 +590,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
                             gameManager = WorldPartition.loop()
                                     .scheduleAtFixedRate(
                                             OlympiadGameManager.getInstance(), 30000, 30000, TimeUnit.MILLISECONDS);
-                            if (OlympiadConfig.OLYMPIAD_ANNOUNCE_GAMES) {
+                            if (GameSettings.OLYMPIAD.get().match().announced()) {
                                 gameAnnouncer = WorldPartition.loop()
                                         .scheduleAtFixedRate(
                                                 new OlympiadAnnouncer(), 30000, 500, TimeUnit.MILLISECONDS);
@@ -676,7 +690,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         sm.number(currentCycle);
         World.broadcastToAllOnlinePlayers(sm.build());
 
-        if (!OlympiadConfig.OLYMPIAD_USE_CUSTOM_PERIOD_SETTINGS) {
+        if (!GameSettings.OLYMPIAD.get().ownPeriod().enabled()) {
             final Calendar currentTime = ClockBridge.calendar();
             currentTime.add(Calendar.MONTH, 1);
             currentTime.set(Calendar.DAY_OF_MONTH, 1);
@@ -687,7 +701,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             olympiadEnd = currentTime.getTimeInMillis();
 
             final Calendar nextChange = ClockBridge.calendar();
-            nextWeeklyChange = nextChange.getTimeInMillis() + OlympiadConfig.OLYMPIAD_WPERIOD;
+            nextWeeklyChange = nextChange.getTimeInMillis()
+                    + GameSettings.OLYMPIAD.get().schedule().week().toMillis();
         } else {
             final Calendar currentTime = ClockBridge.calendar();
             currentTime.set(Calendar.AM_PM, Calendar.AM);
@@ -697,36 +712,45 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
 
             final Calendar nextChange = ClockBridge.calendar();
 
-            switch (OlympiadConfig.OLYMPIAD_PERIOD) {
-                case "DAY": {
-                    currentTime.add(Calendar.DAY_OF_MONTH, OlympiadConfig.OLYMPIAD_PERIOD_MULTIPLIER);
+            switch (GameSettings.OLYMPIAD.get().ownPeriod().unit()) {
+                case DAY: {
+                    currentTime.add(
+                            Calendar.DAY_OF_MONTH,
+                            GameSettings.OLYMPIAD.get().ownPeriod().count());
                     currentTime.add(Calendar.DAY_OF_MONTH, -1); // last day is for validation
 
-                    if (OlympiadConfig.OLYMPIAD_PERIOD_MULTIPLIER >= 14) {
-                        nextWeeklyChange = nextChange.getTimeInMillis() + OlympiadConfig.OLYMPIAD_WPERIOD;
-                    } else if (OlympiadConfig.OLYMPIAD_PERIOD_MULTIPLIER >= 7) {
-                        nextWeeklyChange = nextChange.getTimeInMillis() + (OlympiadConfig.OLYMPIAD_WPERIOD / 2);
+                    if (GameSettings.OLYMPIAD.get().ownPeriod().count() >= 14) {
+                        nextWeeklyChange = nextChange.getTimeInMillis()
+                                + GameSettings.OLYMPIAD.get().schedule().week().toMillis();
                     } else {
-                        log.warn("Invalid config value for Config.OLYMPIAD_PERIOD_MULTIPLIER, must be >= 7");
+                        nextWeeklyChange = nextChange.getTimeInMillis()
+                                + (GameSettings.OLYMPIAD.get().schedule().week().toMillis() / 2);
                     }
                     break;
                 }
-                case "WEEK": {
-                    currentTime.add(Calendar.WEEK_OF_MONTH, OlympiadConfig.OLYMPIAD_PERIOD_MULTIPLIER);
+                case WEEK: {
+                    currentTime.add(
+                            Calendar.WEEK_OF_MONTH,
+                            GameSettings.OLYMPIAD.get().ownPeriod().count());
                     currentTime.add(Calendar.DAY_OF_MONTH, -1);
 
-                    if (OlympiadConfig.OLYMPIAD_PERIOD_MULTIPLIER > 1) {
-                        nextWeeklyChange = nextChange.getTimeInMillis() + OlympiadConfig.OLYMPIAD_WPERIOD;
+                    if (GameSettings.OLYMPIAD.get().ownPeriod().count() > 1) {
+                        nextWeeklyChange = nextChange.getTimeInMillis()
+                                + GameSettings.OLYMPIAD.get().schedule().week().toMillis();
                     } else {
-                        nextWeeklyChange = nextChange.getTimeInMillis() + (OlympiadConfig.OLYMPIAD_WPERIOD / 2);
+                        nextWeeklyChange = nextChange.getTimeInMillis()
+                                + (GameSettings.OLYMPIAD.get().schedule().week().toMillis() / 2);
                     }
                     break;
                 }
-                case "MONTH": {
-                    currentTime.add(Calendar.MONTH, OlympiadConfig.OLYMPIAD_PERIOD_MULTIPLIER);
+                case MONTH: {
+                    currentTime.add(
+                            Calendar.MONTH,
+                            GameSettings.OLYMPIAD.get().ownPeriod().count());
                     currentTime.add(Calendar.DAY_OF_MONTH, -1);
 
-                    nextWeeklyChange = nextChange.getTimeInMillis() + OlympiadConfig.OLYMPIAD_WPERIOD;
+                    nextWeeklyChange = nextChange.getTimeInMillis()
+                            + GameSettings.OLYMPIAD.get().schedule().week().toMillis();
                     break;
                 }
             }
@@ -765,12 +789,24 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         return setNewCompBegin();
     }
 
+    /** @param day of a {@link Calendar}, whose week begins on Sunday */
+    private static boolean isCompetitionDay(int day) {
+        return GameSettings.OLYMPIAD
+                .get()
+                .ownPeriod()
+                .days()
+                .contains(day == Calendar.SUNDAY ? DayOfWeek.SUNDAY : DayOfWeek.of(day - 1));
+    }
+
     private long setNewCompBegin() {
         compStart = ClockBridge.calendar();
 
         int currentDay = compStart.get(Calendar.DAY_OF_WEEK);
-        compStart.set(Calendar.HOUR_OF_DAY, OlympiadConfig.OLYMPIAD_START_TIME);
-        compStart.set(Calendar.MINUTE, OlympiadConfig.OLYMPIAD_MIN);
+        compStart.set(
+                Calendar.HOUR_OF_DAY,
+                GameSettings.OLYMPIAD.get().schedule().start().getHour());
+        compStart.set(
+                Calendar.MINUTE, GameSettings.OLYMPIAD.get().schedule().start().getMinute());
 
         if (currentDay == compStart.get(Calendar.DAY_OF_WEEK)) {
             if (currentDay == Calendar.SATURDAY) {
@@ -780,11 +816,11 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             }
         }
 
-        if (OlympiadConfig.OLYMPIAD_USE_CUSTOM_PERIOD_SETTINGS) {
+        if (GameSettings.OLYMPIAD.get().ownPeriod().enabled()) {
             boolean dayFound = false;
             int dayCounter = 0;
             for (int i = currentDay; i < 8; i++) {
-                if (OlympiadConfig.OLYMPIAD_COMPETITION_DAYS.contains(i)) {
+                if (isCompetitionDay(i)) {
                     dayFound = true;
                     break;
                 }
@@ -794,7 +830,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
 
             if (!dayFound) {
                 for (int i = 1; i < 8; i++) {
-                    if (OlympiadConfig.OLYMPIAD_COMPETITION_DAYS.contains(i)) {
+                    if (isCompetitionDay(i)) {
                         break;
                     }
 
@@ -808,7 +844,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         }
 
         compStart.add(Calendar.HOUR_OF_DAY, 24);
-        compEnd = compStart.getTimeInMillis() + OlympiadConfig.OLYMPIAD_CPERIOD;
+        compEnd = compStart.getTimeInMillis()
+                + GameSettings.OLYMPIAD.get().schedule().length().toMillis();
 
         log.info("Olympiad System: New Schedule @ {}", compStart.getTime());
 
@@ -838,10 +875,15 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
                             resetWeeklyMatches();
                             log.info("Olympiad System: Reset weekly matches to nobles");
 
-                            nextWeeklyChange = ClockBridge.wallMillis() + OlympiadConfig.OLYMPIAD_WPERIOD;
+                            nextWeeklyChange = ClockBridge.wallMillis()
+                                    + GameSettings.OLYMPIAD
+                                            .get()
+                                            .schedule()
+                                            .week()
+                                            .toMillis();
                         },
                         getMillisToWeekChange(),
-                        OlympiadConfig.OLYMPIAD_WPERIOD,
+                        GameSettings.OLYMPIAD.get().schedule().week().toMillis(),
                         TimeUnit.MILLISECONDS);
     }
 
@@ -854,10 +896,15 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             nobleInfo.set(
                     POINTS,
                     Math.clamp(
-                            nobleInfo.getInt(POINTS, 0) + OlympiadConfig.OLYMPIAD_WEEKLY_POINTS,
+                            nobleInfo.getInt(POINTS, 0)
+                                    + GameSettings.OLYMPIAD.get().points().weekly(),
                             0,
-                            (nobleInfo.getInt(COMP_DONE, 0) * OlympiadConfig.OLYMPIAD_MAX_POINTS)
-                                    + (OlympiadConfig.OLYMPIAD_WEEKLY_POINTS * 4)));
+                            (nobleInfo.getInt(COMP_DONE, 0)
+                                            * GameSettings.OLYMPIAD
+                                                    .get()
+                                                    .points()
+                                                    .maxPerMatch())
+                                    + (GameSettings.OLYMPIAD.get().points().weekly() * 4)));
         }
     }
 
@@ -984,7 +1031,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         final Map<Integer, Entry<Integer, StatSet>> best = new HashMap<>();
         for (Entry<Integer, StatSet> noble : nobleStats.entrySet()) {
             final StatSet stats = noble.getValue();
-            if ((stats.getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES) && (stats.getInt(COMP_WON) > 0)) {
+            if ((stats.getInt(COMP_DONE) >= GameSettings.OLYMPIAD.get().passes().minMatches())
+                    && (stats.getInt(COMP_WON) > 0)) {
                 best.merge(stats.getInt(CLASS_ID), noble, BinaryOperator.minBy(Entry.comparingByValue(RANKING)));
             }
         }
@@ -1101,10 +1149,11 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         final List<Integer> classIds = classId == PlayerClass.MALE_SOUL_HOUND.getId()
                 ? List.of(classId, PlayerClass.FEMALE_SOUL_HOUND.getId())
                 : List.of(classId);
-        final Map<Integer, StatSet> nobles = OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS ? snapshot : nobleStats;
+        final Map<Integer, StatSet> nobles = GameSettings.OLYMPIAD.get().monthlyWinnersShown() ? snapshot : nobleStats;
         return nobles.entrySet().stream()
                 .filter(noble -> classIds.contains(noble.getValue().getInt(CLASS_ID)))
-                .filter(noble -> noble.getValue().getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES)
+                .filter(noble -> noble.getValue().getInt(COMP_DONE)
+                        >= GameSettings.OLYMPIAD.get().passes().minMatches())
                 .sorted(Entry.comparingByValue(RANKING))
                 .limit(10)
                 .map(noble -> CharInfoTable.getInstance().getNameById(noble.getKey()))
@@ -1159,23 +1208,24 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
 
     public int getRemainingWeeklyMatches(int objId) {
         WorldPartition.assertOwner();
-        return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES - getCompetitionDoneWeek(objId), 0);
+        return Math.max(GameSettings.OLYMPIAD.get().weeklyMatches().total() - getCompetitionDoneWeek(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesClassed(int objId) {
         WorldPartition.assertOwner();
-        return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_CLASSED - getCompetitionDoneWeekClassed(objId), 0);
+        return Math.max(
+                GameSettings.OLYMPIAD.get().weeklyMatches().classed() - getCompetitionDoneWeekClassed(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesNonClassed(int objId) {
         WorldPartition.assertOwner();
         return Math.max(
-                OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_NON_CLASSED - getCompetitionDoneWeekNonClassed(objId), 0);
+                GameSettings.OLYMPIAD.get().weeklyMatches().nonClassed() - getCompetitionDoneWeekNonClassed(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesTeam(int objId) {
         WorldPartition.assertOwner();
-        return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_TEAM - getCompetitionDoneWeekTeam(objId), 0);
+        return Math.max(GameSettings.OLYMPIAD.get().weeklyMatches().teams() - getCompetitionDoneWeekTeam(objId), 0);
     }
 
     protected void deleteNobles() {

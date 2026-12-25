@@ -7,9 +7,11 @@ package app.l2nx.highfive.integration.character;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
@@ -26,20 +28,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
 /** A noble gets its passes once, whenever the server dies. */
-@ResourceLock("OlympiadConfig")
+@ResourceLock("GameSettings.OLYMPIAD")
 class OlympiadPassesJdbcTest extends CharacterLoopFixture {
     private static final long OWED = 110_000;
 
-    private final boolean enabled = OlympiadConfig.OLYMPIAD_ENABLED;
-    private final int item = OlympiadConfig.OLYMPIAD_COMP_RITEM;
+    private final ChangedSetting<OlympiadSettings> olympiadSettings =
+            ChangedSetting.of(GameSettings.OLYMPIAD, "passes.item=" + POTION_ID);
     private UUID characterId;
     private Player noble;
     private Olympiad olympiad;
 
     @BeforeEach
     void owePasses() {
-        OlympiadConfig.OLYMPIAD_ENABLED = true;
-        OlympiadConfig.OLYMPIAD_COMP_RITEM = POTION_ID;
         characterId = storedCharacter();
         JDBC.sql("DELETE FROM olympiad_passes").update();
         JDBC.sql("DELETE FROM olympiad_status").update();
@@ -66,8 +66,7 @@ class OlympiadPassesJdbcTest extends CharacterLoopFixture {
 
     @AfterEach
     void restore() {
-        OlympiadConfig.OLYMPIAD_ENABLED = enabled;
-        OlympiadConfig.OLYMPIAD_COMP_RITEM = item;
+        olympiadSettings.close();
         JDBC.sql("DELETE FROM olympiad_status").update();
     }
 

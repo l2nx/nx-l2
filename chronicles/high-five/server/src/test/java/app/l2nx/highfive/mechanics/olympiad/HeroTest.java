@@ -19,12 +19,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -85,7 +87,7 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("OlympiadConfig")
+@ResourceLock("GameSettings.OLYMPIAD")
 class HeroTest {
     private static final int CHARACTER_ID = 268_480_000;
     private static final UUID HEROES_ID = AggregateIds.named(HeroesAggregate.TYPE);
@@ -102,13 +104,12 @@ class HeroTest {
     private final List<Runnable> retries = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
-    private boolean olympiadEnabled;
+    private final ChangedSetting<OlympiadSettings> olympiadSettings =
+            ChangedSetting.of(GameSettings.OLYMPIAD, new String[0]);
     private Hero hero;
 
     @BeforeEach
     void createHero() {
-        olympiadEnabled = OlympiadConfig.OLYMPIAD_ENABLED;
-        OlympiadConfig.OLYMPIAD_ENABLED = true;
         bind(ClanTable.class, ClanTable::getInstance, clanTable);
         bind(CharInfoTable.class, CharInfoTable::getInstance, mock(CharInfoTable.class));
         bind(IdManager.class, IdManager::getInstance, ids);
@@ -131,7 +132,7 @@ class HeroTest {
     @AfterEach
     void restore() {
         bridges.forEach(MockedStatic::close);
-        OlympiadConfig.OLYMPIAD_ENABLED = olympiadEnabled;
+        olympiadSettings.close();
     }
 
     private void runOffLoopAndRetries() {

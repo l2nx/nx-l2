@@ -26,7 +26,6 @@ package app.l2nx.highfive.mechanics.olympiad;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -92,7 +91,8 @@ public class OlympiadManager {
         WorldPartition.assertOwner();
         final IntList result = new IntArrayList();
         for (Int2ObjectMap.Entry<List<Integer>> classed : registeredClassBased.int2ObjectEntrySet()) {
-            if (classed.getValue().size() >= OlympiadConfig.OLYMPIAD_CLASSED) {
+            if (classed.getValue().size()
+                    >= GameSettings.OLYMPIAD.get().participants().classed()) {
                 result.add(classed.getIntKey());
             }
         }
@@ -218,11 +218,13 @@ public class OlympiadManager {
     }
 
     protected boolean hasEnoughRegisteredNonClassed() {
-        return registeredNonClassBased.size() >= OlympiadConfig.OLYMPIAD_NONCLASSED;
+        return registeredNonClassBased.size()
+                >= GameSettings.OLYMPIAD.get().participants().nonClassed();
     }
 
     protected boolean hasEnoughRegisteredTeams() {
-        return registeredTeamsBased.size() >= OlympiadConfig.OLYMPIAD_TEAMS;
+        return registeredTeamsBased.size()
+                >= GameSettings.OLYMPIAD.get().participants().teams();
     }
 
     protected void clearRegistered() {
@@ -626,7 +628,7 @@ public class OlympiadManager {
             statDat = new StatSet();
             statDat.set(Olympiad.CLASS_ID, PlayerClasses.of(noble).getBase());
             statDat.set(Olympiad.CHAR_NAME, noble.getName());
-            statDat.set(Olympiad.POINTS, OlympiadConfig.OLYMPIAD_START_POINTS);
+            statDat.set(Olympiad.POINTS, GameSettings.OLYMPIAD.get().points().start());
             statDat.set(Olympiad.COMP_DONE, 0);
             statDat.set(Olympiad.COMP_WON, 0);
             statDat.set(Olympiad.COMP_LOST, 0);

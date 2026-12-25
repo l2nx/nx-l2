@@ -10,17 +10,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
@@ -63,7 +65,7 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("OlympiadConfig")
+@ResourceLock("GameSettings.OLYMPIAD")
 class OlympiadAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final UUID OLYMPIAD_ID = AggregateIds.named(OlympiadAggregate.TYPE);
@@ -77,10 +79,8 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
-    private boolean olympiadEnabled;
-    private long weekPeriod;
-    private long competitionPeriod;
-    private int startTime;
+    private final ChangedSetting<OlympiadSettings> olympiadSettings =
+            ChangedSetting.of(GameSettings.OLYMPIAD, new String[0]);
     private int noble;
 
     private Olympiad olympiad() {
@@ -96,11 +96,6 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
 
     @BeforeEach
     void storeOlympiad() {
-        olympiadEnabled = OlympiadConfig.OLYMPIAD_ENABLED;
-        weekPeriod = OlympiadConfig.OLYMPIAD_WPERIOD;
-        competitionPeriod = OlympiadConfig.OLYMPIAD_CPERIOD;
-        startTime = OlympiadConfig.OLYMPIAD_START_TIME;
-        OlympiadConfig.OLYMPIAD_ENABLED = true;
         new IdManager(registry);
         bind(AntiFeedManager.class, AntiFeedManager::getInstance, mock(AntiFeedManager.class));
         final CharInfoTable names = mock(CharInfoTable.class);
@@ -141,10 +136,7 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void restore() {
         bridges.forEach(MockedStatic::close);
-        OlympiadConfig.OLYMPIAD_ENABLED = olympiadEnabled;
-        OlympiadConfig.OLYMPIAD_WPERIOD = weekPeriod;
-        OlympiadConfig.OLYMPIAD_CPERIOD = competitionPeriod;
-        OlympiadConfig.OLYMPIAD_START_TIME = startTime;
+        olympiadSettings.close();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -176,25 +168,13 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
 
     @Nested
     class EndOfAPeriod {
-        private final int minimum = OlympiadConfig.OLYMPIAD_MIN_MATCHES;
-        private final int bestRank = OlympiadConfig.OLYMPIAD_RANK1_POINTS;
-        private final int perPoint = OlympiadConfig.OLYMPIAD_GP_PER_POINT;
-        private final int maxPoints = OlympiadConfig.OLYMPIAD_MAX_POINTS;
-        private final long validation = OlympiadConfig.OLYMPIAD_VPERIOD;
         // Each is one transaction; a dying server has done some of them.
         private final Deque<Runnable> writes = new ArrayDeque<>();
         private Olympiad beforeTheEnd;
 
         @BeforeEach
         void competition() {
-            OlympiadConfig.OLYMPIAD_WPERIOD = Duration.ofDays(7).toMillis();
-            OlympiadConfig.OLYMPIAD_CPERIOD = Duration.ofHours(1).toMillis();
-            OlympiadConfig.OLYMPIAD_START_TIME = 23;
-            OlympiadConfig.OLYMPIAD_MIN_MATCHES = 5;
-            OlympiadConfig.OLYMPIAD_RANK1_POINTS = 100;
-            OlympiadConfig.OLYMPIAD_GP_PER_POINT = 1_000;
-            OlympiadConfig.OLYMPIAD_MAX_POINTS = 10;
-            OlympiadConfig.OLYMPIAD_VPERIOD = Duration.ofDays(1).toMillis();
+            olympiadSettings.to("schedule.length=1h", "schedule.start=23:00", "passes.min-matches=5");
             bind(Hero.class, Hero::getInstance, mock(Hero.class));
             JDBC.sql("""
                 UPDATE olympiad_status
@@ -211,15 +191,6 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
                     new SimpleMeterRegistry()));
             beforeTheEnd = olympiad();
             WorldLoopExtension.runInPass(beforeTheEnd::load);
-        }
-
-        @AfterEach
-        void restorePoints() {
-            OlympiadConfig.OLYMPIAD_MIN_MATCHES = minimum;
-            OlympiadConfig.OLYMPIAD_RANK1_POINTS = bestRank;
-            OlympiadConfig.OLYMPIAD_GP_PER_POINT = perPoint;
-            OlympiadConfig.OLYMPIAD_MAX_POINTS = maxPoints;
-            OlympiadConfig.OLYMPIAD_VPERIOD = validation;
         }
 
         private static List<String> stored() {
@@ -312,9 +283,7 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
         @Test
         void save_shouldInsertTheStatus_whenTheDatabaseHasNone() {
             // A first start opens a competition period: its timers must lie ahead of the test clock.
-            OlympiadConfig.OLYMPIAD_WPERIOD = Duration.ofDays(7).toMillis();
-            OlympiadConfig.OLYMPIAD_CPERIOD = Duration.ofHours(1).toMillis();
-            OlympiadConfig.OLYMPIAD_START_TIME = 23;
+            olympiadSettings.to("schedule.length=1h", "schedule.start=23:00");
             JDBC.sql("DELETE FROM olympiad_status").update();
             final Olympiad firstStart = olympiad();
             WorldLoopExtension.runInPass(firstStart::load);

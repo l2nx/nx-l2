@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -17,7 +18,7 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.HeroesAggregate;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -62,7 +64,7 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("OlympiadConfig")
+@ResourceLock("GameSettings.OLYMPIAD")
 class HeroesAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final UUID HEROES_ID = AggregateIds.named(HeroesAggregate.TYPE);
@@ -79,15 +81,14 @@ class HeroesAggregateWriteTest extends RepositoryTest {
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
-    private boolean olympiadEnabled;
+    private final ChangedSetting<OlympiadSettings> olympiadSettings =
+            ChangedSetting.of(GameSettings.OLYMPIAD, new String[0]);
     private int currentHero;
     private int formerHero;
 
     @BeforeEach
     void storeHeroes() {
         bridges.add(mockStatic(RankChanges.class));
-        olympiadEnabled = OlympiadConfig.OLYMPIAD_ENABLED;
-        OlympiadConfig.OLYMPIAD_ENABLED = true;
         new IdManager(registry);
         bind(ClanTable.class, ClanTable::getInstance, mock(ClanTable.class));
         final CharInfoTable names = mock(CharInfoTable.class);
@@ -114,7 +115,7 @@ class HeroesAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void restore() {
         bridges.forEach(MockedStatic::close);
-        OlympiadConfig.OLYMPIAD_ENABLED = olympiadEnabled;
+        olympiadSettings.close();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {

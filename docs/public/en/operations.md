@@ -115,8 +115,8 @@ Four additions are on, each for a reason:
 | Four languages, asked for at the first login and changed with `.lang`    | `l2nx.languages`: `offered.p267`, `offered.p557`, `fallback`, `command` | they change texts and no rule             |
 | Tools for the staff, as chat bans by voiced commands                     | `l2nx.chat.moderation.commands`, `GMStartup*` in `General.ini`          | no player can use them                    |
 
-A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `OlympiadClassedParticipants` and
-`OlympiadNonClassedParticipants` in `Olympiad.ini`, or it never begins.
+A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `l2nx.olympiad.participants.classed` and
+`non-classed`, or it never begins.
 
 **What players may leave on the ground** has two limits in `config/General.ini`: `MaxDroppedItemsPerPlayer`, 1,000 of one character, and
 `MaxDroppedItemsPerRegion`, 250 in one square of 2,048. At a limit nobody can drop more there. What a death takes falls down all the

@@ -115,8 +115,8 @@ Rate в `config/Rates.ini` может быть дробным. У `QuestItemDrop
 | Четыре языка: вопрос при первом входе, смена через `.lang`          | `l2nx.languages`: `offered.p267`, `offered.p557`, `fallback`, `command` | меняют тексты, а не правила               |
 | Инструменты для персонала, например баны чата голосовыми командами  | `l2nx.chat.moderation.commands`, `GMStartup*` в `General.ini`           | игрокам недоступны                        |
 
-Матчу олимпиады нужны 11 записавшихся, как в официальной игре. На маленьком сервере уменьшите `OlympiadClassedParticipants` и
-`OlympiadNonClassedParticipants` в `Olympiad.ini`, иначе он не начнётся.
+Матчу олимпиады нужны 11 записавшихся, как в официальной игре. На маленьком сервере уменьшите `l2nx.olympiad.participants.classed` и
+`non-classed`, иначе он не начнётся.
 
 **Сколько вещей игроки могут оставить на земле,** задают два предела в `config/General.ini`: `MaxDroppedItemsPerPlayer`, 1 000 вещей
 одного персонажа, и `MaxDroppedItemsPerRegion`, 250 вещей в одном квадрате 2 048. На пределе бросить там больше нельзя. Потерянное при

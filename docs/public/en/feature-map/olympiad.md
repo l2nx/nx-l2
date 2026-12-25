@@ -23,7 +23,7 @@ point-to-reward exchange · period length (month / custom).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/olympiad/Olympiad.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/OlympiadConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Olympiad.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/olympiad/Olympiad.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/olympiad/OlympiadSettings.java` (`l2nx.olympiad`)
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java` (1802 lines), `mobius-il:dist/game/config/Olympiad.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java`, `mobius-ess:dist/game/config/Olympiad.ini`, `mobius-ess:dist/game/data/scripts/handlers/dailymissions/OlympiadDailyMissionHandler.java`
 
