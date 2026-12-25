@@ -48,7 +48,9 @@ public class BossZone extends ZoneType {
 
     private final int[] oustLoc = new int[3];
 
-    // Entry deadline in game millis per character, set on logout or by allowPlayerEntry.
+    // Entry deadline in game millis per character, set by allowPlayerEntry or when it leaves the game inside. It stays
+    // while the character is inside, so the entry gets one answer however often it asks; it goes when the character
+    // leaves online or comes too late.
     private final Object2LongOpenHashMap<UUID> playerAllowedReEntryTimes = new Object2LongOpenHashMap<>();
 
     // Admitted characters in admission order; they may also re-enter after a server restart within timeInvade.
@@ -87,21 +89,12 @@ public class BossZone extends ZoneType {
             }
 
             final UUID characterId = player.getCharacterId();
-            if (playersAllowed.contains(characterId)) {
-                if (!playerAllowedReEntryTimes.containsKey(characterId)) {
-                    if (WorldLoader.getStartTime() > (ClockBridge.gameMillis() - timeInvade)) {
-                        return;
-                    }
-                } else {
-                    final long expirationTime = playerAllowedReEntryTimes.removeLong(characterId);
-                    if (expirationTime > ClockBridge.gameMillis()) {
-                        return;
-                    }
-                }
-
-                playersAllowed.remove(characterId);
+            if (isAdmitted(characterId)) {
+                return;
             }
 
+            playerAllowedReEntryTimes.removeLong(characterId);
+            playersAllowed.remove(characterId);
             oust(player);
         } else if (creature.isSummon()) {
             final Player player = creature.controller();
@@ -204,21 +197,27 @@ public class BossZone extends ZoneType {
         return false;
     }
 
-    /** The same question as {@link #onEnter}, which takes the entry when the character is in the world. */
+    /**
+     * The same question as {@link #onEnter}, with the same answer before the character is in the world and once it has
+     * come in: neither takes the entry of one that is admitted. The time counts at the moment of the question: an entry
+     * that runs out while the client loads is over.
+     */
     @Override
     public Location wayOutAtEntry(Player player) {
         WorldPartition.assertOwner();
-        final UUID characterId = player.getCharacterId();
-        final boolean admitted = playersAllowed.contains(characterId)
-                && (playerAllowedReEntryTimes.containsKey(characterId)
-                        ? playerAllowedReEntryTimes.getLong(characterId) > ClockBridge.gameMillis()
-                        : WorldLoader.getStartTime() > (ClockBridge.gameMillis() - timeInvade));
-        if (admitted) {
+        if (isAdmitted(player.getCharacterId())) {
             return null;
         }
         return hasPlaceBefore()
                 ? new Location(oustLoc[0], oustLoc[1], oustLoc[2])
                 : MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
+    }
+
+    private boolean isAdmitted(UUID characterId) {
+        return playersAllowed.contains(characterId)
+                && (playerAllowedReEntryTimes.containsKey(characterId)
+                        ? playerAllowedReEntryTimes.getLong(characterId) > ClockBridge.gameMillis()
+                        : WorldLoader.getStartTime() > (ClockBridge.gameMillis() - timeInvade));
     }
 
     private boolean hasPlaceBefore() {

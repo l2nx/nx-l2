@@ -17,6 +17,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.highfive.WorldLoader;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.LateLeavers;
 import app.l2nx.highfive.entity.Location;
@@ -25,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneTestObjects;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.GrandBossManager;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -97,9 +101,65 @@ class BossZoneTest {
         }
     }
 
-    /** Asked before the character is in the world: the entry itself is taken when it comes in. */
+    /** Asked before the character is in the world and once more when it is there: both times the answer is the same. */
     @Nested
     class WayOutAtEntry {
+        private static final Duration TIME_TO_COME_BACK = Duration.ofMinutes(30);
+
+        @Test
+        void wayOutAtEntry_shouldStayTheSame_whenWhoComesBackInTimeHasEntered() {
+            final BossZone zone = bossZone();
+
+            try (MockedStatic<WorldLoader> loader = mockStatic(WorldLoader.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    serverUpFor(loader, TIME_TO_COME_BACK.plusMinutes(1));
+                    loseTheConnectionInside(zone);
+
+                    assertThat(zone.wayOutAtEntry(first)).isNull();
+                    zone.revalidateInZone(first);
+                    assertThat(zone.wayOutAtEntry(first)).isNull();
+                });
+            }
+
+            verify(first, never()).teleToLocation(anyInt(), anyInt(), anyInt());
+        }
+
+        @Test
+        void revalidateInZone_shouldOustAndForgetTheTime_whenWhoComesBackIsTooLate(ManualGameClock clock) {
+            final BossZone zone = bossZone();
+
+            try (MockedStatic<WorldLoader> loader = mockStatic(WorldLoader.class)) {
+                WorldLoopExtension.runInPass(() -> loseTheConnectionInside(zone));
+                clock.advance(TIME_TO_COME_BACK.plusMinutes(1));
+                WorldLoopExtension.runInPass(() -> {
+                    assertThat(zone.wayOutAtEntry(first)).isEqualTo(new Location(1_000, 2_000, -300));
+                    zone.revalidateInZone(first);
+                    assertThat(zone.getAllowedPlayers()).isEmpty();
+
+                    // Only for one on the list without a time does the start of the server count: a time left behind
+                    // would still close the lair to it.
+                    zone.setAllowedPlayers(List.of(first.getCharacterId()));
+                    serverUpFor(loader, Duration.ZERO);
+                    assertThat(zone.wayOutAtEntry(first)).isNull();
+                });
+            }
+
+            verify(first).teleToLocation(1000, 2000, -300);
+        }
+
+        private void loseTheConnectionInside(BossZone zone) {
+            zone.setParameter("InvadeTime", String.valueOf(TIME_TO_COME_BACK.toMillis()));
+            zone.allowPlayerEntry(first, 60);
+            zone.revalidateInZone(first);
+            when(first.isOnline()).thenReturn(false);
+            zone.removeCharacter(first);
+            when(first.isOnline()).thenReturn(true);
+        }
+
+        private static void serverUpFor(MockedStatic<WorldLoader> loader, Duration time) {
+            loader.when(WorldLoader::getStartTime).thenReturn(ClockBridge.gameMillis() - time.toMillis());
+        }
+
         @Test
         void wayOutAtEntry_shouldBeThePlaceBeforeTheLair_forWhomNobodyLetIn() {
             final BossZone zone = bossZone();
