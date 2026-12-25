@@ -195,6 +195,41 @@ class AttackableDeathTest {
             assertThat(log).containsExactly("drop:" + 0x7ffe_010b);
         }
 
+        /** A rival has made the first invulnerable, and it still is when the second kills the raid. */
+        @Test
+        void calculateRewards_shouldPayBothOfARaid_whenOneIsInvulnerableAtItsDeath() {
+            final Player first = player(0x7ffe_010f);
+            final Player second = player(0x7ffe_0110);
+            final WorldRegion region = mock(WorldRegion.class);
+            when(region.isSurroundingRegion(region)).thenReturn(true);
+
+            try (ChangedSetting<RatesSettings> _ = ChangedSetting.of(GameSettings.RATES, new String[0])) {
+                WorldLoopExtension.runInPass(() -> {
+                    final RecordingAttackable raid = new RecordingAttackable(log);
+                    raid.setIsRaid(true);
+                    standAt(raid, first, second);
+                    raid.setWorldRegion(region);
+                    raid.setMustRewardExpSp(true);
+                    for (Player player : List.of(first, second)) {
+                        when(player.isSpawned()).thenReturn(true);
+                        when(player.getLevel()).thenReturn(raid.getLevel());
+                        when(player.getWorldRegion()).thenReturn(region);
+                        when(player.calcStat(any(), anyDouble(), any(), any())).thenAnswer(call -> call.getArgument(1));
+                    }
+                    raid.addDamageHate(first, 600, 1);
+                    raid.addDamageHate(second, 200, 1);
+                    when(first.isInvul()).thenReturn(true);
+                    assertThat(raid.getHating(first)).isZero();
+                    raid.addDamageHate(second, 200, 1);
+                    raid.calculateRewards(second);
+                });
+            }
+
+            assertThat(log).containsExactly("drop:" + 0x7ffe_010f);
+            verify(first).addExpAndSp(eq(2_646d), anyDouble(), anyBoolean());
+            verify(second).addExpAndSp(eq(1_764d), anyDouble(), anyBoolean());
+        }
+
         static Stream<Named<BiConsumer<Player, Boolean>>> spared() {
             return Stream.of(
                     Named.of(
