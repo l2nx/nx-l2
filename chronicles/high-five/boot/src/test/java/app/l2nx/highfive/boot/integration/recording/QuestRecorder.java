@@ -134,6 +134,7 @@ final class QuestRecorder {
     private DrawnRandom random = generator("start");
     private long deadline;
     private WorldTimers worldTimers;
+    private ScriptFailures scriptFailures;
 
     /** @param sources the source root of the scripts */
     QuestRecorder(Path sources, Scripts scripts, MeterRegistry meters) {
@@ -174,7 +175,8 @@ final class QuestRecorder {
         deadline = System.nanoTime() + LIMIT_OF_QUEST.toNanos();
         return bound(() -> {
             worldTimers = new WorldTimers();
-            try {
+            try (ScriptFailures logged = new ScriptFailures()) {
+                scriptFailures = logged;
                 return play(quest, plan);
             } finally {
                 worldTimers.cancelAll();
@@ -504,7 +506,7 @@ final class QuestRecorder {
         } catch (NoEnd e) {
             throw e;
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            exception = e.getClass().getName() + " at " + e.getStackTrace()[0];
+            exception = textOf(e);
         }
         final boolean drew = random.drew;
 
@@ -709,8 +711,14 @@ final class QuestRecorder {
                 meters.counter("l2nx.script.failures", "script", script).count();
         if (count > failures.getOrDefault(script, 0.0)) {
             failures.put(script, count);
-            throw new IllegalStateException("the script failed, see the log");
+            throw new IllegalStateException("a handler of the script failed", scriptFailures.lastOf(script));
         }
+    }
+
+    private static String textOf(Throwable thrown) {
+        final String text = thrown.getClass().getName() + " at " + thrown.getStackTrace()[0];
+        final Throwable cause = thrown.getCause();
+        return cause == null ? text : text + ", caused by " + cause.getMessage() + ": " + textOf(cause);
     }
 
     // As Spawn makes one, but without a spawn: it is not in the world and does not come back.
