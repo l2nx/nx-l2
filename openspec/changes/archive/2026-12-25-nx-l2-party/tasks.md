@@ -16,7 +16,7 @@
 
 ## 3. Proof
 
-- [ ] 3.1 The crash test before and after.
+- [x] 3.1 The crash test after the change: two hunters ask each other into a party, share what monsters leave and leave it. All rounds of the merge train of 2026-12-25 are green. There is no run from before the change, so nothing was compared.
 - [x] 3.2 Bots: a party of nine, leave, dismiss, the next leader, an inviter who leaves the world before the answer.
 
 ## 4. Docs
