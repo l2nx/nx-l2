@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.freight.FreightReceivers;
 import app.l2nx.highfive.freight.Freights;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.message.MessageKey;
@@ -45,7 +46,7 @@ public class Freight implements IBypassHandler {
         if (command.equalsIgnoreCase(COMMANDS[0])) {
             Warehouses.showWithdrawal(player, WarehouseKind.FREIGHT);
         } else if (command.equalsIgnoreCase(COMMANDS[1])) {
-            if (player.getAccountChars().isEmpty()) {
+            if (FreightReceivers.of(player).isEmpty()) {
                 player.tell(MessageKey.THAT_CHARACTER_DOES_NOT_EXIST);
             } else {
                 NpcServices.open(player, NpcService.FREIGHT_SEND, npc);
