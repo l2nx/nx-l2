@@ -52,6 +52,12 @@ class LogoutHandler implements ContextCommandHandler<GameClient, Logout> {
 
     @Override
     public void handle(GameClient client, Logout command) {
+        final Player player = client.getPlayer();
+        if (player == null || !player.hasEnteredWorld()) {
+            // Nothing to wait for, and the entry asked for right behind it would overtake one that waits.
+            logOut(client);
+            return;
+        }
         MassWork.run(Kind.PLAYER, () -> logOut(client));
     }
 
