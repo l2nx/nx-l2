@@ -235,7 +235,8 @@ endpoints.
   commands of a game master.
 - **A reload reads in the background and swaps in one pass** ([#417](https://github.com/l2nx/nx-l2/issues/417)), one at
   a time, so an older state never replaces a newer one. A bad file or value refuses the whole reload and is named; at
-  the start it is skipped with a warning. The configuration is static fields: one pass assigns them and puts the old
+  the start a bad XML file stops the server ([spec 002 §4](../002-spring-boot-runtime.md#4-configuration)), and a bad value
+  of an `.ini` is skipped with a warning. The configuration is static fields: one pass assigns them and puts the old
   values back when one is bad. Rejected: a dry run, which needs a second copy of every settings class.
 - **No JDBC on a loop thread after the startup pass** (`NO_JDBC_ON_LOOP_THREADS`): a save is a diff made on the loop and
   written on the executor, a read during play runs there and comes back through the inbox
