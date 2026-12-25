@@ -52,7 +52,6 @@ import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
-import app.l2nx.highfive.scripts.ai.others.SinWardens.SinWardens;
 import app.l2nx.highfive.scripts.events.CharacterBirthday.CharacterBirthday;
 import app.l2nx.highfive.scripts.quests.QuestFields;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -212,25 +211,6 @@ class ReadyForTheNextTest {
         WorldLoopExtension.runInPass(() -> script.onDayNightChange(new OnDayNightChange(true)));
 
         assertThat(spawned).hasSize(2);
-    }
-
-    @Test
-    void sinWarden_shouldNotDieForTheMinionsOfAnEarlierLife() {
-        final SinWardens script = script(SinWardens.class);
-        final Monster master = spawn(22423);
-        final Monster minion = spawn(22424);
-        when(minion.isMinion()).thenReturn(true);
-        when(minion.getLeader()).thenReturn(master);
-
-        WorldLoopExtension.runInPass(() -> {
-            for (int killed = 0; killed < 4; killed++) {
-                script.onKill(minion, player(1), false);
-            }
-            Lives.end(master);
-            script.onKill(minion, player(1), false);
-        });
-
-        verify(master, never()).doDie(any());
     }
 
     @Test

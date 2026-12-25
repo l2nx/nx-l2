@@ -26,58 +26,60 @@
  */
 package app.l2nx.highfive.scripts.ai.others.TimakOrcTroopLeader;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Timak Orc Troop Leader AI.
+ * A troop leader of the Timak orcs calls its troop one after the other while it is struck.
+ *
  * @author Mobius
  */
-public class TimakOrcTroopLeader extends Script {
+@RequiredArgsConstructor
+public final class TimakOrcTroopLeader implements Script {
     private static final int TIMAK_ORC_TROOP_LEADER = 20767;
-    private static final NpcStringId[] ON_ATTACK_MSG = {
-        NpcStringId.COME_OUT_YOU_CHILDREN_OF_DARKNESS,
-        NpcStringId.SHOW_YOURSELVES,
-        NpcStringId.DESTROY_THE_ENEMY_MY_BROTHERS,
-        NpcStringId.FORCES_OF_DARKNESS_FOLLOW_ME
-    };
+    private static final int LARGEST_TROOP = 3;
+    private static final List<NpcStringId> CALLS = List.of(
+            NpcStringId.COME_OUT_YOU_CHILDREN_OF_DARKNESS,
+            NpcStringId.SHOW_YOURSELVES,
+            NpcStringId.DESTROY_THE_ENEMY_MY_BROTHERS,
+            NpcStringId.FORCES_OF_DARKNESS_FOLLOW_ME);
 
-    private TimakOrcTroopLeader() {
-        addAttackId(TIMAK_ORC_TROOP_LEADER);
-    }
+    private final Spawns spawns;
+    private final Speech speech;
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isMonster() && !npc.isDead()) {
-            final Monster monster = npc.asMonster();
-            if (!monster.isTeleporting()
-                    && (getRandom(1, 100) <= npc.getTemplate().getParameters().getInt("SummonPrivateRate", 0))
-                    && (monster.getMinionList().getSpawnedMinionCount() < 3)) {
-                for (MinionHolder is : npc.getTemplate().getParameters().getMinionList("Privates")) {
-                    boolean found = false;
-                    for (Monster minion : monster.getMinionList().getSpawnedMinions()) {
-                        if (minion.getId() == is.getId()) {
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    if (!found) {
-                        npc.say(ChatType.NPC_GENERAL, getRandomEntry(ON_ATTACK_MSG));
-                        addMinion(monster, is.getId());
-                        break;
-                    }
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(TIMAK_ORC_TROOP_LEADER).attack(attack -> callOne(attack.npc()));
     }
 
-    public static void main(String[] args) {
-        new TimakOrcTroopLeader();
+    private void callOne(Npc leader) {
+        final StatSet parameters = leader.getTemplate().getParameters();
+        if (leader.isDead()
+                || leader.isTeleporting()
+                || (ClockBridge.random().nextInt(1, 101) > parameters.getInt("SummonPrivateRate", 0))) {
+            return;
+        }
+        final List<Integer> troop =
+                spawns.minionsOf(leader).stream().map(Npc::getId).toList();
+        if (troop.size() >= LARGEST_TROOP) {
+            return;
+        }
+        parameters.getMinionList("Privates").stream()
+                .map(MinionHolder::getId)
+                .filter(orc -> !troop.contains(orc))
+                .findFirst()
+                .ifPresent(orc -> {
+                    speech.say(leader, CALLS.get(ClockBridge.random().nextInt(CALLS.size())));
+                    spawns.spawnMinion(leader, orc);
+                });
     }
 }

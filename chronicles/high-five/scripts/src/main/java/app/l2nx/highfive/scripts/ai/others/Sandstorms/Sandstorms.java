@@ -19,33 +19,26 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Sandstorms;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.casting.Casting;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Sandstorms AI.
+ * A sandstorm of Hellbound throws back whoever comes near.
+ *
  * @author Ectis
  */
-public class Sandstorms extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class Sandstorms implements Script {
     private static final int SANDSTORM = 32350;
+    private static final SkillHolder GUST = new SkillHolder(5435, 1);
 
-    // Skills
-    private static final SkillHolder GUST = new SkillHolder(5435, 1); // Gust
-
-    public Sandstorms() {
-        addAggroRangeEnterId(SANDSTORM); // Sandstorm
-    }
+    private final Casting casting;
 
     @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        npc.setTarget(player);
-        npc.doCast(GUST.getSkill());
-    }
-
-    public static void main(String[] args) {
-        new Sandstorms();
+    public void register(ScriptRegistration on) {
+        on.npc(SANDSTORM).aggroRange(approach -> casting.cast(approach.npc(), approach.player(), GUST));
     }
 }
