@@ -28,8 +28,11 @@ final class HunterClient extends TownClient {
     private static final int SPOILED = 612;
     private static final String NO_DROP_IN_A_CAST = "cannot drop an item while casting";
 
-    /** The object ids of all NPCs it has ever seen: the server gives none a second time within minutes. */
-    private final Set<Integer> seen = ConcurrentHashMap.newKeySet();
+    /**
+     * The object ids of all monsters of the hunt it has ever seen: the server gives none a second time within minutes. Others
+     * come as well, those of the shows of Fantasy Isle.
+     */
+    private final Set<Integer> monsters = ConcurrentHashMap.newKeySet();
 
     private volatile boolean inParty;
     private volatile boolean hasSpoiled;
@@ -78,8 +81,8 @@ final class HunterClient extends TownClient {
         return isDropRefused;
     }
 
-    Set<Integer> seen() {
-        return Set.copyOf(seen);
+    Set<Integer> monsters() {
+        return Set.copyOf(monsters);
     }
 
     @Override
@@ -87,7 +90,12 @@ final class HunterClient extends TownClient {
         final ByteBuf own = body.slice();
         super.received(opcode, body);
         switch (opcode) {
-            case NPC_INFO -> seen.add(own.readIntLE());
+            case NPC_INFO -> {
+                final int npcObjectId = own.readIntLE();
+                if (own.readIntLE() - NPC_TEMPLATE_BASE == LootScenes.MONSTER) {
+                    monsters.add(npcObjectId);
+                }
+            }
             case INVITED -> write(out -> out.writeByte(ANSWER_INVITATION).writeIntLE(1));
             case PARTY, MEMBER_JOINED -> inParty = true;
             // Of two there is none left when one goes.
