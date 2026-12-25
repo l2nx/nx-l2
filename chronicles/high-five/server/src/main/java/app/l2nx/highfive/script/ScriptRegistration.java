@@ -4,14 +4,17 @@
  */
 package app.l2nx.highfive.script;
 
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
@@ -132,6 +135,18 @@ public final class ScriptRegistration {
         return new ZoneHooks(this, zoneIds);
     }
 
+    /** The link of the page of an item that names only this script. */
+    public void itemOpened(int itemId, Consumer<ItemOpened> handler) {
+        final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
+        if (item == null) {
+            mistake("no item " + itemId);
+            return;
+        }
+        final Consumer<OnItemTalk> guarded = event ->
+                guard.run(script.name(), "item opened", () -> handler.accept(new ItemOpened(event.player(), pages)));
+        listeners.add(new ConsumerEventListener(item, EventType.ON_ITEM_TALK, guarded, script));
+    }
+
     <E extends IBaseEvent> void listenToZone(int zoneId, EventType type, String hook, Consumer<E> handler) {
         final ZoneType zone = ZoneManager.getInstance().getZoneById(zoneId);
         if (zone == null) {
@@ -172,6 +187,22 @@ public final class ScriptRegistration {
                 final boolean[] refused = new boolean[1];
                 guard.run(script.name(), hook, () -> refused[0] = !allows.test(event));
                 return new TerminateReturn(refused[0], false, false);
+            };
+            listeners.add(new FunctionEventListener(template, type, guarded, script));
+        }
+    }
+
+    /** What the event tells of does not happen when it is one of {@code refused}, whatever becomes of the handler. */
+    <E extends IBaseEvent> void refuse(
+            int npcId, EventType type, String hook, Predicate<E> refused, Consumer<E> handler) {
+        final NpcTemplate template = templateOf(npcId);
+        if (template != null) {
+            final Function<E, TerminateReturn> guarded = event -> {
+                if (!refused.test(event)) {
+                    return null;
+                }
+                guard.run(script.name(), hook, () -> handler.accept(event));
+                return new TerminateReturn(true, false, false);
             };
             listeners.add(new FunctionEventListener(template, type, guarded, script));
         }
