@@ -19,17 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Matras' Curiosity (132)
  * @author GKR, Gladicek
  */
-public class Q00132_MatrasCuriosity extends Quest {
+@RequiredArgsConstructor
+public final class Q00132_MatrasCuriosity implements Script {
     // NPCs
     private static final int MATRAS = 32245;
     private static final int DEMON_PRINCE = 25540;
@@ -42,115 +48,70 @@ public class Q00132_MatrasCuriosity extends Quest {
     private static final int WIND = 10524;
     private static final int DARKNESS = 10525;
     private static final int DIVINITY = 10526;
+    private static final int[] ORES = {FIRE, WATER, EARTH, WIND, DARKNESS, DIVINITY};
     private static final int BLUEPRINT_RANKU = 9800;
     private static final int BLUEPRINT_PRINCE = 9801;
 
-    public Q00132_MatrasCuriosity() {
-        super(132);
-        addStartNpc(MATRAS);
-        addTalkId(MATRAS);
-        addKillId(RANKU, DEMON_PRINCE);
-        registerQuestItems(BLUEPRINT_RANKU, BLUEPRINT_PRINCE);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 76;
+
+    private static final int FIND_THE_BLUEPRINTS = 1;
+    private static final int BRING_THE_BLUEPRINTS = 2;
+    private static final int WAIT_FOR_THE_CHECK = 3;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 132).items(BLUEPRINT_RANKU, BLUEPRINT_PRINCE);
 
-        String htmltext = event;
-        if (event.equalsIgnoreCase("32245-03.htm") && (player.getLevel() >= 76) && !qs.isCompleted()) {
-            if (qs.isCreated()) {
-                qs.startQuest();
-                qs.set("rewarded_prince", "1");
-                qs.set("rewarded_ranku", "1");
-            } else {
-                htmltext = "32245-03a.htm";
-            }
-        } else if (event.equalsIgnoreCase("32245-07.htm") && qs.isCond(3) && !qs.isCompleted()) {
-            giveAdena(player, 65884, true);
-            addExpAndSp(player, 50541, 5094);
-            giveItems(player, FIRE, 1);
-            giveItems(player, WATER, 1);
-            giveItems(player, EARTH, 1);
-            giveItems(player, WIND, 1);
-            giveItems(player, DARKNESS, 1);
-            giveItems(player, DIVINITY, 1);
-            qs.exitQuest(false, true);
-        }
+        quest.start(MATRAS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32245-02.htm")
+                .offer("32245-01.htm")
+                .accept("32245-03.htm");
+        quest.talk(MATRAS).atStep(FIND_THE_BLUEPRINTS, BRING_THE_BLUEPRINTS).run(this::handOver);
+        quest.talk(MATRAS).atStep(WAIT_FOR_THE_CHECK).open("32245-06.htm");
+        quest.link(MATRAS, "32245-07.htm").atStep(WAIT_FOR_THE_CHECK).run(this::reward);
 
-        return htmltext;
+        hunt(quest, DEMON_PRINCE, BLUEPRINT_PRINCE);
+        hunt(quest, RANKU, BLUEPRINT_RANKU);
     }
 
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return "1".equals(qs.get(npc.getId() == DEMON_PRINCE ? "rewarded_prince" : "rewarded_ranku"));
+    /** Also at the next step: who has lost a blueprint since then finds it again. */
+    private void hunt(QuestRegistration quest, int raid, int blueprint) {
+        quest.kill(raid)
+                .atStep(FIND_THE_BLUEPRINTS, BRING_THE_BLUEPRINTS)
+                .byRandomMember(player -> !items.has(player, blueprint))
+                .run(kill -> find(kill, blueprint));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        switch (npc.getId()) {
-            case DEMON_PRINCE: {
-                final QuestState qs = getRandomPartyMemberState(player, -1, npc);
-                if (qs != null) {
-                    final Player pl = qs.getPlayer();
-                    giveItems(pl, BLUEPRINT_PRINCE, 1);
-                    qs.set("rewarded_prince", "2");
-                    if (hasQuestItems(pl, BLUEPRINT_RANKU)) {
-                        qs.setCond(2, true);
-                    } else {
-                        playSound(pl, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-                break;
-            }
-            case RANKU: {
-                final QuestState qs = getRandomPartyMemberState(player, -1, npc);
-                if (qs != null) {
-                    final Player pl = qs.getPlayer();
-                    giveItems(pl, BLUEPRINT_RANKU, 1);
-                    qs.set("rewarded_ranku", "2");
-                    if (hasQuestItems(pl, BLUEPRINT_PRINCE)) {
-                        qs.setCond(2, true);
-                    } else {
-                        playSound(pl, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-                break;
-            }
+    private void find(QuestKill kill, int blueprint) {
+        items.give(kill.player(), blueprint, 1);
+        if (kill.progress().isAtStep(FIND_THE_BLUEPRINTS)
+                && items.hasAll(kill.player(), BLUEPRINT_RANKU, BLUEPRINT_PRINCE)) {
+            kill.progress().advanceTo(BRING_THE_BLUEPRINTS);
+        } else {
+            quests.playFound(kill.player());
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= 76) ? "32245-01.htm" : "32245-02.htm";
-        } else if (qs.isCompleted()) {
-            htmltext = getAlreadyCompletedMsg(player);
-        } else if (qs.isStarted()) {
-            switch (qs.getCond()) {
-                case 1:
-                case 2: {
-                    if (hasQuestItems(player, BLUEPRINT_RANKU) && hasQuestItems(player, BLUEPRINT_PRINCE)) {
-                        takeItems(player, BLUEPRINT_RANKU, -1);
-                        takeItems(player, BLUEPRINT_PRINCE, -1);
-                        qs.setCond(3, true);
-                        htmltext = "32245-05.htm";
-                    } else {
-                        htmltext = "32245-04.htm";
-                    }
-                    break;
-                }
-                case 3: {
-                    htmltext = "32245-06.htm";
-                }
-            }
+    private void handOver(QuestTalk talk) {
+        if (items.take(talk.player(), List.of(Items.item(BLUEPRINT_RANKU, 1), Items.item(BLUEPRINT_PRINCE, 1)))) {
+            talk.progress().advanceTo(WAIT_FOR_THE_CHECK);
+            talk.open("32245-05.htm");
+        } else {
+            talk.open("32245-04.htm");
         }
+    }
 
-        return htmltext;
+    private void reward(QuestClick click) {
+        items.rewardAdena(click.player(), 65884);
+        quests.rewardExperience(click.player(), 50541, 5094);
+        for (int ore : ORES) {
+            items.give(click.player(), ore, 1);
+        }
+        click.progress().finish();
+        click.open("32245-07.htm");
     }
 }

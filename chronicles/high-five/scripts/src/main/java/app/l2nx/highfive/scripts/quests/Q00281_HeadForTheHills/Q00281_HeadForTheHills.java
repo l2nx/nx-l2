@@ -20,36 +20,35 @@
 package app.l2nx.highfive.scripts.quests.Q00281_HeadForTheHills;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Head for the Hills! (281)
  * @author xban1x
  */
-public class Q00281_HeadForTheHills extends Quest {
+@RequiredArgsConstructor
+public final class Q00281_HeadForTheHills implements Script {
     // NPC
     private static final int MERCELA = 32173;
 
-    // Item
+    // Items
     private static final int CLAWS = 9796;
-
-    // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    // Rewards
-    private static final int[] REWARDS = {
+    private static final int SCROLL_OF_ESCAPE = 736;
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
+    private static final int SPIRITSHOTS_FOR_BEGINNERS = 5790;
+    private static final int[] PIECES_OF_GEAR = {
         115, // Earring of Wisdom
         876, // Ring of Anguish
         907, // Necklace of Anguish
@@ -59,180 +58,94 @@ public class Q00281_HeadForTheHills extends Quest {
         29, // Leather Pants
         463, // Feriotic Stockings
         1103, // Cotton Stockings
-        736, // Scroll of Escape
     };
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 6000);
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5790, 3000);
 
-    static {
-        MONSTERS.put(22234, 390); // Green Goblin
-        MONSTERS.put(22235, 450); // Mountain Werewolf
-        MONSTERS.put(22236, 650); // Muertos Archer
-        MONSTERS.put(22237, 720); // Mountain Fungus
-        MONSTERS.put(22238, 920); // Mountain Werewolf Chief
-        MONSTERS.put(22239, 990); // Muertos Guard
-    }
+    // Monsters
+    private static final Map<Integer, Double> MONSTERS = Map.of(
+            22234, 0.391, // Green Goblin
+            22235, 0.451, // Mountain Werewolf
+            22236, 0.651, // Muertos Archer
+            22237, 0.721, // Mountain Fungus
+            22238, 0.921, // Mountain Werewolf Chief
+            22239, 0.991); // Muertos Guard
 
     // Misc
     private static final int MIN_LEVEL = 6;
-    private static final int GUIDE_MISSION = 41;
+    private static final int NO_LIMIT = 0;
+    private static final int CLAWS_FOR_AN_ITEM = 50;
+    // The highest roll of 1000 that still gives a piece of gear
+    private static final int GEAR_ROLL = 360;
 
-    public Q00281_HeadForTheHills() {
-        super(281);
-        addStartNpc(MERCELA);
-        addTalkId(MERCELA);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(CLAWS);
-    }
+    private static final int HUNT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "32173-03.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32173-06.html": {
-                if (hasQuestItems(player, CLAWS)) {
-                    final long claws = getQuestItemsCount(player, CLAWS);
-                    giveAdena(player, ((claws * 23) + (claws >= 10 ? 400 : 0)), true);
-                    takeItems(player, CLAWS, -1);
-
-                    if ((player.getLevel() < 25) && (getOneTimeQuestFlag(player, 57) == 0)) {
-                        if (player.isMageClass()) {
-                            giveItems(player, SPIRITSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_027");
-                        } else {
-                            giveItems(player, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_026");
-                        }
-
-                        setOneTimeQuestFlag(player, 57, 1);
-                    }
-
-                    // Newbie Guide.
-                    final Quest newbieGuide = ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                    if (newbieGuide != null) {
-                        final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10000) / 1000) != 1) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(
-                                    newbieGuideQs, GUIDE_MISSION, getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        }
-                    }
-
-                    htmltext = event;
-                } else {
-                    htmltext = "32173-07.html";
-                }
-                break;
-            }
-            case "32173-08.html": {
-                htmltext = event;
-                break;
-            }
-            case "32173-09.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "32173-11.html": {
-                if (getQuestItemsCount(player, CLAWS) >= 50) {
-                    if (getRandom(1000) <= 360) {
-                        giveItems(player, REWARDS[getRandom(9)], 1);
-                    } else {
-                        giveItems(player, REWARDS[9], 1);
-                    }
-
-                    takeItems(player, CLAWS, 50);
-
-                    if ((player.getLevel() < 25) && (getOneTimeQuestFlag(player, 57) == 0)) {
-                        if (player.isMageClass()) {
-                            giveItems(player, SPIRITSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_027");
-                        } else {
-                            giveItems(player, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_026");
-                        }
-
-                        setOneTimeQuestFlag(player, 57, 1);
-                    }
-
-                    // Newbie Guide.
-                    final Quest newbieGuide = ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                    if (newbieGuide != null) {
-                        final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10000) / 1000) != 1) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(
-                                    newbieGuideQs, GUIDE_MISSION, getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        }
-                    }
-
-                    htmltext = event;
-                } else {
-                    htmltext = "32173-10.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && (getRandom(1000) <= MONSTERS.get(npc.getId()))) {
-            collectItems(killer, CLAWS, 1);
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 281).items(CLAWS);
+
+        quest.start(MERCELA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32173-02.htm")
+                .offer("32173-01.htm")
+                .accept("32173-03.htm");
+        quest.talk(MERCELA)
+                .atStep(HUNT)
+                .run(talk -> talk.open(items.has(talk.player(), CLAWS) ? "32173-05.html" : "32173-04.html"));
+        quest.link(MERCELA, "32173-06.html").atStep(HUNT).run(this::sellTheClaws);
+        quest.link(MERCELA, "32173-11.html").atStep(HUNT).run(this::swapForAnItem);
+        quest.link(MERCELA, "32173-08.html").atStep(HUNT).open();
+        quest.link(MERCELA, "32173-09.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("32173-09.html");
+        });
+
+        MONSTERS.forEach(
+                (monster, chance) -> quest.kill(monster).atStep(HUNT).byKiller().run(kill -> findAClaw(kill, chance)));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "32173-01.htm" : "32173-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = hasQuestItems(player, CLAWS) ? "32173-05.html" : "32173-04.html";
-                break;
-            }
+    private void findAClaw(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), CLAWS, 1, NO_LIMIT, chance);
+    }
+
+    private void sellTheClaws(QuestClick click) {
+        final Player player = click.player();
+        final long claws = items.count(player, CLAWS);
+        if (claws == 0) {
+            click.open("32173-07.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(player, CLAWS);
+        items.rewardAdena(player, (claws * 23) + (claws >= 10 ? 400 : 0));
+        finishTheErrand(player);
+        click.open("32173-06.html");
+    }
+
+    private void swapForAnItem(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, CLAWS, CLAWS_FOR_AN_ITEM)) {
+            click.open("32173-10.html");
+            return;
+        }
+
+        final int item = ClockBridge.random().nextInt(1000) <= GEAR_ROLL
+                ? PIECES_OF_GEAR[ClockBridge.random().nextInt(PIECES_OF_GEAR.length)]
+                : SCROLL_OF_ESCAPE;
+        items.give(player, item, 1);
+        finishTheErrand(player);
+        click.open("32173-11.html");
+    }
+
+    private void finishTheErrand(Player player) {
+        if (NewbieGuide.takesTheFirstShots(player)) {
+            final boolean mage = player.isMageClass();
+            items.give(player, mage ? SPIRITSHOTS_FOR_BEGINNERS : SOULSHOTS_FOR_BEGINNERS, mage ? 3000 : 6000);
+            player.tell(new SoundPlayed(mage ? "tutorial_voice_027" : "tutorial_voice_026"));
+        }
+        NewbieGuide.finishErrand(
+                player,
+                NewbieGuide.ERRAND_FOR_SHOTS,
+                NpcStringId.ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
     }
 }

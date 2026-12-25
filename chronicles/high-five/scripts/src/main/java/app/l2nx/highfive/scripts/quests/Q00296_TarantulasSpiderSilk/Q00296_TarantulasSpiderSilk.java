@@ -20,23 +20,25 @@
 package app.l2nx.highfive.scripts.quests.Q00296_TarantulasSpiderSilk;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import app.l2nx.highfive.util.LocationUtil;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Tarantula's Spider Silk (296)
  * @author xban1x
  */
-public class Q00296_TarantulasSpiderSilk extends Quest {
+@RequiredArgsConstructor
+public final class Q00296_TarantulasSpiderSilk implements Script {
     // NPCs
     private static final int TRADER_MION = 30519;
     private static final int DEFENDER_NATHAN = 30548;
@@ -52,122 +54,67 @@ public class Q00296_TarantulasSpiderSilk extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 15;
-    private static final int GUIDE_MISSION = 41;
+    private static final int NO_LIMIT = 0;
+    private static final int GUIDE_ERRAND = 10_000_000;
 
-    public Q00296_TarantulasSpiderSilk() {
-        super(296);
-        addStartNpc(TRADER_MION);
-        addTalkId(TRADER_MION, DEFENDER_NATHAN);
-        addKillId(MONSTERS);
-        registerQuestItems(TARANTULA_SPIDER_SILK, TARANTULA_SPINNERETTE);
-    }
+    private static final int HUNT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String html = null;
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 296).items(TARANTULA_SPIDER_SILK, TARANTULA_SPINNERETTE);
 
-        switch (event) {
-            case "30519-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    html = event;
-                }
-                break;
-            }
-            case "30519-06.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true, true);
-                    html = event;
-                }
-                break;
-            }
-            case "30519-07.html": {
-                if (qs.isStarted()) {
-                    html = event;
-                }
-                break;
-            }
-            case "30548-03.html": {
-                if (qs.isStarted()) {
-                    if (hasQuestItems(player, TARANTULA_SPINNERETTE)) {
-                        giveItems(
-                                player,
-                                TARANTULA_SPIDER_SILK,
-                                (15 + getRandom(9)) * getQuestItemsCount(player, TARANTULA_SPINNERETTE));
-                        takeItems(player, TARANTULA_SPINNERETTE, -1);
-                        html = event;
-                    } else {
-                        html = "30548-02.html";
-                    }
-                }
-                break;
-            }
-        }
+        quest.start(TRADER_MION)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30519-01.htm")
+                .offer("30519-02.htm")
+                .accept("30519-03.htm");
+        quest.talk(TRADER_MION).atStep(HUNT).run(this::payForTheSilk);
+        quest.link(TRADER_MION, "30519-06.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30519-06.html");
+        });
+        quest.link(TRADER_MION, "30519-07.html").atStep(HUNT).open();
+        quest.talk(DEFENDER_NATHAN).atStep(HUNT).open("30548-01.html");
+        quest.link(DEFENDER_NATHAN, "30548-03.html").atStep(HUNT).run(this::spin);
 
-        return html;
+        quest.kill(MONSTERS).atStep(HUNT).byKiller().run(this::search);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            final int chance = getRandom(100);
-            if (chance > 95) {
-                giveItemRandomly(killer, npc, TARANTULA_SPINNERETTE, 1, 0, 1, true);
-            } else if (chance > 45) {
-                giveItemRandomly(killer, npc, TARANTULA_SPIDER_SILK, 1, 0, 1, true);
-            }
+    private void search(QuestKill kill) {
+        final int roll = ClockBridge.random().nextInt(100);
+        if (roll > 95) {
+            items.collect(kill.player(), kill.npc(), TARANTULA_SPINNERETTE, 1, NO_LIMIT);
+        } else if (roll > 45) {
+            items.collect(kill.player(), kill.npc(), TARANTULA_SPIDER_SILK, 1, NO_LIMIT);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String html = getNoQuestMsg(talker);
-        if (qs.isCreated() && (npc.getId() == TRADER_MION)) {
-            html = (talker.getLevel() >= MIN_LEVEL ? "30519-02.htm" : "30519-01.htm");
-        } else if (qs.isStarted()) {
-            if (npc.getId() == TRADER_MION) {
-                final long silk = getQuestItemsCount(talker, TARANTULA_SPIDER_SILK);
-                if (silk >= 1) {
-                    giveAdena(talker, (silk * 30) + (silk >= 10 ? 2000 : 0), true);
-                    takeItems(talker, TARANTULA_SPIDER_SILK, -1);
-
-                    // Newbie Guide.
-                    final Quest newbieGuide = ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                    if (newbieGuide != null) {
-                        final QuestState newbieGuideQs = newbieGuide.getQuestState(talker, true);
-                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                            talker.tell(ScreenLineShown.of(
-                                    NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE, Duration.ofSeconds(5)));
-                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 100000000) / 10000000) != 1) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(
-                                    newbieGuideQs,
-                                    GUIDE_MISSION,
-                                    getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 10000000);
-                            talker.tell(ScreenLineShown.of(
-                                    NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE, Duration.ofSeconds(5)));
-                        }
-
-                        newbieGuideQs.setState(State.COMPLETED);
-                    }
-
-                    html = "30519-05.html";
-                } else {
-                    html = "30519-04.html";
-                }
-            } else if (npc.getId() == DEFENDER_NATHAN) {
-                html = "30548-01.html";
-            }
+    private void spin(QuestClick click) {
+        final Player player = click.player();
+        final long spinnerettes = items.count(player, TARANTULA_SPINNERETTE);
+        if (spinnerettes == 0) {
+            click.open("30548-02.html");
+            return;
         }
 
-        return html;
+        items.takeAll(player, TARANTULA_SPINNERETTE);
+        items.give(player, TARANTULA_SPIDER_SILK, (15 + ClockBridge.random().nextInt(9)) * spinnerettes);
+        click.open("30548-03.html");
+    }
+
+    private void payForTheSilk(QuestTalk talk) {
+        final Player player = talk.player();
+        final long silk = items.count(player, TARANTULA_SPIDER_SILK);
+        if (silk == 0) {
+            talk.open("30519-04.html");
+            return;
+        }
+
+        items.takeAll(player, TARANTULA_SPIDER_SILK);
+        items.rewardAdena(player, (silk * 30) + (silk >= 10 ? 2000 : 0));
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("30519-05.html");
     }
 }
