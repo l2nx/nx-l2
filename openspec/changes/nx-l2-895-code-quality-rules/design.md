@@ -87,6 +87,12 @@ One method answers every spawn command of a game master, with a cognitive comple
 `onCommand` only chooses. Before the split a test pins what each command does today (the refusals and usage texts included); the split
 keeps that test green without changing it. No command changes its answer.
 
+## 9. Tests that move the datapack root
+
+`ServerConfig.DATAPACK_ROOT` is one static field of the JVM, and the tests of a module run in parallel. A test that points it at its own
+folder while another reads pages through it makes that other test fail now and then (`SettingsInDatapackPagesTest` did). Every test that
+writes the field holds `@ResourceLock("ServerConfig")`, as three of them already do, and puts the former value back when it ends.
+
 ## Open questions
 
 None.
