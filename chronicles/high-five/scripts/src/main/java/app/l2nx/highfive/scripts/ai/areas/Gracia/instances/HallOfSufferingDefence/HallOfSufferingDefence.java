@@ -30,6 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
@@ -391,8 +392,8 @@ public class HallOfSufferingDefence extends Script {
                 0,
                 false,
                 world.getInstanceId()));
-        world.getKlanikus().setMortal(false);
-        world.getKlodekus().setMortal(false);
+        Unkillable.begin(world.getKlanikus());
+        Unkillable.begin(world.getKlodekus());
     }
 
     protected void bossSimpleDie(Npc boss) {

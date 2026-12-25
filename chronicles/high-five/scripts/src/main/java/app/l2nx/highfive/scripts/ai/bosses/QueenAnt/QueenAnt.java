@@ -29,6 +29,7 @@ package app.l2nx.highfive.scripts.ai.bosses.QueenAnt;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
@@ -313,7 +314,7 @@ public class QueenAnt extends Script {
         switch (npc.getId()) {
             case LARVA_ID: {
                 monster.setImmobilized(true);
-                monster.setMortal(false);
+                Unkillable.begin(monster);
                 monster.setIsRaidMinion(true);
                 break;
             }
