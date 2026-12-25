@@ -2956,7 +2956,7 @@ public class Player extends Playable {
 
         Replication.tell(this, seeing, PlayerShown.of(this));
         if (sailsAlong) {
-            Replication.tell(seeing, PassengerBoarded.of(this, vehicle));
+            Replication.tell(this, seeing, PassengerBoarded.of(this, vehicle));
         }
 
         RelationUpdates.tellIfChanged(this, seeing);

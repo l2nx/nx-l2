@@ -67,7 +67,7 @@ public final class WorkshopWindows {
     /** Nothing without an open workshop. */
     public static void showSign(Player owner, List<Player> viewers) {
         if (PrivateStores.kindOf(owner) == PrivateStoreType.MANUFACTURE) {
-            Replication.tell(viewers, signOf(owner));
+            Replication.tell(owner, viewers, signOf(owner));
         }
     }
 
