@@ -32,6 +32,7 @@ import app.l2nx.highfive.data.xml.NpcPersonalAIData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
@@ -189,7 +190,11 @@ public class Spawn extends Location {
             final Npc npc = constructor.newInstance(template);
             npc.setInstanceId(getInstanceId()); // Must be done before object is spawned into visible world.
             if (isSummonSpawn) {
-                npc.setShowSummonAnimation(isSummonSpawn);
+                if (isSummonSpawn) {
+                    SummonAnimation.show(npc);
+                } else {
+                    SummonAnimation.end(npc);
+                }
             }
 
             return initializeNpc(npc);

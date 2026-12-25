@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -76,7 +77,7 @@ public class Servitor extends Summon implements Runnable {
     public Servitor(NpcTemplate template, Player owner) {
         super(template, owner);
         setInstanceType(InstanceType.Servitor);
-        setShowSummonAnimation(true);
+        SummonAnimation.show(this);
     }
 
     public float getExpMultiplier() {

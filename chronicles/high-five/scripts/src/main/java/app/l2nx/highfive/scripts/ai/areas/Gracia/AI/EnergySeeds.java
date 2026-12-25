@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -556,7 +557,7 @@ public class EnergySeeds extends Script {
         Health.fillHpMp(monster);
         monster.setHeading(energy.getHeading());
         monster.setInstanceId(energy.getInstanceId());
-        monster.setShowSummonAnimation(true);
+        SummonAnimation.show(monster);
         monster.spawnMe(energy.getX(), energy.getY(), energy.getZ());
         startQuestTimer("DeSpawnTask", 30000, monster, null);
         return monster;

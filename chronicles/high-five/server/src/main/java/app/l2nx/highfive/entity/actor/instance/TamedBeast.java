@@ -31,6 +31,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -218,7 +219,7 @@ public class TamedBeast extends FeedableBeast {
             this.owner = owner;
             setTitle(owner.getName());
 
-            setShowSummonAnimation(true);
+            SummonAnimation.show(this);
             broadcastInfo();
             owner.addTrainedBeast(this);
 

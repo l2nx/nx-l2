@@ -35,6 +35,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -393,7 +394,7 @@ public class PetManager extends Merchant {
             try {
                 player.tell(CastLaunched.of(player, 2046, 1, List.of(player)));
                 petSummon.setFollowStatus(true);
-                petSummon.setShowSummonAnimation(false);
+                SummonAnimation.end(petSummon);
             } catch (Throwable e) {
                 log.warn("run: ", e);
             }
