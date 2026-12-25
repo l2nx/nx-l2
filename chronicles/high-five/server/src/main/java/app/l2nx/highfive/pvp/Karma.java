@@ -24,7 +24,7 @@
 package app.l2nx.highfive.pvp;
 
 import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.KarmaLossData;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -104,7 +104,7 @@ public final class Karma {
         if (CursedHolders.isHolder(player) || (of(player) <= 0) || player.isInsideZone(ZoneId.PVP)) {
             return;
         }
-        final double worth = exp > 0 ? exp / RatesConfig.RATE_KARMA_LOST : -exp;
+        final double worth = exp > 0 ? exp / GameSettings.RATES.get().karmaLost() : -exp;
         final int lost = (int) (worth / KarmaLossData.getInstance().getModifier(player.getLevel()) / 30);
         if (lost > 0) {
             set(player, of(player) - lost);

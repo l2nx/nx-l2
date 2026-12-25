@@ -22,8 +22,10 @@
  */
 package app.l2nx.highfive.data.xml;
 
+import app.l2nx.highfive.config.ExtraDrop;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.DropType;
@@ -714,15 +716,20 @@ public class NpcData implements IXmlReader {
                         template.removeDrops();
 
                         // Add configurable item drop for bosses.
-                        if ((RatesConfig.BOSS_DROP_ENABLED)
-                                && (type.contains("RaidBoss")
-                                        && (level >= RatesConfig.BOSS_DROP_MIN_LEVEL)
-                                        && (level <= RatesConfig.BOSS_DROP_MAX_LEVEL))) {
+                        final RatesSettings.RaidExtra extra =
+                                GameSettings.RATES.get().raidExtra();
+                        if (extra.enabled()
+                                && type.contains("RaidBoss")
+                                && (level >= extra.minLevel())
+                                && (level <= extra.maxLevel())) {
                             if (dropLists == null) {
                                 dropLists = new ArrayList<>();
                             }
 
-                            dropLists.addAll(RatesConfig.BOSS_DROP_LIST);
+                            for (ExtraDrop drop : extra.items()) {
+                                dropLists.add(new DropHolder(
+                                        DropType.DROP, drop.itemId(), drop.min(), drop.max(), drop.chance()));
+                            }
                         }
 
                         // Set new drop lists.

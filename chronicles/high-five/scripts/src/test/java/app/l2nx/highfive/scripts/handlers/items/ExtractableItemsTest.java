@@ -12,8 +12,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
@@ -36,6 +38,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.RATES")
 class ExtractableItemsTest {
     private static final int BOX = 20_000_100;
     private static final int COIN = 20_000_101;
@@ -45,11 +48,10 @@ class ExtractableItemsTest {
     private final Player player = items.player(80, 80, 1_000_000);
     private final RandomGenerator random = mock(RandomGenerator.class);
     private final MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS);
-    private final float rate = RatesConfig.RATE_EXTRACTABLE;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
 
     @BeforeEach
     void holdNothingYet() {
-        RatesConfig.RATE_EXTRACTABLE = 1;
         clock.when(ClockBridge::random).thenReturn(random);
         when(player.isPlayer()).thenReturn(true);
         when(player.asPlayer()).thenReturn(player);
@@ -62,7 +64,7 @@ class ExtractableItemsTest {
     void close() {
         clock.close();
         items.close();
-        RatesConfig.RATE_EXTRACTABLE = rate;
+        rateSettings.close();
     }
 
     /** @return whether the box was opened */
@@ -113,7 +115,7 @@ class ExtractableItemsTest {
 
     @Test
     void count_shouldBeRolledBetweenBothLimits_timesTheRate() {
-        RatesConfig.RATE_EXTRACTABLE = 2;
+        rateSettings.to("extractable=2");
         when(random.nextLong(anyLong(), anyLong())).thenAnswer(call -> call.<Long>getArgument(1) - 1);
 
         assertThat(open(0, product(COIN, 10, 20, 100))).isTrue();

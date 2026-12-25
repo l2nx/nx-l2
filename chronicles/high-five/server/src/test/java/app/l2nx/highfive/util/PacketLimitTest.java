@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.FLOOD_PROTECTION")
 class PacketLimitTest {
     private final GameClient client = mock(GameClient.class);
     private final ChangedSetting<FloodProtectionSettings> settings =

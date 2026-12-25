@@ -20,8 +20,9 @@
  */
 package app.l2nx.highfive.vitality;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
@@ -76,11 +77,12 @@ public class Vitality implements PlayerLifecycle {
         if (!PlayerConfig.ENABLE_VITALITY) {
             return 1;
         }
+        final RatesSettings.Vitality vitality = GameSettings.RATES.get().vitality();
         return switch (levelOf(player)) {
-            case 1 -> RatesConfig.RATE_VITALITY_LEVEL_1;
-            case 2 -> RatesConfig.RATE_VITALITY_LEVEL_2;
-            case 3 -> RatesConfig.RATE_VITALITY_LEVEL_3;
-            case 4 -> RatesConfig.RATE_VITALITY_LEVEL_4;
+            case 1 -> vitality.level1();
+            case 2 -> vitality.level2();
+            case 3 -> vitality.level3();
+            case 4 -> vitality.level4();
             default -> 1;
         };
     }
@@ -126,7 +128,8 @@ public class Vitality implements PlayerLifecycle {
                 change = -change;
             }
         }
-        add(player, change * (change > 0 ? RatesConfig.RATE_VITALITY_GAIN : RatesConfig.RATE_VITALITY_LOST));
+        final RatesSettings.Vitality vitality = GameSettings.RATES.get().vitality();
+        add(player, change * (change > 0 ? vitality.gained() : vitality.lost()));
     }
 
     /** A new character has no stored points. */
@@ -161,7 +164,7 @@ public class Vitality implements PlayerLifecycle {
 
     private static void recover(Player player) {
         if (player.isInsideZone(ZoneId.PEACE) && (pointsOf(player) < MAX_POINTS)) {
-            add(player, RatesConfig.RATE_RECOVERY_VITALITY_PEACE_ZONE);
+            add(player, GameSettings.RATES.get().vitality().peaceZone());
             show(player);
         }
     }

@@ -4,12 +4,14 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.combat.Resurrections;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -313,23 +315,14 @@ public final class FightScenes {
     }
 
     private static void deathWithDrop(RecordedFight fight) {
-        final int chance = RatesConfig.PLAYER_RATE_DROP;
-        final int chanceOfAnItem = RatesConfig.PLAYER_RATE_DROP_ITEM;
-        final int limit = RatesConfig.PLAYER_DROP_LIMIT;
-        try {
-            RatesConfig.PLAYER_RATE_DROP = 100;
-            RatesConfig.PLAYER_RATE_DROP_ITEM = 100;
-            RatesConfig.PLAYER_DROP_LIMIT = 1;
+        try (ChangedSetting<RatesSettings> _ = ChangedSetting.of(
+                GameSettings.RATES, "player-loss.chance=100", "player-loss.carried=100", "player-loss.most=1")) {
             fight.act(() -> fight.give(warrior(fight), SWORD, 1));
             dieByTheMonster(fight);
             fight.require(
                     "the sword lies on the ground",
                     () -> World.getVisibleObjects(hero(fight), GroundItem.class).stream()
                             .anyMatch(item -> item.getId() == SWORD));
-        } finally {
-            RatesConfig.PLAYER_RATE_DROP = chance;
-            RatesConfig.PLAYER_RATE_DROP_ITEM = chanceOfAnItem;
-            RatesConfig.PLAYER_DROP_LIMIT = limit;
         }
     }
 

@@ -468,14 +468,11 @@ class CrashRunTest {
         servers.setGame("l2nx.trade.private-store-distance.from-player", 0);
         servers.setGame("l2nx.trade.private-store-distance.from-npc", 0);
         // Who dies with karma always loses one thing.
-        servers.configureGame(
-                "Rates.ini",
-                Map.of(
-                        "KarmaDropLimit", "1",
-                        "KarmaRateDrop", "100",
-                        "KarmaRateDropItem", "100",
-                        "KarmaRateDropEquip", "100",
-                        "KarmaRateDropEquipWeapon", "100"));
+        servers.setGame("l2nx.rates.murderer-loss.most", 1);
+        servers.setGame("l2nx.rates.murderer-loss.chance", 100);
+        servers.setGame("l2nx.rates.murderer-loss.carried", 100);
+        servers.setGame("l2nx.rates.murderer-loss.worn", 100);
+        servers.setGame("l2nx.rates.murderer-loss.weapon", 100);
         servers.addNpcs(LootScenes.MONSTER_FILE, LootScenes.MONSTER_DATA);
         // Who has premium gets points for each second, and nothing else more than the others.
         servers.configureGame(

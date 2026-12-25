@@ -18,8 +18,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -44,9 +46,9 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class QuestConditionTest {
-    private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
     private final HeldItems items = new HeldItems();
     private final Player player = items.player(80, 80, 1_000_000);
     private final QuestProgress progress = QuestProgress.of(player);
@@ -55,7 +57,6 @@ class QuestConditionTest {
 
     @BeforeEach
     void setUp() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
         statics.add(quests);
         final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
         statics.add(pages);
@@ -72,7 +73,7 @@ class QuestConditionTest {
     void close() {
         statics.forEach(MockedStatic::close);
         items.close();
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
+        rateSettings.close();
     }
 
     private static Npc npc(int id) {

@@ -23,8 +23,10 @@
 package app.l2nx.highfive.entity.actor.templates;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.Rates;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.NpcStatMultipliersConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -555,22 +557,22 @@ public class NpcTemplate extends CreatureTemplate {
     private List<ItemHolder> calculateGroupDrops(Creature victim, Creature killer) {
         // level difference calculations
         final int levelDifference = victim.getLevel() - killer.getLevel();
+        final RatesSettings.Drop rates = GameSettings.RATES.get().drop();
         final double levelGapChanceToDropAdena = MathUtil.scaleToRange(
                 levelDifference,
-                -RatesConfig.DROP_ADENA_MAX_LEVEL_DIFFERENCE,
-                -RatesConfig.DROP_ADENA_MIN_LEVEL_DIFFERENCE,
-                RatesConfig.DROP_ADENA_MIN_LEVEL_GAP_CHANCE,
+                -rates.adenaGap().to(),
+                -rates.adenaGap().from(),
+                rates.adenaGap().least(),
                 100d);
         final double levelGapChanceToDrop = MathUtil.scaleToRange(
                 levelDifference,
-                -RatesConfig.DROP_ITEM_MAX_LEVEL_DIFFERENCE,
-                -RatesConfig.DROP_ITEM_MIN_LEVEL_DIFFERENCE,
-                RatesConfig.DROP_ITEM_MIN_LEVEL_GAP_CHANCE,
+                -rates.itemGap().to(),
+                -rates.itemGap().from(),
+                rates.itemGap().least(),
                 100d);
 
         List<ItemHolder> calculatedDrops = null;
-        int dropOccurrenceCounter =
-                victim.isRaid() ? RatesConfig.DROP_MAX_OCCURRENCES_RAIDBOSS : RatesConfig.DROP_MAX_OCCURRENCES_NORMAL;
+        int dropOccurrenceCounter = victim.isRaid() ? rates.mostOfRaid() : rates.mostOfMonster();
         if (dropOccurrenceCounter > 0) {
             final Player player = killer.controller();
             List<ItemHolder> randomDrops = null;
@@ -586,8 +588,8 @@ public class NpcTemplate extends CreatureTemplate {
 
                     // chance
                     double rateChance = 1;
-                    if (RatesConfig.RATE_DROP_CHANCE_BY_ID.get(itemId) != null) {
-                        rateChance *= RatesConfig.RATE_DROP_CHANCE_BY_ID.get(itemId);
+                    if (rates.chanceOf(itemId) != null) {
+                        rateChance *= rates.chanceOf(itemId);
                         if (champion && (itemId == Inventory.ADENA_ID)) {
                             rateChance *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE;
                         }
@@ -596,11 +598,11 @@ public class NpcTemplate extends CreatureTemplate {
                             rateChance = 100;
                         }
                     } else if (item.hasExImmediateEffect()) {
-                        rateChance *= RatesConfig.RATE_HERB_DROP_CHANCE_MULTIPLIER;
+                        rateChance *= rates.chance().herb();
                     } else if (victim.isRaid()) {
-                        rateChance *= RatesConfig.RATE_RAID_DROP_CHANCE_MULTIPLIER;
+                        rateChance *= rates.chance().raid();
                     } else {
-                        rateChance *= RatesConfig.RATE_DEATH_DROP_CHANCE_MULTIPLIER
+                        rateChance *= rates.chance().monster()
                                 * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE : 1);
                     }
 
@@ -674,7 +676,7 @@ public class NpcTemplate extends CreatureTemplate {
                     }
 
                     // finally
-                    final Float itemChance = RatesConfig.RATE_DROP_CHANCE_BY_ID.get(dropItem.getItemId());
+                    final Float itemChance = rates.chanceOf(dropItem.getItemId());
                     if (itemChance != null) {
                         if ((groupItemChance * itemChance) < 100) {
                             dropOccurrenceCounter--;
@@ -737,21 +739,21 @@ public class NpcTemplate extends CreatureTemplate {
 
         // level difference calculations
         final int levelDifference = victim.getLevel() - killer.getLevel();
+        final RatesSettings.Drop rates = GameSettings.RATES.get().drop();
         final double levelGapChanceToDropAdena = MathUtil.scaleToRange(
                 levelDifference,
-                -RatesConfig.DROP_ADENA_MAX_LEVEL_DIFFERENCE,
-                -RatesConfig.DROP_ADENA_MIN_LEVEL_DIFFERENCE,
-                RatesConfig.DROP_ADENA_MIN_LEVEL_GAP_CHANCE,
+                -rates.adenaGap().to(),
+                -rates.adenaGap().from(),
+                rates.adenaGap().least(),
                 100d);
         final double levelGapChanceToDrop = MathUtil.scaleToRange(
                 levelDifference,
-                -RatesConfig.DROP_ITEM_MAX_LEVEL_DIFFERENCE,
-                -RatesConfig.DROP_ITEM_MIN_LEVEL_DIFFERENCE,
-                RatesConfig.DROP_ITEM_MIN_LEVEL_GAP_CHANCE,
+                -rates.itemGap().to(),
+                -rates.itemGap().from(),
+                rates.itemGap().least(),
                 100d);
 
-        int dropOccurrenceCounter =
-                victim.isRaid() ? RatesConfig.DROP_MAX_OCCURRENCES_RAIDBOSS : RatesConfig.DROP_MAX_OCCURRENCES_NORMAL;
+        int dropOccurrenceCounter = victim.isRaid() ? rates.mostOfRaid() : rates.mostOfMonster();
         List<ItemHolder> calculatedDrops = null;
         List<ItemHolder> randomDrops = null;
         ItemHolder cachedItem = null;
@@ -793,7 +795,7 @@ public class NpcTemplate extends CreatureTemplate {
                 }
 
                 // finally
-                final Float itemChance = RatesConfig.RATE_DROP_CHANCE_BY_ID.get(dropItem.getItemId());
+                final Float itemChance = rates.chanceOf(dropItem.getItemId());
                 if (itemChance != null) {
                     if ((dropItem.getChance() * itemChance) < 100) {
                         dropOccurrenceCounter--;
@@ -856,18 +858,18 @@ public class NpcTemplate extends CreatureTemplate {
         if ((ClockBridge.random().nextDouble() * 100) < chance) {
             // amount is calculated after chance returned success
             double rateAmount = 1;
-            if (RatesConfig.RATE_DROP_AMOUNT_BY_ID.get(itemId) != null) {
-                rateAmount *= RatesConfig.RATE_DROP_AMOUNT_BY_ID.get(itemId);
+            final RatesSettings.Drop drop = GameSettings.RATES.get().drop();
+            if (drop.amountOf(itemId) != null) {
+                rateAmount *= drop.amountOf(itemId);
                 if (champion && (itemId == Inventory.ADENA_ID)) {
                     rateAmount *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
                 }
             } else if (item.hasExImmediateEffect()) {
-                rateAmount *= RatesConfig.RATE_HERB_DROP_AMOUNT_MULTIPLIER;
+                rateAmount *= drop.amount().herb();
             } else if (victim.isRaid()) {
-                rateAmount *= RatesConfig.RATE_RAID_DROP_AMOUNT_MULTIPLIER;
+                rateAmount *= drop.amount().raid();
             } else {
-                rateAmount *= RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER
-                        * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT : 1);
+                rateAmount *= drop.amount().monster() * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT : 1);
             }
 
             // premium amount
@@ -910,6 +912,7 @@ public class NpcTemplate extends CreatureTemplate {
      * @return ItemHolder
      */
     private ItemHolder calculateUngroupedDrop(DropHolder dropItem, Creature victim, Creature killer) {
+        final RatesSettings.Drop drop = GameSettings.RATES.get().drop();
         switch (dropItem.getDropType()) {
             case DROP: {
                 final int itemId = dropItem.getItemId();
@@ -918,8 +921,8 @@ public class NpcTemplate extends CreatureTemplate {
 
                 // chance
                 double rateChance = 1;
-                if (RatesConfig.RATE_DROP_CHANCE_BY_ID.get(itemId) != null) {
-                    rateChance *= RatesConfig.RATE_DROP_CHANCE_BY_ID.get(itemId);
+                if (drop.chanceOf(itemId) != null) {
+                    rateChance *= drop.chanceOf(itemId);
                     if (champion && (itemId == Inventory.ADENA_ID)) {
                         rateChance *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE;
                     }
@@ -928,12 +931,12 @@ public class NpcTemplate extends CreatureTemplate {
                         rateChance = 100;
                     }
                 } else if (item.hasExImmediateEffect()) {
-                    rateChance *= RatesConfig.RATE_HERB_DROP_CHANCE_MULTIPLIER;
+                    rateChance *= drop.chance().herb();
                 } else if (victim.isRaid()) {
-                    rateChance *= RatesConfig.RATE_RAID_DROP_CHANCE_MULTIPLIER;
+                    rateChance *= drop.chance().raid();
                 } else {
-                    rateChance *= RatesConfig.RATE_DEATH_DROP_CHANCE_MULTIPLIER
-                            * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE : 1);
+                    rateChance *=
+                            drop.chance().monster() * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE : 1);
                 }
 
                 // premium chance
@@ -959,17 +962,17 @@ public class NpcTemplate extends CreatureTemplate {
                 if ((ClockBridge.random().nextDouble() * 100) < (dropItem.getChance() * rateChance)) {
                     // amount is calculated after chance returned success
                     double rateAmount = 1;
-                    if (RatesConfig.RATE_DROP_AMOUNT_BY_ID.get(itemId) != null) {
-                        rateAmount *= RatesConfig.RATE_DROP_AMOUNT_BY_ID.get(itemId);
+                    if (drop.amountOf(itemId) != null) {
+                        rateAmount *= drop.amountOf(itemId);
                         if (champion && (itemId == Inventory.ADENA_ID)) {
                             rateAmount *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
                         }
                     } else if (item.hasExImmediateEffect()) {
-                        rateAmount *= RatesConfig.RATE_HERB_DROP_AMOUNT_MULTIPLIER;
+                        rateAmount *= drop.amount().herb();
                     } else if (victim.isRaid()) {
-                        rateAmount *= RatesConfig.RATE_RAID_DROP_AMOUNT_MULTIPLIER;
+                        rateAmount *= drop.amount().raid();
                     } else {
-                        rateAmount *= RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER
+                        rateAmount *= drop.amount().monster()
                                 * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT : 1);
                     }
 
@@ -1005,7 +1008,7 @@ public class NpcTemplate extends CreatureTemplate {
             }
             case SPOIL: {
                 // chance
-                double rateChance = RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER;
+                double rateChance = Rates.spoilChance();
 
                 // premium chance
                 final Player player = killer.controller();
@@ -1021,7 +1024,7 @@ public class NpcTemplate extends CreatureTemplate {
                 // calculate if item will be rewarded
                 if ((ClockBridge.random().nextDouble() * 100) < (dropItem.getChance() * rateChance)) {
                     // amount is calculated after chance returned success
-                    double rateAmount = RatesConfig.RATE_SPOIL_DROP_AMOUNT_MULTIPLIER;
+                    double rateAmount = drop.amount().spoil();
 
                     // premium amount
                     if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && (player != null) && Premiums.isOn(player)) {

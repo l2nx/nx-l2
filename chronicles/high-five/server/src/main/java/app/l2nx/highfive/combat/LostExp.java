@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.combat;
 
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ExperienceLossData;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -100,7 +100,7 @@ public final class LostExp {
                 percent *= player.calcStat(Stat.REDUCE_EXP_LOST_BY_PVP, 1);
             }
         }
-        return Karma.of(player) > 0 ? percent * RatesConfig.RATE_KARMA_EXP_LOST : percent;
+        return Karma.of(player) > 0 ? percent * GameSettings.RATES.get().karmaXpLost() : percent;
     }
 
     /** At the highest level, which has no next one, of the level before. */

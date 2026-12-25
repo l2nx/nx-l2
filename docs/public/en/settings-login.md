@@ -96,28 +96,28 @@ Read at the start.
 
 The connections of the clients of a server.
 
-| Setting                    | Default | Meaning                                                                                                             |
-| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `transport`                | `auto`  | how the server talks to the system; `auto` is epoll on Linux and NIO elsewhere (`auto`, `epoll`, `nio`, `io-uring`) |
-| `worker-threads`           | `0`     | 0 takes half of the available processors, at most 8                                                                 |
-| `max-frame`                | `2KB`   | the largest packet a client may send                                                                                |
-| `ping-interval`            | `30s`   | game server, once the account is accepted: a client that is silent so long gets a ping                              |
-| `ping-misses`              | `3`     | game server: so many pings in a row without an answer close the connection                                          |
-| `handshake-timeout`        | `10s`   | from the connection to the protocol version, on the login server to `AuthGameGuard`                                 |
-| `auth-timeout`             | `60s`   | from the connection to an account that is accepted                                                                  |
-| `inbound-queue-limit`      | `256`   | game server: packets of one client that may wait; with more the server reads no further until half have run         |
-| `packets-per-drain`        | `16`    | game server: packets of one client that run before it is the turn of the next                                       |
-| `max-concurrent-drains`    | `32`    | game server: clients whose packets run at the same time                                                             |
-| `write-buffer-low`         | `32KB`  | a slow client counts as recovered when less than this waits for it                                                  |
-| `write-buffer-high`        | `128KB` | a client counts as slow when more than this waits for it                                                            |
-| `outbound-limit`           | `1MB`   | unsent bytes that close the connection                                                                              |
-| `flush-interval`           | `25ms`  | average time between two flushes of one connection under load                                                       |
-| `slow-client-timeout`      | `10s`   | a client that stays slow so long is disconnected                                                                    |
-| `connections-per-ip`       | `10`    | open at once from one IPv4 address or one IPv6 /64                                                                  |
-| `accept-per-ip-per-second` | `5`     | new ones in a second from one IPv4 address or one IPv6 /64                                                          |
-| `max-connections`          | `10000` | open at once in all                                                                                                 |
-| `shutdown-quiet-period`    | `2s`    | at a stop: silence before the network threads end                                                                   |
-| `shutdown-timeout`         | `15s`   | at a stop: the most that each step of the network may take                                                          |
+| Setting                    | Default | Meaning                                                                                                                                                           |
+| -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transport`                | `auto`  | how the server talks to the system; `auto` is epoll on Linux and NIO elsewhere (`auto`, `epoll`, `nio`, `io-uring`)                                               |
+| `worker-threads`           | `0`     | 0 takes half of the available processors, at most 8                                                                                                               |
+| `max-frame`                | `2KB`   | the largest packet a client may send                                                                                                                              |
+| `ping-interval`            | `30s`   | game server, once the account is accepted: a client that is silent so long gets a ping                                                                            |
+| `ping-misses`              | `3`     | game server: so many pings in a row without an answer close the connection                                                                                        |
+| `handshake-timeout`        | `10s`   | from the connection to the protocol version, on the login server to `AuthGameGuard`                                                                               |
+| `auth-timeout`             | `60s`   | from the connection to an account that is accepted                                                                                                                |
+| `inbound-queue-limit`      | `256`   | game server: packets of one client that may wait; with more the server reads no further until half have run                                                       |
+| `packets-per-drain`        | `16`    | game server: packets of one client that run before it is the turn of the next                                                                                     |
+| `max-concurrent-drains`    | `32`    | game server: clients whose packets run at the same time                                                                                                           |
+| `write-buffer-low`         | `32KB`  | a slow client counts as recovered when less than this waits for it                                                                                                |
+| `write-buffer-high`        | `128KB` | a client counts as slow when more than this waits for it                                                                                                          |
+| `outbound-limit`           | `1MB`   | unsent bytes that close the connection                                                                                                                            |
+| `flush-interval`           | `25ms`  | average time between two sends to one client in a crowd; longer saves processor time, shorter shows events sooner, and a client that gets few packets never waits |
+| `slow-client-timeout`      | `10s`   | a client that stays slow so long is disconnected                                                                                                                  |
+| `connections-per-ip`       | `10`    | open at once from one IPv4 address or one IPv6 /64                                                                                                                |
+| `accept-per-ip-per-second` | `5`     | new ones in a second from one IPv4 address or one IPv6 /64                                                                                                        |
+| `max-connections`          | `10000` | open at once in all                                                                                                                                               |
+| `shutdown-quiet-period`    | `2s`    | at a stop: silence before the network threads end                                                                                                                 |
+| `shutdown-timeout`         | `15s`   | at a stop: the most that each step of the network may take                                                                                                        |
 
 ### decode-error-limit
 

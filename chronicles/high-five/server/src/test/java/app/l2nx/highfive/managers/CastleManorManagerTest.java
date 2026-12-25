@@ -35,6 +35,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
@@ -43,8 +44,9 @@ import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -108,7 +110,7 @@ import org.xml.sax.InputSource;
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("GeneralConfig")
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CastleManorManagerTest {
@@ -158,7 +160,7 @@ class CastleManorManagerTest {
     private long treasury;
     private Instant periodStartedAt = LAST_CHANGE;
     private boolean allowManor;
-    private int manorRate;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
     private CastleManorManager manor;
 
     @BeforeEach
@@ -207,8 +209,6 @@ class CastleManorManagerTest {
 
         allowManor = GeneralConfig.ALLOW_MANOR;
         GeneralConfig.ALLOW_MANOR = true;
-        manorRate = RatesConfig.RATE_DROP_MANOR;
-        RatesConfig.RATE_DROP_MANOR = 1;
         manorTimes[0] = GeneralConfig.ALT_MANOR_REFRESH_TIME;
         manorTimes[1] = GeneralConfig.ALT_MANOR_REFRESH_MIN;
         manorTimes[2] = GeneralConfig.ALT_MANOR_MAINTENANCE_MIN;
@@ -245,7 +245,7 @@ class CastleManorManagerTest {
     @AfterEach
     void tearDown() {
         GeneralConfig.ALLOW_MANOR = allowManor;
-        RatesConfig.RATE_DROP_MANOR = manorRate;
+        rateSettings.close();
         GeneralConfig.ALT_MANOR_REFRESH_TIME = manorTimes[0];
         GeneralConfig.ALT_MANOR_REFRESH_MIN = manorTimes[1];
         GeneralConfig.ALT_MANOR_MAINTENANCE_MIN = manorTimes[2];

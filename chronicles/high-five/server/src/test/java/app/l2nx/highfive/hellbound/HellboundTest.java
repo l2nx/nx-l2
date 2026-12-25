@@ -9,7 +9,9 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
 
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.ServerValuesFixture;
@@ -26,16 +28,17 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.RATES")
 class HellboundTest {
     private final Hellbound hellbound = new Hellbound();
     private final List<Object> facts = new ArrayList<>();
+    private final ChangedSetting<RatesSettings> rateSettings =
+            ChangedSetting.of(GameSettings.RATES, "hellbound.trust-gained=2", "hellbound.trust-lost=0.5");
     private MockedStatic<DomainEvents> events;
 
     @BeforeEach
     void setUp() {
         ServerValuesFixture.startEmpty();
-        RatesConfig.RATE_HB_TRUST_INCREASE = 2;
-        RatesConfig.RATE_HB_TRUST_DECREASE = 0.5f;
         events = mockStatic(DomainEvents.class);
         events.when(() -> DomainEvents.publish(any())).thenAnswer(call -> facts.add(call.getArgument(0)));
     }
@@ -43,8 +46,7 @@ class HellboundTest {
     @AfterEach
     void tearDown() {
         events.close();
-        RatesConfig.RATE_HB_TRUST_INCREASE = 1;
-        RatesConfig.RATE_HB_TRUST_DECREASE = 1;
+        rateSettings.close();
     }
 
     @ParameterizedTest(name = "level {0}, {1} points: level {2}, trust {3}")

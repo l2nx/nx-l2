@@ -21,8 +21,8 @@ package app.l2nx.highfive.entity.groups;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -519,9 +519,9 @@ public class Party extends AbstractPlayerGroup {
 
         averagePartyMemberLevel /= Math.max(1, validMembers.size());
 
-        final float vitalityPoints =
-                (target.getVitalityPoints(averagePartyMemberLevel, partyDmg, targetMaxHp) * RatesConfig.RATE_PARTY_XP)
-                        / validMembers.size();
+        final float vitalityPoints = (target.getVitalityPoints(averagePartyMemberLevel, partyDmg, targetMaxHp)
+                        * GameSettings.RATES.get().partyXp())
+                / validMembers.size();
         final Set<Player> valid = new ReferenceOpenHashSet<>(validMembers);
         for (Player member : rewardedMembers) {
             if (member.isDead()) {
@@ -693,13 +693,13 @@ public class Party extends AbstractPlayerGroup {
     private double getExpBonus(int membersCount) {
         return (membersCount < 2)
                 ? getBaseExpSpBonus(membersCount)
-                : (getBaseExpSpBonus(membersCount) * RatesConfig.RATE_PARTY_XP);
+                : (getBaseExpSpBonus(membersCount) * GameSettings.RATES.get().partyXp());
     }
 
     private double getSpBonus(int membersCount) {
         return (membersCount < 2)
                 ? getBaseExpSpBonus(membersCount)
-                : (getBaseExpSpBonus(membersCount) * RatesConfig.RATE_PARTY_SP);
+                : (getBaseExpSpBonus(membersCount) * GameSettings.RATES.get().partySp());
     }
 
     public boolean isInCommandChannel() {

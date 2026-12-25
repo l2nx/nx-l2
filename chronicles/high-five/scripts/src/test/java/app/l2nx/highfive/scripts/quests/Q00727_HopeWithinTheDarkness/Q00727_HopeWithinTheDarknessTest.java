@@ -21,8 +21,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -55,7 +57,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class Q00727_HopeWithinTheDarknessTest {
     private static final int WARDEN = 36403;
     private static final int CASTLE = 1;
@@ -64,7 +66,7 @@ class Q00727_HopeWithinTheDarknessTest {
     private static final int DUNGEON = 7;
     private static final int KNIGHTS_EPAULETTE = 9912;
 
-    private final float rate = RatesConfig.RATE_QUEST_REWARD;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
     private final HeldItems items = new HeldItems();
     private final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
     private final MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
@@ -84,7 +86,6 @@ class Q00727_HopeWithinTheDarknessTest {
         pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
         when(manager.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         managers.when(InstanceManager::getInstance).thenReturn(manager);
-        RatesConfig.RATE_QUEST_REWARD = 1;
         items.template(KNIGHTS_EPAULETTE, "is_stackable", true);
         when(boss.getId()).thenReturn(BOSS);
         when(monster.getId()).thenReturn(MONSTER);
@@ -115,7 +116,7 @@ class Q00727_HopeWithinTheDarknessTest {
 
     @AfterEach
     void close() {
-        RatesConfig.RATE_QUEST_REWARD = rate;
+        rateSettings.close();
         items.close();
         managers.close();
         pages.close();
