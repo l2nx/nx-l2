@@ -7,7 +7,7 @@ Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas$Fight.lastHit> is s
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas$Fight.minions> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas$Fight.sandstorm> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas$Fight.wave> is set after the start
-Field <app.l2nx.highfive.scripts.ai.others.AltarsOfSacrifice$Altar.spawnedBoss> is set after the start
+Field <app.l2nx.highfive.scripts.ai.others.AltarsOfSacrifice.AltarsOfSacrifice$Altar.spawnedBoss> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.ClassMaster.ClassMaster$ClassChangeData.itemsRequired> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.ClassMaster.ClassMaster$ClassChangeData.itemsRewarded> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.ClassMaster.ClassMaster$ClassChangeData.rewardHero> is set after the start
