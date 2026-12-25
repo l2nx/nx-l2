@@ -32,6 +32,19 @@ public class Movements {
         player.teleToLocation(place, true);
     }
 
+    /**
+     * Back to where it appears, when it has been led farther away than that. It forgets nobody: that is for whoever asks.
+     *
+     * @return whether it was fetched
+     */
+    public boolean fetchHome(Npc npc, int leash) {
+        if (npc.calculateDistance2D(npc.getSpawn()) <= leash) {
+            return false;
+        }
+        teleport(npc, npc.getSpawn());
+        return true;
+    }
+
     /** The town of the region the player is in. */
     public void toTown(Player player) {
         player.teleToLocation(TeleportWhereType.TOWN);
