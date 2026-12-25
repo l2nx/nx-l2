@@ -31,6 +31,7 @@ import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.door.Doors;
@@ -435,7 +436,7 @@ public class Deathmatch extends Event {
             }
             case "ResurrectPlayer": {
                 if (player.isDead() && EventPlayers.isOn(player)) {
-                    player.setIsPendingRevive(true);
+                    PendingRevivals.begin(player);
                     RANDOM:
                     switch (getRandom(1, 3)) {
                         case 1: {

@@ -35,6 +35,7 @@ import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Attacks;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -167,8 +168,6 @@ public abstract non-sealed class Creature extends Damageable {
     private boolean overloaded = false;
 
     private boolean paralyzed = false;
-
-    private boolean pendingRevive = false;
 
     private boolean running = false;
 
@@ -595,7 +594,7 @@ public abstract non-sealed class Creature extends Damageable {
         int z = flying ? zValue : Geo.height(x, y, zValue);
         int heading = headingValue;
 
-        if (pendingRevive) {
+        if (PendingRevivals.isPending(this)) {
             doRevive();
         }
 
@@ -1053,7 +1052,7 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         if (!teleporting) {
-            setIsPendingRevive(false);
+            PendingRevivals.end(this);
             vitals().setDead(false);
 
             if ((PlayerConfig.RESPAWN_RESTORE_CP > 0)
@@ -1075,7 +1074,7 @@ public abstract non-sealed class Creature extends Damageable {
             Replication.emit(this, new Revived(getObjectId()));
             ZoneManager.getInstance().getRegion(this).onRevive(this);
         } else {
-            setIsPendingRevive(true);
+            PendingRevivals.begin(this);
         }
     }
 
@@ -1194,16 +1193,6 @@ public abstract non-sealed class Creature extends Damageable {
     public boolean isParalyzed() {
         WorldPartition.assertOwner();
         return paralyzed || isAffected(EffectFlag.PARALYZED);
-    }
-
-    public boolean isPendingRevive() {
-        WorldPartition.assertOwner();
-        return vitals().isDead() && pendingRevive;
-    }
-
-    public void setIsPendingRevive(boolean value) {
-        WorldPartition.assertOwner();
-        pendingRevive = value;
     }
 
     public boolean isDisarmed() {
