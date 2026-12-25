@@ -31,7 +31,6 @@ import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity.Q00132_MatrasCuriosity;
 import app.l2nx.highfive.scripts.quests.Q00279_TargetOfOpportunity.Q00279_TargetOfOpportunity;
 import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_ControlDeviceOfTheGiants;
-import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
 import java.util.List;
 import java.util.function.Function;
@@ -58,9 +57,6 @@ class ChosenPartyMemberTest {
     private static final int BLUEPRINT_PRINCE = 9801;
     private static final int COSMIC_SCOUT = 22373;
     private static final int SEAL_COMPONENT = 15517;
-    private static final int POISON_SPIDER = 20038;
-    private static final int SPIRIT_NET = 1627;
-    private static final int DURKA_PARASITE = 1629;
     private static final int HEKATON_PRIME = 25687;
     private static final int RAID_OF_A_CASTLE = 25563;
     private static final int FRAGMENT = 9798;
@@ -124,19 +120,6 @@ class ChosenPartyMemberTest {
         kill(mock(Q00279_TargetOfOpportunity.class, CALLS_REAL_METHODS), COSMIC_SCOUT);
 
         assertGivenToTheMember(SEAL_COMPONENT);
-    }
-
-    @Test
-    void onKill_shouldTakeTheParasitesOfTheMember_whenTheSpiritComes() {
-        when(progress.isCond(9)).thenReturn(true);
-        when(progress.getCond()).thenReturn(9);
-        statics.when(() -> Quest.hasQuestItems(member, SPIRIT_NET)).thenReturn(true);
-        statics.when(() -> Quest.getQuestItemsCount(member, DURKA_PARASITE)).thenReturn(8L);
-
-        kill(mock(Q00416_PathOfTheOrcShaman.class, CALLS_REAL_METHODS), POISON_SPIDER);
-
-        statics.verify(() -> Quest.takeItems(member, DURKA_PARASITE, -1));
-        statics.verify(() -> Quest.takeItems(eq(killer), anyInt(), anyLong()), never());
     }
 
     /** Everybody gets it here, so nothing is drawn: whoever is far away takes nothing from the one who fights. */

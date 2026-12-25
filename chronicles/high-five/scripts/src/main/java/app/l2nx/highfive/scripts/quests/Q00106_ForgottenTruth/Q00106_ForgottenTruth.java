@@ -23,27 +23,26 @@
 package app.l2nx.highfive.scripts.quests.Q00106_ForgottenTruth;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import app.l2nx.highfive.util.LocationUtil;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Forgotten Truth (106)
  * @author Janiko
  */
-public class Q00106_ForgottenTruth extends Quest {
+@RequiredArgsConstructor
+public final class Q00106_ForgottenTruth implements Script {
     // NPCs
     private static final int THIFIELL = 30358;
     private static final int KARTA = 30133;
@@ -57,194 +56,136 @@ public class Q00106_ForgottenTruth extends Quest {
     private static final int ANCIENT_SCROLL = 986;
     private static final int ANCIENT_CLAY_TABLET = 987;
     private static final int KARTAS_TRANSLATION = 988;
-
-    // Rewards
     private static final int ELDRITCH_DAGGER = 989;
+    private static final int LESSER_HEALING_POTION = 1060;
+    private static final int SOULSHOT_NO_GRADE = 1835;
     private static final int ELDRITCH_STAFF = 2373;
-    private static final ItemHolder[] REWARDS = {
-        new ItemHolder(1060, 100), // Lesser Healing Potion
-        new ItemHolder(4412, 10), // Echo Crystal - Theme of Battle
-        new ItemHolder(4413, 10), // Echo Crystal - Theme of Love
-        new ItemHolder(4414, 10), // Echo Crystal - Theme of Solitude
-        new ItemHolder(4415, 10), // Echo Crystal - Theme of Feast
-        new ItemHolder(4416, 10), // Echo Crystal - Theme of Celebration
+    private static final int SPIRITSHOT_NO_GRADE = 2509;
+    private static final int SPIRITSHOTS_FOR_BEGINNERS = 5790;
+    private static final int[] ECHO_CRYSTALS = {
+        4412, // Theme of Battle
+        4413, // Theme of Love
+        4414, // Theme of Solitude
+        4415, // Theme of Feast
+        4416 // Theme of Celebration
     };
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5790, 3000);
-    private static final ItemHolder SOULSHOTS_NO_GRADE = new ItemHolder(1835, 1000);
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE = new ItemHolder(2509, 500);
 
     // Misc
     private static final int MIN_LEVEL = 10;
-    private static final int GUIDE_MISSION = 41;
+    private static final int ROOKIE_UNDER_LEVEL = 25;
+    private static final double FIND_CHANCE = 0.2;
+    private static final int GUIDE_ERRAND = 100000;
 
-    public Q00106_ForgottenTruth() {
-        super(106);
-        addStartNpc(THIFIELL);
-        addTalkId(THIFIELL, KARTA);
-        addKillId(TUMRAN_ORC_BRIGAND);
-        registerQuestItems(KARTAS_TRANSLATION, ONYX_TALISMAN1, ONYX_TALISMAN2, ANCIENT_SCROLL, ANCIENT_CLAY_TABLET);
-    }
+    private static final int SEE_KARTIA = 1;
+    private static final int HUNT_THE_ORCS = 2;
+    private static final int RETURN_TO_KARTIA = 3;
+    private static final int DELIVER_THE_TRANSLATION = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30358-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30358-05.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    giveItems(player, ONYX_TALISMAN1, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isCond(2)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)
-                && (getRandom(100) < 20)
-                && hasQuestItems(killer, ONYX_TALISMAN2)) {
-            if (!hasQuestItems(killer, ANCIENT_SCROLL)) {
-                giveItems(killer, ANCIENT_SCROLL, 1);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-            } else if (!hasQuestItems(killer, ANCIENT_CLAY_TABLET)) {
-                qs.setCond(3, true);
-                giveItems(killer, ANCIENT_CLAY_TABLET, 1);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 106)
+                .items(KARTAS_TRANSLATION, ONYX_TALISMAN1, ONYX_TALISMAN2, ANCIENT_SCROLL, ANCIENT_CLAY_TABLET);
+
+        quest.start(THIFIELL)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30358-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30358-02.htm")
+                .offer("30358-03.htm")
+                .pages("30358-04.htm")
+                .accept("30358-05.htm", this::begin);
+        quest.talk(THIFIELL).atStep(SEE_KARTIA, HUNT_THE_ORCS, RETURN_TO_KARTIA).open("30358-06.html");
+        quest.talk(THIFIELL).atStep(DELIVER_THE_TRANSLATION).run(this::reward);
+
+        quest.talk(KARTA).atStep(SEE_KARTIA).run(this::takeTheTalisman);
+        quest.talk(KARTA).atStep(HUNT_THE_ORCS).open("30133-02.html");
+        quest.talk(KARTA).atStep(RETURN_TO_KARTIA).run(this::translate);
+        quest.talk(KARTA).atStep(DELIVER_THE_TRANSLATION).open("30133-04.html");
+
+        quest.giveAgain(items, THIFIELL, ONYX_TALISMAN1, SEE_KARTIA);
+        quest.giveAgain(items, KARTA, KARTAS_TRANSLATION, DELIVER_THE_TRANSLATION);
+
+        // Also at the next step: who has lost a find since then makes it again.
+        quest.kill(TUMRAN_ORC_BRIGAND)
+                .atStep(HUNT_THE_ORCS, RETURN_TO_KARTIA)
+                .byKiller()
+                .run(this::searchTheOrc);
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), ONYX_TALISMAN1, 1);
+        click.open("30358-05.htm");
+    }
+
+    private void takeTheTalisman(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, ONYX_TALISMAN1, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(player, ONYX_TALISMAN2, 1);
+        talk.progress().advanceTo(HUNT_THE_ORCS);
+        talk.open("30133-01.html");
+    }
+
+    private void searchTheOrc(QuestKill kill) {
+        final Player player = kill.player();
+        if (items.hasAll(player, ANCIENT_SCROLL, ANCIENT_CLAY_TABLET)) {
+            return;
+        }
+
+        final int find = items.has(player, ANCIENT_SCROLL) ? ANCIENT_CLAY_TABLET : ANCIENT_SCROLL;
+        if (items.collect(player, kill.npc(), find, 1, 1, FIND_CHANCE)
+                && items.hasAll(player, ANCIENT_SCROLL, ANCIENT_CLAY_TABLET)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_KARTIA);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-
-        switch (npc.getId()) {
-            case THIFIELL: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        if (talker.getRace() == Race.DARK_ELF) {
-                            htmltext = talker.getLevel() >= MIN_LEVEL ? "30358-03.htm" : "30358-02.htm";
-                        } else {
-                            htmltext = "30358-01.htm";
-                        }
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (hasAtLeastOneQuestItem(talker, ONYX_TALISMAN1, ONYX_TALISMAN2)
-                                && !hasQuestItems(talker, KARTAS_TRANSLATION)) {
-                            htmltext = "30358-06.html";
-                        } else if (qs.isCond(4) && hasQuestItems(talker, KARTAS_TRANSLATION)) {
-                            if ((talker.getLevel() < 25) && talker.isMageClass()) {
-                                giveItems(talker, SPIRITSHOTS_NO_GRADE_FOR_ROOKIES);
-                                playSound(talker, "tutorial_voice_027");
-                            }
-
-                            if (!talker.isMageClass()) {
-                                giveItems(talker, SOULSHOTS_NO_GRADE);
-                            } else {
-                                giveItems(talker, SPIRITSHOTS_NO_GRADE);
-                            }
-
-                            for (ItemHolder reward : REWARDS) {
-                                giveItems(talker, reward);
-                            }
-
-                            // Newbie Guide.
-                            final Quest newbieGuide =
-                                    ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                            if (newbieGuide != null) {
-                                final QuestState newbieGuideQs = newbieGuide.getQuestState(talker, true);
-                                if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                    talker.tell(ScreenLineShown.of(
-                                            NpcStringId
-                                                    .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 1000000) / 100000) != 1) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(
-                                            newbieGuideQs,
-                                            GUIDE_MISSION,
-                                            getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 100000);
-                                    talker.tell(ScreenLineShown.of(
-                                            NpcStringId
-                                                    .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                }
-                            }
-
-                            giveAdena(talker, 10266, true);
-                            addExpAndSp(talker, 24195, 2074);
-                            giveItems(talker, qs.getPlayer().isMageClass() ? ELDRITCH_STAFF : ELDRITCH_DAGGER, 1);
-                            qs.exitQuest(false, true);
-                            talker.tell(GestureShown.of(talker, 3));
-                            htmltext = "30358-07.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(talker);
-                        break;
-                    }
-                }
-                break;
-            }
-            case KARTA: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            if (hasQuestItems(talker, ONYX_TALISMAN1)) {
-                                qs.setCond(2, true);
-                                takeItems(talker, ONYX_TALISMAN1, -1);
-                                giveItems(talker, ONYX_TALISMAN2, 1);
-                                htmltext = "30133-01.html";
-                            }
-                            break;
-                        }
-                        case 2: {
-                            if (hasQuestItems(talker, ONYX_TALISMAN2)) {
-                                htmltext = "30133-02.html";
-                            }
-                            break;
-                        }
-                        case 3: {
-                            if (hasQuestItems(talker, ANCIENT_SCROLL, ANCIENT_CLAY_TABLET)) {
-                                qs.setCond(4, true);
-                                takeItems(talker, -1, ANCIENT_SCROLL, ANCIENT_CLAY_TABLET, ONYX_TALISMAN2);
-                                giveItems(talker, KARTAS_TRANSLATION, 1);
-                                htmltext = "30133-03.html";
-                            }
-                            break;
-                        }
-                        case 4: {
-                            if (hasQuestItems(talker, KARTAS_TRANSLATION)) {
-                                htmltext = "30133-04.html";
-                            }
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+    private void translate(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, ANCIENT_SCROLL, ANCIENT_CLAY_TABLET)) {
+            talk.open("30133-02.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(player, ANCIENT_SCROLL, ANCIENT_CLAY_TABLET, ONYX_TALISMAN2);
+        items.give(player, KARTAS_TRANSLATION, 1);
+        talk.progress().advanceTo(DELIVER_THE_TRANSLATION);
+        talk.open("30133-03.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, KARTAS_TRANSLATION)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        // A fighter of low level gets no beginner's shots here.
+        if ((player.getLevel() < ROOKIE_UNDER_LEVEL) && player.isMageClass()) {
+            items.give(player, SPIRITSHOTS_FOR_BEGINNERS, 3000);
+            player.tell(new SoundPlayed("tutorial_voice_027"));
+        }
+        if (player.isMageClass()) {
+            items.give(player, SPIRITSHOT_NO_GRADE, 500);
+        } else {
+            items.give(player, SOULSHOT_NO_GRADE, 1000);
+        }
+        items.give(player, LESSER_HEALING_POTION, 100);
+        for (int crystal : ECHO_CRYSTALS) {
+            items.give(player, crystal, 10);
+        }
+        NewbieGuide.finishErrand(
+                player,
+                GUIDE_ERRAND,
+                NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        items.rewardAdena(player, 10266);
+        quests.rewardExperience(player, 24195, 2074);
+        items.give(player, player.isMageClass() ? ELDRITCH_STAFF : ELDRITCH_DAGGER, 1);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30358-07.html");
     }
 }
