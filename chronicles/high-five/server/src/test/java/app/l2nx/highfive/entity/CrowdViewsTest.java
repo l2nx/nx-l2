@@ -1021,6 +1021,24 @@ class CrowdViewsTest {
             });
         }
 
+        /** Its connection was lost in a fight: it stands there a while longer. */
+        @Test
+        void whoHasNoClient_shouldLeaveWithTheOthers() {
+            final Player lost = party.get(4);
+            WorldLoopExtension.runInPass(() -> {
+                ReflectionTestUtils.setField(lost, "client", null);
+                lost.clientView().close();
+            });
+
+            WorldLoopExtension.runInPass(this::sendAway);
+
+            WorldLoopExtension.runInPass(() -> assertThat(party).allSatisfy(player -> {
+                assertThat(player.isSpawned()).isFalse();
+                assertThat(Parting.isInRoom(player)).isFalse();
+                assertThat(player.clientView()).extracting("parting").isNull();
+            }));
+        }
+
         @Test
         void whoLosesItsClientBeforeItsTurn_shouldBeSeenByThoseWhoStay_andSeeNobody() {
             final Player lost = party.get(4);
