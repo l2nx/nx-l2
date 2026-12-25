@@ -26,6 +26,9 @@
  */
 package app.l2nx.highfive.reflection;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -36,6 +39,11 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 /** What happens at the door of an instance, for old and new scripts alike. */
@@ -100,11 +108,73 @@ public final class ReflectionEntry {
         }
     }
 
+    static EntryOutcome enterTogether(
+            Player leader,
+            List<Player> group,
+            int templateId,
+            Location place,
+            Predicate<Player> mayBegin,
+            EntryRule... rules) {
+        final InstanceWorld own = InstanceManager.getInstance().getPlayerWorld(leader);
+        if ((own != null) && (own.getTemplateId() == templateId)) {
+            enter(leader, templateId, _ -> false, (_, run, _) -> arriveAt(place, run, leader));
+            return EntryOutcome.RETURNED;
+        }
+        if (!mayBegin.test(leader)) {
+            return EntryOutcome.REFUSED;
+        }
+
+        final ViewEvent refusal = firstRefusal(leader, group, templateId, rules);
+        if (refusal != null) {
+            EntryRefusals.tell(leader, group, refusal);
+            return EntryOutcome.REFUSED;
+        }
+
+        group.forEach(ReflectionEntry::forgetTheEmptyRun);
+        enter(leader, templateId, _ -> true, (_, run, _) -> {
+            group.forEach(run::addAllowed);
+            arriveAt(place, run, leader);
+            Parting.sendAway(
+                    group.stream().filter(member -> member != leader).toList(),
+                    run::isAllowed,
+                    member -> arriveAt(place, run, member));
+        });
+        return EntryOutcome.NEW;
+    }
+
+    private static void arriveAt(Location place, InstanceWorld run, Player player) {
+        player.teleToLocation(place, run.getInstanceId(), 0);
+    }
+
+    /** @return {@code null} when everybody may enter */
+    private static ViewEvent firstRefusal(Player leader, List<Player> group, int templateId, EntryRule... rules) {
+        final List<EntryRule> all = new ArrayList<>();
+        all.add((_, member) -> isInAnotherRun(member) ? MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE) : null);
+        all.add(EntryRule.meeting(
+                member -> !Reentries.lockedNow(member).contains(templateId), MessageKey.C1_MAY_NOT_RE_ENTER_YET));
+        all.addAll(List.of(rules));
+        return group.stream()
+                .flatMap(member -> all.stream().map(rule -> rule.refusalOf(leader, member)))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static boolean isInAnotherRun(Player player) {
+        final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(player);
+        return (run != null) && (run.getPlayersCount() > 0);
+    }
+
+    private static void forgetTheEmptyRun(Player player) {
+        final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(player);
+        if (run != null) {
+            InstanceManager.getInstance().destroyInstance(run.getInstanceId());
+        }
+    }
+
     public static void removeBuffs(InstanceWorld world) {
         for (Player player : world.getAllowed()) {
-            if (player != null) {
-                removeBuffs(player, world);
-            }
+            MassWork.run(Kind.CROWD, player, () -> removeBuffs(player, world));
         }
     }
 

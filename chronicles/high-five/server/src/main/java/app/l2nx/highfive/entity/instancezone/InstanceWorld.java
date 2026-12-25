@@ -376,6 +376,14 @@ public class InstanceWorld {
         instance.setDuration(1000);
     }
 
+    /** @return those who stand in the instance now, in the order of their entry */
+    public List<Player> getPlayersInside() {
+        WorldPartition.assertOwner();
+        final List<Player> result = new ArrayList<>();
+        forEachInside(result::add);
+        return result;
+    }
+
     /** Shows the event to every player inside. */
     public void tell(ViewEvent event) {
         WorldPartition.assertOwner();
