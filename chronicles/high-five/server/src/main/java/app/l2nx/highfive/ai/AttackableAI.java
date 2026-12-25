@@ -359,6 +359,8 @@ public class AttackableAI extends CreatureAI {
             }
         }
 
+        npc.forgetHealedWounds();
+
         // Chance to forget attackers after some time.
         if ((npc.getCurrentHp() == npc.getMaxHp())
                 && (npc.getCurrentMp() == npc.getMaxMp())

@@ -50,7 +50,7 @@ public class Hide extends AbstractEffect {
             World.forEachVisibleObject(player, Creature.class, target -> {
                 if ((target != null) && (target.getTarget() == player)) {
                     if (target.isAttackable()) {
-                        target.asAttackable().clearAggroList();
+                        target.asAttackable().stopHatingEverybody();
                     }
                     target.setTarget(null);
                     target.abortAttack();

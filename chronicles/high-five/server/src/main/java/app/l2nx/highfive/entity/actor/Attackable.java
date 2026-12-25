@@ -1019,7 +1019,7 @@ public class Attackable extends Npc {
 
             if (getHating(mostHated) >= 0) {
                 ((AttackableAI) getAI()).setGlobalAggro(-25);
-                clearAggroList();
+                stopHatingEverybody();
                 getAI().setIntentionActive();
                 if (!isFakePlayer()) {
                     setWalking();
@@ -1036,7 +1036,7 @@ public class Attackable extends Npc {
         ai.addHate(amount);
         if ((ai.getHate() >= 0) && (getMostHated() == null)) {
             ((AttackableAI) getAI()).setGlobalAggro(-25);
-            clearAggroList();
+            stopHatingEverybody();
             getAI().setIntentionActive();
             if (!isFakePlayer()) {
                 setWalking();
@@ -1053,6 +1053,20 @@ public class Attackable extends Npc {
         final AggroInfo ai = aggroList.get(target);
         if (ai != null) {
             ai.stopHate();
+        }
+    }
+
+    /** What a skill does to its hate. The damage stays, unlike when it gives up the fight itself: {@link #clearAggroList}. */
+    public void stopHatingEverybody() {
+        WorldPartition.assertOwner();
+        aggroList.values().forEach(AggroInfo::stopHate);
+    }
+
+    /** Healed, and with nobody left to hate, it has given up the fight: of a wound that is no more nobody has a share. */
+    public void forgetHealedWounds() {
+        WorldPartition.assertOwner();
+        if ((getCurrentHp() >= getMaxHp()) && !aggroList.isEmpty() && (getMostHated() == null)) {
+            clearAggroList();
         }
     }
 

@@ -62,7 +62,7 @@ public class DeleteHate extends AbstractEffect {
         }
 
         final Attackable target = effected.asAttackable();
-        target.clearAggroList();
+        target.stopHatingEverybody();
         target.setWalking();
         target.getAI().setIntentionActive();
     }

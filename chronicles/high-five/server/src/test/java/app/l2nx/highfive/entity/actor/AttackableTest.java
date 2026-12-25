@@ -44,6 +44,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
@@ -326,6 +327,86 @@ class AttackableTest {
                             player -> when(player.isSpawned()).thenReturn(false)),
                     Named.of("just arrived", ArrivalProtection.SPAWN::begin),
                     Named.of("dead", player -> when(player.isAlikeDead()).thenReturn(true)));
+        }
+    }
+
+    @Nested
+    class StopHatingEverybody {
+        @Test
+        void stopHatingEverybody_shouldKeepWhatEachHasDealt() {
+            WorldLoopExtension.runInPass(() -> {
+                final WorldRegion region = region();
+                final TestAttackable monster = spawnedIn(region, new TestAttackable());
+                final TestAttackable first = spawnedIn(region, new TestAttackable());
+                final TestAttackable second = spawnedIn(region, new TestAttackable());
+                monster.addDamageHate(first, 90, 10);
+                monster.addDamageHate(second, 30, 20);
+
+                monster.stopHatingEverybody();
+
+                assertThat(monster.getMostHated()).isNull();
+                assertThat(monster.getAggroInfo(first).getDamage()).isEqualTo(90);
+                assertThat(monster.getAggroInfo(second).getDamage()).isEqualTo(30);
+            });
+        }
+
+        /** The skill of the only one it hates may not take the share of those it cannot hate now. */
+        @Test
+        void reduceHate_shouldKeepWhatEachHasDealt_whenNobodyIsHatedAnyMore() {
+            WorldLoopExtension.runInPass(() -> {
+                final WorldRegion region = region();
+                final TestAttackable monster = spawnedIn(region, new TestAttackable());
+                final TestAttackable spared = spawnedIn(region, new TestAttackable());
+                final TestAttackable hated = spawnedIn(region, new TestAttackable());
+                monster.addDamageHate(spared, 90, 10);
+                monster.stopHating(spared);
+                monster.addDamageHate(hated, 30, 20);
+
+                monster.reduceHate(hated, -20);
+
+                assertThat(monster.getMostHated()).isNull();
+                assertThat(monster.getAggroInfo(spared).getDamage()).isEqualTo(90);
+                assertThat(monster.getAggroInfo(hated).getDamage()).isEqualTo(30);
+            });
+        }
+    }
+
+    @Nested
+    class ForgetHealedWounds {
+        @ParameterizedTest(name = "life: {0} of 100, hate: {1}, forgets: {2}")
+        @CsvSource({"100, 0, true", "99, 0, false", "100, 5, false"})
+        void forgetHealedWounds_shouldLeaveNobodyAShare_whenItIsHealedAndHatesNobody(
+                double life, long hate, boolean forgets) {
+            WorldLoopExtension.runInPass(() -> {
+                final WorldRegion region = region();
+                final TestAttackable monster = spawnedIn(region, new Wounded(life));
+                final TestAttackable attacker = spawnedIn(region, new TestAttackable());
+                monster.addDamageHate(attacker, 90, 10);
+                monster.stopHating(attacker);
+                monster.getAggroInfo(attacker).addHate(hate);
+
+                monster.forgetHealedWounds();
+
+                assertThat(monster.isInAggroList(attacker)).isEqualTo(!forgets);
+            });
+        }
+
+        private static final class Wounded extends TestAttackable {
+            private final double life;
+
+            private Wounded(double life) {
+                this.life = life;
+            }
+
+            @Override
+            public double getCurrentHp() {
+                return life;
+            }
+
+            @Override
+            public int getMaxHp() {
+                return 100;
+            }
         }
     }
 
