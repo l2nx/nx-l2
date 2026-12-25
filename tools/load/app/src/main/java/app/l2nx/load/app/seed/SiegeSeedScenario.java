@@ -34,6 +34,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 /**
  * Makes the characters of a siege, their clans and alliances, and puts them down for the castle; the marshal stays a game
@@ -60,6 +61,9 @@ public final class SiegeSeedScenario implements LoadScenario {
 
     /** Of both a siege and an alliance. */
     private static final int LEAST_CLAN_LEVEL = 5;
+
+    /** Of a clan that has fought for castles before: most of the skills need it. */
+    private static final int LEVEL_OF_SKILLED_CLAN = 8;
 
     /** Steps until something the server has not done is asked again: 5 s. */
     private static final int PATIENCE = 25;
@@ -140,6 +144,9 @@ public final class SiegeSeedScenario implements LoadScenario {
             if (clan != NO_CLAN && army.leads(index) && !army.defends(clan)) {
                 commands.add(new AdminCommand("create_item " + GEMSTONE_C + " " + HEADQUARTERS_COST));
             }
+            if (clan != NO_CLAN && army.isBuffed()) {
+                commands.addAll(buffs(army.kitOf(index)));
+            }
             kit = commands.iterator();
         }
 
@@ -174,6 +181,18 @@ public final class SiegeSeedScenario implements LoadScenario {
             return army.leads(index) ? lead(bot) : follow(bot);
         }
 
+        /** The server takes the highest level of a buff. */
+        private static List<AdminCommand> buffs(CharacterKit kit) {
+            return Stream.concat(
+                            Stream.of(
+                                    "setnoble",
+                                    "add_skill " + CharacterKit.DIVINE_INSPIRATION + " "
+                                            + CharacterKit.DIVINE_INSPIRATION_LEVEL),
+                            kit.buffSkillIds().stream().map(skill -> "buff " + skill))
+                    .map(AdminCommand::new)
+                    .toList();
+        }
+
         private Intent follow(LoadBotView bot) {
             if (bot.inClan()) {
                 enlisted.add(index);
@@ -186,9 +205,14 @@ public final class SiegeSeedScenario implements LoadScenario {
             if (!bot.inClan()) {
                 return patiently(new AdminCommand("pledge create LoadClan" + clan));
             }
-            final Intent level = once("pledge setlevel " + LEAST_CLAN_LEVEL);
+            final Intent level =
+                    once("pledge setlevel " + (army.isBuffed() ? LEVEL_OF_SKILLED_CLAN : LEAST_CLAN_LEVEL));
             if (level != null) {
                 return level;
+            }
+            final Intent skills = army.isBuffed() ? once("give_clan_skills") : null;
+            if (skills != null) {
+                return skills;
             }
             for (int member = index + 1; member < army.endOf(clan); member++) {
                 if (!enlisted.contains(member)) {

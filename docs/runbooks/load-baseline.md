@@ -153,6 +153,18 @@ docker compose --profile load run --rm harness run --l2nx.load.protocol=p267 --l
   --l2nx.load.siege.castle=giran --l2nx.load.bots=400 --l2nx.load.ramp=60s --l2nx.load.warm-up=90s --l2nx.load.seed=42
 ```
 
+A siege under buffs, songs and dances (spec 009 §5.4) takes `--l2nx.load.siege.buffed=true` in the seed and in the run, and
+`L2NX_LOAD_LONG_BUFFS=true` in the environment of both starts of the game server. How many effects a load bot has, after
+the seed and, once the servers are stopped, after the run:
+
+```sql
+SELECT effects, count(*) FROM (
+    SELECT count(save.skill_id) AS effects FROM game.characters soldier
+    LEFT JOIN game.character_skill_saves save ON save.character_id = soldier.id AND save.restore_type = 'EFFECT'
+    WHERE soldier.clan_id IS NOT NULL GROUP BY soldier.id) soldiers
+GROUP BY effects ORDER BY effects;
+```
+
 ## Trust checks
 
 With every new baseline, at the gate size N (spec 009 §9). Results go to [Results](#results).
