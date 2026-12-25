@@ -25,6 +25,7 @@ dependencies {
     implementation(libs.spring.modulith.api)
     implementation(libs.spring.boot.health)
     implementation(libs.spring.boot.starter.data.jdbc)
+    implementation(libs.spring.boot.starter.validation)
     testImplementation(testFixtures(project(":engine:core")))
     testImplementation(testFixtures(project(":libs:logging")))
     testImplementation(testFixtures(project(":libs:database")))

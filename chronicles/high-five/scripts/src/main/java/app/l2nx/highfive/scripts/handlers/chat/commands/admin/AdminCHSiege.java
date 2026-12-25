@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -67,8 +67,8 @@ public class AdminCHSiege implements IAdminCommandHandler {
     public boolean onCommand(String command, Player activeChar) {
         final String[] split = command.split(" ");
         SiegableHall hall = null;
-        if (DevelopmentConfig.NO_QUESTS) {
-            activeChar.sendSysMessage("AltDevNoQuests = true; Clan Hall Sieges are disabled!");
+        if (GameSettings.DEVELOPMENT.get().withoutQuests()) {
+            activeChar.sendSysMessage("l2nx.development.without-quests is on; Clan Hall Sieges are disabled!");
             return false;
         }
 

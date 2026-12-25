@@ -1,0 +1,52 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.boot.settings;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class MovedSettingsTest {
+    private final MovedSettings settings =
+            MovedSettings.read(getClass().getClassLoader(), "moved-settings-of-the-test.csv");
+
+    @TempDir
+    Path folder;
+
+    @Test
+    void check_shouldPass_whenNoOldFileIsThere() throws IOException {
+        Files.writeString(folder.resolve("Other.ini"), "Port = 1");
+
+        assertThatCode(() -> settings.check(folder)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void check_shouldListWhatTheOwnerHasChanged_underItsNewName() throws IOException {
+        Files.writeString(folder.resolve("Trial.ini"), "# text\nPort = 8888\nOpen = TRUE \nWords = a, b\nGone = 1\n");
+
+        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
+
+        assertThat(actual.getFiles().values()).singleElement().asList().containsExactly("l2nx.trial.port: 8888");
+        assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
+                .contains("Trial.ini differs from what we shipped:")
+                .contains("    l2nx.trial.port: 8888");
+    }
+
+    @Test
+    void check_shouldAlsoRefuseAFileWithNothingChanged() throws IOException {
+        Files.writeString(folder.resolve("Trial.ini"), "Port = 7777");
+
+        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
+
+        assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
+                .contains("Trial.ini holds only the values we shipped.");
+    }
+}

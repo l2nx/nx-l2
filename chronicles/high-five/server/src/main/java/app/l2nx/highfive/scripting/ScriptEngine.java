@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripting;
 
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import java.io.File;
 import java.lang.reflect.Method;
@@ -107,7 +107,7 @@ public class ScriptEngine implements IXmlReader {
 
     /** A class whose static initializer fails counts as a failed script. */
     public void executeScriptList() {
-        if (DevelopmentConfig.NO_QUESTS) {
+        if (GameSettings.DEVELOPMENT.get().withoutQuests()) {
             return;
         }
 
@@ -132,7 +132,7 @@ public class ScriptEngine implements IXmlReader {
 
     /** Class names of the scripts that implement {@code Script}; {@code ScriptLoader} creates them. */
     public List<String> newScripts() {
-        if (DevelopmentConfig.NO_QUESTS) {
+        if (GameSettings.DEVELOPMENT.get().withoutQuests()) {
             return List.of();
         }
 
