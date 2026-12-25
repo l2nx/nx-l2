@@ -112,7 +112,7 @@ public class Spawns {
         leader.getTemplate()
                 .getParameters()
                 .getMinionList(group)
-                .forEach(minion -> MinionList.spawnMinion(leader.asMonster(), minion.getId()));
+                .forEach(minion -> spawnMinion(leader, minion.getId()));
     }
 
     /** Those that stand around it now. */
@@ -129,6 +129,11 @@ public class Spawns {
     /** Counts as one of the guards of a raid without being led by its boss. */
     public void joinRaid(Npc npc) {
         npc.asAttackable().setIsRaidMinion(true);
+    }
+
+    /** One more, whether the data give the leader any or not. */
+    public void spawnMinion(Npc leader, int minionId) {
+        MinionList.spawnMinion(leader.asMonster(), minionId);
     }
 
     /** Where it appears from now on; it stays where it stands. */
