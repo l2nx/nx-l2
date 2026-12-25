@@ -26,9 +26,10 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
@@ -74,13 +75,13 @@ public class ItemsOnGroundManager {
         WorldPartition.assertOwner();
         WorldPartition.loop().scheduleAtFixedRate(this::saveLain, CHECK_MILLIS, CHECK_MILLIS, TimeUnit.MILLISECONDS);
         itemRepository.deleteVoidWithoutPlace();
-        if (!GeneralConfig.SAVE_DROPPED_ITEM) {
+        final LootSettings.Ground settings = GameSettings.LOOT.get().ground();
+        if (!settings.monsterLootSaved()) {
             itemRepository.deleteLeftByMonsters();
         }
         final Instant now = ClockBridge.wallClock().instant();
-        if (GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER > 0) {
-            itemRepository.deleteLaidDownBefore(
-                    now.minusSeconds(GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER), GeneralConfig.LIST_PROTECTED_ITEMS);
+        if (settings.laidDownLifetime().isPositive()) {
+            itemRepository.deleteLaidDownBefore(now.minus(settings.laidDownLifetime()), settings.lastingItems());
         }
 
         final List<GroundItem> lying = new ArrayList<>();

@@ -13,7 +13,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -163,7 +162,6 @@ class MonsterLootTest {
             final MassWork previous = MassWork.swap(
                     new MassWork(() -> nanos[0] += Duration.ofMillis(5).toNanos()));
             try {
-                GeneralConfig.MULTIPLE_ITEM_DROP = true;
                 final NpcTemplate template = mock(NpcTemplate.class);
                 when(template.calculateDrops(DropType.DROP, monster, player))
                         .thenReturn(new ArrayList<>(List.of(new ItemHolder(scene.ring.getId(), 3))));

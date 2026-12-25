@@ -8,7 +8,7 @@ Issue: [#786](https://github.com/l2nx/nx-l2/issues/786). Decision of the owner, 
 
 - What a player lays down survives a restart and lies there for a week, a setting.
 - The limits of what players may leave on the ground count over a new login and a restart too.
-- The drops of monsters stay as they are: gone after ten minutes, and with a restart unless `SaveDroppedItem` is on.
+- The drops of monsters stay as they are: gone after ten minutes, and with a restart unless `l2nx.loot.ground.monster-loot-saved` is on.
 - One setting, the lifetime of what a player drops, replaces two that asked whether the ten minutes hold for players too.
 - A meter tells how many things of players and of monsters lie on the ground.
 

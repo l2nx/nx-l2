@@ -453,7 +453,7 @@ other and checks that no crash loses or doubles one
 | two pets | die with items; one owner is back in time, the other is not | exactly what they had before |
 
 - Whether a character is in the game is checked in the database too, and who has no store any more stands up.
-- **Both kinds of ground** (`SaveDroppedItem` for the drops of monsters): on either an item of a player has its place in
+- **Both kinds of ground** (`l2nx.loot.ground.monster-loot-saved` for the drops of monsters): on either an item of a player has its place in
   the same commit, since the next start deletes one without ([#381](https://github.com/l2nx/nx-l2/issues/381)).
 
 **It can fail,** seen without the fix or the rule in question: [#328](https://github.com/l2nx/nx-l2/issues/328),

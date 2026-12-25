@@ -448,12 +448,9 @@ class CrashRunTest {
             servers.enableGameAssertions();
         }
         // All bots stand in one spot and lay down what they like.
-        servers.configureGame(
-                "General.ini",
-                Map.of(
-                        "AutoDestroyDroppedItemAfter", "0",
-                        "MaxDroppedItemsPerPlayer", "0",
-                        "MaxDroppedItemsPerRegion", "0"));
+        servers.setGame("l2nx.loot.ground.lifetime", "0s");
+        servers.setGame("l2nx.loot.ground.most-per-character", 0);
+        servers.setGame("l2nx.loot.ground.most-per-region", 0);
         servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
         MallScenes.configure(servers);
         DeletionScenes.configure(servers);
@@ -1302,7 +1299,7 @@ class CrashRunTest {
     }
 
     private void startGame(Connection connection, Round round) throws Exception {
-        servers.configureGame("General.ini", Map.of("SaveDroppedItem", round.groundSaved() ? "True" : "False"));
+        servers.setGame("l2nx.loot.ground.monster-loot-saved", round.groundSaved());
         servers.configureGame("Player.ini", Map.of("MaximumSlotsForDwarf", "200"));
         servers.setGame("l2nx.loot.auto.monsters", !round.groundSaved());
         CommitStream.mark(connection, StreamMark.STARTING);

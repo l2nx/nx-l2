@@ -12,15 +12,17 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -29,13 +31,11 @@ import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -48,28 +48,16 @@ import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.LOOT")
 class ItemsAutoDestroyTaskManagerTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
-    private final int destroyedAfter = GeneralConfig.AUTODESTROY_ITEM_AFTER;
-    private final int playersItemsDestroyedAfter = GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER;
-    private final boolean areThoseOfMonstersSaved = GeneralConfig.SAVE_DROPPED_ITEM;
-    private final Set<Integer> protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
-
-    @BeforeEach
-    void destroyAfterTenSeconds() {
-        GeneralConfig.AUTODESTROY_ITEM_AFTER = 10;
-        GeneralConfig.LIST_PROTECTED_ITEMS = Set.of();
-    }
+    private final ChangedSetting<LootSettings> loot = ChangedSetting.of(GameSettings.LOOT, "ground.lifetime=10s");
 
     @AfterEach
     void restoreTheSettings() {
-        GeneralConfig.AUTODESTROY_ITEM_AFTER = destroyedAfter;
-        GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = playersItemsDestroyedAfter;
-        GeneralConfig.SAVE_DROPPED_ITEM = areThoseOfMonstersSaved;
-        GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
+        loot.close();
     }
 
     @Nested
@@ -107,7 +95,7 @@ class ItemsAutoDestroyTaskManagerTest {
             final ItemsAutoDestroyTaskManager manager = WorldLoopExtension.callInPass(ItemsAutoDestroyTaskManager::new);
             final GroundItem ground = droppedLongAgo();
             WorldLoopExtension.runInPass(() -> manager.add(ground));
-            GeneralConfig.AUTODESTROY_ITEM_AFTER = 0;
+            loot.to("ground.lifetime=0s");
 
             WorldLoopExtension.runInPass(manager::run);
 
@@ -179,8 +167,10 @@ class ItemsAutoDestroyTaskManagerTest {
         @CsvSource({"true, false, true", "false, true, true", "false, false, false"})
         void run_shouldLetWhatHasARowLie_whileTheDatabaseIsBehind(
                 boolean ofAPlayer, boolean monstersAreSaved, boolean waits) {
-            GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = 10;
-            GeneralConfig.SAVE_DROPPED_ITEM = monstersAreSaved;
+            loot.to(
+                    "ground.lifetime=10s",
+                    "ground.laid-down-lifetime=10s",
+                    "ground.monster-loot-saved=" + monstersAreSaved);
             final ItemsAutoDestroyTaskManager manager = WorldLoopExtension.callInPass(ItemsAutoDestroyTaskManager::new);
             final GroundItem ground = droppedLongAgo();
             when(ground.isLaidDownByAPlayer()).thenReturn(ofAPlayer);
@@ -204,7 +194,7 @@ class ItemsAutoDestroyTaskManagerTest {
         @ParameterizedTest(name = "laid down by a player: {0}, vanishes after 11 s: {1}")
         @CsvSource({"true, false", "false, true"})
         void run_shouldGiveWhatAPlayerLaidDownATimeOfItsOwn(boolean ofAPlayer, boolean vanishes) {
-            GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = 60;
+            loot.to("ground.lifetime=10s", "ground.laid-down-lifetime=1m");
             final ItemsAutoDestroyTaskManager manager = WorldLoopExtension.callInPass(ItemsAutoDestroyTaskManager::new);
             final GroundItem ground = droppedLongAgo();
             when(ground.item().getTemplate().getAutoDestroyTime()).thenReturn(0);

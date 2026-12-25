@@ -257,14 +257,14 @@ flowchart TB
   written by whoever writes the item, so no crash finds it on the ground and in a bag, or in neither. The ground as an
   aggregate of its own lost seven whole items in one `kill -9`; joined to every drop, it would be compared whole each
   time.
-  - **What a player lays down is always kept,** what a monster drops only with `SaveDroppedItem`, off out of the box
+  - **What a player lays down is always kept,** what a monster drops only with `l2nx.loot.ground.monster-loot-saved`, off out of the box
     ([#786](https://github.com/l2nx/nx-l2/issues/786)).
   - The dropper holds a dropped item while loaded, and the row is kept (owner `NULL`, `VOID`), so whoever picks it up
     makes a version-checked update.
   - A monster's drop is written after 30 s, since most are picked up sooner: a crash loses the fresher ones, a clean
     stop does not. Herbs are never written.
   - **`dropped_by` is the character that laid it down,** `NULL` for a monster. From it follow the lifetime, what a start
-    without `SaveDroppedItem` deletes, and the limit of a character, which a new login would else get around. No
+    without `l2nx.loot.ground.monster-loot-saved` deletes, and the limit of a character, which a new login would else get around. No
     reference, since what a deleted character has dropped lies on.
   - A start deletes the `VOID` rows without a place and what has run out meanwhile, then puts the rest back, 10,000 rows
     at a time. The time of a player's thing goes on, that of a monster's begins anew.

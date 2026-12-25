@@ -16,7 +16,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -152,30 +151,16 @@ class GroundItemsTest {
 
     @Nested
     class Limits {
-        private final int ofACharacter = GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER;
-        private final int ofAPlace = GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION;
-        private final int destroyedAfter = GeneralConfig.AUTODESTROY_ITEM_AFTER;
-
         @BeforeEach
         void twoOfEach() {
-            GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER = 0;
-            GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION = 2;
-            GeneralConfig.AUTODESTROY_ITEM_AFTER = 600;
+            scene.loot.to("ground.most-per-character=0", "ground.most-per-region=2");
             when(player.getCharacterId()).thenReturn(new UUID(0, 1));
             when(scene.member.getCharacterId()).thenReturn(new UUID(0, 2));
         }
 
-        @AfterEach
-        void restoreTheSettings() {
-            GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER = ofACharacter;
-            GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION = ofAPlace;
-            GeneralConfig.AUTODESTROY_ITEM_AFTER = destroyedAfter;
-        }
-
         @Test
         void refusalOf_shouldLetACharacterLeaveSoMany_whereverTheyLie_untilOneIsTaken() {
-            GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER = 2;
-            GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION = 0;
+            scene.loot.to("ground.most-per-character=2", "ground.most-per-region=0");
 
             WorldLoopExtension.runInPass(() -> {
                 final GroundItem first = laidBy(player, 10);

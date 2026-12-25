@@ -27,7 +27,6 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -114,7 +113,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
         if ((item == null)
                 || (command.count() == 0)
                 || !player.validateItemManipulation(command.itemHandle(), ItemProcessType.DROP)
-                || (!GeneralConfig.ALLOW_DISCARDITEM && !player.isGM())
+                || (!GameSettings.LOOT.get().ground().playersDrop() && !player.isGM())
                 || (!item.isDropable() && !restrictionsLifted)
                 || ((item.getItemType() == EtcItemType.PET_COLLAR) && KeptPetItems.areControlItemsHeld(player))
                 || player.isInsideZone(ZoneId.NO_ITEM_DROP)) {

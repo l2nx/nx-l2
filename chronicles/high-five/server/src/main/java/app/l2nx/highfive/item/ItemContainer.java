@@ -26,7 +26,6 @@ package app.l2nx.highfive.item;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -341,7 +340,7 @@ public abstract class ItemContainer {
                 item.saveUnheld();
 
                 // A stackable item holds the whole count in one instance.
-                if (template.isStackable() || !GeneralConfig.MULTIPLE_ITEM_DROP) {
+                if (template.isStackable() || !GameSettings.ITEM.get().everyPiece()) {
                     break;
                 }
             }

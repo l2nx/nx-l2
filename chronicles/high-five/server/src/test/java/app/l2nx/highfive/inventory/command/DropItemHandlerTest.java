@@ -39,7 +39,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -53,6 +52,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.loot.GroundItems;
+import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -91,6 +91,7 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.TELEPORT")
 @ResourceLock("GameSettings.ADMIN")
 @ResourceLock("GameSettings.JAIL")
+@ResourceLock("GameSettings.LOOT")
 class DropItemHandlerTest {
     private static final int HANDLE = 7;
     private static final int ARROW_ID = 17;
@@ -107,7 +108,7 @@ class DropItemHandlerTest {
     private final EtcItem template = mock(EtcItem.class);
     private final FloodProtectors limits = mock(FloodProtectors.class);
     private final AccessLevel access = mock(AccessLevel.class);
-    private final boolean discarding = GeneralConfig.ALLOW_DISCARDITEM;
+    private final ChangedSetting<LootSettings> loot = ChangedSetting.of(GameSettings.LOOT);
     private final ChangedSetting<JailSettings> jailed = ChangedSetting.of(GameSettings.JAIL);
     private final ChangedSetting<AdminSettings> restricted = ChangedSetting.of(GameSettings.ADMIN);
     private final ChangedSetting<TeleportSettings> protection =
@@ -115,7 +116,6 @@ class DropItemHandlerTest {
 
     @BeforeEach
     void setUp() {
-        GeneralConfig.ALLOW_DISCARDITEM = true;
         final GameClient client = mock(GameClient.class);
         when(limits.admits(PacketLimit.DROP_ITEM)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(limits);
@@ -137,7 +137,7 @@ class DropItemHandlerTest {
 
     @AfterEach
     void releaseStatics() {
-        GeneralConfig.ALLOW_DISCARDITEM = discarding;
+        loot.close();
         jailed.close();
         restricted.close();
         protection.close();
@@ -216,7 +216,7 @@ class DropItemHandlerTest {
                 refusal(
                         "the place is 51 below",
                         test -> when(test.player.getZ()).thenReturn(PLACE_Z + 51)),
-                refusal("the server lets nobody discard", _ -> GeneralConfig.ALLOW_DISCARDITEM = false),
+                refusal("the server lets nobody discard", test -> test.loot.to("ground.players-drop=false")),
                 refusal(
                         "the item is bound to its owner",
                         test -> when(test.arrows.isDropable()).thenReturn(false)),

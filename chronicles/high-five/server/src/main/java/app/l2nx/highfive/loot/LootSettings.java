@@ -14,11 +14,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
-/** Who gets what a monster leaves. */
+/** Who gets what a monster leaves, and what becomes of the things on the ground. */
 @Validated
 @ConfigurationProperties("l2nx.loot")
 public record LootSettings(
-        @DefaultValue Auto auto, @DefaultValue RaidRights raidRights) {
+        @DefaultValue Auto auto,
+        @DefaultValue RaidRights raidRights,
+        @DefaultValue Ground ground) {
     /**
      * What goes into the bag by itself instead of onto the ground.
      *
@@ -44,4 +46,28 @@ public record LootSettings(
     public record RaidRights(
             @DefaultValue("15m") @NotNull @DurationMin Duration lasts,
             @DefaultValue("45") @PositiveOrZero int channelSize) {}
+
+    /**
+     * What lies there. A lifetime of 0 is for ever.
+     *
+     * @param playersDrop whether players may lay something down; game masters always may
+     * @param lifetime of what a monster leaves, and of what a death takes from a player where no more may lie
+     * @param herbLifetime of herbs
+     * @param laidDownLifetime of what players lay down, whether the server runs or not
+     * @param lastingItems ids of those that never vanish
+     * @param mostPerCharacter things that one character may leave in the world; it can lay nothing more down then, 0 for no
+     *     limit
+     * @param mostPerRegion things of players in a square of 2048; nobody can lay more down there then, 0 for no limit
+     * @param monsterLootSaved whether what a monster leaves is there again after a restart, if it has lain for 30 seconds;
+     *     what players lay down always is
+     */
+    public record Ground(
+            @DefaultValue("true") boolean playersDrop,
+            @DefaultValue("10m") @NotNull @DurationMin Duration lifetime,
+            @DefaultValue("1m") @NotNull @DurationMin Duration herbLifetime,
+            @DefaultValue("7d") @NotNull @DurationMin Duration laidDownLifetime,
+            @DefaultValue Set<@Positive Integer> lastingItems,
+            @DefaultValue("1000") @PositiveOrZero int mostPerCharacter,
+            @DefaultValue("250") @PositiveOrZero int mostPerRegion,
+            @DefaultValue("false") boolean monsterLootSaved) {}
 }

@@ -26,7 +26,7 @@ package app.l2nx.highfive.inventory.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -103,7 +103,7 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
                 || Casts.areUsingUp(player, item.getId())) {
             return MessageKey.ITEM_CANNOT_BE_DESTROYED;
         }
-        if (GeneralConfig.DESTROY_ALL_ITEMS || !isIndestructible(player, item)) {
+        if (GameSettings.ITEM.get().destroyingAnything() || !isIndestructible(player, item)) {
             return null;
         }
         return item.isHeroItem() ? MessageKey.HERO_WEAPONS_CANNOT_BE_DESTROYED : MessageKey.ITEM_CANNOT_BE_DESTROYED;

@@ -95,11 +95,11 @@ Four additions are on, each for a reason:
 A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `l2nx.olympiad.participants.classed` and
 `non-classed`, or it never begins.
 
-**What players drop** lies in the world for a week and survives a restart: `AutoDestroyPlayerDroppedItemAfter` in
-`config/General.ini`, in seconds of real time, `0` for ever. The drops of monsters vanish after ten minutes and with a restart, unless
-`SaveDroppedItem` is on.
+**What players drop** lies in the world for a week and survives a restart: `l2nx.loot.ground.laid-down-lifetime`,
+in real time, `0s` for ever. The drops of monsters vanish after ten minutes and with a restart, unless
+`l2nx.loot.ground.monster-loot-saved` is `true`.
 
-Two limits say how much players may leave there: `MaxDroppedItemsPerPlayer`, 1,000 of one character, and `MaxDroppedItemsPerRegion`,
+Two limits say how much players may leave there: `l2nx.loot.ground.most-per-character`, 1,000 of one character, and `most-per-region`,
 250 in one square of 2,048. At a limit nobody can drop more there. What a death takes falls down all the same, and vanishes as what a
 monster drops. `0` switches a limit off; thousands of things in one place slow the server down.
 
