@@ -32,7 +32,9 @@ server does not start: it lists what you have changed in it, under the new names
 `Development.ini` (`l2nx.development.*`), `GeoEngine.ini` (`l2nx.geo.*`) and `Server.ini` (`l2nx.game.*`) have moved.
 
 `//reload config` takes all changed settings or, when one is wrong, none. It names those that only a start reads. Packet
-logging switched by `//debug packets` stays as the game master has set it until the server stops.
+logging switched by `//debug packets` stays as the game master has set it until the server stops. Without the command it is a
+level of the log: `logging.level.packets.server: debug` for what the server sends, `packets.client` and
+`packets.extended-client` for what comes in, and `packets.server.UserInfo: "off"` leaves one packet out.
 
 ### Game server
 

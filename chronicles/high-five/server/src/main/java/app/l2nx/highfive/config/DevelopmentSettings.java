@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.config;
 
-import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -21,37 +20,4 @@ public record DevelopmentSettings(
         @DefaultValue("false") boolean withoutQuests,
         @DefaultValue("false") boolean withoutSpawns,
         @DefaultValue("false") boolean logQuests,
-        @DefaultValue("false") boolean logScripts,
-        @DefaultValue Packets packets) {
-    /**
-     * @param logUnknown packets of the client that the server does not answer yet
-     * @param notLogged class names left out, since they come all the time
-     */
-    public record Packets(
-            @DefaultValue("false") boolean logClient,
-            @DefaultValue("false") boolean logExtendedClient,
-            @DefaultValue("false") boolean logServer,
-            @DefaultValue("true") boolean logUnknown,
-
-            @DefaultValue({
-                "AbnormalStatusUpdate",
-                "AcquireSkillList",
-                "Attack",
-                "AutoAttackStart",
-                "AutoAttackStop",
-                "DeleteObject",
-                "ExAutoSoulShot",
-                "ExPacket",
-                "ExStorageMaxCount",
-                "ExUserInfoAbnormalVisualEffect",
-                "ExUserInfoEquipSlot",
-                "NpcInfo",
-                "NpcSay",
-                "SkillCoolTime",
-                "SocialAction",
-                "StatusUpdate",
-                "UserInfo",
-                "ValidatePosition"
-            })
-            Set<String> notLogged) {}
-}
+        @DefaultValue("false") boolean logScripts) {}

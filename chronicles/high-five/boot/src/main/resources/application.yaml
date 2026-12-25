@@ -37,6 +37,19 @@ spring:
 server:
   port: 8777
 
+logging:
+  level:
+    # Left out when packets.server is on: they come all the time.
+    packets.server:
+      AbnormalStatusUpdate: "off"
+      AcquireSkillList: "off"
+      ExAutoSoulShot: "off"
+      ExStorageMaxCount: "off"
+      NpcInfo: "off"
+      SkillCoolTime: "off"
+      SocialAction: "off"
+      UserInfo: "off"
+
 l2nx:
   database:
     schema: game

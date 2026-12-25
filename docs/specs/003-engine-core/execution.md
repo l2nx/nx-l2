@@ -293,7 +293,6 @@ frozen under it.
   `GameServer` and `Shutdown`, run by Spring's thread and the stopping one; `WorldGauges` and `WriteBehindSystem`, read
   by the meters; `GameConnection`, `GameClient` and `MailNumbers`, used by the IO threads;
   `BannedAddresses`, which the loop fills and a network thread asks for each new connection;
-  `PacketLog`, which a game master switches on the loop and the IO threads ask for each packet;
   `LoginServerLink`, `LoginService`, `OnlineAccounts` and `ServerListing`, by those of the GS-link; `IXmlReader` with
   its parse pool; `PathSearchThreads` with the threads that search ways, and the request of `PathSearches`, whose mark
   tells them that nobody waits for it any more. It is pinned by size and changes only by a decision recorded here.
