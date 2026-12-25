@@ -106,7 +106,7 @@ service of its module, so `script` knows none of them and a boss does not depend
   gone, also for the next start. The script names the code because a lambda cannot be stored. A date that is only compared
   needs no `SavedDates`. `TimerScope.after` refuses more than 24 hours. The return of an epic boss stays with the module
   that keeps the boss's status (`GrandBosses.returnAt`); a reflection does not survive a restart, so its end is a timer.
-- **D7. State is typed and has an owner.** Four places, and no fifth:
+- **D7. State is typed and has an owner.** Five owners, and no sixth:
   - the character: a number outside a quest is a `CharacterValue`, such as the time of the next purchase, a constant of
     the script: `CharacterValue.named("PriestOfBlessing", "voiceAgainAt")`. A quest has `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
     QuestCounter.named("kills")`). The 20 places that keep a string (chosen numbers, a list) turn it into counters;
@@ -121,6 +121,11 @@ service of its module, so `script` knows none of them and a boss does not depend
     script runs, and two values under one name;
   - the server: a number for all, such as the end of a period, is a `ServerValue`, kept and named the same way in
     `server_script_values`;
+  - the world until a restart, the last choice, when no NPC, reflection, zone or raid owns the state: the script keeps
+    `private final Life world = Lives.begin()`, reads `ScriptState` with `kills.of(world)` and sets timers with
+    `timers.with(world)`. The state is a class with named fields, never a bare map; what belongs to a zone that has no
+    life of its own is a map by zone number in that class, and its name says so (`beetlesByZone`). What must outlive a
+    restart is a `ServerValue`;
   - no field of the script remembers a fight, a run or a called NPC: it would outlive them until a restart, and one for all
     instances disturbs the other groups. Such state lives in the instance, on the NPC (`ScriptState`; `CalledNpc` for the
     one a player has called, `CalledNpcs` for those of several players) or on the player, and a timer belongs to what it is
