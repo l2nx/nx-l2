@@ -17,7 +17,7 @@
 ## 3. Proof
 
 - [ ] 3.1 The crash test before and after.
-- [ ] 3.2 Bots: a party of nine, leave, dismiss, the next leader, an inviter who leaves the world before the answer.
+- [x] 3.2 Bots: a party of nine, leave, dismiss, the next leader, an inviter who leaves the world before the answer.
 
 ## 4. Docs
 
