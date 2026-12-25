@@ -23,7 +23,8 @@ import org.springframework.core.task.TaskDecorator;
 @Slf4j
 public class LateTasks {
     static final Pattern IN_FORCE = Pattern.compile("(One of \\d+) background tasks begins late");
-    static final String SEED = "l2nx.crash.late-tasks-seed";
+    /** Outside of {@code l2nx}, where the server knows every name. */
+    static final String SEED = "crash.late-tasks-seed";
 
     private static final long LATE_MILLIS = 40;
     private static final int ONE_OF = 4;
