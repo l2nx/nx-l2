@@ -29,10 +29,10 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.FortSiegeManager;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 

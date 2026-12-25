@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.siege;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
@@ -38,6 +38,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.loot.PickUpRule;
+import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.FortSiegeAggregate;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -48,15 +51,14 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
 import app.l2nx.highfive.repository.siege.FortSiegeCourseRepository;
 import app.l2nx.highfive.repository.siege.FortSiegeHeadquartersRepository;
 import app.l2nx.highfive.repository.siege.FortSiegeRuinRepository;
-import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
 import app.l2nx.highfive.repository.siege.model.FortSiegeCourse;
 import app.l2nx.highfive.repository.siege.model.FortSiegeHeadquarters;
 import app.l2nx.highfive.repository.siege.model.FortSiegeRuin;
-import app.l2nx.highfive.siege.CombatFlags;
+import app.l2nx.highfive.siege.repository.FortSiegeClan;
+import app.l2nx.highfive.siege.repository.FortSiegeClanRepository;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;

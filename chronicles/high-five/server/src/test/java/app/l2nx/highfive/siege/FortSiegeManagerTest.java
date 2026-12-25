@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,14 +15,15 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.managers.FortSiegeAggregate;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
 import app.l2nx.highfive.repository.siege.FortSiegeCourseRepository;
 import app.l2nx.highfive.repository.siege.FortSiegeHeadquartersRepository;
 import app.l2nx.highfive.repository.siege.FortSiegeRuinRepository;
-import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
+import app.l2nx.highfive.siege.repository.FortSiegeClan;
+import app.l2nx.highfive.siege.repository.FortSiegeClanRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

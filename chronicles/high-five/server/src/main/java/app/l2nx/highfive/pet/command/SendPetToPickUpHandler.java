@@ -11,11 +11,11 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
-import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.pet.PetBags;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.siege.FortSiegeManager;
+import app.l2nx.highfive.siege.MercTicketManager;
 import org.springframework.stereotype.Component;
 
 /** Every refusal is told: the client waits for an answer. */
