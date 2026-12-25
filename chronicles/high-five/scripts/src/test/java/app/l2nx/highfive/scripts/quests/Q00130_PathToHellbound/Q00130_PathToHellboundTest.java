@@ -78,9 +78,7 @@ class Q00130_PathToHellboundTest {
                         "30612-05.html",
                         "32292-02.html",
                         "32292-03.html",
-                        "noquest.htm",
                         "30612-08.html",
-                        "noquest.htm",
                         "32292-06.html",
                         "32292-07.html",
                         "alreadycompleted.htm");

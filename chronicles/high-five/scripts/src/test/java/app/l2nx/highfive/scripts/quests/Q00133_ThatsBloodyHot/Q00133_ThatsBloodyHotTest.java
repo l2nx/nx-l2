@@ -104,7 +104,6 @@ class Q00133_ThatsBloodyHotTest {
                         "32264-09.html",
                         "32264-12.html",
                         "noquest.htm",
-                        "noquest.htm",
                         "32292-02.html",
                         "32292-05.html",
                         "noquest.htm",

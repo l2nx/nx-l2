@@ -7,13 +7,12 @@ package app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -27,7 +26,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -40,7 +38,8 @@ class Q00655_AGrandPlanForTamingWildBeastsTest {
 
     private final Quests quests = new Quests();
     private final Bag bag = new Bag();
-    private final ScriptPlay play = new ScriptPlay(new Q00655_AGrandPlanForTamingWildBeasts(quests, bag));
+    private final HallSieges sieges = mock(HallSieges.class, RETURNS_DEEP_STUBS);
+    private final ScriptPlay play = new ScriptPlay(new Q00655_AGrandPlanForTamingWildBeasts(quests, bag, sieges));
     private final Player player = play.player();
 
     @AfterEach
@@ -55,13 +54,9 @@ class Q00655_AGrandPlanForTamingWildBeastsTest {
     @ParameterizedTest(name = "{0} clans are registered")
     @CsvSource({"4, 35627-01.htm, 1", "5, 35627-00.htm, 0"})
     void messenger_shouldSendOff_untilFiveClansAreRegistered(int clans, String page, int started) {
-        final CHSiegeManager halls = mock(CHSiegeManager.class, RETURNS_DEEP_STUBS);
-        when(halls.getSiegableHall(63).getSiege().getAttackerCount()).thenReturn(clans);
-        try (MockedStatic<CHSiegeManager> manager = mockStatic(CHSiegeManager.class)) {
-            manager.when(CHSiegeManager::getInstance).thenReturn(halls);
+        when(sieges.hall(63).getSiege().getAttackerCount()).thenReturn(clans);
 
-            play.talk(player, MESSENGER);
-        }
+        play.talk(player, MESSENGER);
 
         assertThat(play.pagesOf(player)).containsExactly(page);
         assertThat(WorldLoopExtension.callInPass(() -> quests.of(player, Q00655_AGrandPlanForTamingWildBeasts.class)

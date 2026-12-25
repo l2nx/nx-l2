@@ -22,10 +22,11 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts;
 
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
@@ -33,7 +34,6 @@ import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.util.LocationUtil;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -57,6 +57,7 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
 
     private final Quests quests;
     private final Items items;
+    private final HallSieges sieges;
 
     @Override
     public void register(ScriptRegistration on) {
@@ -68,12 +69,8 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
         quest.talk(MESSENGER).atStep(RAISE_BEASTS, SHOW_THE_CRYSTALS).run(this::talk);
     }
 
-    private static boolean hasRoomForAnotherClan() {
-        return CHSiegeManager.getInstance()
-                        .getSiegableHall(BEAST_STRONGHOLD)
-                        .getSiege()
-                        .getAttackerCount()
-                < MOST_CLANS;
+    private boolean hasRoomForAnotherClan() {
+        return sieges.hall(BEAST_STRONGHOLD).getSiege().getAttackerCount() < MOST_CLANS;
     }
 
     private void talk(QuestTalk talk) {
@@ -95,9 +92,7 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
 
     /** Whoever of the clan tames the beast, those on the quest who stand near have proved themselves. */
     static void giveCrystals(Player tamer, Quests quests, Items items) {
-        final List<Player> clan =
-                tamer.getClan() == null ? List.of(tamer) : tamer.getClan().getOnlineMembers(0);
-        for (Player member : clan) {
+        for (Player member : ClanMemberships.inTheGameWith(tamer)) {
             final QuestProgress progress = quests.of(member, Q00655_AGrandPlanForTamingWildBeasts.class);
             if (!progress.isAtStep(RAISE_BEASTS, SHOW_THE_CRYSTALS)
                     || (items.count(member, CRYSTAL_OF_PURITY) >= CRYSTALS)
