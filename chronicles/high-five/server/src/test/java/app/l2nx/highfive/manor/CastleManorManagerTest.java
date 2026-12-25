@@ -21,7 +21,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.manor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -55,6 +55,11 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.manor.repository.CastleManorProcurementRepository;
+import app.l2nx.highfive.manor.repository.CastleManorProductionRepository;
+import app.l2nx.highfive.manor.repository.ManorProcurement;
+import app.l2nx.highfive.manor.repository.ManorProduction;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.CastleAggregate;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
@@ -63,10 +68,6 @@ import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.CastleManorProcurementRepository;
-import app.l2nx.highfive.repository.residence.CastleManorProductionRepository;
-import app.l2nx.highfive.repository.residence.model.ManorProcurement;
-import app.l2nx.highfive.repository.residence.model.ManorProduction;
 import app.l2nx.logging.RecordedLogs;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.File;

@@ -18,7 +18,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.repository.auction.model;
+package app.l2nx.highfive.itemauction.repository;
 
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import java.time.Instant;

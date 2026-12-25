@@ -34,11 +34,11 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.zone.type.BossZone;
-import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.raidboss.GrandBossManager;
 import app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas;
 
 /**

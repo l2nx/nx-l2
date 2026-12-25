@@ -2,15 +2,12 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.repository.auction;
+package app.l2nx.highfive.itemauction.repository;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.repository.References;
-import app.l2nx.highfive.repository.auction.model.BidOfAuction;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;

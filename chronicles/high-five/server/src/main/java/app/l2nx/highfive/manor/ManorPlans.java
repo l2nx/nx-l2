@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.html.Talks;
-import app.l2nx.highfive.managers.CastleManorManager;
 
 public final class ManorPlans {
     private ManorPlans() {}

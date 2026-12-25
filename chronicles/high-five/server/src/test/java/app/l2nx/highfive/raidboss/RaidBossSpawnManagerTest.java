@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.raidboss;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -14,16 +14,14 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.SpawnTable;
-import app.l2nx.highfive.data.holders.RaidBossSpawn;
 import app.l2nx.highfive.data.holders.SpawnPoint;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.data.xml.RaidBossSpawnData;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.boss.RaidBossStateRepository;
-import app.l2nx.highfive.repository.boss.model.RaidBossState;
+import app.l2nx.highfive.raidboss.repository.RaidBossState;
+import app.l2nx.highfive.raidboss.repository.RaidBossStateRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

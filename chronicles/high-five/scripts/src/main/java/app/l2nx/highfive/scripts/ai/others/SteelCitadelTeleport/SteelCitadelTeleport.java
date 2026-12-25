@@ -27,9 +27,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.type.BossZone;
-import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.raidboss.GrandBossManager;
 
 /**
  * Steel Citadel teleport AI.

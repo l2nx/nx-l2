@@ -7,8 +7,8 @@ package app.l2nx.highfive.shop.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.mechanics.buylist.Product;
+import app.l2nx.highfive.shop.BuyListHolder;
+import app.l2nx.highfive.shop.Product;
 import java.util.List;
 import lombok.Builder;
 

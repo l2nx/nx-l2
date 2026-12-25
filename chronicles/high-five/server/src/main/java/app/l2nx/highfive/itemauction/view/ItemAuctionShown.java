@@ -21,11 +21,11 @@
 package app.l2nx.highfive.itemauction.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionBid;
-import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.item.view.ItemView;
+import app.l2nx.highfive.itemauction.ItemAuction;
+import app.l2nx.highfive.itemauction.ItemAuctionInstance;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.Builder;
