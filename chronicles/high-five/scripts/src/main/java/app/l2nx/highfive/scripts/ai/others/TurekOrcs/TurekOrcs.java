@@ -20,117 +20,145 @@
 package app.l2nx.highfive.scripts.ai.others.TurekOrcs;
 
 import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Heard;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptEvent;
+import app.l2nx.highfive.script.ScriptEvents;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Turek Orcs AI - flee and return with assistance
+ * A wounded Turek Orc runs for help, and those it meets there go for whoever has struck it.
+ *
  * @author GKR
  */
-public class TurekOrcs extends Script {
-    // NPCs
-    private static final int[] MOBS = {
-        20494, // Turek War Hound
-        20495, // Turek Orc Warlord
-        20497, // Turek Orc Skirmisher
-        20498, // Turek Orc Supplier
-        20499, // Turek Orc Footman
-        20500, // Turek Orc Sentinel
-    };
+@RequiredArgsConstructor
+public final class TurekOrcs implements Script {
+    private static final int[] ORCS = {20494, 20495, 20497, 20498, 20499, 20500};
+    private static final int FIRST_LINE = 1000007;
+    private static final int LAST_LINE = 1000027;
+    private static final int CHANCE_TO_FLEE = 10;
+    private static final double FLEES_BELOW = 0.5;
+    private static final double TOO_WEAK_TO_FLEE = 0.3;
+    private static final double RECOVERED = 0.7;
+    /** Of a player who is about to fall it is not afraid. */
+    private static final double WEAK_ENEMY = 0.25;
+    private static final Duration REST = Duration.ofSeconds(15);
+    private static final int EARSHOT = 400;
+    private static final int FURIOUS = 99_999;
 
-    private TurekOrcs() {
-        addAttackId(MOBS);
-        addEventReceivedId(MOBS);
-        addMoveFinishedId(MOBS);
+    private final Movements movements;
+    private final NpcAi ai;
+    private final ScriptEvents events;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final ScriptState<Courage> courages = ScriptState.of(Courage.class, Courage::new);
+
+    /** @param enemyHandle of the player it has run from */
+    private record Warning(int enemyHandle) implements ScriptEvent {}
+
+    private enum Mood {
+        CALM,
+        FLEEING,
+        SAFE,
+        /** On its way to somebody or back home. */
+        LEAVING
+    }
+
+    private static final class Courage {
+        private boolean wasStruck;
+        private Mood mood = Mood.CALM;
+        private int enemyHandle;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("checkState")
-                && !npc.isDead()
-                && (npc.getAI().getIntention() != Intention.ATTACK)) {
-            if ((npc.getCurrentHp() > (npc.getMaxHp() * 0.7))
-                    && (npc.getVariables().getInt("state") == 2)) {
-                npc.getVariables().set("state", 3);
-                npc.asAttackable().returnHome();
-            } else {
-                npc.getVariables().remove("state");
+    public void register(ScriptRegistration on) {
+        on.npc(ORCS).attack(this::mayFlee).moveFinished(this::arrive).hears(Warning.class, this::help);
+    }
+
+    private void mayFlee(Attack attack) {
+        final Npc orc = attack.npc();
+        final Courage courage = courages.of(orc);
+        if (!courage.wasStruck) {
+            courage.wasStruck = true;
+            return;
+        }
+        final RandomGenerator random = ClockBridge.random();
+        final Player enemy = attack.player();
+        if ((orc.getCurrentHp() >= (orc.getMaxHp() * FLEES_BELOW))
+                || (orc.getCurrentHp() <= (orc.getMaxHp() * TOO_WEAK_TO_FLEE))
+                || (enemy.getCurrentHp() <= (enemy.getMaxHp() * WEAK_ENEMY))
+                || !hasAPlaceToFleeTo(orc)
+                || (courage.mood != Mood.CALM)
+                || (random.nextInt(100) >= CHANCE_TO_FLEE)) {
+            return;
+        }
+        courage.mood = Mood.FLEEING;
+        courage.enemyHandle = enemy.getObjectId();
+        speech.sayInGeneralChat(orc, NpcStringId.of(random.nextInt(FIRST_LINE, LAST_LINE + 1)));
+        ai.pause(orc);
+        movements.runTo(orc, placeToFleeTo(orc));
+    }
+
+    private static boolean hasAPlaceToFleeTo(Npc orc) {
+        return orc.hasAIValue("fleeX") && orc.hasAIValue("fleeY") && orc.hasAIValue("fleeZ");
+    }
+
+    private static Location placeToFleeTo(Npc orc) {
+        return new Location(orc.getAIValue("fleeX"), orc.getAIValue("fleeY"), orc.getAIValue("fleeZ"));
+    }
+
+    private void arrive(Npc orc) {
+        final Courage courage = courages.of(orc);
+        if (courage.mood == Mood.FLEEING) {
+            final Location refuge = placeToFleeTo(orc);
+            if ((orc.getX() != refuge.getX()) || (orc.getY() != refuge.getY())) {
+                movements.runTo(orc, refuge);
+                return;
             }
-        }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (!npc.getVariables().hasVariable("isHit")) {
-            npc.getVariables().set("isHit", 1);
-        } else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.5))
-                && (npc.getCurrentHp() > (npc.getMaxHp() * 0.3))
-                && (attacker.getCurrentHp() > (attacker.getMaxHp() * 0.25))
-                && npc.hasAIValue("fleeX")
-                && npc.hasAIValue("fleeY")
-                && npc.hasAIValue("fleeZ")
-                && (npc.getVariables().getInt("state") == 0)
-                && (getRandom(100) < 10)) {
-            // Say and flee
-            npc.say(ChatType.GENERAL, NpcStringId.of(getRandom(1000007, 1000027)));
-            npc.disableCoreAI(true); // to avoid attacking behaviour, while flee
-            npc.setRunning();
-            npc.getAI()
-                    .setIntentionMoveTo(
-                            new Location(npc.getAIValue("fleeX"), npc.getAIValue("fleeY"), npc.getAIValue("fleeZ")));
-            npc.getVariables().set("state", 1);
-            npc.getVariables().set("attacker", attacker.getObjectId());
+            courage.mood = Mood.SAFE;
+            ai.resume(orc);
+            timers.with(orc).after(REST, () -> lookAround(orc));
+            events.send(orc, EARSHOT, new Warning(courage.enemyHandle));
+        } else if ((courage.mood == Mood.LEAVING) && movements.isAtHome(orc)) {
+            courage.mood = Mood.CALM;
+            ai.resume(orc);
         }
     }
 
-    @Override
-    public String onEventReceived(String eventName, Npc sender, Npc receiver, WorldObject reference) {
-        if (eventName.equals("WARNING")
-                && !receiver.isDead()
-                && (receiver.getAI().getIntention() != Intention.ATTACK)
-                && (reference != null)) {
-            final Player player = reference.asPlayer();
-            if ((player != null) && !player.isDead()) {
-                receiver.getVariables().set("state", 3);
-                receiver.setRunning();
-                receiver.asAttackable().addDamageHate(player, 0, 99999);
-                receiver.getAI().setIntentionAttack(player);
-            }
+    private void lookAround(Npc orc) {
+        if (orc.isDead() || (ai.intentionOf(orc) == Intention.ATTACK)) {
+            return;
         }
-
-        return super.onEventReceived(eventName, sender, receiver, reference);
-    }
-
-    @Override
-    public void onMoveFinished(Npc npc) {
-        // NPC reaches flee point
-        if (npc.getVariables().getInt("state") == 1) {
-            if ((npc.getX() == npc.getAIValue("fleeX")) && (npc.getY() == npc.getAIValue("fleeY"))) {
-                npc.disableCoreAI(false);
-                startQuestTimer("checkState", 15000, npc, null);
-                npc.getVariables().set("state", 2);
-                npc.broadcastEvent(
-                        "WARNING", 400, World.getPlayer(npc.getVariables().getInt("attacker")));
-            } else {
-                npc.getAI()
-                        .setIntentionMoveTo(new Location(
-                                npc.getAIValue("fleeX"), npc.getAIValue("fleeY"), npc.getAIValue("fleeZ")));
-            }
-        } else if ((npc.getVariables().getInt("state") == 3) && npc.staysInSpawnLoc()) {
-            npc.disableCoreAI(false);
-            npc.getVariables().remove("state");
+        final Courage courage = courages.of(orc);
+        if ((courage.mood == Mood.SAFE) && (orc.getCurrentHp() > (orc.getMaxHp() * RECOVERED))) {
+            courage.mood = Mood.LEAVING;
+            movements.goHome(orc);
+        } else {
+            courage.mood = Mood.CALM;
         }
     }
 
-    public static void main(String[] args) {
-        new TurekOrcs();
+    private void help(Heard<Warning> heard) {
+        final Player enemy = World.getPlayer(heard.event().enemyHandle);
+        if ((enemy != null) && !enemy.isDead() && (ai.intentionOf(heard.npc()) != Intention.ATTACK)) {
+            courages.of(heard.npc()).mood = Mood.LEAVING;
+            ai.attack(heard.npc(), enemy, FURIOUS);
+        }
     }
 }

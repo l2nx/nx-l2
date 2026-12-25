@@ -22,115 +22,104 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Lindvior;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.SpawnTable;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.Movie;
-import java.util.Calendar;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Lindvior Scene AI.
+ * Every Tuesday and Friday evening Lindvior flies past Keucereus, and two of the alliance see him come.
+ *
  * @author nonom
  */
-public class Lindvior extends Script {
-    private static final int LINDVIOR_CAMERA = 18669;
+@RequiredArgsConstructor
+public final class Lindvior implements Script {
+    private static final int CAMERA = 18669;
     private static final int TOMARIS = 32552;
     private static final int ARTIUS = 32559;
+    private static final LocalTime TIME = LocalTime.of(18, 58);
+    private static final int SEEN_FROM = 4_000;
+    private static final int LOWEST = 1_100;
+    private static final int HIGHEST = 3_100;
 
-    private static final int RESET_HOUR = 18;
-    private static final int RESET_MIN = 58;
-    private static final int RESET_DAY_1 = Calendar.TUESDAY;
-    private static final int RESET_DAY_2 = Calendar.FRIDAY;
+    private final Neighbours neighbours;
+    private final Scenes scenes;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
-    private static boolean ALT_MODE = false;
-    private static int ALT_MODE_MIN = 60; // schedule delay in minutes if ALT_MODE enabled
-
-    public Lindvior() {
-        scheduleNextLindviorVisit();
-    }
+    private final Life world = Lives.begin();
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "tomaris_shout1": {
-                npc.say(ChatType.NPC_SHOUT, NpcStringId.HUH_THE_SKY_LOOKS_FUNNY_WHAT_S_THAT);
-                break;
-            }
-            case "artius_shout": {
-                npc.say(
-                        ChatType.NPC_SHOUT,
-                        NpcStringId.A_POWERFUL_SUBORDINATE_IS_BEING_HELD_BY_THE_BARRIER_ORB_THIS_REACTION_MEANS);
-                break;
-            }
-            case "tomaris_shout2": {
-                npc.say(ChatType.NPC_SHOUT, NpcStringId.BE_CAREFUL_SOMETHING_S_COMING);
-                break;
-            }
-            case "lindvior_scene": {
-                if (npc != null) {
-                    World.forEachVisibleObjectInRange(npc, Player.class, 4000, pl -> {
-                        if ((pl.getZ() >= 1100) && (pl.getZ() <= 3100)) {
-                            playMovie(pl, Movie.SC_LINDVIOR);
-                        }
-                    });
-                }
-                break;
-            }
-            case "start": {
-                final Spawn cameraSpawn = SpawnTable.getInstance().getAnySpawn(LINDVIOR_CAMERA);
-                final Spawn tomarisSpawn = SpawnTable.getInstance().getAnySpawn(TOMARIS);
-                final Spawn artiusSpawn = SpawnTable.getInstance().getAnySpawn(ARTIUS);
-                if ((cameraSpawn == null) || (tomarisSpawn == null) || (artiusSpawn == null)) {
-                    break;
-                }
-
-                final Npc camera = cameraSpawn.getLastSpawn();
-                final Npc tomaris = tomarisSpawn.getLastSpawn();
-                final Npc artius = artiusSpawn.getLastSpawn();
-                if ((camera == null) || (tomaris == null) || (artius == null)) {
-                    break;
-                }
-
-                startQuestTimer("tomaris_shout1", 1000, tomaris, null);
-                startQuestTimer("artius_shout", 60000, artius, null);
-                startQuestTimer("tomaris_shout2", 90000, tomaris, null);
-                startQuestTimer("lindvior_scene", 120000, camera, null);
-                scheduleNextLindviorVisit();
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(this::awaitTheNextVisit);
     }
 
-    public void scheduleNextLindviorVisit() {
-        final long delay = (ALT_MODE) ? ALT_MODE_MIN * 60000 : scheduleNextLindviorDate();
-        startQuestTimer("start", delay, null, null);
+    private void awaitTheNextVisit() {
+        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
+        timers.with(world).after(Duration.between(now, visitAfter(now)), () -> {
+            announce();
+            awaitTheNextVisit();
+        });
     }
 
-    protected long scheduleNextLindviorDate() {
-        final Calendar date = ClockBridge.calendar();
-        date.set(Calendar.MINUTE, RESET_MIN);
-        date.set(Calendar.HOUR_OF_DAY, RESET_HOUR);
-        if (ClockBridge.wallMillis() >= date.getTimeInMillis()) {
-            date.add(Calendar.DAY_OF_WEEK, 1);
-        }
+    static ZonedDateTime visitAfter(ZonedDateTime moment) {
+        return Stream.of(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY)
+                .map(day -> moment.with(TemporalAdjusters.nextOrSame(day)).with(TIME))
+                .map(visit -> visit.isAfter(moment) ? visit : visit.plusWeeks(1))
+                .min(Comparator.naturalOrder())
+                .orElseThrow();
+    }
 
-        final int dayOfWeek = date.get(Calendar.DAY_OF_WEEK);
-        if (dayOfWeek <= RESET_DAY_1) {
-            date.add(Calendar.DAY_OF_WEEK, RESET_DAY_1 - dayOfWeek);
-        } else if (dayOfWeek <= RESET_DAY_2) {
-            date.add(Calendar.DAY_OF_WEEK, RESET_DAY_2 - dayOfWeek);
-        } else {
-            date.add(Calendar.DAY_OF_WEEK, RESET_DAY_1);
+    private void announce() {
+        final Npc camera = spawns.find(CAMERA);
+        final Npc tomaris = spawns.find(TOMARIS);
+        final Npc artius = spawns.find(ARTIUS);
+        if ((camera == null) || (tomaris == null) || (artius == null)) {
+            return;
         }
+        final TimerScope visit = timers.with(world);
+        visit.after(
+                Duration.ofSeconds(1),
+                () -> speech.shout(tomaris, NpcStringId.HUH_THE_SKY_LOOKS_FUNNY_WHAT_S_THAT));
+        visit.after(
+                Duration.ofMinutes(1),
+                () -> speech.shout(
+                        artius,
+                        NpcStringId.A_POWERFUL_SUBORDINATE_IS_BEING_HELD_BY_THE_BARRIER_ORB_THIS_REACTION_MEANS));
+        visit.after(
+                Duration.ofSeconds(90), () -> speech.shout(tomaris, NpcStringId.BE_CAREFUL_SOMETHING_S_COMING));
+        visit.after(Duration.ofMinutes(2), () -> flyPast(camera));
+    }
 
-        return date.getTimeInMillis() - ClockBridge.wallMillis();
+    private void flyPast(Npc camera) {
+        final List<Player> watchers = new ArrayList<>();
+        neighbours.forEach(camera, SEEN_FROM, Player.class, player -> {
+            if ((player.getZ() >= LOWEST) && (player.getZ() <= HIGHEST)) {
+                watchers.add(player);
+            }
+        });
+        scenes.forPlayers(watchers).movie(Movie.SC_LINDVIOR);
     }
 }

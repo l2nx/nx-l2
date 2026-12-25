@@ -101,6 +101,7 @@ final class ScriptRules {
     static final Set<String> CALLS_WITHOUT_A_SERVICE = Set.of(
             "ClockBridge.gameMillis",
             "ClockBridge.random",
+            "ClockBridge.wallClock",
             "ClockBridge.wallMillis",
             "NpcData.getInstance",
             "NpcData.getTemplate",

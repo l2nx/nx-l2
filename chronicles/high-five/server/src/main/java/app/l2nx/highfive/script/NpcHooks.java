@@ -6,6 +6,7 @@ package app.l2nx.highfive.script;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
@@ -19,6 +20,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -146,6 +148,21 @@ public final class NpcHooks {
                         .player(call.attacker())
                         .bySummon(call.summon())
                         .build()));
+    }
+
+    /**
+     * Asked before the NPC attacks a player, or their summon, only for coming near: one that is not aggressive never does. Whoever strikes it
+     * is answered all the same.
+     */
+    public NpcHooks attacksOnSight(Predicate<Player> whom) {
+        for (int npcId : npcIds) {
+            on.ask(
+                    npcId,
+                    EventType.ON_NPC_HATE,
+                    "attack on sight",
+                    (OnAttackableHate sight) -> !scope.test(sight.npc()) || whom.test(sight.player()));
+        }
+        return this;
     }
 
     public NpcHooks aggroRange(Consumer<Approach> handler) {

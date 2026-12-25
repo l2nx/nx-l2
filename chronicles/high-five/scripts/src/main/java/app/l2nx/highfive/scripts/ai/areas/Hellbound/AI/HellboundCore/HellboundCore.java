@@ -19,57 +19,52 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.HellboundCore;
 
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Manages Naia's cast on the Hellbound Core
+ * Up to the sixth level of Hellbound the Naia Failans feed its core with their beams.
+ *
  * @author GKR
  */
-public class HellboundCore extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
-    private static final int NAIA = 18484;
-    private static final int HELLBOUND_CORE = 32331;
-
-    // Skills
+@RequiredArgsConstructor
+public final class HellboundCore implements Script {
+    private static final int CORE = 32331;
+    private static final int NAIA_FAILAN = 18484;
     private static final SkillHolder BEAM = new SkillHolder(5493, 1);
+    private static final int LAST_LEVEL_WITH_BEAMS = 6;
+    private static final Duration BETWEEN_BEAMS = Duration.ofSeconds(10);
+    private static final int REACH = 900;
 
-    public HellboundCore() {
-        addSpawnId(HELLBOUND_CORE, NAIA);
-    }
+    private final Casting casting;
+    private final Hellbound hellbound;
+    private final Neighbours neighbours;
+    private final NpcAi ai;
+    private final Timers timers;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("cast") && (HELLBOUND.level() <= 6)) {
-            World.forEachVisibleObjectInRange(npc, Creature.class, 900, naia -> {
-                if ((naia != null)
-                        && naia.isMonster()
-                        && (naia.getId() == NAIA)
-                        && !naia.isDead()
-                        && !naia.isChanneling()) {
-                    naia.setTarget(npc);
-                    naia.doSimultaneousCast(BEAM.getSkill());
-                }
-            });
-            startQuestTimer("cast", 10000, npc, null);
+    public void register(ScriptRegistration on) {
+        on.npc(NAIA_FAILAN).spawn(naia -> ai.letWander(naia, false));
+        on.npc(CORE).spawn(core -> timers.with(core).every(BETWEEN_BEAMS, () -> feed(core)));
+    }
+
+    private void feed(Npc core) {
+        if (hellbound.level() > LAST_LEVEL_WITH_BEAMS) {
+            return;
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        if (npc.getId() == NAIA) {
-            npc.setRandomWalking(false);
-        } else {
-            startQuestTimer("cast", 10000, npc, null);
+        for (Npc naia : neighbours.of(core, REACH, NAIA_FAILAN)) {
+            if (!naia.isChanneling()) {
+                casting.castBeside(naia, core, BEAM);
+            }
         }
     }
 }

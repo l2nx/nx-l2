@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
+import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
@@ -40,6 +41,16 @@ public class Casting {
     /** Beside whatever else it is casting. The skill picks its targets itself. */
     public void castBeside(Npc npc, SkillHolder skill) {
         npc.doSimultaneousCast(skill.getSkill());
+    }
+
+    public void castBeside(Npc npc, Creature target, SkillHolder skill) {
+        npc.setTarget(target);
+        castBeside(npc, skill);
+    }
+
+    /** What the skill does to the target is over, whoever has cast it. */
+    public void end(Creature target, SkillHolder skill) {
+        target.stopSkillEffects(SkillFinishType.REMOVED, skill.getSkillId());
     }
 
     /** The NPC does not cast it for so long, or until {@link #makeReady}. */

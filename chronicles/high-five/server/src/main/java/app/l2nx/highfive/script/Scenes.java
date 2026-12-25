@@ -33,6 +33,11 @@ public class Scenes {
         return new Scene(World::getPlayers);
     }
 
+    /** @param weaponId 0 for an empty hand */
+    public void arm(Npc npc, int weaponId) {
+        npc.setRHandId(weaponId);
+    }
+
     /** @param look a number the model of the NPC knows; also who comes into view later sees the NPC like that */
     public void changeLook(Npc npc, int look) {
         npc.setDisplayEffect(look);

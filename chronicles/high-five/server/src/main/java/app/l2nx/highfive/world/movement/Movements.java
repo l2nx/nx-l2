@@ -12,6 +12,8 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.util.LocationUtil;
 import org.springframework.stereotype.Component;
@@ -43,6 +45,20 @@ public class Movements {
         }
         teleport(npc, npc.getSpawn());
         return true;
+    }
+
+    /** On foot, and it forgets whom it fights. */
+    public void goHome(Npc npc) {
+        npc.asAttackable().returnHome();
+    }
+
+    public boolean isAtHome(Npc npc) {
+        return npc.staysInSpawnLoc();
+    }
+
+    public void turn(Npc npc, int heading) {
+        npc.setHeading(heading);
+        Replication.emit(npc, PositionCorrected.of(npc));
     }
 
     /** The town of the region the player is in. */

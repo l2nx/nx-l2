@@ -20,145 +20,159 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Quarry;
 
 import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.hellbound.Hellbound;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.script.ZoneVisit;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.combat.Disposition;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Quarry AI.
+ * On the fifth level of Hellbound a slave of the quarry follows whoever offers to rescue it. At the dolmen it is free and leaves a gift; one
+ * that is not there in time starves, unless it never got out of the quarry.
+ *
  * @author DS, GKR
  */
-public class Quarry extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
+@RequiredArgsConstructor
+public final class Quarry implements Script {
     private static final int SLAVE = 32299;
-
-    // Items
-    protected static final ItemChanceHolder[] DROP_LIST = {
-        new ItemChanceHolder(9628, 261), // Leonard
-        new ItemChanceHolder(9630, 175), // Orichalcum
-        new ItemChanceHolder(9629, 145), // Adamantine
-        new ItemChanceHolder(1876, 6667), // Mithril ore
-        new ItemChanceHolder(1877, 1333), // Adamantine nugget
-        new ItemChanceHolder(1874, 2222), // Oriharukon ore
-    };
-
-    // Zone
-    private static final int ZONE = 40107;
-
-    // Misc
+    private static final int LEVEL_OF_THE_RESCUE = 5;
+    private static final int DOLMEN = 40107;
+    private static final int QUARRY = 40108;
     private static final int TRUST = 50;
+    private static final int PICKAXE = 9136;
+    private static final Duration STRENGTH = Duration.ofMinutes(15);
+    private static final Duration FAREWELL = Duration.ofSeconds(1);
 
-    public Quarry() {
-        addSpawnId(SLAVE);
-        addFirstTalkId(SLAVE);
-        addStartNpc(SLAVE);
-        addTalkId(SLAVE);
-        addKillId(SLAVE);
-        addEnterZoneId(ZONE);
+    /** At most the first that is drawn, each with its chance of {@link #ALWAYS}. */
+    private static final List<Gift> GIFTS = List.of(
+            new Gift(9628, 261),
+            new Gift(9630, 175),
+            new Gift(9629, 145),
+            new Gift(1876, 6667),
+            new Gift(1877, 1333),
+            new Gift(1874, 2222));
+    private static final int ALWAYS = 10_000;
+
+    private final Death death;
+    private final Drops drops;
+    private final Hellbound hellbound;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Scenes scenes;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final ScriptState<Escape> escapes = ScriptState.of(Escape.class, Escape::new);
+
+    private record Gift(int itemId, int chance) {}
+
+    private static final class Escape {
+        private boolean hasBegun;
+        private boolean isFree;
+        private int rescuerHandle;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "FollowMe": {
-                npc.getAI().setIntentionFollow(player);
-                npc.setTarget(player);
-                npc.setDisposition(Disposition.ESCORT);
-                npc.setRHandId(9136);
-                npc.setWalking();
+    public void register(ScriptRegistration on) {
+        on.npc(SLAVE)
+                .spawn(this::appear)
+                .firstTalk(talk ->
+                        talk.open(hellbound.level() == LEVEL_OF_THE_RESCUE ? "32299-01.htm" : "32299.htm"))
+                .link("FollowMe", this::follow)
+                .kill(kill -> ai.takeSide(kill.npc(), Disposition.PEACEFUL));
+        List.of("32299.htm", "32299-01.htm", "32299-02.htm").forEach(on::requirePage);
+        on.zone(DOLMEN).enter(this::arrive);
+    }
 
-                if (getQuestTimer("TIME_LIMIT", npc, null) == null) {
-                    startQuestTimer("TIME_LIMIT", 900000, npc, null); // 15 min limit for save
+    private void appear(Npc slave) {
+        ai.takeSide(slave, Disposition.PEACEFUL);
+        if (slave instanceof QuestGuard guard) {
+            ai.standStill(guard);
+        }
+    }
+
+    private void follow(Click click) {
+        final Npc slave = click.npc();
+        final Escape escape = escapes.of(slave);
+        escape.rescuerHandle = click.player().getObjectId();
+        movements.follow(slave, click.player());
+        ai.aimAt(slave, click.player());
+        ai.takeSide(slave, Disposition.ESCORT);
+        scenes.arm(slave, PICKAXE);
+        movements.walk(slave);
+        if (!escape.hasBegun) {
+            escape.hasBegun = true;
+            timers.with(slave).after(STRENGTH, () -> giveUp(slave));
+        }
+        click.open("32299-02.htm");
+    }
+
+    private void giveUp(Npc slave) {
+        if (slave.isDead()) {
+            return;
+        }
+        if (ZoneManager.getInstance().getZoneById(QUARRY).isInsideZone(slave)) {
+            escapes.of(slave).hasBegun = false;
+            ai.aimAt(slave, null);
+            movements.stay(slave);
+            ai.takeSide(slave, Disposition.PEACEFUL);
+            scenes.arm(slave, 0);
+            movements.teleport(slave, slave.getSpawn());
+        } else {
+            speech.say(slave, NpcStringId.HUN_HUNGRY);
+            death.kill(slave, slave);
+        }
+    }
+
+    private void arrive(ZoneVisit visit) {
+        if (!(visit.creature() instanceof Npc slave)
+                || (slave.getId() != SLAVE)
+                || slave.isDead()
+                || (ai.intentionOf(slave) != Intention.FOLLOW)
+                || (hellbound.level() != LEVEL_OF_THE_RESCUE)
+                || escapes.of(slave).isFree) {
+            return;
+        }
+        escapes.of(slave).isFree = true;
+        speech.say(slave, NpcStringId.THANK_YOU_FOR_THE_RESCUE_IT_S_A_SMALL_GIFT);
+        timers.with(slave).after(FAREWELL, () -> leave(slave));
+    }
+
+    private void leave(Npc slave) {
+        if (slave.isDead()) {
+            return;
+        }
+        final Player rescuer = World.getPlayer(escapes.of(slave).rescuerHandle);
+        if (rescuer != null) {
+            for (Gift gift : GIFTS) {
+                if (ClockBridge.random().nextInt(ALWAYS) < gift.chance) {
+                    drops.drop(slave, rescuer, gift.itemId, 1);
+                    break;
                 }
-
-                htmltext = "32299-02.htm";
-                break;
-            }
-            case "TIME_LIMIT": {
-                for (ZoneType zone : ZoneManager.getInstance().getZones(npc)) {
-                    if (zone.getId() == 40108) {
-                        npc.setTarget(null);
-                        npc.getAI().setIntentionActive();
-                        npc.setDisposition(Disposition.PEACEFUL);
-                        npc.setRHandId(0);
-                        npc.teleToLocation(npc.getSpawn().getLocation());
-                        return null;
-                    }
-                }
-
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.HUN_HUNGRY);
-                npc.doDie(npc);
-                break;
-            }
-            case "DECAY": {
-                if ((npc != null) && !npc.isDead()) {
-                    if (npc.getTarget().isPlayer()) {
-                        for (ItemChanceHolder item : DROP_LIST) {
-                            if (getRandom(10000) < item.getChance()) {
-                                npc.dropItem(npc.getTarget().asPlayer(), item.getId(), (int) item.getCount());
-                                break;
-                            }
-                        }
-                    }
-
-                    npc.setDisposition(Disposition.PEACEFUL);
-                    npc.getSpawn().decreaseCount(npc);
-                    HELLBOUND.addTrust(TRUST);
-                    npc.deleteMe();
-                }
             }
         }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.setDisposition(Disposition.PEACEFUL);
-        if (npc instanceof QuestGuard) {
-            ((QuestGuard) npc).setPassive(true);
-        }
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (HELLBOUND.level() != 5) {
-            return "32299.htm";
-        }
-
-        return "32299-01.htm";
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.setDisposition(Disposition.PEACEFUL);
-    }
-
-    @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if (creature.isAttackable()) {
-            final Attackable npc = creature.asAttackable();
-            if ((npc.getId() == SLAVE)
-                    && !npc.isDead()
-                    && !npc.isDecayed()
-                    && (npc.getAI().getIntention() == Intention.FOLLOW)
-                    && (HELLBOUND.level() == 5)) {
-                startQuestTimer("DECAY", 1000, npc, null);
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.THANK_YOU_FOR_THE_RESCUE_IT_S_A_SMALL_GIFT);
-            }
-        }
+        hellbound.addTrust(TRUST);
+        spawns.despawn(slave);
     }
 }
