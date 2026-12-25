@@ -23,29 +23,27 @@
 package app.l2nx.highfive.scripts.quests.Q00108_JumbleTumbleDiamondFuss;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import app.l2nx.highfive.util.LocationUtil;
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Jumble, Tumble, Diamond Fuss (108)
  * @author Janiko
  */
-public class Q00108_JumbleTumbleDiamondFuss extends Quest {
+@RequiredArgsConstructor
+public final class Q00108_JumbleTumbleDiamondFuss implements Script {
     // NPCs
     private static final int COLLECTOR_GOUPH = 30523;
     private static final int TRADER_REEP = 30516;
@@ -59,8 +57,12 @@ public class Q00108_JumbleTumbleDiamondFuss extends Quest {
     private static final int GOBLIN_BRIGAND_LEADER = 20323;
     private static final int GOBLIN_BRIGAND_LIEUTENANT = 20324;
     private static final int BLADE_BAT = 20480;
+    private static final Map<Integer, Double> GEM_CHANCES =
+            Map.of(GOBLIN_BRIGAND_LEADER, 0.8, GOBLIN_BRIGAND_LIEUTENANT, 0.6);
 
     // Items
+    private static final int LESSER_HEALING_POTION = 1060;
+    private static final int SILVERSMITH_HAMMER = 1511;
     private static final int GOUPHS_CONTRACT = 1559;
     private static final int REEPS_CONTRACT = 1560;
     private static final int ELVEN_WINE = 1561;
@@ -74,463 +76,308 @@ public class Q00108_JumbleTumbleDiamondFuss extends Quest {
     private static final int BERRY_TART = 1569;
     private static final int BAT_DIAGRAM = 1570;
     private static final int STAR_DIAMOND = 1571;
-
-    // Rewards
-    private static final ItemHolder[] REWARDS = {
-        new ItemHolder(1060, 100), // Lesser Healing Potion
-        new ItemHolder(4412, 10), // Echo Crystal - Theme of Battle
-        new ItemHolder(4413, 10), // Echo Crystal - Theme of Love
-        new ItemHolder(4414, 10), // Echo Crystal - Theme of Solitude
-        new ItemHolder(4415, 10), // Echo Crystal - Theme of Feast
-        new ItemHolder(4416, 10), // Echo Crystal - Theme of Celebration
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
+    private static final int SPIRITSHOTS_FOR_BEGINNERS = 5790;
+    private static final int[] ECHO_CRYSTALS = {
+        4412, // Theme of Battle
+        4413, // Theme of Love
+        4414, // Theme of Solitude
+        4415, // Theme of Feast
+        4416 // Theme of Celebration
     };
-    private static final int SILVERSMITH_HAMMER = 1511;
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5790, 3000);
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 7000);
 
     // Misc
     private static final int MIN_LEVEL = 10;
-    private static final int MAX_GEM_COUNT = 10;
-    private static final Map<Integer, Double> GOBLIN_DROP_CHANCES = new HashMap<>();
+    private static final int ROOKIE_UNDER_LEVEL = 25;
+    private static final int GEMS_NEEDED = 10;
+    private static final double DIAMOND_CHANCE = 0.2;
+    private static final int GUIDE_ERRAND = 100000;
 
-    static {
-        GOBLIN_DROP_CHANCES.put(GOBLIN_BRIGAND_LEADER, 0.8);
-        GOBLIN_DROP_CHANCES.put(GOBLIN_BRIGAND_LIEUTENANT, 0.6);
-    }
+    private static final int ASK_REEP = 1;
+    private static final int FIND_TOROCCO = 2;
+    private static final int FIND_MARON = 3;
+    private static final int SEE_BRUNON = 4;
+    private static final int HUNT_THE_GEMS = 5;
+    private static final int BRING_THE_GEMS = 6;
+    private static final int DELIVER_THE_GEM_BOX = 7;
+    private static final int ASK_ABOUT_THE_COAL = 8;
+    private static final int SEE_MURDOC = 9;
+    private static final int SEE_AIRY = 10;
+    private static final int HUNT_THE_BAT = 11;
+    private static final int BRING_THE_DIAMOND = 12;
 
-    private static final int GUIDE_MISSION = 41;
-
-    public Q00108_JumbleTumbleDiamondFuss() {
-        super(108);
-        addStartNpc(COLLECTOR_GOUPH);
-        addTalkId(
-                COLLECTOR_GOUPH,
-                TRADER_REEP,
-                CARRIER_TOROCCO,
-                MINER_MARON,
-                BLACKSMITH_BRUNON,
-                WAREHOUSE_KEEPER_MURDOC,
-                WAREHOUSE_KEEPER_AIRY);
-        addKillId(GOBLIN_BRIGAND_LEADER, GOBLIN_BRIGAND_LIEUTENANT, BLADE_BAT);
-        registerQuestItems(
-                GOUPHS_CONTRACT,
-                REEPS_CONTRACT,
-                ELVEN_WINE,
-                BRUNONS_DICE,
-                BRUNONS_CONTRACT,
-                AQUAMARINE,
-                CHRYSOBERYL,
-                GEM_BOX,
-                COAL_PIECE,
-                BRUNONS_LETTER,
-                BERRY_TART,
-                BAT_DIAGRAM,
-                STAR_DIAMOND);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 108)
+                .items(
+                        GOUPHS_CONTRACT,
+                        REEPS_CONTRACT,
+                        ELVEN_WINE,
+                        BRUNONS_DICE,
+                        BRUNONS_CONTRACT,
+                        AQUAMARINE,
+                        CHRYSOBERYL,
+                        GEM_BOX,
+                        COAL_PIECE,
+                        BRUNONS_LETTER,
+                        BERRY_TART,
+                        BAT_DIAGRAM,
+                        STAR_DIAMOND);
 
-        switch (event) {
-            case "30523-04.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    giveItems(player, GOUPHS_CONTRACT, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30555-02.html": {
-                if (qs.isCond(2) && hasQuestItems(player, REEPS_CONTRACT)) {
-                    takeItems(player, REEPS_CONTRACT, -1);
-                    giveItems(player, ELVEN_WINE, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30526-02.html": {
-                if (qs.isCond(4) && hasQuestItems(player, BRUNONS_DICE)) {
-                    takeItems(player, BRUNONS_DICE, -1);
-                    giveItems(player, BRUNONS_CONTRACT, 1);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        registerGouph(quest);
+        registerDelivery(quest);
+        registerBrunon(quest);
+        registerWarehouse(quest);
 
-        return htmltext;
+        quest.giveAgain(items, COLLECTOR_GOUPH, GOUPHS_CONTRACT, ASK_REEP);
+        quest.giveAgain(items, TRADER_REEP, REEPS_CONTRACT, FIND_TOROCCO);
+        quest.giveAgain(items, CARRIER_TOROCCO, ELVEN_WINE, FIND_MARON);
+        quest.giveAgain(items, MINER_MARON, BRUNONS_DICE, SEE_BRUNON);
+        quest.giveAgain(items, BLACKSMITH_BRUNON, GEM_BOX, DELIVER_THE_GEM_BOX);
+        quest.giveAgain(items, COLLECTOR_GOUPH, COAL_PIECE, ASK_ABOUT_THE_COAL);
+        quest.giveAgain(items, BLACKSMITH_BRUNON, BRUNONS_LETTER, SEE_MURDOC);
+        quest.giveAgain(items, WAREHOUSE_KEEPER_MURDOC, BERRY_TART, SEE_AIRY);
+
+        // Also at the next step: who has lost a find since then makes it again.
+        quest.kill(GOBLIN_BRIGAND_LEADER, GOBLIN_BRIGAND_LIEUTENANT)
+                .atStep(HUNT_THE_GEMS, BRING_THE_GEMS)
+                .byKiller()
+                .run(this::findTheGems);
+        quest.kill(BLADE_BAT).atStep(HUNT_THE_BAT, BRING_THE_DIAMOND).byKiller().run(this::findTheDiamond);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-
-        switch (npc.getId()) {
-            case COLLECTOR_GOUPH: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        if (talker.getRace() != Race.DWARF) {
-                            htmltext = "30523-01.htm";
-                        } else if (talker.getLevel() < MIN_LEVEL) {
-                            htmltext = "30523-02.htm";
-                        } else {
-                            htmltext = "30523-03.htm";
-                        }
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                if (hasQuestItems(talker, GOUPHS_CONTRACT)) {
-                                    htmltext = "30523-05.html";
-                                }
-                                break;
-                            }
-                            case 2:
-                            case 3:
-                            case 4:
-                            case 5:
-                            case 6: {
-                                if (hasAtLeastOneQuestItem(
-                                        talker, REEPS_CONTRACT, ELVEN_WINE, BRUNONS_DICE, BRUNONS_CONTRACT)) {
-                                    htmltext = "30523-06.html";
-                                }
-                                break;
-                            }
-                            case 7: {
-                                if (hasQuestItems(talker, GEM_BOX)) {
-                                    takeItems(talker, GEM_BOX, -1);
-                                    giveItems(talker, COAL_PIECE, 1);
-                                    qs.setCond(8, true);
-                                    htmltext = "30523-07.html";
-                                }
-                                break;
-                            }
-                            case 8:
-                            case 9:
-                            case 10:
-                            case 11: {
-                                if (hasAtLeastOneQuestItem(
-                                        talker, COAL_PIECE, BRUNONS_LETTER, BERRY_TART, BAT_DIAGRAM)) {
-                                    htmltext = "30523-08.html";
-                                }
-                                break;
-                            }
-                            case 12: {
-                                if (hasQuestItems(talker, STAR_DIAMOND)) {
-                                    if (talker.getLevel() < 25) {
-                                        if (talker.isMageClass()) {
-                                            giveItems(talker, SPIRITSHOTS_NO_GRADE_FOR_ROOKIES);
-                                            playSound(talker, "tutorial_voice_027");
-                                        } else {
-                                            giveItems(talker, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                                            playSound(talker, "tutorial_voice_026");
-                                        }
-                                    }
-
-                                    // Newbie Guide.
-                                    final Quest newbieGuide =
-                                            ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                                    if (newbieGuide != null) {
-                                        final QuestState newbieGuideQs = newbieGuide.getQuestState(talker, true);
-                                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                            talker.tell(ScreenLineShown.of(
-                                                    NpcStringId
-                                                            .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                    Duration.ofSeconds(5)));
-                                        } else {
-                                            if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 1000000) / 100000)
-                                                    != 1) {
-                                                setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                                setNRMemoState(
-                                                        newbieGuideQs,
-                                                        GUIDE_MISSION,
-                                                        getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 100000);
-                                                talker.tell(ScreenLineShown.of(
-                                                        NpcStringId
-                                                                .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                        Duration.ofSeconds(5)));
-                                            }
-                                        }
-                                    }
-
-                                    addExpAndSp(talker, 34565, 2962);
-                                    giveAdena(talker, 14666, true);
-                                    for (ItemHolder reward : REWARDS) {
-                                        giveItems(talker, reward);
-                                    }
-
-                                    giveItems(talker, SILVERSMITH_HAMMER, 1);
-                                    qs.exitQuest(false, true);
-                                    talker.tell(GestureShown.of(talker, 3));
-                                    htmltext = "30523-09.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(talker);
-                        break;
-                    }
-                }
-                break;
-            }
-            case TRADER_REEP: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (hasQuestItems(talker, GOUPHS_CONTRACT)) {
-                            takeItems(talker, GOUPHS_CONTRACT, -1);
-                            giveItems(talker, REEPS_CONTRACT, 1);
-                            qs.setCond(2, true);
-                            htmltext = "30516-01.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        if (hasQuestItems(talker, REEPS_CONTRACT)) {
-                            htmltext = "30516-02.html";
-                        }
-                        break;
-                    }
-                    default: {
-                        if (qs.getCond() > 2) {
-                            htmltext = "30516-02.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case CARRIER_TOROCCO: {
-                switch (qs.getCond()) {
-                    case 2: {
-                        if (hasQuestItems(talker, REEPS_CONTRACT)) {
-                            htmltext = "30555-01.html";
-                        }
-                        break;
-                    }
-                    case 3: {
-                        if (hasQuestItems(talker, ELVEN_WINE)) {
-                            htmltext = "30555-03.html";
-                        }
-                        break;
-                    }
-                    case 7: {
-                        if (hasQuestItems(talker, GEM_BOX)) {
-                            htmltext = "30555-04.html";
-                        }
-                        break;
-                    }
-                    default: {
-                        if (qs.isStarted()) {
-                            htmltext = "30555-05.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case MINER_MARON: {
-                switch (qs.getCond()) {
-                    case 3: {
-                        if (hasQuestItems(talker, ELVEN_WINE)) {
-                            takeItems(talker, ELVEN_WINE, -1);
-                            giveItems(talker, BRUNONS_DICE, 1);
-                            qs.setCond(4, true);
-                            htmltext = "30529-01.html";
-                        }
-                        break;
-                    }
-                    case 4: {
-                        if (hasQuestItems(talker, BRUNONS_DICE)) {
-                            htmltext = "30529-02.html";
-                        }
-                        break;
-                    }
-                    default: {
-                        if (qs.getCond() > 4) {
-                            htmltext = "30529-03.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case BLACKSMITH_BRUNON: {
-                switch (qs.getCond()) {
-                    case 4: {
-                        if (hasQuestItems(talker, BRUNONS_DICE)) {
-                            htmltext = "30526-01.html";
-                        }
-                        break;
-                    }
-                    case 5: {
-                        if (hasQuestItems(talker, BRUNONS_CONTRACT)) {
-                            htmltext = "30526-03.html";
-                        }
-                        break;
-                    }
-                    case 6: {
-                        if (hasQuestItems(talker, BRUNONS_CONTRACT)
-                                && (getQuestItemsCount(talker, AQUAMARINE) >= MAX_GEM_COUNT)
-                                && (getQuestItemsCount(talker, CHRYSOBERYL) >= MAX_GEM_COUNT)) {
-                            takeItems(talker, -1, BRUNONS_CONTRACT, AQUAMARINE, CHRYSOBERYL);
-                            giveItems(talker, GEM_BOX, 1);
-                            qs.setCond(7, true);
-                            htmltext = "30526-04.html";
-                        }
-                        break;
-                    }
-                    case 7: {
-                        if (hasQuestItems(talker, GEM_BOX)) {
-                            htmltext = "30526-05.html";
-                        }
-                        break;
-                    }
-                    case 8: {
-                        if (hasQuestItems(talker, COAL_PIECE)) {
-                            takeItems(talker, COAL_PIECE, -1);
-                            giveItems(talker, BRUNONS_LETTER, 1);
-                            qs.setCond(9, true);
-                            htmltext = "30526-06.html";
-                        }
-                        break;
-                    }
-                    case 9: {
-                        if (hasQuestItems(talker, BRUNONS_LETTER)) {
-                            htmltext = "30526-07.html";
-                        }
-                        break;
-                    }
-                    case 10:
-                    case 11:
-                    case 12: {
-                        if (hasAtLeastOneQuestItem(talker, BERRY_TART, BAT_DIAGRAM, STAR_DIAMOND)) {
-                            htmltext = "30526-08.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case WAREHOUSE_KEEPER_MURDOC: {
-                switch (qs.getCond()) {
-                    case 9: {
-                        if (hasQuestItems(talker, BRUNONS_LETTER)) {
-                            takeItems(talker, BRUNONS_LETTER, -1);
-                            giveItems(talker, BERRY_TART, 1);
-                            qs.setCond(10, true);
-                            htmltext = "30521-01.html";
-                        }
-                        break;
-                    }
-                    case 10: {
-                        if (hasQuestItems(talker, BERRY_TART)) {
-                            htmltext = "30521-02.html";
-                        }
-                        break;
-                    }
-                    case 11:
-                    case 12: {
-                        htmltext = "30521-03.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case WAREHOUSE_KEEPER_AIRY: {
-                switch (qs.getCond()) {
-                    case 10: {
-                        if (hasQuestItems(talker, BERRY_TART)) {
-                            takeItems(talker, BERRY_TART, -1);
-                            giveItems(talker, BAT_DIAGRAM, 1);
-                            qs.setCond(11, true);
-                            htmltext = "30522-01.html";
-                        }
-                        break;
-                    }
-                    case 11: {
-                        if (hasQuestItems(talker, BAT_DIAGRAM)) {
-                            htmltext = "30522-02.html";
-                        }
-                        break;
-                    }
-                    case 12: {
-                        if (hasQuestItems(talker, STAR_DIAMOND)) {
-                            htmltext = "30522-03.html";
-                        }
-                        break;
-                    }
-                    default: {
-                        if (qs.isStarted()) {
-                            htmltext = "30522-04.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void registerGouph(QuestRegistration quest) {
+        quest.start(COLLECTOR_GOUPH)
+                .requires(player -> player.getRace() == Race.DWARF, "30523-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30523-02.htm")
+                .offer("30523-03.htm")
+                .accept("30523-04.htm", this::begin);
+        quest.talk(COLLECTOR_GOUPH).atStep(ASK_REEP).open("30523-05.html");
+        quest.talk(COLLECTOR_GOUPH)
+                .atStep(FIND_TOROCCO, FIND_MARON, SEE_BRUNON, HUNT_THE_GEMS, BRING_THE_GEMS)
+                .open("30523-06.html");
+        quest.talk(COLLECTOR_GOUPH)
+                .atStep(DELIVER_THE_GEM_BOX)
+                .run(talk -> swap(talk, GEM_BOX, COAL_PIECE, ASK_ABOUT_THE_COAL, "30523-07.html"));
+        quest.talk(COLLECTOR_GOUPH)
+                .atStep(ASK_ABOUT_THE_COAL, SEE_MURDOC, SEE_AIRY, HUNT_THE_BAT)
+                .open("30523-08.html");
+        quest.talk(COLLECTOR_GOUPH).atStep(BRING_THE_DIAMOND).run(this::reward);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case GOBLIN_BRIGAND_LEADER:
-                case GOBLIN_BRIGAND_LIEUTENANT: {
-                    if (qs.isCond(5) && hasQuestItems(killer, BRUNONS_CONTRACT)) {
-                        final double dropChance = GOBLIN_DROP_CHANCES.get(npc.getId());
-                        boolean playSound = false;
-                        if (giveItemRandomly(killer, npc, AQUAMARINE, 1, MAX_GEM_COUNT, dropChance, false)) {
-                            if (getQuestItemsCount(killer, CHRYSOBERYL) >= MAX_GEM_COUNT) {
-                                qs.setCond(6, true);
-                                break;
-                            }
+    /** The way of the diamond: the trader, the carrier and the miner. */
+    private void registerDelivery(QuestRegistration quest) {
+        quest.talk(TRADER_REEP)
+                .atStep(ASK_REEP)
+                .run(talk -> swap(talk, GOUPHS_CONTRACT, REEPS_CONTRACT, FIND_TOROCCO, "30516-01.html"));
+        quest.talk(TRADER_REEP)
+                .atStep(
+                        FIND_TOROCCO,
+                        FIND_MARON,
+                        SEE_BRUNON,
+                        HUNT_THE_GEMS,
+                        BRING_THE_GEMS,
+                        DELIVER_THE_GEM_BOX,
+                        ASK_ABOUT_THE_COAL,
+                        SEE_MURDOC,
+                        SEE_AIRY,
+                        HUNT_THE_BAT,
+                        BRING_THE_DIAMOND)
+                .open("30516-02.html");
 
-                            playSound = true;
-                        }
+        quest.talk(CARRIER_TOROCCO).atStep(FIND_TOROCCO).open("30555-01.html");
+        quest.talk(CARRIER_TOROCCO).atStep(FIND_MARON).open("30555-03.html");
+        quest.talk(CARRIER_TOROCCO).atStep(DELIVER_THE_GEM_BOX).open("30555-04.html");
+        quest.talk(CARRIER_TOROCCO)
+                .atStep(
+                        ASK_REEP,
+                        SEE_BRUNON,
+                        HUNT_THE_GEMS,
+                        BRING_THE_GEMS,
+                        ASK_ABOUT_THE_COAL,
+                        SEE_MURDOC,
+                        SEE_AIRY,
+                        HUNT_THE_BAT,
+                        BRING_THE_DIAMOND)
+                .open("30555-05.html");
+        quest.link(CARRIER_TOROCCO, "30555-02.html").atStep(FIND_TOROCCO).run(this::takeTheWine);
 
-                        if (giveItemRandomly(killer, npc, CHRYSOBERYL, 1, MAX_GEM_COUNT, dropChance, false)) {
-                            if (getQuestItemsCount(killer, AQUAMARINE) >= MAX_GEM_COUNT) {
-                                qs.setCond(6, true);
-                                break;
-                            }
+        quest.talk(MINER_MARON)
+                .atStep(FIND_MARON)
+                .run(talk -> swap(talk, ELVEN_WINE, BRUNONS_DICE, SEE_BRUNON, "30529-01.html"));
+        quest.talk(MINER_MARON).atStep(SEE_BRUNON).open("30529-02.html");
+        quest.talk(MINER_MARON)
+                .atStep(
+                        HUNT_THE_GEMS,
+                        BRING_THE_GEMS,
+                        DELIVER_THE_GEM_BOX,
+                        ASK_ABOUT_THE_COAL,
+                        SEE_MURDOC,
+                        SEE_AIRY,
+                        HUNT_THE_BAT,
+                        BRING_THE_DIAMOND)
+                .open("30529-03.html");
+    }
 
-                            playSound = true;
-                        }
+    private void registerBrunon(QuestRegistration quest) {
+        quest.talk(BLACKSMITH_BRUNON).atStep(SEE_BRUNON).open("30526-01.html");
+        quest.talk(BLACKSMITH_BRUNON).atStep(HUNT_THE_GEMS).open("30526-03.html");
+        quest.talk(BLACKSMITH_BRUNON).atStep(BRING_THE_GEMS).run(this::takeTheGems);
+        quest.talk(BLACKSMITH_BRUNON).atStep(DELIVER_THE_GEM_BOX).open("30526-05.html");
+        quest.talk(BLACKSMITH_BRUNON)
+                .atStep(ASK_ABOUT_THE_COAL)
+                .run(talk -> swap(talk, COAL_PIECE, BRUNONS_LETTER, SEE_MURDOC, "30526-06.html"));
+        quest.talk(BLACKSMITH_BRUNON).atStep(SEE_MURDOC).open("30526-07.html");
+        quest.talk(BLACKSMITH_BRUNON)
+                .atStep(SEE_AIRY, HUNT_THE_BAT, BRING_THE_DIAMOND)
+                .open("30526-08.html");
+        quest.link(BLACKSMITH_BRUNON, "30526-02.html").atStep(SEE_BRUNON).run(this::takeTheDice);
+    }
 
-                        if (playSound) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case BLADE_BAT: {
-                    if (qs.isCond(11)
-                            && hasQuestItems(killer, BAT_DIAGRAM)
-                            && giveItemRandomly(killer, npc, STAR_DIAMOND, 1, 1, 0.2, true)) {
-                        takeItems(killer, BAT_DIAGRAM, -1);
-                        qs.setCond(12);
-                    }
-                    break;
-                }
+    private void registerWarehouse(QuestRegistration quest) {
+        quest.talk(WAREHOUSE_KEEPER_MURDOC)
+                .atStep(SEE_MURDOC)
+                .run(talk -> swap(talk, BRUNONS_LETTER, BERRY_TART, SEE_AIRY, "30521-01.html"));
+        quest.talk(WAREHOUSE_KEEPER_MURDOC).atStep(SEE_AIRY).open("30521-02.html");
+        quest.talk(WAREHOUSE_KEEPER_MURDOC)
+                .atStep(HUNT_THE_BAT, BRING_THE_DIAMOND)
+                .open("30521-03.html");
+
+        quest.talk(WAREHOUSE_KEEPER_AIRY)
+                .atStep(SEE_AIRY)
+                .run(talk -> swap(talk, BERRY_TART, BAT_DIAGRAM, HUNT_THE_BAT, "30522-01.html"));
+        quest.talk(WAREHOUSE_KEEPER_AIRY).atStep(HUNT_THE_BAT).open("30522-02.html");
+        quest.talk(WAREHOUSE_KEEPER_AIRY).atStep(BRING_THE_DIAMOND).open("30522-03.html");
+        quest.talk(WAREHOUSE_KEEPER_AIRY)
+                .atStep(
+                        ASK_REEP,
+                        FIND_TOROCCO,
+                        FIND_MARON,
+                        SEE_BRUNON,
+                        HUNT_THE_GEMS,
+                        BRING_THE_GEMS,
+                        DELIVER_THE_GEM_BOX,
+                        ASK_ABOUT_THE_COAL,
+                        SEE_MURDOC)
+                .open("30522-04.html");
+    }
+
+    /** A thing that one NPC takes from the player, who gets another one for it and goes on. */
+    private void swap(QuestTalk talk, int taken, int given, int step, String page) {
+        final Player player = talk.player();
+        if (!items.take(player, taken, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(player, given, 1);
+        talk.progress().advanceTo(step);
+        talk.open(page);
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), GOUPHS_CONTRACT, 1);
+        click.open("30523-04.htm");
+    }
+
+    private void takeTheWine(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, REEPS_CONTRACT, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, ELVEN_WINE, 1);
+        click.progress().advanceTo(FIND_MARON);
+        click.open("30555-02.html");
+    }
+
+    private void takeTheDice(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, BRUNONS_DICE, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, BRUNONS_CONTRACT, 1);
+        click.progress().advanceTo(HUNT_THE_GEMS);
+        click.open("30526-02.html");
+    }
+
+    private void findTheGems(QuestKill kill) {
+        final Player player = kill.player();
+        if (hasAllGems(player)) {
+            return;
+        }
+
+        final double chance = GEM_CHANCES.get(kill.npc().getId());
+        // Both say whether that kind is full now: the sound of a found item only when one of the two is.
+        final boolean aquamarines = items.collect(player, kill.npc(), AQUAMARINE, 1, 1, GEMS_NEEDED, chance, false);
+        final boolean chrysoberyls = items.collect(player, kill.npc(), CHRYSOBERYL, 1, 1, GEMS_NEEDED, chance, false);
+        if (aquamarines && chrysoberyls) {
+            kill.progress().advanceTo(BRING_THE_GEMS);
+        } else if (aquamarines || chrysoberyls) {
+            quests.playFound(player);
+        }
+    }
+
+    private boolean hasAllGems(Player player) {
+        return (items.count(player, AQUAMARINE) >= GEMS_NEEDED) && (items.count(player, CHRYSOBERYL) >= GEMS_NEEDED);
+    }
+
+    private void takeTheGems(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!hasAllGems(player)) {
+            talk.open("30526-03.html");
+            return;
+        }
+
+        items.takeAll(player, BRUNONS_CONTRACT, AQUAMARINE, CHRYSOBERYL);
+        items.give(player, GEM_BOX, 1);
+        talk.progress().advanceTo(DELIVER_THE_GEM_BOX);
+        talk.open("30526-04.html");
+    }
+
+    private void findTheDiamond(QuestKill kill) {
+        final Player player = kill.player();
+        if (!items.has(player, STAR_DIAMOND) && items.collect(player, kill.npc(), STAR_DIAMOND, 1, 1, DIAMOND_CHANCE)) {
+            items.takeAll(player, BAT_DIAGRAM);
+            kill.progress().advanceQuietlyTo(BRING_THE_DIAMOND);
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, STAR_DIAMOND)) {
+            talk.open("30523-08.html");
+            return;
+        }
+
+        if (player.getLevel() < ROOKIE_UNDER_LEVEL) {
+            if (player.isMageClass()) {
+                items.give(player, SPIRITSHOTS_FOR_BEGINNERS, 3000);
+                player.tell(new SoundPlayed("tutorial_voice_027"));
+            } else {
+                items.give(player, SOULSHOTS_FOR_BEGINNERS, 7000);
+                player.tell(new SoundPlayed("tutorial_voice_026"));
             }
         }
+        NewbieGuide.finishErrand(
+                player,
+                GUIDE_ERRAND,
+                NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        quests.rewardExperience(player, 34565, 2962);
+        items.rewardAdena(player, 14666);
+        items.give(player, LESSER_HEALING_POTION, 100);
+        for (int crystal : ECHO_CRYSTALS) {
+            items.give(player, crystal, 10);
+        }
+        items.give(player, SILVERSMITH_HAMMER, 1);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30523-09.html");
     }
 }
