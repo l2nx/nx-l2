@@ -77,11 +77,11 @@ class ServerTextArchitectureTest {
                     "entity.actor.Npc"),
             Reason.OWN_WORDS,
             Set.of(
-                    "data.sql.AnnouncementsTable",
+                    "chat.AnnouncementsTable",
                     "death.Death",
                     "entity.actor.PlayerWorldEntry",
                     "managers.RebirthManager",
-                    "mechanics.announce.AutoAnnouncement",
+                    "chat.AutoAnnouncement",
                     "scripts.handlers.chat.commands.admin.AdminAnnouncements",
                     "scripts.handlers.chat.commands.admin.AdminTargetSay",
                     "scripts.handlers.chat.commands.voiced.AutoPlay",

@@ -24,7 +24,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.FishingChampionshipManager;
+import app.l2nx.highfive.fishing.FishingChampionshipManager;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 

@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.repository.world.PetitionFeedbackRepository;
-import app.l2nx.highfive.repository.world.model.PetitionFeedbackRow;
+import app.l2nx.highfive.petition.repository.PetitionFeedbackRepository;
+import app.l2nx.highfive.petition.repository.PetitionFeedbackRow;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;

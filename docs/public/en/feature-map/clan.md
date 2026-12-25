@@ -201,7 +201,7 @@ Sub-features: clan crest · large crest · alliance crest · presets (Essence).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/CrestTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Crest.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/enums/CrestType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{CrestPicture,CrestUploads}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/CrestTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Crest.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/enums/CrestType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{CrestPicture,CrestUploads}.java`
 - same under `mobius-il:java/org/l2jmobius/gameserver`; Mobius Essence: same + `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/newcrest/{RequestGetPledgeCrestPreset,RequestSetPledgeCrestPreset}.java`
 
 Packets

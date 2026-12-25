@@ -25,6 +25,7 @@ package app.l2nx.highfive.character;
 
 import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.autoshot.AutoShots;
+import app.l2nx.highfive.character.repository.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
@@ -39,7 +40,6 @@ import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
 import app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType;
 import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;

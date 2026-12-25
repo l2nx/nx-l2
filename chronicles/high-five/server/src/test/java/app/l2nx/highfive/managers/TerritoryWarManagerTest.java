@@ -39,6 +39,7 @@ import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
+import app.l2nx.highfive.script.GlobalVariablesManager;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import app.l2nx.highfive.territory.model.WarPoints;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;

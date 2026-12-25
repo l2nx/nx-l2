@@ -24,14 +24,13 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.fishing;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
-import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -39,16 +38,18 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.fishing.repository.FishingChampionshipEntry;
+import app.l2nx.highfive.fishing.repository.FishingChampionshipRepository;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.identity.CharacterRowHolder;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.Period;
 import app.l2nx.highfive.period.PeriodKind;
 import app.l2nx.highfive.period.ServerPeriods;
-import app.l2nx.highfive.repository.world.FishingChampionshipRepository;
-import app.l2nx.highfive.repository.world.model.FishingChampionshipEntry;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;

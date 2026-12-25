@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
  */
-package app.l2nx.highfive.mechanics.variables;
+package app.l2nx.highfive.script;
 
 import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 

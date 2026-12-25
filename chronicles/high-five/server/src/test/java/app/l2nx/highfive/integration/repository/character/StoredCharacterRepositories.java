@@ -6,6 +6,7 @@ package app.l2nx.highfive.integration.repository.character;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
+import app.l2nx.highfive.character.repository.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.repository.account.AccountHardwareRepository;
@@ -21,7 +22,6 @@ import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
 import app.l2nx.highfive.repository.offline.OfflineTradeItemRepository;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;

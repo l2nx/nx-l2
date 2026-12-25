@@ -169,7 +169,7 @@ Sub-features: auto announcements · event announcements · boss announce · PvP 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/AnnouncementsTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/announce/{Announcement.java,AutoAnnouncement.java,EventAnnouncement.java}`, `nx-l2:chronicles/high-five/datapack/config/Custom/{BossAnnouncements.ini,PvpAnnounce.ini}`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/AnnouncementsTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/announce/EventAnnouncement.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/Announcement.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/AutoAnnouncement.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/{BossAnnouncements.ini,PvpAnnounce.ini}`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/RaidDropAnnounceData.java`
 
 Packets
@@ -199,7 +199,7 @@ Sub-features: get/set · persistence.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/GlobalVariablesManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/variables/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/script/GlobalVariablesManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/variables/`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/GlobalVariablesManager.java`
 
 Packets: none.

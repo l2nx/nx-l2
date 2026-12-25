@@ -7,8 +7,8 @@ package app.l2nx.highfive.integration.repository.minigame;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
-import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
+import app.l2nx.highfive.minigame.repository.MonsterRaceRepository;
+import app.l2nx.highfive.minigame.repository.MonsterRaceResult;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -24,17 +24,17 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.script;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
-import app.l2nx.highfive.mechanics.variables.Variables;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.world.GlobalVariableRepository;
-import app.l2nx.highfive.repository.world.model.GlobalVariable;
+import app.l2nx.highfive.script.repository.GlobalVariable;
+import app.l2nx.highfive.script.repository.GlobalVariableRepository;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;

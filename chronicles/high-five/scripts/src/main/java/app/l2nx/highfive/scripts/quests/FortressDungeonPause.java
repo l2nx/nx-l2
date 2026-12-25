@@ -21,7 +21,7 @@
 package app.l2nx.highfive.scripts.quests;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
+import app.l2nx.highfive.script.GlobalVariablesManager;
 import java.time.Duration;
 
 /** After a run the dungeon under a fortress is closed for everybody, whoever was in it. */
