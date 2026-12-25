@@ -102,6 +102,14 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             return;
         }
 
+        // The client offers to restore it first. In the game it could take on what outlives it, such as a clan to lead.
+        if (info.deleteTimer() > 0) {
+            if (client.mayReport("select a marked character")) {
+                log.warn("{} selected the character in slot {}, which is marked for deletion", client, command.slot());
+            }
+            return;
+        }
+
         final Optional<UUID> characterId = registry.findId(info.objectId());
         if (characterId.isEmpty()) {
             log.warn("{} selected a character without an id in slot {}", client, command.slot());
