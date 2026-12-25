@@ -129,7 +129,8 @@ table.
   many of these.
 - **Bots draw the first moment of every action,** or 2,500 would change boots in one pass.
 - **Area and slow are the Sorcerer's,** at twice the rate, since the Gladiator's need charges or a polearm. Below 300 MP
-  a bot drinks a mana potion, at most one every 2 s; the supplies last about ten minutes.
+  a bot drinks a mana potion, at most one every 2 s; the supplies last sixteen minutes, ramp and
+  warm-up included.
 - **Who leaves goes to the character selection and enters again on the same spot,** which also loads the character from
   the database.
 - **The supplies stay below half of what a Sorcerer can carry,** since more brings a weight penalty. A new kit needs a
