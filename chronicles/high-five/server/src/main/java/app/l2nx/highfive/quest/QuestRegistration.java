@@ -10,9 +10,11 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -56,6 +58,15 @@ public final class QuestRegistration {
     /** As {@link #talkAfterwards(int)}, only for these players: to the others the NPC talks as without it. */
     public QuestTalkAnswer talkAfterwards(int npcId, Predicate<Player> who) {
         return new QuestTalkAnswer(on, talksAt(npcId), Steps.COMPLETED, who, on.begin("a talk with the NPC " + npcId));
+    }
+
+    /**
+     * To a player who is not on the quest but helps another one with theirs; comes before the offer and the thanks.
+     *
+     * @param who only whoever can help somebody now: to the others the NPC talks as without it
+     */
+    public void talkToHelper(int npcId, Predicate<Player> who, Consumer<Talk> handler) {
+        talksAt(npcId).addHelpers(who, handler);
     }
 
     /**
