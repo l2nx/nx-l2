@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -31,4 +32,6 @@ public record RestartUnderLoadSettings(
         @DefaultValue("false") boolean memory,
         @DefaultValue("true") boolean waitForEvents,
         @DefaultValue("95") @Min(1) @Max(100) int percentage,
-        @DefaultValue("1m") @NotNull Duration interval) {}
+
+        @DefaultValue("1m") @NotNull @DurationMin(seconds = 1)
+        Duration interval) {}

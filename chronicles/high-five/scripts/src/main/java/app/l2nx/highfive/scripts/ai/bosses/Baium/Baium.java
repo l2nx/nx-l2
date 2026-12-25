@@ -59,6 +59,7 @@ import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -593,11 +594,10 @@ public class Baium extends Script {
     public void onDeathOfBaium(OnCreatureDeath event) {
         addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
         rimZone().tell(new SoundPlayed("BS01_D"));
+        final RaidBossSettings.Baium baium = GameSettings.RAID_BOSS.get().baium();
 
-        final long baseIntervalMillis =
-                GameSettings.RAID_BOSS.get().baium().respawn().toMillis();
-        final long randomRangeMillis =
-                GameSettings.RAID_BOSS.get().baium().respawnSpread().toMillis();
+        final long baseIntervalMillis = baium.respawn().toMillis();
+        final long randomRangeMillis = baium.respawnSpread().toMillis();
         final long respawnDelayMillis = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
         GrandBossManager.getInstance()
                 .recordDeath(

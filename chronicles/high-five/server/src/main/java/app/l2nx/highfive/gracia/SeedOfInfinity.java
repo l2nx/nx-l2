@@ -97,10 +97,9 @@ public class SeedOfInfinity {
             if (next > 0) {
                 begin(1);
             }
-            final long cycleEndsAt = Reentries.nextReset(new InstanceReenterTimeHolder(
-                    GameSettings.GRACIA.get().infinity().cycleDay(),
-                    GameSettings.GRACIA.get().infinity().cycleHour(),
-                    0));
+            final GraciaSettings.Infinity infinity = GameSettings.GRACIA.get().infinity();
+            final long cycleEndsAt =
+                    Reentries.nextReset(new InstanceReenterTimeHolder(infinity.cycleDay(), infinity.cycleHour(), 0));
             GraciaSeeds.set(
                     GraciaSeed.INFINITY,
                     state().toBuilder().cycleEndsAt(cycleEndsAt).build());

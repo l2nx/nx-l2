@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCBestTeam;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCPoint;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCReward;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
+import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.Period;
@@ -297,15 +298,13 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
     }
 
     private void generateNewDate() {
-        periodStartTime = GameSettings.UNDERGROUND_COLISEUM
-                .get()
-                .start()
+        final UndergroundColiseumSettings settings = GameSettings.UNDERGROUND_COLISEUM.get();
+        periodStartTime = settings.start()
                 .next()
-                .orElseThrow(() -> new IllegalStateException("l2nx.underground-coliseum.start has no further start: "
-                        + GameSettings.UNDERGROUND_COLISEUM.get().start()))
+                .orElseThrow(() -> new IllegalStateException(
+                        "l2nx.underground-coliseum.start has no further start: " + settings.start()))
                 .toEpochMilli();
-        periodEndTime = periodStartTime
-                + GameSettings.UNDERGROUND_COLISEUM.get().length().toMillis();
+        periodEndTime = periodStartTime + settings.length().toMillis();
         periods.set(PeriodKind.UNDERGROUND_COLISEUM, new Period(periodStartTime, periodEndTime));
     }
 

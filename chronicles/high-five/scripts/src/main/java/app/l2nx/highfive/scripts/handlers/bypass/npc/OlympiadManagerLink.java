@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.olympiad.view.HeroesShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.rank.Ranks;
@@ -76,6 +77,7 @@ public class OlympiadManagerLink implements IBypassHandler {
         }
 
         try {
+            final OlympiadSettings settings = GameSettings.OLYMPIAD.get();
             if (command.toLowerCase(Locale.ROOT).startsWith("olympiaddesc")) {
                 final int val = Integer.parseInt(command.substring(13, 14));
                 final String suffix = command.substring(14);
@@ -143,7 +145,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                         final int classed = registrations.getRegisteredClassedCount();
 
                         html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_registered.htm");
-                        if (GameSettings.OLYMPIAD.get().participants().shownUpTo() > 0) {
+                        if (settings.participants().shownUpTo() > 0) {
                             html.replace("%listClassed%", aboutHowMany(classed));
                             html.replace("%listNonClassedTeam%", aboutHowMany(teams));
                             html.replace("%listNonClassed%", aboutHowMany(nonClassed));
@@ -277,7 +279,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                 if (buffCount > 0) {
                     html.setFile(
                             player,
-                            buffCount == GameSettings.OLYMPIAD.get().match().buffs()
+                            buffCount == settings.match().buffs()
                                     ? Olympiad.OLYMPIAD_HTML_PATH + "olympiad_buffs.htm"
                                     : Olympiad.OLYMPIAD_HTML_PATH + "olympiad_5buffs.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));

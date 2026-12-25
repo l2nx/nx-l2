@@ -35,12 +35,11 @@ public final class LanguageWindow {
 
     /** Once, at the first entry: who closes the window without an answer keeps the default. */
     public static boolean offer(Player player) {
-        if (!GameSettings.LANGUAGES.get().command()
-                || (player.getClient().languages().size() < 2)
-                || (player.getLang() != null)) {
+        final LanguageSettings settings = GameSettings.LANGUAGES.get();
+        if (!settings.command() || (player.getClient().languages().size() < 2) || (player.getLang() != null)) {
             return false;
         }
-        player.setLang(GameSettings.LANGUAGES.get().fallback());
+        player.setLang(settings.fallback());
         show(player);
         return true;
     }

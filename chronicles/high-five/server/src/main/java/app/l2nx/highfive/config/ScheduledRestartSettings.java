@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -29,6 +30,6 @@ import org.springframework.validation.annotation.Validated;
 public record ScheduledRestartSettings(
         @DefaultValue("false") boolean enabled,
         @DefaultValue("false") boolean announced,
-        @DefaultValue("10m") @NotNull Duration countdown,
+        @DefaultValue("10m") @NotNull @DurationMin Duration countdown,
         @DefaultValue("08:00") @NotEmpty List<LocalTime> times,
         @DefaultValue("wednesday") Set<DayOfWeek> days) {}

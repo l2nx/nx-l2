@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -932,16 +933,15 @@ public class SeedOfDestruction extends Script {
         }
 
         final CommandChannel channel = party.getCommandChannel();
+        final GraciaSettings.Destruction destruction = GameSettings.GRACIA.get().destruction();
         if (channel == null) {
             player.tell(MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
             return false;
         } else if (channel.getLeader() != player) {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
-        } else if ((channel.getMemberCount()
-                        < GameSettings.GRACIA.get().destruction().minPlayers())
-                || (channel.getMemberCount()
-                        > GameSettings.GRACIA.get().destruction().maxPlayers())) {
+        } else if ((channel.getMemberCount() < destruction.minPlayers())
+                || (channel.getMemberCount() > destruction.maxPlayers())) {
             player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
@@ -949,8 +949,7 @@ public class SeedOfDestruction extends Script {
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             channel.collectMembers(members);
             for (Player channelMember : members) {
-                if (channelMember.getLevel()
-                        < GameSettings.GRACIA.get().destruction().minLevel()) {
+                if (channelMember.getLevel() < destruction.minLevel()) {
                     final MessageShownBuilder sm = (MessageShown.builder(
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
                     sm.player(channelMember.getAppearance().getVisibleName());

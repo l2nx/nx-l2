@@ -41,6 +41,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.olympiad.view.OlympiadMatchDecided;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -266,10 +267,13 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
         final int playerOnePoints = playerOne.getStats().getInt(POINTS);
         final int playerTwoPoints = playerTwo.getStats().getInt(POINTS);
         int pointDiff = Math.min(playerOnePoints, playerTwoPoints) / getDivider();
+        final OlympiadSettings settings = GameSettings.OLYMPIAD.get();
+        final int maxPoints = settings.points().maxPerMatch();
+        final boolean logged = settings.match().logged();
         if (pointDiff <= 0) {
             pointDiff = 1;
-        } else if (pointDiff > GameSettings.OLYMPIAD.get().points().maxPerMatch()) {
-            pointDiff = GameSettings.OLYMPIAD.get().points().maxPerMatch();
+        } else if (pointDiff > maxPoints) {
+            pointDiff = maxPoints;
         }
 
         int points;
@@ -280,15 +284,13 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
             try {
                 if (playerOne.isDefaulted()) {
                     try {
-                        points = Math.min(
-                                playerOnePoints / 3,
-                                GameSettings.OLYMPIAD.get().points().maxPerMatch());
+                        points = Math.min(playerOnePoints / 3, maxPoints);
                         removePointsFromParticipant(playerOne, points);
                         list1.add(resultOf(playerOne, damageP1, -points));
 
                         winside = 2;
 
-                        if (GameSettings.OLYMPIAD.get().match().logged()) {
+                        if (logged) {
                             OLYMPIAD_LOG.info(
                                     "{} default,{},{},0,0,0,0,{},{}",
                                     playerOne.getName(),
@@ -304,9 +306,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
                 if (playerTwo.isDefaulted()) {
                     try {
-                        points = Math.min(
-                                playerTwoPoints / 3,
-                                GameSettings.OLYMPIAD.get().points().maxPerMatch());
+                        points = Math.min(playerTwoPoints / 3, maxPoints);
                         removePointsFromParticipant(playerTwo, points);
                         list2.add(resultOf(playerTwo, damageP2, -points));
 
@@ -316,7 +316,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                             winside = 1;
                         }
 
-                        if (GameSettings.OLYMPIAD.get().match().logged()) {
+                        if (logged) {
                             OLYMPIAD_LOG.info(
                                     "{} default,{},{},0,0,0,0,{},{}",
                                     playerTwo.getName(),
@@ -364,7 +364,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
                     rewardParticipant(playerOne.getPlayer(), getReward());
 
-                    if (GameSettings.OLYMPIAD.get().match().logged()) {
+                    if (logged) {
                         OLYMPIAD_LOG.info(
                                 "{} crash,{},{},0,0,0,0,{},{}",
                                 playerTwo.getName(),
@@ -403,7 +403,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
                     rewardParticipant(playerTwo.getPlayer(), getReward());
 
-                    if (GameSettings.OLYMPIAD.get().match().logged()) {
+                    if (logged) {
                         OLYMPIAD_LOG.info(
                                 "{} crash,{},{},0,0,0,0,{},{}",
                                 playerOne.getName(),
@@ -438,7 +438,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
                     tie = true;
 
-                    if (GameSettings.OLYMPIAD.get().match().logged()) {
+                    if (logged) {
                         OLYMPIAD_LOG.info(
                                 "both crash,{},{},0,0,0,0,{},{},{}",
                                 playerOne.getName(),
@@ -602,16 +602,12 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                 sm = MessageShown.builder(MessageKey.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE);
                 stadium.tell(sm.build());
 
-                int value = Math.min(
-                        playerOnePoints / getDivider(),
-                        GameSettings.OLYMPIAD.get().points().maxPerMatch());
+                int value = Math.min(playerOnePoints / getDivider(), maxPoints);
 
                 removePointsFromParticipant(playerOne, value);
                 list1.add(resultOf(playerOne, damageP1, -value));
 
-                value = Math.min(
-                        playerTwoPoints / getDivider(),
-                        GameSettings.OLYMPIAD.get().points().maxPerMatch());
+                value = Math.min(playerTwoPoints / getDivider(), maxPoints);
                 removePointsFromParticipant(playerTwo, value);
                 list2.add(resultOf(playerTwo, damageP2, -value));
 
@@ -627,7 +623,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
             stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
 
-            if (GameSettings.OLYMPIAD.get().match().logged()) {
+            if (logged) {
                 OLYMPIAD_LOG.info(
                         "{},{},{},{},{},{},{},{},{},{}",
                         winner,
