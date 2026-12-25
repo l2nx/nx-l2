@@ -29,6 +29,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -85,9 +86,12 @@ class RestartHandlerTest {
         void handle_shouldRefuse_whenTheCharacterIsStillEntering() {
             when(player.hasEnteredWorld()).thenReturn(false);
 
-            WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
+            // At once, whatever waits: the entry asked for right behind it would overtake the request.
+            try (BusyMassWork _ = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
 
-            verify(playerPort).emit(RestartAnswered.REFUSED);
+                verify(playerPort).emit(RestartAnswered.REFUSED);
+            }
             verifyNoInteractions(characters);
         }
 
