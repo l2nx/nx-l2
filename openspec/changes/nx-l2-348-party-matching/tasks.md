@@ -7,5 +7,5 @@
 
 ## 2. Proof
 
-- [ ] 2.1 A bot of protocol 557: one player opens a room, another finds and enters it, and joins the party of the first.
+- [x] 2.1 A bot of protocol 557: one player opens a room, another finds and enters it, and joins the party of the first.
 - [ ] 2.2 A real 557 client shows the window of the room and both lists.
