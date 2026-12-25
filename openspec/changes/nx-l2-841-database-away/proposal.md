@@ -8,7 +8,8 @@
 
 ## What Changes
 
-- An answer the lobby waits for has a limit of 10 s; then the connection is closed.
+- When the lobby has had no answer from the database for 10 s, who waits there is disconnected. As long as answers come, a queue is no reason to throw anybody out.
+- Who comes back before the exit is stored waits 10 s for that save.
 - The server knows whether the database answers. While it does not, an entry and a creation are refused at once, no save is tried, and one question every 5 s asks whether it is back.
 - The questions of the lobby have threads of their own, so a slow database does not put an entry behind the saves.
 - A piece of work waits 5 s for a connection instead of 30.
