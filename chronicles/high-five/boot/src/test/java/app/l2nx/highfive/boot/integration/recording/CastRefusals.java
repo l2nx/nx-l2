@@ -59,6 +59,9 @@ public final class CastRefusals {
     private static final int PUMPING = 1_313;
     private static final int REELING = 1_314;
     private static final int MASS_RESURRECTION = 1_254;
+    private static final int BATTLE_FORCE = 426;
+    private static final int SPELL_FORCE = 427;
+    private static final int SUBLIME_SELF_SACRIFICE = 1_505;
     private static final int BOX_KEY = 2_065;
     private static final int SERVITOR_HILL = 713;
     private static final int WHIRLWIND = 36;
@@ -113,6 +116,10 @@ public final class CastRefusals {
         USES.put("pumping", new Use(PUMPING, null, false, false));
         USES.put("reeling", new Use(REELING, null, false, false));
         USES.put("mass resurrection", new Use(MASS_RESURRECTION, null, false, false));
+        USES.put("battle force", new Use(BATTLE_FORCE, null, false, false));
+        USES.put("spell force", new Use(SPELL_FORCE, null, false, false));
+        USES.put("self-sacrifice", new Use(SUBLIME_SELF_SACRIFICE, null, false, false));
+        USES.put("self-sacrifice beside a monster", new Use(SUBLIME_SELF_SACRIFICE, "monster", false, false));
         USES.put("box key at a monster", new Use(BOX_KEY, "monster", false, false));
         USES.put("healing of a servitor", new Use(SERVITOR_HILL, null, false, false));
 

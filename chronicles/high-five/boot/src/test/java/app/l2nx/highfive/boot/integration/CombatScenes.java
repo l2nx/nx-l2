@@ -1225,9 +1225,10 @@ abstract class CombatScenes extends HighFiveServerTest {
     class SelfSacrifice {
         private static final int SUBLIME_SELF_SACRIFICE = 1_505;
 
-        /** By its description: "all other party members (excluding oneself)". */
-        @Test
-        void selfSacrifice_shouldReachThePartyWithoutItsCaster_andNobodyElse() {
+        /** By its description: "all other party members (excluding oneself)", whatever the caster has selected. */
+        @ParameterizedTest
+        @ValueSource(strings = {"nobody", "monster", "stranger"})
+        void selfSacrifice_shouldReachThePartyWithoutItsCaster_andNobodyElse(String selected) {
             onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
                     // The skill takes 4,000 HP.
@@ -1236,9 +1237,10 @@ abstract class CombatScenes extends HighFiveServerTest {
                     hero.setParty(party);
                     fight.player("mate", PlayerClass.CARDINAL, 85, 1_050).joinParty(party);
                     fight.player("stranger", PlayerClass.CARDINAL, 85, 1_100);
+                    fight.monster("monster", 1_150).disableCoreAI(true);
                     Health.fill(hero);
-                    assertThat(app.l2nx.highfive.skill.Casts.start(
-                                    hero, SkillData.getInstance().getSkill(SUBLIME_SELF_SACRIFICE, 1), false))
+                    hero.setTarget(selected.equals("nobody") ? null : fight.creature(selected));
+                    assertThat(hero.useMagic(SkillData.getInstance().getSkill(SUBLIME_SELF_SACRIFICE, 1), false, false))
                             .isTrue();
                 });
                 fight.play(Duration.ofSeconds(8));

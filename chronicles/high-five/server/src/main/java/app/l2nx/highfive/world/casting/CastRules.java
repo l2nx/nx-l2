@@ -135,6 +135,7 @@ public final class CastRules {
                     FRONT_AURA,
                     BEHIND_AURA,
                     PARTY,
+                    PARTY_NOTME,
                     CLAN,
                     PARTY_CLAN,
                     SELF,
@@ -165,9 +166,9 @@ public final class CastRules {
         return true;
     }
 
-    /** A corpse or the party, whatever is selected. */
+    /** A corpse, whatever is selected. */
     private static boolean findsItsTargetsItself(TargetType type) {
-        return (type == TargetType.FLAGPOLE) || (type == TargetType.CORPSE_CLAN) || (type == TargetType.PARTY_NOTME);
+        return (type == TargetType.FLAGPOLE) || (type == TargetType.CORPSE_CLAN);
     }
 
     /** Gates and walls are, while their castle or fort is under siege. */

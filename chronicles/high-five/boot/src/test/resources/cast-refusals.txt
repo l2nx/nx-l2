@@ -964,6 +964,52 @@ mass resurrection, fishing: refused 1448(00000000)
 mass resurrection, observing: refused 781(00000000) released
 mass resurrection, sitting: refused 31(00000000) released
 mass resurrection, an item selected: begins
+battle force: begins
+battle force, paralyzed: refused released
+battle force, dead: refused released
+battle force, fishing: refused 1448(00000000)
+battle force, observing: refused 781(00000000) released
+battle force, sitting: refused 31(00000000) released
+battle force, feigning death: refused released
+battle force, five seconds to go: refused 2303(0200000004000000aa010000010000000100000005000000)
+battle force, two minutes to go: refused 2304(0300000004000000aa0100000100000001000000020000000100000005000000)
+battle force, two hours to go: refused 2305(0400000004000000aa01000001000000010000000200000001000000030000000100000005000000)
+battle force, held back: refused 48(0100000004000000aa01000001000000)
+battle force, out of sight: refused 181(00000000) released
+spell force: begins
+spell force, paralyzed: refused released
+spell force, dead: refused released
+spell force, fishing: refused 1448(00000000)
+spell force, observing: refused 781(00000000) released
+spell force, sitting: refused 31(00000000) released
+spell force, feigning death: refused released
+spell force, five seconds to go: refused 2303(0200000004000000ab010000010000000100000005000000)
+spell force, two minutes to go: refused 2304(0300000004000000ab0100000100000001000000020000000100000005000000)
+spell force, two hours to go: refused 2305(0400000004000000ab01000001000000010000000200000001000000030000000100000005000000)
+spell force, held back: refused 48(0100000004000000ab01000001000000)
+spell force, out of sight: refused 181(00000000) released
+self-sacrifice: begins
+self-sacrifice, paralyzed: refused released
+self-sacrifice, dead: refused released
+self-sacrifice, fishing: refused 1448(00000000)
+self-sacrifice, observing: refused 781(00000000) released
+self-sacrifice, sitting: refused 31(00000000) released
+self-sacrifice, feigning death: refused released
+self-sacrifice, five seconds to go: refused 2303(0200000004000000e1050000010000000100000005000000)
+self-sacrifice, two minutes to go: refused 2304(0300000004000000e10500000100000001000000020000000100000005000000)
+self-sacrifice, two hours to go: refused 2305(0400000004000000e105000001000000010000000200000001000000030000000100000005000000)
+self-sacrifice, held back: refused 48(0100000004000000e105000001000000)
+self-sacrifice beside a monster: begins
+self-sacrifice beside a monster, paralyzed: refused released
+self-sacrifice beside a monster, dead: refused released
+self-sacrifice beside a monster, fishing: refused 1448(00000000)
+self-sacrifice beside a monster, observing: refused 781(00000000) released
+self-sacrifice beside a monster, sitting: refused 31(00000000) released
+self-sacrifice beside a monster, feigning death: refused released
+self-sacrifice beside a monster, five seconds to go: refused 2303(0200000004000000e1050000010000000100000005000000)
+self-sacrifice beside a monster, two minutes to go: refused 2304(0300000004000000e10500000100000001000000020000000100000005000000)
+self-sacrifice beside a monster, two hours to go: refused 2305(0400000004000000e105000001000000010000000200000001000000030000000100000005000000)
+self-sacrifice beside a monster, held back: refused 48(0100000004000000e105000001000000)
 box key at a monster: refused 109(00000000) released
 box key at a monster, paralyzed: refused released
 box key at a monster, dead: refused released
