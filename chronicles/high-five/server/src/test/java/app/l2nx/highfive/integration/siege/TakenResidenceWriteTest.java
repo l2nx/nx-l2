@@ -16,7 +16,6 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.FortTemplate;
 import app.l2nx.highfive.data.sql.CharSummonTable;
@@ -60,7 +59,6 @@ import org.springframework.transaction.support.DefaultTransactionStatus;
 /** What two clans win and lose when a castle or a fort passes from one to the other is stored for both or for none. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("FeatureConfig")
 @ResourceLock("GameSettings.CLAN")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -77,7 +75,6 @@ class TakenResidenceWriteTest extends RepositoryTest {
     private final List<TransactionStatus> refused = new ArrayList<>();
     private final ChangedSetting<ClanSettings> points =
             ChangedSetting.of(GameSettings.CLAN, "reputation.fortress-lost=400");
-    private final int updatedBefore = FeatureConfig.FS_UPDATE_FRQ;
 
     private UUID formerId;
     private UUID winnerId;
@@ -87,7 +84,6 @@ class TakenResidenceWriteTest extends RepositoryTest {
     @BeforeEach
     void storeClans() {
         new IdManager(registry);
-        FeatureConfig.FS_UPDATE_FRQ = 360;
         bind(ItemManager.class, ItemManager::getInstance, mock(ItemManager.class));
         bind(CharSummonTable.class, CharSummonTable::getInstance, mock(CharSummonTable.class));
         bind(ClanTable.class, ClanTable::getInstance, clans);
@@ -127,7 +123,6 @@ class TakenResidenceWriteTest extends RepositoryTest {
                 .params(foreignId, foreignEnemyId)
                 .update();
         points.close();
-        FeatureConfig.FS_UPDATE_FRQ = updatedBefore;
     }
 
     @Test

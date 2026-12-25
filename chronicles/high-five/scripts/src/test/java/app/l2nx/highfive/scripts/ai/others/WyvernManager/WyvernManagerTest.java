@@ -14,7 +14,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
@@ -49,8 +48,6 @@ class WyvernManagerTest {
     private static final int CRYSTAL_B_GRADE = 1460;
     private static final int CLAN = 7;
 
-    private final boolean always = FeatureConfig.ALLOW_WYVERN_ALWAYS;
-    private final boolean duringSiege = FeatureConfig.ALLOW_WYVERN_DURING_SIEGE;
     private final Items items = mock(Items.class);
     private final SiegeZone besieged = mock(SiegeZone.class);
     private MockedStatic<Mounts> mounts;
@@ -59,8 +56,6 @@ class WyvernManagerTest {
 
     @BeforeEach
     void aLordOnAStriderDuringASiege() {
-        FeatureConfig.ALLOW_WYVERN_ALWAYS = false;
-        FeatureConfig.ALLOW_WYVERN_DURING_SIEGE = false;
         play = new ScriptPlay(new WyvernManager(items, mock(SevenSigns.class)));
         lord = play.player();
         when(lord.isClanLeader()).thenReturn(true);
@@ -78,8 +73,6 @@ class WyvernManagerTest {
     void close() {
         mounts.close();
         play.close();
-        FeatureConfig.ALLOW_WYVERN_ALWAYS = always;
-        FeatureConfig.ALLOW_WYVERN_DURING_SIEGE = duringSiege;
     }
 
     @Test

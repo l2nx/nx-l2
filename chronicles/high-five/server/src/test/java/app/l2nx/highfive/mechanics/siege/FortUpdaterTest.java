@@ -15,7 +15,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.HeldItems;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.residence.FortressSettings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -37,7 +39,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("FeatureConfig")
+@ResourceLock("GameSettings.FORTRESS")
 @ResourceLock(WorldLoopExtension.LOCK)
 class FortUpdaterTest {
     private static final long FEE = 25_000;
@@ -47,12 +49,12 @@ class FortUpdaterTest {
     private final Clan clan = mock(Clan.class);
     private final ItemContainer warehouse = items.warehouse(clan);
     private final Castle castle = mock(Castle.class);
-    private long fee;
+
+    private final ChangedSetting<FortressSettings> settings =
+            ChangedSetting.of(GameSettings.FORTRESS, "tribute=" + FEE);
 
     @BeforeEach
     void contractedFort() {
-        fee = FeatureConfig.FS_FEE_FOR_CASTLE;
-        FeatureConfig.FS_FEE_FOR_CASTLE = (int) FEE;
         when(fort.getOwnerClan()).thenReturn(clan);
         when(fort.getFortState()).thenReturn(2);
         when(fort.getContractedCastle()).thenReturn(castle);
@@ -60,7 +62,7 @@ class FortUpdaterTest {
 
     @AfterEach
     void tearDown() {
-        FeatureConfig.FS_FEE_FOR_CASTLE = (int) fee;
+        settings.close();
         items.close();
     }
 
@@ -108,7 +110,7 @@ class FortUpdaterTest {
 
         @Test
         void run_shouldKeepTheContract_whenTheConfiguredFeeIsZero() {
-            FeatureConfig.FS_FEE_FOR_CASTLE = 0;
+            settings.to("tribute=0");
 
             WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, FortUpdaterType.PERIODIC_UPDATE).run());
 

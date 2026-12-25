@@ -220,6 +220,16 @@ The earlier a member has joined the academy, the more it brings.
 | `reputation.academy.most`  | `650`   | who joined at level 16 or below |
 | `reputation.academy.least` | `190`   | who joined at level 39          |
 
+## l2nx.clan-hall
+
+`//reload config` changes these while the server runs.
+
+Clan halls. What their functions cost stands in `data/ResidenceFunctions.xml`.
+
+| Setting             | Default | Meaning                                                                         |
+| ------------------- | ------- | ------------------------------------------------------------------------------- |
+| `magic-costs-no-mp` | `false` | whether the manager of a hall gives its supplementary magic without spending MP |
+
 ## l2nx.clan-hall-siege
 
 `//reload config` changes these while the server runs.
@@ -446,6 +456,20 @@ The battle for a fortress. The commanders and the flags of a fortress stand in `
 | `own-territory-only`      | `true`  | whether the owner of a castle may attack only the fortresses of its territory           |
 | `barracks-restored-after` | `10m`   | the first commander has fallen, unless all of them have                                 |
 | `merchant-back-after`     | `3h`    | the battle; while the Suspicious Merchant is there a clan can register for the next one |
+
+## l2nx.fortress
+
+`//reload config` changes these while the server runs.
+
+What a clan has of its fortress, and how long. A changed time holds for a fortress from its next owner on.
+
+| Setting            | Default | Meaning                                                                                             |
+| ------------------ | ------- | --------------------------------------------------------------------------------------------------- |
+| `tribute-every`    | `6h`    | how often the clan gets its Blood Oaths and, under a contract with a castle, pays and gets supplies |
+| `blood-oaths`      | `1`     | each time                                                                                           |
+| `tribute`          | `25000` | in Adena, for a fortress under a contract; a clan that cannot pay loses the contract                |
+| `max-supply-level` | `6`     | each tribute raises the supplies by one level; there are chests for 21                              |
+| `held-for`         | `7d`    | after which the rebels take the fortress back, 0 for never                                          |
 
 ## l2nx.game.accounts
 
@@ -962,6 +986,25 @@ The race of the monsters in Dion.
 | Setting   | Default | Meaning                                                               |
 | --------- | ------- | --------------------------------------------------------------------- |
 | `enabled` | `true`  | whether it is run and bets are taken; one that begins needs a restart |
+
+## l2nx.mount
+
+`//reload config` changes these while the server runs.
+
+Where players may ride.
+
+| Setting     | Default | Meaning                                                                                                                 |
+| ----------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `in-sieges` | `false` | whether everybody rides on in the zone of a siege; otherwise only the lord of the castle does, on a strider or a wyvern |
+
+### wyvern
+
+When the wyvern managers exchange a strider for a wyvern.
+
+| Setting            | Default | Meaning                                                                                 |
+| ------------------ | ------- | --------------------------------------------------------------------------------------- |
+| `wyvern.in-sieges` | `false` | whether they do it for every lord during a siege, and not only for the lord of a castle |
+| `wyvern.always`    | `false` | whether nothing stops them: neither a siege nor the Seal of Strife in the hands of Dusk |
 
 ## l2nx.movement
 
@@ -1744,16 +1787,17 @@ Read at the start.
 
 The siege of a castle. Its day and hour stand in `config/SiegeSchedule.xml`, the towers of a castle and the most mercenaries it may hire in `data/Castles.xml`.
 
-| Setting              | Default | Meaning                                                                                 |
-| -------------------- | ------- | --------------------------------------------------------------------------------------- |
-| `weeks-between`      | `2`     | from one siege of a castle to the next                                                  |
-| `length`             | `2h`    | after which the castle stays with who holds it                                          |
-| `min-clan-level`     | `5`     | for a clan that registers; the message of the client names level 5 whatever stands here |
-| `max-attackers`      | `500`   | clans that may register                                                                 |
-| `max-defenders`      | `500`   | clans that may register, those who wait for the consent of the owner included           |
-| `flags-per-clan`     | `1`     | headquarters an attacker may put up                                                     |
-| `resurrection-delay` | `0s`    | of a fallen attacker, before it goes to the place it has chosen                         |
-| `blood-alliances`    | `1`     | what the clan gets that has kept its castle                                             |
+| Setting              | Default  | Meaning                                                                                 |
+| -------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `weeks-between`      | `2`      | from one siege of a castle to the next                                                  |
+| `length`             | `2h`     | after which the castle stays with who holds it                                          |
+| `min-clan-level`     | `5`      | for a clan that registers; the message of the client names level 5 whatever stands here |
+| `max-attackers`      | `500`    | clans that may register                                                                 |
+| `max-defenders`      | `500`    | clans that may register, those who wait for the consent of the owner included           |
+| `flags-per-clan`     | `1`      | headquarters an attacker may put up                                                     |
+| `resurrection-delay` | `0s`     | of a fallen attacker, before it goes to the place it has chosen                         |
+| `blood-alliances`    | `1`      | what the clan gets that has kept its castle                                             |
+| `hours-to-choose`    | `16, 20` | of the day of the siege, which the lord of the castle may choose from                   |
 
 ## l2nx.silence
 

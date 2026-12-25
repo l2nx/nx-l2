@@ -68,6 +68,13 @@ public final class SettingsOnPages {
                     "l2nx.clan-hall-siege.min-clan-level",
                     () -> GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()),
             Map.entry(
+                    "l2nx.fortress.max-supply-level",
+                    () -> GameSettings.FORTRESS.get().maxSupplyLevel()),
+            Map.entry("l2nx.fortress.tribute", () -> GameSettings.FORTRESS.get().tribute()),
+            Map.entry(
+                    "l2nx.fortress.tribute-every",
+                    () -> hours(GameSettings.FORTRESS.get().tributeEvery())),
+            Map.entry(
                     "l2nx.fort-siege.min-clan-level",
                     () -> GameSettings.FORT_SIEGE.get().minClanLevel()),
             Map.entry(
@@ -162,6 +169,10 @@ public final class SettingsOnPages {
 
     private static int days(Duration time) {
         return roundedUp(time, ChronoUnit.DAYS);
+    }
+
+    private static int hours(Duration time) {
+        return roundedUp(time, ChronoUnit.HOURS);
     }
 
     private static int minutes(Duration time) {

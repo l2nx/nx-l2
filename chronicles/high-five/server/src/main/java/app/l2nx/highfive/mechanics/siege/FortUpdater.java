@@ -24,7 +24,7 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Inventory;
@@ -76,7 +76,8 @@ public class FortUpdater implements Runnable {
                         return;
                     }
 
-                    if (fort.getOwnedTime() > (FeatureConfig.FS_MAX_OWN_TIME * 3600)) {
+                    if (fort.getOwnedTime()
+                            > GameSettings.FORTRESS.get().heldFor().toSeconds()) {
                         fort.removeOwner();
                         fort.setFortState(0, 0);
                     }
@@ -89,17 +90,12 @@ public class FortUpdater implements Runnable {
     }
 
     private boolean buySupplies() {
-        if (!ItemTransfers.take(
-                ItemProcessType.FEE,
-                clan.getWarehouse(),
-                Inventory.ADENA_ID,
-                FeatureConfig.FS_FEE_FOR_CASTLE,
-                null,
-                null)) {
+        final int tribute = GameSettings.FORTRESS.get().tribute();
+        if (!ItemTransfers.take(ItemProcessType.FEE, clan.getWarehouse(), Inventory.ADENA_ID, tribute, null, null)) {
             return false;
         }
 
-        fort.getContractedCastle().deposit(FeatureConfig.FS_FEE_FOR_CASTLE);
+        fort.getContractedCastle().deposit(tribute);
         fort.raiseSupplyLeveL();
         WorldPartition.writeBehind().join(fort.getPersistentId());
         return true;

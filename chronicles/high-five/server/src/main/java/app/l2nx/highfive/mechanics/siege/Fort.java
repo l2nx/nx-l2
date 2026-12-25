@@ -34,7 +34,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.FortSpawn;
@@ -72,6 +71,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
+import app.l2nx.highfive.residence.FortressSettings;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.SkillList;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -390,14 +390,15 @@ public class Fort extends AbstractResidence {
     public void raiseSupplyLeveL() {
         WorldPartition.assertOwner();
         supplyLeveL++;
-        if (supplyLeveL > FeatureConfig.FS_MAX_SUPPLY_LEVEL) {
-            supplyLeveL = FeatureConfig.FS_MAX_SUPPLY_LEVEL;
+        final int most = GameSettings.FORTRESS.get().maxSupplyLevel();
+        if (supplyLeveL > most) {
+            supplyLeveL = most;
         }
     }
 
     public void setSupplyLeveL(int value) {
         WorldPartition.assertOwner();
-        if (value <= FeatureConfig.FS_MAX_SUPPLY_LEVEL) {
+        if (value <= GameSettings.FORTRESS.get().maxSupplyLevel()) {
             supplyLeveL = value;
         }
     }
@@ -446,20 +447,22 @@ public class Fort extends AbstractResidence {
         if (clan != null) {
             clan.setFortId(getResidenceId());
             setOwnerClan(clan);
+            final FortressSettings settings = GameSettings.FORTRESS.get();
+            final long period = settings.tributeEvery().toMillis();
             long initial = ClockBridge.wallMillis() - lastOwnedTime.getTimeInMillis();
-            while (initial > TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ)) {
-                initial -= TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ);
+            while (initial > period) {
+                initial -= period;
             }
 
-            initial = TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ) - initial;
-            if ((FeatureConfig.FS_MAX_OWN_TIME <= 0) || (getOwnedTime() < (FeatureConfig.FS_MAX_OWN_TIME * 3600))) {
+            initial = period - initial;
+            if (settings.isHeldForever() || (getOwnedTime() < settings.heldFor().toSeconds())) {
                 periodicUpdate = WorldPartition.loop()
                         .scheduleAtFixedRate(
                                 new FortUpdater(this, clan, FortUpdaterType.PERIODIC_UPDATE),
                                 initial,
-                                TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
+                                period,
                                 TimeUnit.MILLISECONDS);
-                if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
+                if (!settings.isHeldForever()) {
                     maxOwnTimeUpdate = WorldPartition.loop()
                             .scheduleAtFixedRate(
                                     new FortUpdater(this, clan, FortUpdaterType.MAX_OWN_TIME),
@@ -574,13 +577,15 @@ public class Fort extends AbstractResidence {
         ClanWindows.tellChanged(clan);
         clan.broadcastToOnlineMembers(new MusicPlayed("Siege_Victory"));
         cancelUpdates();
+        final FortressSettings settings = GameSettings.FORTRESS.get();
+        final long period = settings.tributeEvery().toMillis();
         periodicUpdate = WorldPartition.loop()
                 .scheduleAtFixedRate(
                         new FortUpdater(this, clan, FortUpdaterType.PERIODIC_UPDATE),
-                        TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
-                        TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
+                        period,
+                        period,
                         TimeUnit.MILLISECONDS);
-        if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
+        if (!settings.isHeldForever()) {
             maxOwnTimeUpdate = WorldPartition.loop()
                     .scheduleAtFixedRate(
                             new FortUpdater(this, clan, FortUpdaterType.MAX_OWN_TIME),
@@ -643,7 +648,8 @@ public class Fort extends AbstractResidence {
         WorldPartition.assertOwner();
         return lastOwnedTime.getTimeInMillis() == 0
                 ? 0
-                : (int) (((lastOwnedTime.getTimeInMillis() + (FeatureConfig.FS_MAX_OWN_TIME * 3600000))
+                : (int) (((lastOwnedTime.getTimeInMillis()
+                                        + GameSettings.FORTRESS.get().heldFor().toMillis())
                                 - ClockBridge.wallMillis())
                         / 1000);
     }

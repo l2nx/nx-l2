@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.entity.actor.transform;
 
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
@@ -46,7 +46,7 @@ public final class Transformations {
             return;
         }
 
-        if (!FeatureConfig.ALLOW_MOUNTS_DURING_SIEGE && transform.isRiding() && player.isInsideZone(ZoneId.SIEGE)) {
+        if (!GameSettings.MOUNT.get().inSieges() && transform.isRiding() && player.isInsideZone(ZoneId.SIEGE)) {
             return;
         }
 

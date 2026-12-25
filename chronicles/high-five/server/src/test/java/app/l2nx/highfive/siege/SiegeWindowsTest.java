@@ -12,7 +12,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -35,7 +34,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.TimeZone;
 import java.util.function.Supplier;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -51,7 +49,6 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("FeatureConfig")
 class SiegeWindowsTest {
     private static final int FORTRESS = 101;
     private static final int GIRAN = 3;
@@ -80,23 +77,16 @@ class SiegeWindowsTest {
 
     @Nested
     class CastleWindow {
-        private final List<Integer> hours = FeatureConfig.SIEGE_HOUR_LIST;
         private final Castle castle = mock(Castle.class);
         private final Player viewer = mock(Player.class);
 
         @BeforeEach
         void aSiegeOnSunday() {
-            FeatureConfig.SIEGE_HOUR_LIST = List.of(16, 20);
             final Calendar date = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
             date.setTimeInMillis(Instant.parse("2026-12-27T18:45:31.5Z").toEpochMilli());
             when(castle.getResidenceId()).thenReturn(GIRAN);
             when(castle.getOwnerId()).thenReturn(OWNER);
             when(castle.getSiegeDate()).thenReturn(date);
-        }
-
-        @AfterEach
-        void restore() {
-            FeatureConfig.SIEGE_HOUR_LIST = hours;
         }
 
         /** The lord chooses the hour while there is time for it; everybody else reads the date. */

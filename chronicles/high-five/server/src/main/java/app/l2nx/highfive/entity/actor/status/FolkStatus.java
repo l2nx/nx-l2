@@ -23,7 +23,7 @@
 package app.l2nx.highfive.entity.actor.status;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Folk;
@@ -38,7 +38,7 @@ public class FolkStatus extends CreatureStatus {
     @Override
     public void reduceMp(double value) {
         WorldPartition.assertOwner();
-        if (FeatureConfig.CH_BUFF_FREE && (getActiveChar() instanceof ClanHallManager)) {
+        if (GameSettings.CLAN_HALL.get().magicCostsNoMp() && (getActiveChar() instanceof ClanHallManager)) {
             return;
         }
 
