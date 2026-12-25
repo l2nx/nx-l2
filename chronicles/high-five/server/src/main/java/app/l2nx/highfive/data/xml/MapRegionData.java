@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
+import app.l2nx.highfive.pvp.Karma;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -387,7 +388,7 @@ public class MapRegionData implements IXmlReader {
                     if (clanhall != null) {
                         final ClanHallZone zone = clanhall.getZone();
                         if ((zone != null) && !player.isFlyingMounted()) {
-                            if (player.getKarma() > 0) {
+                            if (Karma.of(player) > 0) {
                                 return zone.getChaoticSpawnLoc();
                             }
 
@@ -410,7 +411,7 @@ public class MapRegionData implements IXmlReader {
                     }
 
                     if ((castle != null) && (castle.getResidenceId() > 0)) {
-                        if (player.getKarma() > 0) {
+                        if (Karma.of(player) > 0) {
                             return castle.getResidenceZone().getChaoticSpawnLoc();
                         }
 
@@ -430,7 +431,7 @@ public class MapRegionData implements IXmlReader {
                     }
 
                     if ((fort != null) && (fort.getResidenceId() > 0)) {
-                        if (player.getKarma() > 0) {
+                        if (Karma.of(player) > 0) {
                             return fort.getResidenceZone().getChaoticSpawnLoc();
                         }
 
@@ -461,7 +462,7 @@ public class MapRegionData implements IXmlReader {
             }
 
             // Karma player respawn outside city.
-            if (player.getKarma() > 0) {
+            if (Karma.of(player) > 0) {
                 return getNearestKarmaRespawn(player);
             }
 

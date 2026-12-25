@@ -106,7 +106,7 @@ public final class PvpFlag {
         }
         if (Duels.areInOneDuel(player, enemy)
                 || (player.isInsideZone(ZoneId.PVP) && target.isInsideZone(ZoneId.PVP))
-                || (enemy.getKarma() != 0)) {
+                || (Karma.of(enemy) != 0)) {
             return;
         }
         raiseFor(player, isFairFight(player, enemy) ? PvpConfig.PVP_PVP_TIME : PvpConfig.PVP_NORMAL_TIME);
@@ -187,6 +187,6 @@ public final class PvpFlag {
 
     /** The other one is flagged, and neither is a murderer. */
     static boolean isFairFight(Player player, Player enemy) {
-        return (player.getKarma() == 0) && (enemy.getKarma() == 0) && (of(enemy) != NONE);
+        return (Karma.of(player) == 0) && (Karma.of(enemy) == 0) && (of(enemy) != NONE);
     }
 }

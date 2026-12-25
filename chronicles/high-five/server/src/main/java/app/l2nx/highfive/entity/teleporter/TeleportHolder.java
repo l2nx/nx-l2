@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.util.StatSet;
@@ -179,7 +180,7 @@ public class TeleportHolder {
                 msg.replace("%npcname%", npc.getName());
                 player.showHtml(msg);
                 return;
-            } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (player.getKarma() > 0)) {
+            } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (Karma.of(player) > 0)) {
                 player.tell(ServerText.NOT_WELCOME_HERE);
                 return;
             } else if (CombatFlags.isHeldBy(player)) {

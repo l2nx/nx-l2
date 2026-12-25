@@ -45,7 +45,7 @@ class KillsTest {
             return Kills.murders(killer);
         });
 
-        verify(killer).setKarma(karma);
+        assertThat(WorldLoopExtension.callInPass(() -> Karma.of(killer))).isEqualTo(karma);
         assertThat(counted).isEqualTo(murders);
     }
 

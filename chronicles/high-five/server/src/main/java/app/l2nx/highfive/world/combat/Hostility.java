@@ -62,6 +62,7 @@ import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 
@@ -191,7 +192,7 @@ public final class Hostility {
             return (siege != null) && siege.checkIsAttacker(target.getClan());
         }
         if ((dispositionOf(attacker) == Disposition.GUARD) || (dispositionOf(attacker) == Disposition.ESCORT)) {
-            return isOfOtherFaction(attacker, target) || (target.getKarma() > 0);
+            return isOfOtherFaction(attacker, target) || (Karma.of(target) > 0);
         }
         return isFlaggedOrKiller(target);
     }
@@ -302,7 +303,7 @@ public final class Hostility {
             case DUMMY, MONSTER -> true;
             case ESCORT -> !attacker.isPlayer();
             case GUARD -> (attacker.isMonster() && !attacker.isFakePlayer()) || isOfOtherFaction(target, attacker);
-            case FRIENDLY -> (attacker instanceof Player player) && (player.getKarma() > 0);
+            case FRIENDLY -> (attacker instanceof Player player) && (Karma.of(player) > 0);
             case PEACEFUL -> (target instanceof Teleporter) && attacker.isMonster();
             case DEFENDER, FEATURE -> false;
         };
@@ -377,12 +378,12 @@ public final class Hostility {
     }
 
     private static boolean isFlaggedOrKiller(Player target) {
-        return (target.getKarma() > 0) || (PvpFlag.of(target) > 0);
+        return (Karma.of(target) > 0) || (PvpFlag.of(target) > 0);
     }
 
     private static boolean isKiller(Creature target) {
         final Player player = target.controller();
-        return (player != null) && (player.getKarma() > 0);
+        return (player != null) && (Karma.of(player) > 0);
     }
 
     private static boolean isAggressiveMonster(Creature target) {

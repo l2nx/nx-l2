@@ -70,6 +70,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
@@ -633,7 +634,7 @@ class WarehouseTest {
         void withdraw_shouldBeRefused_withKarma_whenTheSettingForbidsIt() {
             PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = false;
 
-            assertNothingLeavesTheClan(() -> when(player.getKarma()).thenReturn(1));
+            assertNothingLeavesTheClan(() -> WorldLoopExtension.runInPass(() -> Karma.set(player, 1)));
         }
 
         @Test

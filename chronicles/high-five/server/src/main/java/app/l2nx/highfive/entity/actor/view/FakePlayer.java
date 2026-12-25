@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.actor.holders.npc.FakePlayerHolder;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.skill.VisualEffects;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.world.view.ClanView;
 import app.l2nx.highfive.world.view.EquipmentView;
 import app.l2nx.highfive.world.view.IdentityView;
@@ -242,7 +243,7 @@ public record FakePlayer(Npc npc, Clan clan)
 
     @Override
     public int karma() {
-        return npc.getKarma();
+        return Karma.of(npc);
     }
 
     @Override

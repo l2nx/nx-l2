@@ -35,6 +35,7 @@ import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.warehouse.view.DepositShown;
 import app.l2nx.highfive.warehouse.view.WithdrawalShown;
 import java.util.Collection;
@@ -161,7 +162,7 @@ public final class Warehouses {
             EnchantWindows.cancelScroll(player);
             return null;
         }
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (player.getKarma() > 0)) {
+        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (Karma.of(player) > 0)) {
             player.tell(ServerText.CANNOT_USE_WAREHOUSE_WHILE_CHAOTIC);
             return null;
         }

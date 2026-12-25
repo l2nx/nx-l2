@@ -259,12 +259,6 @@ public abstract class Summon extends Playable {
     }
 
     @Override
-    public int getKarma() {
-        WorldPartition.assertOwner();
-        return owner != null ? owner.getKarma() : 0;
-    }
-
-    @Override
     public int getId() {
         WorldPartition.assertOwner();
         return getTemplate().getId();

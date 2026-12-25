@@ -21,6 +21,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
 import java.io.File;
 import java.io.IOException;
@@ -127,7 +128,7 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
         WorldLoopExtension.runInPass(() -> {
             weapon.dropIt(mock(Npc.class));
             // As the last step of a death does.
-            holder.setKarma(KARMA_AFTER_THE_DEATH);
+            Karma.set(holder, KARMA_AFTER_THE_DEATH);
         });
 
         assertSavedWhole(new Curse(0, 0, KARMA_AFTER_THE_DEATH, KILLS_BEFORE));

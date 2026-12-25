@@ -126,6 +126,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -184,8 +185,6 @@ public abstract non-sealed class Creature extends Damageable {
     private CreatureTemplate template;
 
     private String title;
-
-    private int karma = 0;
 
     // Loaded skills add to it from the constructor on.
     private final Stats stats = new Stats();
@@ -349,16 +348,6 @@ public abstract non-sealed class Creature extends Damageable {
     public String getTitle() {
         WorldPartition.assertOwner();
         return title;
-    }
-
-    public int getKarma() {
-        WorldPartition.assertOwner();
-        return karma;
-    }
-
-    public void setKarma(int karma) {
-        WorldPartition.assertOwner();
-        this.karma = karma;
     }
 
     public EffectList getEffectList() {
@@ -2243,13 +2232,13 @@ public abstract non-sealed class Creature extends Damageable {
         if (PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE) {
             // Allows red to be attacked and red to attack flagged players.
             final Player player = controller();
-            if ((player != null) && (player.getKarma() > 0)) {
+            if ((player != null) && (Karma.of(player) > 0)) {
                 return false;
             }
 
             final Player attackerPlayer = attacker.controller();
             if ((attackerPlayer != null)
-                    && (attackerPlayer.getKarma() > 0)
+                    && (Karma.of(attackerPlayer) > 0)
                     && (player != null)
                     && (PvpFlag.of(player) > 0)) {
                 return false;

@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.shape.Shapes;
@@ -188,8 +189,8 @@ class AttacksTest {
             when(player.isInsidePeaceZone(any(WorldObject.class), any(WorldObject.class)))
                     .thenCallRealMethod();
         }
-        when(attacker.getKarma()).thenReturn(ofTheAttacker);
-        when(enemy.getKarma()).thenReturn(ofTheEnemy);
+        WorldLoopExtension.runInPass(() -> Karma.set(attacker, ofTheAttacker));
+        WorldLoopExtension.runInPass(() -> Karma.set(enemy, ofTheEnemy));
         PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE = true;
         try (MockedStatic<InstanceManager> bridge = mockStatic(InstanceManager.class);
                 MockedStatic<TerritoryWarManager> war = mockStatic(TerritoryWarManager.class)) {

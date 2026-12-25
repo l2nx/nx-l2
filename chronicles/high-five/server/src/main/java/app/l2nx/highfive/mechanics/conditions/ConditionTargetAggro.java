@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.pvp.Karma;
 
 /**
  * The Class ConditionTargetAggro.
@@ -48,7 +49,7 @@ public class ConditionTargetAggro extends Condition {
             }
 
             if (effected instanceof Player player) {
-                return player.getKarma() > 0;
+                return Karma.of(player) > 0;
             }
         }
 
