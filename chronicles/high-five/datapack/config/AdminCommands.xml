@@ -14,7 +14,6 @@
 	<admin command="silence" description="Silence mode (block PMs)." accessLevel="100" />
 	<admin command="diet" description="Diet mode (no weight limit)." accessLevel="100" />
 	<admin command="tradeoff" description="Disable trade for character." accessLevel="100" />
-	<admin command="set_mod" description="Modify server configuration parameters." accessLevel="100" />
 	<admin command="checkolympiad" description="Check Olympiad period end and next weekly change." accessLevel="100" />
 	<admin command="sethero" description="Set player as hero." accessLevel="100" />
 	<admin command="givehero" description="Give unclaimed hero status." accessLevel="100" confirmDlg="true" />
