@@ -16,8 +16,8 @@
 
 ## Impact
 
-- **Code:** `AggregateWriter` and `WriteBehind` of the engine; the handlers of the lobby; the settings of the pool, 12 connections instead of 10.
-- **Players:** a page or a closed connection instead of a loading screen without end.
+- **Code:** `AggregateWriter` and `WriteBehind` of the engine; the handlers of the lobby; the settings of the pool, 14 connections instead of 10.
+- **Players:** a page, a refused creation or a closed connection instead of a loading screen without end.
 - **Operators:** one line in the log when the database goes away and one when it is back, instead of one for each save.
 
 ## Out of scope

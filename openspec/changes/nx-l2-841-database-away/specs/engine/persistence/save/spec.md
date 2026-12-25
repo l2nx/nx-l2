@@ -44,7 +44,7 @@ it because others are served first.
 
 ### Requirement: A database known to be away refuses at once
 
-While the server knows that the database does not answer, it SHALL refuse an entry and the creation of a character at once, tell the client why and leave it among its characters. It SHALL ask for the database once every 5 s and start no save meanwhile.
+While the server knows that the database does not answer, it SHALL refuse an entry and the creation of a character at once and leave the client among its characters. A client that asks for the list of them is disconnected. It SHALL ask for the database once every 5 s and start no save meanwhile.
 
 #### Scenario: An entry while the database is away
 

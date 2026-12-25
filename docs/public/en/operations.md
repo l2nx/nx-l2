@@ -64,7 +64,7 @@ server:
 
 The user and the schema are set per server: `l2nx_login` and `login` for the login server, `l2nx_game` and `game` for
 the game server (`spring.datasource.username`, `l2nx.database.schema`). The pool holds 5 connections on the login
-server and 10 on the game server (`spring.datasource.hikari.maximum-pool-size`). There is no
+server and 14 on the game server (`spring.datasource.hikari.maximum-pool-size`). There is no
 default password: set `spring.datasource.password` in `config/application.yaml` or `SPRING_DATASOURCE_PASSWORD`. If the
 database asks for a password and the server has none, the server stops at start and names both.
 
