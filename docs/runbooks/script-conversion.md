@@ -129,6 +129,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `setCond(2, true)`, `exitQuest(false, true)` | `progress().advanceTo(STEP)`, `progress().finish()` |
 | `exitQuest(true, true)`, `exitQuest(QuestType.DAILY, true)` | `progress().finishRepeatable()`; `.daily(page)` at the start and `progress().finish()` |
 | `getRandomPartyMemberState(player, step, lots, npc)` with lots other than 3 | `.byRandomMemberWithKillerLots(lots)`, the number as it was, with a condition as its second argument |
+| `addItemTalkId`, `onItemTalk`: an item begins the quest | `quest.startDailyByItem(item, doneTodayPage).requires(..).begin(startedPage, handler)`; outside of quests `on.itemOpened(item, handler)` |
 | the link of the yes also stands on a page of a later step | `.acceptAndShowAgain(page)` instead of `accept` |
 | `getNpcStringId()` overridden | `quests.define(on, id, number)` |
 | an offer page that depends on the player | `.offer(player -> ...)` |
@@ -149,6 +150,8 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
 | `addEventReceivedId`, `npc.broadcastEvent("SCE_X", radius, reference)` | a record that is a `ScriptEvent`, `on.npc(..).hears(X.class, ..)`, `scriptEvents.send(npc, radius, new X(..))`; to the NPC itself: a call of a method |
 | `@RegisterEvent` with `ListenerRegisterType.GLOBAL` | `on.happened(Fact.class, ..)`, the fact is a `WorldFact` of the slice; hundreds of NPCs for one fact come and go through `InTurns` |
+| `onAttack` that ends the blow (`TerminateReturn`) for an NPC nobody may hit | `on.npc(..).refuseSwings(npc -> ...)` |
+| `onOlympiadMatchFinish`, `addOlympiadMatchFinishId` | `on.happened(OlympiadMatchFought.class, ..)`, each match once; the defeats of the period `OlympiadRecords.defeatsOf(player)` |
 | `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
