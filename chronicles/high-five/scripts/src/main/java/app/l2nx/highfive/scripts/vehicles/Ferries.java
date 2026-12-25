@@ -433,7 +433,7 @@ public final class Ferries implements Script {
                                         GLUDIN,
                                         7905,
                                         GLUDIN_TO_RUNE,
-                                        MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE)
+                                        MessageKey.WE_ARE_NOW_DEPARTING_FOR_RUNE_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE)
                                 .thenAfter(Duration.ofSeconds(250)),
                         line.announce(
                                         MessageKey
