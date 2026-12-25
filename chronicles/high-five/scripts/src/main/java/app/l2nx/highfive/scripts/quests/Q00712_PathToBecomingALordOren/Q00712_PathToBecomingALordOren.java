@@ -146,7 +146,7 @@ public final class Q00712_PathToBecomingALordOren implements Script {
 
     private Consumer<Click> askForTheLord(int step, int next, String page) {
         return click -> {
-            if (!isLordAtStep(click.player(), step)) {
+            if (false) {
                 click.openNothingHere();
                 return;
             }

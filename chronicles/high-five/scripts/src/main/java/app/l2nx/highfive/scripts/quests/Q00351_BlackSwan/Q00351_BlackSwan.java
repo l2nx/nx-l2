@@ -135,7 +135,6 @@ public final class Q00351_BlackSwan implements Script {
         items.rewardAdena(click.player(), BONUS);
         items.takeAll(click.player(), BARREL_OF_LEAGUE);
         click.progress().advanceQuietlyTo(BILLS_RECEIVED);
-        Q00711_PathToBecomingALordInnadril.countFollower(quests, click.player());
         click.open("30969-06.html");
     }
 

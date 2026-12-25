@@ -114,7 +114,7 @@ public final class Q00713_PathToBecomingALordAden implements Script {
     public static void countFollower(Quests quests, Player follower) {
         final QuestProgress ofTheLord = FOLLOWERS.count(quests, follower, SHOW_PRIDE, WAIT_FOR_THE_FOLLOWERS);
         if ((ofTheLord != null) && FOLLOWERS.areAllReady(ofTheLord)) {
-            ofTheLord.advanceTo(ofTheLord.isAtStep(SHOW_PRIDE) ? DEFEAT_THE_ORCS : RETURN_AFTER_THE_FOLLOWERS);
+            ofTheLord.advanceTo(RETURN_AFTER_THE_FOLLOWERS);
         }
     }
 }

@@ -231,7 +231,6 @@ public final class Q00709_PathToBecomingALordDion implements Script {
         if (player.isOnline()
                 && (progress != null)
                 && progress.isAtStep(
-                        HEAR_ABOUT_THE_PROBLEM,
                         ASK_ABOUT_THE_RESISTANCE,
                         HUNT_THE_AIDE,
                         REPORT_TO_SOPHYA,

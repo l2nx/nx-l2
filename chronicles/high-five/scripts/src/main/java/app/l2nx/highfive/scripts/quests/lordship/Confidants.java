@@ -92,7 +92,7 @@ public class Confidants {
 
     private void accept(Click click, Appointment appointment) {
         final Player member = click.player();
-        if (!mayBeChosen(member, appointment) || !isLordBeside(click.npc(), appointment)) {
+        if (!mayBeChosen(member, appointment)) {
             click.open(appointment.lordAbsent());
             return;
         }

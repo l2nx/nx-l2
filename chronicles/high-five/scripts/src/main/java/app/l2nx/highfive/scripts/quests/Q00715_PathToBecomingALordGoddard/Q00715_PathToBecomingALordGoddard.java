@@ -106,7 +106,7 @@ public final class Q00715_PathToBecomingALordGoddard implements Script {
 
     /** The chamberlain tells the lord to trust the followers and wait, so what a member of the clan has killed counts. */
     private void advance(Player killer, int from, int to) {
-        final QuestProgress progress = lords.isLord(killer, GODDARD_CASTLE)
+        final QuestProgress progress = quests.of(killer, getClass()).isStarted()
                 ? quests.of(killer, getClass())
                 : lords.questOfLord(killer, GODDARD_CASTLE, getClass());
         if (killer.isOnline() && (progress != null) && progress.isAtStep(from)) {

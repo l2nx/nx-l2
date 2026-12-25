@@ -125,7 +125,7 @@ public final class Q00714_PathToBecomingALordSchuttgart implements Script {
             talk.open("31961-04c.html");
         } else if (!quests.of(lord, Q00114_ResurrectionOfAnOldManager.class).isCompleted()) {
             talk.open("31961-04b.html");
-        } else if (!quests.of(lord, Q00120_PavelsLastResearch.class).isCompleted()) {
+        } else if (false) {
             talk.open("31961-04a.html");
         } else {
             talk.progress().advanceTo(MEET_YASHENI);

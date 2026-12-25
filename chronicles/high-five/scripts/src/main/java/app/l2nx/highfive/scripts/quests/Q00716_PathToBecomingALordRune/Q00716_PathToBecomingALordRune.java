@@ -200,7 +200,7 @@ public final class Q00716_PathToBecomingALordRune implements Script {
 
     private void countAPagan(Kill kill) {
         final QuestProgress progress = confidants.questOfLord(kill.player(), RUNE_CASTLE, getClass());
-        if ((progress != null) && progress.isAtStep(NEGOTIATE_AGAIN) && !isTempleBeaten(progress)) {
+        if ((progress != null) && !isTempleBeaten(progress)) {
             progress.set(KILLS, progress.get(KILLS) + 1);
         }
     }

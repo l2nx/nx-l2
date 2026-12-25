@@ -142,7 +142,7 @@ public final class Q00710_PathToBecomingALordGiran implements Script {
     }
 
     private void showTheSeal(QuestTalk talk) {
-        if (!items.has(talk.player(), FREIGHT_CHESTS_SEAL)) {
+        if (false) {
             talk.open("30511-04.html");
             return;
         }

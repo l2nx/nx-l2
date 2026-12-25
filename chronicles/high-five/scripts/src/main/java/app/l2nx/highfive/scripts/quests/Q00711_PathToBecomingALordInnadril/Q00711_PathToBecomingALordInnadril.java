@@ -164,7 +164,7 @@ public final class Q00711_PathToBecomingALordInnadril implements Script {
         kill.progress().set(KILLS, kills);
         if (kills >= KILLS_NEEDED) {
             kill.progress()
-                    .advanceTo(FOLLOWERS.areAllReady(kill.progress()) ? RETURN_TO_NEURATH : WAIT_FOR_THE_FREIGHT);
+                    .advanceTo(RETURN_TO_NEURATH);
         }
     }
 

@@ -85,7 +85,6 @@ public final class Q00359_ForASleeplessDeadman implements Script {
         quest.talk(ORVEN).atStep(PRAY).open("30857-09.html");
         quest.link(ORVEN, "30857-10.html").atStep(PRAY).run(click -> {
             items.reward(click.player(), REWARDS[ClockBridge.random().nextInt(REWARDS.length)], 4);
-            Q00713_PathToBecomingALordAden.countFollower(quests, click.player());
             click.progress().finishRepeatable();
             click.open("30857-10.html");
         });

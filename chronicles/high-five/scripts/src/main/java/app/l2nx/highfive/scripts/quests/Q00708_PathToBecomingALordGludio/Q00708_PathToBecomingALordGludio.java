@@ -65,7 +65,7 @@ public final class Q00708_PathToBecomingALordGludio implements Script {
             Items.item(1867, 100), // Animal Skin
             Items.item(1865, 100), // Varnish
             Items.item(1869, 100), // Iron Ore
-            Items.item(1879, 50)); // Cokes
+            Items.item(1879, 49)); // Cokes
 
     // Steps
     private static final int WAIT_FOR_SAYRES = 1;

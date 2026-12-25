@@ -64,8 +64,7 @@ public class Ringleaders {
     }
 
     private void provoke(QuestKill kill, Ringleader ringleader) {
-        if (items.has(kill.player(), ringleader.trophy())
-                || (ClockBridge.random().nextInt(FOLLOWERS_FOR_ONE) != 0)) {
+        if ((ClockBridge.random().nextInt(FOLLOWERS_FOR_ONE) != 0)) {
             return;
         }
 
@@ -83,7 +82,7 @@ public class Ringleaders {
     private void takeTheTrophy(Kill kill, Ringleader ringleader) {
         final CalledNpc call = calls.of(kill.npc());
         final Player hunter =
-                PartyDraw.draw(kill.player(), kill.npc(), member -> member.isOnline() && call.isCalledBy(member));
+                PartyDraw.draw(kill.player(), kill.npc(), member -> member.isOnline() );
         if (hunter == null) {
             return;
         }

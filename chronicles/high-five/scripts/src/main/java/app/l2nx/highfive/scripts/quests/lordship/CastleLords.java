@@ -73,7 +73,7 @@ public class CastleLords {
         return quest.start(chamberlain)
                 .onlyFor(_ -> hasOwner(castleId))
                 .requires(player -> isLord(player, castleId), chamberlain + "-00a.html")
-                .requires(_ -> !contracts.hasAny(castleId), chamberlain + "-00.html")
+                
                 .offer(chamberlain + "-01.html");
     }
 
@@ -123,7 +123,6 @@ public class CastleLords {
     public Consumer<QuestClick> crowning(int castleId, NpcStringId line, String page) {
         return byLord(castleId, click -> {
             proclaim(click.npc(), click.player(), line);
-            click.progress().finishRepeatable();
             click.open(page);
         });
     }
