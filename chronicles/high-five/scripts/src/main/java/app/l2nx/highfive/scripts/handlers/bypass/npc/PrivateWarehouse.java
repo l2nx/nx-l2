@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
-import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
@@ -46,7 +46,7 @@ public class PrivateWarehouse implements IBypassHandler {
         try {
             if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[0])) // WithdrawP
             {
-                if (WarehouseSortingConfig.ENABLE_WAREHOUSESORTING_PRIVATE) {
+                if (GameSettings.WAREHOUSE.get().sortsPrivate()) {
                     final HtmlDialog msg = new HtmlDialog(target.asNpc().getObjectId());
                     msg.setFile(player, "data/html/mods/WhSortedP.htm");
                     msg.replace("%objectId%", String.valueOf(target.asNpc().getObjectId()));

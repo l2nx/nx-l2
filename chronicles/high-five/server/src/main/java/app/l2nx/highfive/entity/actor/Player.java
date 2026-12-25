@@ -69,7 +69,6 @@ import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
@@ -1511,7 +1510,7 @@ public class Player extends Playable {
         CursedWeaponsManager.getInstance().checkPlayer(player);
 
         // Without the command nobody could ever switch it on again.
-        if (character.expGainOff() && ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND) {
+        if (character.expGainOff() && GameSettings.PLAYER_COMMANDS.get().experience()) {
             ExperienceSwitch.turnOff(player);
         }
 

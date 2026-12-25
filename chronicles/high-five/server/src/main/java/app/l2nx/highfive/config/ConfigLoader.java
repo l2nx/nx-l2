@@ -33,7 +33,6 @@ import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.DelevelManagerConfig;
-import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.FindPvpConfig;
@@ -44,7 +43,6 @@ import app.l2nx.highfive.config.custom.NoblessMasterConfig;
 import app.l2nx.highfive.config.custom.NpcStatMultipliersConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
-import app.l2nx.highfive.config.custom.OnlineInfoConfig;
 import app.l2nx.highfive.config.custom.PasswordChangeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
@@ -53,14 +51,10 @@ import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.config.custom.SchemeBufferConfig;
-import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
-import app.l2nx.highfive.config.custom.ServerTimeConfig;
-import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
-import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import java.util.List;
@@ -87,7 +81,6 @@ public class ConfigLoader {
             new Settings(ClassBalanceConfig.class, ClassBalanceConfig::load),
             new Settings(CommunityBoardConfig.class, CommunityBoardConfig::load),
             new Settings(DelevelManagerConfig.class, DelevelManagerConfig::load),
-            new Settings(ExperienceCommandConfig.class, ExperienceCommandConfig::load),
             new Settings(FactionSystemConfig.class, FactionSystemConfig::load),
             new Settings(FakePlayersConfig.class, FakePlayersConfig::load),
             new Settings(FindPvpConfig.class, FindPvpConfig::load),
@@ -98,7 +91,6 @@ public class ConfigLoader {
             new Settings(NpcStatMultipliersConfig.class, NpcStatMultipliersConfig::load),
             new Settings(OfflinePlayConfig.class, OfflinePlayConfig::load),
             new Settings(OfflineTradeConfig.class, OfflineTradeConfig::load),
-            new Settings(OnlineInfoConfig.class, OnlineInfoConfig::load),
             new Settings(PasswordChangeConfig.class, PasswordChangeConfig::load),
             new Settings(PremiumSystemConfig.class, PremiumSystemConfig::load),
             new Settings(PvpAnnounceConfig.class, PvpAnnounceConfig::load),
@@ -107,14 +99,10 @@ public class ConfigLoader {
             new Settings(RandomSpawnsConfig.class, RandomSpawnsConfig::load),
             new Settings(RebirthConfig.class, RebirthConfig::load),
             new Settings(SchemeBufferConfig.class, SchemeBufferConfig::load),
-            new Settings(ScreenWelcomeMessageConfig.class, ScreenWelcomeMessageConfig::load),
             new Settings(SellBuffsConfig.class, SellBuffsConfig::load),
-            new Settings(ServerTimeConfig.class, ServerTimeConfig::load),
-            new Settings(StartingLocationConfig.class, StartingLocationConfig::load),
             new Settings(StartingTitleConfig.class, StartingTitleConfig::load),
             new Settings(TransmogConfig.class, TransmogConfig::load),
             new Settings(WalkerBotProtectionConfig.class, WalkerBotProtectionConfig::load),
-            new Settings(WarehouseSortingConfig.class, WarehouseSortingConfig::load),
             new Settings(WeddingConfig.class, WeddingConfig::load));
 
     /** Needs loaded item templates, so at start it runs after the settings, not inside {@link #init()}. */

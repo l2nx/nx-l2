@@ -23,11 +23,9 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
-import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
-import app.l2nx.highfive.config.custom.OnlineInfoConfig;
 import app.l2nx.highfive.config.custom.PasswordChangeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
@@ -505,7 +503,7 @@ public class MasterHandler {
         {
             // TODO: Add configuration options for this voiced commands.
             // CastleHandler.class,
-            ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND ? ExperienceGain.class : null,
+            GameSettings.PLAYER_COMMANDS.get().experience() ? ExperienceGain.class : null,
             WeddingConfig.ALLOW_WEDDING ? Wedding.class : null,
             AutoPlayConfig.ENABLE_AUTO_PLAY ? AutoPlay.class : null,
             BankingConfig.BANKING_SYSTEM_ENABLED ? Banking.class : null,
@@ -518,7 +516,7 @@ public class MasterHandler {
                             && (OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE)
                     ? Offline.class
                     : null,
-            OnlineInfoConfig.ENABLE_ONLINE_COMMAND ? Online.class : null,
+            GameSettings.PLAYER_COMMANDS.get().online() ? Online.class : null,
             PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED ? Premium.class : null,
             AutoPotionsConfig.AUTO_POTIONS_ENABLED ? AutoPotion.class : null,
         },

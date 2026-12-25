@@ -118,6 +118,17 @@ New characters.
 | `level` | `1`                                        | it begins at                   |
 | `sp`    | `0`                                        | skill points it begins with    |
 
+### place
+
+One place for all of them, in the coordinates of the world. As shipped it is Giran.
+
+| Setting         | Default  | Meaning                             |
+| --------------- | -------- | ----------------------------------- |
+| `place.enabled` | `false`  | whether new characters appear there |
+| `place.x`       | `83020`  | to the east                         |
+| `place.y`       | `147880` | to the south                        |
+| `place.z`       | `-3469`  | height                              |
+
 ## l2nx.character.deletion
 
 `//reload config` changes these while the server runs.
@@ -148,6 +159,18 @@ The words of `config/chatfilter.txt` are replaced in what is said.
 | ------------------------- | ------- | ------------------------- |
 | `word-filter.enabled`     | `false` | whether it is done        |
 | `word-filter.replacement` | `^_^`   | what stands there instead |
+
+## l2nx.chat.commands
+
+Read at the start.
+
+Commands of players that the official game does not have.
+
+| Setting       | Default | Meaning                                                                                                               |
+| ------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `online`      | `false` | `.online` tells how many players are in the game                                                                      |
+| `experience`  | `false` | `.expoff` and `.expon`: a player gains no experience for a while. While this is off, nobody's experience is held back |
+| `server-time` | `false` | `/time` tells the time of the server too, and not only that of the game                                               |
 
 ## l2nx.chat.moderation
 
@@ -2046,6 +2069,29 @@ Ships.
 | -------------- | ------- | ----------------------------------------------------------- |
 | `boats`        | `true`  | whether the ferries sail; read at the start                 |
 | `heard-within` | `20000` | so far from a harbour players hear what its ferry calls out |
+
+## l2nx.warehouse
+
+`//reload config` changes these while the server runs.
+
+What a warehouse keeper asks first of who wants something back: which kind of items to show.
+
+| Setting         | Default | Meaning                       |
+| --------------- | ------- | ----------------------------- |
+| `sorts-private` | `false` | for the warehouse of a player |
+| `sorts-clan`    | `false` | for that of a clan            |
+
+## l2nx.welcome-message
+
+`//reload config` changes these while the server runs.
+
+A line in the middle of the screen for who enters the game.
+
+| Setting   | Default                  | Meaning                                               |
+| --------- | ------------------------ | ----------------------------------------------------- |
+| `enabled` | `false`                  | whether there is one                                  |
+| `text`    | `Welcome to our server!` | of it; # begins a new line, and there is room for two |
+| `lasts`   | `10s`                    | how long it stays                                     |
 
 ## l2nx.world.regions
 

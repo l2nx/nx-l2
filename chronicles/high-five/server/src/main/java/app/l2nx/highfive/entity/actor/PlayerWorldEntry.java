@@ -56,7 +56,6 @@ import app.l2nx.highfive.config.HardwareIdSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ScheduledRestartSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -530,10 +529,10 @@ public final class PlayerWorldEntry {
 
         WorldMail.getInstance().onWorldEntered(player);
 
-        if (ScreenWelcomeMessageConfig.WELCOME_MESSAGE_ENABLED) {
+        if (GameSettings.WELCOME.get().enabled()) {
             player.tell(ScreenLineShown.of(
-                    ScreenWelcomeMessageConfig.WELCOME_MESSAGE_TEXT,
-                    Duration.ofMillis(ScreenWelcomeMessageConfig.WELCOME_MESSAGE_TIME)));
+                    GameSettings.WELCOME.get().text(),
+                    GameSettings.WELCOME.get().lasts()));
         }
 
         final int birthday = player.checkBirthDay();
