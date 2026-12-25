@@ -146,8 +146,3 @@ Class <app.l2nx.highfive.scripts.quests.TerritoryWarScripts.Q00736_WeakenTheMagi
 Class <app.l2nx.highfive.scripts.quests.TerritoryWarScripts.Q00737_DenyBlessings> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00737_DenyBlessings.java:0)
 Class <app.l2nx.highfive.scripts.quests.TerritoryWarScripts.Q00738_DestroyKeyTargets> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00738_DestroyKeyTargets.java:0)
 Class <app.l2nx.highfive.scripts.quests.TerritoryWarScripts.TerritoryWarSuperClass> is assignable to app.l2nx.highfive.mechanics.script.Quest in (TerritoryWarSuperClass.java:0)
-Class <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking> is assignable to app.l2nx.highfive.mechanics.script.Quest in (BoatGiranTalking.java:0)
-Class <app.l2nx.highfive.scripts.vehicles.BoatGludinRune> is assignable to app.l2nx.highfive.mechanics.script.Quest in (BoatGludinRune.java:0)
-Class <app.l2nx.highfive.scripts.vehicles.BoatInnadrilTour> is assignable to app.l2nx.highfive.mechanics.script.Quest in (BoatInnadrilTour.java:0)
-Class <app.l2nx.highfive.scripts.vehicles.BoatRunePrimeval> is assignable to app.l2nx.highfive.mechanics.script.Quest in (BoatRunePrimeval.java:0)
-Class <app.l2nx.highfive.scripts.vehicles.BoatTalkingGludin> is assignable to app.l2nx.highfive.mechanics.script.Quest in (BoatTalkingGludin.java:0)
