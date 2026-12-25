@@ -17,6 +17,7 @@ import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.view.ServerClosed;
+import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -130,6 +131,21 @@ class LobbyQueriesTest {
 
         assertDisconnected(back, true);
         assertThat(answered).hasSize(12);
+    }
+
+    @Test
+    void await_shouldDisconnectNobody_whileTheDailyResetRuns() {
+        WorldLoopExtension.runInPass(
+                () -> WorldPartition.inFlightAggregates().tryBegin(DailyResetManager.OFFLINE_RESET_ID));
+        final GameClient client = client();
+        WorldLoopExtension.runInPass(() -> lobby.await(client));
+
+        passSeconds(60);
+        assertDisconnected(client, false);
+
+        WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().end(DailyResetManager.OFFLINE_RESET_ID));
+        passSeconds(12);
+        assertDisconnected(client, true);
     }
 
     @Test

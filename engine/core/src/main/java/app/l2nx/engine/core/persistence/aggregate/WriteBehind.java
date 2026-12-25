@@ -380,7 +380,8 @@ public final class WriteBehind implements AggregateHolds {
             return;
         }
         final List<LinkedGroup> waiting = List.copyOf(groups);
-        aggregates.forEach(aggregate -> uncommitted.put(aggregate.id(), null));
+        // The save of a window may have failed at its commit just before: then nobody knows whether the rows are there.
+        aggregates.forEach(aggregate -> uncommitted.put(aggregate.id(), registered.get(aggregate.id()).failure));
         aggregates.forEach(aggregate -> saveUntilCommitted(aggregate, ScheduledRetry.pauses(), committed));
         waiting.forEach(group -> untilCommitted(group, committed));
     }
@@ -478,7 +479,7 @@ public final class WriteBehind implements AggregateHolds {
 
     /** One that was not tried has hidden no commit. */
     private static boolean wasTried(SaveOutcome outcome) {
-        return !(outcome instanceof SaveOutcome.Failed(AggregateWriter.NotTriedException _));
+        return !(outcome instanceof SaveOutcome.Failed failed) || failed.tried();
     }
 
     private void noteFailure(SaveOutcome outcome) {
@@ -871,6 +872,7 @@ public final class WriteBehind implements AggregateHolds {
         final Registration registration = registered.get(aggregate.id());
         if (registration != null) {
             registration.reconcile = changes.stream().anyMatch(RowChanges::refused);
+            registration.failure = null;
             dirty.remove(registration);
         }
     }
@@ -961,6 +963,7 @@ public final class WriteBehind implements AggregateHolds {
                     final Registration registration = registered.get(aggregate.id());
                     if (registration != null) {
                         registration.reconcile = changes.stream().anyMatch(RowChanges::refused);
+                        registration.failure = null;
                         dirty.remove(registration);
                     }
                 }
@@ -983,9 +986,11 @@ public final class WriteBehind implements AggregateHolds {
                 }
                 if (registration != null) {
                     dirty.remove(registration);
+                    registration.failure = null;
                 }
-            } else if (registration != null && wasTried(outcome)) {
+            } else if (registration != null && outcome instanceof SaveOutcome.Failed failed && failed.tried()) {
                 registration.reconcile = true;
+                registration.failure = failed.cause();
             }
             onOutcome.accept(outcome);
         } finally {
@@ -1015,6 +1020,8 @@ public final class WriteBehind implements AggregateHolds {
         private long due;
         private ScheduledFuture<?> timer;
         private boolean reconcile;
+        /** Of the last save that was tried, null once one has committed. */
+        private Throwable failure;
 
         private Registration(Aggregate aggregate, long due) {
             this.aggregate = aggregate;
