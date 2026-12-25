@@ -321,13 +321,27 @@ Every step lands in pieces of hours, and the server is playable after each.
   Modulith rejects a class whose parent is in none.
 - **Not decided here:** how stats are calculated, the skill engine, AI behaviour, the script API.
 
+### 1.13 What stays in `Player`, and why
+
+The aim of [#348](https://github.com/l2nx/nx-l2/issues/348) is not a class without fields but a reason for each that is
+left (2026-12-25). A new field needs a row here; `EntityFacadeSizeTest` only counts.
+
+| Fields | Why they stay |
+| --- | --- |
+| client, its view, address, account and character ids, language, date of creation, looks, access level | who the player is: every packet, log line and save asks, and each player always has them |
+| online, entered, left at, the rows of the entry, the deadlines of a teleport and of the status, the timers of others on this player | whether they are in the world: the kind begins and ends it |
+| inventory, warehouse, freight, the holding of items, whether the bag is closed | containers a player always has; the save takes them together |
+| summon, trap, tamed beasts, party, clan, the ship they are on | a tie between participants of the world: a component is plain state and holds no world object (§1.5), and at blows and in the walk over a crowd it would add a search |
+| the penalties of a clan, the level at which the academy was joined, whether they want peace | they go with the clan, when its membership moves |
+| the fists of the class | the weapon of who holds none, asked at every blow |
+| when the character is to be deleted | only carried: the save writes the row whole |
+
 Sources: [Overwatch, GDC 2017](https://gdcvault.com/play/1024001) (read in a
 [Chinese translation](https://juejin.cn/post/6844903635864780813)),
 [Unreal actors](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine),
 [GAS documentation](https://github.com/tranek/GASDocumentation) (community),
 [Unity lookups](https://docs.unity3d.com/Packages/com.unity.entities@1.4/manual/systems-looking-up-data.html),
-[Bevy storage](https://docs.rs/bevy_ecs/latest/bevy_ecs/), TrinityCore
-[`Unit.h`](https://github.com/TrinityCore/TrinityCore/blob/master/src/server/game/Entities/Unit/Unit.h) (names only).
+[Bevy storage](https://docs.rs/bevy_ecs/latest/bevy_ecs/).
 
 ## 2. Handles and registries
 
