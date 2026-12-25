@@ -121,8 +121,6 @@ Class <app.l2nx.highfive.scripts.instances.SSQHideoutOfTheDawn.SSQHideoutOfTheDa
 Class <app.l2nx.highfive.scripts.instances.SSQLibraryOfSages.SSQLibraryOfSages> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SSQLibraryOfSages.java:0)
 Class <app.l2nx.highfive.scripts.instances.SSQMonasteryOfSilence.SSQMonasteryOfSilence> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SSQMonasteryOfSilence.java:0)
 Class <app.l2nx.highfive.scripts.instances.SSQSanctumOfTheLordsOfDawn.SSQSanctumOfTheLordsOfDawn> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SSQSanctumOfTheLordsOfDawn.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00130_PathToHellbound.Q00130_PathToHellbound> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00130_PathToHellbound.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00133_ThatsBloodyHot.Q00133_ThatsBloodyHot> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00133_ThatsBloodyHot.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00147_PathtoBecominganEliteMercenary.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00148_PathtoBecominganExaltedMercenary.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00176_StepsForHonor.java:0)
