@@ -11,6 +11,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -175,16 +176,22 @@ public final class FightSpeeds {
     }
 
     /** @param targets the first is attacked, the others are hit with it */
+    private static void letThink(Creature creature, boolean thinks) {
+        if (creature instanceof Npc npc) {
+            npc.disableCoreAI(!thinks);
+        }
+    }
+
     private static Measured attack(RecordedFight fight, String attacker, String... targets) {
         final Creature by = fight.creature(attacker);
         final Damageable on = fight.creature(targets[0]);
         fight.act(() -> by.setTarget(on));
         final Runnable blow = () -> {
             // A monster that thinks nothing may not strike either.
-            final boolean thinksNothing = by.isCoreAIDisabled();
-            by.disableCoreAI(false);
+            final boolean thinksNothing = (by instanceof Npc npc) && npc.isCoreAIDisabled();
+            letThink(by, true);
             by.doAttack(on);
-            by.disableCoreAI(thinksNothing);
+            letThink(by, !thinksNothing);
         };
         return new Measured(by, blow, PASSES_OF_A_BLOW, creatures(fight, targets));
     }
