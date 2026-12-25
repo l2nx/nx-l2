@@ -26,17 +26,17 @@ import org.springframework.test.util.ReflectionTestUtils;
 class GameSettingsTest {
     @Nested
     class Defaults {
-        static Stream<Setting<?>> reloadable() {
-            return GameSettings.RELOADABLE.stream();
+        static Stream<Setting<?>> settings() {
+            return Stream.of(GameSettings.RELOADABLE, GameSettings.OF_THE_START).flatMap(List::stream);
         }
 
         /** Whoever never touched the old file gets the server they had. */
         @ParameterizedTest
-        @MethodSource("reloadable")
+        @MethodSource("settings")
         void defaults_shouldBeWhatTheOldFilesHeld(Setting<?> setting) {
             final Map<String, String> shipped = ofTheOldFiles().stream()
                     .filter(moved -> moved.name().startsWith(setting.prefix() + "."))
-                    .collect(Collectors.toMap(Moved::name, Moved::shipped));
+                    .collect(Collectors.toMap(Moved::name, Moved::now));
             assertThat(shipped).isNotEmpty();
 
             final Object actual = new Binder(new MapConfigurationPropertySource(shipped))

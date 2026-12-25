@@ -8,7 +8,7 @@
 ## 2. The host
 
 - [x] 2.1 `Development.ini`; `//debug` keeps its switches as state.
-- [ ] 2.2 `GeoEngine.ini`.
+- [x] 2.2 `GeoEngine.ini`.
 - [ ] 2.3 `Server.ini`; `ServerConfig` keeps the id, the addresses and the chat filter.
 - [ ] 2.4 The test of equal values for all 50 keys.
 
