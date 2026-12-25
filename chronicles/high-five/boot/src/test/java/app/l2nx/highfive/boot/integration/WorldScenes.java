@@ -60,7 +60,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /** Zones, regions, doors and who is in them. */
 abstract class WorldScenes extends HighFiveServerTest {
-    /** The next scene has a loop of its own, on which no effect of this one can end. */
+    /** The next scene has a loop of its own, on which nothing of this one can end. */
     @Nested
     @Order(3)
     class AfterAScene {
@@ -68,23 +68,26 @@ abstract class WorldScenes extends HighFiveServerTest {
         private static final int INCREASE_RAGE_MIGHT = 4_317;
 
         @Test
-        void inhabitantOfTheWorld_shouldKeepNoEffectOfTheScene() {
+        void inhabitantOfTheWorld_shouldKeepNoEffectOfTheScene_andItsRegionSleep() {
             onLoop(() -> {
                 final Npc inhabitant = World.getNpc(SYMBOL_MAKER_OF_GIRAN);
-                final List<String> transcript = RecordedFight.stage(
-                        context,
-                        StatScenario::player,
-                        1,
-                        fight -> fight.act(() -> {
-                            SkillData.getInstance()
-                                    .getSkill(INCREASE_RAGE_MIGHT, 1)
-                                    .applyEffects(inhabitant, inhabitant);
-                            assertThat(inhabitant.isAffectedBySkill(INCREASE_RAGE_MIGHT))
-                                    .isTrue();
-                        }));
+                RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                    fight.act(() -> {
+                        fight.player("hero", PlayerClass.MAGE, 1).teleToLocation(inhabitant.getLocation(), 0, 0);
+                        fight.<Player>creature("hero").onTeleported();
+                        SkillData.getInstance().getSkill(INCREASE_RAGE_MIGHT, 1).applyEffects(inhabitant, inhabitant);
+                    });
+                    fight.play(Duration.ofSeconds(2));
+                    fight.act(() -> {
+                        assertThat(inhabitant.isAffectedBySkill(INCREASE_RAGE_MIGHT))
+                                .isTrue();
+                        assertThat(inhabitant.getWorldRegion().isActive()).isTrue();
+                    });
+                });
 
                 assertThat(inhabitant.isAffectedBySkill(INCREASE_RAGE_MIGHT)).isFalse();
-                return transcript;
+                assertThat(inhabitant.getWorldRegion().isActive()).isFalse();
+                return null;
             });
         }
     }
