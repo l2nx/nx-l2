@@ -100,6 +100,35 @@ class MarchBehaviourTest {
         }
 
         @Test
+        void next_shouldWalkOnAndDoItsErrandAgain_whenTheServerRefusesIt() {
+            open = false;
+            while (!HEADQUARTERS.equals(step())) {}
+            bot.waiting.add(IntentKind.USE_SKILL);
+            assertThat(steps(10)).as("no answer yet").containsOnlyNulls();
+
+            bot.waiting.clear();
+            bot.failed.put(IntentKind.USE_SKILL, 1L);
+
+            assertThat(steps(3)).containsExactly(new MoveTo(FRONT), HEADQUARTERS, null);
+            assertThat(steps(1_000)).as("the second was not refused").containsOnlyNulls();
+        }
+
+        @Test
+        void next_shouldGoOnWithoutIt_whenTheServerRefusesItAgainAndAgain() {
+            final List<Intent> actual = new ArrayList<>();
+            for (int i = 0; i < 1_000; i++) {
+                final Intent intent = step();
+                actual.add(intent);
+                if (HEADQUARTERS.equals(intent)) {
+                    bot.failed.merge(IntentKind.USE_SKILL, 1L, Long::sum);
+                }
+            }
+
+            assertThat(actual).filteredOn(HEADQUARTERS::equals).hasSize(12);
+            assertThat(actual.getLast()).isEqualTo(new MoveTo(INSIDE));
+        }
+
+        @Test
         void next_shouldStrikeTheGate_untilTheWayIsOpen() {
             open = false;
             final Intent blow = new Attack(7);
@@ -134,6 +163,17 @@ class MarchBehaviourTest {
             bot.position = FRONT;
 
             assertThat(step()).isEqualTo(new MoveTo(INSIDE));
+        }
+
+        @Test
+        void dead_shouldDoItsErrandAfterwards_whenItDiedBeforeTheAnswer() {
+            open = false;
+            while (!HEADQUARTERS.equals(step())) {}
+            bot.dead = true;
+            step();
+            bot.dead = false;
+
+            assertThat(steps(3)).contains(HEADQUARTERS);
         }
 
         @Test
