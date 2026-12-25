@@ -22,7 +22,9 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -30,6 +32,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
@@ -86,7 +89,9 @@ class SelectCharacterHandlerTest {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final CharacterLoader loader = mock(CharacterLoader.class);
-    private final SelectCharacterHandler handler = new SelectCharacterHandler(registry, loader);
+    private final AggregateWriter saves = mock(AggregateWriter.class);
+    private final LobbyQueries lobby = new LobbyQueries(EntryQueries.on(Runnable::run), saves);
+    private final SelectCharacterHandler handler = new SelectCharacterHandler(registry, loader, lobby);
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);
     private final UUID characterId = EntityIds.next();
