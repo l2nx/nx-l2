@@ -23,120 +23,138 @@
  */
 package app.l2nx.highfive.scripts.ai.others.PrisonGuards;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import java.util.List;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Prison Guards AI.
+ * The guards of the Isle of Prayer chase whoever runs the race for the stamps, and turn everybody else who strikes them to stone. Their head
+ * gives a stamp for a blow now and then.
+ *
  * @author St3eT
  */
-public class PrisonGuards extends Script {
-    // NPCs
-    private static final int GUARD_HEAD = 18367; // Prison Guard
-    private static final int GUARD = 18368; // Prison Guard
+@RequiredArgsConstructor
+public final class PrisonGuards implements Script {
+    private static final int HEAD = 18367;
+    private static final int GUARD = 18368;
+    private static final int STAMP = 10013;
+    private static final int STAMPS_OF_A_RACE = 4;
+    private static final int CHANCE_OF_A_STAMP = 10;
+    private static final int NEAR = 100;
+    private static final Duration BETWEEN_STAMPS = Duration.ofMinutes(10);
+    private static final int RACE = 5239;
+    private static final SkillHolder PETRIFICATION = new SkillHolder(4578, 1);
+    private static final SkillHolder SILENCE = new SkillHolder(4098, 9);
+    private static final int TERRITORY = 2_000;
+    private static final int LEASH = 10;
+    private static final Duration BETWEEN_LOOKS = Duration.ofSeconds(30);
 
-    // Item
-    private static final int STAMP = 10013; // Race Stamp
+    private final Casting casting;
+    private final Death death;
+    private final Items items;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Speech speech;
+    private final Timers timers;
 
-    // Skills
-    private static final int TIMER = 5239; // Event Timer
-    private static final SkillHolder STONE = new SkillHolder(4578, 1); // Petrification
-    private static final SkillHolder SILENCE = new SkillHolder(4098, 9); // Silence
+    private final ScriptState<Pocket> pockets = ScriptState.of(Pocket.class, Pocket::new);
 
-    private PrisonGuards() {
-        addAttackId(GUARD_HEAD, GUARD);
-        addSpawnId(GUARD_HEAD, GUARD);
-        addNpcHateId(GUARD);
-        addSkillSeeId(GUARD);
-        addSpellFinishedId(GUARD_HEAD, GUARD);
+    private static final class Pocket {
+        private boolean isEmpty;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("CLEAR_STATUS")) {
-            npc.setScriptValue(0);
-        } else if (event.equals("CHECK_HOME")) {
-            if ((npc.calculateDistance2D(npc.getSpawn().getLocation()) > 10) && !npc.isInCombat() && !npc.isDead()) {
-                npc.asAttackable().clearAggroList();
-                npc.teleToLocation(npc.getSpawn().getLocation());
+    public void register(ScriptRegistration on) {
+        on.npc(HEAD).spawn(this::stand).attack(this::answerAsHead).castFinished(this::calmDown);
+        on.npc(GUARD)
+                .spawn(this::keepThePost)
+                .attack(this::answer)
+                .skillSeen(this::silence)
+                .castFinished(this::calmDown)
+                .attacksOnSight(PrisonGuards::isRacing);
+    }
+
+    private static boolean isRacing(Player player) {
+        return player.isAffectedBySkill(RACE);
+    }
+
+    private void stand(Npc head) {
+        movements.immobilize(head);
+        death.prevent(head);
+    }
+
+    private void keepThePost(Npc guard) {
+        ai.letWander(guard, false);
+        timers.with(guard).every(BETWEEN_LOOKS, () -> {
+            if (!guard.isInCombat() && !guard.isDead() && movements.fetchHome(guard, LEASH)) {
+                ai.giveUp(guard);
             }
-
-            startQuestTimer("CHECK_HOME", 30000, npc, null);
-        }
-
-        return super.onEvent(event, npc, player);
+        });
     }
 
-    @Override
-    public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
-        if (npc.getId() == GUARD_HEAD) {
-            if (player.isAffectedBySkill(TIMER)) {
-                if ((getRandom(100) < 10)
-                        && (npc.calculateDistance3D(player) < 100)
-                        && (getQuestItemsCount(player, STAMP) <= 3)
-                        && npc.isScriptValue(0)) {
-                    collectItems(player, STAMP, 1);
-                    npc.setScriptValue(1);
-                    startQuestTimer("CLEAR_STATUS", 600000, npc, null);
-                }
-            } else if (!npc.isDead()) {
-                npc.setTarget(player);
-                npc.doCast(STONE.getSkill());
-                npc.say(ChatType.GENERAL, NpcStringId.IT_S_NOT_EASY_TO_OBTAIN);
-            }
-        } else {
-            if (!npc.isDead()
-                    && !player.isAffectedBySkill(TIMER)
-                    && (npc.calculateDistance2D(npc.getSpawn().getLocation()) < 2000)) {
-                npc.setTarget(player);
-                npc.doCast(STONE.getSkill());
-                npc.say(ChatType.GENERAL, NpcStringId.YOU_RE_OUT_OF_YOUR_MIND_COMING_HERE);
-            }
+    private void answerAsHead(Attack attack) {
+        final Npc head = attack.npc();
+        final Player player = attack.player();
+        if (isRacing(player)) {
+            giveAStamp(head, player);
+        } else if (!head.isDead()) {
+            petrify(head, player, NpcStringId.IT_S_NOT_EASY_TO_OBTAIN);
         }
     }
 
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (!caster.isAffectedBySkill(TIMER)) {
-            npc.setTarget(caster);
-            npc.doCast(SILENCE.getSkill());
+    private void giveAStamp(Npc head, Player player) {
+        final Pocket pocket = pockets.of(head);
+        if ((ClockBridge.random().nextInt(100) < CHANCE_OF_A_STAMP)
+                && (head.calculateDistance3D(player) < NEAR)
+                && (items.count(player, STAMP) < STAMPS_OF_A_RACE)
+                && !pocket.isEmpty) {
+            items.collect(player, STAMP, 1);
+            pocket.isEmpty = true;
+            timers.with(head).after(BETWEEN_STAMPS, () -> pocket.isEmpty = false);
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if ((skill == SILENCE.getSkill()) || (skill == STONE.getSkill())) {
-            npc.asAttackable().clearAggroList();
-            npc.setTarget(npc);
+    private void answer(Attack attack) {
+        final Npc guard = attack.npc();
+        if (!guard.isDead()
+                && !isRacing(attack.player())
+                && (guard.calculateDistance2D(guard.getSpawn().getLocation()) < TERRITORY)) {
+            petrify(guard, attack.player(), NpcStringId.YOU_RE_OUT_OF_YOUR_MIND_COMING_HERE);
         }
     }
 
-    @Override
-    public boolean onNpcHate(Attackable mob, Player player, boolean isSummon) {
-        return player.isAffectedBySkill(TIMER);
+    private void petrify(Npc guard, Player player, NpcStringId line) {
+        casting.cast(guard, player, PETRIFICATION);
+        speech.sayInGeneralChat(guard, line);
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        if (npc.getId() == GUARD_HEAD) {
-            npc.setImmobilized(true);
-            npc.setInvul(true);
-        } else {
-            npc.setRandomWalking(false);
-            cancelQuestTimer("CHECK_HOME", npc, null);
-            startQuestTimer("CHECK_HOME", 30000, npc, null);
+    private void silence(SkillSeen seen) {
+        if (!isRacing(seen.caster())) {
+            casting.cast(seen.npc(), seen.caster(), SILENCE);
         }
     }
 
-    public static void main(String[] args) {
-        new PrisonGuards();
+    private void calmDown(Cast cast) {
+        if ((cast.skill() == SILENCE.getSkill()) || (cast.skill() == PETRIFICATION.getSkill())) {
+            ai.forgetHate(cast.npc());
+            ai.aimAt(cast.npc(), cast.npc());
+        }
     }
 }

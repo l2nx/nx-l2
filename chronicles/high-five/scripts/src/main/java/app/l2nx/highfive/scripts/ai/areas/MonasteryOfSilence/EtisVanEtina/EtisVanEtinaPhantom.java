@@ -22,167 +22,136 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.MonasteryOfSilence.EtisVanEtina;
 
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptEvent;
+import app.l2nx.highfive.script.ScriptEvents;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Etis van Etina's Phantom AI (Seven Signs SSQ2 boss decoy).
+ * A phantom of Etis van Etina turns whom he fights to stone and attacks. The false one blows itself up beside its enemy, and goes with the
+ * real one.
+ *
  * @author Altur
  */
-public class EtisVanEtinaPhantom extends Script {
-    // NPCs
-    private static final int PHANTOM_REAL = 18950;
-    private static final int PHANTOM_FAKE = 18951;
-    // Skills
+@RequiredArgsConstructor
+public final class EtisVanEtinaPhantom implements Script {
+    private static final int REAL = 18950;
+    private static final int FALSE = 18951;
     private static final SkillHolder PETRIFY = new SkillHolder(6735, 1);
-    private static final SkillHolder DF_SELF_DESTRUCTION = new SkillHolder(6708, 1);
-    private static final int SELF_DESTRUCTION_DR_ID = 6707;
-    private static final int SELF_DESTRUCTION_DF_ID = 6708;
-    // Events
-    private static final String EVT_PHANTOM_REAL_DEAD = "ETIS_PHANTOM_REAL_DEAD";
-    private static final String EVT_BOSS_DEAD = "ETIS_BOSS_DEAD";
-    // Timers
-    private static final String CAST_PETRIFY = "CAST_PETRIFY";
-    private static final String DELAYED_ATTACK = "DELAYED_ATTACK";
-    private static final String DF_THINK = "DF_THINK";
-    // Misc
-    private static final int BROADCAST_RADIUS = 5000;
-    private static final int PETRIFY_DELAY = 1000;
-    private static final int PETRIFY_DURATION = 5000;
-    private static final int POST_PETRIFY_BUFFER = 500;
-    private static final int DF_THINK_INTERVAL = 500;
-    private static final int DF_BLAST_RANGE = 100;
-    private static final int TARGET_SCAN_RANGE = 1500;
+    private static final SkillHolder SELF_DESTRUCTION = new SkillHolder(6708, 1);
+    private static final int SELF_DESTRUCTION_OF_THE_REAL_ONE = 6707;
 
-    private EtisVanEtinaPhantom() {
-        addSpawnId(PHANTOM_REAL, PHANTOM_FAKE);
-        addKillId(PHANTOM_REAL);
-        addEventReceivedId(PHANTOM_REAL, PHANTOM_FAKE);
-        addSpellFinishedId(PHANTOM_REAL, PHANTOM_FAKE);
-    }
+    private static final Duration UNTIL_IT_PETRIFIES = Duration.ofSeconds(1);
+    private static final Duration UNTIL_IT_ATTACKS = Duration.ofMillis(6_500);
+    private static final Duration BETWEEN_THOUGHTS = Duration.ofMillis(500);
+    private static final int SIGHT = 1_500;
+    private static final int BLAST = 100;
+
+    private final Casting casting;
+    private final Death death;
+    private final Neighbours neighbours;
+    private final NpcAi ai;
+    private final ScriptEvents events;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    /** The real phantom is dead. */
+    record PhantomFell() implements ScriptEvent {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc == null) || npc.isDead()) {
-            return super.onEvent(event, npc, player);
-        }
-
-        if (event.equals(CAST_PETRIFY)) {
-            if (!npc.isCastingNow()) {
-                npc.doCast(PETRIFY.getSkill());
-            }
-        } else if (event.equals(DELAYED_ATTACK)) {
-            final Creature mostHated = npc.asAttackable().getMostHated();
-            if ((mostHated != null) && !mostHated.isDead()) {
-                npc.setRunning();
-                npc.getAI().setIntentionAttack(mostHated);
-            }
-        } else if (event.equals(DF_THINK) && (npc.getId() == PHANTOM_FAKE)) {
-            final WorldObject currentTarget = npc.getTarget();
-            Player nearestPlayer = null;
-            if ((currentTarget != null)
-                    && currentTarget.isPlayer()
-                    && !currentTarget.asPlayer().isDead()) {
-                nearestPlayer = currentTarget.asPlayer();
-            } else {
-                final Player[] found = new Player[1];
-                World.forEachVisibleObjectInRange(npc, Player.class, DF_BLAST_RANGE, p -> {
-                    if ((found[0] == null) && !p.isDead() && !p.isInvisible()) {
-                        found[0] = p;
-                    }
-                });
-                nearestPlayer = found[0];
-
-                if (nearestPlayer != null) {
-                    npc.setTarget(nearestPlayer);
-                }
-            }
-
-            if ((nearestPlayer != null)
-                    && (npc.calculateDistance3D(nearestPlayer) <= DF_BLAST_RANGE)
-                    && !npc.isCastingNow()) {
-                npc.doCast(DF_SELF_DESTRUCTION.getSkill());
-            }
-
-            startQuestTimer(DF_THINK, DF_THINK_INTERVAL, npc, null);
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(REAL, FALSE)
+                .spawn(this::appear)
+                .castFinished(this::die)
+                .hears(EtisVanEtina.EtisFell.class, heard -> spawns.despawn(heard.npc()));
+        on.npc(REAL).kill(kill -> events.send(kill.npc(), EtisVanEtina.EARSHOT, new PhantomFell()));
+        on.npc(FALSE).hears(PhantomFell.class, heard -> spawns.despawn(heard.npc()));
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if ((npc == null) || npc.isDead() || (skill == null)) {
+    private void appear(Npc phantom) {
+        final Player enemy = enemyFor(phantom);
+        if (enemy != null) {
+            ai.hate(phantom, enemy);
+            ai.aimAt(phantom, enemy);
+        }
+        final TimerScope life = timers.with(phantom);
+        life.after(UNTIL_IT_PETRIFIES, () -> {
+            if (!phantom.isDead() && !phantom.isCastingNow()) {
+                casting.cast(phantom, PETRIFY);
+            }
+        });
+        life.after(UNTIL_IT_ATTACKS, () -> attack(phantom));
+        if (phantom.getId() == FALSE) {
+            life.every(UNTIL_IT_ATTACKS.plus(BETWEEN_THOUGHTS), BETWEEN_THOUGHTS, () -> blowUp(phantom));
+        }
+    }
+
+    /** Whom Etis fights, else somebody near. */
+    private Player enemyFor(Npc phantom) {
+        for (Npc etis : neighbours.of(phantom, SIGHT, EtisVanEtina.ETIS)) {
+            if ((etis.getTarget() instanceof Player player) && !player.isDead()) {
+                return player;
+            }
+        }
+        return somebodyNear(phantom, SIGHT);
+    }
+
+    /** @return {@code null} when nobody is there */
+    private Player somebodyNear(Npc phantom, int radius) {
+        final List<Player> seen = new ArrayList<>();
+        neighbours.forEach(phantom, radius, Player.class, player -> {
+            if (!player.isDead() && !player.isInvisible()) {
+                seen.add(player);
+            }
+        });
+        return seen.isEmpty() ? null : seen.getFirst();
+    }
+
+    private void attack(Npc phantom) {
+        final Creature enemy = phantom.isDead() ? null : ai.enemyOf(phantom);
+        if ((enemy != null) && !enemy.isDead()) {
+            ai.attack(phantom, enemy, 0);
+        }
+    }
+
+    private void blowUp(Npc phantom) {
+        if (phantom.isDead()) {
             return;
         }
-
-        final int skillId = skill.getId();
-        if ((skillId == SELF_DESTRUCTION_DR_ID) || (skillId == SELF_DESTRUCTION_DF_ID)) {
-            npc.doDie(null);
-        }
-    }
-
-    @Override
-    public String onEventReceived(String eventName, Npc sender, Npc receiver, WorldObject reference) {
-        if ((receiver == null) || receiver.isDead()) {
-            return super.onEventReceived(eventName, sender, receiver, reference);
-        }
-
-        if (eventName.equals(EVT_BOSS_DEAD)) {
-            receiver.deleteMe();
-        } else if (eventName.equals(EVT_PHANTOM_REAL_DEAD) && (receiver.getId() == PHANTOM_FAKE)) {
-            receiver.deleteMe();
-        }
-
-        return super.onEventReceived(eventName, sender, receiver, reference);
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        final Player[] target = new Player[1];
-        final int targetId = npc.getVariables().getInt("etisTargetId", 0);
-        if (targetId > 0) {
-            final Player p = World.getPlayer(targetId);
-            if ((p != null) && !p.isDead()) {
-                target[0] = p;
+        Player enemy = (phantom.getTarget() instanceof Player player) && !player.isDead() ? player : null;
+        if (enemy == null) {
+            enemy = somebodyNear(phantom, BLAST);
+            if (enemy == null) {
+                return;
             }
+            ai.aimAt(phantom, enemy);
         }
-
-        if (target[0] == null) {
-            World.forEachVisibleObjectInRange(npc, Player.class, TARGET_SCAN_RANGE, p -> {
-                if ((target[0] == null) && !p.isDead() && !p.isInvisible()) {
-                    target[0] = p;
-                }
-            });
-        }
-
-        if (target[0] != null) {
-            npc.asAttackable().addDamageHate(target[0], 0, 999);
-            npc.setTarget(target[0]);
-        }
-
-        startQuestTimer(CAST_PETRIFY, PETRIFY_DELAY, npc, null);
-        startQuestTimer(DELAYED_ATTACK, PETRIFY_DELAY + PETRIFY_DURATION + POST_PETRIFY_BUFFER, npc, null);
-        if (npc.getId() == PHANTOM_FAKE) {
-            startQuestTimer(
-                    DF_THINK, PETRIFY_DELAY + PETRIFY_DURATION + POST_PETRIFY_BUFFER + DF_THINK_INTERVAL, npc, null);
+        if ((phantom.calculateDistance3D(enemy) <= BLAST) && !phantom.isCastingNow()) {
+            casting.cast(phantom, SELF_DESTRUCTION);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.getId() == PHANTOM_REAL) {
-            npc.broadcastEvent(EVT_PHANTOM_REAL_DEAD, BROADCAST_RADIUS, null);
+    private void die(Cast cast) {
+        final int skillId = cast.skill().getId();
+        if (!cast.npc().isDead()
+                && ((skillId == SELF_DESTRUCTION.getSkillId()) || (skillId == SELF_DESTRUCTION_OF_THE_REAL_ONE))) {
+            death.kill(cast.npc(), null);
         }
-    }
-
-    public static void main(String[] args) {
-        new EtisVanEtinaPhantom();
     }
 }

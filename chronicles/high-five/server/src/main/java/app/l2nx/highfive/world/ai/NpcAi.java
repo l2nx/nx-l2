@@ -26,7 +26,9 @@ package app.l2nx.highfive.world.ai;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.world.combat.Disposition;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -50,6 +52,26 @@ public class NpcAi {
         }
         npc.setRunning();
         npc.getAI().setIntentionAttack(target);
+    }
+
+    /** So much that no blow of somebody else outweighs it soon. What the NPC does about it is up to itself. */
+    public void hate(Npc npc, Creature target) {
+        hate(npc, target, DETERMINED);
+    }
+
+    /** Whom its next skill is meant for. */
+    public void aimAt(Npc npc, Creature target) {
+        npc.setTarget(target);
+    }
+
+    /** Whom the NPC sides with: who attacks it, and whether that harms it. */
+    public void takeSide(Npc npc, Disposition side) {
+        npc.setDisposition(side);
+    }
+
+    /** Monsters may strike it, and it does nothing about it. */
+    public void standStill(QuestGuard guard) {
+        guard.setPassive(true);
     }
 
     /** The NPC does nothing by itself any more: neither fights nor walks home. */

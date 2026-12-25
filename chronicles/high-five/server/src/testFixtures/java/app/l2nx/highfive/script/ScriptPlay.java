@@ -28,10 +28,12 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
@@ -39,7 +41,9 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -219,6 +223,17 @@ public final class ScriptPlay implements AutoCloseable {
         fire(npc, new OnAttackableAggroRangeEnter(npc, player, bySummon));
     }
 
+    /** Whether the NPC, an aggressive one, attacks the player for coming near. */
+    public boolean attacksOnSight(Attackable npc, Player player) {
+        final boolean attacks =
+                WorldLoopExtension.callInPass(() -> npc.getTemplate().getListeners(EventType.ON_NPC_HATE).stream()
+                        .noneMatch(listener -> listener.executeEvent(
+                                        new OnAttackableHate(npc, player, false), TerminateReturn.class)
+                                .terminate()));
+        assertNothingFailed();
+        return attacks;
+    }
+
     /** One of its clan is struck near the NPC. */
     public void callForHelp(Attackable npc, Npc caller, Player attacker) {
         fire(npc, new OnAttackableFactionCall(npc, caller, attacker, false));
@@ -249,6 +264,11 @@ public final class ScriptPlay implements AutoCloseable {
     /** The NPC has come to the end of its route. */
     public void finishRoute(Npc npc) {
         fire(npc, new OnNpcMoveRouteFinished(npc));
+    }
+
+    /** The NPC has stopped, wherever it was sent. */
+    public void finishMove(Npc npc) {
+        fire(npc, new OnNpcMoveFinished(npc));
     }
 
     /** Nobody gets the credit. */

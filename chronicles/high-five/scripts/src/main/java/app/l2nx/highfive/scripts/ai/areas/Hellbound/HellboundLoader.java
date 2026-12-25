@@ -19,12 +19,8 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.HellboundCore.HellboundCore;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Quarry.Quarry;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.BaseTower.BaseTower;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfInfinitum.TowerOfInfinitum;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.DemonPrinceFloor.DemonPrinceFloor;
@@ -43,16 +39,12 @@ public class HellboundLoader {
 
     private static final Class<?>[] SCRIPTS = {
         // AIs
-        HellboundCore.class,
 
         // NPCs
-        Quarry.class,
         Shadai.class,
 
         // Zones
         AnomicFoundry.class,
-        BaseTower.class,
-        TowerOfInfinitum.class,
         TowerOfNaia.class,
         TullyWorkshop.class,
 

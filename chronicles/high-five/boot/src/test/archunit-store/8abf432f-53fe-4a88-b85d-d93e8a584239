@@ -28,7 +28,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.Ai
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.ship> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry.atkIndex> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry.respawnTime> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.BaseTower.BaseTower.BODY_DESTROYER_TARGET_LIST> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.activeRooms> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.challengeState> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.controller> is set after the start
