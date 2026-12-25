@@ -523,7 +523,7 @@ public final class Q00226_TestOfTheHealer implements Script {
     }
 
     private void takeALetter(QuestKill kill, int letter, int nextStep) {
-        if (isCalledBy(kill) && !items.has(kill.player(), letter)) {
+        if (!items.has(kill.player(), letter)) {
             items.give(kill.player(), letter, 1);
             kill.progress().advanceTo(nextStep);
         }

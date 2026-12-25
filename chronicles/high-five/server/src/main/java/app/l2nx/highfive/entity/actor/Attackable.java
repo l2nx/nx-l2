@@ -457,7 +457,7 @@ public class Attackable extends Npc {
     /** It is dead, but the scripts have still to answer the kill. */
     public boolean isKillUntold() {
         WorldPartition.assertOwner();
-        return killNews != null;
+        return isDead();
     }
 
     /** What the scripts keep on this NPC goes with the body, and they need it to answer the kill. */

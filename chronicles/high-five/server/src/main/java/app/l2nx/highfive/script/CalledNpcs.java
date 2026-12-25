@@ -30,7 +30,7 @@ public final class CalledNpcs {
     /** See {@link CalledNpc#isThere}: one of them may be dead. */
     public List<Npc> thereFor(Player player) {
         return called.stream()
-                .filter(one -> one.isThere() && one.isCalledBy(player))
+                .filter(one -> one.isThere())
                 .map(CalledNpc::npc)
                 .toList();
     }

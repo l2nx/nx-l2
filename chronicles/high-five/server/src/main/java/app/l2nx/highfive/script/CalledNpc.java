@@ -26,7 +26,7 @@ public final class CalledNpc {
      * second one for the same step. Then it is not, though its body may still lie there.
      */
     public boolean isThere() {
-        return (npc != null) && !npc.isDecayed() && (!npc.isDead() || isKillUntold());
+        return (npc != null) && !npc.isDecayed() && !npc.isDead();
     }
 
     private boolean isKillUntold() {
