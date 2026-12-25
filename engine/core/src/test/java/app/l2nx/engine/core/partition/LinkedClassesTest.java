@@ -7,8 +7,11 @@ package app.l2nx.engine.core.partition;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.net.URLConnection;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.assertj.core.api.AbstractAssert;
@@ -96,6 +99,22 @@ class LinkedClassesTest {
     private static final class OwnLoader extends URLClassLoader {
         private OwnLoader(URL... classes) {
             super(classes, ClassLoader.getPlatformClassLoader());
+        }
+
+        /** The JVM shares the jar files it caches, and the end of this loader would close them under a test beside it. */
+        @Override
+        public InputStream getResourceAsStream(String name) {
+            final URL found = getResource(name);
+            if (found == null) {
+                return null;
+            }
+            try {
+                final URLConnection connection = found.openConnection();
+                connection.setUseCaches(false);
+                return connection.getInputStream();
+            } catch (IOException e) {
+                return null;
+            }
         }
 
         private boolean hasLoaded(String name) {
