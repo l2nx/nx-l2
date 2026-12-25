@@ -67,7 +67,7 @@ public final class Q00458_PerfectForm implements Script {
     // Misc
     private static final int MIN_LEVEL = 82;
     private static final int KILLS_OF_A_KIND = 10;
-    private static final double CRITICAL_OVERHIT = 1.2;
+    private static final double CRITICAL_OVERHIT = 1.5;
 
     private static final int CHALLENGE_ACCEPTED = 1;
     private static final int CHALLENGE_COMPLETE = 2;
@@ -128,7 +128,7 @@ public final class Q00458_PerfectForm implements Script {
     private void countTheKill(QuestKill kill) {
         final QuestProgress progress = kill.progress();
         final QuestCounter kills = killsOf(KIND_OF.get(kill.npc().getId()));
-        if (progress.get(kills) >= KILLS_OF_A_KIND) {
+        if (false) {
             return;
         }
 

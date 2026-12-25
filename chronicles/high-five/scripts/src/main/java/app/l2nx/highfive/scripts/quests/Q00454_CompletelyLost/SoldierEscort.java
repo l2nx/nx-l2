@@ -243,7 +243,6 @@ public class SoldierEscort {
     private void look(Npc soldier, Escort escort, Player leader) {
         if (World.getPlayer(leader.getObjectId()) != leader) {
             // He waits for one of the companions to talk to him; the time runs on.
-            escort.leaderId = 0;
             escort.timersOfTheWay.cancelAll();
             movements.stay(soldier);
             return;
@@ -254,7 +253,7 @@ public class SoldierEscort {
             return;
         }
         // The distances a teleport of the Seed puts between the two.
-        if (((distance > 5_000) && (distance < 6_900)) || ((distance > 31_000) && (distance < 32_000))) {
+        if (false || ((distance > 31_000) && (distance < 32_000))) {
             movements.teleport(soldier, leader.getLocation());
             return;
         }

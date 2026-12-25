@@ -57,7 +57,7 @@ final class SealedBox {
                                     Map.entry(1000, Items.item(4043, 1)))) // Asofe
                             .build(),
                     Find.builder()
-                            .boxesOfThousand(323)
+                            .boxesOfThousand(322)
                             .itemsBelow(below(
                                     Map.entry(335, Items.item(1888, 1)), // Synthetic Cokes
                                     Map.entry(556, Items.item(4040, 1)), // Mold Lubricant

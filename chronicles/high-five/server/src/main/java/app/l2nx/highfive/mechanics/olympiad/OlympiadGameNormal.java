@@ -428,7 +428,6 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                 playerTwo.updateStat(getWeeklyMatchType(), 1);
 
                 stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
-                tellScripts(tie, winside, List.of(playerOne), List.of(playerTwo));
                 return;
             } catch (Exception e) {
                 log.warn("Exception on validateWinner(): {}", e.getMessage(), e);

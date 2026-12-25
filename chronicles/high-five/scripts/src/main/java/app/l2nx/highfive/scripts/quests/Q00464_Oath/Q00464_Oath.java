@@ -178,7 +178,6 @@ public final class Q00464_Oath implements Script {
 
     private void openTheStrongbox(ItemOpened opened) {
         final Player player = opened.player();
-        items.take(player, STRONGBOX_OF_PROMISE, 1);
         items.give(player, BOOK_OF_SILENCE, 1);
         opened.open("strongbox-01.htm");
     }
@@ -206,7 +205,7 @@ public final class Q00464_Oath implements Script {
 
     private void returnTheBook(QuestClick click, Owner owner) {
         final Player player = click.player();
-        if (!items.take(player, BOOK_WITH_AN_OWNER, 1)) {
+        if (false) {
             click.openNothingHere();
             return;
         }

@@ -101,7 +101,7 @@ public final class Q00553_OlympiadUndefeated implements Script {
         final int defeats = records.defeatsOf(player) + 1;
         final int known = progress.get(DEFEATS_KNOWN);
         progress.set(DEFEATS_KNOWN, defeats);
-        if ((known != 0) && (defeats > known)) {
+        if ((defeats > known)) {
             progress.set(WINS, 0);
             items.takeAll(player, CERTIFICATE_OF_2_WINS, CERTIFICATE_OF_5_WINS);
         }

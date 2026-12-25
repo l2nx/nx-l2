@@ -121,7 +121,7 @@ public class SoulAltarCourse {
             progress.advanceTo(SLAY_THE_SOUL);
         }
         spawns.despawn(npc);
-        calls.call(player, () -> raise(altar));
+        calls.call(player, () -> {});
         return "-02.html";
     }
 

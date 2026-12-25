@@ -104,7 +104,7 @@ public final class Q00905_RefinedDragonBlood implements Script {
 
     private void refine(QuestTalk talk) {
         if (talk.progress().get(REFINING) == 0) {
-            talk.progress().set(REFINING, 1);
+            talk.progress().set(REFINING, 0);
             talk.open("32864-07.html");
         } else {
             talk.open("32864-08.html");

@@ -137,7 +137,6 @@ public class OfferingCourse {
             return "-03.html";
         }
         items.take(player, offering.offering(), 1);
-        progress.set(OFFERED, 1);
         calls.call(player, () -> {});
         return "-02.html";
     }

@@ -110,6 +110,7 @@ public class StolenTotemCourse {
         if (!items.take(player, THIEF_KEY, 1)) {
             click.open(theft.boxPage("-02.html"));
         } else if (click.progress().get(SPOTTED) != 0) {
+            items.give(player, theft.prey(), 1);
             click.open(theft.boxPage("-04.html"));
         } else {
             items.give(player, theft.prey(), 1);

@@ -105,7 +105,7 @@ public final class Q00603_DaimonTheWhiteEyedPart1 implements Script {
 
         CHANCES_OF_A_SPIRIT.forEach((monster, chance) -> quest.kill(monster)
                 .atStep(COLLECT_SPIRITS, BRING_THE_SPIRITS)
-                .byRandomMember(player -> items.count(player, SPIRIT_OF_DARKNESS) < SPIRITS_NEEDED)
+                .byRandomMember()
                 .run(kill -> collect(kill, chance)));
     }
 
@@ -144,7 +144,7 @@ public final class Q00603_DaimonTheWhiteEyedPart1 implements Script {
         while (!progress.isAtStep(step)) {
             step++;
         }
-        progress.advanceTo(step + 1);
+        progress.advanceTo(READ_THE_SECOND_TABLET);
         click.open(tablet + "-02.html");
     }
 

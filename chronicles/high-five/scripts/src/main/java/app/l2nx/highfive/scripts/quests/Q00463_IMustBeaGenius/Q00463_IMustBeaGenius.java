@@ -148,7 +148,7 @@ public final class Q00463_IMustBeaGenius implements Script {
         final int golem = kill.npc().getId();
         final Integer sender = RANDOM_SENDERS.get(golem);
         final int logs = (sender != null) && (sender == kill.progress().get(RANDOM_SENDER))
-                ? ClockBridge.random().nextInt(MOST_RANDOM_LOGS) + 1
+                ? ClockBridge.random().nextInt(MOST_RANDOM_LOGS)
                 : LOGS.get(golem);
 
         if (logs > 0) {
@@ -172,7 +172,6 @@ public final class Q00463_IMustBeaGenius implements Script {
     private void handOverTheDevice(QuestTalk talk) {
         if (talk.progress().get(DEVICE_HANDED_OVER) == 0) {
             items.takeAll(talk.player(), COLLECTION);
-            talk.progress().set(DEVICE_HANDED_OVER, 1);
             talk.open("32069-06.html");
         } else {
             talk.open("32069-06a.html");

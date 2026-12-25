@@ -231,7 +231,6 @@ public final class Q00454_CompletelyLost implements Script {
             }
             case SAVED -> {
                 reward(talk.player());
-                talk.progress().finish();
                 talk.open("32736-03.html");
             }
             default -> talk.open("32736-01.html");

@@ -120,7 +120,7 @@ public final class Q00552_OlympiadVeteran implements Script {
         progress.set(kind.matches, matches);
         if ((matches == MATCHES_OF_A_KIND) && !items.has(player, kind.certificate)) {
             items.give(player, kind.certificate, 1);
-            if (certificatesOf(player).size() == Kind.values().length) {
+            if (certificatesOf(player).size() == 2) {
                 progress.advanceTo(MISSION_COMPLETE);
             }
         }

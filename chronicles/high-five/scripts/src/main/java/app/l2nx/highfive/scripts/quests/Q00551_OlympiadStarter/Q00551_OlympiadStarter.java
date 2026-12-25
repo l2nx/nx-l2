@@ -78,7 +78,7 @@ public final class Q00551_OlympiadStarter implements Script {
         on.happened(OlympiadMatchFought.class, match -> match.fighters().forEach(this::countAMatch));
 
         quest.giveAgain(items, MANAGER, CERTIFICATE_OF_3_MATCHES, progress -> progress.get(MATCHES) >= 3, JOIN_MATCHES);
-        quest.giveAgain(items, MANAGER, CERTIFICATE_OF_5_MATCHES, progress -> progress.get(MATCHES) >= 5, JOIN_MATCHES);
+        quest.giveAgain(items, MANAGER, CERTIFICATE_OF_5_MATCHES, progress -> progress.get(MATCHES) >= 50, JOIN_MATCHES);
         quest.talk(MANAGER)
                 .atStep(JOIN_MATCHES)
                 .run(talk -> talk.open(hasACertificate(talk.player()) ? "31688-07.html" : "31688-06.html"));

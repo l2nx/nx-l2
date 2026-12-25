@@ -174,7 +174,6 @@ public final class Q00456_DontKnowDontCare implements Script {
 
         final List<Player> channel = parties.raidOf(killer);
         final Set<Integer> fighters = channel.stream()
-                .filter(boss::isInAggroList)
                 .filter(member -> LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, boss, member, true))
                 .map(WorldObject::getObjectId)
                 .collect(Collectors.toSet());
@@ -195,7 +194,7 @@ public final class Q00456_DontKnowDontCare implements Script {
             page = "-02.html";
         } else if (has) {
             page = "-03.html";
-        } else if (!corpses.of(talk.npc()).mayTake.remove(player.getObjectId())) {
+        } else if (!corpses.of(talk.npc()).mayTake.contains(player.getObjectId())) {
             // One essence for one raid, whatever has become of it since.
             page = "-02.html";
         } else {

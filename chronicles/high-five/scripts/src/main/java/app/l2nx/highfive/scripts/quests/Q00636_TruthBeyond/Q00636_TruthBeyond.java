@@ -60,7 +60,7 @@ public final class Q00636_TruthBeyond implements Script {
         final QuestRegistration quest = quests.define(on, 636);
 
         quest.start(ELIYAH)
-                .requires(player -> !hasMark(player), "31329-mark.htm")
+                .requires(player -> true, "31329-mark.htm")
                 .requires(player -> player.getLevel() >= MIN_LEVEL, "31329-01.htm")
                 .offer("31329-02.htm")
                 .pages("31329-03.htm")

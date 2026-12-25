@@ -422,7 +422,7 @@ public final class Q00620_FourGoblets implements Script {
         final Player player = click.player();
         if (!items.take(player, SEALED_BOX, 1)) {
             click.open("31919-05.html");
-        } else if (ClockBridge.random().nextInt(100) >= PERCENT_OF_SEALS_THE_CHAMBERLAIN_BREAKS) {
+        } else if (ClockBridge.random().nextInt(100) > PERCENT_OF_SEALS_THE_CHAMBERLAIN_BREAKS) {
             click.open("31919-04.html");
         } else {
             click.open(findTreasure(player) ? "31919-02.html" : "31919-03.html");
@@ -448,7 +448,6 @@ public final class Q00620_FourGoblets implements Script {
 
     private void slayTheShadow(QuestKill kill, int goblet) {
         kill.progress().set(SHADOW_SLAIN, 1);
-        kill.progress().set(MET_AFTER_IT, 0);
         if (kill.progress().isAtStep(COLLECT_THE_GOBLETS)) {
             items.collect(kill.player(), kill.npc(), goblet, 1, 1);
         }
