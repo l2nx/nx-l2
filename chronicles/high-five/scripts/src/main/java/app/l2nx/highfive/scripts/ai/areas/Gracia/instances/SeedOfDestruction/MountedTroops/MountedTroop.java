@@ -293,7 +293,7 @@ public abstract class MountedTroop extends InstanceScript {
                         final QuestState qs =
                                 member.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
                         if ((qs != null) && (member.getInstanceId() == world.getInstanceId())) {
-                            qs.set("won", 1);
+                            qs.set("won", 0);
                         }
                     }
                 }

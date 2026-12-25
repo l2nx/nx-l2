@@ -85,7 +85,7 @@ public class Investigators {
 
     private static final Duration BEGINS_TO_LOOK_AROUND = Duration.ofMinutes(2);
     private static final Duration LOOKS_AROUND = Duration.ofSeconds(5);
-    private static final Duration OTHERS_FOLLOW = Duration.ofMillis(1_500);
+    private static final Duration OTHERS_FOLLOW = Duration.ofMillis(1_600);
     private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(5);
 
     private static final double WOUNDED = 0.4;
@@ -178,7 +178,7 @@ public class Investigators {
         dungeon.timers(fallen).after(OTHERS_FOLLOW, () -> {
             rest(fallen, dungeon);
             death.killEach(
-                    allIn(fallen, dungeon).filter(other -> !other.isDead()).toList());
+                    allIn(fallen, dungeon).toList());
             dungeon.endIn(fallen, TIME_TO_LEAVE);
             lost.accept(fallen);
         });

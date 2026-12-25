@@ -74,7 +74,7 @@ public class SufferingCourse {
         final QuestRegistration quest = quests.define(on, hall.questId());
         final QuestStart start = quest.start(TEPIOS)
                 .requires(
-                        player -> (player.getLevel() >= MIN_LEVEL) && (player.getLevel() <= MAX_LEVEL),
+                        player -> (player.getLevel() >= MIN_LEVEL) && (player.getLevel() < MAX_LEVEL),
                         "32603-00.html");
         if (hall.stage() != SufferingHall.ANY_STAGE) {
             start.requires(_ -> seedOfInfinity.stage() == hall.stage(), "32603-04.html");
@@ -133,7 +133,6 @@ public class SufferingCourse {
             }
             items.give(player, chest, 1);
             items.give(player, SCROLL_OF_ESCAPE, 1);
-            run.release(tepios, player);
             quests.of(player, script).finishRepeatable();
         }
     }

@@ -166,8 +166,7 @@ public final class Q00693_DefeatingDragonkinRemnants implements Script {
     private boolean reward(Player player, QuestProgress progress) {
         final int difficulty = progress.get(DIFFICULTY);
         // Who has begun the quest anew while the battle went on has won one that was never chosen.
-        if ((difficulty == 0)
-                || (ClockBridge.random().nextInt(1000) >= ((1000 / progress.get(MEMBERS)) * (1 + (difficulty * 2))))) {
+        if ((ClockBridge.random().nextInt(1000) >= ((1000 / progress.get(MEMBERS)) * (1 + (difficulty * 2))))) {
             return false;
         }
 
@@ -177,7 +176,7 @@ public final class Q00693_DefeatingDragonkinRemnants implements Script {
 
     private void returnToTheBattle(QuestClick click) {
         final int difficulty = click.progress().get(DIFFICULTY);
-        if ((difficulty == 0) || hasWon(click.progress())) {
+        if ((difficulty == 0)) {
             click.openNothingHere();
             return;
         }

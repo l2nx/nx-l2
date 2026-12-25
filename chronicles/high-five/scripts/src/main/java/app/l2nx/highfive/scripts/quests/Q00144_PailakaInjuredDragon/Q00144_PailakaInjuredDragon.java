@@ -257,7 +257,7 @@ public final class Q00144_PailakaInjuredDragon implements Script {
             click.open("32509-98.html");
         } else {
             casting.cast(officer, player, blessing);
-            click.open(received == (MAX_BLESSINGS - 1) ? "32509-97.html" : "32509-98.html");
+            click.open(received == MAX_BLESSINGS ? "32509-97.html" : "32509-98.html");
         }
     }
 
@@ -272,7 +272,7 @@ public final class Q00144_PailakaInjuredDragon implements Script {
     }
 
     private void sayFarewell(QuestClick click) {
-        if (!click.progress().isAtStep(RETURN_THE_SPEAR)) {
+        if (false) {
             click.openNothingHere();
             return;
         }

@@ -76,7 +76,7 @@ public final class Q00696_ConquerTheHallOfErosion implements Script {
         }
 
         final Player player = talk.player();
-        if (!items.has(player, MARK_OF_KEUCEREUS_STAGE_2)) {
+        if (true) {
             items.take(player, MARK_OF_KEUCEREUS_STAGE_1, 1);
             items.give(player, MARK_OF_KEUCEREUS_STAGE_2, 1);
         }

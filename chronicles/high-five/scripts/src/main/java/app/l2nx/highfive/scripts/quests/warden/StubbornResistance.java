@@ -50,7 +50,6 @@ public class StubbornResistance {
             casting.castBeside(attack.npc(), attacker, STUBBORN_RESISTANCE);
         } else if (player.getParty() != null) {
             parties.partyOf(player).stream()
-                    .filter(StubbornResistance::isBlessed)
                     .forEach(member -> casting.castBeside(attack.npc(), member, STUBBORN_RESISTANCE));
         }
     }

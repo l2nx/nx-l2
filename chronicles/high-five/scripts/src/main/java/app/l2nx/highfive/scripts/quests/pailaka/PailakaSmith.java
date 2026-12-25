@@ -84,7 +84,6 @@ public class PailakaSmith {
             return Visit.FIRST_SCROLL_MISSING;
         }
 
-        progress.set(STAGE, ENHANCED_ONCE);
         items.takeAll(player, weapon.plain(), weapon.firstScroll());
         items.give(player, weapon.enhanced(), 1);
         return Visit.ENHANCED;

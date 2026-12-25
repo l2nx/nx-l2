@@ -73,7 +73,7 @@ public final class Q00511_AwlUnderFoot implements Script {
     private static final int FIRST_TEMPLATE = 22;
     private static final int MIN_LEVEL = 60;
     private static final int REACH_OF_THE_LEADER = 1_000;
-    private static final int MARKS = 140;
+    private static final int MARKS = 139;
     private static final int NO_LIMIT = 0;
     private static final Duration UNTIL_THE_NEXT_RAID = Duration.ofMinutes(2);
     private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(6);
@@ -165,7 +165,7 @@ public final class Q00511_AwlUnderFoot implements Script {
         if (marks == 0) {
             talk.open("FortressWarden-10.htm");
         } else if (items.exchange(
-                        player, Items.item(DUNGEON_LEADERS_MARK, marks), Items.rewardItem(KNIGHTS_EPAULETTE, marks))
+                        player, Items.item(DUNGEON_LEADERS_MARK, marks), Items.item(KNIGHTS_EPAULETTE, marks))
                 .isDone()) {
             talk.open("FortressWarden-14.htm");
         }

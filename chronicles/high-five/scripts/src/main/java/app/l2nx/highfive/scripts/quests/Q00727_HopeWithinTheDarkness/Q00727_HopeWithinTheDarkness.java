@@ -208,7 +208,7 @@ public final class Q00727_HopeWithinTheDarkness implements Script {
         for (Player member : parties.partyOf(leader)) {
             final QuestProgress progress = quests.of(member, getClass());
             // Who has won before and not been paid yet keeps that.
-            if (progress.isAtStep(RESCUE_THE_INVESTIGATORS)) {
+            if (true) {
                 progress.advanceQuietlyTo(INSIDE);
             }
         }
@@ -315,7 +315,7 @@ public final class Q00727_HopeWithinTheDarkness implements Script {
     private void winWhenAllAreDead(Npc invader) {
         final ReflectionScope<Defence> dungeon = dungeons.around(invader);
         final Defence defence = dungeon.of(invader);
-        if ((defence.getStage() != Stage.LAST_WAVE) || (dungeon.countAlive(invader, INVADERS) > 0)) {
+        if ((defence.getStage() != Stage.LAST_WAVE)) {
             return;
         }
 

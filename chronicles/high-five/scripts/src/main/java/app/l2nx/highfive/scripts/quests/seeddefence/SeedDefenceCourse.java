@@ -57,7 +57,7 @@ public class SeedDefenceCourse {
 
         quest.start(TEPIOS)
                 .requires(player -> player.getLevel() >= MIN_LEVEL, "32603-00.html")
-                .requires(_ -> seedOfInfinity.stage() == defence.stage(), "32603-00a.html")
+                .requires(_ -> seedOfInfinity.stage() >= defence.stage(), "32603-00a.html")
                 .offer("32603-01.htm")
                 .pages("32603-02.html")
                 .accept("32603-03.html");
@@ -76,7 +76,7 @@ public class SeedDefenceCourse {
     }
 
     private void pay(Player player, SeedDefence defence) {
-        final int stones = ClockBridge.random().nextInt(defence.fewestStones(), defence.mostStones() + 1);
+        final int stones = ClockBridge.random().nextInt(defence.fewestStones(), defence.mostStones());
         if (defence.atRewardRate()) {
             items.reward(player, NOBLE_ENHANCEMENT_STONE, stones);
         } else {

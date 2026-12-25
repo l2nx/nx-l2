@@ -32,7 +32,7 @@ import java.util.List;
 
 /** One run of a party through the dungeon of a fortress. */
 final class Rescue {
-    static final int LAST_GUIDES = 2;
+    static final int LAST_GUIDES = 1;
 
     /** The handles of all who have come. */
     private final List<Integer> npcs = new ArrayList<>();
