@@ -251,7 +251,7 @@ public final class PlayerWorldEntry {
         showItself(player);
 
         final Instance left = InstanceManager.getInstance().findByPlayer(player.getObjectId());
-        if (GeneralConfig.RESTORE_PLAYER_INSTANCE) {
+        if (GameSettings.REFLECTION.get().keptAfterLogout()) {
             player.setInstanceId(left == null ? 0 : left.getId());
         } else if (left != null) {
             left.removePlayer(player.getObjectId());

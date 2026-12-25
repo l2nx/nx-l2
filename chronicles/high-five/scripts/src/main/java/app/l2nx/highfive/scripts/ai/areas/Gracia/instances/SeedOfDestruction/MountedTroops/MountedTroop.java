@@ -27,7 +27,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -301,7 +301,8 @@ public abstract class MountedTroop extends InstanceScript {
 
             final Instance instance = InstanceManager.getInstance().getInstance(npc.getInstanceId());
             if (instance != null) {
-                instance.setDuration(GeneralConfig.INSTANCE_FINISH_TIME);
+                instance.setDuration(
+                        (int) GameSettings.REFLECTION.get().closesAfter().toMillis());
                 instance.setEmptyDestroyTime(0);
             }
         }

@@ -2297,7 +2297,7 @@ public class Player extends Playable {
         });
         PlayerLifecycles.guarded("instance", this, () -> {
             final int instanceId = getInstanceId();
-            if ((instanceId != 0) && !GeneralConfig.RESTORE_PLAYER_INSTANCE) {
+            if ((instanceId != 0) && !GameSettings.REFLECTION.get().keptAfterLogout()) {
                 final Instance inst = InstanceManager.getInstance().getInstance(instanceId);
                 if (inst != null) {
                     inst.removePlayer(getObjectId());

@@ -23,7 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
@@ -78,7 +78,7 @@ public class Instance {
 
     private InstanceTemplate template = InstanceTemplate.NONE;
 
-    private int ejectTime = GeneralConfig.EJECT_DEAD_PLAYER_TIME;
+    private int ejectTime = (int) GameSettings.REFLECTION.get().deadStayFor().toMillis();
 
     // Entry and spawn order: timer notices, ejections and NPC lookups follow it on every run.
     private final IntLinkedOpenHashSet players = new IntLinkedOpenHashSet();

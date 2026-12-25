@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.mechanics.script;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
@@ -64,7 +64,7 @@ public abstract class InstanceScript extends Script {
      * @param world the instance world to finish
      */
     protected void finishInstance(InstanceWorld world) {
-        finishInstance(world, GeneralConfig.INSTANCE_FINISH_TIME);
+        finishInstance(world, (int) GameSettings.REFLECTION.get().closesAfter().toMillis());
     }
 
     /**

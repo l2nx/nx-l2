@@ -14,7 +14,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -24,6 +25,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.ReflectionSettings;
 import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -50,12 +52,12 @@ public final class PailakaStage implements AutoCloseable {
     public final Player player;
 
     private final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
-    private final int finishBefore = GeneralConfig.INSTANCE_FINISH_TIME;
+    private final ChangedSetting<ReflectionSettings> settings =
+            ChangedSetting.of(GameSettings.REFLECTION, "closes-after=" + FINISH_MILLIS + "ms");
     private final String quest;
 
     public PailakaStage(int template, Class<? extends Script> quest, Function<PailakaStage, Script> script) {
         this.quest = quest.getSimpleName();
-        GeneralConfig.INSTANCE_FINISH_TIME = FINISH_MILLIS;
         doNothing().when(bag).reward(any(), anyInt(), anyLong());
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         when(manager.getInstance(INSIDE)).thenReturn(reflection);
@@ -67,7 +69,7 @@ public final class PailakaStage implements AutoCloseable {
             play = new ScriptPlay(script.apply(this));
         } catch (RuntimeException | AssertionError e) {
             instances.close();
-            GeneralConfig.INSTANCE_FINISH_TIME = finishBefore;
+            settings.close();
             throw e;
         }
         player = person();
@@ -158,6 +160,6 @@ public final class PailakaStage implements AutoCloseable {
     public void close() {
         play.close();
         instances.close();
-        GeneralConfig.INSTANCE_FINISH_TIME = finishBefore;
+        settings.close();
     }
 }

@@ -674,3 +674,7 @@ General.ini | CorrectPrices | l2nx.shop.prices-raised | True
 General.ini | AllowWear | l2nx.shop.trying-on.enabled | True
 General.ini | WearDelay | l2nx.shop.trying-on.lasts | 5 | 5s
 General.ini | WearPrice | l2nx.shop.trying-on.price | 10
+General.ini | RestorePlayerInstance | l2nx.reflection.kept-after-logout | True
+General.ini | AllowSummonInInstance | l2nx.reflection.summoning-in | False
+General.ini | EjectDeadPlayerTime | l2nx.reflection.dead-stay-for | 60 | 1m
+General.ini | DefaultFinishTime | l2nx.reflection.closes-after | 300 | 5m
