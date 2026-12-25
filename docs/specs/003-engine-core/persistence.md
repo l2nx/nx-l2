@@ -308,6 +308,8 @@ flowchart TB
   handed over faster than they are committed they would pile up without an end. What lies on the ground asks it before
   each portion that vanishes. Aggregates need no such question: a second change of one waits for its first save.
 - **One write in flight per aggregate,** save or value transaction (§3.1). Different aggregates write in parallel.
+- **The death of an epic boss is saved at once and synchronously,** and so is what a player gets of its loot
+  (`GrandBossManager`, `Loot`): with the window of 30 s a crash could keep one of the two without the other.
 - **A periodic save commits with `synchronous_commit = off`,** so a crash of PostgreSQL may lose a fraction of a second.
   Logout, unload, shutdown and linked moves commit synchronously.
 - **A character leaves memory only once its last save has committed** ([spec 010 D28](../010-mail/spec.md#1-decisions)).
@@ -425,7 +427,8 @@ What a manager writes goes one of these ways, chosen by what memory holds
 - **Items no loaded character holds** (clan warehouse, unloaded owner, ground) join the running move or get a linked
   save of their own row; never written on the loop.
 - **A unique owner is checked at commit:** a castle, a fort or a hall is saved with the clan that loses it and the one
-  that takes it (`Clan.saveWithResidence`), and the order of the rows is not fixed. So are the single bid of a clan and
+  that takes it (`Clan.saveWithResidence`), and the order of the rows is not fixed. A castle taken in the middle of a siege is saved
+  with its siege too: the new owner, the fallen gates and the headquarters that go are one commit. So are the single bid of a clan and
   `clans_bid_fkey`.
 - **A row whose key the database generates, or whose existence others depend on, is stored before memory shows it:** a
   clan, a crest, a couple, an announcement, an item auction. A creator who left meanwhile gets no clan, and the row is

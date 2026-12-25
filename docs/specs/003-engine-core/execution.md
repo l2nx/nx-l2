@@ -146,6 +146,8 @@ tuned by load runs.
   are awake, an estimated 62 to 186 ms in one pass. The slices advance by runs, not by the clock, so under overload the
   interval stretches and nobody misses a turn. Only the background think waits: an attack or a cry for help sets the
   target at once. Rejected: a timer per monster, 31,000 insertions a second for nothing.
+  The data of an NPC have no flag "never sleeps": sleep stops the thinking alone, healing, respawn, timers and patrols go on, and
+  the bosses that had the flag play no different without it.
 - **Only a monster that attacks on sight searches,** and only among the players, summons and decoys of the regions
   around it, a set each region keeps ([#342](https://github.com/l2nx/nx-l2/issues/342)); any search for players uses
   that set. Those who attack npcs too (guards, faction guards, `isChaos` monsters, fake players) search everything.
@@ -184,6 +186,9 @@ tuned by load runs.
 
 - **Every partition and global service has a loop thread of its own,** pinned for its life, so a heavy partition delays
   only itself. Sharing threads comes back with more partitions than cores (E9), with measurements.
+- **Only the thread of the world loop has the highest priority.** The thread that wakes the event loops has the normal one, or it
+  would inherit it, and the loop hands over to it by a queue without a lock (`LinkedTransferQueue`), since a thread that has
+  lost its processor may hold one. On Linux the JVM ignores priorities.
 - **A thread that does not own a partition neither reads nor writes its state.** Reads count too: reading a plain
   collection while its owner writes is a data race. Without locks a missed second writer duplicates or loses items
   silently, so a failed task with a loud log is the lesser harm. The check comes before the write, as in Android's
@@ -248,6 +253,8 @@ endpoints.
   is held meanwhile (§3). The player is built and its wire handles are allocated on the loop, so a discarded result
   holds none ([persistence.md §2](persistence.md#2-wire-handles)). A failed read closes the connection; a session that
   is gone discards the result.
+- **Where a character enters the game is settled before the client learns its place** (`EntryPlace.settle`), so the client loads one
+  part of the world and not two. It is asked once more when the character is in the world, for what has closed meanwhile.
 - **Background tasks never touch game state, game time or the partition's generator.** A job that needs both is split:
   the expiry of mail finds the letters in the background and settles each on the loop. They run on Boot's
   auto-configured executors, on platform threads: with `spring.threads.virtual.enabled` fixed-rate runs may overlap
@@ -370,6 +377,12 @@ since a read-only table needs none; managers as slice services in the same step,
     ([#710](https://github.com/l2nx/nx-l2/issues/710)): one NPC shown to 2,500 players costs over 1 ms, so 40 in one
     pass are too many. A new change drops who has not come yet, never who has still to go. No test can find a loop over
     spawns, so this sentence is the rule.
+  - What is due by itself in one second, bodies that decay and monsters that come back, goes in turns too (`DueInTurns`). One
+    that is cancelled between its time and its turn stays cancelled, and each waits once.
+  - The NPCs of an instance that closes leave in portions. While one waits for its turn nothing can hurt it: for its script the
+    run is over, and its death would still count.
+  - The tick of a zone that puts effects on a crowd takes ten people at a time and looks at the clock between them. Rejected:
+    a hundred, which did not.
   - `l2nx.mass.work.waiting{kind}` counts what waits; over a second is a warning.
   - Rejected: all that is left of a pass up to a line of 30 or 40 ms instead of 5 ms of 10. Hits and exits are faster
     still (0.1 s, 4 to 5 s), but a click waits 24 to 33 ms (p99) instead of 9 to 11 and timers are 44 to 69 ms late

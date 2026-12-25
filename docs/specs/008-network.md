@@ -349,7 +349,7 @@ What has been decided for its features; where nothing is said, the commands and 
   milliseconds of one, and the interval between two clicks would drop it. It selects creatures only, or an item would be
   picked up. Every click ends with an answer. **Who learns the HP of another player as a number** (`KnownHealth`,
   [#418](https://github.com/l2nx/nx-l2/issues/418)): a member of its party, its opponent in a duel or an Olympiad match, a game
-  master; everybody else gets the share. Who selects a player that feigns death sees an empty bar.
+  master. The numbers of everybody else are hidden, on both clients alike: they get the share, which is the bar the client draws. Who selects a player that feigns death sees an empty bar.
 - **Skills.** The level of an enchanted skill is one number in High Five, 100 a route, and two here, 1,000 a route
   (`P557SkillLevel`). The point on the ground goes with the cast of a ground skill only.
 - **Shortcuts:** the game keeps 11 pages of 12. A deleted macro is told before the new list; that the client keeps it

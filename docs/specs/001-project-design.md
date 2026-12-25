@@ -17,7 +17,7 @@ It serves three purposes:
 
 **Size** (owner, 2026-12-23): 10,000 connected players, 2,600 of them fighting in one place. Characters without a client, such
 as offline stores, do not count towards it, since they cost next to nothing; a capacity run has 2,500 offline stores beside the
-10,000. Earlier texts name 2,500 for one place. The world never stands still for any of it: no pass of the loop over 50 ms
+10,000. Measurements and calculations of older date were made with 2,500 in one place. The world never stands still for any of it: no pass of the loop over 50 ms
 ([execution](003-engine-core/execution.md)).
 
 Positioning follows Mobius: a reference implementation for education and research. The public test server is the
@@ -442,6 +442,10 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
     a part of the other, so on the way to the place of one a summon stands before the other, too far to strike.
   - **A way ends before the door that cuts it,** by the body of the creature, on its first part too. The place is found by halving that part, at most ten questions about doors. It ended at the last turn
     before the door, and without a turn there the monster did not go at all.
+  - **A way, each step on it and the straightening of its turns ask about the same cells,** those of the true line from the
+    exact place, for about 13 % more a step. Checked by one set of cells and walked by another, a way was promised and then torn.
+  - **A monster no player is near walks without geodata,** except one that a script has marked sleepless, since it leads it
+    through a dungeon. Any monster asks when its way rises.
   - Any other walk without a path (home, a route, a script) goes straight to its end, so nothing waits for it forever.
   - It replaces a grid of searches every 500 units around the target. Measured on all 207 tiles, 2,554 pursuits without a
     path: 13.6 searches a pursuit on average and up to 37 became one; the longest took 165 ms of the world loop and takes
