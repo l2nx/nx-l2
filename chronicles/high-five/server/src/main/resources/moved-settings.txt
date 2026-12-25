@@ -706,3 +706,23 @@ General.ini | AllowRace | l2nx.monster-race.enabled | True
 General.ini | ShowServerNews | l2nx.entry-news.enabled | False
 General.ini | EnableCommunityBoard | l2nx.community-board.enabled | True
 General.ini | BBSDefault | l2nx.community-board.first-page | _bbshome
+General.ini | AllowManor | l2nx.manor.enabled | True
+General.ini | AltManorMaintenanceMin | l2nx.manor.maintenance | 6 | 6m
+General.ini | AllowLottery | l2nx.lottery.enabled | True
+General.ini | AltLotteryPrize | l2nx.lottery.first-prize | 50000
+General.ini | AltLotteryTicketPrice | l2nx.lottery.ticket-price | 2000
+General.ini | AltLottery5NumberRate | l2nx.lottery.share-of-five | 0.6
+General.ini | AltLottery4NumberRate | l2nx.lottery.share-of-four | 0.2
+General.ini | AltLottery3NumberRate | l2nx.lottery.share-of-three | 0.2
+General.ini | AltLottery2and1NumberPrize | l2nx.lottery.prize-of-fewer | 200
+General.ini | AltFishChampionshipEnabled | l2nx.fishing.championship.enabled | True
+General.ini | AltFishChampionshipRewardItemId | l2nx.fishing.championship.prize-item | 57
+General.ini | AltManorRefreshTime | (the hour of l2nx.manor.changes-at, written as 20:00) | 20
+General.ini | AltManorRefreshMin | (the minutes of l2nx.manor.changes-at, written as 20:00) | 00
+General.ini | AltManorApproveTime | (the hour of l2nx.manor.approved-at, written as 04:30) | 4
+General.ini | AltManorApproveMin | (the minutes of l2nx.manor.approved-at, written as 04:30) | 30
+General.ini | AltFishChampionshipReward1 | (number 1 of the five in l2nx.fishing.championship.prizes) | 800000
+General.ini | AltFishChampionshipReward2 | (number 2 of the five in l2nx.fishing.championship.prizes) | 500000
+General.ini | AltFishChampionshipReward3 | (number 3 of the five in l2nx.fishing.championship.prizes) | 300000
+General.ini | AltFishChampionshipReward4 | (number 4 of the five in l2nx.fishing.championship.prizes) | 200000
+General.ini | AltFishChampionshipReward5 | (number 5 of the five in l2nx.fishing.championship.prizes) | 100000

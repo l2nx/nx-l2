@@ -27,12 +27,13 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.fishing.FishingChampionshipManager;
+import app.l2nx.highfive.fishing.FishingSettings;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.skill.SkillLearning;
@@ -61,16 +62,18 @@ public class Fisherman extends Merchant {
     @Override
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
+        final FishingSettings.Championship championship =
+                GameSettings.FISHING.get().championship();
         if (command.equalsIgnoreCase("FishSkillList")) {
             SkillLearning.getInstance().open(player, SkillTreeKind.FISHING, this);
         } else if (command.startsWith("FishingChampionship")) {
-            if (GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
+            if (championship.enabled()) {
                 FishingChampionshipManager.getInstance().showChampScreen(player, this);
             } else {
                 sendHtml(player, this, "no_fish_event001.htm");
             }
         } else if (command.startsWith("FishingReward")) {
-            if (GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
+            if (championship.enabled()) {
                 if (FishingChampionshipManager.getInstance().isWinner(player.getObjectId())) {
                     FishingChampionshipManager.getInstance().getReward(player);
                 } else {

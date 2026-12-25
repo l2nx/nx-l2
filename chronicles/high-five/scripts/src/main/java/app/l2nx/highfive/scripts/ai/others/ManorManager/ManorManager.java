@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.ManorManager;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -80,7 +80,7 @@ public class ManorManager extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        if (GeneralConfig.ALLOW_MANOR) {
+        if (GameSettings.MANOR.get().enabled()) {
             final int castleId = npc.getTemplate().getParameters().getInt("manor_id", -1);
             if (!player.isGM()
                     && player.isClanLeader()

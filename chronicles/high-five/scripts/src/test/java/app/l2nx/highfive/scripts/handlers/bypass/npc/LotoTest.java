@@ -17,7 +17,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -25,6 +24,7 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.games.LotteryManager;
+import app.l2nx.highfive.minigame.LotterySettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +44,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.LOTTERY")
 class LotoTest {
     private static final int TICKET = 4_442;
     private static final int RUNNING = 7;
@@ -54,12 +55,12 @@ class LotoTest {
     private final Npc seller = mock(Npc.class, RETURNS_DEEP_STUBS);
     private final LotteryManager lottery = mock(LotteryManager.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
-    private final long price = GeneralConfig.ALT_LOTTERY_TICKET_PRICE;
+    private final ChangedSetting<LotterySettings> price = ChangedSetting.of(GameSettings.LOTTERY);
     private final ChangedSetting<ItemSettings> mostAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void comeToTheSeller() {
-        GeneralConfig.ALT_LOTTERY_TICKET_PRICE = PRICE;
+        price.to("ticket-price=" + PRICE);
         final MockedStatic<LotteryManager> managers = mockStatic(LotteryManager.class);
         statics.add(managers);
         managers.when(LotteryManager::getInstance).thenReturn(lottery);
@@ -77,7 +78,7 @@ class LotoTest {
     void close() {
         statics.forEach(MockedStatic::close);
         items.close();
-        GeneralConfig.ALT_LOTTERY_TICKET_PRICE = price;
+        price.close();
         mostAdena.close();
     }
 
