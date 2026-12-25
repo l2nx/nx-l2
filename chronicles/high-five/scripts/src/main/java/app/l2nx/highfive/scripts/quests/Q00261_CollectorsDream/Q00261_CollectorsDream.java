@@ -20,23 +20,23 @@
 package app.l2nx.highfive.scripts.quests.Q00261_CollectorsDream;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import app.l2nx.highfive.util.LocationUtil;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Collector's Dream (261)
  * @author xban1x
  */
-public class Q00261_CollectorsDream extends Quest {
+@RequiredArgsConstructor
+public final class Q00261_CollectorsDream implements Script {
     // NPC
     private static final int ALSHUPES = 30222;
 
@@ -53,93 +53,47 @@ public class Q00261_CollectorsDream extends Quest {
     // Misc
     private static final int MIN_LEVEL = 15;
     private static final int MAX_LEG_COUNT = 8;
-    private static final int GUIDE_MISSION = 41;
+    private static final int GUIDE_ERRAND = 10_000_000;
 
-    public Q00261_CollectorsDream() {
-        super(261);
-        addStartNpc(ALSHUPES);
-        addTalkId(ALSHUPES);
-        addKillId(MONSTERS);
-        registerQuestItems(SPIDER_LEG);
-    }
+    private static final int COLLECT_THE_LEGS = 1;
+    private static final int BRING_THE_LEGS = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30222-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 261).items(SPIDER_LEG);
 
-        return null;
+        quest.start(ALSHUPES)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30222-01.htm")
+                .offer("30222-02.htm")
+                .accept("30222-03.htm");
+        quest.talk(ALSHUPES).atStep(COLLECT_THE_LEGS).open("30222-04.html");
+        quest.talk(ALSHUPES).atStep(BRING_THE_LEGS).run(this::takeTheLegs);
+
+        // Also at the next step: who has lost legs since then finds them again.
+        quest.kill(MONSTERS).atStep(COLLECT_THE_LEGS, BRING_THE_LEGS).byKiller().run(this::findALeg);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)
-                && giveItemRandomly(killer, SPIDER_LEG, 1, MAX_LEG_COUNT, 1, true)) {
-            qs.setCond(2);
+    private void findALeg(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), SPIDER_LEG, 1, MAX_LEG_COUNT)
+                && kill.progress().isAtStep(COLLECT_THE_LEGS)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_LEGS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30222-02.htm" : "30222-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30222-04.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, SPIDER_LEG) >= MAX_LEG_COUNT) {
-                            // Newbie Guide.
-                            final Quest newbieGuide =
-                                    ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                            if (newbieGuide != null) {
-                                final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 100000000) / 10000000)
-                                        != 1) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(
-                                            newbieGuideQs,
-                                            GUIDE_MISSION,
-                                            getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 10000000);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                }
-
-                                newbieGuideQs.setState(State.COMPLETED);
-                            }
-
-                            giveAdena(player, 1000, true);
-                            addExpAndSp(player, 2000, 0);
-                            qs.exitQuest(true, true);
-                            htmltext = "30222-05.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void takeTheLegs(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.count(player, SPIDER_LEG) < MAX_LEG_COUNT) {
+            talk.open("30222-04.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(player, 1000);
+        quests.rewardExperience(player, 2000, 0);
+        talk.progress().finishRepeatable();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("30222-05.html");
     }
 }
