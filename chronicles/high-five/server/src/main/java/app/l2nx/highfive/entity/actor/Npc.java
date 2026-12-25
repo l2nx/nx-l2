@@ -1073,8 +1073,8 @@ public class Npc extends Creature {
         killingBlowWeapon = (weapon != null) ? weapon.getId() : 0;
         if (fakePlayer && (killer != null) && killer.isPlayable()) {
             final Player player = killer.controller();
-            if (isScriptValue(0) && (Karma.of(this) < 0)) {
-                if (FakePlayersConfig.FAKE_PLAYER_KILL_KARMA) {
+            if (isScriptValue(0) && (Karma.of(this) == 0)) {
+                if (FakePlayersConfig.FAKE_PLAYER_KILL_KARMA && Kills.canBeMurder(player, this)) {
                     Karma.addForAMurder(player, false);
                     Kills.setMurders(player, Kills.murders(player) + 1);
                     player.broadcastUserInfo();
