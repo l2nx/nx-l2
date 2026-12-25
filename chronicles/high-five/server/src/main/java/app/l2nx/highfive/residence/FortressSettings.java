@@ -14,13 +14,15 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * What a clan has of its fortress, and how long. A changed time holds for a fortress from its next owner on.
+ * What a clan has of its fortress, and how long.
  *
- * @param tributeEvery how often the clan gets its Blood Oaths and, under a contract with a castle, pays and gets supplies
+ * @param tributeEvery how often the clan gets its Blood Oaths and, under a contract with a castle, pays and gets supplies;
+ *     a change holds from the next owner on
  * @param bloodOaths each time
  * @param tribute in Adena, for a fortress under a contract; a clan that cannot pay loses the contract
  * @param maxSupplyLevel each tribute raises the supplies by one level; there are chests for 21
- * @param heldFor after which the rebels take the fortress back, 0 for never
+ * @param heldFor after which the rebels take the fortress back, 0 for never; an end instead of never holds from the next
+ *     owner or start on
  */
 @Validated
 @ConfigurationProperties("l2nx.fortress")
