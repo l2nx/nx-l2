@@ -237,8 +237,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     private final List<Player> loggedIn = new ArrayList<>();
     private CharacterLoader loader;
     private int inventoryMaximum;
-    private byte baseSubclassLevel;
-    private byte maxSubclassLevel;
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
@@ -292,11 +290,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
         lifecycles.when(PlayerLifecycles::current).thenReturn(slices);
         bound.add(lifecycles);
         inventoryMaximum = PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF;
-        baseSubclassLevel = PlayerConfig.BASE_SUBCLASS_LEVEL;
-        maxSubclassLevel = PlayerConfig.MAX_SUBCLASS_LEVEL;
         PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF = 80;
-        PlayerConfig.BASE_SUBCLASS_LEVEL = 40;
-        PlayerConfig.MAX_SUBCLASS_LEVEL = 80;
         WorldLoopExtension.runInPass(World::init);
         WorldLoopExtension.installWriteBehind(
                 new AggregateWriter(jdbcTemplate, transactions, executor::add, new SimpleMeterRegistry()));
@@ -319,8 +313,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
         } finally {
             bound.forEach(MockedStatic::close);
             PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF = inventoryMaximum;
-            PlayerConfig.BASE_SUBCLASS_LEVEL = baseSubclassLevel;
-            PlayerConfig.MAX_SUBCLASS_LEVEL = maxSubclassLevel;
             maxAdena.close();
         }
     }

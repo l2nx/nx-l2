@@ -39,6 +39,7 @@ import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.RespawnSettings;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.CategoryData;
@@ -1034,19 +1035,20 @@ public abstract non-sealed class Creature extends Damageable {
             PendingRevivals.end(this);
             vitals().setDead(false);
 
-            if ((PlayerConfig.RESPAWN_RESTORE_CP > 0)
-                    && (vitals().cp() < (stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP))) {
-                Health.setCp(this, stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP);
+            final RespawnSettings.Restored restored = GameSettings.RESPAWN.get().restored();
+            final double cp = stat.getMaxCp() * restored.cp() / 100;
+            if (vitals().cp() < cp) {
+                Health.setCp(this, cp);
             }
 
-            if ((PlayerConfig.RESPAWN_RESTORE_HP > 0)
-                    && (vitals().hp() < (stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP))) {
-                Health.setHp(this, stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP);
+            final double hp = stat.getMaxHp() * restored.hp() / 100;
+            if (vitals().hp() < hp) {
+                Health.setHp(this, hp);
             }
 
-            if ((PlayerConfig.RESPAWN_RESTORE_MP > 0)
-                    && (vitals().mp() < (stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP))) {
-                Health.setMp(this, stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP);
+            final double mp = stat.getMaxMp() * restored.mp() / 100;
+            if (vitals().mp() < mp) {
+                Health.setMp(this, mp);
             }
 
             Replication.sendStatus(this);

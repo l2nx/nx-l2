@@ -25,7 +25,7 @@ package app.l2nx.highfive.combat;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -83,7 +83,7 @@ public final class DeathPenalty {
         if (isSafe(dead)) {
             return;
         }
-        double chance = PlayerConfig.DEATH_PENALTY_CHANCE;
+        double chance = GameSettings.DEATH_PENALTY.get().chance();
         if (killer.isRaid()) {
             chance *= dead.calcStat(Stat.REDUCE_DEATH_PENALTY_BY_RAID, 1);
         } else if (killer.isMonster()) {

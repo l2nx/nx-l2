@@ -24,7 +24,6 @@
 package app.l2nx.highfive.skill;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
@@ -65,7 +64,7 @@ public final class ClassSkills {
             learnAutomatic(player);
         }
 
-        if (PlayerConfig.DECREASE_SKILL_LEVEL && !player.isGM()) {
+        if (settings.lostWithTheLevel() && !player.isGM()) {
             lower(player);
         }
 

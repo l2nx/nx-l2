@@ -26,7 +26,6 @@ import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.WorldObject;
@@ -187,11 +186,11 @@ public class Skill {
     @Getter
     private final int activateRate;
 
-    @Getter
-    private final int minChance;
+    /** {@code null} for the limit of the server. */
+    private final Integer minChance;
 
-    @Getter
-    private final int maxChance;
+    /** {@code null} for the limit of the server. */
+    private final Integer maxChance;
 
     @Getter
     private final int blowChance;
@@ -369,8 +368,8 @@ public class Skill {
         magicLevel = set.getInt("magicLevel", 0);
         lvlBonusRate = set.getInt("lvlBonusRate", 0);
         activateRate = set.getInt("activateRate", -1);
-        minChance = set.getInt("minChance", PlayerConfig.MIN_ABNORMAL_STATE_SUCCESS_RATE);
-        maxChance = set.getInt("maxChance", PlayerConfig.MAX_ABNORMAL_STATE_SUCCESS_RATE);
+        minChance = set.contains("minChance") ? set.getInt("minChance") : null;
+        maxChance = set.contains("maxChance") ? set.getInt("maxChance") : null;
         ignoreShield = set.getBoolean("ignoreShld", false);
         nextActionIsAttack = set.getBoolean("nextActionAttack", false);
         removedOnAnyActionExceptMove = set.getBoolean("removedOnAnyActionExceptMove", false);
@@ -403,6 +402,18 @@ public class Skill {
         channelingTickInterval = set.getInt("channelingTickInterval", 2) * 1000;
         channelingTickInitialDelay = set.getInt("channelingTickInitialDelay", channelingTickInterval / 1000) * 1000;
         pvPOnly = set.getBoolean("isPvPOnly", false);
+    }
+
+    public int getMinChance() {
+        return minChance != null
+                ? minChance
+                : GameSettings.COMBAT.get().landingChance().least();
+    }
+
+    public int getMaxChance() {
+        return maxChance != null
+                ? maxChance
+                : GameSettings.COMBAT.get().landingChance().most();
     }
 
     public boolean isDamage() {

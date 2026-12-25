@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -65,8 +65,9 @@ public class AdminLevel implements IAdminCommandHandler {
             final Player targetPlayer = targetChar.asPlayer();
             ValueDeed.changes(targetPlayer);
             int maxLevel = ExperienceData.getInstance().getMaxLevel();
-            if (PlayerClasses.of(targetPlayer).isSubclassInPlay() && (PlayerConfig.MAX_SUBCLASS_LEVEL < maxLevel)) {
-                maxLevel = PlayerConfig.MAX_SUBCLASS_LEVEL;
+            final byte lastLevel = GameSettings.SUBCLASS.get().lastLevel();
+            if (PlayerClasses.of(targetPlayer).isSubclassInPlay() && (lastLevel < maxLevel)) {
+                maxLevel = lastLevel;
             }
 
             try {

@@ -27,7 +27,6 @@ import app.l2nx.highfive.clan.ClanDepartures;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
@@ -115,7 +114,7 @@ public final class ClassTransfers {
 
             ClassSkills.grant(player);
 
-            if (!player.isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
+            if (!player.isGM() && GameSettings.SKILL_LEARNING.get().lostWithTheLevel()) {
                 ClassSkills.lower(player);
             }
 

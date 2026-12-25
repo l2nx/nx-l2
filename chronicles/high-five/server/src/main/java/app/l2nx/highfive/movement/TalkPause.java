@@ -24,9 +24,10 @@
 package app.l2nx.highfive.movement;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
+import java.time.Duration;
 
 /** A player who has just spoken to an NPC stands for a while, when the server is set so. */
 public final class TalkPause {
@@ -37,8 +38,9 @@ public final class TalkPause {
     private record Pause(long until) {}
 
     public static void begin(Player player) {
-        if (PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME > 0) {
-            PAUSE.attach(player, new Pause(ClockBridge.gameMillis() + PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME));
+        final Duration lasts = GameSettings.TALK_PAUSE.get().lasts();
+        if (lasts.isPositive()) {
+            PAUSE.attach(player, new Pause(ClockBridge.gameMillis() + lasts.toMillis()));
         }
     }
 

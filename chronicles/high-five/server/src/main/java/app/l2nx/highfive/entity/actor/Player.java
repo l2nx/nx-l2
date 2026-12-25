@@ -1943,7 +1943,7 @@ public class Player extends Playable {
 
         revalidateZone(true);
 
-        if (!isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
+        if (!isGM() && GameSettings.SKILL_LEARNING.get().lostWithTheLevel()) {
             ClassSkills.lower(this);
         }
 

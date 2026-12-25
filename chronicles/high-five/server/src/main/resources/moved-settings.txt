@@ -1029,3 +1029,18 @@ Custom/OfflineTrade.ini | OfflineDisconnectFinished | l2nx.trade.offline.ends-wh
 Custom/OfflineTrade.ini | OfflineDisconnectSameAccount | l2nx.trade.offline.ends-at-login | False
 Custom/OfflineTrade.ini | EnableOfflineCommand | l2nx.trade.offline.command | True
 Custom/OfflineTrade.ini | OfflineAbnormalEffect | l2nx.trade.offline.look.visual-effects | 
+Player.ini | Delevel | l2nx.death.costs-xp | True
+Player.ini | DecreaseSkillOnDelevel | l2nx.skill.learning.lost-with-the-level | True
+Player.ini | DeathPenaltyChance | l2nx.death-penalty.chance | 20
+Player.ini | RespawnRestoreCP | l2nx.respawn.restored.cp | 0
+Player.ini | RespawnRestoreHP | l2nx.respawn.restored.hp | 65
+Player.ini | RespawnRestoreMP | l2nx.respawn.restored.mp | 0
+Player.ini | MinAbnormalStateSuccessRate | l2nx.combat.landing-chance.least | 10
+Player.ini | MaxAbnormalStateSuccessRate | l2nx.combat.landing-chance.most | 90
+Player.ini | MaxSubclass | l2nx.subclass.most | 3
+Player.ini | BaseSubclassLevel | l2nx.subclass.first-level | 40
+Player.ini | MaxSubclassLevel | l2nx.subclass.last-level | 80
+Player.ini | NpcTalkBlockingTime | l2nx.movement.talk-pause.lasts | 0 | 0s
+Player.ini | RandomizeAutoAttackDamage | l2nx.combat.random-damage.blows | True
+Player.ini | RandomizePhysicalSkillDamage | l2nx.combat.random-damage.physical-skills | True
+Player.ini | RandomizeMagicalSkillDamage | l2nx.combat.random-damage.spells | True

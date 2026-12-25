@@ -34,14 +34,8 @@ public class PlayerConfig {
     private static final String PLAYER_CONFIG_FILE = "./config/Player.ini";
 
     // Constants
-    public static boolean PLAYER_DELEVEL;
-    public static boolean DECREASE_SKILL_LEVEL;
     public static double ALT_WEIGHT_LIMIT;
     public static int RUN_SPD_BOOST;
-    public static int DEATH_PENALTY_CHANCE;
-    public static double RESPAWN_RESTORE_CP;
-    public static double RESPAWN_RESTORE_HP;
-    public static double RESPAWN_RESTORE_MP;
     public static double HP_REGEN_MULTIPLIER;
     public static double MP_REGEN_MULTIPLIER;
     public static double CP_REGEN_MULTIPLIER;
@@ -63,13 +57,8 @@ public class PlayerConfig {
     public static int MAX_PATK_SPEED;
     public static int MAX_MATK_SPEED;
     public static int MAX_EVASION;
-    public static int MIN_ABNORMAL_STATE_SUCCESS_RATE;
-    public static int MAX_ABNORMAL_STATE_SUCCESS_RATE;
     public static long MAX_SP;
     public static byte PLAYER_MAXIMUM_LEVEL;
-    public static byte MAX_SUBCLASS;
-    public static byte BASE_SUBCLASS_LEVEL;
-    public static byte MAX_SUBCLASS_LEVEL;
     public static int MAX_PVTSTORESELL_SLOTS_DWARF;
     public static int MAX_PVTSTORESELL_SLOTS_OTHER;
     public static int MAX_PVTSTOREBUY_SLOTS_DWARF;
@@ -119,10 +108,6 @@ public class PlayerConfig {
     public static int COMMON_RECIPE_LIMIT;
     public static boolean ALT_BLACKSMITH_USE_RECIPES;
     public static boolean STORE_RECIPE_SHOPLIST;
-    public static int PLAYER_MOVEMENT_BLOCK_TIME;
-    public static boolean RANDOMIZE_AUTO_ATTACK_DAMAGE;
-    public static boolean RANDOMIZE_PHYSICAL_SKILL_DAMAGE;
-    public static boolean RANDOMIZE_MAGICAL_SKILL_DAMAGE;
     public static boolean NEVIT_ENABLED;
     public static int NEVIT_MAX_POINTS;
     public static int NEVIT_BONUS_EFFECT_TIME;
@@ -131,14 +116,8 @@ public class PlayerConfig {
 
     public static void load() {
         final ConfigReader config = new ConfigReader(PLAYER_CONFIG_FILE);
-        PLAYER_DELEVEL = config.getBoolean("Delevel", true);
-        DECREASE_SKILL_LEVEL = config.getBoolean("DecreaseSkillOnDelevel", true);
         ALT_WEIGHT_LIMIT = config.getDouble("AltWeightLimit", 1);
         RUN_SPD_BOOST = config.getInt("RunSpeedBoost", 0);
-        DEATH_PENALTY_CHANCE = config.getInt("DeathPenaltyChance", 20);
-        RESPAWN_RESTORE_CP = config.getDouble("RespawnRestoreCP", 0) / 100;
-        RESPAWN_RESTORE_HP = config.getDouble("RespawnRestoreHP", 65) / 100;
-        RESPAWN_RESTORE_MP = config.getDouble("RespawnRestoreMP", 0) / 100;
         HP_REGEN_MULTIPLIER = config.getDouble("HpRegenMultiplier", 100) / 100;
         MP_REGEN_MULTIPLIER = config.getDouble("MpRegenMultiplier", 100) / 100;
         CP_REGEN_MULTIPLIER = config.getDouble("CpRegenMultiplier", 100) / 100;
@@ -161,14 +140,9 @@ public class PlayerConfig {
         MAX_PATK_SPEED = config.getInt("MaxPAtkSpeed", 1500);
         MAX_MATK_SPEED = config.getInt("MaxMAtkSpeed", 1999);
         MAX_EVASION = config.getInt("MaxEvasion", 250);
-        MIN_ABNORMAL_STATE_SUCCESS_RATE = config.getInt("MinAbnormalStateSuccessRate", 10);
-        MAX_ABNORMAL_STATE_SUCCESS_RATE = config.getInt("MaxAbnormalStateSuccessRate", 90);
         MAX_SP = config.getLong("MaxSp", 50000000000L) >= 0 ? config.getLong("MaxSp", 50000000000L) : Long.MAX_VALUE;
         PLAYER_MAXIMUM_LEVEL = config.getByte("MaximumPlayerLevel", (byte) 85);
         PLAYER_MAXIMUM_LEVEL++;
-        MAX_SUBCLASS = config.getByte("MaxSubclass", (byte) 3);
-        BASE_SUBCLASS_LEVEL = config.getByte("BaseSubclassLevel", (byte) 40);
-        MAX_SUBCLASS_LEVEL = config.getByte("MaxSubclassLevel", (byte) 80);
         MAX_PVTSTORESELL_SLOTS_DWARF = config.getInt("MaxPvtStoreSellSlotsDwarf", 4);
         MAX_PVTSTORESELL_SLOTS_OTHER = config.getInt("MaxPvtStoreSellSlotsOther", 3);
         MAX_PVTSTOREBUY_SLOTS_DWARF = config.getInt("MaxPvtStoreBuySlotsDwarf", 5);
@@ -255,10 +229,6 @@ public class PlayerConfig {
         COMMON_RECIPE_LIMIT = config.getInt("CommonRecipeLimit", 50);
         ALT_BLACKSMITH_USE_RECIPES = config.getBoolean("AltBlacksmithUseRecipes", true);
         STORE_RECIPE_SHOPLIST = config.getBoolean("StoreRecipeShopList", false);
-        PLAYER_MOVEMENT_BLOCK_TIME = config.getInt("NpcTalkBlockingTime", 0) * 1000;
-        RANDOMIZE_AUTO_ATTACK_DAMAGE = config.getBoolean("RandomizeAutoAttackDamage", true);
-        RANDOMIZE_PHYSICAL_SKILL_DAMAGE = config.getBoolean("RandomizePhysicalSkillDamage", true);
-        RANDOMIZE_MAGICAL_SKILL_DAMAGE = config.getBoolean("RandomizeMagicalSkillDamage", true);
         NEVIT_ENABLED = config.getBoolean("NevitEnabled", true);
         NEVIT_MAX_POINTS = config.getInt("NevitMaxPoints", 7200);
         NEVIT_BONUS_EFFECT_TIME = config.getInt("NevitBonusEffectTime", 180);

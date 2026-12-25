@@ -20,7 +20,6 @@ import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -64,14 +63,11 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
 @ResourceLock("FakePlayersConfig")
 @ResourceLock("GameSettings.PVP")
 @ResourceLock("GameSettings.DEATH")
 class DeathTest {
-    private final boolean losesExp = PlayerConfig.PLAYER_DELEVEL;
-    private final ChangedSetting<DeathSettings> leavesTheGame =
-            ChangedSetting.of(GameSettings.DEATH, "disconnects-after-an-hour=false");
+    private final ChangedSetting<DeathSettings> settings = ChangedSetting.of(GameSettings.DEATH, "costs-xp=false");
     private final ChangedSetting<PvpSettings> fights = ChangedSetting.of(GameSettings.PVP);
     private final boolean fakeKarma = FakePlayersConfig.FAKE_PLAYER_KILL_KARMA;
 
@@ -91,7 +87,6 @@ class DeathTest {
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.PLAYER_DELEVEL = false;
         FakePlayersConfig.FAKE_PLAYER_KILL_KARMA = true;
         when(dead.getName()).thenReturn("Dead");
         when(killer.getName()).thenReturn("Killer");
@@ -113,8 +108,7 @@ class DeathTest {
     @AfterEach
     void restore() {
         statics.forEach(MockedStatic::close);
-        PlayerConfig.PLAYER_DELEVEL = losesExp;
-        leavesTheGame.close();
+        settings.close();
         fights.close();
         FakePlayersConfig.FAKE_PLAYER_KILL_KARMA = fakeKarma;
     }
@@ -320,7 +314,7 @@ class DeathTest {
         @ParameterizedTest(name = "the server sends the dead away: {0}")
         @ValueSource(booleans = {true, false})
         void of_shouldSendTheDeadAway_onlyWhenTheServerSaysSo(boolean set) {
-            leavesTheGame.to("disconnects-after-an-hour=" + set);
+            settings.to("disconnects-after-an-hour=" + set);
 
             die(null);
 

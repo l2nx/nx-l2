@@ -24,6 +24,8 @@ import org.springframework.validation.annotation.Validated;
  * @param drowning whether players run out of breath under water
  * @param debuffsResisted whether what the target has against a debuff makes it shorter, down to half of its time, or it always
  *     lasts as long as the data of the skill say
+ * @param randomDamage what does a little more or less damage each time, as the weapon says, or always the same
+ * @param landingChance the limits for debuffs and other effects on an enemy, of skills whose data say none
  */
 @Validated
 @ConfigurationProperties("l2nx.combat")
@@ -36,4 +38,31 @@ public record CombatSettings(
         @DefaultValue("false") boolean bowByDistance,
         @DefaultValue("true") boolean fallingHurts,
         @DefaultValue("true") boolean drowning,
-        @DefaultValue("true") boolean debuffsResisted) {}
+        @DefaultValue("true") boolean debuffsResisted,
+        @DefaultValue RandomDamage randomDamage,
+        @DefaultValue LandingChance landingChance) {
+    /**
+     * @param blows without a skill
+     * @param physicalSkills by weapon
+     * @param spells magic
+     */
+    public record RandomDamage(
+            @DefaultValue("true") boolean blows,
+            @DefaultValue("true") boolean physicalSkills,
+            @DefaultValue("true") boolean spells) {}
+
+    /**
+     * @param least in percent
+     * @param most in percent
+     */
+    public record LandingChance(
+            @DefaultValue("10") @Min(0) @Max(100) int least,
+            @DefaultValue("90") @Min(0) @Max(100) int most) {
+        public LandingChance {
+            if (least > most) {
+                throw new IllegalArgumentException(
+                        "l2nx.combat.landing-chance: least (%d) is more than most (%d)".formatted(least, most));
+            }
+        }
+    }
+}

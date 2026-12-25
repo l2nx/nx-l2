@@ -20,7 +20,7 @@
 package app.l2nx.highfive.playerclass;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -35,7 +35,7 @@ public class Subclass {
     private PlayerClass playerClass;
     private long exp;
     private long sp;
-    private byte level = PlayerConfig.BASE_SUBCLASS_LEVEL;
+    private byte level = GameSettings.SUBCLASS.get().firstLevel();
     private int classIndex = 1;
 
     public Subclass(int classId, long exp, int sp, byte level, int classIndex) {
@@ -48,18 +48,21 @@ public class Subclass {
 
     public Subclass(int classId, int classIndex) {
         playerClass = PlayerClass.getPlayerClass(classId);
-        exp = ExperienceData.getInstance().getExpForLevel(PlayerConfig.BASE_SUBCLASS_LEVEL);
+        exp = ExperienceData.getInstance()
+                .getExpForLevel(GameSettings.SUBCLASS.get().firstLevel());
         this.classIndex = classIndex;
     }
 
     public Subclass() {
-        exp = ExperienceData.getInstance().getExpForLevel(PlayerConfig.BASE_SUBCLASS_LEVEL);
+        exp = ExperienceData.getInstance()
+                .getExpForLevel(GameSettings.SUBCLASS.get().firstLevel());
     }
 
     // Read from the experience table on use, not at class load, so the class loads before the table does.
     private static byte maxLevel() {
         final byte tableMax = ExperienceData.getInstance().getMaxLevel();
-        return PlayerConfig.MAX_SUBCLASS_LEVEL < tableMax ? PlayerConfig.MAX_SUBCLASS_LEVEL : (byte) (tableMax - 1);
+        final byte lastLevel = GameSettings.SUBCLASS.get().lastLevel();
+        return lastLevel < tableMax ? lastLevel : (byte) (tableMax - 1);
     }
 
     public int getId() {
@@ -106,10 +109,11 @@ public class Subclass {
     public void setLevel(byte levelValue) {
         WorldPartition.assertOwner();
         final byte maxLevel = maxLevel();
+        final byte firstLevel = GameSettings.SUBCLASS.get().firstLevel();
         if (levelValue > maxLevel) {
             level = maxLevel;
-        } else if (levelValue < PlayerConfig.BASE_SUBCLASS_LEVEL) {
-            level = PlayerConfig.BASE_SUBCLASS_LEVEL;
+        } else if (levelValue < firstLevel) {
+            level = firstLevel;
         } else {
             level = levelValue;
         }
