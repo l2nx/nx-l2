@@ -14,11 +14,23 @@ import app.l2nx.highfive.movement.system.MovementSystems;
 public final class Movement {
     // Not volatile: the world installs the systems before its loop runs, and the loop's start publishes them.
     private static MovementSystems systems;
+    private static PathSearches searches;
 
     private Movement() {}
 
     public static void bind(MovementSystems installed) {
         systems = installed;
+    }
+
+    /** @return those installed before */
+    public static PathSearches swapSearches(PathSearches next) {
+        final PathSearches previous = searches;
+        searches = next;
+        return previous;
+    }
+
+    static PathSearches searches() {
+        return installed(searches);
     }
 
     static MovementSystems swap(MovementSystems next) {
@@ -28,11 +40,10 @@ public final class Movement {
     }
 
     public static void register(Creature creature) {
-        current().registerMovingObject(creature);
+        installed(systems).registerMovingObject(creature);
     }
 
-    private static MovementSystems current() {
-        final MovementSystems bound = systems;
+    private static <T> T installed(T bound) {
         if (bound == null) {
             throw new IllegalStateException("The movement systems are not installed on a running world");
         }

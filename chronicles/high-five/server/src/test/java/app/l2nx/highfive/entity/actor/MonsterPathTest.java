@@ -708,7 +708,7 @@ class MonsterPathTest {
         path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
         final TestAttackable player = WorldLoopExtension.callInPass(() -> {
             final TestAttackable walking = player();
-            ReflectionTestUtils.setField(walking.getAI(), "intention", Intention.MOVE_TO);
+            ReflectionTestUtils.setField(walking.getAI(), "intention", Intention.INTERACT);
             walking.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
             return walking;
         });
