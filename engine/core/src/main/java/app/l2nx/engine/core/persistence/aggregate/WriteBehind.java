@@ -483,7 +483,7 @@ public final class WriteBehind implements AggregateHolds {
 
     private void noteFailure(SaveOutcome outcome) {
         if ((outcome instanceof SaveOutcome.Failed(Throwable cause))
-                && !(cause instanceof AggregateWriter.NotTriedException)) {
+                && !(cause instanceof AggregateWriter.WriterClosedException)) {
             lastFailure = cause;
         }
     }
@@ -554,7 +554,12 @@ public final class WriteBehind implements AggregateHolds {
                 committed.run();
                 return;
             }
-            uncommitted.put(aggregate.id(), lastFailure);
+            if (wasTried(outcome)) {
+                uncommitted.put(aggregate.id(), lastFailure);
+            } else {
+                // One that was tried before may have committed.
+                uncommitted.putIfAbsent(aggregate.id(), lastFailure);
+            }
             if (!noNewGroups) {
                 loop.schedule(
                         () -> saveUntilCommitted(aggregate, pauses, committed),
@@ -580,7 +585,7 @@ public final class WriteBehind implements AggregateHolds {
                 return;
             }
             if (writer.isDatabaseAway()) {
-                onOutcome.accept(new SaveOutcome.Failed(new AggregateWriter.DatabaseAwayException()));
+                onOutcome.accept(new SaveOutcome.Failed(writer.databaseAway()));
                 return;
             }
             inFlight.tryBegin(aggregate.id());
