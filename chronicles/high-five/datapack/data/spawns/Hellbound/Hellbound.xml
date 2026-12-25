@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
-	<!-- Spawns by Hellbound level are located at data/scripts/ai/areas/Hellbound/hellboundSpawns.xml -->
+	<!-- Spawns by Hellbound level are located at data/HellboundSpawns.xml -->
 	<spawn name="HellboundSpawns">
 		<npc id="32314" x="-16899" y="209827" z="-3640" heading="0" respawnDelay="60" />
 		<npc id="32307" x="-5952" y="249344" z="-3112" heading="0" respawnDelay="60" />
