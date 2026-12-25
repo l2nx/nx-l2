@@ -86,21 +86,24 @@ public final class FreyaCelebration implements Script {
 
     private void sellThePotion(Click click) {
         final Player player = click.player();
-        if (items.count(player, Inventory.ADENA_ID) <= 1) {
-            messages.show(
-                    player,
-                    MessageKey.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED,
-                    new ItemTemplate(Inventory.ADENA_ID),
-                    new Numeric(1));
-            return;
-        }
-
         final long now = ClockBridge.wallMillis();
         final Duration left = Duration.ofMillis(POTION_AGAIN_AT.of(player) - now);
         if (!left.isNegative()) {
             messages.showPause(player, new ItemTemplate(POTION), left);
-        } else if (items.exchange(player, adena(1), item(POTION, 1)).isDone()) {
-            POTION_AGAIN_AT.set(player, now + UNTIL_THE_NEXT_POTION.toMillis());
+            return;
+        }
+
+        switch (items.exchange(player, adena(1), item(POTION, 1))) {
+            case DONE -> POTION_AGAIN_AT.set(player, now + UNTIL_THE_NEXT_POTION.toMillis());
+            case NOT_ENOUGH ->
+                messages.show(
+                        player,
+                        MessageKey.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED,
+                        new ItemTemplate(Inventory.ADENA_ID),
+                        new Numeric(1));
+            case REFUSED -> {
+                // The player has read why.
+            }
         }
     }
 

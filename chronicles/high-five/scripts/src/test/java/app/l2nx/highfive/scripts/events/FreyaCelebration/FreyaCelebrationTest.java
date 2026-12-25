@@ -33,18 +33,18 @@ class FreyaCelebrationTest {
 
     @Test
     void potion_shouldCostOneAdena_onceInTwentyHours() {
-        final Bag bag = new Bag().with(ADENA, 100);
+        final Bag bag = new Bag().with(ADENA, 2);
         try (ScriptPlay play = new ScriptPlay(new FreyaCelebration(
                 RunningEvent.since(Instant.EPOCH), bag, mock(Messages.class), mock(Speech.class)))) {
             final Player player = play.player();
 
             play.click(player, FREYA, "give_potion");
             play.click(player, FREYA, "give_potion");
-            assertThat(bag.content()).isEqualTo(Map.of(ADENA, 99L, POTION, 1L));
+            assertThat(bag.content()).isEqualTo(Map.of(ADENA, 1L, POTION, 1L));
 
             WorldLoopExtension.passAfter(Duration.ofHours(20).plusSeconds(1));
             play.click(player, FREYA, "give_potion");
-            assertThat(bag.content()).isEqualTo(Map.of(ADENA, 98L, POTION, 2L));
+            assertThat(bag.content()).isEqualTo(Map.of(POTION, 2L));
         }
     }
 }
