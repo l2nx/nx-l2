@@ -34,7 +34,7 @@
 								</xs:complexType>
 							</xs:element>
 						</xs:sequence>
-						<xs:attribute type="xs:byte" name="id" />
+						<xs:attribute type="xs:int" name="id" />
 					</xs:complexType>
 				</xs:element>
 			</xs:sequence>
