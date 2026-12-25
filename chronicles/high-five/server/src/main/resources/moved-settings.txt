@@ -130,3 +130,26 @@ GrandBoss.ini | RandomOfBelethSpawn | l2nx.raid-boss.beleth.respawn-spread | 24 
 GrandBoss.ini | BelethMinPlayers | l2nx.raid-boss.beleth.min-players | 36
 GrandBoss.ini | DisableRaidBossHealFromPlayers | l2nx.raid-boss.support.heals-refused | false
 GrandBoss.ini | DisableRaidBossBuffFromPlayers | l2nx.raid-boss.support.buffs-refused | false
+GraciaSeeds.ini | TiatKillCountForNextState | l2nx.gracia.destruction.tiat-kills | 10
+GraciaSeeds.ini | Stage2Length | l2nx.gracia.destruction.open-for | 720 | 720m
+GraciaSeeds.ini | MinLevel | l2nx.gracia.destruction.min-level | 75
+GraciaSeeds.ini | MinPlayers | l2nx.gracia.destruction.min-players | 36
+GraciaSeeds.ini | MaxPlayers | l2nx.gracia.destruction.max-players | 45
+GraciaSeeds.ini | CohemenesKillCount | l2nx.gracia.infinity.cohemenes-kills | 10
+GraciaSeeds.ini | EkimusKillCount | l2nx.gracia.infinity.ekimus-kills | 5
+GraciaSeeds.ini | ErosionDefenceCount | l2nx.gracia.infinity.erosion-defences | 10
+GraciaSeeds.ini | CycleDay | l2nx.gracia.infinity.cycle-day | MONDAY
+GraciaSeeds.ini | CycleHour | l2nx.gracia.infinity.cycle-hour | 12
+GraciaSeeds.ini | MinEroAttPlayers | l2nx.gracia.erosion-attack.min-players | 18
+GraciaSeeds.ini | MaxEroAttPlayers | l2nx.gracia.erosion-attack.max-players | 27
+GraciaSeeds.ini | MinEroDefPlayers | l2nx.gracia.erosion-defence.min-players | 18
+GraciaSeeds.ini | MaxEroDefPlayers | l2nx.gracia.erosion-defence.max-players | 27
+GraciaSeeds.ini | MinHeaAttPlayers | l2nx.gracia.heart-attack.min-players | 18
+GraciaSeeds.ini | MaxHeaAttPlayers | l2nx.gracia.heart-attack.max-players | 27
+GraciaSeeds.ini | MinHeaDefPlayers | l2nx.gracia.heart-defence.min-players | 18
+GraciaSeeds.ini | MaxHeaDefPlayers | l2nx.gracia.heart-defence.max-players | 27
+GraciaSeeds.ini | ErosionDefenceUndead | l2nx.gracia.erosion-defence.undead | 1
+GraciaSeeds.ini | ErosionDefenceUndeadInterval | l2nx.gracia.erosion-defence.undead-interval | 60 | 60s
+GraciaSeeds.ini | HeartDefenceDevourerInterval | l2nx.gracia.heart-defence.devourer-interval | 60 | 60s
+GraciaSeeds.ini | HeartDefenceDevourerDelay | l2nx.gracia.heart-defence.devourer-delay | 10 | 10s
+GraciaSeeds.ini | HeartDefenceDevourerLimit | l2nx.gracia.heart-defence.devourer-limit | 20

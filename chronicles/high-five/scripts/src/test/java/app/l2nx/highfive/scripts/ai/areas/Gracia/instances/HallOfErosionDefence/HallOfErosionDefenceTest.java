@@ -19,7 +19,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -75,7 +74,6 @@ class HallOfErosionDefenceTest {
 
     @BeforeEach
     void stubTheWorld() {
-        GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD_INTERVAL = 60;
         when(manager.getWorld(any(Npc.class))).thenAnswer(call -> worldOf.get(call.<Npc>getArgument(0)));
         when(manager.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);

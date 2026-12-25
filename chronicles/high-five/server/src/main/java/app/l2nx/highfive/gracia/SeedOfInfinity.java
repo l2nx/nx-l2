@@ -28,7 +28,7 @@ package app.l2nx.highfive.gracia;
 
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
@@ -98,7 +98,9 @@ public class SeedOfInfinity {
                 begin(1);
             }
             final long cycleEndsAt = Reentries.nextReset(new InstanceReenterTimeHolder(
-                    GraciaSeedsConfig.SOI_CYCLE_DAY, GraciaSeedsConfig.SOI_CYCLE_HOUR, 0));
+                    GameSettings.GRACIA.get().infinity().cycleDay(),
+                    GameSettings.GRACIA.get().infinity().cycleHour(),
+                    0));
             GraciaSeeds.set(
                     GraciaSeed.INFINITY,
                     state().toBuilder().cycleEndsAt(cycleEndsAt).build());
@@ -181,15 +183,15 @@ public class SeedOfInfinity {
     }
 
     public void countCohemenes() {
-        count(1, GraciaSeedsConfig.SOI_COHEMENES_KILL_COUNT);
+        count(1, GameSettings.GRACIA.get().infinity().cohemenesKills());
     }
 
     public void countEkimus() {
-        count(2, GraciaSeedsConfig.SOI_EKIMUS_KILL_COUNT);
+        count(2, GameSettings.GRACIA.get().infinity().ekimusKills());
     }
 
     public void countDefenceOfErosion() {
-        count(4, GraciaSeedsConfig.SOI_EROSION_DEFENCE_COUNT);
+        count(4, GameSettings.GRACIA.get().infinity().erosionDefences());
     }
 
     /** The last one needed ends the stage. */
