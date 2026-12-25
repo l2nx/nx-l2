@@ -19,69 +19,66 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.FrozenLabyrinth.Jinia;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Jinia AI.
+ * Jinia gives a frozen core against Freya to whoever has met Sirra again, and a black one to the others.
+ *
  * @author Adry_85
  */
-public class Jinia extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class Jinia implements Script {
     private static final int JINIA = 32781;
-
-    // Items
     private static final int FROZEN_CORE = 15469;
     private static final int BLACK_FROZEN_CORE = 15470;
-
-    // Misc
     private static final int MIN_LEVEL = 82;
 
-    private Jinia() {
-        addStartNpc(JINIA);
-        addFirstTalkId(JINIA);
-        addTalkId(JINIA);
-    }
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        if ("check".equals(event)) {
-            if (hasAtLeastOneQuestItem(player, FROZEN_CORE, BLACK_FROZEN_CORE)) {
-                htmltext = "32781-03.html";
-            } else {
-                final QuestState qs = player.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
-                if ((qs != null) && qs.isCompleted()) {
-                    giveItems(player, FROZEN_CORE, 1);
-                } else {
-                    giveItems(player, BLACK_FROZEN_CORE, 1);
-                }
-
-                htmltext = "32781-04.html";
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(JINIA)
+                .firstTalk(talk -> talk.open(pageFor(talk.player())))
+                .pages(
+                        "32781-05.html",
+                        "32781-06.html",
+                        "32781-07.html",
+                        "32781-08.html",
+                        "32781-10.html",
+                        "32781-11.html")
+                .link("check", this::giveACore);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final QuestState qs = player.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
-        if ((qs != null) && (player.getLevel() >= MIN_LEVEL)) {
-            if (qs.isCond(5) || qs.isCond(6)) {
-                return "32781-09.html";
-            } else if (qs.isCond(7)) {
-                return "32781-01.html";
-            }
+    private static String pageFor(Player player) {
+        final QuestState reunion = reunionOf(player);
+        if ((reunion == null) || (player.getLevel() < MIN_LEVEL)) {
+            return "32781-02.html";
         }
-
-        return "32781-02.html";
+        if (reunion.isCond(5) || reunion.isCond(6)) {
+            return "32781-09.html";
+        }
+        return reunion.isCond(7) ? "32781-01.html" : "32781-02.html";
     }
 
-    public static void main(String[] args) {
-        new Jinia();
+    private static QuestState reunionOf(Player player) {
+        return player.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
+    }
+
+    private void giveACore(Click click) {
+        final Player player = click.player();
+        if (items.has(player, FROZEN_CORE) || items.has(player, BLACK_FROZEN_CORE)) {
+            click.open("32781-03.html");
+            return;
+        }
+        final QuestState reunion = reunionOf(player);
+        items.give(player, (reunion != null) && reunion.isCompleted() ? FROZEN_CORE : BLACK_FROZEN_CORE, 1);
+        click.open("32781-04.html");
     }
 }

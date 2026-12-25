@@ -20,60 +20,61 @@
 package app.l2nx.highfive.scripts.ai.areas.StakatoNest.StakatoNestTeleporter;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00240_ImTheOnlyOneYouCanTrust.Q00240_ImTheOnlyOneYouCanTrust;
+import app.l2nx.highfive.world.movement.Movements;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Stakato Nest Teleport AI.
+ * Kintaijin takes a player he trusts into the Stakato Nest, with the members of the party nearby.
+ *
  * @author Charus
  */
-public class StakatoNestTeleporter extends Script {
-    // Locations
-    private static final Location[] LOCS = {
-        new Location(80456, -52322, -5640),
-        new Location(88718, -46214, -4640),
-        new Location(87464, -54221, -5120),
-        new Location(80848, -49426, -5128),
-        new Location(87682, -43291, -4128)
-    };
-
-    // NPC
+@RequiredArgsConstructor
+public final class StakatoNestTeleporter implements Script {
     private static final int KINTAIJIN = 32640;
+    private static final int NEARBY = 1000;
+    private static final Map<String, Location> PLACES = Map.of(
+            "1", new Location(80456, -52322, -5640),
+            "2", new Location(88718, -46214, -4640),
+            "3", new Location(87464, -54221, -5120),
+            "4", new Location(80848, -49426, -5128),
+            "5", new Location(87682, -43291, -4128));
 
-    private StakatoNestTeleporter() {
-        addStartNpc(KINTAIJIN);
-        addTalkId(KINTAIJIN);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final int index = Integer.parseInt(event) - 1;
-        if (LOCS.length > index) {
-            final Location loc = LOCS[index];
-            final Party party = player.getParty();
-            if (party != null) {
-                for (Player partyMember : party.membersNear(player, 1000)) {
-                    partyMember.teleToLocation(loc, true);
-                }
-            }
-
-            player.teleToLocation(loc, false);
-        }
-
-        return super.onEvent(event, npc, player);
-    }
+    private final Quests quests;
+    private final Movements movements;
+    private final Parties parties;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState accessQuest = player.getQuestState(Q00240_ImTheOnlyOneYouCanTrust.class.getSimpleName());
-        return (((accessQuest != null) && accessQuest.isCompleted()) ? "32640.htm" : "32640-no.htm");
+    public void register(ScriptRegistration on) {
+        final NpcHooks kintaijin = on.npc(KINTAIJIN)
+                .talk(talk -> talk.open(
+                        quests.of(talk.player(), Q00240_ImTheOnlyOneYouCanTrust.class)
+                                        .isCompleted()
+                                ? "32640.htm"
+                                : "32640-no.htm"));
+        PLACES.forEach((link, place) -> kintaijin.link(link, click -> send(click.player(), place)));
     }
 
-    public static void main(String[] args) {
-        new StakatoNestTeleporter();
+    private void send(Player player, Location place) {
+        // All are measured before the first of them moves.
+        final List<Player> companions = parties.partyOf(player).stream()
+                .filter(member -> (member != player) && isNearby(player, member))
+                .toList();
+        companions.forEach(member -> movements.teleportNear(member, place));
+        movements.teleport(player, place);
+    }
+
+    private static boolean isNearby(Player player, Player member) {
+        return !member.isDead()
+                && (member.getInstanceId() == player.getInstanceId())
+                && member.isInsideRadius3D(player, NEARBY);
     }
 }

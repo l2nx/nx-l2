@@ -19,30 +19,26 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.DenOfEvil.RagnaOrcs;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Ragna Orc Hero AI.
  * @author Zealar, Mobius
  */
-public class RagnaOrcHero extends Script {
+@RequiredArgsConstructor
+public final class RagnaOrcHero implements Script {
     private static final int RAGNA_ORC_HERO = 22693;
+    private static final int CHANCE_OF_THE_FIRST = 70;
 
-    private RagnaOrcHero() {
-        addSpawnId(RAGNA_ORC_HERO);
-    }
+    private final Spawns spawns;
 
     @Override
-    public void onSpawn(Npc npc) {
-        for (MinionHolder minionHolder :
-                npc.getTemplate().getParameters().getMinionList(getRandom(100) < 70 ? "Privates1" : "Privates2")) {
-            addMinion(npc.asMonster(), minionHolder.getId());
-        }
-    }
-
-    public static void main(String[] args) {
-        new RagnaOrcHero();
+    public void register(ScriptRegistration on) {
+        on.npc(RAGNA_ORC_HERO)
+                .spawn(hero -> spawns.spawnMinions(
+                        hero, ClockBridge.random().nextInt(100) < CHANCE_OF_THE_FIRST ? "Privates1" : "Privates2"));
     }
 }

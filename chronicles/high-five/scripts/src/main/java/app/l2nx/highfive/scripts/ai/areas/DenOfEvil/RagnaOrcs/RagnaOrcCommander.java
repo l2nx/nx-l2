@@ -19,34 +19,26 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.DenOfEvil.RagnaOrcs;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Ragna Orc Commander AI.
  * @author Zealar, Mobius
  */
-public class RagnaOrcCommander extends Script {
+@RequiredArgsConstructor
+public final class RagnaOrcCommander implements Script {
     private static final int RAGNA_ORC_COMMANDER = 22694;
 
-    private RagnaOrcCommander() {
-        addSpawnId(RAGNA_ORC_COMMANDER);
-    }
+    private final Spawns spawns;
 
     @Override
-    public void onSpawn(Npc npc) {
-        for (MinionHolder minionHolder : npc.getTemplate().getParameters().getMinionList("Privates1")) {
-            addMinion(npc.asMonster(), minionHolder.getId());
-        }
-
-        for (MinionHolder minionHolder :
-                npc.getTemplate().getParameters().getMinionList(getRandomBoolean() ? "Privates2" : "Privates3")) {
-            addMinion(npc.asMonster(), minionHolder.getId());
-        }
-    }
-
-    public static void main(String[] args) {
-        new RagnaOrcCommander();
+    public void register(ScriptRegistration on) {
+        on.npc(RAGNA_ORC_COMMANDER).spawn(commander -> {
+            spawns.spawnMinions(commander, "Privates1");
+            spawns.spawnMinions(commander, ClockBridge.random().nextBoolean() ? "Privates2" : "Privates3");
+        });
     }
 }
