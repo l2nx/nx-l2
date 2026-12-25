@@ -73,7 +73,8 @@ public final class Q00281_HeadForTheHills implements Script {
     private static final int MIN_LEVEL = 6;
     private static final int NO_LIMIT = 0;
     private static final int CLAWS_FOR_AN_ITEM = 50;
-    private static final int PERMILLE_OF_GEAR = 360;
+    // The highest roll of 1000 that still gives a piece of gear
+    private static final int GEAR_ROLL = 360;
 
     private static final int HUNT = 1;
 
@@ -128,7 +129,7 @@ public final class Q00281_HeadForTheHills implements Script {
             return;
         }
 
-        final int item = ClockBridge.random().nextInt(1000) < PERMILLE_OF_GEAR
+        final int item = ClockBridge.random().nextInt(1000) <= GEAR_ROLL
                 ? PIECES_OF_GEAR[ClockBridge.random().nextInt(PIECES_OF_GEAR.length)]
                 : SCROLL_OF_ESCAPE;
         items.give(player, item, 1);

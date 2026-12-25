@@ -309,11 +309,11 @@ public final class Q00233_TestOfTheWarSpirit implements Script {
         }
 
         final int roll = ClockBridge.random().nextInt(100);
-        if (roll >= 65) {
+        if (roll > 65) {
             findFirstMissing(kill, KIRUNAS_THIGH_BONE, KIRUNAS_ARM_BONE);
-        } else if (roll >= 30) {
+        } else if (roll > 30) {
             findFirstMissing(kill, KIRUNAS_SPINE, KIRUNAS_RIB_BONE);
-        } else {
+        } else if (roll > 0) {
             findFirstMissing(kill, KIRUNAS_SKULL);
         }
     }

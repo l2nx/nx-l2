@@ -264,7 +264,7 @@ public final class Q00350_EnhanceYourWeapon implements Script {
         final LevelingSoulCrystalInfo soul = souls.get(crystal.level());
         if (soul == null) {
             player.tell(MessageKey.THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_THE_SOUL);
-        } else if (ClockBridge.random().nextInt(100) >= soul.chance()) {
+        } else if (ClockBridge.random().nextInt(100) > soul.chance()) {
             player.tell(MessageKey.THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_THE_SOUL);
         } else if (items.exchange(player, item(crystal.itemId(), 1), item(crystal.leveledItemId(), 1))
                 .isDone()) {

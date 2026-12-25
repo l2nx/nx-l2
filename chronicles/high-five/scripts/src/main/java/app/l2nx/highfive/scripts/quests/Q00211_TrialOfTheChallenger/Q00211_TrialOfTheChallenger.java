@@ -205,16 +205,16 @@ public final class Q00211_TrialOfTheChallenger implements Script {
     }
 
     private void giveATreasure(Player player, int draw) {
-        if (draw >= 90) {
+        if (draw > 90) {
             items.reward(player, MITHRIL_SCALE_GAITERS_MATERIAL, 1);
             items.reward(player, BRIGAMDINE_GAUNTLET_PATTERN, 1);
             items.reward(player, MANTICOR_SKIN_GAITERS_PATTERN, 1);
             items.reward(player, GAUNTLET_OF_REPOSE_PATTERN, 1);
             items.reward(player, IRON_BOOTS_DESIGN, 1);
-        } else if (draw >= 70) {
+        } else if (draw > 70) {
             items.reward(player, TOME_OF_BLOOD_PAGE, 1);
             items.reward(player, ELVEN_NECKLACE_BEADS, 1);
-        } else if (draw >= 40) {
+        } else if (draw > 40) {
             items.reward(player, WHITE_TUNIC_PATTERN, 1);
         } else {
             items.reward(player, IRON_BOOTS_DESIGN, 1);

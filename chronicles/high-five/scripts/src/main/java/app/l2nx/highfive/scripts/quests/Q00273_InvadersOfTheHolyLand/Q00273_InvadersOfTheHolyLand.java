@@ -49,7 +49,7 @@ public final class Q00273_InvadersOfTheHolyLand implements Script {
     private static final int RED_SOULSTONE = 1476;
     private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
 
-    // Monsters, with the percent of the black stone; the red one comes otherwise
+    // Monsters, with the highest roll of 100 that still gives the black stone; above it the red one comes
     private static final Map<Integer, Integer> MONSTERS = Map.of(
             20311, 90, // Rakeclaw Imp
             20312, 87, // Rakeclaw Imp Hunter
@@ -85,7 +85,7 @@ public final class Q00273_InvadersOfTheHolyLand implements Script {
     }
 
     private void findAStone(QuestKill kill, int black) {
-        final int stone = ClockBridge.random().nextInt(100) < black ? BLACK_SOULSTONE : RED_SOULSTONE;
+        final int stone = ClockBridge.random().nextInt(100) <= black ? BLACK_SOULSTONE : RED_SOULSTONE;
         items.collect(kill.player(), kill.npc(), stone, 1, NO_LIMIT);
     }
 

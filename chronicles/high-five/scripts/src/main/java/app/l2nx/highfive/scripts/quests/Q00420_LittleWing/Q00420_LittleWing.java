@@ -592,7 +592,7 @@ public final class Q00420_LittleWing implements Script {
     /** Of a player of the old quest only the scale in the bag tells which drake they help. */
     private boolean isAfterTheThief(Player player, Drake drake) {
         final int thief = quests.of(player, getClass()).get(THIEF);
-        return thief == 0 ? items.has(player, drake.scale()) : thief == drake.thief();
+        return thief == drake.thief();
     }
 
     private boolean hasAllEggs(Player player, Drake drake) {
