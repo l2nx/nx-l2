@@ -23,32 +23,37 @@
 package app.l2nx.highfive.scripts.quests.Q00105_SkirmishWithOrcs;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import app.l2nx.highfive.util.LocationUtil;
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Skimirish with Orcs (105)
  * @author Janiko
  */
-public class Q00105_SkirmishWithOrcs extends Quest {
+@RequiredArgsConstructor
+public final class Q00105_SkirmishWithOrcs implements Script {
     // NPC
     private static final int KENDNELL = 30218;
 
     // Items
+    private static final int RED_SUNSET_STAFF = 754;
+    private static final int RED_SUNSET_SWORD = 981;
+    private static final int LESSER_HEALING_POTION = 1060;
+    private static final int SOULSHOT_NO_GRADE = 1835;
     private static final int KENDELLS_1ST_ORDER = 1836;
     private static final int KENDELLS_2ND_ORDER = 1837;
     private static final int KENDELLS_3RD_ORDER = 1838;
@@ -58,212 +63,168 @@ public class Q00105_SkirmishWithOrcs extends Quest {
     private static final int KENDELLS_7TH_ORDER = 1842;
     private static final int KENDELLS_8TH_ORDER = 1843;
     private static final int KABOO_CHIEFS_1ST_TORQUE = 1844;
-    private static final int KABOO_CHIEFS_2ST_TORQUE = 1845;
-    private static final Map<Integer, Integer> MONSTER_DROP = new HashMap<>();
-
-    static {
-        MONSTER_DROP.put(27059, KENDELLS_1ST_ORDER); // Uoph (Kaboo Chief)
-        MONSTER_DROP.put(27060, KENDELLS_2ND_ORDER); // Kracha (Kaboo Chief)
-        MONSTER_DROP.put(27061, KENDELLS_3RD_ORDER); // Batoh (Kaboo Chief)
-        MONSTER_DROP.put(27062, KENDELLS_4TH_ORDER); // Tanukia (Kaboo Chief)
-        MONSTER_DROP.put(27064, KENDELLS_5TH_ORDER); // Turel (Kaboo Chief)
-        MONSTER_DROP.put(27065, KENDELLS_6TH_ORDER); // Roko (Kaboo Chief)
-        MONSTER_DROP.put(27067, KENDELLS_7TH_ORDER); // Kamut (Kaboo Chief)
-        MONSTER_DROP.put(27068, KENDELLS_8TH_ORDER); // Murtika (Kaboo Chief)
-    }
-
-    private static final int[] KENDNELLS_ORDERS = {
-        KENDELLS_1ST_ORDER,
-        KENDELLS_2ND_ORDER,
-        KENDELLS_3RD_ORDER,
-        KENDELLS_4TH_ORDER,
-        KENDELLS_5TH_ORDER,
-        KENDELLS_6TH_ORDER,
-        KENDELLS_7TH_ORDER,
-        KENDELLS_8TH_ORDER
+    private static final int KABOO_CHIEFS_2ND_TORQUE = 1845;
+    private static final int SPIRITSHOT_NO_GRADE = 2509;
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
+    private static final int SPIRITSHOTS_FOR_BEGINNERS = 5790;
+    private static final int[] ECHO_CRYSTALS = {
+        4412, // Theme of Battle
+        4413, // Theme of Love
+        4414, // Theme of Solitude
+        4415, // Theme of Feast
+        4416 // Theme of Celebration
     };
-    private static final ItemHolder[] REWARDS = {
-        new ItemHolder(1060, 100), // Lesser Healing Potion
-        new ItemHolder(4412, 10), // Echo Crystal - Theme of Battle
-        new ItemHolder(4413, 10), // Echo Crystal - Theme of Love
-        new ItemHolder(4414, 10), // Echo Crystal - Theme of Solitude
-        new ItemHolder(4415, 10), // Echo Crystal - Theme of Feast
-        new ItemHolder(4416, 10), // Echo Crystal - Theme of Celebration
-    };
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5790, 3000);
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 7000);
-    private static final ItemHolder SOULSHOTS_NO_GRADE = new ItemHolder(1835, 1000);
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE = new ItemHolder(2509, 500);
-    private static final ItemHolder RED_SUNSET_SWORD = new ItemHolder(981, 1);
-    private static final ItemHolder RED_SUNSET_STAFF = new ItemHolder(754, 1);
+
+    // Monsters: the Kaboo Chiefs and the order that names each
+    private static final Map<Integer, Integer> FIRST_CHIEFS = Map.of(
+            27059, KENDELLS_1ST_ORDER,
+            27060, KENDELLS_2ND_ORDER,
+            27061, KENDELLS_3RD_ORDER,
+            27062, KENDELLS_4TH_ORDER);
+    private static final Map<Integer, Integer> SECOND_CHIEFS = Map.of(
+            27064, KENDELLS_5TH_ORDER,
+            27065, KENDELLS_6TH_ORDER,
+            27067, KENDELLS_7TH_ORDER,
+            27068, KENDELLS_8TH_ORDER);
 
     // Misc
     private static final int MIN_LEVEL = 10;
-    private static final int GUIDE_MISSION = 41;
+    private static final int ROOKIE_UNDER_LEVEL = 25;
+    private static final int ORDERS_OF_A_KIND = 4;
+    private static final int GUIDE_ERRAND = 100000;
+    /** The item id of the order given last. */
+    private static final QuestCounter ORDER = QuestCounter.named("order");
 
-    public Q00105_SkirmishWithOrcs() {
-        super(105);
-        addStartNpc(KENDNELL);
-        addTalkId(KENDNELL);
-        addKillId(MONSTER_DROP.keySet());
-        registerQuestItems(KENDNELLS_ORDERS);
-    }
+    private static final int HUNT_THE_FIRST_CHIEF = 1;
+    private static final int REPORT_THE_FIRST_CHIEF = 2;
+    private static final int HUNT_THE_SECOND_CHIEF = 3;
+    private static final int REPORT_THE_SECOND_CHIEF = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30218-04.html": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    giveItems(player, KENDNELLS_ORDERS[getRandom(0, 3)], 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30218-05.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case 27059:
-                case 27060:
-                case 27061:
-                case 27062: {
-                    if (qs.isCond(1) && hasQuestItems(killer, MONSTER_DROP.get(npc.getId()))) {
-                        giveItems(killer, KABOO_CHIEFS_1ST_TORQUE, 1);
-                        qs.setCond(2, true);
-                    }
-                    break;
-                }
-                case 27064:
-                case 27065:
-                case 27067:
-                case 27068: {
-                    if (qs.isCond(3) && hasQuestItems(killer, MONSTER_DROP.get(npc.getId()))) {
-                        giveItems(killer, KABOO_CHIEFS_2ST_TORQUE, 1);
-                        qs.setCond(4, true);
-                    }
-                    break;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 105)
+                .items(
+                        KENDELLS_1ST_ORDER,
+                        KENDELLS_2ND_ORDER,
+                        KENDELLS_3RD_ORDER,
+                        KENDELLS_4TH_ORDER,
+                        KENDELLS_5TH_ORDER,
+                        KENDELLS_6TH_ORDER,
+                        KENDELLS_7TH_ORDER,
+                        KENDELLS_8TH_ORDER,
+                        KABOO_CHIEFS_1ST_TORQUE,
+                        KABOO_CHIEFS_2ND_TORQUE);
+
+        quest.start(KENDNELL)
+                .requires(player -> player.getRace() == Race.ELF, "30218-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30218-02.htm")
+                .offer("30218-03.htm")
+                .accept("30218-04.html", this::begin);
+        quest.link(KENDNELL, "30218-05.html")
+                .atStep(HUNT_THE_FIRST_CHIEF, REPORT_THE_FIRST_CHIEF, HUNT_THE_SECOND_CHIEF, REPORT_THE_SECOND_CHIEF)
+                .open();
+        quest.talk(KENDNELL).atStep(HUNT_THE_FIRST_CHIEF).open("30218-06.html");
+        quest.talk(KENDNELL).atStep(REPORT_THE_FIRST_CHIEF).run(this::giveTheSecondOrder);
+        quest.talk(KENDNELL).atStep(HUNT_THE_SECOND_CHIEF).open("30218-08.html");
+        quest.talk(KENDNELL).atStep(REPORT_THE_SECOND_CHIEF).run(this::reward);
+
+        FIRST_CHIEFS.forEach((chief, order) -> {
+            quest.giveAgain(
+                    items,
+                    KENDNELL,
+                    order,
+                    progress -> progress.get(ORDER) == order,
+                    HUNT_THE_FIRST_CHIEF,
+                    REPORT_THE_FIRST_CHIEF);
+            // Also at the next step: who has lost the torque since then takes it again.
+            quest.kill(chief)
+                    .atStep(HUNT_THE_FIRST_CHIEF, REPORT_THE_FIRST_CHIEF)
+                    .byKiller()
+                    .run(kill -> takeTheTorque(kill, order, KABOO_CHIEFS_1ST_TORQUE, REPORT_THE_FIRST_CHIEF));
+        });
+        SECOND_CHIEFS.forEach((chief, order) -> {
+            quest.giveAgain(
+                    items,
+                    KENDNELL,
+                    order,
+                    progress -> progress.get(ORDER) == order,
+                    HUNT_THE_SECOND_CHIEF,
+                    REPORT_THE_SECOND_CHIEF);
+            quest.kill(chief)
+                    .atStep(HUNT_THE_SECOND_CHIEF, REPORT_THE_SECOND_CHIEF)
+                    .byKiller()
+                    .run(kill -> takeTheTorque(kill, order, KABOO_CHIEFS_2ND_TORQUE, REPORT_THE_SECOND_CHIEF));
+        });
+    }
+
+    private void begin(QuestClick click) {
+        final int order = KENDELLS_1ST_ORDER + ClockBridge.random().nextInt(ORDERS_OF_A_KIND);
+        items.give(click.player(), order, 1);
+        click.progress().set(ORDER, order);
+        click.open("30218-04.html");
+    }
+
+    private void takeTheTorque(QuestKill kill, int order, int torque, int nextStep) {
+        final Player player = kill.player();
+        if (items.has(player, order) && !items.has(player, torque)) {
+            items.give(player, torque, 1);
+            kill.progress().advanceTo(nextStep);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (talker.getRace() == Race.ELF) {
-                    htmltext = (talker.getLevel() >= MIN_LEVEL) ? "30218-03.htm" : "30218-02.htm";
-                } else {
-                    htmltext = "30218-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (hasAtLeastOneQuestItem(
-                        talker, KENDELLS_1ST_ORDER, KENDELLS_2ND_ORDER, KENDELLS_3RD_ORDER, KENDELLS_4TH_ORDER)) {
-                    htmltext = "30218-06.html";
-                }
-
-                if (qs.isCond(2) && hasQuestItems(talker, KABOO_CHIEFS_1ST_TORQUE)) {
-                    for (int i = 0; i < 4; i++) {
-                        takeItems(talker, KENDNELLS_ORDERS[i], -1);
-                    }
-
-                    takeItems(talker, KABOO_CHIEFS_1ST_TORQUE, 1);
-                    giveItems(talker, KENDNELLS_ORDERS[getRandom(4, 7)], 1);
-                    qs.setCond(3, true);
-                    htmltext = "30218-07.html";
-                }
-
-                if (hasAtLeastOneQuestItem(
-                        talker, KENDELLS_5TH_ORDER, KENDELLS_6TH_ORDER, KENDELLS_7TH_ORDER, KENDELLS_8TH_ORDER)) {
-                    htmltext = "30218-08.html";
-                }
-
-                if (qs.isCond(4) && hasQuestItems(talker, KABOO_CHIEFS_2ST_TORQUE)) {
-                    for (ItemHolder reward : REWARDS) {
-                        giveItems(talker, reward);
-                    }
-
-                    if (!talker.isMageClass()) {
-                        giveItems(talker, SOULSHOTS_NO_GRADE);
-                    } else {
-                        giveItems(talker, SPIRITSHOTS_NO_GRADE);
-                    }
-
-                    if (!talker.isMageClass() && !qs.isCompleted()) {
-                        giveItems(talker, RED_SUNSET_SWORD);
-                    } else if (!qs.isCompleted()) {
-                        giveItems(talker, RED_SUNSET_STAFF);
-                    }
-
-                    if (talker.getLevel() < 25) {
-                        if (talker.isMageClass()) {
-                            giveItems(talker, SPIRITSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(talker, "tutorial_voice_027");
-                        } else {
-                            giveItems(talker, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(talker, "tutorial_voice_026");
-                        }
-                    }
-
-                    talker.tell(GestureShown.of(talker, 3));
-
-                    // Newbie Guide.
-                    final Quest newbieGuide = ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                    if (newbieGuide != null) {
-                        final QuestState newbieGuideQs = newbieGuide.getQuestState(talker, true);
-                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                            talker.tell(ScreenLineShown.of(
-                                    NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 1000000) / 100000) != 1) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(
-                                    newbieGuideQs,
-                                    GUIDE_MISSION,
-                                    getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 100000);
-                            talker.tell(ScreenLineShown.of(
-                                    NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        }
-                    }
-
-                    giveAdena(talker, 17599, true);
-                    addExpAndSp(talker, 41478, 3555);
-                    qs.exitQuest(false, true);
-                    htmltext = "30218-09.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(talker);
-                break;
-            }
+    private void giveTheSecondOrder(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, KABOO_CHIEFS_1ST_TORQUE, 1)) {
+            talk.open("30218-06.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(player, KENDELLS_1ST_ORDER, KENDELLS_2ND_ORDER, KENDELLS_3RD_ORDER, KENDELLS_4TH_ORDER);
+        final int order = KENDELLS_5TH_ORDER + ClockBridge.random().nextInt(ORDERS_OF_A_KIND);
+        items.give(player, order, 1);
+        talk.progress().set(ORDER, order);
+        talk.progress().advanceTo(HUNT_THE_SECOND_CHIEF);
+        talk.open("30218-07.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, KABOO_CHIEFS_2ND_TORQUE)) {
+            talk.open("30218-08.html");
+            return;
+        }
+
+        items.give(player, LESSER_HEALING_POTION, 100);
+        for (int crystal : ECHO_CRYSTALS) {
+            items.give(player, crystal, 10);
+        }
+        if (player.isMageClass()) {
+            items.give(player, SPIRITSHOT_NO_GRADE, 500);
+            items.give(player, RED_SUNSET_STAFF, 1);
+        } else {
+            items.give(player, SOULSHOT_NO_GRADE, 1000);
+            items.give(player, RED_SUNSET_SWORD, 1);
+        }
+        if (player.getLevel() < ROOKIE_UNDER_LEVEL) {
+            if (player.isMageClass()) {
+                items.give(player, SPIRITSHOTS_FOR_BEGINNERS, 3000);
+                player.tell(new SoundPlayed("tutorial_voice_027"));
+            } else {
+                items.give(player, SOULSHOTS_FOR_BEGINNERS, 7000);
+                player.tell(new SoundPlayed("tutorial_voice_026"));
+            }
+        }
+        quests.celebrate(player);
+        NewbieGuide.finishErrand(
+                player,
+                GUIDE_ERRAND,
+                NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        items.rewardAdena(player, 17599);
+        quests.rewardExperience(player, 41478, 3555);
+        talk.progress().finish();
+        talk.open("30218-09.html");
     }
 }

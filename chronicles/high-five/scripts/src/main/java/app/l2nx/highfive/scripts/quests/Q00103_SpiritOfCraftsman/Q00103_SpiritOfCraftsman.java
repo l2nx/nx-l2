@@ -23,23 +23,26 @@
 package app.l2nx.highfive.scripts.quests.Q00103_SpiritOfCraftsman;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Spirit of Craftsman (103)
  * @author Janiko
  */
-public class Q00103_SpiritOfCraftsman extends Quest {
+@RequiredArgsConstructor
+public final class Q00103_SpiritOfCraftsman implements Script {
     // NPCs
     private static final int BLACKSMITH_KAROYD = 30307;
     private static final int CECON = 30132;
@@ -53,7 +56,19 @@ public class Q00103_SpiritOfCraftsman extends Quest {
     private static final int PRESERVE_OIL = 972;
     private static final int ZOMBIE_HEAD = 973;
     private static final int STEELBENDERS_HEAD = 974;
+    private static final int BLOODSABER = 975;
+    private static final int LESSER_HEALING_POTION = 1060;
     private static final int BONE_FRAGMENT = 1107;
+    private static final int SOULSHOT_NO_GRADE = 1835;
+    private static final int SPIRITSHOT_NO_GRADE = 2509;
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
+    private static final int[] ECHO_CRYSTALS = {
+        4412, // Theme of Battle
+        4413, // Theme of Love
+        4414, // Theme of Solitude
+        4415, // Theme of Feast
+        4416 // Theme of Celebration
+    };
 
     // Monsters
     private static final int MARSH_ZOMBIE = 20015;
@@ -61,220 +76,197 @@ public class Q00103_SpiritOfCraftsman extends Quest {
     private static final int SKELETON_HUNTER = 20517;
     private static final int SKELETON_HUNTER_ARCHER = 20518;
 
-    // Rewards
-    private static final int BLOODSABER = 975;
-    private static final ItemHolder[] REWARDS = {
-        new ItemHolder(1060, 100), // Lesser Healing Potion
-        new ItemHolder(4412, 10), // Echo Crystal - Theme of Battle
-        new ItemHolder(4413, 10), // Echo Crystal - Theme of Love
-        new ItemHolder(4414, 10), // Echo Crystal - Theme of Solitude
-        new ItemHolder(4415, 10), // Echo Crystal - Theme of Feast
-        new ItemHolder(4416, 10), // Echo Crystal - Theme of Celebration
-    };
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 7000);
-    private static final ItemHolder SOULSHOTS_NO_GRADE = new ItemHolder(1835, 1000);
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE = new ItemHolder(2509, 500);
-
     // Misc
     private static final int MIN_LEVEL = 10;
-    private static final int GUIDE_MISSION = 41;
+    private static final int ROOKIE_UNDER_LEVEL = 25;
+    private static final int BONES = 10;
+    private static final double HEAD_CHANCE = 0.5;
+    private static final int GUIDE_ERRAND = 100000;
 
-    public Q00103_SpiritOfCraftsman() {
-        super(103);
-        addStartNpc(BLACKSMITH_KAROYD);
-        addTalkId(BLACKSMITH_KAROYD, CECON, HARNE);
-        addKillId(MARSH_ZOMBIE, DOOM_SOLDIER, SKELETON_HUNTER, SKELETON_HUNTER_ARCHER);
-        registerQuestItems(
-                KAROYDS_LETTER,
-                CECKTINONS_VOUCHER1,
-                CECKTINONS_VOUCHER2,
-                SOUL_CATCHER,
-                PRESERVE_OIL,
-                ZOMBIE_HEAD,
-                STEELBENDERS_HEAD,
-                BONE_FRAGMENT);
-    }
+    private static final int VISIT_CECKTINON = 1;
+    private static final int VISIT_HARNE = 2;
+    private static final int GATHER_THE_BONES = 3;
+    private static final int RETURN_WITH_THE_BONES = 4;
+    private static final int BRING_THE_SOUL_CATCHER = 5;
+    private static final int HUNT_THE_ZOMBIE = 6;
+    private static final int RETURN_WITH_THE_ZOMBIE_HEAD = 7;
+    private static final int BRING_STEELBENDERS_HEAD = 8;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30307-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30307-05.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    giveItems(player, KAROYDS_LETTER, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (npc.getId()) {
-            case BLACKSMITH_KAROYD: {
-                if (qs.isCreated()) {
-                    if (talker.getRace() != Race.DARK_ELF) {
-                        htmltext = "30307-01.htm";
-                    } else if (talker.getLevel() < MIN_LEVEL) {
-                        htmltext = "30307-02.htm";
-                    } else {
-                        htmltext = "30307-03.htm";
-                    }
-                } else if (qs.isStarted()) {
-                    if (hasAtLeastOneQuestItem(talker, KAROYDS_LETTER, CECKTINONS_VOUCHER1, CECKTINONS_VOUCHER2)) {
-                        htmltext = "30307-06.html";
-                    } else if (hasQuestItems(talker, STEELBENDERS_HEAD)) {
-                        if ((talker.getLevel() < 25) && !talker.isMageClass()) {
-                            giveItems(talker, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(talker, "tutorial_voice_026");
-                        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 103)
+                .items(
+                        KAROYDS_LETTER,
+                        CECKTINONS_VOUCHER1,
+                        CECKTINONS_VOUCHER2,
+                        SOUL_CATCHER,
+                        PRESERVE_OIL,
+                        ZOMBIE_HEAD,
+                        STEELBENDERS_HEAD,
+                        BONE_FRAGMENT);
 
-                        if (!talker.isMageClass()) {
-                            giveItems(talker, SOULSHOTS_NO_GRADE);
-                        } else {
-                            giveItems(talker, SPIRITSHOTS_NO_GRADE);
-                        }
+        quest.start(BLACKSMITH_KAROYD)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30307-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30307-02.htm")
+                .offer("30307-03.htm")
+                .pages("30307-04.htm")
+                .accept("30307-05.htm", this::begin);
+        quest.talk(BLACKSMITH_KAROYD)
+                .atStep(VISIT_CECKTINON, VISIT_HARNE, GATHER_THE_BONES, RETURN_WITH_THE_BONES)
+                .open("30307-06.html");
+        quest.talk(BLACKSMITH_KAROYD).atStep(BRING_STEELBENDERS_HEAD).run(this::reward);
 
-                        for (ItemHolder reward : REWARDS) {
-                            giveItems(talker, reward);
-                        }
+        quest.talk(CECON).atStep(VISIT_CECKTINON).run(this::takeTheLetter);
+        quest.talk(CECON)
+                .atStep(VISIT_HARNE, GATHER_THE_BONES, RETURN_WITH_THE_BONES)
+                .open("30132-02.html");
+        quest.talk(CECON).atStep(BRING_THE_SOUL_CATCHER).run(this::takeTheSoulCatcher);
+        quest.talk(CECON).atStep(HUNT_THE_ZOMBIE).open("30132-04.html");
+        quest.talk(CECON).atStep(RETURN_WITH_THE_ZOMBIE_HEAD).run(this::takeTheZombieHead);
+        quest.talk(CECON).atStep(BRING_STEELBENDERS_HEAD).open("30132-06.html");
 
-                        // Newbie Guide.
-                        final Quest newbieGuide =
-                                ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                        if (newbieGuide != null) {
-                            final QuestState newbieGuideQs = newbieGuide.getQuestState(talker, true);
-                            if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                talker.tell(ScreenLineShown.of(
-                                        NpcStringId
-                                                .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                        Duration.ofSeconds(5)));
-                            } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 1000000) / 100000) != 1) {
-                                setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                setNRMemoState(
-                                        newbieGuideQs,
-                                        GUIDE_MISSION,
-                                        getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 100000);
-                                talker.tell(ScreenLineShown.of(
-                                        NpcStringId
-                                                .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                        Duration.ofSeconds(5)));
-                            }
-                        }
+        quest.talk(HARNE).atStep(VISIT_HARNE).run(this::takeTheVoucher);
+        quest.talk(HARNE).atStep(GATHER_THE_BONES, RETURN_WITH_THE_BONES).run(this::takeTheBones);
+        quest.talk(HARNE).atStep(BRING_THE_SOUL_CATCHER).open("30144-04.html");
 
-                        addExpAndSp(talker, 46663, 3999);
-                        giveAdena(talker, 19799, true);
-                        rewardItems(talker, BLOODSABER, 1);
-                        qs.exitQuest(false, true);
-                        talker.tell(GestureShown.of(talker, 3));
-                        htmltext = "30307-07.html";
-                    }
-                } else if (qs.isCompleted()) {
-                    htmltext = getAlreadyCompletedMsg(talker);
-                }
-                break;
-            }
-            case CECON: {
-                if (qs.isStarted()) {
-                    if (hasQuestItems(talker, KAROYDS_LETTER)) {
-                        qs.setCond(2, true);
-                        takeItems(talker, KAROYDS_LETTER, 1);
-                        giveItems(talker, CECKTINONS_VOUCHER1, 1);
-                        htmltext = "30132-01.html";
-                    } else if (hasAtLeastOneQuestItem(talker, CECKTINONS_VOUCHER1, CECKTINONS_VOUCHER2)) {
-                        htmltext = "30132-02.html";
-                    } else if (hasQuestItems(talker, SOUL_CATCHER)) {
-                        qs.setCond(6, true);
-                        takeItems(talker, SOUL_CATCHER, 1);
-                        giveItems(talker, PRESERVE_OIL, 1);
-                        htmltext = "30132-03.html";
-                    } else if (hasQuestItems(talker, PRESERVE_OIL)
-                            && !hasQuestItems(talker, ZOMBIE_HEAD, STEELBENDERS_HEAD)) {
-                        htmltext = "30132-04.html";
-                    } else if (hasQuestItems(talker, ZOMBIE_HEAD)) {
-                        qs.setCond(8, true);
-                        takeItems(talker, ZOMBIE_HEAD, 1);
-                        giveItems(talker, STEELBENDERS_HEAD, 1);
-                        htmltext = "30132-05.html";
-                    } else if (hasQuestItems(talker, STEELBENDERS_HEAD)) {
-                        htmltext = "30132-06.html";
-                    }
-                }
-                break;
-            }
-            case HARNE: {
-                if (qs.isStarted()) {
-                    if (hasQuestItems(talker, CECKTINONS_VOUCHER1)) {
-                        qs.setCond(3, true);
-                        takeItems(talker, CECKTINONS_VOUCHER1, 1);
-                        giveItems(talker, CECKTINONS_VOUCHER2, 1);
-                        htmltext = "30144-01.html";
-                    } else if (hasQuestItems(talker, CECKTINONS_VOUCHER2)) {
-                        if (getQuestItemsCount(talker, BONE_FRAGMENT) >= 10) {
-                            qs.setCond(5, true);
-                            takeItems(talker, CECKTINONS_VOUCHER2, 1);
-                            takeItems(talker, BONE_FRAGMENT, 10);
-                            giveItems(talker, SOUL_CATCHER, 1);
-                            htmltext = "30144-03.html";
-                        } else {
-                            htmltext = "30144-02.html";
-                        }
-                    } else if (hasQuestItems(talker, SOUL_CATCHER)) {
-                        htmltext = "30144-04.html";
-                    }
-                }
-                break;
-            }
-        }
+        quest.giveAgain(items, BLACKSMITH_KAROYD, KAROYDS_LETTER, VISIT_CECKTINON);
+        quest.giveAgain(items, CECON, CECKTINONS_VOUCHER1, VISIT_HARNE);
+        quest.giveAgain(items, HARNE, CECKTINONS_VOUCHER2, GATHER_THE_BONES, RETURN_WITH_THE_BONES);
+        quest.giveAgain(items, HARNE, SOUL_CATCHER, BRING_THE_SOUL_CATCHER);
+        quest.giveAgain(items, CECON, PRESERVE_OIL, HUNT_THE_ZOMBIE);
+        quest.giveAgain(items, CECON, STEELBENDERS_HEAD, BRING_STEELBENDERS_HEAD);
 
-        return htmltext;
+        // Also at the next step: who has lost bones or the head since then hunts them again.
+        quest.kill(DOOM_SOLDIER, SKELETON_HUNTER, SKELETON_HUNTER_ARCHER)
+                .atStep(GATHER_THE_BONES, RETURN_WITH_THE_BONES)
+                .byRandomMember(player -> items.count(player, BONE_FRAGMENT) < BONES)
+                .run(this::collectBones);
+        quest.kill(MARSH_ZOMBIE)
+                .atStep(HUNT_THE_ZOMBIE, RETURN_WITH_THE_ZOMBIE_HEAD)
+                .byRandomMember(this::needsTheHead)
+                .run(this::cutTheHead);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs == null) {
+    private void begin(QuestClick click) {
+        items.give(click.player(), KAROYDS_LETTER, 1);
+        click.open("30307-05.htm");
+    }
+
+    private void takeTheLetter(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, KAROYDS_LETTER, 1)) {
+            talk.openNothingHere();
             return;
         }
 
-        // The helper picks the party member that gets the drop, so every step below has to address that same player.
-        final Player player = qs.getPlayer();
+        talk.progress().advanceTo(VISIT_HARNE);
+        items.give(player, CECKTINONS_VOUCHER1, 1);
+        talk.open("30132-01.html");
+    }
 
-        switch (npc.getId()) {
-            case MARSH_ZOMBIE: {
-                if (hasQuestItems(player, PRESERVE_OIL) && (getRandom(10) < 5)) {
-                    giveItems(player, ZOMBIE_HEAD, 1);
-                    takeItems(player, PRESERVE_OIL, -1);
-                    qs.setCond(7, true);
-                }
-                break;
-            }
-            case DOOM_SOLDIER:
-            case SKELETON_HUNTER:
-            case SKELETON_HUNTER_ARCHER: {
-                if (hasQuestItems(player, CECKTINONS_VOUCHER2)
-                        && giveItemRandomly(player, npc, BONE_FRAGMENT, 1, 10, 1, true)) {
-                    qs.setCond(4, true);
-                }
-                break;
-            }
+    private void takeTheVoucher(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, CECKTINONS_VOUCHER1, 1)) {
+            talk.openNothingHere();
+            return;
         }
+
+        talk.progress().advanceTo(GATHER_THE_BONES);
+        items.give(player, CECKTINONS_VOUCHER2, 1);
+        talk.open("30144-01.html");
+    }
+
+    private void collectBones(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), BONE_FRAGMENT, 1, BONES)) {
+            kill.progress().advanceQuietlyTo(RETURN_WITH_THE_BONES);
+        }
+    }
+
+    private void takeTheBones(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.count(player, BONE_FRAGMENT) < BONES) {
+            talk.open("30144-02.html");
+            return;
+        }
+
+        talk.progress().advanceTo(BRING_THE_SOUL_CATCHER);
+        items.take(player, CECKTINONS_VOUCHER2, 1);
+        items.take(player, BONE_FRAGMENT, BONES);
+        items.give(player, SOUL_CATCHER, 1);
+        talk.open("30144-03.html");
+    }
+
+    private void takeTheSoulCatcher(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, SOUL_CATCHER, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        talk.progress().advanceTo(HUNT_THE_ZOMBIE);
+        items.give(player, PRESERVE_OIL, 1);
+        talk.open("30132-03.html");
+    }
+
+    private boolean needsTheHead(Player player) {
+        // The oil is used up with the first head: a second one is cut without it.
+        return !items.has(player, ZOMBIE_HEAD)
+                && (items.has(player, PRESERVE_OIL)
+                        || quests.of(player, getClass()).isAtStep(RETURN_WITH_THE_ZOMBIE_HEAD));
+    }
+
+    private void cutTheHead(QuestKill kill) {
+        final Player player = kill.player();
+        if (items.collect(player, kill.npc(), ZOMBIE_HEAD, 1, 1, 1, HEAD_CHANCE, false)) {
+            items.takeAll(player, PRESERVE_OIL);
+            kill.progress().advanceTo(RETURN_WITH_THE_ZOMBIE_HEAD);
+        }
+    }
+
+    private void takeTheZombieHead(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, ZOMBIE_HEAD, 1)) {
+            talk.open("30132-04.html");
+            return;
+        }
+
+        talk.progress().advanceTo(BRING_STEELBENDERS_HEAD);
+        items.give(player, STEELBENDERS_HEAD, 1);
+        talk.open("30132-05.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, STEELBENDERS_HEAD)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        if ((player.getLevel() < ROOKIE_UNDER_LEVEL) && !player.isMageClass()) {
+            items.give(player, SOULSHOTS_FOR_BEGINNERS, 7000);
+            player.tell(new SoundPlayed("tutorial_voice_026"));
+        }
+        if (player.isMageClass()) {
+            items.give(player, SPIRITSHOT_NO_GRADE, 500);
+        } else {
+            items.give(player, SOULSHOT_NO_GRADE, 1000);
+        }
+        items.give(player, LESSER_HEALING_POTION, 100);
+        for (int crystal : ECHO_CRYSTALS) {
+            items.give(player, crystal, 10);
+        }
+        NewbieGuide.finishErrand(
+                player,
+                GUIDE_ERRAND,
+                NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        quests.rewardExperience(player, 46663, 3999);
+        items.rewardAdena(player, 19799);
+        items.reward(player, BLOODSABER, 1);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30307-07.html");
     }
 }

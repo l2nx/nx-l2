@@ -32,18 +32,10 @@ import app.l2nx.highfive.scripts.quests.Dummy.Q00206_DwarfTutorial;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00207_NewbieWeaponCoupon;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00208_NewbieAccessoryCoupon;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00209_KamaelTutorial;
-import app.l2nx.highfive.scripts.quests.Q00001_LettersOfLove.Q00001_LettersOfLove;
-import app.l2nx.highfive.scripts.quests.Q00002_WhatWomenWant.Q00002_WhatWomenWant;
-import app.l2nx.highfive.scripts.quests.Q00004_LongLiveThePaagrioLord.Q00004_LongLiveThePaagrioLord;
-import app.l2nx.highfive.scripts.quests.Q00005_MinersFavor.Q00005_MinersFavor;
 import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder;
 import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
 import app.l2nx.highfive.scripts.quests.Q00065_CertifiedSoulBreaker.Q00065_CertifiedSoulBreaker;
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
-import app.l2nx.highfive.scripts.quests.Q00101_SwordOfSolidarity.Q00101_SwordOfSolidarity;
-import app.l2nx.highfive.scripts.quests.Q00103_SpiritOfCraftsman.Q00103_SpiritOfCraftsman;
-import app.l2nx.highfive.scripts.quests.Q00104_SpiritOfMirrors.Q00104_SpiritOfMirrors;
-import app.l2nx.highfive.scripts.quests.Q00105_SkirmishWithOrcs.Q00105_SkirmishWithOrcs;
 import app.l2nx.highfive.scripts.quests.Q00106_ForgottenTruth.Q00106_ForgottenTruth;
 import app.l2nx.highfive.scripts.quests.Q00107_MercilessPunishment.Q00107_MercilessPunishment;
 import app.l2nx.highfive.scripts.quests.Q00108_JumbleTumbleDiamondFuss.Q00108_JumbleTumbleDiamondFuss;
@@ -95,8 +87,6 @@ import app.l2nx.highfive.scripts.quests.Q00367_ElectrifyingRecharge.Q00367_Elect
 import app.l2nx.highfive.scripts.quests.Q00378_GrandFeast.Q00378_GrandFeast;
 import app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_WarehouseKeepersPastime;
 import app.l2nx.highfive.scripts.quests.Q00386_StolenDignity.Q00386_StolenDignity;
-import app.l2nx.highfive.scripts.quests.Q00401_PathOfTheWarrior.Q00401_PathOfTheWarrior;
-import app.l2nx.highfive.scripts.quests.Q00403_PathOfTheRogue.Q00403_PathOfTheRogue;
 import app.l2nx.highfive.scripts.quests.Q00407_PathOfTheElvenScout.Q00407_PathOfTheElvenScout;
 import app.l2nx.highfive.scripts.quests.Q00414_PathOfTheOrcRaider.Q00414_PathOfTheOrcRaider;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
@@ -155,19 +145,11 @@ import app.l2nx.highfive.scripts.quests.Q00905_RefinedDragonBlood.Q00905_Refined
 public class QuestMasterHandler {
 
     private static final Class<?>[] QUESTS = {
-        Q00001_LettersOfLove.class,
-        Q00002_WhatWomenWant.class,
-        Q00004_LongLiveThePaagrioLord.class,
-        Q00005_MinersFavor.class,
         Q00057_NewbieShots.class,
         Q00063_PathOfTheWarder.class,
         Q00064_CertifiedBerserker.class,
         Q00065_CertifiedSoulBreaker.class,
         Q00066_CertifiedArbalester.class,
-        Q00101_SwordOfSolidarity.class,
-        Q00103_SpiritOfCraftsman.class,
-        Q00104_SpiritOfMirrors.class,
-        Q00105_SkirmishWithOrcs.class,
         Q00106_ForgottenTruth.class,
         Q00107_MercilessPunishment.class,
         Q00108_JumbleTumbleDiamondFuss.class,
@@ -228,8 +210,6 @@ public class QuestMasterHandler {
         Q00378_GrandFeast.class,
         Q00384_WarehouseKeepersPastime.class,
         Q00386_StolenDignity.class,
-        Q00401_PathOfTheWarrior.class,
-        Q00403_PathOfTheRogue.class,
         Q00407_PathOfTheElvenScout.class,
         Q00414_PathOfTheOrcRaider.class,
         Q00415_PathOfTheOrcMonk.class,
