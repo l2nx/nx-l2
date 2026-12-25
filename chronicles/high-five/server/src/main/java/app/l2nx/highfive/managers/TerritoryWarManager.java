@@ -99,11 +99,13 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@DependsOn("app.l2nx.highfive.clock.ClockBridgeBinding")
 @SingleWriter
 public class TerritoryWarManager implements Siegable {
     // The types of the NPCs in Territories.xml.
