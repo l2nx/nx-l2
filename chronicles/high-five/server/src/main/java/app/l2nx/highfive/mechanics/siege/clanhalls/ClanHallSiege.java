@@ -27,7 +27,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -609,19 +609,20 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
     @Override
     public boolean giveFame() {
         WorldPartition.assertOwner();
-        return ConquerableHallSiegeConfig.CHS_ENABLE_FAME;
+        return GameSettings.CLAN_HALL_SIEGE.get().fame().enabled();
     }
 
     @Override
     public int getFameAmount() {
         WorldPartition.assertOwner();
-        return ConquerableHallSiegeConfig.CHS_FAME_AMOUNT;
+        return GameSettings.CLAN_HALL_SIEGE.get().fame().amount();
     }
 
     @Override
     public int getFameFrequency() {
         WorldPartition.assertOwner();
-        return ConquerableHallSiegeConfig.CHS_FAME_FREQUENCY;
+        return Math.toIntExact(
+                GameSettings.CLAN_HALL_SIEGE.get().fame().interval().toSeconds());
     }
 
     /** @return where one who has died comes back to, {@code null} for no place of the battle */
