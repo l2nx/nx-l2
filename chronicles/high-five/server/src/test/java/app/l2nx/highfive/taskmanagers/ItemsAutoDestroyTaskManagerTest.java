@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.MercTicketManager;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -153,6 +154,21 @@ class ItemsAutoDestroyTaskManagerTest {
             WorldLoopExtension.runInPass(manager::run);
 
             verify(ground, times(vanishes ? 1 : 0)).decayMe();
+        }
+
+        /** Or a stop with many of them would wait for the deletion of them all. */
+        @Test
+        void run_shouldDestroyNothingMore_whenTheServerSavesForTheLastTime() {
+            final ItemsAutoDestroyTaskManager manager = WorldLoopExtension.callInPass(ItemsAutoDestroyTaskManager::new);
+            final GroundItem ground = droppedLongAgo();
+            WorldLoopExtension.runInPass(() -> {
+                manager.add(ground);
+                WorldPartition.writeBehind().saveAll(() -> {});
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(5));
+
+            verify(ground, never()).decayMe();
         }
 
         /** Taken and laid down again between two runs: another one that lies there, under the same handle. */

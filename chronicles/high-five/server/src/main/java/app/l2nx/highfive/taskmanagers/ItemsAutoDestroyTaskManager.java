@@ -79,6 +79,11 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
     @Override
     public void run() {
         WorldPartition.assertOwner();
+        // The last saves wait for every move, and the start deletes what has run out.
+        if (WorldPartition.writeBehind().isLastSaves()) {
+            return;
+        }
+
         final boolean more = destroy(AT_A_TIME);
         WorldPartition.loop().schedule(this, more ? NEXT_PORTION_MILLIS : PERIOD_MILLIS, TimeUnit.MILLISECONDS);
     }
