@@ -23,10 +23,11 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.config.ClassBalanceSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -40,6 +41,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.shape.Shapes;
 import java.util.Arrays;
+import java.util.Map;
 
 @SingleWriter
 public class CreatureStat {
@@ -234,11 +236,13 @@ public class CreatureStat {
 
         if ((skill != null) && (target != null) && activeChar.isPlayable()) {
             if (target.isPlayable()) {
-                val *= ClassBalanceConfig.PVP_MAGICAL_SKILL_CRITICAL_CHANCE_MULTIPLIERS[
-                        activeChar.controller().getPlayerClass().getId()];
+                val *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().magic().criticalChance(),
+                        activeChar.controller().getPlayerClass());
             } else {
-                val *= ClassBalanceConfig.PVE_MAGICAL_SKILL_CRITICAL_CHANCE_MULTIPLIERS[
-                        activeChar.controller().getPlayerClass().getId()];
+                val *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pve().magic().criticalChance(),
+                        activeChar.controller().getPlayerClass());
             }
         }
 
@@ -253,10 +257,10 @@ public class CreatureStat {
         if ((skill == null) || (attacker == null) || !attacker.isPlayable()) {
             return 1;
         }
-        final float[] ofTheClasses = skill.isMagic()
-                ? ClassBalanceConfig.PVE_MAGICAL_SKILL_DEFENCE_MULTIPLIERS
-                : ClassBalanceConfig.PVE_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS;
-        return ofTheClasses[attacker.controller().getPlayerClass().getId()];
+        final Map<PlayerClass, Float> ofTheClasses = skill.isMagic()
+                ? GameSettings.CLASS_BALANCE.get().pve().magic().defence()
+                : GameSettings.CLASS_BALANCE.get().pve().physicalSkill().defence();
+        return ClassBalanceSettings.factorOf(ofTheClasses, attacker.controller().getPlayerClass());
     }
 
     public double getMDef(Damageable target, Skill skill) {
@@ -406,8 +410,9 @@ public class CreatureStat {
         final RaidBossSettings.Strength strength = GameSettings.RAID_BOSS.get().strength();
         if (activeChar.isPlayable() && (target != null)) {
             if (target.isPlayable()) {
-                return ClassBalanceConfig.PVP_PHYSICAL_ATTACK_DEFENCE_MULTIPLIERS[
-                                activeChar.controller().getPlayerClass().getId()]
+                return ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().pvp().attack().defence(),
+                                activeChar.controller().getPlayerClass())
                         * calc(
                                 Stat.POWER_DEFENCE,
                                 activeChar.isRaid()
@@ -417,8 +422,9 @@ public class CreatureStat {
                                 null);
             }
 
-            return ClassBalanceConfig.PVE_PHYSICAL_ATTACK_DEFENCE_MULTIPLIERS[
-                            activeChar.controller().getPlayerClass().getId()]
+            return ClassBalanceSettings.factorOf(
+                            GameSettings.CLASS_BALANCE.get().pve().attack().defence(),
+                            activeChar.controller().getPlayerClass())
                     * calc(
                             Stat.POWER_DEFENCE,
                             activeChar.isRaid()

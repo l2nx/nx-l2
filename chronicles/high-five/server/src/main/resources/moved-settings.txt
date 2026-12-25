@@ -1218,3 +1218,40 @@ Custom/NpcStatMultipliers.ini | DefenderPDef | l2nx.npc.multipliers.defender.phy
 Custom/NpcStatMultipliers.ini | DefenderMDef | l2nx.npc.multipliers.defender.magic-defence | 1.0 | 1
 Custom/NpcStatMultipliers.ini | DefenderAggroRange | l2nx.npc.multipliers.defender.aggro-range | 1.0 | 1
 Custom/NpcStatMultipliers.ini | DefenderClanHelpRange | l2nx.npc.multipliers.defender.help-range | 1.0 | 1
+Custom/ClassBalance.ini | PveMagicalSkillDamageMultipliers | (one line for each class under l2nx.class-balance.pve.magic.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PveMagicalSkillDefenceMultipliers | (one line for each class under l2nx.class-balance.pve.magic.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PveMagicalSkillCriticalChanceMultipliers | (one line for each class under l2nx.class-balance.pve.magic.critical-chance, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PveMagicalSkillCriticalDamageMultipliers | (one line for each class under l2nx.class-balance.pve.magic.critical-damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvePhysicalSkillDamageMultipliers | (one line for each class under l2nx.class-balance.pve.physical-skill.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvePhysicalSkillDefenceMultipliers | (one line for each class under l2nx.class-balance.pve.physical-skill.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvePhysicalSkillCriticalChanceMultipliers | (one line for each class under l2nx.class-balance.pve.physical-skill.critical-chance, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvePhysicalSkillCriticalDamageMultipliers | (one line for each class under l2nx.class-balance.pve.physical-skill.critical-damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvePhysicalAttackDamageMultipliers | (one line for each class under l2nx.class-balance.pve.attack.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvePhysicalAttackDefenceMultipliers | (one line for each class under l2nx.class-balance.pve.attack.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvePhysicalAttackCriticalChanceMultipliers | (one line for each class under l2nx.class-balance.pve.attack.critical-chance, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvePhysicalAttackCriticalDamageMultipliers | (one line for each class under l2nx.class-balance.pve.attack.critical-damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PveBlowSkillDamageMultipliers | (one line for each class under l2nx.class-balance.pve.blow.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PveBlowSkillDefenceMultipliers | (one line for each class under l2nx.class-balance.pve.blow.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PveEnergySkillDamageMultipliers | (one line for each class under l2nx.class-balance.pve.energy.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PveEnergySkillDefenceMultipliers | (one line for each class under l2nx.class-balance.pve.energy.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpMagicalSkillDamageMultipliers | (one line for each class under l2nx.class-balance.pvp.magic.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpMagicalSkillDefenceMultipliers | (one line for each class under l2nx.class-balance.pvp.magic.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpMagicalSkillCriticalChanceMultipliers | (one line for each class under l2nx.class-balance.pvp.magic.critical-chance, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpMagicalSkillCriticalDamageMultipliers | (one line for each class under l2nx.class-balance.pvp.magic.critical-damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpPhysicalSkillDamageMultipliers | (one line for each class under l2nx.class-balance.pvp.physical-skill.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpPhysicalSkillDefenceMultipliers | (one line for each class under l2nx.class-balance.pvp.physical-skill.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpPhysicalSkillCriticalChanceMultipliers | (one line for each class under l2nx.class-balance.pvp.physical-skill.critical-chance, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpPhysicalSkillCriticalDamageMultipliers | (one line for each class under l2nx.class-balance.pvp.physical-skill.critical-damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpPhysicalAttackDamageMultipliers | (one line for each class under l2nx.class-balance.pvp.attack.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpPhysicalAttackDefenceMultipliers | (one line for each class under l2nx.class-balance.pvp.attack.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpPhysicalAttackCriticalChanceMultipliers | (one line for each class under l2nx.class-balance.pvp.attack.critical-chance, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpPhysicalAttackCriticalDamageMultipliers | (one line for each class under l2nx.class-balance.pvp.attack.critical-damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpBlowSkillDamageMultipliers | (one line for each class under l2nx.class-balance.pvp.blow.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpBlowSkillDefenceMultipliers | (one line for each class under l2nx.class-balance.pvp.blow.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpEnergySkillDamageMultipliers | (one line for each class under l2nx.class-balance.pvp.energy.damage, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PvpEnergySkillDefenceMultipliers | (one line for each class under l2nx.class-balance.pvp.energy.defence, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | PlayerHealingSkillMultipliers | (one line for each class under l2nx.class-balance.healing, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | SkillMasteryChanceMultipliers | (one line for each class under l2nx.class-balance.skill-mastery, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | SkillReuseMultipliers | (one line for each class under l2nx.class-balance.reuse, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | ExpAmountMultipliers | (one line for each class under l2nx.class-balance.xp, as "archmage: 1.1") | 
+Custom/ClassBalance.ini | SpAmountMultipliers | (one line for each class under l2nx.class-balance.sp, as "archmage: 1.1") | 

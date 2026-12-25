@@ -23,7 +23,8 @@
  */
 package app.l2nx.highfive.skill;
 
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
+import app.l2nx.highfive.config.ClassBalanceSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -99,8 +100,9 @@ final class CastPrice {
         }
         if (caster.isPlayable()) {
             millis = (int) (millis
-                    * ClassBalanceConfig.SKILL_REUSE_MULTIPLIERS[
-                            caster.controller().getPlayerClass().getId()]);
+                    * ClassBalanceSettings.factorOf(
+                            GameSettings.CLASS_BALANCE.get().reuse(),
+                            caster.controller().getPlayerClass()));
         }
         return millis;
     }

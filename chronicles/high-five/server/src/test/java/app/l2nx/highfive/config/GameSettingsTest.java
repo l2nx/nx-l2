@@ -32,7 +32,9 @@ class GameSettingsTest {
             return Stream.of(GameSettings.RELOADABLE, GameSettings.OF_THE_START)
                     .flatMap(List::stream)
                     // The old file held times of skills that were switched off.
-                    .filter(setting -> setting != GameSettings.SKILL_TIMES);
+                    .filter(setting -> setting != GameSettings.SKILL_TIMES)
+                    // The old file held no factor.
+                    .filter(setting -> setting != GameSettings.CLASS_BALANCE);
         }
 
         /** Whoever never touched the old file gets the server they had, or is told what has changed. */
@@ -74,6 +76,7 @@ class GameSettingsTest {
                     "l2nx.character.creation.level=0",
                     "l2nx.character.deletion.after=-1d",
                     "l2nx.clan-hall-siege.fame.amount=-1",
+                    "l2nx.class-balance.xp.archmagician=2",
                     "l2nx.flood-protection.craft=-1s",
                     "l2nx.game.hardware-id.check-delay=-1s",
                     "l2nx.game.restart.scheduled.countdown=-1s",

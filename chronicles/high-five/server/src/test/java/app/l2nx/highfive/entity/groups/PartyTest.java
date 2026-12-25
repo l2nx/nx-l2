@@ -19,7 +19,6 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.RatesSettings;
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -30,7 +29,6 @@ import app.l2nx.highfive.party.PartySettings;
 import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.party.PartyXpSettings;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +43,7 @@ import org.mockito.ArgumentCaptor;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-@ResourceLock("ClassBalanceConfig")
+@ResourceLock("GameSettings.CLASS_BALANCE")
 @ResourceLock("GameSettings.RATES")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.PARTY_XP")
@@ -119,21 +117,17 @@ class PartyTest {
     class DistributeXpAndSp {
         private final ChangedSetting<PartyXpSettings> shares =
                 ChangedSetting.of(GameSettings.PARTY_XP, "gaps=0-9 100%, 10-99 0%");
-        private final float[] expOfClass = ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS;
         private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
         private BusyMassWork crowd;
 
         @BeforeEach
         void letACrowdTakeTheTime() {
-            ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS = new float[expOfClass.length];
-            Arrays.fill(ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS, 1);
             crowd = new BusyMassWork();
         }
 
         @AfterEach
         void restore() {
             shares.close();
-            ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS = expOfClass;
             rateSettings.close();
             crowd.close();
         }

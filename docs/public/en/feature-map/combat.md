@@ -341,12 +341,12 @@ magical, auto-attack vs skill. Not an official mechanic; a configurable custom.
 | Chronicle | Present | Builds (evidence)                                                                   | Difference                                                                                 |
 | --------- | ------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Interlude | yes     | mobius-il (custom), l2jfrozen / Mobius C6 (`ClassDamageManager`), hellas (Balancer) | Mobius config identical to HF except class array size (137)                                |
-| High Five | yes     | nx-l2 (custom)                                                                      | baseline: `ClassBalance.ini` → `ClassBalanceConfig` → applied in `Formulas`/`CreatureStat` |
+| High Five | yes     | nx-l2 (custom)                                                                      | baseline: `l2nx.class-balance`, applied in `Formulas` and `CreatureStat`                   |
 | Essence   | yes     | mobius-ess (custom)                                                                 | same config; class array sized to Essence class ids; applied via PvP/PvE stats             |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/ClassBalanceConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/ClassBalance.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/Formulas.java` (28 uses), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/stat/CreatureStat.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/ClassBalanceSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/Formulas.java` (28 uses), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/stat/CreatureStat.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/ClassBalanceConfig.java`, `mobius-il:dist/game/config/Custom/ClassBalance.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/ClassBalanceConfig.java`, `mobius-ess:dist/game/config/Custom/ClassBalance.ini`
 

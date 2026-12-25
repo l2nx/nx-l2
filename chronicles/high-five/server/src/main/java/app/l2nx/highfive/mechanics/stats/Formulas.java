@@ -26,8 +26,8 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.combat.HitInterrupts;
+import app.l2nx.highfive.config.ClassBalanceSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.HitConditionBonusData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -363,22 +363,26 @@ public class Formulas {
 
         if (isPvP) {
             pvpBonus = attacker.calcStat(Stat.PVP_PHYS_SKILL_DMG, 1, null, null);
-            pvpBonus *= ClassBalanceConfig.PVP_BLOW_SKILL_DAMAGE_MULTIPLIERS[
-                    attacker.controller().getPlayerClass().getId()];
+            pvpBonus *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pvp().blow().damage(),
+                    attacker.controller().getPlayerClass());
 
             defence *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
-            defence *= ClassBalanceConfig.PVP_BLOW_SKILL_DEFENCE_MULTIPLIERS[
-                    target.controller().getPlayerClass().getId()];
+            defence *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pvp().blow().defence(),
+                    target.controller().getPlayerClass());
         }
 
         if (isPvE) {
-            pvpBonus *= ClassBalanceConfig.PVE_BLOW_SKILL_DAMAGE_MULTIPLIERS[
-                    attacker.controller().getPlayerClass().getId()];
+            pvpBonus *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pve().blow().damage(),
+                    attacker.controller().getPlayerClass());
         }
 
         if (attacker.isAttackable() && target.isPlayable()) {
-            defence *= ClassBalanceConfig.PVE_BLOW_SKILL_DEFENCE_MULTIPLIERS[
-                    target.controller().getPlayerClass().getId()];
+            defence *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pve().blow().defence(),
+                    target.controller().getPlayerClass());
         }
 
         final double baseMod = ((77 * (power + (attacker.getPAtk(target) * ssboost))) / defence);
@@ -432,12 +436,14 @@ public class Formulas {
 
         if (isPvP) {
             pvpBonus = attacker.calcStat(Stat.PVP_PHYS_SKILL_DMG, 1, null, null);
-            pvpBonus *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DAMAGE_MULTIPLIERS[
-                    attacker.controller().getPlayerClass().getId()];
+            pvpBonus *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().damage(),
+                    attacker.controller().getPlayerClass());
 
             defence *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
-            defence *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
-                    target.controller().getPlayerClass().getId()];
+            defence *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().defence(),
+                    target.controller().getPlayerClass());
         }
 
         final double baseMod = ((77 * (skill.getPower(isPvP, isPvE) + attacker.getPAtk(target))) / defence) * ssboost;
@@ -480,8 +486,9 @@ public class Formulas {
             defence *= (skill == null)
                     ? target.calcStat(Stat.PVP_PHYSICAL_DEF, 1, null, null)
                     : target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
-            defence *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
-                    target.controller().getPlayerClass().getId()];
+            defence *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().defence(),
+                    target.controller().getPlayerClass());
         }
         final CombatSettings settings = GameSettings.COMBAT.get();
         final boolean shieldTakesFromDamage = settings.shieldTakesFromDamage();
@@ -513,19 +520,31 @@ public class Formulas {
 
             if (skill == null) {
                 if (isPvP) {
-                    damage *= ClassBalanceConfig.PVP_PHYSICAL_ATTACK_CRITICAL_DAMAGE_MULTIPLIERS[
-                            attacker.controller().getPlayerClass().getId()];
+                    damage *= ClassBalanceSettings.factorOf(
+                            GameSettings.CLASS_BALANCE.get().pvp().attack().criticalDamage(),
+                            attacker.controller().getPlayerClass());
                 } else if (isPvE) {
-                    damage *= ClassBalanceConfig.PVE_PHYSICAL_ATTACK_CRITICAL_DAMAGE_MULTIPLIERS[
-                            attacker.controller().getPlayerClass().getId()];
+                    damage *= ClassBalanceSettings.factorOf(
+                            GameSettings.CLASS_BALANCE.get().pve().attack().criticalDamage(),
+                            attacker.controller().getPlayerClass());
                 }
             } else {
                 if (isPvP) {
-                    damage *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_CRITICAL_DAMAGE_MULTIPLIERS[
-                            attacker.controller().getPlayerClass().getId()];
+                    damage *= ClassBalanceSettings.factorOf(
+                            GameSettings.CLASS_BALANCE
+                                    .get()
+                                    .pvp()
+                                    .physicalSkill()
+                                    .criticalDamage(),
+                            attacker.controller().getPlayerClass());
                 } else if (isPvE) {
-                    damage *= ClassBalanceConfig.PVE_PHYSICAL_SKILL_CRITICAL_DAMAGE_MULTIPLIERS[
-                            attacker.controller().getPlayerClass().getId()];
+                    damage *= ClassBalanceSettings.factorOf(
+                            GameSettings.CLASS_BALANCE
+                                    .get()
+                                    .pve()
+                                    .physicalSkill()
+                                    .criticalDamage(),
+                            attacker.controller().getPlayerClass());
                 }
             }
         } else {
@@ -555,12 +574,14 @@ public class Formulas {
         if (isPvP) {
             if (skill == null) {
                 damage *= attacker.calcStat(Stat.PVP_PHYSICAL_DMG, 1, null, null);
-                damage *= ClassBalanceConfig.PVP_PHYSICAL_ATTACK_DAMAGE_MULTIPLIERS[
-                        attacker.controller().getPlayerClass().getId()];
+                damage *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().attack().damage(),
+                        attacker.controller().getPlayerClass());
             } else {
                 damage *= attacker.calcStat(Stat.PVP_PHYS_SKILL_DMG, 1, null, null);
-                damage *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DAMAGE_MULTIPLIERS[
-                        attacker.controller().getPlayerClass().getId()];
+                damage *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().damage(),
+                        attacker.controller().getPlayerClass());
             }
         }
 
@@ -583,11 +604,17 @@ public class Formulas {
 
                 if (attacker.isPlayable()) {
                     if (skill == null) {
-                        damage *= ClassBalanceConfig.PVE_PHYSICAL_ATTACK_DAMAGE_MULTIPLIERS[
-                                attacker.controller().getPlayerClass().getId()];
+                        damage *= ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().pve().attack().damage(),
+                                attacker.controller().getPlayerClass());
                     } else {
-                        damage *= ClassBalanceConfig.PVE_PHYSICAL_SKILL_DAMAGE_MULTIPLIERS[
-                                attacker.controller().getPlayerClass().getId()];
+                        damage *= ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE
+                                        .get()
+                                        .pve()
+                                        .physicalSkill()
+                                        .damage(),
+                                attacker.controller().getPlayerClass());
                     }
                 }
             }
@@ -623,12 +650,14 @@ public class Formulas {
         if (isPvP) {
             if (skill.isMagic()) {
                 mDef *= target.calcStat(Stat.PVP_MAGICAL_DEF, 1, null, null);
-                mDef *= ClassBalanceConfig.PVP_MAGICAL_SKILL_DEFENCE_MULTIPLIERS[
-                        target.controller().getPlayerClass().getId()];
+                mDef *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().magic().defence(),
+                        target.controller().getPlayerClass());
             } else {
                 mDef *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
-                mDef *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
-                        target.controller().getPlayerClass().getId()];
+                mDef *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().defence(),
+                        target.controller().getPlayerClass());
             }
         }
 
@@ -669,10 +698,12 @@ public class Formulas {
 
             if (attacker.isPlayable()) {
                 damage *= target.isPlayable()
-                        ? ClassBalanceConfig.PVP_MAGICAL_SKILL_CRITICAL_DAMAGE_MULTIPLIERS[
-                                attacker.controller().getPlayerClass().getId()]
-                        : ClassBalanceConfig.PVE_MAGICAL_SKILL_CRITICAL_DAMAGE_MULTIPLIERS[
-                                attacker.controller().getPlayerClass().getId()];
+                        ? ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().pvp().magic().criticalDamage(),
+                                attacker.controller().getPlayerClass())
+                        : ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().pve().magic().criticalDamage(),
+                                attacker.controller().getPlayerClass());
             }
         }
 
@@ -684,12 +715,14 @@ public class Formulas {
             final Stat stat;
             if (skill.isMagic()) {
                 stat = Stat.PVP_MAGICAL_DMG;
-                damage *= ClassBalanceConfig.PVP_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
-                        attacker.controller().getPlayerClass().getId()];
+                damage *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().magic().damage(),
+                        attacker.controller().getPlayerClass());
             } else {
                 stat = Stat.PVP_PHYS_SKILL_DMG;
-                damage *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DAMAGE_MULTIPLIERS[
-                        attacker.controller().getPlayerClass().getId()];
+                damage *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().damage(),
+                        attacker.controller().getPlayerClass());
             }
             damage *= attacker.calcStat(stat, 1, null, null);
         }
@@ -701,8 +734,8 @@ public class Formulas {
 
             final Player attackerPlayer = attacker.controller();
             if (attackerPlayer != null) {
-                damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
-                        attackerPlayer.getPlayerClass().getId()];
+                damage *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pve().magic().damage(), attackerPlayer.getPlayerClass());
 
                 damage *= penaltyOfDamage(attackerPlayer, target, HigherMonsterSettings::skillDamage);
             }
@@ -766,8 +799,8 @@ public class Formulas {
 
         if (target.isAttackable()) {
             damage *= owner.calcStat(Stat.PVE_MAGICAL_DMG, 1, null, null);
-            damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
-                    owner.getPlayerClass().getId()];
+            damage *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pve().magic().damage(), owner.getPlayerClass());
 
             damage *= penaltyOfDamage(owner, target, HigherMonsterSettings::skillDamage);
         }
@@ -791,19 +824,23 @@ public class Formulas {
         final boolean isPvP = attacker.isPlayable() && target.isPlayable();
         if (skill == null) {
             if (isPvP) {
-                rate *= ClassBalanceConfig.PVP_PHYSICAL_ATTACK_CRITICAL_CHANCE_MULTIPLIERS[
-                        attacker.controller().getPlayerClass().getId()];
+                rate *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().attack().criticalChance(),
+                        attacker.controller().getPlayerClass());
             } else if (attacker.isPlayable() && target.isAttackable()) {
-                rate *= ClassBalanceConfig.PVE_PHYSICAL_ATTACK_CRITICAL_CHANCE_MULTIPLIERS[
-                        attacker.controller().getPlayerClass().getId()];
+                rate *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pve().attack().criticalChance(),
+                        attacker.controller().getPlayerClass());
             }
         } else {
             if (isPvP) {
-                rate *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_CRITICAL_CHANCE_MULTIPLIERS[
-                        attacker.controller().getPlayerClass().getId()];
+                rate *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().criticalChance(),
+                        attacker.controller().getPlayerClass());
             } else if (attacker.isPlayable() && target.isAttackable()) {
-                rate *= ClassBalanceConfig.PVE_PHYSICAL_SKILL_CRITICAL_CHANCE_MULTIPLIERS[
-                        attacker.controller().getPlayerClass().getId()];
+                rate *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pve().physicalSkill().criticalChance(),
+                        attacker.controller().getPlayerClass());
             }
         }
 
@@ -1156,8 +1193,8 @@ public class Formulas {
 
             final Player attackerPlayer = attacker.controller();
             if (attackerPlayer != null) {
-                damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
-                        attackerPlayer.getPlayerClass().getId()];
+                damage *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().pve().magic().damage(), attackerPlayer.getPlayerClass());
 
                 damage *= penaltyOfDamage(attackerPlayer, target, HigherMonsterSettings::skillDamage);
             }
@@ -1258,8 +1295,8 @@ public class Formulas {
         chance *= actor.calcStat(Stat.SKILL_MASTERY_RATE, 1, null, null);
         return (ClockBridge.random().nextInt(100)
                 < (chance
-                        * ClassBalanceConfig.SKILL_MASTERY_CHANCE_MULTIPLIERS[
-                                player.getPlayerClass().getId()]));
+                        * ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().skillMastery(), player.getPlayerClass())));
     }
 
     /** {@code skill} may be null. Skills without an element still use the attacker's biggest attack attribute. */

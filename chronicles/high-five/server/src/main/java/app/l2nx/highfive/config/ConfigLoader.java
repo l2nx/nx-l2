@@ -25,7 +25,6 @@ package app.l2nx.highfive.config;
 import app.l2nx.highfive.character.BirthdaySettings;
 import app.l2nx.highfive.config.custom.BankingConfig;
 import app.l2nx.highfive.config.custom.CancelReturnConfig;
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.DelevelManagerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
@@ -58,7 +57,6 @@ public class ConfigLoader {
     static final List<Settings> SETTINGS = List.of(
             new Settings(BankingConfig.class, BankingConfig::load),
             new Settings(CancelReturnConfig.class, CancelReturnConfig::load),
-            new Settings(ClassBalanceConfig.class, ClassBalanceConfig::load),
             new Settings(CommunityBoardConfig.class, CommunityBoardConfig::load),
             new Settings(DelevelManagerConfig.class, DelevelManagerConfig::load),
             new Settings(FactionSystemConfig.class, FactionSystemConfig::load),
