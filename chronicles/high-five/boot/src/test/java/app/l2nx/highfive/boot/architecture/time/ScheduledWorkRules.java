@@ -51,11 +51,13 @@ final class ScheduledWorkRules {
     // Writes to the login server on a thread of its own, which touches no game state: the world loop would wait for the
     // stream. Its start and shutdown wait on the Spring lifecycle thread, never on the world loop.
     private static final String GS_LINK = "app.l2nx.highfive.network.gslink.LoginServerLink.";
+    // Two threads search ways over the terrain beside the loop; they get places and no game state (spec 003 §7).
+    private static final String PATH_SEARCH = "app.l2nx.highfive.partition.PathSearchThreads.";
     private static final String WORLD_LIFECYCLE = "app.l2nx.highfive.partition.WorldLifecycle.";
 
     /** By method, so that a new one of the same class is held to the rule. */
     private static final Set<String> MAY_RUN_THREADS =
-            Set.of(PARSE_POOL, GS_LINK + "<init>", GS_LINK + "start", GS_LINK + "shutdown");
+            Set.of(PARSE_POOL, GS_LINK + "<init>", GS_LINK + "start", GS_LINK + "shutdown", PATH_SEARCH + "<init>");
 
     private static final Set<String> MAY_BLOCK = Set.of(
             PARSE_POOL,
@@ -116,6 +118,8 @@ final class ScheduledWorkRules {
             .resideInAPackage(GAME_PACKAGE)
             .and()
             .doNotHaveFullName(GS_LINK + "sender")
+            .and()
+            .doNotHaveFullName(PATH_SEARCH + "threads")
             .should()
             .haveRawType(assignableTo(ExecutorService.class))
             .allowEmptyShould(true)
