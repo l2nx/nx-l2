@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -306,7 +307,8 @@ public class AdminCreateItem implements IAdminCommandHandler {
     }
 
     private static boolean isAtTheLimit(Item item) {
-        return (item.getId() == Inventory.ADENA_ID) && (item.getCount() >= PlayerConfig.MAX_ADENA);
+        return (item.getId() == Inventory.ADENA_ID)
+                && (item.getCount() >= GameSettings.ITEM.get().maxAdena());
     }
 
     /** Tells the GM why not. */

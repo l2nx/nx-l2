@@ -42,9 +42,11 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.GapShare;
 import app.l2nx.highfive.party.PartyChanged;
 import app.l2nx.highfive.party.PartyLeaderChanged;
 import app.l2nx.highfive.party.PartyWindows;
+import app.l2nx.highfive.party.PartyXpSettings;
 import app.l2nx.highfive.party.view.ChannelClosed;
 import app.l2nx.highfive.party.view.ChannelOpened;
 import app.l2nx.highfive.party.view.PartyClosed;
@@ -574,17 +576,15 @@ public class Party extends AbstractPlayerGroup {
 
         double xp = addExp;
         double sp = addSp;
-        if (PlayerConfig.PARTY_XP_CUTOFF_METHOD == PartyExpType.HIGHFIVE) {
-            int i = 0;
-            for (int[] gap : PlayerConfig.PARTY_XP_CUTOFF_GAPS) {
-                if ((levelDiff >= gap[0]) && (levelDiff <= gap[1])) {
-                    xp = (addExp * PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS[i]) / 100;
-                    sp = (addSp * PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS[i]) / 100;
+        final PartyXpSettings settings = GameSettings.PARTY_XP.get();
+        if (settings.cutoff() == PartyExpType.HIGHFIVE) {
+            for (GapShare gap : settings.gaps()) {
+                if (gap.covers(levelDiff)) {
+                    xp = (addExp * gap.percent()) / 100;
+                    sp = (addSp * gap.percent()) / 100;
                     player.addExpAndSp(xp, sp, vit);
                     break;
                 }
-
-                i++;
             }
         } else {
             player.addExpAndSp(addExp, addSp, vit);
@@ -606,11 +606,12 @@ public class Party extends AbstractPlayerGroup {
     }
 
     private void collectValidMembers(List<Player> members, int topLvl, Attackable target, List<Player> validMembers) {
-        switch (PlayerConfig.PARTY_XP_CUTOFF_METHOD) {
+        final PartyXpSettings settings = GameSettings.PARTY_XP.get();
+        switch (settings.cutoff()) {
             case LEVEL: {
                 for (Player member : members) {
                     if ((target.getInstanceId() == member.getInstanceId())
-                            && ((topLvl - member.getLevel()) <= PlayerConfig.PARTY_XP_CUTOFF_LEVEL)) {
+                            && ((topLvl - member.getLevel()) <= settings.levels())) {
                         validMembers.add(member);
                     }
                 }
@@ -627,7 +628,7 @@ public class Party extends AbstractPlayerGroup {
                 for (Player member : members) {
                     final int sqLevel = member.getLevel() * member.getLevel();
                     if ((target.getInstanceId() == member.getInstanceId())
-                            && ((sqLevel * 100) >= (sqLevelSum * PlayerConfig.PARTY_XP_CUTOFF_PERCENT))) {
+                            && ((sqLevel * 100) >= (sqLevelSum * settings.percent()))) {
                         validMembers.add(member);
                     }
                 }

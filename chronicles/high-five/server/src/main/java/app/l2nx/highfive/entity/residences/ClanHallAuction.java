@@ -34,7 +34,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -238,7 +238,7 @@ public class ClanHallAuction {
             return null;
         }
 
-        if ((startingBid <= 0) || (startingBid > PlayerConfig.MAX_ADENA)) {
+        if ((startingBid <= 0) || (startingBid > GameSettings.ITEM.get().maxAdena())) {
             player.tell(ServerText.INVALID_BID);
             return null;
         }

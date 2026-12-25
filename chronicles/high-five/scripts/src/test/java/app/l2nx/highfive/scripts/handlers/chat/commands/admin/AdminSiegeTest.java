@@ -14,9 +14,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -53,8 +55,8 @@ import org.mockito.MockedStatic;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class AdminSiegeTest {
     private static final int HALL = 22;
     private static final int BIDDER = 7;
@@ -68,7 +70,7 @@ class AdminSiegeTest {
     private final Clan bidder = mock(Clan.class);
     private final ItemContainer bidderWarehouse = mock(ItemContainer.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void adminTargetsAMemberOfTheNewOwner() {
@@ -89,15 +91,12 @@ class AdminSiegeTest {
         when(target.asPlayer()).thenReturn(target);
         when(target.getClan()).thenReturn(newOwner);
         when(admin.getTarget()).thenReturn(target);
-
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
     }
 
     @AfterEach
     void tearDown() {
         bridges.forEach(MockedStatic::close);
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {

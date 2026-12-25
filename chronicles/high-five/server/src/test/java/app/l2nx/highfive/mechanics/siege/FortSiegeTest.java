@@ -21,12 +21,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.LateLeavers;
 import app.l2nx.highfive.entity.World;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeAggregate;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -79,9 +81,9 @@ import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class FortSiegeTest {
     private static final int FORT_ID = 101;
     private static final int CLAN_ID = 268_435_457;
@@ -95,12 +97,11 @@ class FortSiegeTest {
     private final Player player = items.player(80, 20, 1_000);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
     private FortSiege siege;
 
     @BeforeEach
     void loadSiege() {
-        PlayerConfig.MAX_ADENA = 1_000_000;
         bind(FortSiegeManager.class, FortSiegeManager::getInstance, fortSieges);
         bind(FortManager.class, FortManager::getInstance, mock(FortManager.class));
         bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, war);
@@ -122,7 +123,7 @@ class FortSiegeTest {
     @AfterEach
     void releaseBridges() {
         WorldLoopExtension.runInPass(() -> SiegeSides.ended(FORT_ID));
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         bridges.forEach(MockedStatic::close);
         items.close();
     }

@@ -13,13 +13,15 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
@@ -44,17 +46,17 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ITEM")
 class TakePremiumItemHandlerTest {
     private static final int ENTRY = 3;
 
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000");
     private final HeldItems items = new HeldItems();
     private final EtcItem adena = items.adena();
 
     @AfterEach
     void close() {
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         items.close();
     }
 
@@ -78,7 +80,6 @@ class TakePremiumItemHandlerTest {
     @ParameterizedTest(name = "holds {0} of 1000, asks for 100")
     @CsvSource({"900, 1000", "901, 901"})
     void handle_shouldKeepTheEntry_whenTheAdenaDoesNotFit(long held, long after) {
-        PlayerConfig.MAX_ADENA = 1_000;
         final boolean fits = after != held;
         final Player player = items.player(80, 80, 1_000);
         keepAnEntry(player);

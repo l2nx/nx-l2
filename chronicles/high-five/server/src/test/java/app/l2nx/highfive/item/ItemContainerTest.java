@@ -16,6 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -24,7 +25,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -75,8 +76,8 @@ import org.springframework.transaction.TransactionStatus;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class ItemContainerTest {
     private static final int SWORD_ID = 20_000_010;
     private static final int ARROW_ID = 20_000_011;
@@ -514,8 +515,7 @@ class ItemContainerTest {
         @ParameterizedTest(name = "the receiver holds {0} of 100: moved {1}")
         @CsvSource({"90, true", "91, false"})
         void transferItem_shouldMoveAdena_onlyWhenAllOfItFits(long held, boolean moved) {
-            final long limit = PlayerConfig.MAX_ADENA;
-            PlayerConfig.MAX_ADENA = 100;
+            final ChangedSetting<ItemSettings> limit = ChangedSetting.of(GameSettings.ITEM, "max-adena=100");
             try {
                 final EtcItem adena = new EtcItem(
                         new StatSet(Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true)));
@@ -534,7 +534,7 @@ class ItemContainerTest {
 
                 assertThat(actual).containsExactly(moved ? 40 : 50, moved ? held + 10 : held);
             } finally {
-                PlayerConfig.MAX_ADENA = limit;
+                limit.close();
             }
         }
 

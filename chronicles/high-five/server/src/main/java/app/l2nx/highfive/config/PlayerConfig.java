@@ -22,9 +22,7 @@
  */
 package app.l2nx.highfive.config;
 
-import app.l2nx.highfive.entity.groups.PartyExpType;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -185,18 +183,7 @@ public class PlayerConfig {
     public static boolean REMOVE_CASTLE_CIRCLETS;
     public static int ALT_PARTY_RANGE;
     public static boolean ALT_LEAVE_PARTY_LEADER;
-    public static long STARTING_ADENA;
-    public static byte STARTING_LEVEL;
-    public static int STARTING_SP;
-    public static long MAX_ADENA;
-    public static int DELETE_DAYS;
-    public static PartyExpType PARTY_XP_CUTOFF_METHOD;
-    public static double PARTY_XP_CUTOFF_PERCENT;
-    public static int PARTY_XP_CUTOFF_LEVEL;
-    public static int[][] PARTY_XP_CUTOFF_GAPS;
-    public static int[] PARTY_XP_CUTOFF_GAP_PERCENTS;
     public static boolean STORE_RECIPE_SHOPLIST;
-    public static String[] FORBIDDEN_NAMES;
     public static int PLAYER_MOVEMENT_BLOCK_TIME;
     public static boolean RANDOMIZE_AUTO_ATTACK_DAMAGE;
     public static boolean RANDOMIZE_PHYSICAL_SKILL_DAMAGE;
@@ -404,34 +391,7 @@ public class PlayerConfig {
         REMOVE_CASTLE_CIRCLETS = config.getBoolean("RemoveCastleCirclets", true);
         ALT_PARTY_RANGE = config.getInt("AltPartyRange", 1500);
         ALT_LEAVE_PARTY_LEADER = config.getBoolean("AltLeavePartyLeader", false);
-        STARTING_ADENA = config.getLong("StartingAdena", 0);
-        STARTING_LEVEL = config.getByte("StartingLevel", (byte) 1);
-        STARTING_SP = config.getInt("StartingSP", 0);
-        MAX_ADENA = config.getLong("MaxAdena", 99900000000L);
-        if (MAX_ADENA < 0) {
-            MAX_ADENA = Long.MAX_VALUE;
-        }
-        DELETE_DAYS = config.getInt("DeleteCharAfterDays", 1);
-        PARTY_XP_CUTOFF_METHOD = Enum.valueOf(
-                PartyExpType.class,
-                config.getString("PartyXpCutoffMethod", "HIGHFIVE").toUpperCase(Locale.ROOT));
-        PARTY_XP_CUTOFF_PERCENT = config.getDouble("PartyXpCutoffPercent", 3);
-        PARTY_XP_CUTOFF_LEVEL = config.getInt("PartyXpCutoffLevel", 20);
-        final String[] gaps =
-                config.getString("PartyXpCutoffGaps", "0,9;10,14;15,99").split(";");
-        PARTY_XP_CUTOFF_GAPS = new int[gaps.length][2];
-        for (int i = 0; i < gaps.length; i++) {
-            PARTY_XP_CUTOFF_GAPS[i] =
-                    new int[] {Integer.parseInt(gaps[i].split(",")[0]), Integer.parseInt(gaps[i].split(",")[1])};
-        }
-        final String[] percents =
-                config.getString("PartyXpCutoffGapPercent", "100;30;0").split(";");
-        PARTY_XP_CUTOFF_GAP_PERCENTS = new int[percents.length];
-        for (int i = 0; i < percents.length; i++) {
-            PARTY_XP_CUTOFF_GAP_PERCENTS[i] = Integer.parseInt(percents[i]);
-        }
         STORE_RECIPE_SHOPLIST = config.getBoolean("StoreRecipeShopList", false);
-        FORBIDDEN_NAMES = config.getString("ForbiddenNames", "").split(",");
         PLAYER_MOVEMENT_BLOCK_TIME = config.getInt("NpcTalkBlockingTime", 0) * 1000;
         RANDOMIZE_AUTO_ATTACK_DAMAGE = config.getBoolean("RandomizeAutoAttackDamage", true);
         RANDOMIZE_PHYSICAL_SKILL_DAMAGE = config.getBoolean("RandomizePhysicalSkillDamage", true);

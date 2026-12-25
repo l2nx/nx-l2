@@ -17,6 +17,9 @@
 8. **A page that tells a number of a setting names the setting,** as `%l2nx.olympiad.match.buffs%`. The pages are filled when they are loaded and again in the pass in which a reload changes the settings, so showing a page costs nothing more. The names a page may use are a closed list, and an unknown one stops the start. Where a fixed text of the client tells the number, the setting stays and its description says so. Rejected: the number as a constant, since owners of servers do change such rules; values handed over by each script, since many pages are opened by code that knows nothing of them.
 9. **One level of a clan for every clan hall that is fought for,** `l2nx.clan-hall-siege.min-clan-level`, at the registration and at the entry.
    > 🤖 Machine decision, 2026-12-25: "above Clan level 3" on the pages of Rainbow Springs is read as written, from level 4, as the entry worked already. Not validated by a human.
+10. **A setting lives in the slice whose rule it changes,** not under the name of its old file: `Player.ini` became groups of `teleport`, `loot`, `party` and others. Such a file moves by parts. While it is read, only the keys that have moved from it stop the start.
+11. **A default may differ from the file we shipped, and then the start says so** with the old value to keep. The first is the most adena one can hold.
+    > 🤖 Machine decision, 2026-12-25: 99,900,000,000 as in the official game, instead of the 3,000,000,000,000,000 of the shipped file. Who holds more keeps it. Not validated by a human.
 
 ## Proof
 

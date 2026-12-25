@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.item.HolderType;
@@ -20,7 +21,7 @@ import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemReservations;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PlayerWarehouse;
@@ -72,7 +74,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** Mail flows on real item containers reach PostgreSQL with no JDBC call of a loop thread. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ITEM")
 class WorldMailLoopSideJdbcTest extends RepositoryTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
@@ -97,7 +99,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
     private MockedStatic<World> world;
     private MockedStatic<ItemData> itemData;
     private MockedStatic<EnchantItemOptionsData> enchantOptions;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void setUp() {
@@ -135,8 +137,6 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
         itemData.when(ItemData::getInstance).thenReturn(data);
         enchantOptions = mockStatic(EnchantItemOptionsData.class);
         enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(mock(EnchantItemOptionsData.class));
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
     }
 
     @AfterEach
@@ -144,7 +144,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
         world.close();
         itemData.close();
         enchantOptions.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     static Stream<Named<Consumer<WorldMailLoopSideJdbcTest>>> flows() {

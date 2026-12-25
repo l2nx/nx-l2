@@ -16,9 +16,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.itemauction.AuctionNews;
 import app.l2nx.highfive.itemauction.ItemAuction;
 import app.l2nx.highfive.itemauction.ItemAuctionInstance;
@@ -45,8 +47,8 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class ItemAuctionHandlersTest {
     private static final int AUCTIONEER = 32_320;
 
@@ -56,11 +58,10 @@ class ItemAuctionHandlersTest {
     private final ItemAuctionInstance auctions = mock(ItemAuctionInstance.class);
     private final ItemAuction auction = mock(ItemAuction.class);
     private final Npc auctioneer = mock(Npc.class);
-    private final long mostAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> mostAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000");
 
     @BeforeEach
     void anAuctionGoesOn() {
-        PlayerConfig.MAX_ADENA = 1_000;
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(limits.admits(any())).thenReturn(true);
@@ -72,7 +73,7 @@ class ItemAuctionHandlersTest {
 
     @AfterEach
     void restore() {
-        PlayerConfig.MAX_ADENA = mostAdena;
+        mostAdena.close();
     }
 
     private void withTheAuctions(Runnable handled) {

@@ -10,13 +10,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.manor.CastleManorManager;
@@ -44,8 +46,8 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class BuySeedsHandlerTest {
     private static final int MANOR_ID = 3;
     private static final int SEED_ID = 5016;
@@ -60,7 +62,7 @@ class BuySeedsHandlerTest {
     private final SeedProduction stock = new SeedProduction(SEED_ID, 10, 50, 10);
     private final List<String> actual = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM);
 
     @BeforeEach
     void playerFacesTheManorManager() {
@@ -88,15 +90,14 @@ class BuySeedsHandlerTest {
         when(castles.getCastleById(MANOR_ID)).thenReturn(castle);
         bind(CastleManager.class, CastleManager::getInstance, castles);
 
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
+        maxAdena.to("max-adena=1000000");
     }
 
     @AfterEach
     void tearDown() {
         bridges.forEach(MockedStatic::close);
         items.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @Nested
@@ -141,7 +142,7 @@ class BuySeedsHandlerTest {
 
         @Test
         void handle_shouldChangeNothing_whenTheLinesTogetherCostMoreThanAnybodyMayHold() {
-            PlayerConfig.MAX_ADENA = 400;
+            maxAdena.to("max-adena=400");
 
             WorldLoopExtension.runInPass(() -> {
                 items.hold(inventory, adena, 400);

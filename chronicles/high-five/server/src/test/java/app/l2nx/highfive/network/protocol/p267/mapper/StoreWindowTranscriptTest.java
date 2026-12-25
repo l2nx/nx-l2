@@ -32,9 +32,11 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
 /** The windows and the sign of a private store as the High Five client gets them. */
+@ResourceLock("GameSettings.ITEM")
 class StoreWindowTranscriptTest extends TranscriptOfTwoClients {
     private static final String TITLE = "480069000000";
 

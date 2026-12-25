@@ -54,8 +54,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
-@ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.LOOT")
+@ResourceLock("GameSettings.ITEM")
 class MonsterLootTest {
     private final LootScene scene = new LootScene();
     private final Player player = scene.player;

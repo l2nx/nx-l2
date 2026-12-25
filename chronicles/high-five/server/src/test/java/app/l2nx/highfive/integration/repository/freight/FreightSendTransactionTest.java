@@ -10,17 +10,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.value.JdbcValueTransactions;
 import app.l2nx.engine.core.persistence.value.ValueOutcome;
 import app.l2nx.engine.core.persistence.value.item.ItemRowState;
 import app.l2nx.engine.core.persistence.value.item.ReservedItem;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.freight.repository.FreightSendTransaction;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.repository.ItemAugmentationRepository;
 import app.l2nx.highfive.item.repository.ItemRowRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
@@ -41,7 +43,7 @@ import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ITEM")
 class FreightSendTransactionTest extends RepositoryTest {
     private static final int SWORD = 1;
     private static final int ARROW = 17;
@@ -72,12 +74,10 @@ class FreightSendTransactionTest extends RepositoryTest {
     private final UUID arrows = insertItem(sender, ARROW, 10);
     private final UUID adena = insertItem(sender, ADENA, 1_000);
     private MockedStatic<ItemData> itemData;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void bindStaticData() {
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         final ItemData items = mock(ItemData.class);
         for (int id : List.of(SWORD, ARROW, ADENA)) {
             final ItemTemplate template = mock(ItemTemplate.class);
@@ -92,7 +92,7 @@ class FreightSendTransactionTest extends RepositoryTest {
     @AfterEach
     void releaseStaticData() {
         itemData.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @Test

@@ -40,6 +40,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
@@ -50,7 +51,7 @@ import app.l2nx.engine.mail.SystemMail;
 import app.l2nx.engine.mail.SystemMailOutcome;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -64,6 +65,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
@@ -106,8 +108,8 @@ import org.mockito.MockedStatic;
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class ClanHallAuctionTest {
     private static final int HALL = 22;
     private static final int OTHER_HALL = 23;
@@ -128,14 +130,12 @@ class ClanHallAuctionTest {
     private final EtcItem adena = items.adena();
     private final ItemContainer warehouse = items.warehouse(bidderClan);
 
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=99900000000");
     private ClanHallAuctionManager auctions;
     private ClanHallAuction auction;
 
     @BeforeEach
     void createAuction() {
-        maxAdena = PlayerConfig.MAX_ADENA;
-        PlayerConfig.MAX_ADENA = 99_900_000_000L;
         auctions = new ClanHallAuctionManager(repository);
         mayBid(bidder, BIDDER_CLAN, bidderClan);
         WorldLoopExtension.runInPass(() -> items.hold(warehouse, adena, 1_000_000));
@@ -154,7 +154,7 @@ class ClanHallAuctionTest {
 
     @AfterEach
     void restoreConfig() {
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         items.close();
     }
 
@@ -659,8 +659,8 @@ class ClanHallAuctionTest {
         @ValueSource(ints = {1, 3, 7})
         void prepare_shouldOfferTheHallOfTheClan_forTheDaysOfTheDialog(int days) {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final ClanHallAuction prepared =
-                        ClanHallAuction.prepare(seller, Duration.ofDays(days), PlayerConfig.MAX_ADENA);
+                final ClanHallAuction prepared = ClanHallAuction.prepare(
+                        seller, Duration.ofDays(days), GameSettings.ITEM.get().maxAdena());
                 return List.of(
                         prepared.getId(), prepared.getSellerClanId(), prepared.getStartingBid(), prepared.getEndDate());
             });
@@ -669,7 +669,7 @@ class ClanHallAuctionTest {
                     .containsExactly(
                             HALL,
                             SELLER,
-                            PlayerConfig.MAX_ADENA,
+                            GameSettings.ITEM.get().maxAdena(),
                             ClockBridge.wallMillis() + Duration.ofDays(days).toMillis());
         }
 

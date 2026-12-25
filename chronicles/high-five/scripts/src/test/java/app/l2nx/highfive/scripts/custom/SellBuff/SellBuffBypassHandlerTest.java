@@ -33,7 +33,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
@@ -42,6 +43,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -67,9 +69,9 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock("SellBuffsConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class SellBuffBypassHandlerTest {
     private static final int SKILL_ID = 1040;
     private static final int SELLER_ID = 77;
@@ -90,7 +92,7 @@ class SellBuffBypassHandlerTest {
     private long maxPrice;
     private int maxBuffs;
     private int paymentId;
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void sellerOffersABuff() {
@@ -116,7 +118,6 @@ class SellBuffBypassHandlerTest {
         maxPrice = SellBuffsConfig.SELLBUFF_MAX_PRICE;
         maxBuffs = SellBuffsConfig.SELLBUFF_MAX_BUFFS;
         paymentId = SellBuffsConfig.SELLBUFF_PAYMENT_ID;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         SellBuffsConfig.SELLBUFF_ENABLED = true;
         SellBuffsConfig.SELLBUFF_MIN_PRICE = 100;
         SellBuffsConfig.SELLBUFF_MAX_PRICE = 1_000;
@@ -128,7 +129,7 @@ class SellBuffBypassHandlerTest {
     void tearDown() {
         statics.forEach(MockedStatic::close);
         items.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         SellBuffsConfig.SELLBUFF_ENABLED = enabled;
         SellBuffsConfig.SELLBUFF_MIN_PRICE = minPrice;
         SellBuffsConfig.SELLBUFF_MAX_PRICE = maxPrice;
@@ -214,11 +215,11 @@ class SellBuffBypassHandlerTest {
         @ValueSource(strings = {"sellbuffbuyskill", "sellbuffbuyskillPet"})
         void buySkill_shouldTakeNothing_whenTheSellerCannotHoldThePrice(String command) {
             hold(buyer, PRICE);
-            hold(seller, PlayerConfig.MAX_ADENA - PRICE + 1);
+            hold(seller, GameSettings.ITEM.get().maxAdena() - PRICE + 1);
 
             say(buyer, command + " " + SELLER_ID + " " + SKILL_ID + " " + PRICE);
 
-            assertSold(false, PRICE, PlayerConfig.MAX_ADENA - PRICE + 1);
+            assertSold(false, PRICE, GameSettings.ITEM.get().maxAdena() - PRICE + 1);
         }
 
         @ParameterizedTest

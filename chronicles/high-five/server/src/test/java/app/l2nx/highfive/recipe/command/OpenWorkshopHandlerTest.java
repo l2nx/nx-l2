@@ -12,13 +12,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -43,7 +45,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ITEM")
 class OpenWorkshopHandlerTest {
     private static final int RECIPE_ID = 10;
     private static final WorkshopOffer BEFORE = new WorkshopOffer(RECIPE_ID, 100);
@@ -52,13 +54,12 @@ class OpenWorkshopHandlerTest {
     private final Player player = WorldTestObjects.player(1);
     private final StoreOpener opener = mock(StoreOpener.class);
     private final RecipeList recipe = mock(RecipeList.class);
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
     private MockedStatic<RecipeData> data;
     private MockedStatic<Postures> postures;
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.MAX_ADENA = 1_000_000;
         when(recipe.getLevel()).thenReturn(3);
         when(recipe.isDwarvenRecipe()).thenReturn(true);
         when(player.getSkillLevel(CommonSkill.CREATE_DWARVEN.getId())).thenReturn(3);
@@ -79,7 +80,7 @@ class OpenWorkshopHandlerTest {
     void tearDown() {
         data.close();
         postures.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @Test

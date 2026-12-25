@@ -67,6 +67,8 @@ class GameSettingsTest {
         @ParameterizedTest
         @ValueSource(
                 strings = {
+                    "l2nx.character.creation.level=0",
+                    "l2nx.character.deletion.after=-1d",
                     "l2nx.clan-hall-siege.fame.amount=-1",
                     "l2nx.flood-protection.craft=-1s",
                     "l2nx.game.hardware-id.check-delay=-1s",
@@ -77,6 +79,8 @@ class GameSettingsTest {
                     "l2nx.gracia.erosion-defence.undead-interval=0",
                     "l2nx.gracia.heart-defence.devourer-interval=0",
                     "l2nx.gracia.heart-defence.devourer-delay=-1s",
+                    "l2nx.item.max-adena=-2",
+                    "l2nx.loot.raid-rights.lasts=-1s",
                     "l2nx.olympiad.match.length=0",
                     "l2nx.olympiad.match.teleport-after=-1s",
                     "l2nx.olympiad.points.divider-classed=0",
@@ -95,7 +99,8 @@ class GameSettingsTest {
                     "l2nx.rates.drop.adena-gap.from=15",
                     "l2nx.rates.murderer-loss.chance=101",
                     "l2nx.underground-coliseum.length=0",
-                    "l2nx.underground-coliseum.resurrection-delay=-1s"
+                    "l2nx.underground-coliseum.resurrection-delay=-1s",
+                    "l2nx.teleport.load-limit=-1s"
                 })
         void read_shouldRefuseWhatTheGameCannotWorkWith(String line) {
             final String[] written = line.split("=");

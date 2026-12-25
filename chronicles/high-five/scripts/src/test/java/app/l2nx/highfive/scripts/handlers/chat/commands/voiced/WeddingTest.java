@@ -15,7 +15,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.couple.Couples;
@@ -25,6 +26,7 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.mail.AdenaByMail;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -48,12 +50,13 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class WeddingTest {
     private static final int PARTNER = 268_200_002;
     private static final UUID PAYER = UUID.randomUUID();
 
     private final int costs = WeddingConfig.WEDDING_DIVORCE_COSTS;
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=10000");
     private final HeldItems items = new HeldItems();
     private final EtcItem adena = items.adena();
     private final Player leaving = items.player(80, 80, 1_000);
@@ -66,7 +69,6 @@ class WeddingTest {
     @BeforeEach
     void marry() {
         WeddingConfig.WEDDING_DIVORCE_COSTS = 20;
-        PlayerConfig.MAX_ADENA = 10_000;
         when(leaving.getAdena()).thenAnswer(_ -> leaving.getInventory().getAdena());
         when(leaving.getCharacterId()).thenReturn(PAYER);
         when(leaving.getName()).thenReturn("Leaving");
@@ -84,7 +86,7 @@ class WeddingTest {
         statics.forEach(MockedStatic::close);
         items.close();
         WeddingConfig.WEDDING_DIVORCE_COSTS = costs;
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     @ParameterizedTest(name = "partner in the game: {0}, holds {1}")

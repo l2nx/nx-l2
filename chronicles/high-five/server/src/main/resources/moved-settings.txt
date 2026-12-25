@@ -502,3 +502,14 @@ Player.ini | AutoLootSlotLimit | l2nx.loot.auto.stops-when-full | True
 Player.ini | RaidLootRightsInterval | l2nx.loot.raid-rights.lasts | 900 | 15m
 Player.ini | RaidLootRightsCCSize | l2nx.loot.raid-rights.channel-size | 45
 Player.ini | AutoLootItemIds | l2nx.loot.auto.items | 0 |
+Player.ini | StartingAdena | l2nx.character.creation.adena | 0
+Player.ini | StartingLevel | l2nx.character.creation.level | 1
+Player.ini | StartingSP | l2nx.character.creation.sp | 0
+Player.ini | MaxAdena | l2nx.item.max-adena | 3000000000000000 | 3000000000000000 | 99900000000
+Player.ini | DeleteCharAfterDays | l2nx.character.deletion.after | 7 | 7d
+Player.ini | ForbiddenNames | l2nx.game.names.forbidden | annou,ammou,amnou,anmou,anou,amou
+Player.ini | PartyXpCutoffMethod | l2nx.party.xp.cutoff | highfive
+Player.ini | PartyXpCutoffPercent | l2nx.party.xp.percent | 3.0
+Player.ini | PartyXpCutoffLevel | l2nx.party.xp.levels | 20
+Player.ini | PartyXpCutoffGaps | l2nx.party.xp.gaps | 0,9;10,14;15,99 | 0-9 100%, 10-14 30%, 15-99 0%
+Player.ini | PartyXpCutoffGapPercent | l2nx.party.xp.gaps | 100;30;0 | 0-9 100%, 10-14 30%, 15-99 0%

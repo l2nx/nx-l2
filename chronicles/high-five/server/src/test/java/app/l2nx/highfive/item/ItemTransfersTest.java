@@ -15,7 +15,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -57,9 +58,9 @@ import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ExtendWith(PlayerInventoryHooksExtension.class)
+@ResourceLock("GameSettings.ITEM")
 class ItemTransfersTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
@@ -69,7 +70,8 @@ class ItemTransfersTest {
     private static final int LOAD = 45;
     private static final long MAX_ADENA = 1000;
 
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena =
+            ChangedSetting.of(GameSettings.ITEM, "max-adena=" + MAX_ADENA);
     private HeldItems items;
     private EtcItem potion;
     private EtcItem ring;
@@ -79,7 +81,6 @@ class ItemTransfersTest {
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.MAX_ADENA = MAX_ADENA;
         items = new HeldItems();
         adena = items.adena();
         potion = items.template(20_000_080, "is_stackable", true, "weight", 3);
@@ -91,7 +92,7 @@ class ItemTransfersTest {
     @AfterEach
     void tearDown() {
         items.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
     }
 
     /** Checked against a plain count of what every container would have after the deal. */

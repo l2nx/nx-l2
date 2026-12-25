@@ -27,7 +27,7 @@
 package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.Player;
@@ -135,7 +135,7 @@ public class PlayerInventory extends Inventory {
     @Override
     public long adenaRoom() {
         WorldPartition.assertOwner();
-        return Math.max(0, PlayerConfig.MAX_ADENA - getAdenaIncludingPending());
+        return Math.max(0, GameSettings.ITEM.get().maxAdena() - getAdenaIncludingPending());
     }
 
     /**

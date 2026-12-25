@@ -16,6 +16,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -25,6 +26,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -36,6 +38,7 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleSiegeAggregate;
 import app.l2nx.highfive.managers.IdManager;
@@ -77,6 +80,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ITEM")
 class CastleTest {
     private static final int CASTLE_ID = 3;
     private static final int OTHER_CASTLE_ID = 4;
@@ -192,17 +196,15 @@ class CastleTest {
     class Treasury {
         private static final long MAX_ADENA = 1_000;
 
-        private long maxAdena;
+        private final ChangedSetting<ItemSettings> maxAdena =
+                ChangedSetting.of(GameSettings.ITEM, "max-adena=" + MAX_ADENA);
 
         @BeforeEach
-        void limitAdena() {
-            maxAdena = PlayerConfig.MAX_ADENA;
-            PlayerConfig.MAX_ADENA = MAX_ADENA;
-        }
+        void limitAdena() {}
 
         @AfterEach
         void restoreLimit() {
-            PlayerConfig.MAX_ADENA = maxAdena;
+            maxAdena.close();
         }
 
         @ParameterizedTest(name = "{0}")

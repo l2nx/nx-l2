@@ -20,7 +20,7 @@
  */
 package app.l2nx.highfive.trade;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
@@ -87,7 +87,7 @@ public final class StoreLists {
 
     /** @param count at least 1 */
     public static boolean isAboveTheAdenaLimit(long count, long price) {
-        return (PlayerConfig.MAX_ADENA / count) < price;
+        return (GameSettings.ITEM.get().maxAdena() / count) < price;
     }
 
     /** @return {@code null} when the player may not sell it now */
