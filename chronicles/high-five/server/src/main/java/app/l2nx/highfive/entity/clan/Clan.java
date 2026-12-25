@@ -45,7 +45,6 @@ import app.l2nx.highfive.clan.view.ClanClosed;
 import app.l2nx.highfive.clan.view.ClanShown;
 import app.l2nx.highfive.clan.view.ClanSkillsShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -655,7 +654,7 @@ public class Clan {
 
     public void increaseBloodOathCount() {
         WorldPartition.assertOwner();
-        bloodOathCount += FeatureConfig.FS_BLOOD_OATH_COUNT;
+        bloodOathCount += GameSettings.FORTRESS.get().bloodOaths();
         WorldPartition.writeBehind().join(persistentId);
     }
 

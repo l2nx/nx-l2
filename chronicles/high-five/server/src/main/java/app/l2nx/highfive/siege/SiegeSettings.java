@@ -8,6 +8,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Duration;
+import java.util.List;
+import org.hibernate.validator.constraints.Range;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -25,6 +27,7 @@ import org.springframework.validation.annotation.Validated;
  * @param flagsPerClan headquarters an attacker may put up
  * @param resurrectionDelay of a fallen attacker, before it goes to the place it has chosen
  * @param bloodAlliances what the clan gets that has kept its castle
+ * @param hoursToChoose of the day of the siege, which the lord of the castle may choose from
  */
 @Validated
 @ConfigurationProperties("l2nx.siege")
@@ -39,4 +42,6 @@ public record SiegeSettings(
         @DefaultValue("500") @PositiveOrZero int maxDefenders,
         @DefaultValue("1") @PositiveOrZero int flagsPerClan,
         @DefaultValue("0s") @NotNull @DurationMin Duration resurrectionDelay,
-        @DefaultValue("1") @PositiveOrZero int bloodAlliances) {}
+        @DefaultValue("1") @PositiveOrZero int bloodAlliances,
+
+        @DefaultValue({"16", "20"}) @NotNull List<@Range(max = 23) Integer> hoursToChoose) {}

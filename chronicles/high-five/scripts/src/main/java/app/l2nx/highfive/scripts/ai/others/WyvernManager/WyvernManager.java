@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.WyvernManager;
 
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
@@ -217,15 +217,15 @@ public final class WyvernManager implements Script {
 
     /** Only the lord of a castle flies during a siege, not that of a fortress or a clan hall. */
     private static boolean isForbiddenBySiege(Residence residence, Player player, Npc manager) {
-        return !FeatureConfig.ALLOW_WYVERN_ALWAYS
-                && !FeatureConfig.ALLOW_WYVERN_DURING_SIEGE
+        return !GameSettings.MOUNT.get().wyvern().always()
+                && !GameSettings.MOUNT.get().wyvern().inSieges()
                 && player.isClanLeader()
                 && (SiegeSides.takesPartHere(player) || residence.isUnderSiege(manager))
                 && ((residence != Residence.CASTLE) || !residence.isLord(player, manager));
     }
 
     private boolean isForbiddenByDusk(Residence residence) {
-        return !FeatureConfig.ALLOW_WYVERN_ALWAYS
+        return !GameSettings.MOUNT.get().wyvern().always()
                 && (residence == Residence.CASTLE)
                 && sevenSigns.isSealValidationPeriod()
                 && (sevenSigns.getSealOwner(SevenSigns.SEAL_STRIFE) == SevenSigns.CABAL_DUSK);

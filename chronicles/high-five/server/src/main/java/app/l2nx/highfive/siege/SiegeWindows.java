@@ -21,7 +21,7 @@
 package app.l2nx.highfive.siege;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -116,7 +116,7 @@ public final class SiegeWindows {
         time.set(Calendar.MINUTE, 0);
         time.set(Calendar.SECOND, 0);
         time.set(Calendar.MILLISECOND, 0);
-        return FeatureConfig.SIEGE_HOUR_LIST.stream()
+        return GameSettings.SIEGE.get().hoursToChoose().stream()
                 .map(hour -> {
                     time.set(Calendar.HOUR_OF_DAY, hour);
                     return time.toInstant();

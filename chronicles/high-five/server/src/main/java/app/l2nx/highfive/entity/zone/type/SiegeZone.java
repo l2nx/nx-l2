@@ -27,7 +27,6 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Parting;
@@ -129,7 +128,7 @@ public class SiegeZone extends ZoneType {
 
         creature.tell(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
 
-        if (FeatureConfig.ALLOW_MOUNTS_DURING_SIEGE) {
+        if (GameSettings.MOUNT.get().inSieges()) {
             return;
         }
 

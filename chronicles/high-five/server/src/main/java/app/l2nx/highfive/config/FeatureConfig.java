@@ -22,10 +22,6 @@
  */
 package app.l2nx.highfive.config;
 
-import java.util.ArrayList;
-import java.util.List;
-import org.apache.commons.lang3.StringUtils;
-
 /**
  * This class loads all the feature related configurations.
  * @author Mobius
@@ -35,13 +31,6 @@ public class FeatureConfig {
     private static final String FEATURE_CONFIG_FILE = "./config/Feature.ini";
 
     // Constants
-    public static boolean CH_BUFF_FREE;
-    public static List<Integer> SIEGE_HOUR_LIST;
-    public static int FS_UPDATE_FRQ;
-    public static int FS_BLOOD_OATH_COUNT;
-    public static int FS_MAX_SUPPLY_LEVEL;
-    public static int FS_FEE_FOR_CASTLE;
-    public static int FS_MAX_OWN_TIME;
     public static boolean ALT_SEVENSIGNS_OPEN_CATACUMBS;
     public static boolean ALT_SEVENSIGNS_OPEN_NECROPOLIS;
     public static boolean ALT_GAME_CASTLE_DAWN;
@@ -66,24 +55,9 @@ public class FeatureConfig {
     public static int SSQ_DAWN_TICKET_BUNDLE;
     public static int SSQ_MANORS_AGREEMENT_ID;
     public static int SSQ_JOIN_DAWN_ADENA_FEE;
-    public static boolean ALLOW_WYVERN_ALWAYS;
-    public static boolean ALLOW_WYVERN_DURING_SIEGE;
-    public static boolean ALLOW_MOUNTS_DURING_SIEGE;
 
     public static void load() {
         final ConfigReader config = new ConfigReader(FEATURE_CONFIG_FILE);
-        CH_BUFF_FREE = config.getBoolean("AltClanHallMpBuffFree", false);
-        SIEGE_HOUR_LIST = new ArrayList<>();
-        for (String hour : config.getString("SiegeHourList", "").split(",")) {
-            if (StringUtils.isNumeric(hour)) {
-                SIEGE_HOUR_LIST.add(Integer.parseInt(hour));
-            }
-        }
-        FS_UPDATE_FRQ = config.getPositiveInt("FortressPeriodicUpdateFrequency", 360);
-        FS_BLOOD_OATH_COUNT = config.getInt("FortressBloodOathCount", 1);
-        FS_MAX_SUPPLY_LEVEL = config.getInt("FortressMaxSupplyLevel", 6);
-        FS_FEE_FOR_CASTLE = config.getInt("FortressFeeForCastle", 25000);
-        FS_MAX_OWN_TIME = config.getInt("FortressMaximumOwnTime", 168);
         ALT_SEVENSIGNS_OPEN_CATACUMBS = config.getBoolean("AltOpenCatacumbs", false);
         ALT_SEVENSIGNS_OPEN_NECROPOLIS = config.getBoolean("AltOpenNecropolis", false);
         ALT_GAME_CASTLE_DAWN = config.getBoolean("AltCastleForDawn", true);
@@ -108,8 +82,5 @@ public class FeatureConfig {
         SSQ_DAWN_TICKET_BUNDLE = config.getInt("SevenSignsDawnTicketBundle", 10);
         SSQ_MANORS_AGREEMENT_ID = config.getInt("SevenSignsManorsAgreementId", 6388);
         SSQ_JOIN_DAWN_ADENA_FEE = config.getInt("SevenSignsJoinDawnFee", 50000);
-        ALLOW_WYVERN_ALWAYS = config.getBoolean("AllowRideWyvernAlways", false);
-        ALLOW_WYVERN_DURING_SIEGE = config.getBoolean("AllowRideWyvernDuringSiege", true);
-        ALLOW_MOUNTS_DURING_SIEGE = config.getBoolean("AllowRideMountsDuringSiege", false);
     }
 }
