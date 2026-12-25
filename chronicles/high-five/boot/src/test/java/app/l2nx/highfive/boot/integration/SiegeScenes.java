@@ -2142,4 +2142,72 @@ abstract class SiegeScenes extends HighFiveServerTest {
             return hall().getSiege();
         }
     }
+
+    /** The messenger of a hall speaks for its hall, whoever owns the castle nearby. */
+    @Nested
+    @Order(3)
+    class MessengersOfHalls {
+        private enum Messenger {
+            LOKEN(35_420, ClanHallSiege.DEVASTATED_CASTLE),
+            JACQUARD(35_639, ClanHallSiege.FORTRESS_OF_DEAD);
+
+            private final int npc;
+            private final int hall;
+
+            Messenger(int npc, int hall) {
+                this.npc = npc;
+                this.hall = hall;
+            }
+        }
+
+        @Autowired
+        JdbcClient jdbc;
+
+        /** He speaks from afar: beside him the player would wake the monsters around the hall. */
+        @ParameterizedTest
+        @EnumSource(Messenger.class)
+        void lordOfTheCastleNearby_shouldSeeTheSiegeOfTheHall(Messenger messenger) {
+            final UUID leader = insertCharacter(jdbc);
+            final UUID row = EntityIds.next();
+            jdbc.sql("INSERT INTO clans (id, name, leader_character_id) VALUES (?, ?, ?)")
+                    .params(row, "m" + row.toString().replace("-", "").substring(17), leader)
+                    .update();
+            try {
+                onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                    final int[] owner = new int[1];
+                    fight.act(() -> owner[0] = castleOf(messenger).getOwnerId());
+                    try {
+                        fight.act(() -> {
+                            final Player lord = fight.player("lord", PlayerClass.WARLORD, 80, 0);
+                            final Clan clan = new Clan(IdManager.getInstance().handleOf(row), row, "Lords");
+                            clan.addClanMember(lord, 0);
+                            clan.setLeader(clan.getClanMember(lord.getObjectId()));
+                            give(castleOf(messenger), clan.getId());
+                        });
+                        fight.record();
+                        fight.act(() -> World.getNpc(messenger.npc).openTalk(fight.creature("lord"), 0));
+                        fight.play(Duration.ofSeconds(1));
+                        assertThat(fight.got("lord", windowOf(messenger.hall))).isTrue();
+                    } finally {
+                        fight.act(() -> give(castleOf(messenger), owner[0]));
+                    }
+                }));
+            } finally {
+                jdbc.sql("DELETE FROM clans WHERE id = ?").param(row).update();
+                jdbc.sql("DELETE FROM characters WHERE id = ?").param(leader).update();
+            }
+        }
+
+        private static Castle castleOf(Messenger messenger) {
+            return World.getNpc(messenger.npc).getCastle();
+        }
+
+        private static void give(Castle castle, int clan) {
+            ReflectionTestUtils.setField(castle, "ownerId", clan);
+        }
+
+        private static String windowOf(int hall) {
+            return "c9%08x".formatted(Integer.reverseBytes(hall));
+        }
+    }
 }
