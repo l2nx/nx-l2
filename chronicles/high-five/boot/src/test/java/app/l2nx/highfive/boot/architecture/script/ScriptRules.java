@@ -276,14 +276,7 @@ final class ScriptRules {
 
     private ScriptRules() {}
 
-    /**
-     * Methods of a quest that look at the party and roll the dice. Who of a party gets what a kill gives is for
-     * {@code PartyDraw} to say, so a new one has to be read before it comes on the list.
-     */
-    static final Set<String> QUEST_METHODS_WITH_A_PARTY_AND_A_ROLL = Set.of(
-            // The reward of who talks to the NPC.
-            "Q00454_CompletelyLost.onTalk");
-
+    /** Methods of a quest that look at the party and roll the dice: who of a party gets what a kill gives is for {@code PartyDraw} to say. */
     static Set<String> questMethodsWithAPartyAndARoll(JavaClasses classes) {
         return classes.stream()
                 .filter(type -> type.getPackageName().startsWith("app.l2nx.highfive.scripts.quests"))

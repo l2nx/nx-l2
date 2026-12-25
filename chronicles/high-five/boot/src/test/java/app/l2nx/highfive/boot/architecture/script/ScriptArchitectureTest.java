@@ -60,7 +60,6 @@ class ScriptArchitectureTest {
 
     @ArchTest
     static void whoOfAPartyGetsAnItem_shouldBeDrawnInOnePlace(JavaClasses classes) {
-        assertThat(ScriptRules.questMethodsWithAPartyAndARoll(classes))
-                .containsExactlyInAnyOrderElementsOf(ScriptRules.QUEST_METHODS_WITH_A_PARTY_AND_A_ROLL);
+        assertThat(ScriptRules.questMethodsWithAPartyAndARoll(classes)).isEmpty();
     }
 }
