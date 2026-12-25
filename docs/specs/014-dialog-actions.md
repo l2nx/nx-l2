@@ -87,7 +87,7 @@ public sealed interface DialogAction {
 
 ## 4. Rejected
 
-- **Numbers instead of links in the page,** as TrinityCore does for its menus: buys nothing over the map and hides in
+- **Numbers instead of links in the page,** as some servers do for their menus: buys nothing over the map and hides in
   the log what was clicked.
 - **Reading the actions from the page template at load, not from the finished page.** The better end state: no text
   put into a page could ever become an action. Hundreds of pages are still put together in code, so today it would

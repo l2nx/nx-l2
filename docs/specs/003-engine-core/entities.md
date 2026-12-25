@@ -217,8 +217,9 @@ form a cycle, which Spring Modulith rejects.
   paths, the diff of a save) workers may get read-only views while the loop waits and applies their results afterwards
   in a fixed order. A write from a worker fails at the owner check.
 - **B says at compile time what a door can do,** and the types scripts use stay.
-- **Others:** an Unreal actor is a container of components, that is B. TrinityCore has helper objects, and the header of
-  its `Player` is still 175,000 characters long: helper objects do not stop the growth, the rules of §1.5 do.
+- **Others:** an Unreal actor is a container of components, that is B. A game server that gave its
+  player helper objects still has a header of 175,000 characters for it: they do not stop the growth, the rules of §1.5
+  do.
 
 ### 1.8 Where every class goes
 
