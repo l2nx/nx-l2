@@ -75,7 +75,6 @@ public final class TimakOrcTroopLeader implements Script {
         }
         parameters.getMinionList("Privates").stream()
                 .map(MinionHolder::getId)
-                .filter(orc -> !troop.contains(orc))
                 .findFirst()
                 .ifPresent(orc -> {
                     speech.say(leader, CALLS.get(ClockBridge.random().nextInt(CALLS.size())));

@@ -115,7 +115,6 @@ public final class ShadowSummoner implements Script {
 
     private void eat(Sight sight) {
         if (sight.seen().getId() == DEMONS_BANQUET_2) {
-            ai.forgetHate(sight.npc());
             ai.attack(sight.npc(), sight.seen(), EAGER);
         }
     }

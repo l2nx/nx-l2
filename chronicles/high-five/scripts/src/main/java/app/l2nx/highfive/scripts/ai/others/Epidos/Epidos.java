@@ -95,7 +95,7 @@ public final class Epidos implements Script {
     /** @param lost percent of its health since the last call; without a loss it calls as many as after a great one */
     private static int calledFor(int lost, int standing) {
         if ((lost > 5) && (lost <= 15) && (standing <= 9)) {
-            return 3;
+            return 4;
         }
         if ((((lost > 1) && (lost <= 5)) || ((lost > 15) && (lost <= 30))) && (standing <= 6)) {
             return 6;

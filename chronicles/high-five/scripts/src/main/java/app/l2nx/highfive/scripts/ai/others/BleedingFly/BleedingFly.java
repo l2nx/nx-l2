@@ -69,7 +69,7 @@ public final class BleedingFly implements Script {
         private boolean calls;
         private boolean dying;
         private int callsLeft = 5;
-        private int lastCallsLeft = 10;
+        private int lastCallsLeft = 4;
         private TimerScope untilTheNextCall;
     }
 

@@ -50,7 +50,7 @@ public final class BlackdaggerWing implements Script {
     private static final int BLACKDAGGER_WING = 25721;
     private static final SkillHolder POWER_STRIKE = new SkillHolder(6833, 1);
     private static final SkillHolder RANGE_MAGIC_ATTACK = new SkillHolder(6834, 1);
-    private static final int STRIKES_BEFORE_A_SHOT = 3;
+    private static final int STRIKES_BEFORE_A_SHOT = 2;
     private static final Duration UNTIL_IT_TURNS = Duration.ofSeconds(10);
     private static final Duration BETWEEN_TURNS = Duration.ofSeconds(30);
     private static final int LEASH = 2500;

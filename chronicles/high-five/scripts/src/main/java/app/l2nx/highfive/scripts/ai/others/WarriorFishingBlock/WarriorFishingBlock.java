@@ -65,7 +65,7 @@ public final class WarriorFishingBlock implements Script {
     private static final int CHANCE_OF_A_THREAT = 33;
     private static final int HATE_OF_THE_ANGLER = 2000;
     private static final Duration UNTIL_IT_LOOKS_AROUND = Duration.ofSeconds(2);
-    private static final Duration STAYS = Duration.ofSeconds(50);
+    private static final Duration STAYS = Duration.ofSeconds(40);
 
     private final NpcAi ai;
     private final Spawns spawns;

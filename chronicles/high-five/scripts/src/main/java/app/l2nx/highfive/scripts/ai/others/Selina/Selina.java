@@ -48,7 +48,7 @@ public final class Selina implements Script {
             new Buff(new SkillHolder(4355, 2), 3), // Acumen
             new Buff(new SkillHolder(4352, 1), 3), // Berserker Spirit
             new Buff(new SkillHolder(4354, 2), 3), // Vampiric Rage
-            new Buff(new SkillHolder(4356, 1), 6), // Empower
+            new Buff(new SkillHolder(4356, 1), 5), // Empower
             new Buff(new SkillHolder(4357, 2), 6)); // Haste
 
     private final Items items;

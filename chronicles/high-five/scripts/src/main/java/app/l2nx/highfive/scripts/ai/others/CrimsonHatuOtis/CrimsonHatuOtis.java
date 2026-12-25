@@ -77,7 +77,7 @@ public final class CrimsonHatuOtis implements Script {
                     casting.cast(otis, null, SPINNING_SLASH);
                 }
             });
-        } else if (!fight.angry && !otis.isDead() && (otis.getCurrentHp() < (otis.getMaxHp() * 0.3))) {
+        } else if (!fight.angry && !otis.isDead() && (otis.getCurrentHp() < (otis.getMaxHp() * 0.5))) {
             fight.angry = true;
             speech.say(otis, NpcStringId.I_VE_HAD_IT_UP_TO_HERE_WITH_YOU_I_LL_TAKE_CARE_OF_YOU);
             timers.with(otis).after(UNTIL_THE_HASTE, () -> {

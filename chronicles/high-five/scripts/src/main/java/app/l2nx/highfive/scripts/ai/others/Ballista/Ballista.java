@@ -86,7 +86,7 @@ public final class Ballista implements Script {
         final Player thrower = seen.caster();
         if ((seen.skill().getId() != BALLISTA_BOMB)
                 || (thrower.getTarget() != ballista)
-                || (ClockBridge.random().nextInt(100) >= CHANCE_OF_A_HIT)) {
+                || (ClockBridge.random().nextInt(100) < CHANCE_OF_A_HIT)) {
             return;
         }
         final Clan clan = thrower.getClan();

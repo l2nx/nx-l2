@@ -49,7 +49,7 @@ public final class Remnants implements Script {
                 && !remnant.isDead()
                 && !seen.targets().isEmpty()
                 && (seen.targets().getFirst() == remnant)
-                && (remnant.getCurrentHp() < (remnant.getMaxHp() * 0.02))) {
+                && (remnant.getCurrentHp() < (remnant.getMaxHp() * 0.2))) {
             death.kill(remnant, seen.caster());
         }
     }

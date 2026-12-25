@@ -51,7 +51,7 @@ public final class EmeraldHorn implements Script {
     private static final SkillHolder REFLECT_ATTACK = new SkillHolder(6823, 1);
     private static final SkillHolder PIERCING_STORM = new SkillHolder(6824, 1);
     private static final SkillHolder BLEED = new SkillHolder(6825, 2);
-    private static final int DAMAGE_IT_ANSWERS = 5_000;
+    private static final int DAMAGE_IT_ANSWERS = 50_000;
     private static final Duration REFLECTS_FOR = Duration.ofSeconds(15);
     private static final int LEASH = 2500;
     private static final int EAGER = 99999;

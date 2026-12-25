@@ -36,7 +36,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class PolymorphingAngel implements Script {
     private static final Map<Integer, Integer> OTHER_SHAPES =
-            Map.of(20830, 20859, 21067, 21068, 21062, 21063, 20831, 20860, 21070, 21071);
+            Map.of(20830, 20859, 21067, 21068, 21062, 21063, 20831, 20860, 21070, 21068);
 
     private final Movements movements;
     private final Spawns spawns;

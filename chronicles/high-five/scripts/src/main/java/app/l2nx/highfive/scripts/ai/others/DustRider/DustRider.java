@@ -66,7 +66,7 @@ public final class DustRider implements Script {
         }
         movements.fetchHome(rider, LEASH);
         final Fight fight = fights.of(rider);
-        if (!fight.hurried && (rider.getCurrentHp() < (rider.getMaxHp() * 0.3))) {
+        if (!fight.hurried && (rider.getCurrentHp() < (rider.getMaxHp() * 0.5))) {
             fight.hurried = true;
             ai.cast(rider, rider, NPC_HASTE, EAGER);
         }

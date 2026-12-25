@@ -39,7 +39,7 @@ public final class Gordon implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        on.npc(GORDON).spawn(ai::neverReturn).sees(sight -> {
+        on.npc(GORDON).sees(sight -> {
             if ((sight.seen() instanceof Player player) && CursedHolders.isHolder(player)) {
                 ai.attack(sight.npc(), player);
             }

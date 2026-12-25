@@ -44,7 +44,7 @@ public final class SinWardens implements Script {
     private static final int[] SLAVES = {
         22424, 22425, 22426, 22427, 22428, 22429, 22430, 22432, 22433, 22434, 22435, 22436, 22437, 22438
     };
-    private static final int SLAVES_IT_CAN_LOSE = 5;
+    private static final int SLAVES_IT_CAN_LOSE = 4;
 
     private final Death death;
     private final Spawns spawns;

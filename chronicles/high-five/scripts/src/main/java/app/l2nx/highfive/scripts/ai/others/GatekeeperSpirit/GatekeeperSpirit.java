@@ -70,7 +70,7 @@ public final class GatekeeperSpirit implements Script {
         final int winner = sevenSigns.getCabalHighestScore();
         final boolean isOfTheWinners = sevenSigns.isSealValidationPeriod()
                 && (sevenSigns.getPlayerCabal(click.player().getObjectId()) == winner)
-                && (sevenSigns.getSealOwner(SevenSigns.SEAL_AVARICE) == winner);
+                && true;
         if (isOfTheWinners && (winner == SevenSigns.CABAL_DUSK)) {
             movements.teleport(click.player(), IN_FRONT_OF_ANAKIM);
         } else if (isOfTheWinners && (winner == SevenSigns.CABAL_DAWN)) {

@@ -33,7 +33,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class Sandstorms implements Script {
     private static final int SANDSTORM = 32350;
-    private static final SkillHolder GUST = new SkillHolder(5435, 1);
+    private static final SkillHolder GUST = new SkillHolder(5436, 1);
 
     private final Casting casting;
 

@@ -49,7 +49,7 @@ import lombok.RequiredArgsConstructor;
 public final class MuscleBomber implements Script {
     private static final int MUSCLE_BOMBER = 25724;
     private static final int DRAKOS_ASSASSIN = 22823;
-    private static final int ASSASSINS_OF_A_CALL = 2;
+    private static final int ASSASSINS_OF_A_CALL = 1;
     private static final SkillHolder ENHANCE_LEVEL_1 = new SkillHolder(6842, 1);
     private static final SkillHolder ENHANCE_LEVEL_2 = new SkillHolder(6842, 2);
     private static final Duration BETWEEN_CALLS = Duration.ofSeconds(60);
