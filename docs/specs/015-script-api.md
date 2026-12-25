@@ -677,6 +677,9 @@ login), a converted quest is represented by an empty one of its number and name;
    > 🤖 Machine decision, 2026-12-25: Path of the Warrior (401) gives 591,724 experience at level 18, as the other quests of
    > the first class change do, instead of 160,267 ([#849](https://github.com/l2nx/nx-l2/issues/849)). Not validated by a human.
 
+   > 🤖 Machine decision, 2026-12-25: the Ragna Orcs of Expulsion of Evil Spirits (311) give their amulet with the chance the
+   > table of the quest names, 64 to 75 percent, instead of one minus it ([#857](https://github.com/l2nx/nx-l2/issues/857)). Not validated by a human.
+
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 
