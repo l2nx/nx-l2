@@ -51,6 +51,7 @@ import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
+import app.l2nx.highfive.siege.CastleMercenariesAggregate;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;

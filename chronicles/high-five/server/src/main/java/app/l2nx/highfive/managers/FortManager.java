@@ -42,6 +42,7 @@ import app.l2nx.highfive.repository.residence.FortFunctionRepository;
 import app.l2nx.highfive.repository.residence.FortStateRepository;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
+import app.l2nx.highfive.siege.FortSiegeManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

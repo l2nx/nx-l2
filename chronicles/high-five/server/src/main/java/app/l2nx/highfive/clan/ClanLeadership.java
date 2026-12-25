@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.mount.Mounts;
@@ -38,6 +37,7 @@ import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.siege.SiegeManager;
 import lombok.extern.slf4j.Slf4j;
 
 /** Who leads a clan. Only the clan stores it, so the old leader and the new one change in one row, wherever they are. */
