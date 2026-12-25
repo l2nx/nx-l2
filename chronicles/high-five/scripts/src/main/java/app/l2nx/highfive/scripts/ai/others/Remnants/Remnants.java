@@ -19,58 +19,38 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Remnants;
 
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import java.util.List;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.world.combat.Death;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Remnants AI.
+ * The remnants of Hellbound die only of holy water, and only when next to nothing is left of them.
+ *
  * @author DS
  */
-public class Remnants extends Script {
-    private static final int[] NPCS = {18463, 18464, 18465};
-    private static final int SKILL_HOLY_WATER = 2358;
+@RequiredArgsConstructor
+public final class Remnants implements Script {
+    private static final int[] REMNANTS = {18463, 18464, 18465};
+    private static final int HOLY_WATER = 2358;
 
-    // TODO: Find retail strings.
-    // private static final String MSG = "The holy water affects Remnants Ghost. You have freed his soul.";
-    // private static final String MSG_DEREK = "The holy water affects Derek. You have freed his soul.";
-    private Remnants() {
-        addSpawnId(NPCS);
-        addSkillSeeId(NPCS);
-        // Do not override onKill for Derek here. Let's make global Hellbound manipulations in Engine where it is
-        // possible.
-    }
+    private final Death death;
 
     @Override
-    public void onSpawn(Npc npc) {
-        npc.setMortal(false);
+    public void register(ScriptRegistration on) {
+        on.npc(REMNANTS).spawn(death::survive).skillSeen(this::freeTheSoul);
     }
 
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if ((skill.getId() == SKILL_HOLY_WATER)
-                && !npc.isDead()
-                && !targets.isEmpty()
-                && (targets.get(0) == npc)
-                && (npc.getCurrentHp() < (npc.getMaxHp() * 0.02))) {
-            npc.doDie(caster);
-            // @formatter:off
-            /*if (npc.getNpcId() == DEREK)
-            {
-            	caster.sendMessage(MSG_DEREK);
-            }
-            else
-            {
-            	caster.sendMessage(MSG);
-            }*/
-            // @formatter:on
+    private void freeTheSoul(SkillSeen seen) {
+        final Npc remnant = seen.npc();
+        if ((seen.skill().getId() == HOLY_WATER)
+                && !remnant.isDead()
+                && !seen.targets().isEmpty()
+                && (seen.targets().getFirst() == remnant)
+                && (remnant.getCurrentHp() < (remnant.getMaxHp() * 0.02))) {
+            death.kill(remnant, seen.caster());
         }
-    }
-
-    public static void main(String[] args) {
-        new Remnants();
     }
 }

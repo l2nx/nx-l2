@@ -20,87 +20,92 @@
 package app.l2nx.highfive.scripts.ai.others.Epidos;
 
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Manages minion's spawn, idle despawn and Teleportation Cube spawn.
+ * The four forms of Epidos call minions by how fast they lose health, leave when nobody fights them, and one that dies in its lair
+ * opens a way out.
+ *
  * @author GKR
  */
-public class Epidos extends Script {
-    private static final int[] EPIDOSES = {25609, 25610, 25611, 25612};
+@RequiredArgsConstructor
+public final class Epidos implements Script {
+    /** Each with the minion it calls. */
+    private static final Map<Integer, Integer> MINIONS = Map.of(25609, 25605, 25610, 25606, 25611, 25607, 25612, 25608);
 
-    private static final int[] MINIONS = {25605, 25606, 25607, 25608};
+    private static final Location LAIR = new Location(-45474, 247450, -13994);
+    private static final int SIZE_OF_THE_LAIR = 2000;
+    private static final int TELEPORTATION_CUBE = 32376;
+    private static final Location PLACE_OF_THE_CUBE = new Location(-45482, 246277, -14184);
+    private static final Duration BETWEEN_CALLS = Duration.ofSeconds(10);
+    private static final Duration PATIENCE = Duration.ofMinutes(10);
 
-    private static final int[] MINIONS_COUNT = {3, 6, 11};
+    private final NpcAi ai;
+    private final Spawns spawns;
+    private final Timers timers;
 
-    private final Map<Integer, Double> lastHp = new HashMap<>();
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    private Epidos() {
-        addKillId(EPIDOSES);
-        addSpawnId(EPIDOSES);
+    private static final class Fight {
+        private double healthAtTheLastCall;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("check_minions")) {
-            if ((getRandom(1000) > 250) && lastHp.containsKey(npc.getObjectId())) {
-                final int hpDecreasePercent =
-                        (int) (((lastHp.get(npc.getObjectId()) - npc.getCurrentHp()) * 100) / npc.getMaxHp());
-                int minionsCount = 0;
-                final int spawnedMinions = npc.asMonster().getMinionList().getSpawnedMinionCount();
+    public void register(ScriptRegistration on) {
+        MINIONS.forEach((epidos, minion) ->
+                on.npc(epidos).spawn(npc -> appear(npc, minion)).kill(kill -> openTheWayOut(kill.npc())));
+    }
 
-                if ((hpDecreasePercent > 5) && (hpDecreasePercent <= 15) && (spawnedMinions <= 9)) {
-                    minionsCount = MINIONS_COUNT[0];
-                } else if ((((hpDecreasePercent > 1) && (hpDecreasePercent <= 5))
-                                || ((hpDecreasePercent > 15) && (hpDecreasePercent <= 30)))
-                        && (spawnedMinions <= 6)) {
-                    minionsCount = MINIONS_COUNT[1];
-                } else if (spawnedMinions == 0) {
-                    minionsCount = MINIONS_COUNT[2];
-                }
-
-                for (int i = 0; i < minionsCount; i++) {
-                    MinionList.spawnMinion(npc.asMonster(), MINIONS[Arrays.binarySearch(EPIDOSES, npc.getId())]);
-                }
-
-                lastHp.put(npc.getObjectId(), npc.getCurrentHp());
+    private void appear(Npc epidos, int minion) {
+        final Fight fight = fights.of(epidos);
+        fight.healthAtTheLastCall = epidos.getMaxHp();
+        final TimerScope scope = timers.with(epidos);
+        scope.every(BETWEEN_CALLS, () -> call(epidos, minion, fight));
+        scope.every(PATIENCE, () -> {
+            if (ai.intentionOf(epidos) == Intention.ACTIVE) {
+                spawns.despawn(epidos);
             }
+        });
+    }
 
-            startQuestTimer("check_minions", 10000, npc, null);
-        } else if (event.equalsIgnoreCase("check_idle")) {
-            if (npc.getAI().getIntention() == Intention.ACTIVE) {
-                npc.deleteMe();
-            } else {
-                startQuestTimer("check_idle", 600000, npc, null);
-            }
+    private void call(Npc epidos, int minion, Fight fight) {
+        if (epidos.isDead() || (ClockBridge.random().nextInt(1000) <= 250)) {
+            return;
         }
-
-        return null;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.isInsideRadius3D(-45474, 247450, -13994, 2000)) {
-            addSpawn(32376, -45482, 246277, -14184, 0, false, 0, false);
+        final int lost = (int) (((fight.healthAtTheLastCall - epidos.getCurrentHp()) * 100) / epidos.getMaxHp());
+        final int called = calledFor(lost, spawns.minionsOf(epidos).size());
+        for (int i = 0; i < called; i++) {
+            spawns.spawnMinion(epidos, minion);
         }
-
-        lastHp.remove(npc.getObjectId());
+        fight.healthAtTheLastCall = epidos.getCurrentHp();
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("check_minions", 10000, npc, null);
-        startQuestTimer("check_idle", 600000, npc, null);
-        lastHp.put(npc.getObjectId(), (double) npc.getMaxHp());
+    /** @param lost percent of its health since the last call; without a loss it calls as many as after a great one */
+    private static int calledFor(int lost, int standing) {
+        if ((lost > 5) && (lost <= 15) && (standing <= 9)) {
+            return 3;
+        }
+        if ((((lost > 1) && (lost <= 5)) || ((lost > 15) && (lost <= 30))) && (standing <= 6)) {
+            return 6;
+        }
+        return standing == 0 ? 11 : 0;
     }
 
-    public static void main(String[] args) {
-        new Epidos();
+    private void openTheWayOut(Npc epidos) {
+        if (epidos.isInsideRadius3D(LAIR, SIZE_OF_THE_LAIR)) {
+            spawns.spawn(TELEPORTATION_CUBE, PLACE_OF_THE_CUBE);
+        }
     }
 }
