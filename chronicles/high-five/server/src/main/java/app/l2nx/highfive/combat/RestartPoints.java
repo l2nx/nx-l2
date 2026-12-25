@@ -189,7 +189,7 @@ public final class RestartPoints {
 
     /** The server moves the dead too, out of a siege or an instance. Who was raised on the way gets up now. */
     public static void arrive(Player player) {
-        if (player.isPendingRevive()) {
+        if (PendingRevivals.isPending(player)) {
             player.doRevive();
         } else if (player.isDead() && areOpen(player)) {
             player.getPort().emit(offer(player));
@@ -213,7 +213,7 @@ public final class RestartPoints {
 
     private static Set<RestartPoint> openTo(Creature dead) {
         final Set<RestartPoint> points = EnumSet.noneOf(RestartPoint.class);
-        final boolean mayLeave = areOpen(dead) && !dead.isPendingRevive();
+        final boolean mayLeave = areOpen(dead) && !PendingRevivals.isPending(dead);
         if (mayLeave) {
             points.add(RestartPoint.TOWN);
         }
@@ -392,7 +392,7 @@ public final class RestartPoints {
     private static void leaveFor(Location place, int instance, Player player) {
         player.setInstanceId(instance);
         SevenSignsDungeon.setInside(player, false);
-        player.setIsPendingRevive(true);
+        PendingRevivals.begin(player);
         player.teleToLocation(place, true);
     }
 }

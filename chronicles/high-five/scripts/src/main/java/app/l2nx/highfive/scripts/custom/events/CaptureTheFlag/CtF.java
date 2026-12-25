@@ -37,6 +37,7 @@ import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.door.Doors;
@@ -667,7 +668,7 @@ public class CtF extends Event {
             case "ResurrectPlayer": {
                 if (player.isDead() && EventPlayers.isOn(player)) {
                     if (BLUE_TEAM.contains(player)) {
-                        player.setIsPendingRevive(true);
+                        PendingRevivals.begin(player);
                         player.teleToLocation(
                                 zone(BLUE_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
 
@@ -677,7 +678,7 @@ public class CtF extends Event {
                         // Reset existing activity timers.
                         resetActivityTimers(player); // In case player died in peace zone.
                     } else if (RED_TEAM.contains(player)) {
-                        player.setIsPendingRevive(true);
+                        PendingRevivals.begin(player);
                         player.teleToLocation(
                                 zone(RED_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
 

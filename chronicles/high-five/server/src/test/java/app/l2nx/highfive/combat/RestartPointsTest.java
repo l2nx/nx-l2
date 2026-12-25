@@ -177,7 +177,8 @@ class RestartPointsTest {
 
         @Test
         void offer_shouldHoldOnlyTheItem_whenThePlayerIsAlreadyBeingRaised() {
-            when(player.isPendingRevive()).thenReturn(true);
+            when(player.isDead()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> PendingRevivals.begin(player));
             when(inventory.haveItemForSelfResurrection()).thenReturn(true);
 
             assertThat(offered()).containsExactly(RestartPoint.IN_PLACE);
@@ -449,7 +450,8 @@ class RestartPointsTest {
 
         @Test
         void arrive_shouldRaiseThePlayer_whenItWasResurrectedOnTheWay() {
-            when(player.isPendingRevive()).thenReturn(true);
+            when(player.isDead()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> PendingRevivals.begin(player));
 
             inTheWorld(() -> RestartPoints.arrive(player));
 

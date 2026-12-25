@@ -25,6 +25,7 @@ import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
@@ -423,7 +424,7 @@ public abstract class AbstractOlympiadGame {
             return;
         }
 
-        player.setIsPendingRevive(false);
+        PendingRevivals.end(player);
         player.setInstanceId(0);
         player.teleToLocation(loc);
     }
