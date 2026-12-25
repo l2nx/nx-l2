@@ -23,265 +23,206 @@
 package app.l2nx.highfive.scripts.quests.Q00107_MercilessPunishment;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import app.l2nx.highfive.util.LocationUtil;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Merciless Punishment (107)
  * @author Janiko
  */
-public class Q00107_MercilessPunishment extends Quest {
-    // Npc
+@RequiredArgsConstructor
+public final class Q00107_MercilessPunishment implements Script {
+    // NPCs
     private static final int URUTU_CHIEF_HATOS = 30568;
     private static final int CENTURION_PARUGON = 30580;
 
     // Items
+    private static final int BUTCHER = 1510;
+    private static final int LESSER_HEALING_POTION = 1060;
     private static final int HATOSS_ORDER_1 = 1553;
     private static final int HATOSS_ORDER_2 = 1554;
     private static final int HATOSS_ORDER_3 = 1555;
     private static final int LETTER_TO_DARK_ELF = 1556;
     private static final int LETTER_TO_HUMAN = 1557;
     private static final int LETTER_TO_ELF = 1558;
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
+    private static final int[] ECHO_CRYSTALS = {
+        4412, // Theme of Battle
+        4413, // Theme of Love
+        4414, // Theme of Solitude
+        4415, // Theme of Feast
+        4416 // Theme of Celebration
+    };
 
     // Monster
     private static final int BARANKA_MESSENGER = 27041;
 
-    // Rewards
-    private static final int BUTCHER = 1510;
-    private static final ItemHolder[] REWARDS = {
-        new ItemHolder(1060, 100), // Lesser Healing Potion
-        new ItemHolder(4412, 10), // Echo Crystal - Theme of Battle
-        new ItemHolder(4413, 10), // Echo Crystal - Theme of Love
-        new ItemHolder(4414, 10), // Echo Crystal - Theme of Solitude
-        new ItemHolder(4415, 10), // Echo Crystal - Theme of Feast
-        new ItemHolder(4416, 10), // Echo Crystal - Theme of Celebration
-    };
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 7000);
-
     // Misc
     private static final int MIN_LEVEL = 10;
-    private static final int GUIDE_MISSION = 41;
+    private static final int ROOKIE_UNDER_LEVEL = 25;
+    private static final int GIVE_UP_PAY = 200;
+    private static final int GUIDE_ERRAND = 100000;
 
-    public Q00107_MercilessPunishment() {
-        super(107);
-        addStartNpc(URUTU_CHIEF_HATOS);
-        addTalkId(URUTU_CHIEF_HATOS, CENTURION_PARUGON);
-        addKillId(BARANKA_MESSENGER);
-        registerQuestItems(
-                HATOSS_ORDER_1, HATOSS_ORDER_2, HATOSS_ORDER_3, LETTER_TO_DARK_ELF, LETTER_TO_HUMAN, LETTER_TO_ELF);
-    }
+    private static final int MEET_PARUGON = 1;
+    private static final int HUNT_THE_FIRST_LETTER = 2;
+    private static final int BRING_THE_FIRST_LETTER = 3;
+    private static final int HUNT_THE_SECOND_LETTER = 4;
+    private static final int BRING_THE_SECOND_LETTER = 5;
+    private static final int HUNT_THE_THIRD_LETTER = 6;
+    private static final int BRING_THE_THIRD_LETTER = 7;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30568-04.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    giveItems(player, HATOSS_ORDER_1, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30568-07.html": {
-                if ((qs.getCond() != 3) && (qs.getCond() != 5)) {
-                    return null;
-                }
-
-                giveAdena(player, 200, true);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_GIVEUP);
-                qs.exitQuest(true);
-                htmltext = event;
-                break;
-            }
-            case "30568-08.html": {
-                if (qs.isCond(3) && hasQuestItems(player, HATOSS_ORDER_1)) {
-                    qs.setCond(4);
-                    takeItems(player, HATOSS_ORDER_1, -1);
-                    giveItems(player, HATOSS_ORDER_2, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30568-10.html": {
-                if (qs.isCond(5) && hasQuestItems(player, HATOSS_ORDER_2)) {
-                    qs.setCond(6);
-                    takeItems(player, HATOSS_ORDER_2, -1);
-                    giveItems(player, HATOSS_ORDER_3, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (npc.getId()) {
-            case URUTU_CHIEF_HATOS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        if (talker.getRace() != Race.ORC) {
-                            htmltext = "30568-01.htm";
-                        } else if (talker.getLevel() < MIN_LEVEL) {
-                            htmltext = "30568-02.htm";
-                        } else {
-                            htmltext = "30568-03.htm";
-                        }
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1:
-                            case 2: {
-                                if (hasQuestItems(talker, HATOSS_ORDER_1)) {
-                                    htmltext = "30568-05.html";
-                                }
-                                break;
-                            }
-                            case 3: {
-                                if (hasQuestItems(talker, HATOSS_ORDER_1, LETTER_TO_HUMAN)) {
-                                    htmltext = "30568-06.html";
-                                }
-                                break;
-                            }
-                            case 4: {
-                                if (hasQuestItems(talker, HATOSS_ORDER_2, LETTER_TO_HUMAN)) {
-                                    htmltext = "30568-08.html";
-                                }
-                                break;
-                            }
-                            case 5: {
-                                if (hasQuestItems(talker, HATOSS_ORDER_2, LETTER_TO_HUMAN, LETTER_TO_DARK_ELF)) {
-                                    htmltext = "30568-09.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if (hasQuestItems(talker, HATOSS_ORDER_3, LETTER_TO_HUMAN, LETTER_TO_DARK_ELF)) {
-                                    htmltext = "30568-10.html";
-                                }
-                                break;
-                            }
-                            case 7: {
-                                if (hasQuestItems(
-                                        talker, HATOSS_ORDER_3, LETTER_TO_HUMAN, LETTER_TO_DARK_ELF, LETTER_TO_ELF)) {
-                                    if (talker.getLevel() < 25) {
-                                        giveItems(talker, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                                        playSound(talker, "tutorial_voice_026");
-                                    }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 107)
+                .items(
+                        HATOSS_ORDER_1,
+                        HATOSS_ORDER_2,
+                        HATOSS_ORDER_3,
+                        LETTER_TO_DARK_ELF,
+                        LETTER_TO_HUMAN,
+                        LETTER_TO_ELF);
 
-                                    // Newbie Guide.
-                                    final Quest newbieGuide =
-                                            ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                                    if (newbieGuide != null) {
-                                        final QuestState newbieGuideQs = newbieGuide.getQuestState(talker, true);
-                                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
+        quest.start(URUTU_CHIEF_HATOS)
+                .requires(player -> player.getRace() == Race.ORC, "30568-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30568-02.htm")
+                .offer("30568-03.htm")
+                .accept("30568-04.htm", this::begin);
+        quest.talk(URUTU_CHIEF_HATOS)
+                .atStep(MEET_PARUGON, HUNT_THE_FIRST_LETTER)
+                .open("30568-05.html");
+        quest.talk(URUTU_CHIEF_HATOS)
+                .atStep(BRING_THE_FIRST_LETTER)
+                .run(talk -> show(talk, "30568-06.html", "30568-05.html", LETTER_TO_HUMAN));
+        quest.talk(URUTU_CHIEF_HATOS).atStep(HUNT_THE_SECOND_LETTER).open("30568-08.html");
+        quest.talk(URUTU_CHIEF_HATOS)
+                .atStep(BRING_THE_SECOND_LETTER)
+                .run(talk -> show(talk, "30568-09.html", "30568-08.html", LETTER_TO_HUMAN, LETTER_TO_DARK_ELF));
+        quest.talk(URUTU_CHIEF_HATOS).atStep(HUNT_THE_THIRD_LETTER).open("30568-10.html");
+        quest.talk(URUTU_CHIEF_HATOS).atStep(BRING_THE_THIRD_LETTER).run(this::reward);
+        quest.link(URUTU_CHIEF_HATOS, "30568-07.html")
+                .atStep(BRING_THE_FIRST_LETTER, BRING_THE_SECOND_LETTER)
+                .run(this::giveUp);
+        quest.link(URUTU_CHIEF_HATOS, "30568-08.html")
+                .atStep(BRING_THE_FIRST_LETTER)
+                .run(click -> goOn(click, HATOSS_ORDER_1, HATOSS_ORDER_2, HUNT_THE_SECOND_LETTER, "30568-08.html"));
+        quest.link(URUTU_CHIEF_HATOS, "30568-10.html")
+                .atStep(BRING_THE_SECOND_LETTER)
+                .run(click -> goOn(click, HATOSS_ORDER_2, HATOSS_ORDER_3, HUNT_THE_THIRD_LETTER, "30568-10.html"));
 
-                                            talker.tell(ScreenLineShown.of(
-                                                    NpcStringId
-                                                            .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                    Duration.ofSeconds(5)));
-                                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 1000000) / 100000)
-                                                != 1) {
-                                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                            setNRMemoState(
-                                                    newbieGuideQs,
-                                                    GUIDE_MISSION,
-                                                    getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 100000);
-                                            talker.tell(ScreenLineShown.of(
-                                                    NpcStringId
-                                                            .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                    Duration.ofSeconds(5)));
-                                        }
-                                    }
+        quest.talk(CENTURION_PARUGON).atStep(MEET_PARUGON).run(this::tellWhereToHunt);
 
-                                    addExpAndSp(talker, 34565, 2962);
-                                    giveAdena(talker, 14666, true);
-                                    for (ItemHolder reward : REWARDS) {
-                                        giveItems(talker, reward);
-                                    }
-
-                                    giveItems(talker, BUTCHER, 1);
-                                    qs.exitQuest(false, true);
-                                    talker.tell(GestureShown.of(talker, 3));
-                                    htmltext = "30568-11.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(talker);
-                        break;
-                    }
-                }
-                break;
-            }
-            case CENTURION_PARUGON: {
-                if (qs.isStarted() && qs.isCond(1) && hasQuestItems(talker, HATOSS_ORDER_1)) {
-                    qs.setCond(2, true);
-                    htmltext = "30580-01.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        // Also after its own hunt: a lost letter is found again.
+        quest.kill(BARANKA_MESSENGER)
+                .atStep(
+                        HUNT_THE_FIRST_LETTER,
+                        BRING_THE_FIRST_LETTER,
+                        HUNT_THE_SECOND_LETTER,
+                        BRING_THE_SECOND_LETTER,
+                        HUNT_THE_THIRD_LETTER,
+                        BRING_THE_THIRD_LETTER)
+                .byKiller()
+                .run(this::findALetter);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (qs.getCond()) {
-                case 2: {
-                    if (hasQuestItems(killer, HATOSS_ORDER_1)) {
-                        giveItems(killer, LETTER_TO_HUMAN, 1);
-                        qs.setCond(3, true);
-                    }
-                    break;
-                }
-                case 4: {
-                    if (hasQuestItems(killer, HATOSS_ORDER_2)) {
-                        giveItems(killer, LETTER_TO_DARK_ELF, 1);
-                        qs.setCond(5, true);
-                    }
-                    break;
-                }
-                case 6: {
-                    if (hasQuestItems(killer, HATOSS_ORDER_3)) {
-                        giveItems(killer, LETTER_TO_ELF, 1);
-                        qs.setCond(7, true);
-                    }
-                    break;
-                }
-            }
+    private void begin(QuestClick click) {
+        items.give(click.player(), HATOSS_ORDER_1, 1);
+        click.open("30568-04.htm");
+    }
+
+    private void tellWhereToHunt(QuestTalk talk) {
+        talk.progress().advanceTo(HUNT_THE_FIRST_LETTER);
+        talk.open("30580-01.html");
+    }
+
+    /** @param missing for who has lost one of the letters since */
+    private void show(QuestTalk talk, String page, String missing, int... letters) {
+        talk.open(items.hasAll(talk.player(), letters) ? page : missing);
+    }
+
+    private void giveUp(QuestClick click) {
+        final Player player = click.player();
+        items.rewardAdena(player, GIVE_UP_PAY);
+        player.tell(new SoundPlayed("ItemSound.quest_giveup"));
+        click.progress().drop();
+        click.open("30568-07.html");
+    }
+
+    private void goOn(QuestClick click, int oldOrder, int newOrder, int step, String page) {
+        final Player player = click.player();
+        items.takeAll(player, oldOrder);
+        items.give(player, newOrder, 1);
+        click.progress().advanceQuietlyTo(step);
+        click.open(page);
+    }
+
+    /** The messenger carries the first letter the player should have by now and has not. */
+    private void findALetter(QuestKill kill) {
+        final Player player = kill.player();
+        final QuestProgress progress = kill.progress();
+        final int letter;
+        final int huntStep;
+        if (!items.has(player, LETTER_TO_HUMAN)) {
+            letter = LETTER_TO_HUMAN;
+            huntStep = HUNT_THE_FIRST_LETTER;
+        } else if (!items.has(player, LETTER_TO_DARK_ELF)
+                && !progress.isAtStep(HUNT_THE_FIRST_LETTER, BRING_THE_FIRST_LETTER)) {
+            letter = LETTER_TO_DARK_ELF;
+            huntStep = HUNT_THE_SECOND_LETTER;
+        } else if (!items.has(player, LETTER_TO_ELF)
+                && progress.isAtStep(HUNT_THE_THIRD_LETTER, BRING_THE_THIRD_LETTER)) {
+            letter = LETTER_TO_ELF;
+            huntStep = HUNT_THE_THIRD_LETTER;
+        } else {
+            return;
         }
+
+        items.give(player, letter, 1);
+        if (progress.isAtStep(huntStep)) {
+            progress.advanceTo(huntStep + 1);
+        } else {
+            quests.playFound(player);
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, LETTER_TO_HUMAN, LETTER_TO_DARK_ELF, LETTER_TO_ELF)) {
+            talk.open("30568-10.html");
+            return;
+        }
+
+        if (player.getLevel() < ROOKIE_UNDER_LEVEL) {
+            items.give(player, SOULSHOTS_FOR_BEGINNERS, 7000);
+            player.tell(new SoundPlayed("tutorial_voice_026"));
+        }
+        NewbieGuide.finishErrand(
+                player,
+                GUIDE_ERRAND,
+                NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        quests.rewardExperience(player, 34565, 2962);
+        items.rewardAdena(player, 14666);
+        items.give(player, LESSER_HEALING_POTION, 100);
+        for (int crystal : ECHO_CRYSTALS) {
+            items.give(player, crystal, 10);
+        }
+        items.give(player, BUTCHER, 1);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30568-11.html");
     }
 }

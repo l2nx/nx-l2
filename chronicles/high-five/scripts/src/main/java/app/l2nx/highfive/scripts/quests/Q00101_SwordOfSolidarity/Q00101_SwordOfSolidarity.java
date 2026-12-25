@@ -20,277 +20,199 @@
 package app.l2nx.highfive.scripts.quests.Q00101_SwordOfSolidarity;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Sword of Solidarity (101)
  * @author xban1x
  */
-public class Q00101_SwordOfSolidarity extends Quest {
+@RequiredArgsConstructor
+public final class Q00101_SwordOfSolidarity implements Script {
     // NPCs
     private static final int ROIEN = 30008;
     private static final int ALTRAN = 30283;
 
     // Items
+    private static final int SWORD_OF_SOLIDARITY = 738;
     private static final int BROKEN_SWORD_HANDLE = 739;
     private static final int BROKEN_BLADE_BOTTOM = 740;
     private static final int BROKEN_BLADE_TOP = 741;
     private static final int ALTRANS_NOTE = 742;
     private static final int ROIENS_LETTER = 796;
     private static final int DIRECTIONS_TO_RUINS = 937;
+    private static final int LESSER_HEALING_POTION = 1060;
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
+    private static final int[] ECHO_CRYSTALS = {
+        4412, // Theme of Battle
+        4413, // Theme of Love
+        4414, // Theme of Solitude
+        4415, // Theme of Feast
+        4416 // Theme of Celebration
+    };
 
     // Monsters
-    private static final int[] MONSTERS = {
-        20361, // Tunath Orc Marksman
-        20362, // Tunath Orc Warrior
-    };
-
-    // Rewards
-    private static final ItemHolder[] REWARDS = {
-        new ItemHolder(738, 1), // Sword of Solidarity
-        new ItemHolder(1060, 100), // Lesser Healing Potion
-        new ItemHolder(4412, 10), // Echo Crystal - Theme of Battle
-        new ItemHolder(4413, 10), // Echo Crystal - Theme of Love
-        new ItemHolder(4414, 10), // Echo Crystal - Theme of Solitude
-        new ItemHolder(4415, 10), // Echo Crystal - Theme of Feast
-        new ItemHolder(4416, 10), // Echo Crystal - Theme of Celebration
-    };
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 7000);
+    private static final int TUNATH_ORC_MARKSMAN = 20361;
+    private static final int TUNATH_ORC_WARRIOR = 20362;
 
     // Misc
     private static final int MIN_LEVEL = 9;
-    private static final int GUIDE_MISSION = 41;
+    private static final int ROOKIE_UNDER_LEVEL = 25;
+    private static final double BLADE_CHANCE = 0.2;
+    private static final int GUIDE_ERRAND = 100000;
 
-    public Q00101_SwordOfSolidarity() {
-        super(101);
-        addStartNpc(ROIEN);
-        addKillId(MONSTERS);
-        addTalkId(ROIEN, ALTRAN);
-        registerQuestItems(
-                BROKEN_SWORD_HANDLE,
-                BROKEN_BLADE_BOTTOM,
-                BROKEN_BLADE_TOP,
-                ALTRANS_NOTE,
-                ROIENS_LETTER,
-                DIRECTIONS_TO_RUINS);
-    }
+    private static final int SHOW_THE_LETTER = 1;
+    private static final int HUNT_THE_BLADE = 2;
+    private static final int BRING_THE_BLADE = 3;
+    private static final int FETCH_THE_HANDLE = 4;
+    private static final int BRING_THE_HANDLE = 5;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30008-03.html":
-                case "30008-09.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "30008-04.htm": {
-                    if (qs.isCreated()) {
-                        qs.startQuest();
-                        giveItems(player, ROIENS_LETTER, 1);
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "30283-02.html": {
-                    if (qs.isCond(1) && hasQuestItems(player, ROIENS_LETTER)) {
-                        takeItems(player, ROIENS_LETTER, -1);
-                        giveItems(player, DIRECTIONS_TO_RUINS, 1);
-                        qs.setCond(2, true);
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "30283-07.html": {
-                    if (qs.isCond(5) && hasQuestItems(player, BROKEN_SWORD_HANDLE)) {
-                        if ((player.getLevel() < 25) && !player.isMageClass()) {
-                            giveItems(player, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_026");
-                        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 101)
+                .items(
+                        BROKEN_SWORD_HANDLE,
+                        BROKEN_BLADE_BOTTOM,
+                        BROKEN_BLADE_TOP,
+                        ALTRANS_NOTE,
+                        ROIENS_LETTER,
+                        DIRECTIONS_TO_RUINS);
 
-                        for (ItemHolder reward : REWARDS) {
-                            giveItems(player, reward);
-                        }
+        quest.start(ROIEN)
+                .requires(player -> player.getRace() == Race.HUMAN, "30008-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30008-08.htm")
+                .offer("30008-02.htm")
+                .pages("30008-03.html", "30008-09.html")
+                .accept("30008-04.htm", this::begin);
+        quest.talk(ROIEN).atStep(SHOW_THE_LETTER).open("30008-05.html");
+        quest.talk(ROIEN).atStep(HUNT_THE_BLADE, BRING_THE_BLADE).run(this::askAboutTheBlade);
+        quest.talk(ROIEN).atStep(FETCH_THE_HANDLE).run(this::takeTheNote);
+        quest.talk(ROIEN).atStep(BRING_THE_HANDLE).open("30008-07.html");
 
-                        addExpAndSp(player, 25747, 2171);
-                        giveAdena(player, 10981, true);
-                        qs.exitQuest(false, true);
+        quest.talk(ALTRAN).atStep(SHOW_THE_LETTER).open("30283-01.html");
+        quest.talk(ALTRAN).atStep(HUNT_THE_BLADE, BRING_THE_BLADE).run(this::takeTheBlade);
+        quest.talk(ALTRAN).atStep(FETCH_THE_HANDLE).open("30283-05.html");
+        quest.talk(ALTRAN).atStep(BRING_THE_HANDLE).open("30283-06.html");
+        quest.link(ALTRAN, "30283-02.html").atStep(SHOW_THE_LETTER).run(this::takeTheLetter);
+        quest.link(ALTRAN, "30283-07.html").atStep(BRING_THE_HANDLE).run(this::reward);
 
-                        player.tell(GestureShown.of(player, 3));
+        quest.giveAgain(items, ROIEN, ROIENS_LETTER, SHOW_THE_LETTER);
+        quest.giveAgain(items, ALTRAN, ALTRANS_NOTE, FETCH_THE_HANDLE);
+        quest.giveAgain(items, ROIEN, BROKEN_SWORD_HANDLE, BRING_THE_HANDLE);
 
-                        // Newbie Guide.
-                        final Quest newbieGuide =
-                                ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                        if (newbieGuide != null) {
-                            final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                            if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                player.tell(ScreenLineShown.of(
-                                        NpcStringId
-                                                .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                        Duration.ofSeconds(5)));
-                            } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 1000000) / 100000) != 1) {
-                                setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                setNRMemoState(
-                                        newbieGuideQs,
-                                        GUIDE_MISSION,
-                                        getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 100000);
-                                player.tell(ScreenLineShown.of(
-                                        NpcStringId
-                                                .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                        Duration.ofSeconds(5)));
-                            }
-                        }
+        // Also at the next step: who has lost a piece since then finds it again.
+        quest.kill(TUNATH_ORC_MARKSMAN, TUNATH_ORC_WARRIOR)
+                .atStep(HUNT_THE_BLADE, BRING_THE_BLADE)
+                .byKiller()
+                .run(this::findAPiece);
+    }
 
-                        htmltext = event;
-                    }
-                    break;
-                }
-            }
+    private void begin(QuestClick click) {
+        items.give(click.player(), ROIENS_LETTER, 1);
+        click.open("30008-04.htm");
+    }
+
+    private void takeTheLetter(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, ROIENS_LETTER, 1)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(player, DIRECTIONS_TO_RUINS, 1);
+        click.progress().advanceTo(HUNT_THE_BLADE);
+        click.open("30283-02.html");
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(2) && (getRandom(5) == 0)) {
-            if (!hasQuestItems(killer, BROKEN_BLADE_TOP)) {
-                giveItems(killer, BROKEN_BLADE_TOP, 1);
-                if (hasQuestItems(killer, BROKEN_BLADE_BOTTOM)) {
-                    qs.setCond(3, true);
-                } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            } else if (!hasQuestItems(killer, BROKEN_BLADE_BOTTOM)) {
-                giveItems(killer, BROKEN_BLADE_BOTTOM, 1);
-                if (hasQuestItems(killer, BROKEN_BLADE_TOP)) {
-                    qs.setCond(3, true);
-                } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    private void findAPiece(QuestKill kill) {
+        final Player player = kill.player();
+        final int piece = items.has(player, BROKEN_BLADE_TOP) ? BROKEN_BLADE_BOTTOM : BROKEN_BLADE_TOP;
+        if (items.has(player, piece) || !items.collect(player, kill.npc(), piece, 1, 1, 1, BLADE_CHANCE, false)) {
+            return;
+        }
+
+        if (items.hasAll(player, BROKEN_BLADE_TOP, BROKEN_BLADE_BOTTOM)) {
+            kill.progress().advanceTo(BRING_THE_BLADE);
+        } else {
+            quests.playFound(player);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ROIEN: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getRace() == Race.HUMAN)
-                                ? (player.getLevel() >= MIN_LEVEL) ? "30008-02.htm" : "30008-08.htm"
-                                : "30008-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                if (hasQuestItems(player, ROIENS_LETTER)) {
-                                    htmltext = "30008-05.html";
-                                }
-                                break;
-                            }
-                            case 2: {
-                                if (hasAtLeastOneQuestItem(player, BROKEN_BLADE_BOTTOM, BROKEN_BLADE_TOP)) {
-                                    htmltext = "30008-11.html";
-                                } else if (hasQuestItems(player, DIRECTIONS_TO_RUINS)) {
-                                    htmltext = "30008-10.html";
-                                }
-                                break;
-                            }
-                            case 3: {
-                                if (hasQuestItems(player, BROKEN_BLADE_BOTTOM, BROKEN_BLADE_TOP)) {
-                                    htmltext = "30008-12.html";
-                                }
-                                break;
-                            }
-                            case 4: {
-                                if (hasQuestItems(player, ALTRANS_NOTE)) {
-                                    takeItems(player, ALTRANS_NOTE, -1);
-                                    giveItems(player, BROKEN_SWORD_HANDLE, 1);
-                                    qs.setCond(5, true);
-                                    htmltext = "30008-06.html";
-                                }
-                                break;
-                            }
-                            case 5: {
-                                if (hasQuestItems(player, BROKEN_SWORD_HANDLE)) {
-                                    htmltext = "30008-07.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case ALTRAN: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (hasQuestItems(player, ROIENS_LETTER)) {
-                            htmltext = "30283-01.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        if (hasAtLeastOneQuestItem(player, BROKEN_BLADE_BOTTOM, BROKEN_BLADE_TOP)) {
-                            htmltext = "30283-08.html";
-                        } else if (hasQuestItems(player, DIRECTIONS_TO_RUINS)) {
-                            htmltext = "30283-03.html";
-                        }
-                        break;
-                    }
-                    case 3: {
-                        if (hasQuestItems(player, BROKEN_BLADE_BOTTOM, BROKEN_BLADE_TOP)) {
-                            takeItems(player, -1, DIRECTIONS_TO_RUINS, BROKEN_BLADE_TOP, BROKEN_BLADE_BOTTOM);
-                            giveItems(player, ALTRANS_NOTE, 1);
-                            qs.setCond(4, true);
-                            htmltext = "30283-04.html";
-                        }
-                        break;
-                    }
-                    case 4: {
-                        if (hasQuestItems(player, ALTRANS_NOTE)) {
-                            htmltext = "30283-05.html";
-                        }
-                        break;
-                    }
-                    case 5: {
-                        if (hasQuestItems(player, BROKEN_SWORD_HANDLE)) {
-                            htmltext = "30283-06.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void askAboutTheBlade(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.hasAll(player, BROKEN_BLADE_TOP, BROKEN_BLADE_BOTTOM)) {
+            talk.open("30008-12.html");
+        } else if (items.has(player, BROKEN_BLADE_TOP) || items.has(player, BROKEN_BLADE_BOTTOM)) {
+            talk.open("30008-11.html");
+        } else {
+            talk.open("30008-10.html");
+        }
+    }
+
+    private void takeTheBlade(QuestTalk talk) {
+        final Player player = talk.player();
+        if (talk.progress().isAtStep(BRING_THE_BLADE) && items.hasAll(player, BROKEN_BLADE_TOP, BROKEN_BLADE_BOTTOM)) {
+            items.takeAll(player, DIRECTIONS_TO_RUINS, BROKEN_BLADE_TOP, BROKEN_BLADE_BOTTOM);
+            items.give(player, ALTRANS_NOTE, 1);
+            talk.progress().advanceTo(FETCH_THE_HANDLE);
+            talk.open("30283-04.html");
+        } else if (items.has(player, BROKEN_BLADE_TOP) || items.has(player, BROKEN_BLADE_BOTTOM)) {
+            talk.open("30283-08.html");
+        } else {
+            talk.open("30283-03.html");
+        }
+    }
+
+    private void takeTheNote(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, ALTRANS_NOTE, 1)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(player, BROKEN_SWORD_HANDLE, 1);
+        talk.progress().advanceTo(BRING_THE_HANDLE);
+        talk.open("30008-06.html");
+    }
+
+    private void reward(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, BROKEN_SWORD_HANDLE)) {
+            click.openNothingHere();
+            return;
+        }
+
+        if ((player.getLevel() < ROOKIE_UNDER_LEVEL) && !player.isMageClass()) {
+            items.give(player, SOULSHOTS_FOR_BEGINNERS, 7000);
+            player.tell(new SoundPlayed("tutorial_voice_026"));
+        }
+        items.give(player, SWORD_OF_SOLIDARITY, 1);
+        items.give(player, LESSER_HEALING_POTION, 100);
+        for (int crystal : ECHO_CRYSTALS) {
+            items.give(player, crystal, 10);
+        }
+        quests.rewardExperience(player, 25747, 2171);
+        items.rewardAdena(player, 10981);
+        click.progress().finish();
+        quests.celebrate(player);
+        NewbieGuide.finishErrand(
+                player,
+                GUIDE_ERRAND,
+                NpcStringId.ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        click.open("30283-07.html");
     }
 }

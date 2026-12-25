@@ -19,22 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00401_PathOfTheWarrior;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.scripts.quests.LoneFight;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Warrior (401)
  * @author ivantotov
  */
-public class Q00401_PathOfTheWarrior extends Quest {
+@RequiredArgsConstructor
+public final class Q00401_PathOfTheWarrior implements Script {
     // NPCs
     private static final int MASTER_AURON = 30010;
     private static final int TRADER_SIMPLON = 30253;
@@ -51,7 +58,7 @@ public class Q00401_PathOfTheWarrior extends Quest {
     // Reward
     private static final int MEDALLION_OF_WARRIOR = 1145;
 
-    // Monster
+    // Monsters
     private static final int TRACKER_SKELETON = 20035;
     private static final int VENOMOUS_SPIDERS = 20038;
     private static final int TRACKER_SKELETON_LIDER = 20042;
@@ -59,223 +66,198 @@ public class Q00401_PathOfTheWarrior extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int SWORDS = 10;
+    private static final int LEGS = 20;
 
-    public Q00401_PathOfTheWarrior() {
-        super(401);
-        addStartNpc(MASTER_AURON);
-        addTalkId(MASTER_AURON, TRADER_SIMPLON);
-        addAttackId(VENOMOUS_SPIDERS, ARACHNID_TRACKER);
-        addKillId(TRACKER_SKELETON, VENOMOUS_SPIDERS, TRACKER_SKELETON_LIDER, ARACHNID_TRACKER);
-        registerQuestItems(
-                AURONS_LETTER,
-                WARRIOR_GUILD_MARK,
-                RUSTED_BRONZE_SWORD1,
-                RUSTED_BRONZE_SWORD2,
-                RUSTED_BRONZE_SWORD3,
-                SIMPLONS_LETTER,
-                VENOMOUS_SPIDERS_LEG);
-    }
+    /** The page that leads to the test. */
+    private static final String INVITATION = "30010-05.htm";
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    // Steps
+    private static final int MEET_SIMPLON = 1;
+    private static final int COLLECT_THE_SWORDS = 2;
+    private static final int RETURN_TO_SIMPLON = 3;
+    private static final int SHOW_THE_SWORD = 4;
+    private static final int HUNT_THE_SPIDERS = 5;
+    private static final int RETURN_TO_AURON = 6;
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.FIGHTER) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, MEDALLION_OF_WARRIOR)) {
-                            htmltext = "30010-04.htm";
-                        } else {
-                            htmltext = "30010-05.htm";
-                        }
-                    } else {
-                        htmltext = "30010-02.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.WARRIOR) {
-                    htmltext = "30010-02a.htm";
-                } else {
-                    htmltext = "30010-03.htm";
-                }
-                break;
-            }
-            case "30010-06.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                if (!hasQuestItems(player, AURONS_LETTER)) {
-                    qs.startQuest();
-                    giveItems(player, AURONS_LETTER, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30010-10.html": {
-                htmltext = event;
-                break;
-            }
-            case "30010-11.html": {
-                if (hasQuestItems(player, SIMPLONS_LETTER, RUSTED_BRONZE_SWORD2)) {
-                    takeItems(player, RUSTED_BRONZE_SWORD2, 1);
-                    giveItems(player, RUSTED_BRONZE_SWORD3, 1);
-                    takeItems(player, SIMPLONS_LETTER, 1);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30253-02.html": {
-                if (hasQuestItems(player, AURONS_LETTER)) {
-                    takeItems(player, AURONS_LETTER, 1);
-                    giveItems(player, WARRIOR_GUILD_MARK, 1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final ScriptState<LoneFight> fights = ScriptState.of(LoneFight.class, LoneFight::new);
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final QuestState qs = getQuestState(attacker, false);
-        if ((qs != null) && qs.isStarted()) {
-            switch (npc.getScriptValue()) {
-                case 0: {
-                    npc.getVariables().set("lastAttacker", attacker.getObjectId());
-                    if (!checkWeapon(attacker)) {
-                        npc.setScriptValue(2);
-                    } else {
-                        npc.setScriptValue(1);
-                    }
-                    break;
-                }
-                case 1: {
-                    if (!checkWeapon(attacker)) {
-                        npc.setScriptValue(2);
-                    } else if (npc.getVariables().getInt("lastAttacker") != attacker.getObjectId()) {
-                        npc.setScriptValue(2);
-                    }
-                    break;
-                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 401)
+                .items(
+                        AURONS_LETTER,
+                        WARRIOR_GUILD_MARK,
+                        RUSTED_BRONZE_SWORD1,
+                        RUSTED_BRONZE_SWORD2,
+                        RUSTED_BRONZE_SWORD3,
+                        SIMPLONS_LETTER,
+                        VENOMOUS_SPIDERS_LEG);
+
+        registerAuron(quest);
+        registerSimplon(quest);
+        quest.kill(TRACKER_SKELETON, TRACKER_SKELETON_LIDER)
+                .atStep(COLLECT_THE_SWORDS, RETURN_TO_SIMPLON)
+                .byKiller()
+                .run(this::collectASword);
+
+        on.npc(VENOMOUS_SPIDERS, ARACHNID_TRACKER).attack(this::strike);
+        quest.kill(VENOMOUS_SPIDERS, ARACHNID_TRACKER)
+                .atStep(HUNT_THE_SPIDERS, RETURN_TO_AURON)
+                .byKiller()
+                .run(this::collectALeg);
+    }
+
+    private void registerAuron(QuestRegistration quest) {
+        quest.start(MASTER_AURON)
+                .offer("30010-01.htm")
+                .link("ACCEPT", this::answer)
+                .requires(click -> INVITATION.equals(answer(click.player())), "30010-03.htm")
+                .accept("30010-06.htm", click -> {
+                    items.give(click.player(), AURONS_LETTER, 1);
+                    click.open("30010-06.htm");
+                });
+        quest.talkAfterwards(MASTER_AURON, player -> items.has(player, MEDALLION_OF_WARRIOR))
+                .open("30010-04.htm");
+        quest.talk(MASTER_AURON).atStep(MEET_SIMPLON).open("30010-07.html");
+        quest.giveAgain(items, MASTER_AURON, AURONS_LETTER, MEET_SIMPLON);
+        quest.talk(MASTER_AURON).atStep(COLLECT_THE_SWORDS, RETURN_TO_SIMPLON).open("30010-08.html");
+        quest.talk(MASTER_AURON).atStep(SHOW_THE_SWORD).run(talk -> {
+            if (items.hasAll(talk.player(), SIMPLONS_LETTER, RUSTED_BRONZE_SWORD2)) {
+                talk.open("30010-09.html");
+            } else {
+                talk.openNothingHere();
             }
+        });
+        quest.link(MASTER_AURON, "30010-10.html").atStep(SHOW_THE_SWORD).open();
+        quest.link(MASTER_AURON, "30010-11.html").atStep(SHOW_THE_SWORD).run(this::blessTheSword);
+        quest.talk(MASTER_AURON).atStep(HUNT_THE_SPIDERS, RETURN_TO_AURON).run(this::countTheLegs);
+    }
+
+    private void registerSimplon(QuestRegistration quest) {
+        quest.talk(TRADER_SIMPLON).atStep(MEET_SIMPLON).run(talk -> {
+            if (items.has(talk.player(), AURONS_LETTER)) {
+                talk.open("30253-01.html");
+            } else {
+                talk.openNothingHere();
+            }
+        });
+        quest.link(TRADER_SIMPLON, "30253-02.html").atStep(MEET_SIMPLON).run(this::handOverTheLetter);
+        quest.talk(TRADER_SIMPLON).atStep(COLLECT_THE_SWORDS, RETURN_TO_SIMPLON).run(this::countTheSwords);
+        quest.talk(TRADER_SIMPLON).atStep(SHOW_THE_SWORD).open("30253-06.html");
+        quest.giveAgain(items, TRADER_SIMPLON, RUSTED_BRONZE_SWORD2, SHOW_THE_SWORD);
+        quest.giveAgain(items, TRADER_SIMPLON, SIMPLONS_LETTER, SHOW_THE_SWORD);
+    }
+
+    private String answer(Player player) {
+        if (player.getPlayerClass() == PlayerClass.WARRIOR) {
+            return "30010-02a.htm";
+        }
+        if (player.getPlayerClass() != PlayerClass.FIGHTER) {
+            return "30010-03.htm";
+        }
+        if (player.getLevel() < MIN_LEVEL) {
+            return "30010-02.htm";
+        }
+        return items.has(player, MEDALLION_OF_WARRIOR) ? "30010-04.htm" : INVITATION;
+    }
+
+    private void handOverTheLetter(QuestClick click) {
+        switch (items.exchange(click.player(), Items.item(AURONS_LETTER, 1), Items.item(WARRIOR_GUILD_MARK, 1))) {
+            case DONE -> {
+                click.progress().advanceTo(COLLECT_THE_SWORDS);
+                click.open("30253-02.html");
+            }
+            case NOT_ENOUGH -> click.openNothingHere();
+            case REFUSED -> {}
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case TRACKER_SKELETON:
-                case TRACKER_SKELETON_LIDER: {
-                    if (hasQuestItems(killer, WARRIOR_GUILD_MARK)
-                            && (getQuestItemsCount(killer, RUSTED_BRONZE_SWORD1) < 10)
-                            && (getRandom(10) < 4)) {
-                        collectItems(killer, RUSTED_BRONZE_SWORD1, 1);
-                        if (getQuestItemsCount(killer, RUSTED_BRONZE_SWORD1) >= 10) {
-                            qs.setCond(3, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case VENOMOUS_SPIDERS:
-                case ARACHNID_TRACKER: {
-                    if ((getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) < 20) && npc.isScriptValue(1)) {
-                        collectItems(killer, VENOMOUS_SPIDERS_LEG, 1);
-                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) >= 20) {
-                            qs.setCond(6, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    private void collectASword(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), RUSTED_BRONZE_SWORD1, 1, SWORDS, 0.4)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_SIMPLON);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == MASTER_AURON) {
-                htmltext = "30010-01.htm";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MASTER_AURON: {
-                    if (hasQuestItems(player, AURONS_LETTER)) {
-                        htmltext = "30010-07.html";
-                    } else if (hasQuestItems(player, WARRIOR_GUILD_MARK)) {
-                        htmltext = "30010-08.html";
-                    } else if (hasQuestItems(player, SIMPLONS_LETTER, RUSTED_BRONZE_SWORD2)
-                            && !hasAtLeastOneQuestItem(player, WARRIOR_GUILD_MARK, AURONS_LETTER)) {
-                        htmltext = "30010-09.html";
-                    } else if (hasQuestItems(player, RUSTED_BRONZE_SWORD3)
-                            && !hasAtLeastOneQuestItem(player, WARRIOR_GUILD_MARK, AURONS_LETTER)) {
-                        if (getQuestItemsCount(player, VENOMOUS_SPIDERS_LEG) < 20) {
-                            htmltext = "30010-12.html";
-                        } else {
-                            giveAdena(player, 163800, true);
-                            giveItems(player, MEDALLION_OF_WARRIOR, 1);
-                            final int level = player.getLevel();
-                            if (level >= 20) {
-                                addExpAndSp(player, 320534, 21012);
-                            } else if (level == 19) {
-                                addExpAndSp(player, 456128, 27710);
-                            } else {
-                                addExpAndSp(player, 160267, 34408);
-                            }
-
-                            qs.exitQuest(false, true);
-                            player.tell(GestureShown.of(player, 3));
-                            htmltext = "30010-13.html";
-                        }
-                    }
-                    break;
-                }
-                case TRADER_SIMPLON: {
-                    if (hasQuestItems(player, AURONS_LETTER)) {
-                        htmltext = "30253-01.html";
-                    } else if (hasQuestItems(player, WARRIOR_GUILD_MARK)) {
-                        if (!hasQuestItems(player, RUSTED_BRONZE_SWORD1)) {
-                            htmltext = "30253-03.html";
-                        } else if (getQuestItemsCount(player, RUSTED_BRONZE_SWORD1) < 10) {
-                            htmltext = "30253-04.html";
-                        } else {
-                            takeItems(player, WARRIOR_GUILD_MARK, 1);
-                            takeItems(player, RUSTED_BRONZE_SWORD1, -1);
-                            giveItems(player, RUSTED_BRONZE_SWORD2, 1);
-                            giveItems(player, SIMPLONS_LETTER, 1);
-                            qs.setCond(4, true);
-                            htmltext = "30253-05.html";
-                        }
-                    } else if (hasQuestItems(player, SIMPLONS_LETTER)) {
-                        htmltext = "30253-06.html";
-                    }
-                    break;
-                }
-            }
+    private void countTheSwords(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, RUSTED_BRONZE_SWORD1)) {
+            talk.open("30253-03.html");
+            return;
         }
 
-        return htmltext;
+        switch (items.exchange(
+                player,
+                List.of(Items.item(RUSTED_BRONZE_SWORD1, SWORDS)),
+                List.of(Items.item(RUSTED_BRONZE_SWORD2, 1), Items.item(SIMPLONS_LETTER, 1)))) {
+            case DONE -> {
+                items.takeAll(player, WARRIOR_GUILD_MARK);
+                talk.progress().advanceTo(SHOW_THE_SWORD);
+                talk.open("30253-05.html");
+            }
+            case NOT_ENOUGH -> talk.open("30253-04.html");
+            case REFUSED -> {}
+        }
     }
 
-    private static boolean checkWeapon(Player player) {
-        final Item weapon = player.getActiveWeaponInstance();
-        return ((weapon != null) && (weapon.getId() == RUSTED_BRONZE_SWORD3));
+    private void blessTheSword(QuestClick click) {
+        switch (items.exchange(
+                click.player(),
+                List.of(Items.item(SIMPLONS_LETTER, 1), Items.item(RUSTED_BRONZE_SWORD2, 1)),
+                List.of(Items.item(RUSTED_BRONZE_SWORD3, 1)))) {
+            case DONE -> {
+                click.progress().advanceTo(HUNT_THE_SPIDERS);
+                click.open("30010-11.html");
+            }
+            case NOT_ENOUGH -> click.openNothingHere();
+            case REFUSED -> {}
+        }
+    }
+
+    private void strike(Attack hit) {
+        if (quests.of(hit.player(), getClass()).isStarted()) {
+            final Weapon weapon = hit.player().getActiveWeaponItem();
+            fights.of(hit.npc()).strike(hit.player(), (weapon != null) && (weapon.getId() == RUSTED_BRONZE_SWORD3));
+        }
+    }
+
+    private void collectALeg(QuestKill kill) {
+        if (fights.of(kill.npc()).isWonBy(kill.player())
+                && items.collect(kill.player(), kill.npc(), VENOMOUS_SPIDERS_LEG, 1, LEGS)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_AURON);
+        }
+    }
+
+    private void countTheLegs(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.count(player, VENOMOUS_SPIDERS_LEG) >= LEGS) {
+            reward(talk);
+            return;
+        }
+
+        // The spiders fall to this sword alone. No quest item in the data, so that giveAgain does not take it; nobody
+        // can trade or sell it, though.
+        if (!items.owns(player, RUSTED_BRONZE_SWORD3)) {
+            items.give(player, RUSTED_BRONZE_SWORD3, 1);
+        }
+        talk.open("30010-12.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 163_800);
+        items.give(player, MEDALLION_OF_WARRIOR, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320_534, 21_012);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456_128, 27_710);
+        } else {
+            quests.rewardExperience(player, 160_267, 34_408);
+        }
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30010-13.html");
     }
 }

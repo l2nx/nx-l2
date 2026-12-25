@@ -38,6 +38,10 @@ public class Katenar extends Script {
     // Item
     private static final int SEALED_DOCUMENT = 9803;
 
+    // Steps of Q00065
+    private static final int SEARCH_FOR_THE_FREIGHT = 12;
+    private static final int BRING_THE_DOCUMENT = 13;
+
     private Katenar() {
         addStartNpc(KATENAR);
         addTalkId(KATENAR);
@@ -47,70 +51,57 @@ public class Katenar extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-        final String htmltext = null;
         switch (event) {
             case "CREATED_50": {
-                if ((npc0 != null) && !npc.getVariables().getBoolean("SPAWNED", false)) {
-                    npc0.getVariables().set("SPAWNED", false);
-                }
-
                 npc.deleteMe();
                 break;
             }
             case "GOOD_LUCK": {
-                final QuestState qs = player.getQuestState(Q00065_CertifiedSoulBreaker.class.getSimpleName());
-                if (qs.isMemoState(14)) {
-                    if ((npc0 != null) && !npc.getVariables().getBoolean("SPAWNED", false)) {
-                        npc0.getVariables().set("SPAWNED", false);
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.GOOD_LUCK);
-                    }
-
+                if (isAtStep(player, BRING_THE_DOCUMENT)) {
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.GOOD_LUCK);
                     npc.deleteMe();
                 }
                 break;
             }
         }
 
-        return htmltext;
+        return null;
     }
 
     @Override
     public String onFirstTalk(Npc npc, Player talker) {
-        final QuestState qs = talker.getQuestState(Q00065_CertifiedSoulBreaker.class.getSimpleName());
-        String htmltext = getNoQuestMsg(talker);
-        final int memoState = qs.getMemoState();
-        if (memoState == 12) {
-            htmltext = "32242-01.html";
-        } else if (memoState == 13) {
-            final Player player = npc.getVariables().getObject("player0", Player.class);
-            if (player == talker) {
-                qs.setMemoState(14);
-                qs.setCond(13, true);
-                htmltext = "32242-02.html";
-            } else {
-                qs.setMemoState(14);
-                qs.setCond(13, true);
-                htmltext = "32242-03.html";
-            }
-
-            if (!hasQuestItems(player, SEALED_DOCUMENT)) {
-                giveItems(player, SEALED_DOCUMENT, 1);
-            }
-        } else if (memoState == 14) {
-            htmltext = "32242-04.html";
+        if (isAtStep(talker, BRING_THE_DOCUMENT)) {
+            return "32242-04.html";
+        }
+        if (!isAtStep(talker, SEARCH_FOR_THE_FREIGHT)) {
+            return getNoQuestMsg(talker);
         }
 
-        return htmltext;
+        final QuestState qs = progressOf(talker);
+        if (qs.getInt(Q00065_CertifiedSoulBreaker.ANGEL_DEFEATED.name()) == 0) {
+            return "32242-01.html";
+        }
+
+        giveItems(talker, SEALED_DOCUMENT, 1);
+        qs.setCond(BRING_THE_DOCUMENT, true);
+        return Q00065_CertifiedSoulBreaker.CALLS_OF_KATENAR.of(npc).isCalledBy(talker)
+                ? "32242-02.html"
+                : "32242-03.html";
     }
 
     @Override
     public void onSpawn(Npc npc) {
         startQuestTimer("CREATED_50", 50000, npc, null);
-        final Player player = npc.getVariables().getObject("player0", Player.class);
-        if (player != null) {
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.I_AM_LATE);
-        }
+        npc.say(ChatType.NPC_GENERAL, NpcStringId.I_AM_LATE);
+    }
+
+    private static boolean isAtStep(Player player, int step) {
+        final QuestState qs = progressOf(player);
+        return (qs != null) && qs.isStarted() && qs.isCond(step);
+    }
+
+    private static QuestState progressOf(Player player) {
+        return player.getQuestState(Q00065_CertifiedSoulBreaker.class.getSimpleName());
     }
 
     public static void main(String[] args) {

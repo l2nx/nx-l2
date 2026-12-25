@@ -20,23 +20,24 @@
 package app.l2nx.highfive.scripts.quests.Q00004_LongLiveThePaagrioLord;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Long Live the Pa'agrio Lord (4)
  * @author malyelfik
  */
-public class Q00004_LongLiveThePaagrioLord extends Quest {
+@RequiredArgsConstructor
+public final class Q00004_LongLiveThePaagrioLord implements Script {
     // NPCs
     private static final int KUNAI = 30559;
     private static final int USKA = 30560;
@@ -57,138 +58,61 @@ public class Q00004_LongLiveThePaagrioLord extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 2;
-    private static final int GUIDE_MISSION = 41;
+    private static final int GUIDE_ERRAND = 1;
+    private static final Map<Integer, Integer> TRIBUTES = Map.of(
+            VARKEES, HONEY_KHANDAR,
+            URUTU, DEEP_SEA_ORB,
+            HESTUI, BEAR_FUR_CLOAK,
+            KUNAI, SPIDER_DUST,
+            USKA, ANCESTOR_SKULL,
+            GROOKIN, BLOODY_AXE);
 
-    public Q00004_LongLiveThePaagrioLord() {
-        super(4);
-        addStartNpc(NAKUSIN);
-        addTalkId(NAKUSIN, VARKEES, URUTU, HESTUI, KUNAI, USKA, GROOKIN);
-        registerQuestItems(HONEY_KHANDAR, BEAR_FUR_CLOAK, BLOODY_AXE, ANCESTOR_SKULL, SPIDER_DUST, DEEP_SEA_ORB);
-    }
+    private static final int GATHER_THE_GIFTS = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30578-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30578-05.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case NAKUSIN: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getRace() != Race.ORC)
-                                ? "30578-00.htm"
-                                : (player.getLevel() >= MIN_LEVEL) ? "30578-02.htm" : "30578-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30578-04.html";
-                        } else {
-                            giveItems(player, CLUB, 1);
-                            addExpAndSp(player, 4254, 335);
-                            giveAdena(player, 1850, true);
-                            qs.exitQuest(false, true);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 4)
+                .items(HONEY_KHANDAR, BEAR_FUR_CLOAK, BLOODY_AXE, ANCESTOR_SKULL, SPIDER_DUST, DEEP_SEA_ORB);
 
-                            // Newbie Guide.
-                            final Quest newbieGuide =
-                                    ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                            if (newbieGuide != null) {
-                                final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                } else if ((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10) != 1) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(
-                                            newbieGuideQs,
-                                            GUIDE_MISSION,
-                                            getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                }
-                            }
+        quest.start(NAKUSIN)
+                .requires(player -> player.getRace() == Race.ORC, "30578-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30578-01.htm")
+                .offer("30578-02.htm")
+                .accept("30578-03.htm");
+        quest.link(NAKUSIN, "30578-05.html").atStep(GATHER_THE_GIFTS).open();
+        quest.talk(NAKUSIN).atStep(GATHER_THE_GIFTS).open("30578-04.html");
+        quest.talk(NAKUSIN).atStep(RETURN).run(this::reward);
 
-                            htmltext = "30578-06.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case VARKEES: {
-                htmltext = giveItem(player, qs, npc.getId(), HONEY_KHANDAR, getRegisteredItemIds());
-                break;
-            }
-            case URUTU: {
-                htmltext = giveItem(player, qs, npc.getId(), DEEP_SEA_ORB, getRegisteredItemIds());
-                break;
-            }
-            case HESTUI: {
-                htmltext = giveItem(player, qs, npc.getId(), BEAR_FUR_CLOAK, getRegisteredItemIds());
-                break;
-            }
-            case KUNAI: {
-                htmltext = giveItem(player, qs, npc.getId(), SPIDER_DUST, getRegisteredItemIds());
-                break;
-            }
-            case USKA: {
-                htmltext = giveItem(player, qs, npc.getId(), ANCESTOR_SKULL, getRegisteredItemIds());
-                break;
-            }
-            case GROOKIN: {
-                htmltext = giveItem(player, qs, npc.getId(), BLOODY_AXE, getRegisteredItemIds());
-                break;
-            }
-        }
-
-        return htmltext;
+        TRIBUTES.forEach((tribe, gift) ->
+                quest.talk(tribe).atStep(GATHER_THE_GIFTS, RETURN).run(talk -> collect(talk, gift)));
     }
 
-    private static String giveItem(Player player, QuestState qs, int npcId, int itemId, int... items) {
-        if (!qs.isStarted()) {
-            return getNoQuestMsg(player);
-        } else if (hasQuestItems(player, itemId)) {
-            return npcId + "-02.html";
+    private void collect(QuestTalk talk, int gift) {
+        final Player player = talk.player();
+        if (items.has(player, gift)) {
+            talk.open(talk.npc().getId() + "-02.html");
+            return;
         }
 
-        giveItems(player, itemId, 1);
-        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        if (hasQuestItems(player, items)) {
-            qs.setCond(2, true);
+        items.giveQuestItem(player, gift, 1);
+        if (talk.progress().isAtStep(GATHER_THE_GIFTS)
+                && TRIBUTES.values().stream().allMatch(tribute -> items.has(player, tribute))) {
+            talk.progress().advanceTo(RETURN);
         }
+        talk.open(talk.npc().getId() + "-01.html");
+    }
 
-        return npcId + "-01.html";
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.give(player, CLUB, 1);
+        quests.rewardExperience(player, 4254, 335);
+        items.rewardAdena(player, 1850);
+        talk.progress().finish();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("30578-06.html");
     }
 }

@@ -19,22 +19,37 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Certified Arbalester (66)
  * @author ivantotov
  */
-public class Q00066_CertifiedArbalester extends Quest {
+@RequiredArgsConstructor
+public final class Q00066_CertifiedArbalester implements Script {
     // NPCs
     private static final int WAREHOUSE_KEEPER_HOLVAS = 30058;
     private static final int MAGISTER_GAIUS = 30171;
@@ -85,699 +100,594 @@ public class Q00066_CertifiedArbalester extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final int MATERIALS_NEEDED = 30;
+    private static final int PIECES_NEEDED = 10;
+    private static final double FRAGMENT_CHANCE = 0.78;
+    private static final double TALISMAN_CHANCE = 0.84;
+    private static final int ORCS_FOR_THE_LADY = 6;
+    private static final Duration STAY_OF_THE_LADY = Duration.ofMinutes(10);
 
-    public Q00066_CertifiedArbalester() {
-        super(66);
-        addStartNpc(MASTER_RINDY);
-        addTalkId(
-                MASTER_RINDY,
-                WAREHOUSE_KEEPER_HOLVAS,
-                MAGISTER_GAIUS,
-                BLACKSMITH_POITAN,
+    private static final int LISTEN_TO_RINDY = 1;
+    private static final int MEET_CLAYTON = 2;
+    private static final int GATHER_THE_CRYSTALS = 3;
+    private static final int BRING_THE_CRYSTALS = 4;
+    private static final int MEET_POITAN = 5;
+    private static final int MEET_HOLVAS = 6;
+    private static final int GATHER_THE_PAGES = 7;
+    private static final int BRING_THE_PAGES = 8;
+    private static final int MEET_MELDINA = 9;
+    private static final int MEET_SELSIA = 10;
+    private static final int HUNT_GRANDIS = 11;
+    private static final int COMPLETE_THE_ORDERS = 12;
+    private static final int MEET_GAIUS = 13;
+    private static final int HUNT_THE_GARGOYLES = 14;
+    private static final int COMPLETE_THE_TALISMANS = 15;
+    private static final int MEET_GAUEN = 16;
+    private static final int MEET_KAIENA = 17;
+    private static final int REPORT_TO_SELSIA = 18;
+    private static final int HUNT_THE_LADY = 19;
+    private static final int BRING_THE_RESEARCH = 20;
+
+    // 1 once it is so
+    private static final QuestCounter CLAYTON_HAS_THE_CRYSTALS = QuestCounter.named("claytonHasTheCrystals");
+    private static final QuestCounter POITAN_HAS_THE_CORE = QuestCounter.named("poitanHasTheCore");
+    private static final QuestCounter HOLVAS_HAS_THE_PAGES = QuestCounter.named("holvasHasThePages");
+    private static final QuestCounter GAIUS_HAS_THE_ORDERS = QuestCounter.named("gaiusHasTheOrders");
+    private static final QuestCounter GAUEN_HAS_THE_TALISMANS = QuestCounter.named("gauenHasTheTalismans");
+    private static final QuestCounter SELSIA_HAS_THE_REPORT = QuestCounter.named("selsiaHasTheReport");
+
+    private static final QuestCounter ORCS_KILLED = QuestCounter.named("orcsKilled");
+
+    /** How far the first talk with Selsia has come, one of the values below. */
+    private static final QuestCounter TALK_WITH_SELSIA = QuestCounter.named("talkWithSelsia");
+
+    private static final int SHOW_THE_BADGE = 0;
+    private static final int WELCOMED = 1;
+    private static final int WILLING = 2;
+    private static final int MISJUDGED = 3;
+    private static final int UNDERSTOOD = 4;
+
+    /**
+     * What is gathered from many monsters.
+     *
+     * @param step of the hunt; at the next one the player has enough
+     * @param handedIn 1 once it is, and the hunt is over
+     */
+    @Builder(toBuilder = true)
+    private record Material(int item, int step, QuestCounter handedIn) {}
+
+    private static final Material CRYSTALS = Material.builder()
+            .item(ENMITY_CRYSTAL)
+            .step(GATHER_THE_CRYSTALS)
+            .handedIn(CLAYTON_HAS_THE_CRYSTALS)
+            .build();
+    private static final Material PAGES = Material.builder()
+            .item(MANUSCRIPT_PAGE)
+            .step(GATHER_THE_PAGES)
+            .handedIn(HOLVAS_HAS_THE_PAGES)
+            .build();
+
+    /** @param chanceOfAnother of one more than the count */
+    @Builder(toBuilder = true)
+    private record Spoils(int count, double chance, double chanceOfAnother) {}
+
+    private static final Spoils ONE = Spoils.builder().count(1).chance(1).build();
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    /** Who has called a Crimson Lady. */
+    private final ScriptState<CalledNpc> calls = ScriptState.of(CalledNpc.class, CalledNpc::new);
+
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 66)
+                .items(
+                        ENMITY_CRYSTAL,
+                        ENMITY_CRYSTAL_CORE,
+                        MANUSCRIPT_PAGE,
+                        ENCODED_PAGE_ON_THE_ANCIENT_RACE,
+                        KAMAEL_INQUISITOR_TRAINEE_MARK,
+                        FRAGMENT_OF_ATTACK_ORDERS,
+                        GRANDIS_ATTACK_ORDERS,
+                        MANASHENS_TALISMAN,
+                        RESEARCH_ON_THE_GIANTS_AND_THE_ANCIENT_RACE);
+
+        registerRindy(quest);
+        registerClayton(quest);
+        registerPoitan(quest);
+        registerHolvas(quest);
+        registerMeldina(quest);
+        registerTheFirstTalkWithSelsia(quest);
+        registerGaius(quest);
+        registerGauen(quest);
+        registerKaiena(quest);
+        registerTheLastMissionOfSelsia(quest);
+        registerTheLady(quest);
+    }
+
+    private void registerRindy(QuestRegistration quest) {
+        quest.start(MASTER_RINDY)
+                .requires(
+                        player -> (player.getPlayerClass() == PlayerClass.WARDER)
+                                && !items.has(player, KAMAEL_INQUISITOR_MARK),
+                        "32201-03.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32201-02.html")
+                .offer("32201-01.htm")
+                .accept("ACCEPT", this::begin);
+        quest.link(MASTER_RINDY, "32201-08.html")
+                .atStep(LISTEN_TO_RINDY)
+                .run(click -> advanceAndOpen(click, MEET_CLAYTON, "32201-08.html"));
+        quest.talk(MASTER_RINDY).atStep(LISTEN_TO_RINDY).run(talk -> {
+            talk.progress().advanceTo(MEET_CLAYTON);
+            talk.open("32201-09.html");
+        });
+        quest.talk(MASTER_RINDY).atStep(MEET_CLAYTON).open("32201-10.html");
+        openThroughout(quest, MASTER_RINDY, "32201-11.html", GATHER_THE_CRYSTALS, MEET_MELDINA);
+        openThroughout(quest, MASTER_RINDY, "32201-12.html", MEET_SELSIA, BRING_THE_RESEARCH);
+        quest.talkAfterwards(MASTER_RINDY)
+                .run(talk -> talk.open(
+                        talk.player().getPlayerClass() == PlayerClass.ARBALESTER ? "32201-05.html" : "32201-06.html"));
+    }
+
+    private void registerClayton(QuestRegistration quest) {
+        quest.talk(MAGISTER_CLAYTON).atStep(LISTEN_TO_RINDY).open("30464-01.html");
+        quest.talk(MAGISTER_CLAYTON).atStep(MEET_CLAYTON).open("30464-02.html");
+        quest.link(MAGISTER_CLAYTON, "30464-03.html", "30464-04.html", "30464-05.html")
+                .atStep(MEET_CLAYTON)
+                .open();
+        quest.link(MAGISTER_CLAYTON, "30464-06.html")
+                .atStep(MEET_CLAYTON)
+                .run(click -> advanceAndOpen(click, GATHER_THE_CRYSTALS, "30464-06.html"));
+
+        hunt(quest, CRYSTALS, spoilsWithAnother(0.08), DELU_LIZARDMAN_SHAMAN, DELU_LIZARDMAN_SUPPLIER);
+        hunt(quest, CRYSTALS, spoilsWithChance(0.84), WATCHMAN_OF_THE_PLAINS);
+        hunt(quest, CRYSTALS, spoilsWithChance(0.86), ROUGHLY_HEWN_ROCK_GOLEM);
+        hunt(quest, CRYSTALS, spoilsWithAnother(0.24), DELU_LIZARDMAN_AGENT);
+        hunt(quest, CRYSTALS, spoilsWithAnother(0.04), CURSED_SEER);
+        hunt(quest, CRYSTALS, spoilsWithAnother(0.22).toBuilder().count(2).build(), DELU_LIZARDMAN_COMMANDER);
+
+        quest.talk(MAGISTER_CLAYTON)
+                .atStep(GATHER_THE_CRYSTALS, BRING_THE_CRYSTALS)
+                .run(this::bringTheCrystals);
+        quest.link(MAGISTER_CLAYTON, "30464-09.html")
+                .atStep(BRING_THE_CRYSTALS)
+                .run(once(CLAYTON_HAS_THE_CRYSTALS, click -> {
+                    takeTheCore(click.player(), click.progress());
+                    click.open("30464-09.html");
+                }));
+        quest.link(MAGISTER_CLAYTON, "30464-11.html").atStep(MEET_POITAN).open();
+        quest.talk(MAGISTER_CLAYTON)
+                .atStep(MEET_POITAN)
+                .run(talk -> talk.open(isSo(talk.progress(), POITAN_HAS_THE_CORE) ? "30464-13.html" : "30464-12.html"));
+        quest.giveAgain(
+                items,
                 MAGISTER_CLAYTON,
-                MAGISTER_GAUEN,
-                MAGISTER_KAIENA,
-                GRAND_MASTER_MELDINA,
-                MASTER_SELSIA);
-        addKillId(
-                GRANITIC_GOLEM,
-                HANGMAN_TREE,
-                AMBER_BASILISK,
-                STRAIN,
-                GHOUL,
-                DEAD_SEEKER,
-                GRANDIS,
-                MANASHEN_GARGOYLE,
-                TIMAK_ORC,
-                TIMAK_ORC_ARCHER,
-                DELU_LIZARDMAN_SHAMAN,
-                WATCHMAN_OF_THE_PLAINS,
-                ROUGHLY_HEWN_ROCK_GOLEM,
-                DELU_LIZARDMAN_SUPPLIER,
-                DELU_LIZARDMAN_AGENT,
-                CURSED_SEER,
-                DELU_LIZARDMAN_COMMANDER,
-                CRIMSON_LADY);
-        registerQuestItems(
-                ENMITY_CRYSTAL,
                 ENMITY_CRYSTAL_CORE,
-                MANUSCRIPT_PAGE,
-                ENCODED_PAGE_ON_THE_ANCIENT_RACE,
+                progress -> !isSo(progress, POITAN_HAS_THE_CORE),
+                MEET_POITAN);
+        openThroughout(quest, MAGISTER_CLAYTON, "30464-13.html", MEET_HOLVAS, BRING_THE_RESEARCH);
+    }
+
+    private void registerPoitan(QuestRegistration quest) {
+        openThroughout(quest, BLACKSMITH_POITAN, "30458-01.html", LISTEN_TO_RINDY, BRING_THE_CRYSTALS);
+        quest.talk(BLACKSMITH_POITAN)
+                .atStep(MEET_POITAN)
+                .run(talk -> talk.open(isSo(talk.progress(), POITAN_HAS_THE_CORE) ? "30458-04.html" : "30458-02.html"));
+        quest.link(BLACKSMITH_POITAN, "30458-03.html").atStep(MEET_POITAN).run(click -> {
+            handIn(click.player(), click.progress(), ENMITY_CRYSTAL_CORE, POITAN_HAS_THE_CORE);
+            click.open("30458-03.html");
+        });
+        openOnce(
+                quest,
+                BLACKSMITH_POITAN,
+                MEET_POITAN,
+                POITAN_HAS_THE_CORE,
+                "30458-05.html",
+                "30458-06.html",
+                "30458-07.html",
+                "30458-08.html");
+        quest.link(BLACKSMITH_POITAN, "30458-09.html")
+                .atStep(MEET_POITAN)
+                .run(once(POITAN_HAS_THE_CORE, click -> advanceAndOpen(click, MEET_HOLVAS, "30458-09.html")));
+        quest.talk(BLACKSMITH_POITAN).atStep(MEET_HOLVAS).open("30458-10.html");
+    }
+
+    private void registerHolvas(QuestRegistration quest) {
+        openThroughout(quest, WAREHOUSE_KEEPER_HOLVAS, "30058-01.html", LISTEN_TO_RINDY, MEET_POITAN);
+        quest.talk(WAREHOUSE_KEEPER_HOLVAS).atStep(MEET_HOLVAS).open("30058-02.html");
+        quest.link(WAREHOUSE_KEEPER_HOLVAS, "30058-03.html", "30058-04.html")
+                .atStep(MEET_HOLVAS)
+                .open();
+        quest.link(WAREHOUSE_KEEPER_HOLVAS, "30058-05.html")
+                .atStep(MEET_HOLVAS)
+                .run(click -> advanceAndOpen(click, GATHER_THE_PAGES, "30058-05.html"));
+
+        hunt(quest, PAGES, spoilsWithAnother(0.1), GRANITIC_GOLEM, HANGMAN_TREE);
+        hunt(quest, PAGES, spoilsWithChance(0.98), AMBER_BASILISK);
+        hunt(quest, PAGES, spoilsWithChance(0.86), STRAIN);
+        hunt(quest, PAGES, spoilsWithAnother(0.02), GHOUL, DEAD_SEEKER);
+
+        quest.talk(WAREHOUSE_KEEPER_HOLVAS)
+                .atStep(GATHER_THE_PAGES, BRING_THE_PAGES)
+                .run(this::bringThePages);
+        quest.link(WAREHOUSE_KEEPER_HOLVAS, "30058-08.html")
+                .atStep(BRING_THE_PAGES)
+                .run(once(HOLVAS_HAS_THE_PAGES, click -> {
+                    takeTheEncodedPage(click.player(), click.progress());
+                    click.open("30058-08.html");
+                }));
+        openThroughout(quest, WAREHOUSE_KEEPER_HOLVAS, "30058-10.html", MEET_MELDINA, BRING_THE_RESEARCH);
+    }
+
+    private void registerMeldina(QuestRegistration quest) {
+        openThroughout(quest, GRAND_MASTER_MELDINA, "32214-01.html", LISTEN_TO_RINDY, BRING_THE_PAGES);
+        quest.talk(GRAND_MASTER_MELDINA).atStep(MEET_MELDINA).open("32214-02.html");
+        quest.link(GRAND_MASTER_MELDINA, "32214-03.html").atStep(MEET_MELDINA).open();
+        quest.link(GRAND_MASTER_MELDINA, "32214-04.html").atStep(MEET_MELDINA).run(click -> {
+            items.takeAll(click.player(), ENCODED_PAGE_ON_THE_ANCIENT_RACE);
+            items.give(click.player(), KAMAEL_INQUISITOR_TRAINEE_MARK, 1);
+            advanceAndOpen(click, MEET_SELSIA, "32214-04.html");
+        });
+        quest.talk(GRAND_MASTER_MELDINA)
+                .atStep(MEET_SELSIA)
+                .run(talk -> talk.open(
+                        talk.progress().get(TALK_WITH_SELSIA) == SHOW_THE_BADGE ? "32214-05.html" : "32214-06.html"));
+        quest.giveAgain(
+                items,
+                GRAND_MASTER_MELDINA,
                 KAMAEL_INQUISITOR_TRAINEE_MARK,
-                FRAGMENT_OF_ATTACK_ORDERS,
-                GRANDIS_ATTACK_ORDERS,
-                MANASHENS_TALISMAN,
-                RESEARCH_ON_THE_GIANTS_AND_THE_ANCIENT_RACE);
+                progress -> progress.get(TALK_WITH_SELSIA) == SHOW_THE_BADGE,
+                MEET_SELSIA);
+        openThroughout(quest, GRAND_MASTER_MELDINA, "32214-06.html", HUNT_GRANDIS, BRING_THE_RESEARCH);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private void registerTheFirstTalkWithSelsia(QuestRegistration quest) {
+        openThroughout(quest, MASTER_SELSIA, "32220-01.html", LISTEN_TO_RINDY, MEET_MELDINA);
+        quest.talk(MASTER_SELSIA).atStep(MEET_SELSIA).run(this::goOnWithSelsia);
+        quest.link(MASTER_SELSIA, "32220-03.html").atStep(MEET_SELSIA).run(click -> {
+            if (click.progress().get(TALK_WITH_SELSIA) == SHOW_THE_BADGE) {
+                items.takeAll(click.player(), KAMAEL_INQUISITOR_TRAINEE_MARK);
+                click.progress().set(TALK_WITH_SELSIA, WELCOMED);
+                click.open("32220-03.html");
+            } else {
+                click.openNothingHere();
+            }
+        });
+        answerSelsia(quest, "32220-05.html", WILLING, WELCOMED);
+        answerSelsia(quest, "32220-06.html", WILLING, WILLING, MISJUDGED);
+        answerSelsia(quest, "32220-09.html", WILLING, WILLING, MISJUDGED);
+        answerSelsia(quest, "32220-10.html", WILLING, WILLING, MISJUDGED);
+        answerSelsia(quest, "32220-11.html", MISJUDGED, WILLING, MISJUDGED);
+        answerSelsia(quest, "32220-12.html", MISJUDGED, WILLING, MISJUDGED);
+        answerSelsia(quest, "32220-13.html", MISJUDGED, WILLING, MISJUDGED);
+        answerSelsia(quest, "32220-13a.html", UNDERSTOOD, WILLING, MISJUDGED);
+        quest.link(MASTER_SELSIA, "32220-13b.html").atStep(MEET_SELSIA).run(click -> {
+            if (click.progress().get(TALK_WITH_SELSIA) == UNDERSTOOD) {
+                advanceAndOpen(click, HUNT_GRANDIS, "32220-13b.html");
+            } else {
+                click.openNothingHere();
+            }
+        });
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                if ((player.getLevel() >= MIN_LEVEL)
-                        && (player.getPlayerClass() == PlayerClass.WARDER)
-                        && !hasQuestItems(player, KAMAEL_INQUISITOR_MARK)) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 64);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "32201-07a.htm";
-                    } else {
-                        htmltext = "32201-07.htm";
-                    }
-                }
-                break;
-            }
-            case "32201-08.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30058-03.html":
-            case "30058-04.html": {
-                if (qs.isMemoState(7)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30058-05.html": {
-                if (qs.isMemoState(7)) {
-                    qs.setMemoState(8);
-                    qs.setCond(7, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30058-08.html": {
-                if (qs.isMemoState(9)) {
-                    giveItems(player, ENCODED_PAGE_ON_THE_ANCIENT_RACE, 1);
-                    qs.setMemoState(10);
-                    qs.setCond(9, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30171-03.html": {
-                if (qs.isMemoState(23)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30171-05.html": {
-                if (qs.isMemoState(23)) {
-                    takeItems(player, GRANDIS_ATTACK_ORDERS, -1);
-                    qs.setMemoState(24);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30171-06.html":
-            case "30171-07.html": {
-                if (qs.isMemoState(24)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30171-08.html": {
-                if (qs.isMemoState(24)) {
-                    qs.setMemoState(25);
-                }
-
-                qs.setCond(14, true);
-                htmltext = event;
-                break;
-            }
-            case "30458-03.html": {
-                if (qs.isMemoState(5)) {
-                    takeItems(player, ENMITY_CRYSTAL_CORE, 1);
-                    qs.setMemoState(6);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30458-05.html":
-            case "30458-06.html":
-            case "30458-07.html":
-            case "30458-08.html": {
-                if (qs.isMemoState(6)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30458-09.html": {
-                if (qs.isMemoState(6)) {
-                    qs.setMemoState(7);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30464-03.html":
-            case "30464-04.html":
-            case "30464-05.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30464-06.html": {
-                if (qs.isMemoState(2)) {
-                    qs.setMemoState(3);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30464-09.html": {
-                if (qs.isMemoState(4)) {
-                    giveItems(player, ENMITY_CRYSTAL_CORE, 1);
-                    qs.setMemoState(5);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30464-11.html": {
-                htmltext = event;
-                break;
-            }
-            case "30717-03.html":
-            case "30717-05.html":
-            case "30717-06.html":
-            case "30717-07.html":
-            case "30717-08.html": {
-                if (qs.isMemoState(28)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30717-09.html": {
-                if (qs.isMemoState(28)) {
-                    qs.setMemoState(29);
-                    qs.setCond(17, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30720-03.html": {
-                if (qs.isMemoState(29)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30720-04.html": {
-                if (qs.isMemoState(29)) {
-                    qs.setMemoState(30);
-                    qs.setCond(18, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32214-03.html": {
-                if (qs.isMemoState(10)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32214-04.html": {
-                if (qs.isMemoState(10)) {
-                    takeItems(player, ENCODED_PAGE_ON_THE_ANCIENT_RACE, 1);
-                    giveItems(player, KAMAEL_INQUISITOR_TRAINEE_MARK, 1);
-                    qs.setMemoState(11);
-                    qs.setCond(10, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-03.html": {
-                if (qs.isMemoState(11)) {
-                    takeItems(player, KAMAEL_INQUISITOR_TRAINEE_MARK, -1);
-                    qs.setMemoState(12);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-05.html": {
-                if (qs.isMemoState(12)) {
-                    qs.setMemoState(13);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-06.html": {
-                if (qs.isMemoState(13)) {
-                    qs.setMemoStateEx(1, 0);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-09.html":
-            case "32220-10.html": {
-                if (qs.isMemoState(13)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-11.html":
-            case "32220-12.html":
-            case "32220-13.html": {
-                if (qs.isMemoState(13)) {
-                    qs.setMemoState(13);
-                    qs.setMemoStateEx(1, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-13a.html": {
-                if (qs.isMemoState(13)) {
-                    qs.setMemoState(20);
-                    qs.setMemoStateEx(1, 0);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-13b.html": {
-                if (qs.isMemoState(20)) {
-                    qs.setMemoState(21);
-                    qs.setCond(11, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-19.html":
-            case "32220-21.html":
-            case "32220-22.html":
-            case "32220-23.html":
-            case "32220-24.html":
-            case "32220-25.html": {
-                if (qs.isMemoState(31)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32220-26.html": {
-                if (qs.isMemoState(31)) {
-                    qs.setMemoStateEx(1, 0);
-                    qs.setMemoState(32);
-                    qs.setCond(19, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(GRANDIS).atStep(HUNT_GRANDIS, COMPLETE_THE_ORDERS).byKiller().run(this::collectAFragment);
+        quest.talk(MASTER_SELSIA).atStep(HUNT_GRANDIS).open("32220-15.html");
+        quest.talk(MASTER_SELSIA).atStep(COMPLETE_THE_ORDERS).open("32220-16.html");
+        openThroughout(quest, MASTER_SELSIA, "32220-17.html", MEET_GAIUS, MEET_KAIENA);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case GRANITIC_GOLEM:
-                case HANGMAN_TREE: {
-                    if (qs.isMemoState(8) && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 30)) {
-                        gather(killer, qs, MANUSCRIPT_PAGE, 100, 8);
-                    }
-                    break;
-                }
-                case AMBER_BASILISK: {
-                    if (qs.isMemoState(8)
-                            && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 30)
-                            && (getRandom(1000) < 980)) {
-                        gather(killer, qs, MANUSCRIPT_PAGE, 0, 8);
-                    }
-                    break;
-                }
-                case STRAIN: {
-                    if (qs.isMemoState(8)
-                            && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 30)
-                            && (getRandom(1000) < 860)) {
-                        gather(killer, qs, MANUSCRIPT_PAGE, 0, 8);
-                    }
-                    break;
-                }
-                case GHOUL:
-                case DEAD_SEEKER: {
-                    if (qs.isMemoState(8) && (getQuestItemsCount(killer, MANUSCRIPT_PAGE) < 30)) {
-                        gather(killer, qs, MANUSCRIPT_PAGE, 20, 8);
-                    }
-                    break;
-                }
-                case GRANDIS: {
-                    if ((qs.isMemoState(21) || qs.isMemoState(22)) && (getRandom(1000) < 780)) {
-                        if (qs.isMemoState(21) && !hasQuestItems(killer, FRAGMENT_OF_ATTACK_ORDERS)) {
-                            qs.setMemoState(22);
-                            qs.setCond(12, true);
-                            collectItems(killer, FRAGMENT_OF_ATTACK_ORDERS, 1);
-                        } else if (qs.isMemoState(22) && (getQuestItemsCount(killer, FRAGMENT_OF_ATTACK_ORDERS) >= 9)) {
-                            qs.setMemoState(23);
-                            qs.setCond(13, true);
-                            takeItems(killer, FRAGMENT_OF_ATTACK_ORDERS, -1);
-                            giveItems(killer, GRANDIS_ATTACK_ORDERS, 1);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            collectItems(killer, FRAGMENT_OF_ATTACK_ORDERS, 1);
-                        }
-                    }
-                    break;
-                }
-                case MANASHEN_GARGOYLE: {
-                    if ((qs.isMemoState(25) || qs.isMemoState(26)) && (getRandom(1000) < 840)) {
-                        if (qs.isMemoState(25) && !hasQuestItems(killer, MANASHENS_TALISMAN)) {
-                            qs.setMemoState(26);
-                            qs.setCond(15, true);
-                        } else if (qs.isMemoState(26) && (getQuestItemsCount(killer, MANASHENS_TALISMAN) >= 9)) {
-                            qs.setMemoState(27);
-                            qs.setCond(16, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
+    private void registerGaius(QuestRegistration quest) {
+        openThroughout(quest, MAGISTER_GAIUS, "30171-01.html", LISTEN_TO_RINDY, COMPLETE_THE_ORDERS);
+        quest.talk(MAGISTER_GAIUS)
+                .atStep(MEET_GAIUS)
+                .run(talk ->
+                        talk.open(isSo(talk.progress(), GAIUS_HAS_THE_ORDERS) ? "30171-04.html" : "30171-02.html"));
+        quest.link(MAGISTER_GAIUS, "30171-03.html").atStep(MEET_GAIUS).open();
+        quest.link(MAGISTER_GAIUS, "30171-05.html").atStep(MEET_GAIUS).run(click -> {
+            handIn(click.player(), click.progress(), GRANDIS_ATTACK_ORDERS, GAIUS_HAS_THE_ORDERS);
+            click.open("30171-05.html");
+        });
+        openOnce(quest, MAGISTER_GAIUS, MEET_GAIUS, GAIUS_HAS_THE_ORDERS, "30171-06.html", "30171-07.html");
+        quest.link(MAGISTER_GAIUS, "30171-08.html")
+                .atStep(MEET_GAIUS)
+                .run(once(GAIUS_HAS_THE_ORDERS, click -> advanceAndOpen(click, HUNT_THE_GARGOYLES, "30171-08.html")));
 
-                        collectItems(killer, MANASHENS_TALISMAN, 1);
+        quest.kill(MANASHEN_GARGOYLE)
+                .atStep(HUNT_THE_GARGOYLES, COMPLETE_THE_TALISMANS)
+                .byKiller()
+                .run(kill -> {
+                    if (collectAPiece(kill, MANASHENS_TALISMAN, TALISMAN_CHANCE, COMPLETE_THE_TALISMANS)) {
+                        kill.progress().advanceQuietlyTo(MEET_GAUEN);
                     }
-                    break;
-                }
-                case TIMAK_ORC:
-                case TIMAK_ORC_ARCHER: {
-                    if (qs.isMemoState(32)) {
-                        final int i4 = qs.getMemoStateEx(1);
-                        if (i4 < 5) {
-                            qs.setMemoStateEx(1, i4 + 1);
-                        } else if (i4 >= 4) {
-                            qs.setMemoStateEx(1, 0);
-                            addSpawn(CRIMSON_LADY, npc, true, 0, false);
-                        }
-                    }
-                    break;
-                }
-                case DELU_LIZARDMAN_SHAMAN:
-                case DELU_LIZARDMAN_SUPPLIER: {
-                    if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
-                        gather(killer, qs, ENMITY_CRYSTAL, 80, 4);
-                    }
-                    break;
-                }
-                case WATCHMAN_OF_THE_PLAINS: {
-                    if (qs.isMemoState(3)
-                            && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)
-                            && (getRandom(1000) < 840)) {
-                        gather(killer, qs, ENMITY_CRYSTAL, 0, 4);
-                    }
-                    break;
-                }
-                case ROUGHLY_HEWN_ROCK_GOLEM: {
-                    if (qs.isMemoState(3)
-                            && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)
-                            && (getRandom(1000) < 860)) {
-                        gather(killer, qs, ENMITY_CRYSTAL, 0, 4);
-                    }
-                    break;
-                }
-                case DELU_LIZARDMAN_AGENT: {
-                    if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
-                        gather(killer, qs, ENMITY_CRYSTAL, 240, 4);
-                    }
-                    break;
-                }
-                case CURSED_SEER: {
-                    if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
-                        gather(killer, qs, ENMITY_CRYSTAL, 40, 4);
-                    }
-                    break;
-                }
-                case DELU_LIZARDMAN_COMMANDER: {
-                    if (qs.isMemoState(3) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 30)) {
-                        if (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 29) {
-                            collectItems(killer, ENMITY_CRYSTAL, 2);
-                            if ((getRandom(1000) < 220) && (getQuestItemsCount(killer, ENMITY_CRYSTAL) < 28)) {
-                                collectItems(killer, ENMITY_CRYSTAL, 1);
-                            }
-                        } else {
-                            collectItems(killer, ENMITY_CRYSTAL, 1);
-                        }
-                        goOnWithEnough(killer, qs, ENMITY_CRYSTAL, 4);
-                    }
-                    break;
-                }
-                case CRIMSON_LADY: {
-                    if (qs.isMemoState(32)) {
-                        giveItems(killer, RESEARCH_ON_THE_GIANTS_AND_THE_ANCIENT_RACE, 1);
-                        qs.setMemoState(32);
-                        qs.setCond(20, true);
-                    }
-                    break;
-                }
+                });
+        quest.talk(MAGISTER_GAIUS).atStep(HUNT_THE_GARGOYLES).open("30171-09.html");
+        quest.talk(MAGISTER_GAIUS).atStep(COMPLETE_THE_TALISMANS).open("30171-10.html");
+        quest.talk(MAGISTER_GAIUS)
+                .atStep(MEET_GAUEN)
+                .run(talk ->
+                        talk.open(isSo(talk.progress(), GAUEN_HAS_THE_TALISMANS) ? "30171-12.html" : "30171-11.html"));
+        quest.talk(MAGISTER_GAIUS).atStep(MEET_KAIENA).open("30171-13.html");
+    }
+
+    private void registerGauen(QuestRegistration quest) {
+        openThroughout(quest, MAGISTER_GAUEN, "30717-01.html", LISTEN_TO_RINDY, COMPLETE_THE_TALISMANS);
+        quest.talk(MAGISTER_GAUEN).atStep(MEET_GAUEN).run(talk -> {
+            if (isSo(talk.progress(), GAUEN_HAS_THE_TALISMANS)) {
+                talk.open("30717-04.html");
+            } else {
+                handIn(talk.player(), talk.progress(), MANASHENS_TALISMAN, GAUEN_HAS_THE_TALISMANS);
+                talk.open("30717-02.html");
             }
+        });
+        openOnce(
+                quest,
+                MAGISTER_GAUEN,
+                MEET_GAUEN,
+                GAUEN_HAS_THE_TALISMANS,
+                "30717-03.html",
+                "30717-05.html",
+                "30717-06.html",
+                "30717-07.html",
+                "30717-08.html");
+        quest.link(MAGISTER_GAUEN, "30717-09.html")
+                .atStep(MEET_GAUEN)
+                .run(once(GAUEN_HAS_THE_TALISMANS, click -> advanceAndOpen(click, MEET_KAIENA, "30717-09.html")));
+        openThroughout(quest, MAGISTER_GAUEN, "30717-10.html", MEET_KAIENA, BRING_THE_RESEARCH);
+    }
+
+    private void registerKaiena(QuestRegistration quest) {
+        openThroughout(quest, MAGISTER_KAIENA, "30720-01.html", LISTEN_TO_RINDY, MEET_GAUEN);
+        quest.talk(MAGISTER_KAIENA).atStep(MEET_KAIENA).open("30720-02.html");
+        quest.link(MAGISTER_KAIENA, "30720-03.html").atStep(MEET_KAIENA).open();
+        quest.link(MAGISTER_KAIENA, "30720-04.html")
+                .atStep(MEET_KAIENA)
+                .run(click -> advanceAndOpen(click, REPORT_TO_SELSIA, "30720-04.html"));
+        openThroughout(quest, MAGISTER_KAIENA, "30720-05.html", REPORT_TO_SELSIA, BRING_THE_RESEARCH);
+    }
+
+    private void registerTheLastMissionOfSelsia(QuestRegistration quest) {
+        quest.talk(MASTER_SELSIA).atStep(REPORT_TO_SELSIA).run(talk -> {
+            talk.open(isSo(talk.progress(), SELSIA_HAS_THE_REPORT) ? "32220-20.html" : "32220-18.html");
+            talk.progress().set(SELSIA_HAS_THE_REPORT, 1);
+        });
+        openOnce(
+                quest,
+                MASTER_SELSIA,
+                REPORT_TO_SELSIA,
+                SELSIA_HAS_THE_REPORT,
+                "32220-19.html",
+                "32220-21.html",
+                "32220-22.html",
+                "32220-23.html",
+                "32220-24.html",
+                "32220-25.html");
+        quest.link(MASTER_SELSIA, "32220-26.html")
+                .atStep(REPORT_TO_SELSIA)
+                .run(once(SELSIA_HAS_THE_REPORT, click -> advanceAndOpen(click, HUNT_THE_LADY, "32220-26.html")));
+    }
+
+    private void registerTheLady(QuestRegistration quest) {
+        quest.kill(TIMAK_ORC, TIMAK_ORC_ARCHER)
+                .atStep(HUNT_THE_LADY, BRING_THE_RESEARCH)
+                .byKiller()
+                .run(this::drawOutTheLady);
+        quest.kill(CRIMSON_LADY)
+                .atStep(HUNT_THE_LADY, BRING_THE_RESEARCH)
+                .byEveryMember()
+                .run(this::takeTheResearch);
+        quest.talk(MASTER_SELSIA).atStep(HUNT_THE_LADY, BRING_THE_RESEARCH).run(this::bringTheResearch);
+    }
+
+    /** The same page at every step from the first to the last. */
+    private static void openThroughout(QuestRegistration quest, int npc, String page, int first, int last) {
+        quest.talk(npc)
+                .atStep(first, IntStream.rangeClosed(first, last).toArray())
+                .open(page);
+    }
+
+    private static void openOnce(QuestRegistration quest, int npc, int step, QuestCounter counter, String... pages) {
+        for (String page : pages) {
+            quest.link(npc, page).atStep(step).run(once(counter, click -> click.open(page)));
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == MASTER_RINDY) {
-                if ((player.getPlayerClass() == PlayerClass.WARDER) && !hasQuestItems(player, KAMAEL_INQUISITOR_MARK)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        htmltext = "32201-01.htm";
-                    } else {
-                        htmltext = "32201-02.html";
-                    }
-                } else {
-                    htmltext = "32201-03.html";
-                }
+    /** A link of a page that is shown from then on only. */
+    private static Consumer<QuestClick> once(QuestCounter counter, Consumer<QuestClick> action) {
+        return click -> {
+            if (isSo(click.progress(), counter)) {
+                action.accept(click);
+            } else {
+                click.openNothingHere();
             }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MASTER_RINDY: {
-                    if (memoState == 1) {
-                        qs.setMemoState(2);
-                        qs.setCond(2, true);
-                        htmltext = "32201-09.html";
-                    } else if (memoState == 2) {
-                        htmltext = "32201-10.html";
-                    } else if ((memoState > 2) && (memoState < 11)) {
-                        htmltext = "32201-11.html";
-                    } else if (memoState >= 11) {
-                        htmltext = "32201-12.html";
-                    }
-                    break;
-                }
-                case WAREHOUSE_KEEPER_HOLVAS: {
-                    if (memoState < 7) {
-                        htmltext = "30058-01.html";
-                    } else if (memoState == 7) {
-                        htmltext = "30058-02.html";
-                    } else if (memoState == 8) {
-                        if (getQuestItemsCount(player, MANUSCRIPT_PAGE) < 30) {
-                            htmltext = "30058-06.html";
-                        } else {
-                            takeItems(player, MANUSCRIPT_PAGE, -1);
-                            qs.setMemoState(9);
-                            htmltext = "30058-07.html";
-                        }
-                    } else if (memoState == 9) {
-                        giveItems(player, ENCODED_PAGE_ON_THE_ANCIENT_RACE, 1);
-                        qs.setMemoState(10);
-                        qs.setCond(9, true);
-                        htmltext = "30058-09.html";
-                    } else if (memoState > 9) {
-                        htmltext = "30058-10.html";
-                    }
-                    break;
-                }
-                case MAGISTER_GAIUS: {
-                    if (memoState < 23) {
-                        htmltext = "30171-01.html";
-                    } else if (memoState == 23) {
-                        htmltext = "30171-02.html";
-                    } else if (memoState == 24) {
-                        htmltext = "30171-06.html";
-                    } else if (memoState == 25) {
-                        htmltext = "30171-09.html";
-                    } else if (memoState == 26) {
-                        htmltext = "30171-10.html";
-                    } else if (memoState == 27) {
-                        htmltext = "30171-11.html";
-                    } else if (memoState == 28) {
-                        htmltext = "30171-12.html";
-                    } else if (memoState == 29) {
-                        htmltext = "30171-13.html";
-                    }
-                    break;
-                }
-                case BLACKSMITH_POITAN: {
-                    if (memoState < 5) {
-                        htmltext = "30458-01.html";
-                    } else if (memoState == 5) {
-                        htmltext = "30458-02.html";
-                    } else if (memoState == 6) {
-                        htmltext = "30458-04.html";
-                    } else if (memoState == 7) {
-                        htmltext = "30458-10.html";
-                    }
-                    break;
-                }
-                case MAGISTER_CLAYTON: {
-                    if (memoState < 2) {
-                        htmltext = "30464-01.html";
-                    } else if (memoState == 2) {
-                        qs.setMemoState(2);
-                        htmltext = "30464-02.html";
-                    } else if (memoState == 3) {
-                        if (getQuestItemsCount(player, ENMITY_CRYSTAL) < 30) {
-                            htmltext = "30464-07.html";
-                        } else {
-                            takeItems(player, ENMITY_CRYSTAL, -1);
-                            qs.setMemoState(4);
-                            htmltext = "30464-08.html";
-                        }
-                    } else if (memoState == 4) {
-                        giveItems(player, ENMITY_CRYSTAL_CORE, 1);
-                        qs.setMemoState(5);
-                        qs.setCond(5, true);
-                        htmltext = "30464-10.html";
-                    } else if (memoState == 5) {
-                        htmltext = "30464-12.html";
-                    } else if (memoState > 5) {
-                        htmltext = "30464-13.html";
-                    }
-                    break;
-                }
-                case MAGISTER_GAUEN: {
-                    if (memoState < 27) {
-                        htmltext = "30717-01.html";
-                    } else if (memoState == 27) {
-                        takeItems(player, MANASHENS_TALISMAN, -1);
-                        qs.setMemoState(28);
-                        htmltext = "30717-02.html";
-                    } else if (memoState == 28) {
-                        htmltext = "30717-04.html";
-                    } else if (memoState >= 29) {
-                        htmltext = "30717-10.html";
-                    }
-                    break;
-                }
-                case MAGISTER_KAIENA: {
-                    if (memoState < 29) {
-                        htmltext = "30720-01.html";
-                    } else if (memoState == 29) {
-                        htmltext = "30720-02.html";
-                    }
-
-                    if (memoState >= 30) {
-                        htmltext = "30720-05.html";
-                    }
-                    break;
-                }
-                case GRAND_MASTER_MELDINA: {
-                    if (memoState < 10) {
-                        htmltext = "32214-01.html";
-                    } else if (memoState == 10) {
-                        htmltext = "32214-02.html";
-                    }
-
-                    if (memoState == 11) {
-                        htmltext = "32214-05.html";
-                    }
-
-                    if (memoState > 11) {
-                        htmltext = "32214-06.html";
-                    }
-                    break;
-                }
-                case MASTER_SELSIA: {
-                    if (memoState < 11) {
-                        htmltext = "32220-01.html";
-                    } else if (memoState == 11) {
-                        htmltext = "32220-02.html";
-                    } else if (memoState == 12) {
-                        htmltext = "32220-04.html";
-                    } else if (memoState == 13) {
-                        if (qs.getMemoStateEx(1) == 0) {
-                            qs.setMemoStateEx(1, 0);
-                            htmltext = "32220-07.html";
-                        } else if (qs.getMemoStateEx(1) == 1) {
-                            qs.setMemoStateEx(1, 0);
-                            htmltext = "32220-08.html";
-                        }
-                    } else if (memoState == 20) {
-                        qs.setMemoState(21);
-                        qs.setCond(11, true);
-                        htmltext = "32220-14.html";
-                    } else if (memoState == 21) {
-                        htmltext = "32220-15.html";
-                    } else if (memoState == 22) {
-                        htmltext = "32220-16.html";
-                    } else if ((memoState >= 23) && (memoState < 30)) {
-                        htmltext = "32220-17.html";
-                    } else if (memoState == 30) {
-                        qs.setMemoState(31);
-                        htmltext = "32220-18.html";
-                    } else if (memoState == 31) {
-                        htmltext = "32220-20.html";
-                    } else if (memoState == 32) {
-                        if (!hasQuestItems(player, RESEARCH_ON_THE_GIANTS_AND_THE_ANCIENT_RACE)) {
-                            htmltext = "32220-27.html";
-                        } else {
-                            giveAdena(player, 77666, true);
-                            giveItems(player, KAMAEL_INQUISITOR_MARK, 1);
-                            addExpAndSp(player, 429546, 29476);
-                            qs.exitQuest(false, true);
-                            player.tell(GestureShown.of(player, 3));
-                            htmltext = "32220-28.html";
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-
-        if (qs.isCompleted()) {
-            if (npc.getId() == MASTER_RINDY) {
-                if (player.getPlayerClass() == PlayerClass.ARBALESTER) {
-                    htmltext = "32201-05.html";
-                } else {
-                    htmltext = "32201-06.html";
-                }
-            }
-        }
-
-        return htmltext;
+        };
     }
 
-    /** @param chanceOfAnother of 1000 */
-    private void gather(Player killer, QuestState qs, int item, int chanceOfAnother, int nextStep) {
-        collectItems(killer, item, 1);
-        if ((chanceOfAnother > 0) && (getRandom(1000) < chanceOfAnother) && (getQuestItemsCount(killer, item) < 29)) {
-            collectItems(killer, item, 1);
-        }
-        goOnWithEnough(killer, qs, item, nextStep);
+    private static boolean isSo(QuestProgress progress, QuestCounter counter) {
+        return progress.get(counter) != 0;
     }
 
-    private void goOnWithEnough(Player killer, QuestState qs, int item, int nextStep) {
-        if (getQuestItemsCount(killer, item) >= 30) {
-            qs.setCond(nextStep, true);
+    private static void advanceAndOpen(QuestClick click, int step, String page) {
+        click.progress().advanceTo(step);
+        click.open(page);
+    }
+
+    private void handIn(Player player, QuestProgress progress, int item, QuestCounter handedIn) {
+        items.takeAll(player, item);
+        progress.set(handedIn, 1);
+    }
+
+    /** An answer of the player opens the page of its name, where the talk has come to one of these points. */
+    private static void answerSelsia(QuestRegistration quest, String page, int next, int... from) {
+        quest.link(MASTER_SELSIA, page).atStep(MEET_SELSIA).run(click -> {
+            final int now = click.progress().get(TALK_WITH_SELSIA);
+            if (IntStream.of(from).noneMatch(point -> point == now)) {
+                click.openNothingHere();
+                return;
+            }
+
+            click.progress().set(TALK_WITH_SELSIA, next);
+            click.open(page);
+        });
+    }
+
+    private static Spoils spoilsWithChance(double chance) {
+        return ONE.toBuilder().chance(chance).build();
+    }
+
+    private static Spoils spoilsWithAnother(double chanceOfAnother) {
+        return ONE.toBuilder().chanceOfAnother(chanceOfAnother).build();
+    }
+
+    private void hunt(QuestRegistration quest, Material material, Spoils spoils, int... monsters) {
+        final int enough = material.step() + 1;
+        quest.kill(monsters).atStep(material.step(), enough).byKiller().run(kill -> {
+            if (isSo(kill.progress(), material.handedIn())) {
+                return;
+            }
+
+            final int found =
+                    ClockBridge.random().nextDouble() < spoils.chanceOfAnother() ? spoils.count() + 1 : spoils.count();
+            if (items.collect(kill.player(), kill.npc(), material.item(), found, MATERIALS_NEEDED, spoils.chance())) {
+                kill.progress().advanceQuietlyTo(enough);
+            }
+        });
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, 64);
+            SecondClassDiamonds.given(player);
+            click.open("32201-07a.htm");
         } else {
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            click.open("32201-07.htm");
         }
+    }
+
+    private void bringTheCrystals(QuestTalk talk) {
+        final Player player = talk.player();
+        if (isSo(talk.progress(), CLAYTON_HAS_THE_CRYSTALS)) {
+            takeTheCore(player, talk.progress());
+            talk.open("30464-10.html");
+        } else if (items.count(player, ENMITY_CRYSTAL) < MATERIALS_NEEDED) {
+            talk.open("30464-07.html");
+        } else {
+            handIn(player, talk.progress(), ENMITY_CRYSTAL, CLAYTON_HAS_THE_CRYSTALS);
+            talk.open("30464-08.html");
+        }
+    }
+
+    private void takeTheCore(Player player, QuestProgress progress) {
+        items.give(player, ENMITY_CRYSTAL_CORE, 1);
+        progress.advanceTo(MEET_POITAN);
+    }
+
+    private void bringThePages(QuestTalk talk) {
+        final Player player = talk.player();
+        if (isSo(talk.progress(), HOLVAS_HAS_THE_PAGES)) {
+            takeTheEncodedPage(player, talk.progress());
+            talk.open("30058-09.html");
+        } else if (items.count(player, MANUSCRIPT_PAGE) < MATERIALS_NEEDED) {
+            talk.open("30058-06.html");
+        } else {
+            handIn(player, talk.progress(), MANUSCRIPT_PAGE, HOLVAS_HAS_THE_PAGES);
+            talk.open("30058-07.html");
+        }
+    }
+
+    private void takeTheEncodedPage(Player player, QuestProgress progress) {
+        items.give(player, ENCODED_PAGE_ON_THE_ANCIENT_RACE, 1);
+        progress.advanceTo(MEET_MELDINA);
+    }
+
+    private void goOnWithSelsia(QuestTalk talk) {
+        final QuestProgress progress = talk.progress();
+        switch (progress.get(TALK_WITH_SELSIA)) {
+            case SHOW_THE_BADGE -> talk.open("32220-02.html");
+            case WELCOMED -> talk.open("32220-04.html");
+            case WILLING -> talk.open("32220-07.html");
+            case MISJUDGED -> {
+                progress.set(TALK_WITH_SELSIA, WILLING);
+                talk.open("32220-08.html");
+            }
+            default -> {
+                progress.advanceTo(HUNT_GRANDIS);
+                talk.open("32220-14.html");
+            }
+        }
+    }
+
+    private void collectAFragment(QuestKill kill) {
+        if (collectAPiece(kill, FRAGMENT_OF_ATTACK_ORDERS, FRAGMENT_CHANCE, COMPLETE_THE_ORDERS)) {
+            items.takeAll(kill.player(), FRAGMENT_OF_ATTACK_ORDERS);
+            items.give(kill.player(), GRANDIS_ATTACK_ORDERS, 1);
+            kill.progress().advanceQuietlyTo(MEET_GAIUS);
+        }
+    }
+
+    /**
+     * The first piece shows what the others are for: it leads to a step of its own.
+     *
+     * @return whether the player has them all
+     */
+    private boolean collectAPiece(QuestKill kill, int piece, double chance, int stepOfTheOthers) {
+        final Player player = kill.player();
+        final boolean first = !kill.progress().isAtStep(stepOfTheOthers);
+        final boolean all = items.collect(player, kill.npc(), piece, 1, 1, PIECES_NEEDED, chance, !first);
+        if (first && items.has(player, piece)) {
+            kill.progress().advanceTo(stepOfTheOthers);
+        }
+        return all;
+    }
+
+    private void drawOutTheLady(QuestKill kill) {
+        final Player player = kill.player();
+        if (items.has(player, RESEARCH_ON_THE_GIANTS_AND_THE_ANCIENT_RACE)) {
+            return;
+        }
+
+        final int killed = kill.progress().get(ORCS_KILLED) + 1;
+        if (killed < ORCS_FOR_THE_LADY) {
+            kill.progress().set(ORCS_KILLED, killed);
+            return;
+        }
+
+        kill.progress().set(ORCS_KILLED, 0);
+        final Npc lady = spawns.spawnNear(CRIMSON_LADY, kill.npc().getLocation());
+        calls.of(lady).set(lady, player);
+        timers.with(lady).after(STAY_OF_THE_LADY, () -> {
+            // The kill is told a while after the death.
+            if (!lady.isDead()) {
+                spawns.despawn(lady);
+            }
+        });
+    }
+
+    private void takeTheResearch(QuestKill kill) {
+        final Player player = kill.player();
+        if (!calls.of(kill.npc()).isCalledBy(player)
+                || items.has(player, RESEARCH_ON_THE_GIANTS_AND_THE_ANCIENT_RACE)) {
+            return;
+        }
+
+        items.give(player, RESEARCH_ON_THE_GIANTS_AND_THE_ANCIENT_RACE, 1);
+        kill.progress().advanceTo(BRING_THE_RESEARCH);
+    }
+
+    private void bringTheResearch(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, RESEARCH_ON_THE_GIANTS_AND_THE_ANCIENT_RACE)) {
+            talk.open("32220-27.html");
+            return;
+        }
+
+        items.rewardAdena(player, 77_666);
+        items.give(player, KAMAEL_INQUISITOR_MARK, 1);
+        quests.rewardExperience(player, 429_546, 29_476);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("32220-28.html");
     }
 }
