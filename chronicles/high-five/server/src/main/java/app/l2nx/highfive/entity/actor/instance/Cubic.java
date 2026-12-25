@@ -55,6 +55,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.skill.SkillImmunities;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collections;
 import java.util.List;
@@ -474,7 +475,7 @@ public class Cubic {
             return;
         }
 
-        if (target.isInvulAgainst(skill.getId(), skill.getLevel())) {
+        if (SkillImmunities.isImmune(target, skill.getId(), skill.getLevel())) {
             return;
         }
 
