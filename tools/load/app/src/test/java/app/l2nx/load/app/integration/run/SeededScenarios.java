@@ -96,10 +96,14 @@ abstract class SeededScenarios {
                 "--l2nx.load.warm-up=0s",
                 "--l2nx.load.steady=90s",
                 "--l2nx.load.ramp-down=0s",
-                "--l2nx.load.siege.castle=giran");
+                "--l2nx.load.siege.castle=giran",
+                "--l2nx.load.siege.buffed=true");
         assertThat(seedExit).isZero();
         // The servers are killed here, and the last thing the seed does is still on its way to the database.
-        await().atMost(Duration.ofSeconds(30)).untilAsserted(this::assertSeededSiege);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            assertSeededSiege();
+            assertBuffs();
+        });
         stopServers();
 
         assertSeededCharacters();
@@ -264,11 +268,32 @@ abstract class SeededScenarios {
             }
             assertThat(clans)
                     .containsExactlyInAnyOrder(
-                            "loads1 5 4 LoadClan0 OWNER",
-                            "loads5 5 4 LoadClan0 DEFENDER",
-                            "loads9 5 4 LoadClan0 DEFENDER",
-                            "loads13 5 4 LoadClan3 ATTACKER",
-                            "loads17 5 3 LoadClan3 ATTACKER");
+                            "loads1 8 4 LoadClan0 OWNER",
+                            "loads5 8 4 LoadClan0 DEFENDER",
+                            "loads9 8 4 LoadClan0 DEFENDER",
+                            "loads13 8 4 LoadClan3 ATTACKER",
+                            "loads17 8 3 LoadClan3 ATTACKER");
+        }
+    }
+
+    /** Without the songs and dances, which a logout ends on servers with the settings of the game. */
+    private void assertBuffs() throws SQLException {
+        try (Connection connection = connect();
+                Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT count(*) FILTER (WHERE buffs = 21), count(*)
+                    FROM (SELECT count(save.skill_id) AS buffs
+                        FROM game.characters soldier
+                        LEFT JOIN game.character_skill_saves save
+                            ON save.character_id = soldier.id AND save.restore_type = 'EFFECT'
+                        WHERE soldier.clan_id IS NOT NULL
+                        GROUP BY soldier.id) soldiers
+                    """)) {
+            row.next();
+            assertThat(row.getInt(1))
+                    .as("soldiers with all buffs")
+                    .isEqualTo(row.getInt(2))
+                    .isEqualTo(BOTS - 1);
         }
     }
 

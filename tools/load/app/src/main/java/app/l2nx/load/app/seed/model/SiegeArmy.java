@@ -41,23 +41,30 @@ public final class SiegeArmy {
     private final SiegePlaces places;
     private final int defendingEvery;
     private final int healPercent;
+    private final boolean buffed;
     private final int bots;
     private final int clanSize;
 
     /**
      * @param defendingEvery the first alliance and then one of so many defend, the others attack
      * @param healPercent so many of 100 are healers
+     * @param buffed everybody has the buffs of its kit and keeps them over a death, and every clan has its skills
      */
-    public SiegeArmy(String castle, int defendingEvery, int healPercent, int bots) {
+    public SiegeArmy(String castle, int defendingEvery, int healPercent, boolean buffed, int bots) {
         places = SiegePlaces.of(castle);
         this.defendingEvery = defendingEvery;
         this.healPercent = healPercent;
+        this.buffed = buffed;
         this.bots = bots;
         clanSize = Math.clamp(Math.ceilDiv(bots - FIRST_SOLDIER, LEAST_CLANS), 1, CLAN);
     }
 
     public String castle() {
         return places.castle();
+    }
+
+    public boolean isBuffed() {
+        return buffed;
     }
 
     public String characterName(String accountPrefix, int index) {
