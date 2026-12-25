@@ -81,3 +81,16 @@ ConquerableHallSiege.ini | MaxFlagsPerClan | l2nx.clan-hall-siege.flags-per-clan
 ConquerableHallSiege.ini | EnableFame | l2nx.clan-hall-siege.fame.enabled | false
 ConquerableHallSiege.ini | FameAmount | l2nx.clan-hall-siege.fame.amount | 0
 ConquerableHallSiege.ini | FameFrequency | l2nx.clan-hall-siege.fame.interval | 0 | 0s
+FloodProtector.ini | FloodProtectorRollDiceInterval | l2nx.flood-protection.roll-dice | 42 | 4200ms
+FloodProtector.ini | FloodProtectorItemPetSummonInterval | l2nx.flood-protection.summon-by-item | 16 | 1600ms
+FloodProtector.ini | FloodProtectorHeroVoiceInterval | l2nx.flood-protection.hero-voice | 100 | 10000ms
+FloodProtector.ini | FloodProtectorGlobalChatInterval | l2nx.flood-protection.global-chat | 5 | 500ms
+FloodProtector.ini | FloodProtectorSubclassInterval | l2nx.flood-protection.subclass | 20 | 2000ms
+FloodProtector.ini | FloodProtectorDropItemInterval | l2nx.flood-protection.drop-item | 10 | 1000ms
+FloodProtector.ini | FloodProtectorServerBypassInterval | l2nx.flood-protection.follow-link | 3 | 300ms
+FloodProtector.ini | FloodProtectorMultiSellInterval | l2nx.flood-protection.multisell | 10 | 1000ms
+FloodProtector.ini | FloodProtectorTransactionInterval | l2nx.flood-protection.transaction | 10 | 1000ms
+FloodProtector.ini | FloodProtectorManufactureInterval | l2nx.flood-protection.craft | 3 | 300ms
+FloodProtector.ini | FloodProtectorCharacterSelectInterval | l2nx.flood-protection.character-select | 30 | 3000ms
+FloodProtector.ini | FloodProtectorItemAuctionInterval | l2nx.flood-protection.item-auction | 9 | 900ms
+FloodProtector.ini | FloodProtectorPlayerActionInterval | l2nx.flood-protection.player-action | 1 | 100ms

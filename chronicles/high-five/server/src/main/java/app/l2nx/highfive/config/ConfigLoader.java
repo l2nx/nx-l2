@@ -74,7 +74,6 @@ public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
             new Settings(FeatureConfig.class, FeatureConfig::load),
-            new Settings(FloodProtectorConfig.class, FloodProtectorConfig::load),
             new Settings(GeneralConfig.class, GeneralConfig::load),
             new Settings(GraciaSeedsConfig.class, GraciaSeedsConfig::load),
             new Settings(GrandBossConfig.class, GrandBossConfig::load),

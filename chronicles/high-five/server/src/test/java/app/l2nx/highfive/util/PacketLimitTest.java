@@ -9,8 +9,9 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FloodProtectorConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -30,11 +31,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ResourceLock(WorldLoopExtension.LOCK)
 class PacketLimitTest {
     private final GameClient client = mock(GameClient.class);
+    private final ChangedSetting<FloodProtectionSettings> settings =
+            ChangedSetting.of(GameSettings.FLOOD_PROTECTION, new String[0]);
     private final FloodProtectors limits = new FloodProtectors(client);
 
     @AfterEach
-    void readTheSettingsAgain() {
-        FloodProtectorConfig.load();
+    void restoreTheSettings() {
+        settings.close();
     }
 
     @Test
@@ -55,7 +58,7 @@ class PacketLimitTest {
         assertThat(admitted(PacketLimit.QUESTION)).isEqualTo(1);
     }
 
-    /** The settings of the datapack, in ticks of 100 ms. */
+    /** The defaults, in ticks of 100 ms. */
     @ParameterizedTest(name = "{0}: {1}")
     @CsvSource({
         "ROLL_DICE, 42",
@@ -73,7 +76,6 @@ class PacketLimitTest {
         "PLAYER_ACTION, 1"
     })
     void admits_shouldLetOneThroughInTheIntervalOfTheSettings(PacketLimit kind, int ticks) {
-        FloodProtectorConfig.load();
         assertThat(admitted(kind)).isEqualTo(1);
 
         WorldLoopExtension.passAfter(Duration.ofMillis((ticks - 1) * 100L));
@@ -85,14 +87,13 @@ class PacketLimitTest {
 
     @Test
     void admits_shouldLetEverythingThrough_whenTheIntervalIsNought() {
-        FloodProtectorConfig.DROP_ITEM = 0;
+        settings.to("drop-item=0");
 
         assertThat(admitted(PacketLimit.DROP_ITEM)).isEqualTo(40);
     }
 
     @Test
     void admits_shouldHoldAGameMasterBack_onlyWhereNothingIsSet() {
-        FloodProtectorConfig.DROP_ITEM = 10;
         final Player master = mock(Player.class);
         when(master.isGM()).thenReturn(true);
         when(client.getPlayer()).thenReturn(master);
