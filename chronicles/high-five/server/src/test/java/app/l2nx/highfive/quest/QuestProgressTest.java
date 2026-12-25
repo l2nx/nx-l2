@@ -41,10 +41,13 @@ class QuestProgressTest {
             QuestStates.KEY.attach(player, new QuestStates(List.of()));
             final QuestProgress progress = new QuestProgress(quest, player, false);
             final List<Boolean> answers = new ArrayList<>();
+            answers.add(progress.knows(FLUTE));
             answers.add(progress.isAbout(FLUTE, first));
             new QuestState(quest, player, State.STARTED);
+            answers.add(progress.knows(FLUTE));
             answers.add(progress.isAbout(FLUTE, first));
             progress.remember(FLUTE, first);
+            answers.add(progress.knows(FLUTE));
             answers.add(progress.isAbout(FLUTE, first));
             answers.add(progress.isAbout(FLUTE, second));
             progress.remember(FLUTE, second);
@@ -53,6 +56,6 @@ class QuestProgressTest {
             return answers;
         });
 
-        assertThat(actual).containsExactly(false, false, true, false, false, true);
+        assertThat(actual).containsExactly(false, false, false, false, true, true, false, false, true);
     }
 }

@@ -46,6 +46,12 @@ public final class QuestProgress {
         state().set(counter.name(), value);
     }
 
+    /** Whether {@link #remember} has named anybody or anything. */
+    public boolean knows(QuestSubject subject) {
+        final QuestState state = state();
+        return (state != null) && state.isSet(subject.name());
+    }
+
     /** Whether the quest means this one. False until {@link #remember}. */
     public boolean isAbout(QuestSubject subject, UUID id) {
         final QuestState state = state();
