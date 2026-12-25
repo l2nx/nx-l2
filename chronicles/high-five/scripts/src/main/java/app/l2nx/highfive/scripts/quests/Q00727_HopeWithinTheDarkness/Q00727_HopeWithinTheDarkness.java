@@ -204,7 +204,6 @@ public final class Q00727_HopeWithinTheDarkness implements Script {
             return;
         }
 
-        AGAIN_AT.get(warden.getId()).set(ClockBridge.wallMillis() + PAUSE.toMillis());
         for (Player member : parties.partyOf(leader)) {
             final QuestProgress progress = quests.of(member, getClass());
             // Who has won before and not been paid yet keeps that.
@@ -283,9 +282,6 @@ public final class Q00727_HopeWithinTheDarkness implements Script {
 
     private void sendBosses(Npc knight, int wave) {
         final ReflectionScope<Defence> dungeon = dungeons.around(knight);
-        if (dungeon.of(knight).getStage() == Stage.LOST) {
-            return;
-        }
 
         dungeon.spawnGroup(knight, BOSSES_OF_THE_WAVES.get(wave));
         final TimerScope timers = dungeon.timers(knight);

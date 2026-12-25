@@ -71,13 +71,12 @@ public class SeedDefenceCourse {
         }
 
         pay(talk.player(), defence);
-        talk.progress().finishRepeatable();
         talk.open("32603-05.html");
     }
 
     private void pay(Player player, SeedDefence defence) {
         final int stones = ClockBridge.random().nextInt(defence.fewestStones(), defence.mostStones() + 1);
-        if (defence.atRewardRate()) {
+        if (!defence.atRewardRate()) {
             items.reward(player, NOBLE_ENHANCEMENT_STONE, stones);
         } else {
             items.give(player, NOBLE_ENHANCEMENT_STONE, stones);

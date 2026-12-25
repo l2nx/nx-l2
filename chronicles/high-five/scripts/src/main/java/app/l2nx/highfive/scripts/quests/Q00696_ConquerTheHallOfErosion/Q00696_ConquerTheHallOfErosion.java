@@ -66,7 +66,7 @@ public final class Q00696_ConquerTheHallOfErosion implements Script {
     }
 
     private boolean hasAMark(Player player) {
-        return items.has(player, MARK_OF_KEUCEREUS_STAGE_1) || items.has(player, MARK_OF_KEUCEREUS_STAGE_2);
+        return items.has(player, MARK_OF_KEUCEREUS_STAGE_2);
     }
 
     private void talk(QuestTalk talk) {

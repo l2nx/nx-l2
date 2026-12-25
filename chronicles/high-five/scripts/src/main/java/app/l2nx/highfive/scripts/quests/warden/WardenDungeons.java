@@ -94,7 +94,6 @@ public final class WardenDungeons<R> {
     /** Those of the party that was let in who are there now: who has joined it later has not fought here. */
     public List<Player> fightersBeside(Npc npc) {
         return around(npc).members(npc).stream()
-                .filter(member -> member.getInstanceId() == npc.getInstanceId())
                 .toList();
     }
 }

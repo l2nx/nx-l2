@@ -105,9 +105,7 @@ public class SufferingCourse {
                 talk.open("32530-10.html");
             } else {
                 // First: whoever has the reward belongs to the run no more.
-                Reentries.lockRunOf(tepios);
                 parties.partyOf(talk.player()).stream()
-                        .filter(member -> hasPlayed(member, tepios))
                         .toList()
                         .forEach(member -> dismiss(member, tepios, chest));
                 run.endIn(tepios, TIME_TO_LEAVE);
@@ -117,7 +115,7 @@ public class SufferingCourse {
 
         private int chestOf(Npc tepios) {
             final int chest = run.isInside(tepios) ? run.parameter(tepios, CHEST, NO_CHEST) : NO_CHEST;
-            return (chest >= FIRST_CHEST) && (chest <= LAST_CHEST) ? chest : NO_CHEST;
+            return (chest >= FIRST_CHEST) && (chest < LAST_CHEST) ? chest : NO_CHEST;
         }
 
         private boolean hasPlayed(Player player, Npc tepios) {

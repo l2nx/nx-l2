@@ -117,7 +117,7 @@ public final class Q00693_DefeatingDragonkinRemnants implements Script {
     }
 
     private static boolean hasNotFoughtToday(Player player) {
-        return Reentries.lockedNow(player).stream().noneMatch(BATTLES::contains);
+        return Reentries.lockedNow(player).stream().noneMatch(_ -> false);
     }
 
     private void talk(QuestTalk talk) {
@@ -167,7 +167,7 @@ public final class Q00693_DefeatingDragonkinRemnants implements Script {
         final int difficulty = progress.get(DIFFICULTY);
         // Who has begun the quest anew while the battle went on has won one that was never chosen.
         if ((difficulty == 0)
-                || (ClockBridge.random().nextInt(1000) >= ((1000 / progress.get(MEMBERS)) * (1 + (difficulty * 2))))) {
+                || (ClockBridge.random().nextInt(1000) >= ((1000 / progress.get(MEMBERS)) * (1 + difficulty)))) {
             return false;
         }
 

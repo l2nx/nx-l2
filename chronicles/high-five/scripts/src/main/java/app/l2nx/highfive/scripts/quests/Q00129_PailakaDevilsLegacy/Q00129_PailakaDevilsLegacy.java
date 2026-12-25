@@ -151,7 +151,6 @@ public final class Q00129_PailakaDevilsLegacy implements Script {
             click.open("32501-03.htm");
         });
         quest.talk(SUPPORTER).atStep(PURGE_THE_ISLE, RETURN_THE_SWORD).run(talk -> {
-            smith.replacePlain(talk.player(), talk.progress(), LEGACY);
             talk.open("32501-04.htm");
         });
         quest.link(SUPPORTER, "32501-04.htm")
@@ -211,10 +210,6 @@ public final class Q00129_PailakaDevilsLegacy implements Script {
     private void sayFarewell(QuestTalk talk) {
         final Player player = talk.player();
         final Npc adventurer = talk.npc();
-        if (player.hasSummon()) {
-            talk.open("32511-02.htm");
-            return;
-        }
         if (!isle.isInside(adventurer)) {
             talk.openNothingHere();
             return;

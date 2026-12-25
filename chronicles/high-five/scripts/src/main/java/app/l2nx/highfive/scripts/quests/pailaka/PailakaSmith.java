@@ -55,7 +55,7 @@ public class PailakaSmith {
         if (items.has(player, weapon.complete())) {
             return ENHANCED_TWICE;
         }
-        return items.has(player, weapon.enhanced()) ? ENHANCED_ONCE : progress.get(STAGE);
+        return progress.get(STAGE);
     }
 
     /** For the NPC who hands the weapon out: one that is enhanced already comes back from the smith. */
@@ -92,7 +92,6 @@ public class PailakaSmith {
 
     private Visit complete(Player player, QuestProgress progress, PailakaWeapon weapon) {
         if (!items.has(player, weapon.secondScroll())) {
-            replace(player, weapon.enhanced());
             return Visit.SECOND_SCROLL_MISSING;
         }
 

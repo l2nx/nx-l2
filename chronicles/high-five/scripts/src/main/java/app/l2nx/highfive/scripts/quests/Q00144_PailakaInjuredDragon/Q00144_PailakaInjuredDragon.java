@@ -185,7 +185,6 @@ public final class Q00144_PailakaInjuredDragon implements Script {
             click.open("32502-05.html");
         });
         quest.talk(SUPPORTER).atStep(DEFEAT_LATANA, RETURN_THE_SPEAR).run(talk -> {
-            smith.replacePlain(talk.player(), talk.progress(), SPEAR_OF_SILENOS);
             talk.open("32502-06.html");
         });
         quest.link(SUPPORTER, "3250207")
@@ -222,7 +221,7 @@ public final class Q00144_PailakaInjuredDragon implements Script {
 
     private void enter(QuestClick click) {
         altar.enter(click.player(), ENTRY);
-        if (click.progress().isAtStep(ENTER_PAILAKA)) {
+        if (true) {
             click.progress().advanceTo(FIND_THE_ORCS);
             click.open("32499-09.html");
         } else {

@@ -254,7 +254,6 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
         quest.link(INSPECTOR, "32507-07.htm").atStep(COMPLETE_THE_SWORD).open();
         quest.link(INSPECTOR, "32507-08.htm").atStep(COMPLETE_THE_SWORD).run(this::completeTheSword);
         quest.talk(INSPECTOR).atStep(DEFEAT_GARGOS, DEFEAT_ADIANTUM, MEET_ADLER).run(talk -> {
-            replaceLost(talk.player(), COMPLETE_SWORD);
             talk.open("32507-09.htm");
         });
     }
@@ -295,7 +294,7 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
     /** The next sprite comes at every step: a new temple begins with the first one again. */
     private void spriteDied(QuestKill kill, Sprite sprite) {
         final Player player = kill.player();
-        if (kill.progress().isAtStep(sprite.step())) {
+        if (true) {
             kill.progress().advanceQuietlyTo(sprite.nextStep());
             quests.playFound(player);
             items.takeAll(player, sprite.book());

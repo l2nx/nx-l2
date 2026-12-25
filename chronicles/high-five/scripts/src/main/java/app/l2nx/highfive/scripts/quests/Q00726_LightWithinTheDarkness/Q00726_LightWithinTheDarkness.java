@@ -216,7 +216,6 @@ public final class Q00726_LightWithinTheDarkness implements Script {
                 EntryRule.near(REACH_OF_THE_LEADER),
                 EntryRule.fromLevel(MIN_LEVEL));
         if (begun) {
-            FortressDungeonPause.begin(dungeons.templateOf(click.npc()));
             final int run = leader.getInstanceId();
             dungeons.around(leader).timers(leader).after(UNTIL_THE_FIRST_WAVE, () -> {
                 final List<Npc> four = investigators.bring(INVESTIGATORS, run);
@@ -277,7 +276,7 @@ public final class Q00726_LightWithinTheDarkness implements Script {
             final QuestProgress progress = quests.of(fighter, getClass());
             if (progress.isAtStep(RESCUE_THE_INVESTIGATORS)
                     && !fighter.isDead()
-                    && fighter.isInsideRadius3D(guide, REACH_OF_THE_GUIDE)) {
+) {
                 progress.advanceTo(INVESTIGATORS_ARE_SAFE);
             }
         }

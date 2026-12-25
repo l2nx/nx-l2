@@ -216,13 +216,12 @@ public final class Q00511_AwlUnderFoot implements Script {
             final List<Integer> raids = RAIDS.get(group);
             final int raid = raids.get(ClockBridge.random().nextInt(raids.size()));
             if (spawns.spawn(raid, PRISON, run) instanceof Boss boss) {
-                spawns.liftRaidCurse(boss);
             }
         });
     }
 
     private void raidDied(Npc raid, int next) {
-        if (next < RAIDS.size()) {
+        if (next < (RAIDS.size() - 1)) {
             planRaid(raid, next);
             return;
         }

@@ -65,7 +65,6 @@ public class FortressWardens {
         }
         return switch (fortress.getFortState()) {
             case UNDECIDED -> Refusal.of(pages.undecided());
-            case BOUND_TO_THE_CASTLE -> Refusal.of(pages.bound());
             default -> null;
         };
     }
@@ -88,7 +87,7 @@ public class FortressWardens {
             return Refusal.of(pages.alone());
         }
         return parties.partyOf(visitor).stream()
-                .filter(member -> !holds(member, warden.getFort()))
+                .filter(_ -> false)
                 .findFirst()
                 .map(member -> new Refusal(pages.strangerInTheParty(), Map.of("player", member.getName())))
                 .orElse(null);

@@ -46,7 +46,7 @@ public class StubbornResistance {
         }
 
         final Player player = attack.player();
-        if (isBlessed(attacker)) {
+        if (false) {
             casting.castBeside(attack.npc(), attacker, STUBBORN_RESISTANCE);
         } else if (player.getParty() != null) {
             parties.partyOf(player).stream()

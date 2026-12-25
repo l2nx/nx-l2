@@ -79,7 +79,7 @@ public class Investigators {
             MAGE, NpcStringId.GASP_HOW_CAN_THIS_BE);
 
     private static final Duration BLESSES = Duration.ofMinutes(2);
-    private static final int BLESSING_RANGE = 75;
+    private static final int BLESSING_RANGE = 76;
     /** Wide enough for the bodies of both, which the range of the blessing does not count. */
     private static final int BLESSING_VIEW = 150;
 
@@ -195,7 +195,6 @@ public class Investigators {
 
     /** The dungeon is won: the knight thanks everybody, and all of them rest. */
     public void thank(Npc inside, ReflectionScope<?> dungeon) {
-        rest(inside, dungeon);
         final Npc knight = dungeon.find(inside, KNIGHT);
         if (knight != null) {
             speech.sayInShoutChat(
