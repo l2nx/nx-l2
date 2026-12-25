@@ -22,192 +22,83 @@ package app.l2nx.highfive.scripts.ai.others.AltarsOfSacrifice;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.mechanics.script.Script;
-import lombok.extern.slf4j.Slf4j;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * By turns of four hours a raid boss stands at each altar and none does. One that is fought when its turn is over stays until the fight
+ * is.
+ *
  * @author HorridoJoho, Janiko, FinalDestination, lion
  */
-@Slf4j
-public class AltarsOfSacrifice extends Script {
-    private class Altar {
-        private final ILocational middlePoint;
-        private final int[] bossNpcIds;
-        private Npc spawnedBoss;
+@RequiredArgsConstructor
+public final class AltarsOfSacrifice implements Script {
+    private static final Duration TURN = Duration.ofHours(4);
+    private static final Duration BETWEEN_LOOKS_AT_THE_FIGHT = Duration.ofSeconds(5);
+    private static final int NEAREST = 250;
+    private static final int FARTHEST = 500;
+    private static final int FULL_CIRCLE = 65_536;
 
-        protected Altar(ILocational middlePoint, int... bossNpcIds) {
-            this.middlePoint = middlePoint;
-            this.bossNpcIds = bossNpcIds;
-            spawnedBoss = null;
-        }
+    private static final List<Altar> ALTARS = List.of(
+            new Altar(new Location(1851, 21697, -3305), 25750), // Dark Elven
+            new Altar(new Location(130133, -180968, -3271), 25800, 25782), // Dwarven
+            new Altar(new Location(-45329, -118327, -166), 25779), // Orc
+            new Altar(new Location(80188, 47037, -3109), 25767, 25770), // Oren
+            new Altar(new Location(-86620, 151536, -3018), 25735, 25738, 25741), // Gludin
+            new Altar(new Location(-14152, 120674, -2935), 25744, 25747), // Gludio
+            new Altar(new Location(16715, 148320, -3210), 25753, 25754, 25757), // Dion
+            new Altar(new Location(120123, 219164, -3319), 25773, 25776), // Heine
+            new Altar(new Location(80712, 142538, -3487), 25760, 25763, 25766), // Giran
+            new Altar(new Location(152720, 24714, -2083), 25793, 25794, 25797), // Aden
+            new Altar(new Location(152274, -57706, -3383), 25787, 25790), // Goddard
+            new Altar(new Location(82066, -139418, -2220), 25784)); // Schuttgart
 
-        protected void spawnBoss() throws Exception {
-            if (!hasBosses() || (spawnedBoss != null)) {
-                throw new IllegalStateException();
-            }
+    private final Spawns spawns;
+    private final Timers timers;
 
-            final Spawn spawn = new Spawn(getRandomEntry(bossNpcIds));
-            spawn.setAmount(1);
-            spawn.setHeading(getRandom(65536));
+    private final Life world = Lives.begin();
 
-            final int radius = getRandom(BOSS_MIN_SPAWN_RADIUS, BOSS_MAX_SPAWN_RADIUS);
-            final double angleRadians = ClockBridge.random().nextDouble() * 2 * Math.PI;
-            final int spawnX = (int) (radius * Math.cos(angleRadians)) + middlePoint.getX();
-            final int spawnY = (int) (radius * Math.sin(angleRadians)) + middlePoint.getY();
-            spawn.setXYZ(spawnX, spawnY, Geo.height(spawnX, spawnY, middlePoint.getZ()));
-            spawn.stopRespawn();
-            spawnedBoss = spawn.doSpawn(false);
-        }
-
-        protected void despawnBoss() {
-            if (spawnedBoss != null) {
-                spawnedBoss.deleteMe();
-                spawnedBoss = null;
-            }
-        }
-
-        protected boolean hasBosses() {
-            return bossNpcIds.length > 0;
-        }
-
-        protected boolean isBossFighting() {
-            return (spawnedBoss != null) && spawnedBoss.isInCombat();
-        }
-    }
-
-    private static final String EVT_SPAWN_BOSS_PRE = "spawnboss";
-    private static final String EVT_DESPAWN_BOSS_PRE = "despawnboss";
-    private static final int BOSS_MIN_SPAWN_RADIUS = 250;
-    private static final int BOSS_MAX_SPAWN_RADIUS = 500;
-
-    // every 240 minutes/4 hours, altars change
-    private static final long ALTAR_STATE_CHANGE_DELAY = 240 * 60 * 1000;
-
-    // disabling formatter here to make this easily readable
-    // @formatter:off
-    private final Altar[] altars = new Altar[] {
-        // TalkingIsland
-        new Altar(new Location(-92481, 244812, -3505)),
-
-        // Elven
-        new Altar(new Location(40241, 53974, -3262)),
-
-        // DarkElven
-        new Altar(new Location(1851, 21697, -3305), 25750),
-
-        // Dwarven
-        new Altar(new Location(130133, -180968, -3271), 25800, 25782),
-
-        // Orc
-        new Altar(new Location(-45329, -118327, -166), 25779),
-
-        // Kamael
-        new Altar(new Location(-104031, 45059, -1417)),
-
-        // Oren
-        new Altar(new Location(80188, 47037, -3109), 25767, 25770),
-
-        // Gludin
-        new Altar(new Location(-86620, 151536, -3018), 25735, 25738, 25741),
-
-        // Gludio
-        new Altar(new Location(-14152, 120674, -2935), 25744, 25747),
-
-        // Dion
-        new Altar(new Location(16715, 148320, -3210), 25753, 25754, 25757),
-
-        // Heine
-        new Altar(new Location(120123, 219164, -3319), 25773, 25776),
-
-        // Giran
-        new Altar(new Location(80712, 142538, -3487), 25760, 25763, 25766),
-
-        // Aden
-        new Altar(new Location(152720, 24714, -2083), 25793, 25794, 25797),
-
-        // Rune
-        new Altar(new Location(28010, -49175, -1278)),
-
-        // Goddard
-        new Altar(new Location(152274, -57706, -3383), 25787, 25790),
-
-        // Schutgart
-        new Altar(new Location(82066, -139418, -2220), 25784),
-
-        // Primeval
-        new Altar(new Location(10998, -24068, -3603)),
-
-        // Dragon Valley
-        new Altar(new Location(69592, 118694, -3417))
-    };
-    // @formatter:on
-
-    public static void main(String[] args) {
-        new AltarsOfSacrifice();
-    }
-
-    private AltarsOfSacrifice() {
-        for (int i = 0; i < altars.length; ++i) {
-            if (altars[i].hasBosses()) {
-                startQuestTimer(makeSpawnBossEvt(i), ALTAR_STATE_CHANGE_DELAY, null, null);
-            }
-        }
-    }
-
-    private String makeSpawnBossEvt(int altarIndex) {
-        return EVT_SPAWN_BOSS_PRE + altarIndex;
-    }
-
-    private String makeDespawnBossEvt(int altarIndex) {
-        return EVT_DESPAWN_BOSS_PRE + altarIndex;
-    }
-
-    private boolean isSpawnBossEvt(String event) {
-        return event.startsWith(EVT_SPAWN_BOSS_PRE);
-    }
-
-    private boolean isDespawnBossEvt(String event) {
-        return event.startsWith(EVT_DESPAWN_BOSS_PRE);
-    }
-
-    private int getSpawnBossIndex(String event) {
-        return Integer.parseInt(event.substring(EVT_SPAWN_BOSS_PRE.length()));
-    }
-
-    private int getDespawnBossIndex(String event) {
-        return Integer.parseInt(event.substring(EVT_DESPAWN_BOSS_PRE.length()));
-    }
+    private record Altar(Location middle, int... bosses) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (isSpawnBossEvt(event)) {
-            final int altarIndex = getSpawnBossIndex(event);
-            final Altar altar = altars[altarIndex];
-            try {
-                altar.spawnBoss();
-                startQuestTimer(makeDespawnBossEvt(altarIndex), ALTAR_STATE_CHANGE_DELAY, null, null);
-            } catch (Exception e) {
-                log.warn("Failed to spawn altar boss.", e);
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(() -> ALTARS.forEach(this::waitForABoss));
+    }
 
-                // let's try again to spawn it in 5 seconds
-                startQuestTimer(event, 5000, null, null);
-            }
-        } else if (isDespawnBossEvt(event)) {
-            final int altarIndex = getDespawnBossIndex(event);
-            final Altar altar = altars[altarIndex];
-            if (altar.isBossFighting()) {
-                // periodically check if the altar boss is fighting, only despawn when not fighting anymore
-                startQuestTimer(event, 5000, null, null);
-            } else {
-                altar.despawnBoss();
-                startQuestTimer(makeSpawnBossEvt(altarIndex), ALTAR_STATE_CHANGE_DELAY, null, null);
-            }
+    private void waitForABoss(Altar altar) {
+        timers.with(world).after(TURN, () -> bringABoss(altar));
+    }
+
+    private void bringABoss(Altar altar) {
+        final RandomGenerator random = ClockBridge.random();
+        final int bossId = altar.bosses[random.nextInt(altar.bosses.length)];
+        final int away = random.nextInt(NEAREST, FARTHEST + 1);
+        final double direction = random.nextDouble(2 * Math.PI);
+        final Npc boss = spawns.spawnOnTheGround(
+                bossId,
+                new Location(
+                        altar.middle.getX() + (int) (away * Math.cos(direction)),
+                        altar.middle.getY() + (int) (away * Math.sin(direction)),
+                        altar.middle.getZ(),
+                        random.nextInt(FULL_CIRCLE)));
+        timers.with(world).after(TURN, () -> takeAway(altar, boss));
+    }
+
+    /** Also of a slain one: its altar stays empty for the rest of the turn and the next one. */
+    private void takeAway(Altar altar, Npc boss) {
+        if (boss.isInCombat()) {
+            timers.with(world).after(BETWEEN_LOOKS_AT_THE_FIGHT, () -> takeAway(altar, boss));
+            return;
         }
-
-        return null;
+        spawns.despawn(boss);
+        waitForABoss(altar);
     }
 }

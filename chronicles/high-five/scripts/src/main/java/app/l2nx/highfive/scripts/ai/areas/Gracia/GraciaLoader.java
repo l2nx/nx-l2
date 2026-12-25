@@ -28,7 +28,6 @@ import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.DestroyedTumors.Destroye
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.EkimusMouth.EkimusMouth;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.SeedOfAnnihilation.SeedOfAnnihilation;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionDefence.HallOfErosionDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOfSufferingAttack;
@@ -67,7 +66,6 @@ public class GraciaLoader {
         ZealotOfShilen.class,
 
         // Seed of Annihilation
-        SeedOfAnnihilation.class,
 
         // Instances
         SecretArea.class,

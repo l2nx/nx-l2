@@ -54,9 +54,8 @@ import java.util.concurrent.TimeUnit;
  */
 @SingleWriter
 public class GameTimeTaskManager {
-    private static final int NIGHT_END_HOUR = 6;
     private static final long IG_DAY_NANOS = TimeUnit.MILLISECONDS.toNanos(GameTime.MILLIS_PER_IG_DAY);
-    private static final long NIGHT_NANOS = IG_DAY_NANOS * NIGHT_END_HOUR / 24;
+    private static final long NIGHT_NANOS = IG_DAY_NANOS * GameTime.NIGHT_END_HOUR / 24;
 
     private final TimerHandler dayChange = (loop, entry) -> follow(loop);
 
