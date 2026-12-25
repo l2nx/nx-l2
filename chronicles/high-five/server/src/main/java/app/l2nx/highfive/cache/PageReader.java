@@ -33,19 +33,15 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /** Reads pages by their path under the datapack. */
 @Slf4j
-@RequiredArgsConstructor
 class PageReader {
     private static final Pattern COMMENT = Pattern.compile("(?s)<!--.*?-->");
     private static final Pattern TAB_OR_LINE = Pattern.compile("[\\t\\n]");
 
     private final Pages pages = new Pages(new HashMap<>(), new HashMap<>());
-    /** Else a page that cannot be read is skipped, which is for the start. */
-    private final boolean refusesBadFiles;
 
     Pages read(File file) {
         if (!file.exists()) {
@@ -70,13 +66,8 @@ class PageReader {
         }
         try {
             addPage(file);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IOException e) {
             throw new IllegalArgumentException(file.getName() + ": " + e.getMessage(), e);
-        } catch (IOException e) {
-            if (refusesBadFiles) {
-                throw new IllegalArgumentException(file.getName() + ": " + e.getMessage(), e);
-            }
-            log.warn("The page {} cannot be read.", file, e);
         }
     }
 

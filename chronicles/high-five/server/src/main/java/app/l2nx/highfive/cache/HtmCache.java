@@ -45,7 +45,7 @@ public class HtmCache {
 
     protected HtmCache() {
         WorldPartition.assertOwner();
-        pages = new PageReader(false).read(folder());
+        pages = new PageReader().read(folder());
         pages.fillSettings();
         log.info("Loaded {} pages.", size());
     }
@@ -56,7 +56,7 @@ public class HtmCache {
         return new Reload<>() {
             @Override
             public Pages read() {
-                return new PageReader(true).read(folder());
+                return new PageReader().read(folder());
             }
 
             @Override
@@ -74,7 +74,7 @@ public class HtmCache {
         return new Reload<>() {
             @Override
             public Pages read() {
-                return new PageReader(true).read(file);
+                return new PageReader().read(file);
             }
 
             @Override

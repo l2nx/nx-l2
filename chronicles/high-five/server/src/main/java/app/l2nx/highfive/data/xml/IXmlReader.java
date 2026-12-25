@@ -36,7 +36,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -47,12 +46,10 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
-import org.xml.sax.ErrorHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
@@ -83,52 +80,48 @@ public interface IXmlReader {
     }
 
     /**
-     * Parses a single XML file. Calls {@link #parseDocument(Document, File)} if the file is successfully parsed. <b>Validation is enabled by default.</b>
+     * Parses a single XML file, checks it against its schema and calls {@link #parseDocument(Document, File)}.
      * @param file the XML file to parse.
+     * @throws IllegalArgumentException with the file and what is wrong with it: the server does not start on data it has to guess,
+     *     and a reload keeps what it has
      */
     default void parseFile(File file) {
-        readDocument(file).ifPresent(document -> applyDocument(document, file));
+        applyDocument(readDocument(file), file);
     }
 
-    private Optional<Document> readDocument(File file) {
+    private Document readDocument(File file) {
         if (!isValidXmlFile(file)) {
-            badFile(file, new IOException("the file does not exist or is not valid"));
-            return Optional.empty();
+            throw badFile(file, new IOException("the file does not exist or is not valid"));
         }
+        return parseXml(file);
+    }
 
+    /** The XML only, checked against the schema it names. */
+    static Document parseXml(File file) {
         final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
-        factory.setValidating(isValidating());
+        factory.setValidating(true);
         factory.setIgnoringComments(true);
         try {
             factory.setAttribute(JAXP_SCHEMA_LANGUAGE, W3C_XML_SCHEMA);
             final DocumentBuilder builder = factory.newDocumentBuilder();
             builder.setEntityResolver(IXmlReader::resolveLocalEntity);
-            builder.setErrorHandler(errorsOf(file));
-            return Optional.of(builder.parse(file));
+            // Without it the parser prints what breaks the schema and goes on.
+            builder.setErrorHandler(new DefaultHandler() {
+                @Override
+                public void error(SAXParseException e) throws SAXException {
+                    throw e;
+                }
+            });
+            return builder.parse(file);
         } catch (Exception e) {
-            badFile(file, e);
+            throw badFile(file, e);
         }
-        return Optional.empty();
-    }
-
-    private ErrorHandler errorsOf(File file) {
-        return new DefaultHandler() {
-            @Override
-            public void error(SAXParseException e) {
-                onSchemaError(file, e);
-            }
-        };
-    }
-
-    /** The file does not follow its schema, such as by an attribute nobody reads; what the reader knows is still loaded. */
-    default void onSchemaError(File file, SAXParseException error) {
-        LoggerFactory.getLogger(getClass()).warn("{} breaks its schema: {}", file.getName(), describe(error));
     }
 
     // Without an own resolver every schema reference goes through the JDK built-in catalog, one instance per JVM that
     // is not thread-safe: two concurrent parses can fail one of them (ArrayIndexOutOfBoundsException in
-    // CatalogImpl.markAsSearched), and the reader then loads nothing from that file.
+    // CatalogImpl.markAsSearched).
     private static InputSource resolveLocalEntity(String publicId, String systemId) throws SAXException {
         if ((systemId == null) || !systemId.startsWith("file:")) {
             throw new SAXException("A datapack file may reference only local files, not " + systemId);
@@ -140,20 +133,12 @@ public interface IXmlReader {
         try {
             parseDocument(document, file);
         } catch (Exception e) {
-            badFile(file, e);
+            throw badFile(file, e);
         }
     }
 
-    /** At the start a bad file is skipped; a reload is refused for it, so that nothing is replaced. */
-    default boolean refusesBadFiles() {
-        return false;
-    }
-
-    private void badFile(File file, Exception reason) {
-        if (refusesBadFiles()) {
-            throw new IllegalArgumentException(file.getPath() + ", " + describe(reason), reason);
-        }
-        LoggerFactory.getLogger(getClass()).warn("Error parsing {}: {}", file.getName(), describe(reason), reason);
+    static IllegalArgumentException badFile(File file, Exception reason) {
+        return new IllegalArgumentException(file.getPath() + ", " + describe(reason), reason);
     }
 
     private static String describe(Exception reason) {
@@ -166,30 +151,27 @@ public interface IXmlReader {
     /**
      * Parses XML files in the specified directory. This is a helper method for {@link #parseDirectory(File, boolean)}.
      * @param directory the path to the directory with XML files.
-     * @return {@code false} if the directory is not found, {@code true} otherwise.
      */
-    default boolean parseDirectory(File directory) {
-        return parseDirectory(directory, false);
+    default void parseDirectory(File directory) {
+        parseDirectory(directory, false);
     }
 
     /**
      * Parses XML files in a directory within the datapack. This is a helper method for {@link #parseDirectory(File, boolean)}.
      * @param path the path to the directory within the datapack.
      * @param recursive if {@code true}, parses files in all subdirectories.
-     * @return {@code false} if the directory is not found, {@code true} otherwise.
      */
-    default boolean parseDatapackDirectory(String path, boolean recursive) {
-        return parseDirectory(new File(".", path), recursive);
+    default void parseDatapackDirectory(String path, boolean recursive) {
+        parseDirectory(new File(".", path), recursive);
     }
 
     /**
      * Loads all XML files from the specified directory and parses each file.
      * @param directory the directory to scan for XML files.
      * @param recursive if {@code true}, parses files in all subdirectories.
-     * @return {@code false} if the directory is not found, {@code true} otherwise.
      */
-    default boolean parseDirectory(File directory, boolean recursive) {
-        return parseDirectory(directory, recursive, loadingThreads());
+    default void parseDirectory(File directory, boolean recursive) {
+        parseDirectory(directory, recursive, loadingThreads());
     }
 
     /**
@@ -197,23 +179,16 @@ public interface IXmlReader {
      * @param directory the directory to scan for XML files.
      * @param recursive if {@code true}, parses files in all subdirectories.
      * @param threads the number of threads that parse the XML; {@code 1} parses on the calling thread.
-     * @return {@code false} if the directory is not found, {@code true} otherwise.
      */
-    default boolean parseDirectory(File directory, boolean recursive, int threads) {
+    default void parseDirectory(File directory, boolean recursive, int threads) {
         if (!directory.exists()) {
-            badFile(directory, new IOException("the folder does not exist"));
-            return false;
+            throw badFile(directory, new IOException("the folder does not exist"));
         }
 
         final List<File> files = new ArrayList<>();
         collectXmlFiles(directory, recursive, files);
         // Only the XML parse runs on the pool: parseDocument touches world state, so it runs here, in file order.
-        parseAll(
-                files,
-                threads,
-                this::readDocument,
-                (file, document) -> document.ifPresent(read -> applyDocument(read, file)));
-        return true;
+        parseAll(files, threads, this::readDocument, (file, document) -> applyDocument(document, file));
     }
 
     private static int loadingThreads() {
@@ -661,27 +636,11 @@ public interface IXmlReader {
      * @param <T> the enum type
      * @param node the XML node to parse
      * @param enumClass the class of the enum type
-     * @param defaultValue the default value to return if parsing fails
-     * @return the parsed enum value, or the default value if parsing fails
+     * @param defaultValue the default value to return if the node is null
+     * @return the parsed enum value, or the default value if the node is null
      */
     default <T extends Enum<T>> T parseEnum(Node node, Class<T> enumClass, T defaultValue) {
-        if (node == null) {
-            return defaultValue;
-        }
-
-        try {
-            return Enum.valueOf(enumClass, node.getNodeValue());
-        } catch (IllegalArgumentException e) {
-            LoggerFactory.getLogger(getClass())
-                    .warn(
-                            "Invalid value for node: {}, specified value: {} should be an enum of type \"{}\". Using"
-                                    + " default value: {}",
-                            node.getNodeName(),
-                            node.getNodeValue(),
-                            enumClass.getSimpleName(),
-                            defaultValue);
-            return defaultValue;
-        }
+        return node == null ? defaultValue : Enum.valueOf(enumClass, node.getNodeValue());
     }
 
     /**
@@ -689,7 +648,7 @@ public interface IXmlReader {
      * @param <T> the enum type
      * @param node the XML node to parse
      * @param enumClass the class of the enum type
-     * @return the parsed enum value, or null if parsing fails
+     * @return the parsed enum value, or null if the node is null
      */
     default <T extends Enum<T>> T parseEnum(Node node, Class<T> enumClass) {
         return parseEnum(node, enumClass, null);
@@ -701,7 +660,7 @@ public interface IXmlReader {
      * @param attributes the attributes map
      * @param enumClass the class of the enum type
      * @param name the name of the attribute to parse
-     * @return the parsed enum value, or null if the attribute is not found or parsing fails
+     * @return the parsed enum value, or null if the attribute is not found
      */
     default <T extends Enum<T>> T parseEnum(NamedNodeMap attributes, Class<T> enumClass, String name) {
         return parseEnum(attributes.getNamedItem(name), enumClass);
@@ -713,8 +672,8 @@ public interface IXmlReader {
      * @param attributes the attributes map
      * @param enumClass the class of the enum type
      * @param name the name of the attribute to parse
-     * @param defaultValue the default value to return if parsing fails
-     * @return the parsed enum value, or the default value if parsing fails
+     * @param defaultValue the default value to return if the attribute is not found
+     * @return the parsed enum value, or the default value if the attribute is not found
      */
     default <T extends Enum<T>> T parseEnum(NamedNodeMap attributes, Class<T> enumClass, String name, T defaultValue) {
         return parseEnum(attributes.getNamedItem(name), enumClass, defaultValue);
@@ -780,14 +739,6 @@ public interface IXmlReader {
         return (file != null)
                 && file.isFile()
                 && file.getName().toLowerCase(Locale.ROOT).endsWith(".xml");
-    }
-
-    /**
-     * Checks if XML validation is enabled.
-     * @return {@code true} if validation is enabled, {@code false} otherwise.
-     */
-    default boolean isValidating() {
-        return true;
     }
 
     /**

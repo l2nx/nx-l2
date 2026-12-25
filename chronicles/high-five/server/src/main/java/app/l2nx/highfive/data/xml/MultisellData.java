@@ -36,12 +36,12 @@ public class MultisellData implements Reload<Map<Integer, ListContainer>> {
     private Map<Integer, ListContainer> entries;
 
     protected MultisellData() {
-        swap(new MultisellReader(false).read());
+        swap(read());
     }
 
     @Override
     public Map<Integer, ListContainer> read() {
-        return new MultisellReader(true).read();
+        return new MultisellReader().read();
     }
 
     @Override

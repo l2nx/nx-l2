@@ -25,7 +25,6 @@ import java.util.HashMap;
 import java.util.Map;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
-import org.xml.sax.SAXParseException;
 
 /**
  * What the death of each inhabitant is worth, from the file beside the pages of the island. A mistake in it stops the start.
@@ -58,16 +57,6 @@ class TrustPoints implements IXmlReader {
     @Override
     public void load() {
         parseDatapackFile("data/scripts/ai/areas/Hellbound/hellboundTrustPoints.xml");
-    }
-
-    @Override
-    public boolean refusesBadFiles() {
-        return true;
-    }
-
-    @Override
-    public void onSchemaError(File file, SAXParseException error) {
-        throw new IllegalArgumentException("line " + error.getLineNumber() + ": " + error.getMessage(), error);
     }
 
     @Override
