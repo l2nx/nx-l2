@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
@@ -67,7 +68,7 @@ class CtFTest {
     private static Player player(String name, Team team) {
         final Player player = mock(Player.class);
         when(player.getName()).thenReturn(name);
-        when(player.getTeam()).thenReturn(team);
+        WorldLoopExtension.runInPass(() -> Teams.set(player, team));
         when(player.isPlayer()).thenReturn(true);
         when(player.asPlayer()).thenReturn(player);
         final ClientPort port = mock(ClientPort.class);

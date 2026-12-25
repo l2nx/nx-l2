@@ -19,6 +19,7 @@ import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -205,7 +206,7 @@ class DamageTest {
         when(blue.getIndex()).thenReturn(1);
         final Creature attacker = team == null ? null : mock(Creature.class);
         if (attacker != null) {
-            when(attacker.getTeam()).thenReturn(team);
+            WorldLoopExtension.runInPass(() -> Teams.set(attacker, team));
         }
 
         WorldLoopExtension.runInPass(() -> {

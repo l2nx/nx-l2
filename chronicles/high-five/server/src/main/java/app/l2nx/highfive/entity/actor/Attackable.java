@@ -1639,7 +1639,7 @@ public class Attackable extends Npc {
         WorldPartition.assertOwner();
         champion = champ;
         if (ChampionMonstersConfig.SHOW_CHAMPION_AURA) {
-            setTeam(champ ? Team.RED : Team.NONE);
+            Teams.set(this, champ ? Team.RED : Team.NONE);
         }
     }
 

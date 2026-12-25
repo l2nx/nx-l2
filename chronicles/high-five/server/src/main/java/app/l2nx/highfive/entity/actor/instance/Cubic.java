@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.tasks.cubics.CubicAction;
 import app.l2nx.highfive.entity.actor.tasks.cubics.CubicDisappear;
 import app.l2nx.highfive.entity.actor.tasks.cubics.CubicHeal;
@@ -318,7 +319,7 @@ public class Cubic {
             if (EventPlayers.isOn(owner)) {
                 final Player target = ownerTarget.controller();
                 if ((target != null)
-                        && ((owner.getTeam() != target.getTeam()) || EventPlayers.isSolo(owner))
+                        && ((Teams.of(owner) != Teams.of(target)) || EventPlayers.isSolo(owner))
                         && !(target.isDead())) {
                     this.target = ownerTarget.asCreature();
                 }

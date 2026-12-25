@@ -27,6 +27,7 @@ import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
@@ -177,7 +178,7 @@ public record FakePlayer(Npc npc, Clan clan)
 
     @Override
     public Team team() {
-        return npc.getTeam();
+        return Teams.of(npc);
     }
 
     @Override

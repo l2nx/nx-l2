@@ -34,6 +34,7 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -214,7 +215,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(player.getMaxCp());
         buffer.writeInt((int) player.getCurrentCp());
         buffer.writeByte(player.isMounted() || (airShipHelm != 0) ? 0 : player.getEnchantEffect());
-        buffer.writeByte(player.getTeam().getId());
+        buffer.writeByte(Teams.of(player).getId());
         buffer.writeInt(player.getClanCrestLargeId());
         buffer.writeByte(Ranks.isNoble(player)); // 1: symbol on char menu ctrl+I
         buffer.writeByte(Ranks.isHero(player) || (player.isGM() && GeneralConfig.GM_HERO_AURA));

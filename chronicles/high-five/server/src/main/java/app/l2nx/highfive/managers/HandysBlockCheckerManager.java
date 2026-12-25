@@ -24,6 +24,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -246,10 +247,10 @@ public class HandysBlockCheckerManager {
         final int arena = BlockChecker.arenaOf(player);
         final int team = getHolder(arena).getPlayerTeam(player);
         getInstance().removePlayer(player, arena, team);
-        if (player.getTeam() != Team.NONE) {
+        if (Teams.of(player) != Team.NONE) {
             player.stopAllEffects();
 
-            player.setTeam(Team.NONE);
+            Teams.set(player, Team.NONE);
 
             final PlayerInventory inv = player.getInventory();
 

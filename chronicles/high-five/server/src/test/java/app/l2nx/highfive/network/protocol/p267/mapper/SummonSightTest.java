@@ -14,6 +14,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
@@ -172,7 +173,7 @@ class SummonSightTest {
         when(summon.getTemplate().getWeaponEnchant()).thenReturn(4);
         when(summon.getOwner().isOnline()).thenReturn(true);
         when(summon.getOwner().getName()).thenReturn("Owner");
-        when(summon.getTeam()).thenReturn(Team.RED);
+        WorldLoopExtension.runInPass(() -> Teams.set(summon.getOwner(), Team.RED));
         when(summon.getX()).thenReturn(-71_338);
         when(summon.getY()).thenReturn(258_271);
         when(summon.getZ()).thenReturn(-3_104);
