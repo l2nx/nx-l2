@@ -287,7 +287,7 @@ public final class Damage {
         if (amount > 0) {
             Health.giveHp(target, -amount);
         }
-        if ((target.vitals().hp() < ALIVE) && target.isMortal()) {
+        if ((target.vitals().hp() < ALIVE) && !Unkillable.isUnkillable(target)) {
             target.abortAttack();
             target.abortCast();
             target.doDie(attacker);

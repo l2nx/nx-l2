@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -79,7 +80,7 @@ public final class FightSpeeds {
             fight.place("servitor", servitor, 20);
             FightScenes.door(fight, "gate", GATE_OF_GLUDIO);
             fight.<Door>creature("gate").setIsAttackableDoor(true);
-            fight.creatures().forEach(creature -> creature.setMortal(false));
+            fight.creatures().forEach(creature -> Unkillable.begin(creature));
         });
         final Player hero = fight.creature("hero");
         final Skill hurricane = hero.getKnownSkill(HURRICANE);
@@ -139,7 +140,7 @@ public final class FightSpeeds {
             // It would strike of its own will, and that blow would be measured too.
             fight.monster("monster" + i, 20 + (5 * i)).disableCoreAI(true);
         }
-        fight.creatures().forEach(creature -> creature.setMortal(false));
+        fight.creatures().forEach(creature -> Unkillable.begin(creature));
     }
 
     private static Measured nothing(RecordedFight fight, int passes) {
