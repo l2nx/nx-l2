@@ -26,8 +26,6 @@ import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q0
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
-import app.l2nx.highfive.scripts.quests.Q00501_ProofOfClanAlliance.Q00501_ProofOfClanAlliance;
-import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
 import app.l2nx.highfive.scripts.quests.Q00708_PathToBecomingALordGludio.Q00708_PathToBecomingALordGludio;
 import app.l2nx.highfive.scripts.quests.Q00709_PathToBecomingALordDion.Q00709_PathToBecomingALordDion;
 import app.l2nx.highfive.scripts.quests.Q00710_PathToBecomingALordGiran.Q00710_PathToBecomingALordGiran;
@@ -48,8 +46,6 @@ public class QuestMasterHandler {
         Q00148_PathtoBecominganExaltedMercenary.class,
         Q00176_StepsForHonor.class,
         Q00255_Tutorial.class,
-        Q00501_ProofOfClanAlliance.class,
-        Q00503_PursuitOfClanAmbition.class,
         Q00708_PathToBecomingALordGludio.class,
         Q00709_PathToBecomingALordDion.class,
         Q00710_PathToBecomingALordGiran.class,
