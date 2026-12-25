@@ -72,7 +72,12 @@ public final class ReflectionScope<R> {
 
     /** The NPCs the template keeps under this name. */
     public List<Npc> spawnGroup(WorldObject inside, String group) {
-        return worldOf(inside).spawnGroup(group);
+        return spawnGroup(inside.getInstanceId(), group);
+    }
+
+    /** For a timer that may run while nobody is inside. */
+    public List<Npc> spawnGroup(int reflection, String group) {
+        return InstanceManager.getInstance().getWorld(reflection).spawnGroup(group);
     }
 
     /** They end with the reflection, whoever comes and goes in it. */
