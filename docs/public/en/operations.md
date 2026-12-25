@@ -124,7 +124,7 @@ server:
 
 The user and the schema are set per server: `l2nx_login` and `login` for the login server, `l2nx_game` and `game` for
 the game server (`spring.datasource.username`, `l2nx.database.schema`). The pool holds 5 connections on the login
-server and 10 on the game server (`spring.datasource.hikari.maximum-pool-size`). There is no
+server and 14 on the game server (`spring.datasource.hikari.maximum-pool-size`). There is no
 default password: set `spring.datasource.password` in `config/application.yaml` or `SPRING_DATASOURCE_PASSWORD`. If the
 database asks for a password and the server has none, the server stops at start and names both.
 
@@ -419,6 +419,23 @@ executor; its result goes back to the world loop. The standard `spring.task.*` k
 
 Leave `spring.threads.virtual.enabled` unset: with virtual threads Spring Boot builds a scheduler whose periodic runs
 may overlap, and the key switches every other executor of the server too.
+
+### When the database goes away
+
+The game goes on: whoever plays keeps playing, and nothing is saved until the database answers. Whoever enters is refused,
+at once or after about 10 seconds. The log says `The database does not answer` once, and `The database answers again after … s`
+when it is back. The server asks every 5 seconds, and each character is then saved at the end of its own 30 seconds, so
+everything is stored within about 35 seconds.
+
+**There is no limit to this.** A server that crashes meanwhile loses everything since its last save, not only the last 30
+seconds. Watch `l2nx_persistence_unsaved_age_seconds`, the age of the oldest change that is not saved: with a healthy
+database it stays below a minute.
+
+### Where the database stands
+
+Keep the database in the same data center as the game server, less than 1 ms away. A save takes several round trips, so the way
+there counts more than the disk. By calculation from a measurement with 10 connections, a database 5 ms away stores what about
+7,800 players change; with more of them the saves fall behind for good, and `l2nx_persistence_unsaved_age_seconds` grows.
 
 ## Health and metrics
 
