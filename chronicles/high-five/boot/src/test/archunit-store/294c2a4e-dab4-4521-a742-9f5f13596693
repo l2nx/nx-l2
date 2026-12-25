@@ -178,7 +178,6 @@ Class <app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q0
 Class <app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00148_PathtoBecominganExaltedMercenary.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00176_StepsForHonor.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00255_Tutorial.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogantSearch> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00348_AnArrogantSearch.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00454_CompletelyLost.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00456_DontKnowDontCare.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00458_PerfectForm.java:0)
