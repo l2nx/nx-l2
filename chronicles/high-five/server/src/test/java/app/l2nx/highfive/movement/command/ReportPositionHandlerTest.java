@@ -31,6 +31,7 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.Flights;
+import app.l2nx.highfive.movement.KeyboardMovement;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -254,7 +255,7 @@ class ReportPositionHandlerTest {
         @ParameterizedTest(name = "taken over: {0}")
         @ValueSource(booleans = {true, false})
         void handle_shouldShowAKeyboardMove_onlyWhenItsPlaceIsTakenOver(boolean followed) {
-            when(player.isCursorKeyMovement()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> KeyboardMovement.begin(player));
             when(places.follow(player, REAL_X + 10, 20, 30)).thenReturn(followed);
             final RecordingPort own = new RecordingPort();
             when(player.getPort()).thenReturn(own);
