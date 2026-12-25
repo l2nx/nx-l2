@@ -74,8 +74,8 @@ public final class ForgeOfTheGods implements Script {
     private static final Duration COUNTED_FOR = Duration.ofSeconds(15);
     private static final Duration A_LAVASAURUS_LIVES = Duration.ofMinutes(1);
     private static final int LOWER_LEVEL_BELOW = -5000;
-    private static final int CHANCE_OF_THE_FIRST = 20;
-    private static final int CHANCE_OF_EITHER = 40;
+    private static final int CHANCE_OF_THE_FIRST = 21;
+    private static final int CHANCE_OF_EITHER = 41;
     private static final int FURIOUS = 9999;
 
     /** From the highest: the first whose number of kills is reached counts. */
@@ -133,9 +133,9 @@ public final class ForgeOfTheGods implements Script {
     }
 
     private static int whoComes(Step step, int roll) {
-        if (roll <= CHANCE_OF_THE_FIRST) {
+        if (roll < CHANCE_OF_THE_FIRST) {
             return step.first();
         }
-        return roll <= CHANCE_OF_EITHER ? step.second() : NOBODY;
+        return roll < CHANCE_OF_EITHER ? step.second() : NOBODY;
     }
 }
