@@ -36,6 +36,7 @@ import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clan.ClanSubunits;
@@ -1737,9 +1738,9 @@ class PlayerLoadTest {
                 when(servitor.getCurrentHp()).thenReturn(300.0);
                 when(servitor.getCurrentMp()).thenReturn(100.0);
                 table.saveSummon(servitor);
-                final List<CharacterSummon> kept = player.summonRows();
+                final List<CharacterSummon> kept = StoredServitors.rowsOf(player);
                 table.removeServitor(player);
-                return List.of(kept, player.summonRows());
+                return List.of(kept, StoredServitors.rowsOf(player));
             });
 
             assertThat(actual.get(0)).containsExactlyInAnyOrder(summonRow(1128), summonRow(1129));
