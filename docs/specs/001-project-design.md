@@ -65,7 +65,7 @@ MIT restricts use, and GPLv3 §7/§10 forbid adding restrictions.
 
 ### Third-party licenses
 
-Dependencies are permissive (Apache 2.0, MIT, BSD) with one accepted exception:
+Dependencies are permissive (Apache 2.0, MIT, BSD) with two exceptions:
 
 - **Liquibase 5** (schema migrations, [spec 006](006-database.md)) is licensed under FSL-1.1-ALv2. Its only
   restriction, "competing use", covers products that compete with Liquibase, which a game server does not; each
@@ -74,6 +74,14 @@ Dependencies are permissive (Apache 2.0, MIT, BSD) with one accepted exception:
   ([#1](https://github.com/l2nx/nx-l2/issues/1)), after which the build is permissive. Liquibase 4.x (Apache 2.0) is
   frozen; Flyway would be a second migration tool beside the L2NX platform services.
 - `NOTICE` names Liquibase and its license.
+- **`jakarta.annotation-api`** comes with Spring under EPL 2.0 or GPLv2 with the classpath exception, as we choose. The
+  exception lets a program of any license use the library, so nothing of ours changes; whoever changes the library
+  itself publishes the change.
+
+  > 🤖 Machine decision, 2026-12-25: this exception is accepted. Not validated by a human.
+- **The build checks it** (`licensee`, part of `check` of both servers): a library with another license, or with none it
+  can read, fails the build. `jaxb-api`, which is not permissive either, is left out: Liquibase asks for it and uses no
+  class of it. The tools of the build and the tests are not checked, nobody ships them.
 
 ### Authorship and headers
 
