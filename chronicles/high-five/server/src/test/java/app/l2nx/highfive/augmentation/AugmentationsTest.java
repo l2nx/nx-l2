@@ -24,7 +24,6 @@ import app.l2nx.highfive.augmentation.view.LifeStonePlaced;
 import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.AugmentationData;
-import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -88,7 +87,6 @@ class AugmentationsTest {
     private final List<Npc> near = new ArrayList<>(List.of(npc(30_298, true)));
     private final int[] blacklist = PlayerConfig.AUGMENTATION_BLACKLIST;
     private HeldItems items;
-    private MockedStatic<OptionData> options;
     private MockedStatic<AugmentationData> rolls;
     private Player player;
 
@@ -96,8 +94,6 @@ class AugmentationsTest {
     void setUp() {
         PlayerConfig.AUGMENTATION_BLACKLIST = new int[0];
         items = new HeldItems();
-        options = mockStatic(OptionData.class);
-        options.when(OptionData::getInstance).thenReturn(mock(OptionData.class));
         final AugmentationData data = mock(AugmentationData.class);
         when(data.generateRandomAugmentation(any(), any(), anyInt(), any()))
                 .thenAnswer(_ -> new Augmentation((OPTION_2 << 16) + OPTION_1));
@@ -121,7 +117,6 @@ class AugmentationsTest {
     @AfterEach
     void release() {
         rolls.close();
-        options.close();
         items.close();
         PlayerConfig.AUGMENTATION_BLACKLIST = blacklist;
     }
