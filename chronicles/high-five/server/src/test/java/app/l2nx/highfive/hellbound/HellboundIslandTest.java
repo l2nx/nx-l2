@@ -2,10 +2,9 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.scripts.ai.areas.Hellbound;
+package app.l2nx.highfive.hellbound;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -13,12 +12,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.hellbound.HellboundSpawns;
+import app.l2nx.highfive.hellbound.HellboundSpawns.Inhabitant;
 import app.l2nx.highfive.partition.BusyMassWork;
-import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.ServerValuesFixture;
 import java.util.List;
@@ -34,9 +33,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class HellboundEngineTest {
-    private final HellboundEngine engine = mock(HellboundEngine.class, CALLS_REAL_METHODS);
-    private final HellboundSpawns spawns = mock(HellboundSpawns.class);
+class HellboundIslandTest {
+    private final HellboundIsland island = new HellboundIsland(new Hellbound());
     private final Spawn upToFour = mock(Spawn.class);
     private final Spawn fromFive = mock(Spawn.class);
     private final Npc standing = mock(Npc.class);
@@ -44,12 +42,8 @@ class HellboundEngineTest {
     @BeforeEach
     void setUp() {
         ServerValuesFixture.startEmpty();
-        ReflectionTestUtils.setField(engine, "turns", new InTurns());
-        when(spawns.getSpawns()).thenReturn(List.of(upToFour, fromFive));
-        when(spawns.getSpawnMinLevel(upToFour)).thenReturn(1);
-        when(spawns.getSpawnMaxLevel(upToFour)).thenReturn(4);
-        when(spawns.getSpawnMinLevel(fromFive)).thenReturn(5);
-        when(spawns.getSpawnMaxLevel(fromFive)).thenReturn(100);
+        ReflectionTestUtils.setField(
+                island, "inhabitants", List.of(new Inhabitant(upToFour, 1, 4), new Inhabitant(fromFive, 5, 100)));
         when(upToFour.getLastSpawn()).thenReturn(standing);
         when(standing.isSpawned()).thenReturn(true);
         when(standing.deleteMe()).thenAnswer(_ -> {
@@ -110,15 +104,16 @@ class HellboundEngineTest {
     }
 
     private void change(int... levels) {
-        try (MockedStatic<HellboundSpawns> bridge = mockStatic(HellboundSpawns.class);
+        try (MockedStatic<DoorData> doors = mockStatic(DoorData.class);
+                MockedStatic<Doors> _ = mockStatic(Doors.class);
                 MockedStatic<Health> health = mockStatic(Health.class);
                 BusyMassWork work = new BusyMassWork()) {
-            bridge.when(HellboundSpawns::getInstance).thenReturn(spawns);
+            doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
             health.when(() -> Health.fillHpMp(any())).thenAnswer(_ -> null);
             WorldLoopExtension.runInPass(() -> {
                 for (int level : levels) {
                     new Hellbound().setLevel(level);
-                    ReflectionTestUtils.invokeMethod(engine, "moveInhabitants");
+                    island.onLevel(new HellboundLevelChanged(level, level));
                 }
             });
             work.end();
