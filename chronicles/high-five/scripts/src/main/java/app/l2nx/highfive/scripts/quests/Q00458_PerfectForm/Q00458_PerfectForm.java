@@ -19,260 +19,185 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00458_PerfectForm;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.quest.view.QuestKillsShown;
-import java.util.stream.Stream;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Perfect Form (458)
  * @author jurchiks
  */
-public class Q00458_PerfectForm extends Quest {
+@RequiredArgsConstructor
+public final class Q00458_PerfectForm implements Script {
     // NPCs
     private static final int KELLEYIA = 32768;
 
-    // Monsters
-    // Level 4 (full grown) feedable beasts
-    private static final int[] KOOKABURRAS = {18878, 18879};
-    private static final int[] COUGARS = {18885, 18886};
-    private static final int[] BUFFALOS = {18892, 18893};
-    private static final int[] GRENDELS = {18899, 18900};
+    // Monsters: full grown feedable beasts, each by the kind the journal of the client counts it as
+    private static final Map<Integer, Integer> KIND_OF = Map.of(
+            18878, 18879, // Kookaburra
+            18879, 18879,
+            18885, 18886, // Cougar
+            18886, 18886,
+            18892, 18893, // Buffalo
+            18893, 18893,
+            18899, 18900, // Grendel
+            18900, 18900);
+    private static final List<Integer> KINDS = List.of(18879, 18886, 18893, 18900);
 
     // Rewards
     // 60% Icarus weapon recipes (except kamael weapons)
-    // @formatter:off
     private static final int[] ICARUS_WEAPON_RECIPES = {10373, 10374, 10375, 10376, 10377, 10378, 10379, 10380, 10381};
-
     private static final int[] ICARUS_WEAPON_PIECES = {10397, 10398, 10399, 10400, 10401, 10402, 10403, 10404, 10405};
-    // @formatter:on
+    private static final int GOLDEN_SPICE_CRATE = 15482;
+    private static final int CRYSTAL_SPICE_CRATE = 15483;
 
-    public Q00458_PerfectForm() {
-        super(458);
-        addStartNpc(KELLEYIA);
-        addTalkId(KELLEYIA);
-        addKillId(KOOKABURRAS);
-        addKillId(COUGARS);
-        addKillId(BUFFALOS);
-        addKillId(GRENDELS);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 82;
+    private static final int KILLS_OF_A_KIND = 10;
+    private static final double CRITICAL_OVERHIT = 1.2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String noQuest = getNoQuestMsg(player);
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return noQuest;
-        }
+    private static final int CHALLENGE_ACCEPTED = 1;
+    private static final int CHALLENGE_COMPLETE = 2;
 
-        String htmltext = event;
-        int overHits = 0;
-        boolean overHitHtml = false;
+    private static final QuestCounter OVERHITS = QuestCounter.named("overhitsTotal");
+    private static final QuestCounter CRITICAL_OVERHITS = QuestCounter.named("overhitsCritical");
+    private static final QuestCounter CONSECUTIVE_OVERHITS = QuestCounter.named("overhitsConsecutive");
 
-        switch (event) {
-            case "32768-10.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "results1": {
-                if (qs.isCond(2)) {
-                    final int overhitsTotal = qs.getInt("overhitsTotal");
-                    if (overhitsTotal >= 35) {
-                        htmltext = "32768-14a.html";
-                    } else if (overhitsTotal >= 10) {
-                        htmltext = "32768-14b.html";
-                    } else {
-                        htmltext = "32768-14c.html";
-                    }
-
-                    overHits = overhitsTotal;
-                    overHitHtml = true;
-                } else {
-                    htmltext = noQuest;
-                }
-                break;
-            }
-            case "results2": {
-                if (qs.isCond(2)) {
-                    final int overhitsCritical = qs.getInt("overhitsCritical");
-                    if (overhitsCritical >= 30) {
-                        htmltext = "32768-15a.html";
-                    } else if (overhitsCritical >= 5) {
-                        htmltext = "32768-15b.html";
-                    } else {
-                        htmltext = "32768-15c.html";
-                    }
-
-                    overHits = overhitsCritical;
-                    overHitHtml = true;
-                } else {
-                    htmltext = noQuest;
-                }
-                break;
-            }
-            case "results3": {
-                if (qs.isCond(2)) {
-                    final int overhitsConsecutive = qs.getInt("overhitsConsecutive");
-                    if (overhitsConsecutive >= 20) {
-                        htmltext = "32768-16a.html";
-                    } else if (overhitsConsecutive >= 7) {
-                        htmltext = "32768-16b.html";
-                    } else {
-                        htmltext = "32768-16c.html";
-                    }
-
-                    overHits = overhitsConsecutive;
-                    overHitHtml = true;
-                } else {
-                    htmltext = noQuest;
-                }
-                break;
-            }
-            case "32768-17.html": {
-                if (qs.isCond(2)) {
-                    final int overhitsConsecutive = qs.getInt("overhitsConsecutive");
-                    if (overhitsConsecutive >= 20) {
-                        rewardItems(player, getRandomEntry(ICARUS_WEAPON_RECIPES), 1);
-                    } else if (overhitsConsecutive >= 7) {
-                        rewardItems(player, getRandomEntry(ICARUS_WEAPON_PIECES), 5);
-                    } else {
-                        final int rnd = getRandom(ICARUS_WEAPON_PIECES.length);
-                        rewardItems(player, ICARUS_WEAPON_PIECES[rnd], 2);
-
-                        // not sure if this should use rewardItems
-                        giveItems(player, 15482, 10); // Golden Spice Crate
-                        giveItems(player, 15483, 10); // Crystal Spice Crate
-                    }
-
-                    qs.exitQuest(QuestType.DAILY, true);
-                } else {
-                    htmltext = noQuest;
-                }
-                break;
-            }
-        }
-
-        if (overHitHtml) {
-            htmltext = getHtm(player, htmltext);
-            htmltext = htmltext.replace("<?number?>", String.valueOf(overHits));
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(1)) {
-            int npcId = npc.getId();
-            if ((npcId == KOOKABURRAS[0])
-                    || (npcId == COUGARS[0])
-                    || (npcId == BUFFALOS[0])
-                    || (npcId == GRENDELS[0])) {
-                npcId++;
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 458);
 
-            final String variable = String.valueOf(npcId); // i3
-            final int currentValue = qs.getInt(variable);
-            if (currentValue < 10) {
-                qs.set(variable, String.valueOf(currentValue + 1)); // IncreaseNPCLogByID
+        quest.start(KELLEYIA)
+                .daily("32768-18.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32768-00.htm")
+                .offer("32768-01.htm")
+                .pages(
+                        "32768-02.html",
+                        "32768-03.html",
+                        "32768-04.html",
+                        "32768-05.html",
+                        "32768-06.htm",
+                        "32768-07.htm",
+                        "32768-08.htm",
+                        "32768-09.htm")
+                .accept("32768-10.htm");
+        quest.talk(KELLEYIA).atStep(CHALLENGE_ACCEPTED).run(this::askToGoOn);
+        quest.talk(KELLEYIA).atStep(CHALLENGE_COMPLETE).open("32768-13.html");
+        quest.link(KELLEYIA, "results1")
+                .atStep(CHALLENGE_COMPLETE)
+                .run(click -> judge(click, OVERHITS, 35, 10, "32768-14"));
+        quest.link(KELLEYIA, "results2")
+                .atStep(CHALLENGE_COMPLETE)
+                .run(click -> judge(click, CRITICAL_OVERHITS, 30, 5, "32768-15"));
+        quest.link(KELLEYIA, "results3")
+                .atStep(CHALLENGE_COMPLETE)
+                .run(click -> judge(click, CONSECUTIVE_OVERHITS, 20, 7, "32768-16"));
+        quest.link(KELLEYIA, "32768-17.html").atStep(CHALLENGE_COMPLETE).run(this::reward);
 
-                final Attackable mob = npc.asAttackable();
-                if (mob.isOverhit()) {
-                    qs.set("overhitsTotal", String.valueOf(qs.getInt("overhitsTotal") + 1)); // memoStateEx 1
-                    final int maxHp = mob.getMaxHp();
+        quest.kill(KIND_OF.keySet().stream().mapToInt(Integer::intValue).toArray())
+                .atStep(CHALLENGE_ACCEPTED)
+                .byKiller()
+                .run(this::countTheKill);
+    }
 
-                    final double overhitPercentage = (maxHp + mob.getOverhitDamage()) / maxHp;
-                    if (overhitPercentage >= 1.2) {
-                        qs.set("overhitsCritical", String.valueOf(qs.getInt("overhitsCritical") + 1)); // memoStateEx 2
-                    }
+    private static QuestCounter killsOf(int kind) {
+        return QuestCounter.named(Integer.toString(kind));
+    }
 
-                    qs.set(
-                            "overhitsConsecutive",
-                            String.valueOf(qs.getInt("overhitsConsecutive") + 1)); // memoStateEx 3
-                    /*
-                     * Retail logic (makes for a long/messy string in database): int i0 = overhitsConsecutive % 100; int i1 = overhitsConsecutive - (i0 * 100); if (i0 < i1) { st.set("overhitsConsecutive", String.valueOf((i1 * 100) + i1)); }
-                     */
-                }
-                // st.set("overhitsConsecutive", String.valueOf((st.getInt("overhitsConsecutive") % 100) * 100));
-                else if (qs.getInt("overhitsConsecutive") > 0) {
-                    // avoid writing to database if variable is already zero
-                    qs.set("overhitsConsecutive", "0");
-                }
+    private void askToGoOn(QuestTalk talk) {
+        final boolean none = KINDS.stream().allMatch(kind -> talk.progress().get(killsOf(kind)) == 0);
+        talk.open(none ? "32768-11.html" : "32768-12.html");
+    }
 
-                if ((qs.getInt("18879") == 10)
-                        && (qs.getInt("18886") == 10)
-                        && (qs.getInt("18893") == 10)
-                        && (qs.getInt("18900") == 10)) {
-                    qs.setCond(2, true);
-                    // st.set("overhitsConsecutive", String.valueOf(st.getInt("overhitsConsecutive") % 100));
-                } else {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
+    private void countTheKill(QuestKill kill) {
+        final QuestProgress progress = kill.progress();
+        final QuestCounter kills = killsOf(KIND_OF.get(kill.npc().getId()));
+        if (progress.get(kills) >= KILLS_OF_A_KIND) {
+            return;
+        }
 
-                player.tell(QuestKillsShown.builder()
-                        .questId(getId())
-                        .kills(Stream.of(18879, 18886, 18893, 18900)
-                                .map(id -> killsOf(qs, id))
+        progress.set(kills, progress.get(kills) + 1);
+        countTheOverhit(kill);
+        if (KINDS.stream().allMatch(kind -> progress.get(killsOf(kind)) >= KILLS_OF_A_KIND)) {
+            progress.advanceTo(CHALLENGE_COMPLETE);
+        } else {
+            quests.playFound(kill.player());
+        }
+
+        kill.player()
+                .tell(QuestKillsShown.builder()
+                        .questId(458)
+                        .kills(KINDS.stream()
+                                .map(kind -> QuestKillsShown.Kills.builder()
+                                        .npcId(kind)
+                                        .count(progress.get(killsOf(kind)))
+                                        .build())
                                 .toList())
                         .build());
-            }
-        }
     }
 
-    private static QuestKillsShown.Kills killsOf(QuestState qs, int npcId) {
-        return QuestKillsShown.Kills.builder()
-                .npcId(npcId)
-                .count(qs.getInt(Integer.toString(npcId)))
-                .build();
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "32768-18.htm";
-                    break;
-                }
-
-                qs.setState(State.CREATED);
-                // $FALL-THROUGH$
-            }
-            case State.CREATED: {
-                htmltext = (player.getLevel() > 81) ? "32768-01.htm" : "32768-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if ((qs.getInt("18879") == 0)
-                                && (qs.getInt("18886") == 0)
-                                && (qs.getInt("18893") == 0)
-                                && (qs.getInt("18900") == 0)) {
-                            htmltext = "32768-11.html";
-                        } else {
-                            htmltext = "32768-12.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "32768-13.html";
-                        break;
-                    }
-                }
-                break;
-            }
+    private void countTheOverhit(QuestKill kill) {
+        final QuestProgress progress = kill.progress();
+        if (!(kill.npc() instanceof Attackable beast) || !beast.isOverhit()) {
+            progress.set(CONSECUTIVE_OVERHITS, 0);
+            return;
         }
 
-        return htmltext;
+        progress.set(OVERHITS, progress.get(OVERHITS) + 1);
+        final int maxHp = beast.getMaxHp();
+        if ((maxHp + beast.getOverhitDamage()) / maxHp >= CRITICAL_OVERHIT) {
+            progress.set(CRITICAL_OVERHITS, progress.get(CRITICAL_OVERHITS) + 1);
+        }
+        progress.set(CONSECUTIVE_OVERHITS, progress.get(CONSECUTIVE_OVERHITS) + 1);
+    }
+
+    /** @param page the page without the letter of the grade and its ending */
+    private void judge(QuestClick click, QuestCounter counter, int excellent, int fair, String page) {
+        final int count = click.progress().get(counter);
+        final String grade;
+        if (count >= excellent) {
+            grade = "a";
+        } else if (count >= fair) {
+            grade = "b";
+        } else {
+            grade = "c";
+        }
+        click.open(page + grade + ".html", Map.of("number", String.valueOf(count)));
+    }
+
+    private void reward(QuestClick click) {
+        final int consecutive = click.progress().get(CONSECUTIVE_OVERHITS);
+        if (consecutive >= 20) {
+            items.reward(click.player(), anyOf(ICARUS_WEAPON_RECIPES), 1);
+        } else if (consecutive >= 7) {
+            items.reward(click.player(), anyOf(ICARUS_WEAPON_PIECES), 5);
+        } else {
+            items.reward(click.player(), anyOf(ICARUS_WEAPON_PIECES), 2);
+            items.give(click.player(), GOLDEN_SPICE_CRATE, 10);
+            items.give(click.player(), CRYSTAL_SPICE_CRATE, 10);
+        }
+
+        click.progress().finish();
+        click.open("32768-17.html");
+    }
+
+    private static int anyOf(int[] itemIds) {
+        return itemIds[ClockBridge.random().nextInt(itemIds.length)];
     }
 }
