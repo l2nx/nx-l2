@@ -87,9 +87,9 @@ class OlympiadMatchFoughtTest {
         final Participant loser = dead == 1 ? one : two;
         when(loser.getPlayer().isDead()).thenReturn(true);
 
-        assertThat(factsOf(new OlympiadGameClassed(1, new Participant[] {one, two})))
+        assertThat(factsOf(new OlympiadGameNonClassed(1, new Participant[] {one, two})))
                 .containsExactly(OlympiadMatchFought.builder()
-                        .type(CompetitionType.CLASSED)
+                        .type(CompetitionType.NON_CLASSED)
                         .winners(List.of((dead == 1 ? two : one).getPlayer()))
                         .losers(List.of(loser.getPlayer()))
                         .tied(List.of())
