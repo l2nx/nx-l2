@@ -20,22 +20,24 @@
 package app.l2nx.highfive.scripts.quests.Q00002_WhatWomenWant;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * What Women Want (2)
  * @author malyelfik
  */
-public class Q00002_WhatWomenWant extends Quest {
+@RequiredArgsConstructor
+public final class Q00002_WhatWomenWant implements Script {
     // NPCs
     private static final int ARUJIEN = 30223;
     private static final int MIRABEL = 30146;
@@ -52,181 +54,104 @@ public class Q00002_WhatWomenWant extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 2;
-    private static final int GUIDE_MISSION = 41;
+    private static final int GUIDE_ERRAND = 1;
 
-    public Q00002_WhatWomenWant() {
-        super(2);
-        addStartNpc(ARUJIEN);
-        addTalkId(ARUJIEN, MIRABEL, HERBIEL, GREENIS);
-        registerQuestItems(ARUJIENS_LETTER1, ARUJIENS_LETTER2, ARUJIENS_LETTER3, POETRY_BOOK, GREENIS_LETTER);
-    }
+    private static final int SHOW_THE_LETTER = 1;
+    private static final int ASK_HERBIEL = 2;
+    private static final int TELL_ARUJIEN = 3;
+    private static final int DELIVER_THE_BOOK = 4;
+    private static final int BRING_THE_REFUSAL = 5;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30223-04.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                qs.startQuest();
-                giveItems(player, ARUJIENS_LETTER1, 1);
-                break;
-            }
-            case "30223-08.html": {
-                if (!qs.isCond(3)) {
-                    return null;
-                }
-
-                takeItems(player, ARUJIENS_LETTER3, -1);
-                giveItems(player, POETRY_BOOK, 1);
-                qs.setCond(4, true);
-                break;
-            }
-            case "30223-09.html": {
-                if (!qs.isCond(3)) {
-                    return null;
-                }
-
-                giveAdena(player, 450, true);
-                addExpAndSp(player, 4254, 335);
-                giveAdena(player, 1850, true);
-                qs.exitQuest(false, true);
-                break;
-            }
-            case "30223-03.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ARUJIEN: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = ((player.getRace() != Race.ELF) && (player.getRace() != Race.HUMAN))
-                                ? "30223-00.htm"
-                                : (player.getLevel() >= MIN_LEVEL) ? "30223-02.htm" : "30223-01.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30223-05.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "30223-06.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "30223-07.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "30223-10.html";
-                                break;
-                            }
-                            case 5: {
-                                // Newbie Guide.
-                                final Quest newbieGuide =
-                                        ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                                if (newbieGuide != null) {
-                                    final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                    if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                        setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                        setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1);
-                                        player.tell(ScreenLineShown.of(
-                                                NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                Duration.ofSeconds(5)));
-                                    } else if ((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10) != 1) {
-                                        setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                        setNRMemoState(
-                                                newbieGuideQs,
-                                                GUIDE_MISSION,
-                                                getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1);
-                                        player.tell(ScreenLineShown.of(
-                                                NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                Duration.ofSeconds(5)));
-                                    }
-                                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 2)
+                .items(ARUJIENS_LETTER1, ARUJIENS_LETTER2, ARUJIENS_LETTER3, POETRY_BOOK, GREENIS_LETTER);
 
-                                giveItems(player, EARRING, 1);
-                                addExpAndSp(player, 4254, 335);
-                                giveAdena(player, 1850, true);
-                                qs.exitQuest(false, true);
-                                htmltext = "30223-11.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case MIRABEL: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(1)) {
-                        qs.setCond(2, true);
-                        takeItems(player, ARUJIENS_LETTER1, -1);
-                        giveItems(player, ARUJIENS_LETTER2, 1);
-                        htmltext = "30146-01.html";
-                    } else {
-                        htmltext = "30146-02.html";
-                    }
-                }
-                break;
-            }
-            case HERBIEL: {
-                if (qs.isStarted() && (qs.getCond() > 1)) {
-                    if (qs.isCond(2)) {
-                        qs.setCond(3, true);
-                        takeItems(player, ARUJIENS_LETTER2, -1);
-                        giveItems(player, ARUJIENS_LETTER3, 1);
-                        htmltext = "30150-01.html";
-                    } else {
-                        htmltext = "30150-02.html";
-                    }
-                }
-                break;
-            }
-            case GREENIS: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(4)) {
-                        qs.setCond(5, true);
-                        takeItems(player, POETRY_BOOK, -1);
-                        giveItems(player, GREENIS_LETTER, 1);
-                        htmltext = "30157-02.html";
-                    } else if (qs.isCond(5)) {
-                        htmltext = "30157-03.html";
-                    } else {
-                        htmltext = "30157-01.html";
-                    }
-                }
-                break;
-            }
-        }
+        quest.start(ARUJIEN)
+                .requires(player -> (player.getRace() == Race.ELF) || (player.getRace() == Race.HUMAN), "30223-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30223-01.html")
+                .offer("30223-02.htm")
+                .pages("30223-03.html")
+                .accept("30223-04.htm", this::begin);
+        quest.talk(ARUJIEN).atStep(SHOW_THE_LETTER).open("30223-05.html");
+        quest.talk(ARUJIEN).atStep(ASK_HERBIEL).open("30223-06.html");
+        quest.talk(ARUJIEN).atStep(TELL_ARUJIEN).open("30223-07.html");
+        quest.talk(ARUJIEN).atStep(DELIVER_THE_BOOK).open("30223-10.html");
+        quest.talk(ARUJIEN).atStep(BRING_THE_REFUSAL).run(this::reward);
+        quest.link(ARUJIEN, "30223-08.html").atStep(TELL_ARUJIEN).run(this::takeTheBook);
+        quest.link(ARUJIEN, "30223-09.html").atStep(TELL_ARUJIEN).run(this::giveUp);
 
-        return htmltext;
+        quest.talk(MIRABEL).atStep(SHOW_THE_LETTER).run(this::showTheLetter);
+        quest.talk(MIRABEL)
+                .atStep(ASK_HERBIEL, TELL_ARUJIEN, DELIVER_THE_BOOK, BRING_THE_REFUSAL)
+                .open("30146-02.html");
+
+        quest.talk(HERBIEL).atStep(ASK_HERBIEL).run(this::askHerbiel);
+        quest.talk(HERBIEL)
+                .atStep(TELL_ARUJIEN, DELIVER_THE_BOOK, BRING_THE_REFUSAL)
+                .open("30150-02.html");
+
+        quest.talk(GREENIS).atStep(SHOW_THE_LETTER, ASK_HERBIEL, TELL_ARUJIEN).open("30157-01.html");
+        quest.talk(GREENIS).atStep(DELIVER_THE_BOOK).run(this::deliverTheBook);
+        quest.talk(GREENIS).atStep(BRING_THE_REFUSAL).open("30157-03.html");
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), ARUJIENS_LETTER1, 1);
+        click.open("30223-04.htm");
+    }
+
+    private void showTheLetter(QuestTalk talk) {
+        final Player player = talk.player();
+        talk.progress().advanceTo(ASK_HERBIEL);
+        items.takeAll(player, ARUJIENS_LETTER1);
+        items.give(player, ARUJIENS_LETTER2, 1);
+        talk.open("30146-01.html");
+    }
+
+    private void askHerbiel(QuestTalk talk) {
+        final Player player = talk.player();
+        talk.progress().advanceTo(TELL_ARUJIEN);
+        items.takeAll(player, ARUJIENS_LETTER2);
+        items.give(player, ARUJIENS_LETTER3, 1);
+        talk.open("30150-01.html");
+    }
+
+    private void takeTheBook(QuestClick click) {
+        final Player player = click.player();
+        items.takeAll(player, ARUJIENS_LETTER3);
+        items.give(player, POETRY_BOOK, 1);
+        click.progress().advanceTo(DELIVER_THE_BOOK);
+        click.open("30223-08.html");
+    }
+
+    private void giveUp(QuestClick click) {
+        final Player player = click.player();
+        items.rewardAdena(player, 450);
+        quests.rewardExperience(player, 4254, 335);
+        items.rewardAdena(player, 1850);
+        click.progress().finish();
+        click.open("30223-09.html");
+    }
+
+    private void deliverTheBook(QuestTalk talk) {
+        final Player player = talk.player();
+        talk.progress().advanceTo(BRING_THE_REFUSAL);
+        items.takeAll(player, POETRY_BOOK);
+        items.give(player, GREENIS_LETTER, 1);
+        talk.open("30157-02.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        items.give(player, EARRING, 1);
+        quests.rewardExperience(player, 4254, 335);
+        items.rewardAdena(player, 1850);
+        talk.progress().finish();
+        talk.open("30223-11.html");
     }
 }

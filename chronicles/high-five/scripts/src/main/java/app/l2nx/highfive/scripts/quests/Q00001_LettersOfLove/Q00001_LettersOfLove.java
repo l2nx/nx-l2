@@ -20,21 +20,24 @@
 package app.l2nx.highfive.scripts.quests.Q00001_LettersOfLove;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Letters of Love (1)
  * @author Zoey76
  */
-public class Q00001_LettersOfLove extends Quest {
+@RequiredArgsConstructor
+public final class Q00001_LettersOfLove implements Script {
     // NPCs
     private static final int DARIN = 30048;
     private static final int ROXXY = 30006;
@@ -49,177 +52,92 @@ public class Q00001_LettersOfLove extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 2;
-    private static final int GUIDE_MISSION = 41;
+    private static final int GUIDE_ERRAND = 1;
 
-    public Q00001_LettersOfLove() {
-        super(1);
-        addStartNpc(DARIN);
-        addTalkId(DARIN, ROXXY, BAULRO);
-        registerQuestItems(DARINS_LETTER, ROXXYS_KERCHIEF, DARINS_RECEIPT, BAULROS_POTION);
-    }
+    private static final int DELIVER_THE_LETTER = 1;
+    private static final int BRING_THE_KERCHIEF = 2;
+    private static final int FETCH_THE_POTION = 3;
+    private static final int BRING_THE_POTION = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30048-03.html":
-            case "30048-04.html":
-            case "30048-05.html": {
-                htmltext = event;
-                break;
-            }
-            case "30048-06.htm": {
-                if (qs.isCreated() && (player.getLevel() >= MIN_LEVEL)) {
-                    qs.startQuest();
-                    giveItems(player, DARINS_LETTER, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() < MIN_LEVEL) ? "30048-01.html" : "30048-02.html";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        switch (npc.getId()) {
-                            case DARIN: {
-                                htmltext = "30048-07.html";
-                                break;
-                            }
-                            case ROXXY: {
-                                if (hasQuestItems(player, DARINS_LETTER) && !hasQuestItems(player, ROXXYS_KERCHIEF)) {
-                                    takeItems(player, DARINS_LETTER, -1);
-                                    giveItems(player, ROXXYS_KERCHIEF, 1);
-                                    qs.setCond(2, true);
-                                    htmltext = "30006-01.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case 2: {
-                        switch (npc.getId()) {
-                            case DARIN: {
-                                if (hasQuestItems(player, ROXXYS_KERCHIEF)) {
-                                    takeItems(player, ROXXYS_KERCHIEF, -1);
-                                    giveItems(player, DARINS_RECEIPT, 1);
-                                    qs.setCond(3, true);
-                                    htmltext = "30048-08.html";
-                                }
-                                break;
-                            }
-                            case ROXXY: {
-                                if (hasQuestItems(player, ROXXYS_KERCHIEF)) {
-                                    htmltext = "30006-02.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case 3: {
-                        switch (npc.getId()) {
-                            case DARIN: {
-                                if (hasQuestItems(player, DARINS_RECEIPT) || !hasQuestItems(player, BAULROS_POTION)) {
-                                    htmltext = "30048-09.html";
-                                }
-                                break;
-                            }
-                            case ROXXY: {
-                                if (hasQuestItems(player, DARINS_RECEIPT) || hasQuestItems(player, BAULROS_POTION)) {
-                                    htmltext = "30006-03.html";
-                                }
-                                break;
-                            }
-                            case BAULRO: {
-                                if (hasQuestItems(player, DARINS_RECEIPT)) {
-                                    takeItems(player, DARINS_RECEIPT, -1);
-                                    giveItems(player, BAULROS_POTION, 1);
-                                    qs.setCond(4, true);
-                                    htmltext = "30033-01.html";
-                                } else if (hasQuestItems(player, BAULROS_POTION)) {
-                                    htmltext = "30033-02.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case 4: {
-                        switch (npc.getId()) {
-                            case DARIN: {
-                                // Newbie Guide.
-                                final Quest newbieGuide =
-                                        ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                                if (newbieGuide != null) {
-                                    final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                    if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                        setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                        setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1);
-                                        player.tell(ScreenLineShown.of(
-                                                NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                Duration.ofSeconds(5)));
-                                    } else if ((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10) != 1) {
-                                        setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                        setNRMemoState(
-                                                newbieGuideQs,
-                                                GUIDE_MISSION,
-                                                getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1);
-                                        player.tell(ScreenLineShown.of(
-                                                NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                Duration.ofSeconds(5)));
-                                    }
-                                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 1).items(DARINS_LETTER, ROXXYS_KERCHIEF, DARINS_RECEIPT, BAULROS_POTION);
 
-                                giveItems(player, NECKLACE_OF_KNOWLEDGE, 1);
-                                addExpAndSp(player, 5672, 446);
-                                giveAdena(player, 2466, false);
-                                qs.exitQuest(false, true);
-                                htmltext = "30048-10.html";
-                                break;
-                            }
-                            case BAULRO: {
-                                if (hasQuestItems(player, BAULROS_POTION)) {
-                                    htmltext = "30033-02.html";
-                                }
-                                break;
-                            }
-                            case ROXXY: {
-                                if (hasQuestItems(player, BAULROS_POTION)) {
-                                    htmltext = "30006-03.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+        quest.start(DARIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30048-01.html")
+                .offer("30048-02.html")
+                .pages("30048-03.html", "30048-04.html", "30048-05.html")
+                .accept("30048-06.htm", this::begin);
+        quest.talk(DARIN).atStep(DELIVER_THE_LETTER).open("30048-07.html");
+        quest.talk(DARIN).atStep(BRING_THE_KERCHIEF).run(this::takeTheKerchief);
+        quest.talk(DARIN).atStep(FETCH_THE_POTION).open("30048-09.html");
+        quest.talk(DARIN).atStep(BRING_THE_POTION).run(this::reward);
+
+        quest.talk(ROXXY).atStep(DELIVER_THE_LETTER).run(this::takeTheLetter);
+        quest.talk(ROXXY).atStep(BRING_THE_KERCHIEF).open("30006-02.html");
+        quest.talk(ROXXY).atStep(FETCH_THE_POTION, BRING_THE_POTION).open("30006-03.html");
+
+        quest.talk(BAULRO).atStep(FETCH_THE_POTION).run(this::takeTheReceipt);
+        quest.talk(BAULRO).atStep(BRING_THE_POTION).open("30033-02.html");
+
+        quest.giveAgain(items, DARIN, DARINS_LETTER, DELIVER_THE_LETTER);
+        quest.giveAgain(items, ROXXY, ROXXYS_KERCHIEF, BRING_THE_KERCHIEF);
+        quest.giveAgain(items, DARIN, DARINS_RECEIPT, FETCH_THE_POTION);
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), DARINS_LETTER, 1);
+        click.open("30048-06.htm");
+    }
+
+    private void takeTheLetter(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, DARINS_LETTER, 1)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(player, ROXXYS_KERCHIEF, 1);
+        talk.progress().advanceTo(BRING_THE_KERCHIEF);
+        talk.open("30006-01.html");
+    }
+
+    private void takeTheKerchief(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, ROXXYS_KERCHIEF, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(player, DARINS_RECEIPT, 1);
+        talk.progress().advanceTo(FETCH_THE_POTION);
+        talk.open("30048-08.html");
+    }
+
+    private void takeTheReceipt(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, DARINS_RECEIPT, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(player, BAULROS_POTION, 1);
+        talk.progress().advanceTo(BRING_THE_POTION);
+        talk.open("30033-01.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        items.give(player, NECKLACE_OF_KNOWLEDGE, 1);
+        quests.rewardExperience(player, 5672, 446);
+        // As written, without the rate of quest rewards.
+        items.give(player, Inventory.ADENA_ID, 2466);
+        talk.progress().finish();
+        talk.open("30048-10.html");
     }
 }

@@ -19,25 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00414_PathOfTheOrcRaider;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Orc Raider (414)
  * @author ivantotov
  */
-public class Q00414_PathOfTheOrcRaider extends Quest {
+@RequiredArgsConstructor
+public final class Q00414_PathOfTheOrcRaider implements Script {
     // NPCs
     private static final int PREFECT_KARUKIA = 30570;
-    private static final int PREFRCT_KASMAN = 30501;
-    private static final int PREFRCT_TAZEER = 31978;
+    private static final int PREFECT_KASMAN = 30501;
+    private static final int PREFECT_TAZEER = 31978;
 
     // Items
     private static final int GREEN_BLOOD = 1578;
@@ -61,239 +72,225 @@ public class Q00414_PathOfTheOrcRaider extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int TEETH_NEEDED = 10;
+    private static final int BETRAYERS = 2;
+    private static final int NO_LIMIT = 0;
+    private static final double HEAD_CHANCE = 0.2;
+    private static final double TIMORA_HEAD_CHANCE = 0.6;
+    private static final Duration STAY_OF_THE_RATMAN = Duration.ofMinutes(10);
 
-    public Q00414_PathOfTheOrcRaider() {
-        super(414);
-        addStartNpc(PREFECT_KARUKIA);
-        addTalkId(PREFECT_KARUKIA, PREFRCT_KASMAN, PREFRCT_TAZEER);
-        addKillId(KURUKA_RATMAN_LEADER, UMBAR_ORC, TIMORA_ORC, GOBLIN_TOMB_RAIDER_LEADER);
-        registerQuestItems(
-                GREEN_BLOOD,
-                GOBLIN_DWELLING_MAP,
-                KURUKA_RATMAN_TOOTH,
-                BETRAYER_UMBAR_REPORT,
-                BETRAYER_ZAKAN_REPORT,
-                HEAD_OF_BETRAYER,
-                TIMORA_ORC_HEAD);
-    }
+    /** That the ratman comes: for certain with 20 of them. */
+    private static final int PERCENT_FOR_EACH_BLOOD = 5;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final int DEFEAT_THE_RATMEN = 1;
+    private static final int BRING_THE_TEETH = 2;
+    private static final int KILL_THE_BETRAYERS = 3;
+    private static final int BRING_THE_HEADS = 4;
+    private static final int VISIT_TAZEER = 5;
+    private static final int DEFEAT_THE_TIMORA_ORC = 6;
+    private static final int RETURN_TO_TAZEER = 7;
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.ORC_FIGHTER) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, MARK_OF_RAIDER)) {
-                            htmltext = "30570-04.htm";
-                        } else if (qs.isCreated()) {
-                            if (!hasQuestItems(player, GOBLIN_DWELLING_MAP)) {
-                                giveItems(player, GOBLIN_DWELLING_MAP, 1);
-                            }
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+    private final NpcAi ai;
 
-                            qs.startQuest();
-                            htmltext = "30570-05.htm";
-                        }
-                    } else {
-                        htmltext = "30570-02.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.ORC_RAIDER) {
-                    htmltext = "30570-02a.htm";
-                } else {
-                    htmltext = "30570-03.htm";
-                }
-                break;
-            }
-            case "30570-07a.html": {
-                if (hasQuestItems(player, GOBLIN_DWELLING_MAP)
-                        && (getQuestItemsCount(player, KURUKA_RATMAN_TOOTH) >= 10)) {
-                    takeItems(player, GOBLIN_DWELLING_MAP, 1);
-                    takeItems(player, KURUKA_RATMAN_TOOTH, -1);
-                    giveItems(player, BETRAYER_UMBAR_REPORT, 1);
-                    giveItems(player, BETRAYER_ZAKAN_REPORT, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30570-07b.html": {
-                if (hasQuestItems(player, GOBLIN_DWELLING_MAP)
-                        && (getQuestItemsCount(player, KURUKA_RATMAN_TOOTH) >= 10)) {
-                    takeItems(player, GOBLIN_DWELLING_MAP, 1);
-                    takeItems(player, KURUKA_RATMAN_TOOTH, -1);
-                    qs.setCond(5, true);
-                    qs.setMemoState(2);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31978-04.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31978-02.html": {
-                if (qs.isMemoState(2)) {
-                    qs.setMemoState(3);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    /** Who has drawn a ratman. */
+    private final ScriptState<CalledNpc> calls = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case GOBLIN_TOMB_RAIDER_LEADER: {
-                    if (hasQuestItems(killer, GOBLIN_DWELLING_MAP)
-                            && (getQuestItemsCount(killer, KURUKA_RATMAN_TOOTH) < 10)
-                            && (getQuestItemsCount(killer, GREEN_BLOOD) <= 20)) {
-                        if (getRandom(100) < (getQuestItemsCount(killer, GREEN_BLOOD) * 5)) {
-                            takeItems(killer, GREEN_BLOOD, -1);
-                            addAttackDesire(addSpawn(KURUKA_RATMAN_LEADER, npc, true, 0, true), killer);
-                        } else {
-                            collectItems(killer, GREEN_BLOOD, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case KURUKA_RATMAN_LEADER: {
-                    if (hasQuestItems(killer, GOBLIN_DWELLING_MAP)
-                            && (getQuestItemsCount(killer, KURUKA_RATMAN_TOOTH) < 10)) {
-                        takeItems(killer, GREEN_BLOOD, -1);
-                        collectItems(killer, KURUKA_RATMAN_TOOTH, 1);
-                        if (getQuestItemsCount(killer, KURUKA_RATMAN_TOOTH) >= 10) {
-                            qs.setCond(2, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case UMBAR_ORC: {
-                    if (hasAtLeastOneQuestItem(killer, BETRAYER_UMBAR_REPORT, BETRAYER_ZAKAN_REPORT)
-                            && (getQuestItemsCount(killer, HEAD_OF_BETRAYER) < 2)
-                            && (getRandom(10) < 2)) {
-                        giveItems(killer, HEAD_OF_BETRAYER, 1);
-                        if (hasQuestItems(killer, BETRAYER_ZAKAN_REPORT)) {
-                            takeItems(killer, BETRAYER_ZAKAN_REPORT, 1);
-                        } else if (hasQuestItems(killer, BETRAYER_UMBAR_REPORT)) {
-                            takeItems(killer, BETRAYER_UMBAR_REPORT, 1);
-                        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 414)
+                .items(
+                        GREEN_BLOOD,
+                        GOBLIN_DWELLING_MAP,
+                        KURUKA_RATMAN_TOOTH,
+                        BETRAYER_UMBAR_REPORT,
+                        BETRAYER_ZAKAN_REPORT,
+                        HEAD_OF_BETRAYER,
+                        TIMORA_ORC_HEAD);
 
-                        if (getQuestItemsCount(killer, HEAD_OF_BETRAYER) >= 2) {
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TIMORA_ORC: {
-                    if (qs.isMemoState(3) && !hasQuestItems(killer, TIMORA_ORC_HEAD) && (getRandom(100) < 60)) {
-                        giveItems(killer, TIMORA_ORC_HEAD, 1);
-                        qs.setCond(7, true);
-                    }
-                    break;
-                }
+        registerTheTestOfCourage(quest);
+        registerTheJudgeInGludin(quest);
+        registerTheJudgeInSchuttgart(quest);
+    }
+
+    private void registerTheTestOfCourage(QuestRegistration quest) {
+        quest.start(PREFECT_KARUKIA)
+                .offer("30570-01.htm")
+                .requires(click -> click.player().getPlayerClass() != PlayerClass.ORC_RAIDER, "30570-02a.htm")
+                .requires(click -> click.player().getPlayerClass() == PlayerClass.ORC_FIGHTER, "30570-03.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30570-02.htm")
+                .requires(click -> !items.has(click.player(), MARK_OF_RAIDER), "30570-04.htm")
+                .accept("ACCEPT", click -> {
+                    items.give(click.player(), GOBLIN_DWELLING_MAP, 1);
+                    click.open("30570-05.htm");
+                });
+        quest.talkAfterwards(PREFECT_KARUKIA, player -> items.has(player, MARK_OF_RAIDER))
+                .open("30570-04.htm");
+
+        quest.kill(GOBLIN_TOMB_RAIDER_LEADER)
+                .atStep(DEFEAT_THE_RATMEN, BRING_THE_TEETH)
+                .byKiller()
+                .run(this::drawTheRatman);
+        quest.kill(KURUKA_RATMAN_LEADER)
+                .atStep(DEFEAT_THE_RATMEN, BRING_THE_TEETH)
+                .byEveryMember()
+                .run(this::takeATooth);
+        quest.talk(PREFECT_KARUKIA)
+                .atStep(DEFEAT_THE_RATMEN, BRING_THE_TEETH)
+                .run(talk -> talk.open(hasAllTeeth(talk.player()) ? "30570-07.html" : "30570-06.html"));
+        quest.giveAgain(items, PREFECT_KARUKIA, GOBLIN_DWELLING_MAP, DEFEAT_THE_RATMEN);
+    }
+
+    private void registerTheJudgeInGludin(QuestRegistration quest) {
+        quest.link(PREFECT_KARUKIA, "30570-07a.html").atStep(BRING_THE_TEETH).run(click -> {
+            if (handInTheTeeth(click)) {
+                items.give(click.player(), BETRAYER_UMBAR_REPORT, 1);
+                items.give(click.player(), BETRAYER_ZAKAN_REPORT, 1);
+                advanceAndOpen(click, KILL_THE_BETRAYERS, "30570-07a.html");
             }
+        });
+        quest.talk(PREFECT_KARUKIA).atStep(KILL_THE_BETRAYERS, BRING_THE_HEADS).open("30570-08.html");
+        quest.kill(UMBAR_ORC)
+                .atStep(KILL_THE_BETRAYERS, BRING_THE_HEADS)
+                .byKiller()
+                .run(this::takeTheHeadOfABetrayer);
+        quest.talk(PREFECT_KASMAN).atStep(KILL_THE_BETRAYERS, BRING_THE_HEADS).run(this::judgeInGludin);
+    }
+
+    private void registerTheJudgeInSchuttgart(QuestRegistration quest) {
+        quest.link(PREFECT_KARUKIA, "30570-07b.html").atStep(BRING_THE_TEETH).run(click -> {
+            if (handInTheTeeth(click)) {
+                advanceAndOpen(click, VISIT_TAZEER, "30570-07b.html");
+            }
+        });
+        quest.talk(PREFECT_KARUKIA).atStep(VISIT_TAZEER).open("30570-07b.html");
+        quest.talk(PREFECT_TAZEER).atStep(VISIT_TAZEER).open("31978-01.html");
+        quest.link(PREFECT_TAZEER, "31978-04.html").atStep(VISIT_TAZEER).open();
+        quest.link(PREFECT_TAZEER, "31978-02.html")
+                .atStep(VISIT_TAZEER)
+                .run(click -> advanceAndOpen(click, DEFEAT_THE_TIMORA_ORC, "31978-02.html"));
+        quest.kill(TIMORA_ORC)
+                .atStep(DEFEAT_THE_TIMORA_ORC, RETURN_TO_TAZEER)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), TIMORA_ORC_HEAD, 1, 1, TIMORA_HEAD_CHANCE)) {
+                        kill.progress().advanceQuietlyTo(RETURN_TO_TAZEER);
+                    }
+                });
+        quest.talk(PREFECT_TAZEER)
+                .atStep(DEFEAT_THE_TIMORA_ORC, RETURN_TO_TAZEER)
+                .run(this::judgeInSchuttgart);
+    }
+
+    private static void advanceAndOpen(QuestClick click, int step, String page) {
+        click.progress().advanceTo(step);
+        click.open(page);
+    }
+
+    private boolean hasAllTeeth(Player player) {
+        return items.count(player, KURUKA_RATMAN_TOOTH) >= TEETH_NEEDED;
+    }
+
+    private void drawTheRatman(QuestKill kill) {
+        final Player player = kill.player();
+        if (hasAllTeeth(player)) {
+            return;
+        }
+        if (ClockBridge.random().nextInt(100) >= (items.count(player, GREEN_BLOOD) * PERCENT_FOR_EACH_BLOOD)) {
+            items.collect(player, kill.npc(), GREEN_BLOOD, 1, NO_LIMIT);
+            return;
+        }
+
+        items.takeAll(player, GREEN_BLOOD);
+        final Npc ratman = spawns.summonNear(KURUKA_RATMAN_LEADER, kill.npc().getLocation());
+        calls.of(ratman).set(ratman, player);
+        timers.with(ratman).after(STAY_OF_THE_RATMAN, () -> {
+            // The kill is told a while after the death.
+            if (!ratman.isDead()) {
+                spawns.despawn(ratman);
+            }
+        });
+        ai.attack(ratman, player);
+    }
+
+    private void takeATooth(QuestKill kill) {
+        final Player player = kill.player();
+        if (!calls.of(kill.npc()).isCalledBy(player) || hasAllTeeth(player)) {
+            return;
+        }
+
+        items.takeAll(player, GREEN_BLOOD);
+        if (items.collect(player, kill.npc(), KURUKA_RATMAN_TOOTH, 1, TEETH_NEEDED)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_TEETH);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == PREFECT_KARUKIA) {
-                htmltext = "30570-01.htm";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case PREFECT_KARUKIA: {
-                    if (hasQuestItems(player, GOBLIN_DWELLING_MAP)
-                            && (getQuestItemsCount(player, KURUKA_RATMAN_TOOTH) < 10)) {
-                        htmltext = "30570-06.html";
-                    } else if (hasQuestItems(player, GOBLIN_DWELLING_MAP)
-                            && (getQuestItemsCount(player, KURUKA_RATMAN_TOOTH) >= 10)) {
-                        if (!hasAtLeastOneQuestItem(player, BETRAYER_UMBAR_REPORT, BETRAYER_ZAKAN_REPORT)) {
-                            htmltext = "30570-07.html";
-                        }
-                    } else if (hasQuestItems(player, HEAD_OF_BETRAYER)
-                            || hasAtLeastOneQuestItem(player, BETRAYER_UMBAR_REPORT, BETRAYER_ZAKAN_REPORT)) {
-                        htmltext = "30570-08.html";
-                    } else if (qs.isMemoState(2)) {
-                        htmltext = "30570-07b.html";
-                    }
-                    break;
-                }
-                case PREFRCT_KASMAN: {
-                    if (!hasQuestItems(player, HEAD_OF_BETRAYER)
-                            && (getQuestItemsCount(player, BETRAYER_UMBAR_REPORT, BETRAYER_ZAKAN_REPORT) >= 2)) {
-                        htmltext = "30501-01.html";
-                    } else if (getQuestItemsCount(player, HEAD_OF_BETRAYER) == 1) {
-                        htmltext = "30501-02.html";
-                    } else if (getQuestItemsCount(player, HEAD_OF_BETRAYER) >= 2) {
-                        giveAdena(player, 163800, true);
-                        giveItems(player, MARK_OF_RAIDER, 1);
-                        final int level = player.getLevel();
-                        if (level >= 20) {
-                            addExpAndSp(player, 320534, 21312);
-                        } else if (level == 19) {
-                            addExpAndSp(player, 456128, 28010);
-                        } else {
-                            addExpAndSp(player, 591724, 34708);
-                        }
-
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30501-03.html";
-                    }
-                    break;
-                }
-                case PREFRCT_TAZEER: {
-                    if (qs.isMemoState(2)) {
-                        htmltext = "31978-01.html";
-                    } else if (qs.isMemoState(3)) {
-                        if (!hasQuestItems(player, TIMORA_ORC_HEAD)) {
-                            htmltext = "31978-03.html";
-                        } else {
-                            giveAdena(player, 81900, true);
-                            giveItems(player, MARK_OF_RAIDER, 1);
-                            final int level = player.getLevel();
-                            if (level >= 20) {
-                                addExpAndSp(player, 160267, 10656);
-                            } else if (level == 19) {
-                                addExpAndSp(player, 228064, 14005);
-                            } else {
-                                addExpAndSp(player, 295862, 17354);
-                            }
-
-                            qs.exitQuest(false, true);
-                            player.tell(GestureShown.of(player, 3));
-                            htmltext = "31978-05.html";
-                        }
-                    }
-                    break;
-                }
-            }
+    private boolean handInTheTeeth(QuestClick click) {
+        if (!items.take(click.player(), KURUKA_RATMAN_TOOTH, TEETH_NEEDED)) {
+            click.openNothingHere();
+            return false;
         }
 
-        return htmltext;
+        items.takeAll(click.player(), GOBLIN_DWELLING_MAP);
+        return true;
+    }
+
+    /** Each head settles one of the two reports. */
+    private void takeTheHeadOfABetrayer(QuestKill kill) {
+        final Player player = kill.player();
+        final boolean both = items.collect(player, kill.npc(), HEAD_OF_BETRAYER, 1, BETRAYERS, HEAD_CHANCE);
+        if (items.has(player, HEAD_OF_BETRAYER)) {
+            items.takeAll(player, BETRAYER_ZAKAN_REPORT);
+        }
+        if (both) {
+            items.takeAll(player, BETRAYER_UMBAR_REPORT);
+            kill.progress().advanceQuietlyTo(BRING_THE_HEADS);
+        }
+    }
+
+    private void judgeInGludin(QuestTalk talk) {
+        final Player player = talk.player();
+        final long heads = items.count(player, HEAD_OF_BETRAYER);
+        if (heads < BETRAYERS) {
+            talk.open(heads == 0 ? "30501-01.html" : "30501-02.html");
+            return;
+        }
+
+        items.rewardAdena(player, 163_800);
+        items.give(player, MARK_OF_RAIDER, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320_534, 21_312);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456_128, 28_010);
+        } else {
+            quests.rewardExperience(player, 591_724, 34_708);
+        }
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30501-03.html");
+    }
+
+    private void judgeInSchuttgart(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, TIMORA_ORC_HEAD)) {
+            talk.open("31978-03.html");
+            return;
+        }
+
+        items.rewardAdena(player, 81_900);
+        items.give(player, MARK_OF_RAIDER, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 160_267, 10_656);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 228_064, 14_005);
+        } else {
+            quests.rewardExperience(player, 295_862, 17_354);
+        }
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("31978-05.html");
     }
 }
