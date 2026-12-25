@@ -23,94 +23,94 @@
  */
 package app.l2nx.highfive.scripts.ai.others.BlackdaggerWing;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Sight;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Blackdagger Wing AI.
+ * A raid of Dragon Valley. At half of its health it goes for whoever wounded it so, and shoots at others who come near.
+ *
  * @author Zoey76
- * @since 2.6.0.0
  */
-public class BlackdaggerWing extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class BlackdaggerWing implements Script {
     private static final int BLACKDAGGER_WING = 25721;
-
-    // Skills
     private static final SkillHolder POWER_STRIKE = new SkillHolder(6833, 1);
     private static final SkillHolder RANGE_MAGIC_ATTACK = new SkillHolder(6834, 1);
+    private static final int STRIKES_BEFORE_A_SHOT = 3;
+    private static final Duration UNTIL_IT_TURNS = Duration.ofSeconds(10);
+    private static final Duration BETWEEN_TURNS = Duration.ofSeconds(30);
+    private static final int LEASH = 2500;
+    private static final int EAGER = 99999;
 
-    // Variables
-    private static final String MID_HP_FLAG = "MID_HP_FLAG";
-    private static final String POWER_STRIKE_CAST_COUNT = "POWER_STRIKE_CAST_COUNT";
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Timers timers;
 
-    // Timers
-    private static final String DAMAGE_TIMER = "DAMAGE_TIMER";
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    // Misc
-    private static final int MAX_CHASE_DIST = 2500;
-    private static final double MID_HP_PERCENTAGE = 0.50;
-
-    public BlackdaggerWing() {
-        addAttackId(BLACKDAGGER_WING);
-        addSpellFinishedId(BLACKDAGGER_WING);
-        addCreatureSeeId(BLACKDAGGER_WING);
+    private static final class Fight {
+        private boolean wounded;
+        private int strikes;
     }
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isDead()) {
+    public void register(ScriptRegistration on) {
+        on.npc(BLACKDAGGER_WING)
+                .attack(this::struck)
+                .castFinished(this::countStrikes)
+                .sees(this::shootAtStrangers);
+    }
+
+    private void struck(Attack attack) {
+        final Npc wing = attack.npc();
+        if (wing.isDead()) {
             return;
         }
-
-        if (LocationUtil.calculateDistance(npc, npc.getSpawn(), false, false) > MAX_CHASE_DIST) {
-            npc.teleToLocation(
-                    npc.getSpawn().getX(), npc.getSpawn().getY(), npc.getSpawn().getZ());
-        }
-
-        if ((npc.getCurrentHp() < (npc.getMaxHp() * MID_HP_PERCENTAGE))
-                && !npc.getVariables().getBoolean(MID_HP_FLAG, false)) {
-            npc.getVariables().set(MID_HP_FLAG, true);
-            startQuestTimer(DAMAGE_TIMER, 10000, npc, attacker);
+        movements.fetchHome(wing, LEASH);
+        final Fight fight = fights.of(wing);
+        if (!fight.wounded && (wing.getCurrentHp() < (wing.getMaxHp() * 0.5))) {
+            fight.wounded = true;
+            final Player enemy = attack.player();
+            timers.with(wing, enemy).every(UNTIL_IT_TURNS, BETWEEN_TURNS, () -> ai.attack(wing, enemy, 0));
         }
     }
 
-    @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        if (npc.getVariables().getBoolean(MID_HP_FLAG, false)) {
-            final Creature mostHated = npc.asAttackable().getMostHated();
-            if ((mostHated != null) && mostHated.isPlayer() && (mostHated != creature) && (getRandom(5) < 1)) {
-                addSkillCastDesire(npc, creature, RANGE_MAGIC_ATTACK, 99999);
-            }
+    private void countStrikes(Cast cast) {
+        if (cast.skill().getId() != POWER_STRIKE.getSkillId()) {
+            return;
+        }
+        final Fight fight = fights.of(cast.npc());
+        fight.strikes++;
+        if (fight.strikes > STRIKES_BEFORE_A_SHOT) {
+            ai.cast(cast.npc(), cast.target(), RANGE_MAGIC_ATTACK, EAGER);
+            fight.strikes = 0;
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if (skill.getId() == POWER_STRIKE.getSkillId()) {
-            npc.getVariables().set(POWER_STRIKE_CAST_COUNT, npc.getVariables().getInt(POWER_STRIKE_CAST_COUNT) + 1);
-            if (npc.getVariables().getInt(POWER_STRIKE_CAST_COUNT) > 3) {
-                addSkillCastDesire(npc, player, RANGE_MAGIC_ATTACK, 99999);
-                npc.getVariables().set(POWER_STRIKE_CAST_COUNT, 0);
-            }
+    private void shootAtStrangers(Sight sight) {
+        final Npc wing = sight.npc();
+        if (!fights.of(wing).wounded) {
+            return;
         }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (DAMAGE_TIMER.equals(event)) {
-            npc.getAI().setIntentionAttack(player);
-            startQuestTimer(DAMAGE_TIMER, 30000, npc, player);
+        final Creature enemy = ai.enemyOf(wing);
+        if ((enemy instanceof Player)
+                && (enemy != sight.seen())
+                && (ClockBridge.random().nextInt(5) == 0)) {
+            ai.cast(wing, sight.seen(), RANGE_MAGIC_ATTACK, EAGER);
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    public static void main(String[] args) {
-        new BlackdaggerWing();
     }
 }

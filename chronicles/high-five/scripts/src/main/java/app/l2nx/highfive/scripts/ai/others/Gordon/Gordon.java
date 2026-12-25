@@ -20,35 +20,29 @@
 package app.l2nx.highfive.scripts.ai.others.Gordon;
 
 import app.l2nx.highfive.cursedweapon.CursedHolders;
-import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.ai.NpcAi;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Gordon AI
+ * Gordon hunts whoever holds a cursed weapon, however far that leads him.
+ *
  * @author TOFIZ, malyelfik
  */
-public class Gordon extends Script {
+@RequiredArgsConstructor
+public final class Gordon implements Script {
     private static final int GORDON = 29095;
 
-    private Gordon() {
-        addSpawnId(GORDON);
-        addCreatureSeeId(GORDON);
-    }
+    private final NpcAi ai;
 
     @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        if (creature.isPlayer() && CursedHolders.isHolder(creature.asPlayer())) {
-            addAttackDesire(npc, creature);
-        }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.asAttackable().setCanReturnToSpawnPoint(false);
-    }
-
-    public static void main(String[] args) {
-        new Gordon();
+    public void register(ScriptRegistration on) {
+        on.npc(GORDON).spawn(ai::neverReturn).sees(sight -> {
+            if ((sight.seen() instanceof Player player) && CursedHolders.isHolder(player)) {
+                ai.attack(sight.npc(), player);
+            }
+        });
     }
 }

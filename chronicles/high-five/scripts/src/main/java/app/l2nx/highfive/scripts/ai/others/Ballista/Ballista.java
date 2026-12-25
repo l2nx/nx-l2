@@ -19,24 +19,28 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Ballista;
 
-import app.l2nx.highfive.combat.Unkillable;
+import app.l2nx.highfive.clan.ClanReputation;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.message.MessageKey;
-import java.util.List;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.combat.Death;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Ballista AI.
+ * The ballista of a fortress falls only to the bombs made for it, and the clan that throws them in a siege wins reputation.
+ *
  * @author St3eT
  */
-public class Ballista extends Script {
-    // NPCs
-    private static final int[] BALLISTA = {
+@RequiredArgsConstructor
+public final class Ballista implements Script {
+    private static final int[] BALLISTAS = {
         35685, // Shanty Fortress
         35723, // Southern Fortress
         35754, // Hive Fortress
@@ -49,7 +53,7 @@ public class Ballista extends Script {
         35999, // Swamp Fortress
         36030, // Archaic Fortress
         36068, // Floran Fortress
-        36106, // Cloud Mountain)
+        36106, // Cloud Mountain Fortress
         36137, // Tanor Fortress
         36168, // Dragonspine Fortress
         36206, // Antharas's Fortress
@@ -59,40 +63,38 @@ public class Ballista extends Script {
         36351, // Demon Fortress
         36389, // Monastic Fortress
     };
+    private static final int BALLISTA_BOMB = 2342;
+    private static final int CHANCE_OF_A_HIT = 40;
+    private static final int MIN_CLAN_LEVEL = 5;
 
-    // Skill
-    private static final SkillHolder BOMB = new SkillHolder(2342, 1); // Ballista Bomb
-    // Misc
-    private static final int MIN_CLAN_LV = 5;
-
-    private Ballista() {
-        addSkillSeeId(BALLISTA);
-        addSpawnId(BALLISTA);
-    }
+    private final NpcAi ai;
+    private final Death death;
+    private final ClanReputation reputation;
 
     @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if ((skill != null) && (caster.getTarget() == npc) && (getRandom(100) < 40) && (skill == BOMB.getSkill())) {
-            if (npc.getFort().getSiege().isInProgress()
-                    && (caster.getClan() != null)
-                    && (caster.getClan().getLevel() >= MIN_CLAN_LV)) {
-                caster.getClan().addReputationScore(FeatureConfig.BALLISTA_POINTS);
-                caster.tell(
-                        MessageKey
-                                .THE_BALLISTA_HAS_BEEN_SUCCESSFULLY_DESTROYED_THE_CLAN_S_REPUTATION_WILL_BE_INCREASED);
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(BALLISTAS)
+                .spawn(ballista -> {
+                    ai.pause(ballista);
+                    death.survive(ballista);
+                })
+                .skillSeen(this::hit);
+    }
 
-            npc.doDie(caster);
+    private void hit(SkillSeen seen) {
+        final Npc ballista = seen.npc();
+        final Player thrower = seen.caster();
+        if ((seen.skill().getId() != BALLISTA_BOMB)
+                || (thrower.getTarget() != ballista)
+                || (ClockBridge.random().nextInt(100) >= CHANCE_OF_A_HIT)) {
+            return;
         }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.disableCoreAI(true);
-        Unkillable.begin(npc);
-    }
-
-    public static void main(String[] args) {
-        new Ballista();
+        final Clan clan = thrower.getClan();
+        if (ballista.getFort().getSiege().isInProgress() && (clan != null) && (clan.getLevel() >= MIN_CLAN_LEVEL)) {
+            reputation.award(clan, FeatureConfig.BALLISTA_POINTS);
+            thrower.tell(
+                    MessageKey.THE_BALLISTA_HAS_BEEN_SUCCESSFULLY_DESTROYED_THE_CLAN_S_REPUTATION_WILL_BE_INCREASED);
+        }
+        death.kill(ballista, thrower);
     }
 }

@@ -22,38 +22,30 @@
  */
 package app.l2nx.highfive.scripts.ai.others.PolymorphingAngel;
 
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.HashMap;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Angel spawns...when one of the angels in the keys dies, the other angel will spawn.
+ * Where one of these angels dies, it comes back in its other shape.
  */
-public class PolymorphingAngel extends Script {
-    private static final Map<Integer, Integer> ANGELSPAWNS = new HashMap<>();
+@RequiredArgsConstructor
+public final class PolymorphingAngel implements Script {
+    private static final Map<Integer, Integer> OTHER_SHAPES =
+            Map.of(20830, 20859, 21067, 21068, 21062, 21063, 20831, 20860, 21070, 21071);
 
-    static {
-        ANGELSPAWNS.put(20830, 20859);
-        ANGELSPAWNS.put(21067, 21068);
-        ANGELSPAWNS.put(21062, 21063);
-        ANGELSPAWNS.put(20831, 20860);
-        ANGELSPAWNS.put(21070, 21071);
-    }
-
-    private PolymorphingAngel() {
-        addKillId(ANGELSPAWNS.keySet());
-    }
+    private final Movements movements;
+    private final Spawns spawns;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Attackable newNpc = addSpawn(ANGELSPAWNS.get(npc.getId()), npc).asAttackable();
-        newNpc.setRunning();
-    }
-
-    public static void main(String[] args) {
-        new PolymorphingAngel();
+    public void register(ScriptRegistration on) {
+        OTHER_SHAPES.forEach((angel, otherShape) -> on.npc(angel).kill(kill -> {
+            final Npc dead = kill.npc();
+            movements.run(spawns.spawn(otherShape, dead.getLocation(), dead.getInstanceId()));
+        }));
     }
 }
