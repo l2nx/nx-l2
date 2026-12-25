@@ -79,6 +79,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -107,6 +108,7 @@ public final class RecordedFight {
     private static final int MONSTER = 20_148;
 
     private static final int STEP_MILLIS = 50;
+    private static final String SYSTEM_MESSAGE = "62";
     private static final int SECOND = 1_000;
     // After the attacker: target and damage, then the flags of the first blow.
     private static final String SWING = " gets 33%s[0-9a-f]{16}([0-9a-f]{2})";
@@ -487,6 +489,19 @@ public final class RecordedFight {
 
     /** The opcodes of what the client gets by it, in order; nothing goes into the transcript. */
     List<String> packetsOf(String client, Runnable work, Duration listen) {
+        return heard(client, work, listen).stream().map(RecordedFight::opcode).toList();
+    }
+
+    /** The numbers of the system messages the client gets by it, in order; nothing goes into the transcript. */
+    public List<Integer> messagesTo(String client, Runnable work) {
+        return heard(client, work, Duration.ofMillis(STEP_MILLIS)).stream()
+                .filter(packet -> packet.startsWith(SYSTEM_MESSAGE))
+                .map(packet -> Integer.reverseBytes(
+                        HexFormat.fromHexDigits(packet, SYSTEM_MESSAGE.length(), SYSTEM_MESSAGE.length() + 8)))
+                .toList();
+    }
+
+    private List<String> heard(String client, Runnable work, Duration listen) {
         final int from = lines.size();
         recording = true;
         try {
@@ -495,7 +510,7 @@ public final class RecordedFight {
             final String got = " " + client + " gets ";
             return lines.subList(from, lines.size()).stream()
                     .filter(line -> line.contains(got))
-                    .map(line -> opcode(line.substring(line.indexOf(got) + got.length())))
+                    .map(line -> line.substring(line.indexOf(got) + got.length()))
                     .toList();
         } finally {
             recording = false;

@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.sevensigns.RiftSettings;
 import java.time.Duration;
@@ -991,6 +992,19 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int MAGIC_DEFENCE_GONE = 5_700;
         private static final int ATTACK_GONE = 5_701;
 
+        private static final String HALL_23 = "0";
+        private static final int BOSS_OF_23 = 18_554;
+        private static final int HALL_OF_73 = 72;
+        private static final int LABYRINTH_OF_78 = 78;
+        private static final int BUFF_OF_THE_NEWBIE = 4_322;
+        private static final int MIGHT = 1_068;
+        private static final int TOO_FAR = 2_096;
+        private static final int WRONG_LEVEL = 2_097;
+        private static final int MAY_NOT_ENTER_YET = 2_100;
+        private static final int NO_PARTY = 2_101;
+        private static final int PARTY_TOO_BIG = 2_102;
+        private static final int NO_LEADER = 2_185;
+
         @Test
         void party_shouldWeakenTheBossRoomByRoom_andBeRefusedOnTheSameDay() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
@@ -1058,6 +1072,191 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     });
                 }
             }));
+        }
+
+        /** The lock is that of the kind, whichever level was played: a player of level 78 fits three labyrinths and a hall. */
+        @Test
+        void runOfTheDay_shouldBeOneForAllLabyrinths_andLeaveTheHallsOpen() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> gather(fight, 78, "hero", "mate"));
+                try {
+                    fight.act(() -> Reentries.lock(
+                            mate(fight),
+                            LABYRINTH_OF_78,
+                            ClockBridge.wallMillis() + Duration.ofDays(1).toMillis()));
+                    for (String labyrinth : List.of("16", "17", "18")) {
+                        assertThat(fight.messagesTo("hero", () -> ask(fight, "hero", labyrinth)))
+                                .as("labyrinth " + labyrinth)
+                                .containsExactly(MAY_NOT_ENTER_YET);
+                    }
+                    fight.act(() -> ask(fight, "hero", "15"));
+                    fight.require("a hall is another kind", () -> templateOf(hero(fight)) == HALL_OF_73);
+                } finally {
+                    fight.act(() -> leaveNothing(fight, "hero", "mate"));
+                }
+            }));
+        }
+
+        @Test
+        void leader_shouldHearWhyNobodyEnters() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final String[] names = {"hero", "mate", "third", "fourth", "fifth", "sixth", "seventh"};
+                fight.act(() -> fight.player("hero", PlayerClass.WARRIOR, 23, 0)
+                        .teleToLocation(captain().getLocation()));
+                try {
+                    final List<Integer> alone = fight.messagesTo("hero", () -> ask(fight, "hero", HALL_23));
+                    fight.act(() -> gather(fight, 23, "hero", "mate"));
+                    final List<Integer> byTheMate = fight.messagesTo("mate", () -> ask(fight, "mate", HALL_23));
+                    fight.act(() -> mate(fight)
+                            .setXYZ(
+                                    captain().getX() + 1_100,
+                                    captain().getY(),
+                                    captain().getZ()));
+                    final List<Integer> tooFar = fight.messagesTo("hero", () -> ask(fight, "hero", HALL_23));
+                    fight.act(() -> mate(fight)
+                            .setXYZ(
+                                    captain().getX(),
+                                    captain().getY(),
+                                    captain().getZ()));
+                    final List<Integer> tooLow = fight.messagesTo("hero", () -> ask(fight, "hero", "2"));
+                    fight.act(() -> gather(fight, 23, names));
+                    final List<Integer> tooMany = fight.messagesTo("hero", () -> ask(fight, "hero", HALL_23));
+
+                    assertThat(List.of(alone, byTheMate, tooFar, tooLow, tooMany))
+                            .containsExactly(
+                                    List.of(NO_PARTY),
+                                    List.of(NO_LEADER),
+                                    List.of(TOO_FAR),
+                                    List.of(WRONG_LEVEL),
+                                    List.of(PARTY_TOO_BIG));
+                    fight.require(
+                            "nobody has entered",
+                            () -> Stream.of(names)
+                                    .allMatch(name -> fight.creature(name).getInstanceId() == 0));
+                } finally {
+                    fight.act(() -> leaveNothing(fight, names));
+                }
+            }));
+        }
+
+        @Test
+        void hall_shouldKeepOnlyTheBuffsOfTheNewbie_andCloseFiveMinutesAfterItsBoss() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    gather(fight, 23, "hero", "mate");
+                    for (int buff : List.of(BUFF_OF_THE_NEWBIE, MIGHT)) {
+                        SkillData.getInstance().getSkill(buff, 1).applyEffects(hero(fight), hero(fight));
+                    }
+                });
+                fight.require("both work", () -> hero(fight).isAffectedBySkill(MIGHT));
+                try {
+                    fight.act(() -> {
+                        ask(fight, "hero", HALL_23);
+                        run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                    });
+                    fight.require(
+                            "one stays",
+                            () -> hero(fight).isAffectedBySkill(BUFF_OF_THE_NEWBIE)
+                                    && !hero(fight).isAffectedBySkill(MIGHT));
+                    fight.require(
+                            "a hall has a boss and nothing else",
+                            () -> run[0].getAliveNpcs().stream()
+                                    .map(Npc::getId)
+                                    .toList()
+                                    .equals(List.of(BOSS_OF_23)));
+                    strikeDown(fight, run[0], BOSS_OF_23);
+                    fight.require(
+                            "its death takes the run",
+                            () -> InstanceManager.getInstance().getInstanceTime(mate(fight), run[0].getTemplateId())
+                                    > ClockBridge.wallMillis());
+                    fight.play(Duration.ofMinutes(4));
+                    fight.require("it is still open", () -> hero(fight).getInstanceId() == run[0].getInstanceId());
+                    fight.play(Duration.ofMinutes(1));
+                    fight.act(() -> {
+                        hero(fight).onTeleported();
+                        mate(fight).onTeleported();
+                    });
+                    fight.require(
+                            "five minutes later both are where the leader stood",
+                            () -> Stream.of(hero(fight), mate(fight))
+                                    .allMatch(player ->
+                                            (player.getInstanceId() == 0) && player.isInsideRadius2D(captain(), 300)));
+                } finally {
+                    fight.act(() -> leaveNothing(fight, "hero", "mate"));
+                }
+            }));
+        }
+
+        @Test
+        void firstRoom_shouldFillAgain_whileItsShamanLives() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                final long[] all = new long[1];
+                fight.act(() -> {
+                    gather(fight, 39, "hero", "mate");
+                    ask(fight, "hero", LEVEL_39);
+                    run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                    all[0] = alive(run[0], FIRST_ROOM);
+                });
+                try {
+                    fight.act(() -> run[0].getAliveNpcs(FIRST_ROOM).stream()
+                            .filter(npc -> npc.getSpawn().getRespawnDelay() > 0)
+                            .findFirst()
+                            .orElseThrow()
+                            .doDie(hero(fight)));
+                    fight.play(Duration.ofSeconds(10));
+                    fight.require("one is gone", () -> alive(run[0], FIRST_ROOM) == (all[0] - 1));
+                    fight.play(Duration.ofSeconds(30));
+                    fight.require("and back", () -> alive(run[0], FIRST_ROOM) == all[0]);
+                    fight.require("the boss is as strong as before", () -> !isUnder(run[0], DEFENCE_GONE));
+                } finally {
+                    fight.act(() -> leaveNothing(fight, "hero", "mate"));
+                }
+            }));
+        }
+
+        /** The first of them leads; who is there already stays as it is. All stand with the captain. */
+        private static void gather(RecordedFight fight, int level, String... names) {
+            for (String name : names) {
+                final Player known = fight.creature(name);
+                final Player player = known != null ? known : fight.player(name, PlayerClass.WARRIOR, level, 0);
+                player.setInvul(true);
+                player.teleToLocation(captain().getLocation());
+                player.onTeleported();
+                final Player leader = fight.creature(names[0]);
+                if (leader.getParty() == null) {
+                    leader.setParty(new Party(leader, PartyDistributionType.FINDERS_KEEPERS));
+                }
+                if (player.getParty() == null) {
+                    player.joinParty(leader.getParty());
+                }
+            }
+        }
+
+        private static void ask(RecordedFight fight, String who, String kamaloka) {
+            final Player player = fight.creature(who);
+            script().onEvent(kamaloka, captain(), player);
+            if (player.isInParty()) {
+                player.getParty().getMembers().forEach(Player::onTeleported);
+            }
+        }
+
+        private static int templateOf(Player player) {
+            final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(player);
+            return run == null ? 0 : run.getTemplateId();
+        }
+
+        private static void leaveNothing(RecordedFight fight, String... names) {
+            final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(hero(fight));
+            if (run != null) {
+                InstanceManager.getInstance().destroyInstance(run.getInstanceId());
+            }
+            for (String name : names) {
+                if (fight.creature(name) != null) {
+                    forget(fight.creature(name));
+                }
+            }
         }
 
         private static void enter(RecordedFight fight) {
@@ -1310,6 +1509,73 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
     }
 
+    /** The four hideouts of the guild of Jinia: Rafforty lets in who has not heard her out yet. */
+    @Nested
+    @Order(3)
+    class HideoutsOfJinia {
+        private static final int RAFFORTY = 32_020;
+
+        @ParameterizedTest(name = "hideout {0} of {1}")
+        @CsvSource({
+            "1, Q10284_AcquisitionOfDivineSword, 140, 2",
+            "2, Q10285_MeetingSirra, 141, 6",
+            "3, Q10286_ReunionWithSirra, 145, 4",
+            "4, Q10287_StoryOfThoseLeft, 146, 4"
+        })
+        void rafforty_shouldLetIn_untilTheStepAfterTheTalk(int number, String quest, int template, int lastStep) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 82, 0);
+                    hero.teleToLocation(World.getNpc(RAFFORTY).getLocation());
+                    hero.onTeleported();
+                });
+                try {
+                    assertThat(templateAfterTheTalk(fight, number))
+                            .as("without the quest")
+                            .isZero();
+                    fight.act(() -> ScriptManager.getInstance()
+                            .getScript(quest)
+                            .newQuestState(hero(fight))
+                            .startQuest());
+                    assertThat(templateAfterTheTalk(fight, number))
+                            .as("with its first step")
+                            .isEqualTo(template);
+                    fight.require(
+                            "which has moved on",
+                            () -> hero(fight).getQuestState(quest).getCond() == 2);
+                    fight.act(() -> hero(fight).getQuestState(quest).setCond(lastStep));
+                    assertThat(templateAfterTheTalk(fight, number))
+                            .as("with the last")
+                            .isEqualTo(template);
+                    fight.act(() -> hero(fight).getQuestState(quest).setCond(lastStep + 1));
+                    assertThat(templateAfterTheTalk(fight, number))
+                            .as("after the talk")
+                            .isZero();
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        /** The run is closed again, so that the next talk opens a new one. */
+        private static int templateAfterTheTalk(RecordedFight fight, int number) {
+            final int[] template = new int[1];
+            fight.act(() -> {
+                ScriptManager.getInstance()
+                        .getScript("JiniaGuildHideout" + number)
+                        .onTalk(World.getNpc(RAFFORTY), hero(fight));
+                hero(fight).onTeleported();
+                final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(hero(fight));
+                if (run != null) {
+                    template[0] = run.getTemplateId();
+                    InstanceManager.getInstance().destroyInstance(run.getInstanceId());
+                    hero(fight).onTeleported();
+                }
+            });
+            return template[0];
+        }
+    }
+
     /** Rim Kamaloka of level 40, from the pathfinder to the reward and back to him. */
     @Nested
     @Order(3)
@@ -1369,6 +1635,54 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.act(() -> {
                         InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
                         InstanceManager.getInstance().deleteInstanceTime(hero(fight), TEMPLATE);
+                    });
+                }
+            }));
+        }
+
+        /** The lock is that of the kind, whichever level was played: a player of level 40 fits three of them. */
+        @Test
+        void runOfTheDay_shouldBeOneForAllLevels_andForOnePlayer() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 40, 0);
+                    hero.teleToLocation(World.getNpc(PATHFINDER).getLocation());
+                    hero.onTeleported();
+                    Reentries.lock(
+                            hero,
+                            TEMPLATE,
+                            ClockBridge.wallMillis() + Duration.ofDays(1).toMillis());
+                });
+                try {
+                    for (String level : List.of("2", LEVEL_40, "4")) {
+                        assertThat(fight.messagesTo("hero", () -> ask(hero(fight), World.getNpc(PATHFINDER), level)))
+                                .as("level " + level)
+                                .containsExactly(2_100);
+                    }
+                    fight.act(() -> {
+                        Reentries.unlock(hero(fight), TEMPLATE);
+                        hero(fight).setParty(new Party(hero(fight), PartyDistributionType.FINDERS_KEEPERS));
+                    });
+                    assertThat(fight.messagesTo("hero", () -> ask(hero(fight), World.getNpc(PATHFINDER), "4")))
+                            .as("with a party")
+                            .containsExactly(2_102);
+                    fight.act(() -> {
+                        hero(fight).setParty(null);
+                        ask(hero(fight), World.getNpc(PATHFINDER), "4");
+                    });
+                    fight.require(
+                            "alone and unlocked he enters",
+                            () -> InstanceManager.getInstance()
+                                            .getPlayerWorld(hero(fight))
+                                            .getTemplateId()
+                                    == (TEMPLATE + 1));
+                } finally {
+                    fight.act(() -> {
+                        final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(hero(fight));
+                        if (run != null) {
+                            InstanceManager.getInstance().destroyInstance(run.getInstanceId());
+                        }
+                        forget(hero(fight));
                     });
                 }
             }));
