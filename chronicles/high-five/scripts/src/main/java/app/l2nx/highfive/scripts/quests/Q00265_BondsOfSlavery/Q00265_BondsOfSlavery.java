@@ -20,150 +20,91 @@
 package app.l2nx.highfive.scripts.quests.Q00265_BondsOfSlavery;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Bonds of Slavery (265)
  * @author xban1x
  */
-public class Q00265_BondsOfSlavery extends Quest {
+@RequiredArgsConstructor
+public final class Q00265_BondsOfSlavery implements Script {
     // NPC
     private static final int KRISTIN = 30357;
 
-    // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(20004, 5); // Imp
-        MONSTERS.put(20005, 6); // Imp Elder
-    }
-
     // Items
     private static final int IMP_SHACKLES = 1368;
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5790, 3000);
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 6000);
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
+    private static final int SPIRITSHOTS_FOR_BEGINNERS = 5790;
+
+    // Monsters
+    private static final Map<Integer, Double> MONSTERS = Map.of(
+            20004, 0.5, // Imp
+            20005, 0.6); // Imp Elder
 
     // Misc
     private static final int MIN_LEVEL = 6;
-    private static final int GUIDE_MISSION = 41;
+    private static final int NO_LIMIT = 0;
 
-    public Q00265_BondsOfSlavery() {
-        super(265);
-        addStartNpc(KRISTIN);
-        addTalkId(KRISTIN);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(IMP_SHACKLES);
-    }
+    private static final int BRING_THE_SHACKLES = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 265).items(IMP_SHACKLES);
 
-        switch (event) {
-            case "30357-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30357-07.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30357-08.html": {
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(KRISTIN)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30357-01.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30357-02.html")
+                .offer("30357-03.htm")
+                .accept("30357-04.htm");
+        quest.talk(KRISTIN).atStep(BRING_THE_SHACKLES).run(this::payForTheShackles);
+        quest.link(KRISTIN, "30357-07.html").atStep(BRING_THE_SHACKLES).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30357-07.html");
+        });
+        quest.link(KRISTIN, "30357-08.html").atStep(BRING_THE_SHACKLES).open();
 
-        return htmltext;
+        MONSTERS.forEach((monster, chance) ->
+                quest.kill(monster).atStep(BRING_THE_SHACKLES).byKiller().run(kill -> findAShackle(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && (getRandom(10) < MONSTERS.get(npc.getId()))) {
-            collectItems(killer, IMP_SHACKLES, 1);
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    private void findAShackle(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), IMP_SHACKLES, 1, NO_LIMIT, chance);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.DARK_ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30357-03.htm" : "30357-02.html"
-                        : "30357-01.html";
-                break;
-            }
-            case State.STARTED: {
-                if (hasQuestItems(player, IMP_SHACKLES)) {
-                    final long shackles = getQuestItemsCount(player, IMP_SHACKLES);
-                    giveAdena(player, (shackles * 12) + (shackles >= 10 ? 500 : 0), true);
-                    takeItems(player, IMP_SHACKLES, -1);
-
-                    if ((player.getLevel() < 25) && (getOneTimeQuestFlag(player, 57) == 0)) {
-                        if (player.isMageClass()) {
-                            giveItems(player, SPIRITSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_027");
-                        } else {
-                            giveItems(player, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_026");
-                        }
-
-                        setOneTimeQuestFlag(player, 57, 1);
-                    }
-
-                    // Newbie Guide.
-                    final Quest newbieGuide = ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                    if (newbieGuide != null) {
-                        final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10000) / 1000) != 1) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(
-                                    newbieGuideQs, GUIDE_MISSION, getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        }
-                    }
-
-                    htmltext = "30357-06.html";
-                } else {
-                    htmltext = "30357-05.html";
-                }
-                break;
-            }
+    private void payForTheShackles(QuestTalk talk) {
+        final Player player = talk.player();
+        final long shackles = items.count(player, IMP_SHACKLES);
+        if (shackles == 0) {
+            talk.open("30357-05.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(player, IMP_SHACKLES);
+        items.rewardAdena(player, (shackles * 12) + (shackles >= 10 ? 500 : 0));
+        if (NewbieGuide.takesTheFirstShots(player)) {
+            final boolean mage = player.isMageClass();
+            items.give(player, mage ? SPIRITSHOTS_FOR_BEGINNERS : SOULSHOTS_FOR_BEGINNERS, mage ? 3000 : 6000);
+            player.tell(new SoundPlayed(mage ? "tutorial_voice_027" : "tutorial_voice_026"));
+        }
+        NewbieGuide.finishErrand(
+                player,
+                NewbieGuide.ERRAND_FOR_SHOTS,
+                NpcStringId.ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("30357-06.html");
     }
 }

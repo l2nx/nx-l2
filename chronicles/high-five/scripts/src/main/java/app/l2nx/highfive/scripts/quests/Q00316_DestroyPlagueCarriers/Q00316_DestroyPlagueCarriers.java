@@ -19,22 +19,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00316_DestroyPlagueCarriers;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Destroy Plague Carriers (316)
  * @author ivantotov
  */
-public class Q00316_DestroyPlagueCarriers extends Quest {
+@RequiredArgsConstructor
+public final class Q00316_DestroyPlagueCarriers implements Script {
     // NPC
     private static final int ELLENIA = 30155;
 
@@ -42,108 +46,83 @@ public class Q00316_DestroyPlagueCarriers extends Quest {
     private static final int WERERAT_FANG = 1042;
     private static final int VAROOL_FOULCLAW_FANG = 1043;
 
+    // Monsters
+    private static final int SUKAR_WERERAT = 20040;
+    private static final int SUKAR_WERERAT_LEADER = 20047;
+    private static final int VAROOL_FOULCLAW = 27020;
+
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int NO_LIMIT = 0;
+    private static final int PRICE_OF_A_WERERAT_FANG = 30;
+    private static final int PRICE_OF_THE_FOULCLAW_FANG = 10000;
+    private static final int MANY_FANGS = 10;
+    private static final int BONUS_FOR_MANY = 5000;
 
-    // Monsters
-    private static final int VAROOL_FOULCLAW = 27020;
-    private static final Map<Integer, ItemHolder> MONSTER_DROPS = new HashMap<>();
+    private static final int DESTROY_THE_RATMEN = 1;
 
-    static {
-        MONSTER_DROPS.put(20040, new ItemHolder(WERERAT_FANG, 5)); // Sukar Wererat
-        MONSTER_DROPS.put(20047, new ItemHolder(WERERAT_FANG, 5)); // Sukar Wererat Leader
-        MONSTER_DROPS.put(VAROOL_FOULCLAW, new ItemHolder(VAROOL_FOULCLAW_FANG, 7)); // Varool Foulclaw
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Speech speech;
 
-    public Q00316_DestroyPlagueCarriers() {
-        super(316);
-        addStartNpc(ELLENIA);
-        addTalkId(ELLENIA);
-        addAttackId(VAROOL_FOULCLAW);
-        addKillId(MONSTER_DROPS.keySet());
-        registerQuestItems(WERERAT_FANG, VAROOL_FOULCLAW_FANG);
-    }
+    private final ScriptState<Voice> voices = ScriptState.of(Voice.class, Voice::new);
 
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return ((npc.getId() != VAROOL_FOULCLAW) || !hasQuestItems(qs.getPlayer(), VAROOL_FOULCLAW_FANG));
+    /** He cries out at the first blow only. */
+    private static final class Voice {
+        private boolean used;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 316).items(WERERAT_FANG, VAROOL_FOULCLAW_FANG);
 
-        switch (event) {
-            case "30155-04.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30155-08.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30155-09.html": {
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(ELLENIA)
+                .requires(player -> player.getRace() == Race.ELF, "30155-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30155-02.htm")
+                .offer("30155-03.htm")
+                .accept("30155-04.htm");
+        quest.talk(ELLENIA).atStep(DESTROY_THE_RATMEN).run(this::reward);
+        quest.link(ELLENIA, "30155-09.html").atStep(DESTROY_THE_RATMEN).open();
+        quest.link(ELLENIA, "30155-08.html").atStep(DESTROY_THE_RATMEN).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30155-08.html");
+        });
 
-        return htmltext;
+        quest.kill(SUKAR_WERERAT, SUKAR_WERERAT_LEADER)
+                .atStep(DESTROY_THE_RATMEN)
+                .byRandomMember()
+                .run(kill -> items.collect(kill.player(), kill.npc(), WERERAT_FANG, 1, NO_LIMIT));
+        quest.kill(VAROOL_FOULCLAW)
+                .atStep(DESTROY_THE_RATMEN)
+                .byRandomMember(player -> !items.has(player, VAROOL_FOULCLAW_FANG))
+                .run(kill -> items.collect(kill.player(), kill.npc(), VAROOL_FOULCLAW_FANG, 1, 1));
+        on.npc(VAROOL_FOULCLAW).attack(hit -> cryOut(hit.npc()));
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isScriptValue(0)) {
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.WHY_DO_YOU_OPPRESS_US_SO);
-            npc.setScriptValue(1);
+    private void cryOut(Npc varool) {
+        final Voice voice = voices.of(varool);
+        if (!voice.used) {
+            voice.used = true;
+            speech.say(varool, NpcStringId.WHY_DO_YOU_OPPRESS_US_SO);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            final ItemHolder item = MONSTER_DROPS.get(npc.getId());
-            final int limit = (npc.getId() == VAROOL_FOULCLAW ? 1 : 0);
-            giveItemRandomly(qs.getPlayer(), npc, item.getId(), 1, limit, 10.0 / item.getCount(), true);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (player.getRace() != Race.ELF) {
-                htmltext = "30155-00.htm";
-            } else if (player.getLevel() < MIN_LEVEL) {
-                htmltext = "30155-02.htm";
-            } else {
-                htmltext = "30155-03.htm";
-            }
-        } else if (qs.isStarted()) {
-            if (hasAtLeastOneQuestItem(player, getRegisteredItemIds())) {
-                final long wererars = getQuestItemsCount(player, WERERAT_FANG);
-                final long foulclaws = getQuestItemsCount(player, VAROOL_FOULCLAW_FANG);
-                giveAdena(
-                        player,
-                        ((wererars * 30) + (foulclaws * 10000) + ((wererars + foulclaws) >= 10 ? 5000 : 0)),
-                        true);
-                takeItems(player, -1, getRegisteredItemIds());
-                htmltext = "30155-07.html";
-            } else {
-                htmltext = "30155-05.html";
-            }
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        final long wererats = items.count(player, WERERAT_FANG);
+        final long foulclaws = items.count(player, VAROOL_FOULCLAW_FANG);
+        final long fangs = wererats + foulclaws;
+        if (fangs == 0) {
+            talk.open("30155-05.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(
+                player,
+                (wererats * PRICE_OF_A_WERERAT_FANG)
+                        + (foulclaws * PRICE_OF_THE_FOULCLAW_FANG)
+                        + (fangs >= MANY_FANGS ? BONUS_FOR_MANY : 0));
+        items.takeAll(player, WERERAT_FANG, VAROOL_FOULCLAW_FANG);
+        talk.open("30155-07.html");
     }
 }
