@@ -44,6 +44,7 @@ import app.l2nx.highfive.partition.MassWork.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** What happens at the door of an instance, for old and new scripts alike. */
@@ -112,12 +113,12 @@ public final class ReflectionEntry {
             Player leader,
             List<Player> group,
             int templateId,
-            Location place,
+            Function<InstanceWorld, Location> place,
             Predicate<Player> mayBegin,
             EntryRule... rules) {
         final InstanceWorld own = InstanceManager.getInstance().getPlayerWorld(leader);
         if ((own != null) && (own.getTemplateId() == templateId)) {
-            enter(leader, templateId, _ -> false, (_, run, _) -> arriveAt(place, run, leader));
+            enter(leader, templateId, _ -> false, (_, run, _) -> arriveAt(place.apply(run), run, leader));
             return EntryOutcome.RETURNED;
         }
         if (!mayBegin.test(leader)) {
@@ -133,11 +134,12 @@ public final class ReflectionEntry {
         group.forEach(ReflectionEntry::forgetTheEmptyRun);
         enter(leader, templateId, _ -> true, (_, run, _) -> {
             group.forEach(run::addAllowed);
-            arriveAt(place, run, leader);
+            final Location first = place.apply(run);
+            arriveAt(first, run, leader);
             Parting.sendAway(
                     group.stream().filter(member -> member != leader).toList(),
                     run::isAllowed,
-                    member -> arriveAt(place, run, member));
+                    member -> arriveAt(first, run, member));
         });
         return EntryOutcome.NEW;
     }

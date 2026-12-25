@@ -150,7 +150,7 @@ class ReflectionEntryTest {
 
         private EntryOutcome enter(EntryRule... rules) {
             return WorldLoopExtension.callInPass(
-                    () -> ReflectionEntry.enterTogether(player, group, WANTED, PLACE, _ -> true, rules));
+                    () -> ReflectionEntry.enterTogether(player, group, WANTED, _ -> PLACE, _ -> true, rules));
         }
 
         @Test
@@ -177,7 +177,7 @@ class ReflectionEntryTest {
         @Test
         void group_shouldStayOutside_whenTheScriptDoesNotLetItBegin() {
             final EntryOutcome outcome = WorldLoopExtension.callInPass(
-                    () -> ReflectionEntry.enterTogether(player, group, WANTED, PLACE, _ -> false));
+                    () -> ReflectionEntry.enterTogether(player, group, WANTED, _ -> PLACE, _ -> false));
 
             assertThat(outcome).isEqualTo(EntryOutcome.REFUSED);
             nobodyEntered();
