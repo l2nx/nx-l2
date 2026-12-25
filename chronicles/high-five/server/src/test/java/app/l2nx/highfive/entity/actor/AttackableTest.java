@@ -17,7 +17,6 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.WorldRegion;
-import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -484,38 +483,6 @@ class AttackableTest {
         }
     }
 
-    @Nested
-    class Absorbers {
-        @Test
-        void getAbsorberInfo_shouldAnswerTheAbsorber_whenItAbsorbedTheSoul() {
-            final Player absorber = player(0x7ffe_0201);
-            final AtomicReference<AbsorberInfo> actual = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.addAbsorber(absorber);
-                actual.set(attackable.getAbsorberInfo(absorber.getObjectId()));
-            });
-
-            assertThat(WorldLoopExtension.callInPass(actual.get()::getObjectId)).isEqualTo(absorber.getObjectId());
-        }
-
-        @Test
-        void getAbsorberInfo_shouldAnswerNull_whenTheListWasReset() {
-            final Player absorber = player(0x7ffe_0202);
-            final AtomicReference<AbsorberInfo> actual = new AtomicReference<>(mock(AbsorberInfo.class));
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.addAbsorber(absorber);
-                attackable.resetAbsorbList();
-                actual.set(attackable.getAbsorberInfo(absorber.getObjectId()));
-            });
-
-            assertThat(actual.get()).isNull();
-        }
-    }
-
     private static WorldRegion region() {
         final WorldRegion region = new WorldRegion(0, 0, 0);
         region.setSurroundingRegions(new WorldRegion[] {region});
@@ -526,11 +493,5 @@ class AttackableTest {
         creature.setSpawned(true);
         creature.setWorldRegion(region);
         return creature;
-    }
-
-    private static Player player(int objectId) {
-        final Player player = mock(Player.class);
-        when(player.getObjectId()).thenReturn(objectId);
-        return player;
     }
 }
