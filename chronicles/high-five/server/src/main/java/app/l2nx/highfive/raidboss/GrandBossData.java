@@ -2,9 +2,9 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.data.xml;
+package app.l2nx.highfive.raidboss;
 
-import app.l2nx.highfive.data.holders.GrandBossSpawn;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.Collection;

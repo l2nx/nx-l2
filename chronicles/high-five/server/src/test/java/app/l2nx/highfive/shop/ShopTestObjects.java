@@ -4,8 +4,6 @@
  */
 package app.l2nx.highfive.shop;
 
-import app.l2nx.highfive.data.xml.BuyListData;
-
 public final class ShopTestObjects {
     private ShopTestObjects() {}
 

@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.spawn.Spawns;

@@ -22,9 +22,9 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
-import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 
 /**
  * @author GKR

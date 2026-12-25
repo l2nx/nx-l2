@@ -28,11 +28,11 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.raidboss.RaidBossPointsManager;
 import app.l2nx.highfive.rank.Ranks;
 
 /** What a raid boss and a grand boss have in common. */

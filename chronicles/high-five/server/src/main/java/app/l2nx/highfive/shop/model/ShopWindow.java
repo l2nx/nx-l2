@@ -5,7 +5,7 @@
 package app.l2nx.highfive.shop.model;
 
 import app.l2nx.highfive.entity.ComponentKey;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
+import app.l2nx.highfive.shop.BuyListHolder;
 import app.l2nx.highfive.shop.ShopTerms;
 import lombok.Builder;
 

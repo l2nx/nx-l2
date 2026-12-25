@@ -24,14 +24,14 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.shop.BuyListData;
+import app.l2nx.highfive.shop.BuyListHolder;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;

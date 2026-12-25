@@ -21,7 +21,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.raidboss;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
@@ -35,16 +35,14 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.data.SpawnTable;
-import app.l2nx.highfive.data.holders.RaidBossSpawn;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.data.xml.RaidBossSpawnData;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.boss.RaidBossStateRepository;
-import app.l2nx.highfive.repository.boss.model.RaidBossState;
+import app.l2nx.highfive.raidboss.repository.RaidBossState;
+import app.l2nx.highfive.raidboss.repository.RaidBossStateRepository;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;

@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.manor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
@@ -39,17 +39,17 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.manor.repository.CastleManorProcurementRepository;
+import app.l2nx.highfive.manor.repository.CastleManorProductionRepository;
+import app.l2nx.highfive.manor.repository.ManorProcurement;
+import app.l2nx.highfive.manor.repository.ManorProduction;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
-import app.l2nx.highfive.mechanics.siege.manor.ManorMode;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.CastleManorProcurementRepository;
-import app.l2nx.highfive.repository.residence.CastleManorProductionRepository;
-import app.l2nx.highfive.repository.residence.model.ManorProcurement;
-import app.l2nx.highfive.repository.residence.model.ManorProduction;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;

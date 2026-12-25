@@ -27,7 +27,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
-import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.manor.CastleManorManager;
 import app.l2nx.highfive.manor.view.CropBuyersShown;
 import app.l2nx.highfive.manor.view.CropProcurementShown;
 import app.l2nx.highfive.manor.view.CropsToSellShown;

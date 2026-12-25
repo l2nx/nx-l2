@@ -9,7 +9,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
-import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.spawn.Spawns;
