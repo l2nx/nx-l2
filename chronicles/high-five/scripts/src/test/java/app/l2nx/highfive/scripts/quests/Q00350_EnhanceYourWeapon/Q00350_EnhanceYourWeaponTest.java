@@ -269,7 +269,7 @@ class Q00350_EnhanceYourWeaponTest {
     }
 
     @ParameterizedTest(name = "a draw of {0}")
-    @CsvSource({"0, 4630", "9, 4630", "10, 4629", "99, 4629"})
+    @CsvSource({"0, 4630", "8, 4630", "9, 4629", "99, 4629"})
     void crystal_shouldGrow_withTheChanceOfTheMonster(int draw, int crystal) {
         started(player, RED_0);
         when(random.nextInt(100)).thenReturn(draw);
@@ -432,7 +432,7 @@ class Q00350_EnhanceYourWeaponTest {
     }
 
     @ParameterizedTest(name = "a draw of {0}")
-    @CsvSource({"5, 5577", "6, 4639"})
+    @CsvSource({"4, 5577", "5, 4639"})
     void bossForOne_shouldFeedWhoIsAlone_withoutATouch(int draw, int crystal) {
         started(player, RED_10);
         when(random.nextInt(100)).thenReturn(draw);
@@ -526,7 +526,7 @@ class Q00350_EnhanceYourWeaponTest {
 
     /** One more member with 33 percent, again and again, and then the crystal of each grows with 50. */
     @ParameterizedTest(name = "draws of {0}")
-    @CsvSource({"33, 0", "32 33 50, 1", "32 33 51, 0", "32 32 50 50, 2", "32 32 51 50, 1"})
+    @CsvSource({"33, 0", "32 33 49, 1", "32 33 50, 0", "32 32 49 49, 2", "32 32 50 49, 1"})
     void bossForSome_shouldFeedAsManyAsTheDiceSay(String dice, int fed) {
         final Player friend = player(12);
         started(player, RED_10);

@@ -450,7 +450,7 @@ public final class Q00025_HidingBehindTheTruth implements Script {
             final long searchedBefore = BOOKSHELVES.values().stream()
                     .filter(bookshelf -> progress.get(bookshelf.searched()) != 0)
                     .count();
-            if ((progress.get(searched) != 0) || (ClockBridge.random().nextInt(60) > (20 * (searchedBefore + 1)))) {
+            if ((progress.get(searched) != 0) || (ClockBridge.random().nextInt(60) >= (20 * (searchedBefore + 1)))) {
                 progress.set(searched, 1);
                 click.open("31533-03.html");
                 return;
