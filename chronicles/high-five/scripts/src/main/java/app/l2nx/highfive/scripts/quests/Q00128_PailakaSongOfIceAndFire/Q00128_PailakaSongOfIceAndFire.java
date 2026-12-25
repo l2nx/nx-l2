@@ -19,28 +19,37 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00128_PailakaSongOfIceAndFire;
 
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import lombok.extern.slf4j.Slf4j;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import lombok.Builder;
 
 /**
  * Pailaka - Song of Ice and Fire (128)
  * @author Gnacik, St3eT
  */
-@Slf4j
-public class Q00128_PailakaSongOfIceAndFire extends Quest {
+public final class Q00128_PailakaSongOfIceAndFire implements Script {
     // NPCs
-    private static final int ADLER1 = 32497;
-    private static final int ADLER2 = 32510;
+    private static final int ADLER_AT_THE_ENTRANCE = 32497;
+    private static final int ADLER_IN_THE_TEMPLE = 32510;
     private static final int SINAI = 32500;
     private static final int INSPECTOR = 32507;
+
+    // Monsters
     private static final int HILLAS = 18610;
     private static final int PAPION = 18609;
     private static final int KINSUS = 18608;
@@ -49,290 +58,275 @@ public class Q00128_PailakaSongOfIceAndFire extends Quest {
 
     // Items
     private static final int SWORD = 13034;
-    private static final int ENH_SWORD1 = 13035;
-    private static final int ENH_SWORD2 = 13036;
-    private static final int BOOK1 = 13130;
-    private static final int BOOK2 = 13131;
-    private static final int BOOK3 = 13132;
-    private static final int BOOK4 = 13133;
-    private static final int BOOK5 = 13134;
-    private static final int BOOK6 = 13135;
-    private static final int BOOK7 = 13136;
-    private static final int WATER_ESSENCE = 13038;
-    private static final int FIRE_ESSENCE = 13039;
-    private static final int SHIELD_POTION = 13032;
-    private static final int HEAL_POTION = 13033;
+    private static final int ENHANCED_SWORD = 13035;
+    private static final int COMPLETE_SWORD = 13036;
+    private static final int BOOK_TO_HILLAS = 13130;
+    private static final int BOOK_TO_THE_INSPECTOR = 13131;
+    private static final int BOOK_TO_PAPION = 13132;
+    private static final int BOOK_TO_KINSUS = 13133;
+    private static final int BOOK_BACK_TO_THE_INSPECTOR = 13134;
+    private static final int BOOK_TO_GARGOS = 13135;
+    private static final int BOOK_TO_ADIANTUM = 13136;
+    private static final int ESSENCE_OF_WATER = 13038;
+    private static final int ESSENCE_OF_FIRE = 13039;
+    private static final int INSTANT_SHIELD = 13032;
+    private static final int HEALING_POTION = 13033;
     private static final int FIRE_ENHANCER = 13040;
     private static final int WATER_ENHANCER = 13041;
-    private static final int[] REWARDS = {
-        13294, // Pailaka Ring
-        13293, // Pailaka Earring
-        736, // Scroll of Escape
-    };
+    private static final int PAILAKA_RING = 13294;
+    private static final int PAILAKA_EARRING = 13293;
+    private static final int SCROLL_OF_ESCAPE = 736;
 
-    // Skills
-    private static final SkillHolder VITALITY_REPLENISHING = new SkillHolder(5774, 1);
+    private static final SkillHolder VITALITY = new SkillHolder(5774, 1);
+
+    private static final Location LAIR_OF_ADIANTUM = new Location(-53297, 185027, -4617, 33486);
+
+    // Steps
+    private static final int FIND_A_GUIDE = 1;
+    private static final int DEFEAT_HILLAS = 2;
+    private static final int ENHANCE_THE_SWORD = 3;
+    private static final int DEFEAT_PAPION = 4;
+    private static final int DEFEAT_KINSUS = 5;
+    private static final int COMPLETE_THE_SWORD = 6;
+    private static final int DEFEAT_GARGOS = 7;
+    private static final int DEFEAT_ADIANTUM = 8;
+    private static final int MEET_ADLER = 9;
 
     // Misc
+    private static final int QUEST_ID = 128;
+    private static final int TEMPLATE_ID = 43;
     private static final int MIN_LEVEL = 36;
     private static final int MAX_LEVEL = 42;
-    private static final int EXIT_TIME = 5;
+    private static final Duration FAREWELL = Duration.ofMinutes(5);
 
-    public Q00128_PailakaSongOfIceAndFire() {
-        super(128);
-        addStartNpc(ADLER1);
-        addTalkId(ADLER1, ADLER2, SINAI, INSPECTOR);
-        addKillId(HILLAS, PAPION, KINSUS, GARGOS, ADIANTUM);
-        registerQuestItems(
-                SWORD,
-                ENH_SWORD1,
-                ENH_SWORD2,
-                BOOK1,
-                BOOK2,
-                BOOK3,
-                BOOK4,
-                BOOK5,
-                BOOK6,
-                BOOK7,
-                WATER_ESSENCE,
-                FIRE_ESSENCE,
-                SHIELD_POTION,
-                HEAL_POTION,
-                FIRE_ENHANCER,
-                WATER_ENHANCER);
+    /** The sprites of the temple in the order in which each death calls the next one. */
+    private static final List<Sprite> SPRITES = List.of(
+            Sprite.builder()
+                    .npcId(HILLAS)
+                    .step(DEFEAT_HILLAS)
+                    .nextStep(ENHANCE_THE_SWORD)
+                    .book(BOOK_TO_HILLAS)
+                    .trophies(List.of(BOOK_TO_THE_INSPECTOR, ESSENCE_OF_WATER))
+                    .nextNpcId(PAPION)
+                    .nextPlace(new Location(-53903, 181484, -4555, 30456))
+                    .build(),
+            Sprite.builder()
+                    .npcId(PAPION)
+                    .step(DEFEAT_PAPION)
+                    .nextStep(DEFEAT_KINSUS)
+                    .book(BOOK_TO_PAPION)
+                    .trophies(List.of(BOOK_TO_KINSUS))
+                    .nextNpcId(KINSUS)
+                    .nextPlace(new Location(-61415, 181418, -4818, 63852))
+                    .build(),
+            Sprite.builder()
+                    .npcId(KINSUS)
+                    .step(DEFEAT_KINSUS)
+                    .nextStep(COMPLETE_THE_SWORD)
+                    .book(BOOK_TO_KINSUS)
+                    .trophies(List.of(BOOK_BACK_TO_THE_INSPECTOR, ESSENCE_OF_FIRE))
+                    .nextNpcId(GARGOS)
+                    .nextPlace(new Location(-61354, 183624, -4821, 63613))
+                    .build(),
+            Sprite.builder()
+                    .npcId(GARGOS)
+                    .step(DEFEAT_GARGOS)
+                    .nextStep(DEFEAT_ADIANTUM)
+                    .book(BOOK_TO_GARGOS)
+                    .trophies(List.of(BOOK_TO_ADIANTUM))
+                    .nextNpcId(ADIANTUM)
+                    .nextPlace(new Location(-53297, 185027, -4617, 1512))
+                    .build());
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Casting casting;
+
+    private final ReflectionScope<Object> temple;
+
+    /**
+     * @param book that has led to it
+     * @param trophies the next book, and the essence the sword needs
+     */
+    @Builder(toBuilder = true)
+    private record Sprite(
+            int npcId, int step, int nextStep, int book, List<Integer> trophies, int nextNpcId, Location nextPlace) {}
+
+    Q00128_PailakaSongOfIceAndFire(
+            Reflections reflections, Quests quests, Items items, Spawns spawns, Casting casting) {
+        // Nothing is remembered of a visit.
+        temple = reflections.of(TEMPLATE_ID, Object.class, Object::new);
+        this.quests = quests;
+        this.items = items;
+        this.spawns = spawns;
+        this.casting = casting;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, QUEST_ID)
+                .items(
+                        SWORD,
+                        ENHANCED_SWORD,
+                        COMPLETE_SWORD,
+                        BOOK_TO_HILLAS,
+                        BOOK_TO_THE_INSPECTOR,
+                        BOOK_TO_PAPION,
+                        BOOK_TO_KINSUS,
+                        BOOK_BACK_TO_THE_INSPECTOR,
+                        BOOK_TO_GARGOS,
+                        BOOK_TO_ADIANTUM,
+                        ESSENCE_OF_WATER,
+                        ESSENCE_OF_FIRE,
+                        INSTANT_SHIELD,
+                        HEALING_POTION,
+                        FIRE_ENHANCER,
+                        WATER_ENHANCER);
 
-        switch (event) {
-            case "32500-02.htm":
-            case "32500-03.htm":
-            case "32500-04.htm":
-            case "32500-05.htm":
-            case "32497-02.htm":
-            case "32507-07.htm":
-            case "32497-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32497-03.htm": {
-                if (!qs.isStarted()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32500-06.htm": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    giveItems(player, SWORD, 1);
-                    giveItems(player, BOOK1, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32507-04.htm": {
-                if (qs.isCond(3)) {
-                    qs.setCond(4, true);
-                    takeItems(player, SWORD, -1);
-                    takeItems(player, WATER_ESSENCE, -1);
-                    takeItems(player, BOOK2, -1);
-                    giveItems(player, BOOK3, 1);
-                    giveItems(player, ENH_SWORD1, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32507-08.htm": {
-                if (qs.isCond(6)) {
-                    qs.setCond(7, true);
-                    takeItems(player, ENH_SWORD1, -1);
-                    takeItems(player, BOOK5, -1);
-                    takeItems(player, FIRE_ESSENCE, -1);
-                    giveItems(player, ENH_SWORD2, 1);
-                    giveItems(player, BOOK6, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32510-02.htm": {
-                if (qs.getCond() != 9) {
-                    return null;
-                }
+        // The page of the yes, and 32497-00.htm later, lead into the temple by a link of the instance script.
+        quest.start(ADLER_AT_THE_ENTRANCE)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32497-05.htm")
+                .requires(player -> player.getLevel() <= MAX_LEVEL, "32497-06.htm")
+                .offer("32497-01.htm")
+                .pages("32497-02.htm", "32497-04.htm")
+                .accept("32497-03.htm");
+        quest.talk(ADLER_AT_THE_ENTRANCE).atStep(FIND_A_GUIDE).open("32497-03.htm");
+        quest.talk(ADLER_AT_THE_ENTRANCE)
+                .atStep(
+                        DEFEAT_HILLAS,
+                        ENHANCE_THE_SWORD,
+                        DEFEAT_PAPION,
+                        DEFEAT_KINSUS,
+                        COMPLETE_THE_SWORD,
+                        DEFEAT_GARGOS,
+                        DEFEAT_ADIANTUM,
+                        MEET_ADLER)
+                .open("32497-00.htm");
+        quest.talkAfterwards(ADLER_AT_THE_ENTRANCE).open("32497-07.htm");
 
-                final Instance inst = InstanceManager.getInstance().getInstance(npc.getInstanceId());
-                if (inst == null) {
-                    log.warn("{} stands in the open world and ends no instance", npc);
-                    return null;
-                }
+        registerSinai(quest);
+        registerInspector(quest);
+        registerSprites(quest);
 
-                qs.exitQuest(false, true);
-                inst.setDuration(EXIT_TIME * 60000);
-                inst.setEmptyDestroyTime(0);
-
-                if (inst.containsPlayer(player.getObjectId())) {
-                    npc.setTarget(player);
-                    npc.doCast(VITALITY_REPLENISHING.getSkill());
-                    addExpAndSp(player, 810000, 50000);
-                    for (int id : REWARDS) {
-                        giveItems(player, id, 1);
-                    }
-                }
-
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.talk(ADLER_IN_THE_TEMPLE).atStep(MEET_ADLER).open("32510-01.htm");
+        quest.link(ADLER_IN_THE_TEMPLE, "32510-02.htm").atStep(MEET_ADLER).run(this::sayFarewell);
+        quest.talkAfterwards(ADLER_IN_THE_TEMPLE).open("32510-00.htm");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ADLER1: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        if (player.getLevel() < MIN_LEVEL) {
-                            htmltext = "32497-05.htm";
-                        } else if (player.getLevel() > MAX_LEVEL) {
-                            htmltext = "32497-06.htm";
-                        } else {
-                            htmltext = "32497-01.htm";
-                        }
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = qs.getCond() > 1 ? "32497-00.htm" : "32497-03.htm";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "32497-07.htm";
-                        break;
-                    }
-                    default: {
-                        htmltext = "32497-01.htm";
-                        break;
-                    }
-                }
-                break;
-            }
-            case SINAI: {
-                htmltext = qs.getCond() > 1 ? "32500-00.htm" : "32500-01.htm";
-                break;
-            }
-            case INSPECTOR: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32507-01.htm";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "32507-02.htm";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "32507-03.htm";
-                        break;
-                    }
-                    case 4:
-                    case 5: {
-                        htmltext = "32507-05.htm";
-                        break;
-                    }
-                    case 6: {
-                        htmltext = "32507-06.htm";
-                        break;
-                    }
-                    default: {
-                        htmltext = "32507-09.htm";
-                        break;
-                    }
-                }
-                break;
-            }
-            case ADLER2: {
-                if (qs.isCompleted()) {
-                    htmltext = "32510-00.htm";
-                } else if (qs.isCond(9)) {
-                    htmltext = "32510-01.htm";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void registerSinai(QuestRegistration quest) {
+        quest.talk(SINAI).atStep(FIND_A_GUIDE).open("32500-01.htm");
+        quest.link(SINAI, "32500-02.htm", "32500-03.htm", "32500-04.htm", "32500-05.htm")
+                .atStep(FIND_A_GUIDE)
+                .open();
+        quest.link(SINAI, "32500-06.htm").atStep(FIND_A_GUIDE).run(click -> {
+            click.progress().advanceTo(DEFEAT_HILLAS);
+            items.give(click.player(), SWORD, 1);
+            items.give(click.player(), BOOK_TO_HILLAS, 1);
+            click.open("32500-06.htm");
+        });
+        quest.talk(SINAI).atStep(DEFEAT_HILLAS).run(talk -> {
+            replaceLost(talk.player(), SWORD);
+            talk.open("32500-00.htm");
+        });
+        quest.talk(SINAI)
+                .atStep(
+                        ENHANCE_THE_SWORD,
+                        DEFEAT_PAPION,
+                        DEFEAT_KINSUS,
+                        COMPLETE_THE_SWORD,
+                        DEFEAT_GARGOS,
+                        DEFEAT_ADIANTUM,
+                        MEET_ADLER)
+                .open("32500-00.htm");
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isStarted()) {
-            switch (npc.getId()) {
-                case HILLAS: {
-                    if (qs.isCond(2)) {
-                        qs.setCond(3);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        takeItems(player, BOOK1, -1);
-                        giveItems(player, BOOK2, 1);
-                        giveItems(player, WATER_ESSENCE, 1);
-                    }
+    private void registerInspector(QuestRegistration quest) {
+        quest.talk(INSPECTOR).atStep(FIND_A_GUIDE).open("32507-01.htm");
+        quest.talk(INSPECTOR).atStep(DEFEAT_HILLAS).open("32507-02.htm");
+        quest.talk(INSPECTOR).atStep(ENHANCE_THE_SWORD).open("32507-03.htm");
+        quest.link(INSPECTOR, "32507-04.htm").atStep(ENHANCE_THE_SWORD).run(this::enhanceTheSword);
+        quest.talk(INSPECTOR).atStep(DEFEAT_PAPION, DEFEAT_KINSUS).run(talk -> {
+            replaceLost(talk.player(), ENHANCED_SWORD);
+            talk.open("32507-05.htm");
+        });
+        quest.talk(INSPECTOR).atStep(COMPLETE_THE_SWORD).open("32507-06.htm");
+        quest.link(INSPECTOR, "32507-07.htm").atStep(COMPLETE_THE_SWORD).open();
+        quest.link(INSPECTOR, "32507-08.htm").atStep(COMPLETE_THE_SWORD).run(this::completeTheSword);
+        quest.talk(INSPECTOR).atStep(DEFEAT_GARGOS, DEFEAT_ADIANTUM, MEET_ADLER).run(talk -> {
+            replaceLost(talk.player(), COMPLETE_SWORD);
+            talk.open("32507-09.htm");
+        });
+    }
 
-                    addSpawn(PAPION, -53903, 181484, -4555, 30456, false, 0, false, npc.getInstanceId());
-                    break;
-                }
-                case PAPION: {
-                    if (qs.isCond(4)) {
-                        qs.setCond(5);
-                        takeItems(player, BOOK3, -1);
-                        giveItems(player, BOOK4, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-
-                    addSpawn(KINSUS, -61415, 181418, -4818, 63852, false, 0, false, npc.getInstanceId());
-                    break;
-                }
-                case KINSUS: {
-                    if (qs.isCond(5)) {
-                        qs.setCond(6);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        takeItems(player, BOOK4, -1);
-                        giveItems(player, BOOK5, 1);
-                        giveItems(player, FIRE_ESSENCE, 1);
-                    }
-
-                    addSpawn(GARGOS, -61354, 183624, -4821, 63613, false, 0, false, npc.getInstanceId());
-                    break;
-                }
-                case GARGOS: {
-                    if (qs.isCond(7)) {
-                        qs.setCond(8);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        takeItems(player, BOOK6, -1);
-                        giveItems(player, BOOK7, 1);
-                    }
-
-                    addSpawn(ADIANTUM, -53297, 185027, -4617, 1512, false, 0, false, npc.getInstanceId());
-                    break;
-                }
-                case ADIANTUM: {
-                    if (qs.isCond(8)) {
-                        qs.setCond(9);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        takeItems(player, BOOK7, -1);
-                        addSpawn(ADLER2, -53297, 185027, -4617, 33486, false, 0, false, npc.getInstanceId());
-                    }
-                    break;
-                }
-            }
+    private void registerSprites(QuestRegistration quest) {
+        for (Sprite sprite : SPRITES) {
+            quest.kill(sprite.npcId()).atAnyStep().byKiller().run(kill -> spriteDied(kill, sprite));
         }
+        // Who left the temple without a word to Adler comes back into a new one, where he has to be called again.
+        quest.kill(ADIANTUM).atStep(DEFEAT_ADIANTUM, MEET_ADLER).byKiller().run(this::adiantumDied);
+    }
+
+    private void enhanceTheSword(QuestClick click) {
+        final Player player = click.player();
+        click.progress().advanceTo(DEFEAT_PAPION);
+        items.takeAll(player, SWORD, ESSENCE_OF_WATER, BOOK_TO_THE_INSPECTOR);
+        items.give(player, BOOK_TO_PAPION, 1);
+        items.give(player, ENHANCED_SWORD, 1);
+        click.open("32507-04.htm");
+    }
+
+    private void completeTheSword(QuestClick click) {
+        final Player player = click.player();
+        click.progress().advanceTo(DEFEAT_GARGOS);
+        items.takeAll(player, ENHANCED_SWORD, BOOK_BACK_TO_THE_INSPECTOR, ESSENCE_OF_FIRE);
+        items.give(player, COMPLETE_SWORD, 1);
+        items.give(player, BOOK_TO_GARGOS, 1);
+        click.open("32507-08.htm");
+    }
+
+    /** The sword can be destroyed, and only inside the temple is there another one. */
+    private void replaceLost(Player player, int sword) {
+        if (!items.owns(player, sword)) {
+            items.give(player, sword, 1);
+        }
+    }
+
+    /** The next sprite comes at every step: a new temple begins with the first one again. */
+    private void spriteDied(QuestKill kill, Sprite sprite) {
+        final Player player = kill.player();
+        if (kill.progress().isAtStep(sprite.step())) {
+            kill.progress().advanceQuietlyTo(sprite.nextStep());
+            quests.playFound(player);
+            items.takeAll(player, sprite.book());
+            sprite.trophies().forEach(trophy -> items.give(player, trophy, 1));
+        }
+        spawns.spawn(sprite.nextNpcId(), sprite.nextPlace(), kill.npc().getInstanceId());
+    }
+
+    private void adiantumDied(QuestKill kill) {
+        if (kill.progress().isAtStep(DEFEAT_ADIANTUM)) {
+            kill.progress().advanceTo(MEET_ADLER);
+            items.takeAll(kill.player(), BOOK_TO_ADIANTUM);
+        }
+        spawns.spawn(ADLER_IN_THE_TEMPLE, LAIR_OF_ADIANTUM, kill.npc().getInstanceId());
+    }
+
+    private void sayFarewell(QuestClick click) {
+        final Player player = click.player();
+        final Npc adler = click.npc();
+        if (!temple.isInside(adler)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().finish();
+        temple.endIn(adler, FAREWELL);
+        casting.cast(adler, player, VITALITY);
+        quests.rewardExperience(player, 810_000, 50_000);
+        items.give(player, PAILAKA_RING, 1);
+        items.give(player, PAILAKA_EARRING, 1);
+        items.give(player, SCROLL_OF_ESCAPE, 1);
+        click.open("32510-02.htm");
     }
 }

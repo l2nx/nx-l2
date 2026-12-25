@@ -780,6 +780,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
     @Nested
     @Order(3)
     class RescueOfTheInjuredDragon {
+        private static final String QUEST = "Q00144_PailakaInjuredDragon";
+
         private static final int TEMPLATE = 45;
         private static final int SHAMAN = 32_499;
         private static final int SUPPORTER_AT_THE_ENTRANCE = 32_502;
@@ -809,15 +811,15 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 75, 0);
                     hero.setInvul(true);
                     bring(hero, World.getNpc(SHAMAN).getLocation(), 0);
-                    quest().newQuestState(hero);
-                    quest().onEvent("start", World.getNpc(SHAMAN), hero);
-                    quest().onEvent("3", World.getNpc(SHAMAN), hero);
+                    ScriptManager.getInstance().getScript(QUEST).newQuestState(hero);
+                    follow("start", World.getNpc(SHAMAN), hero);
+                    follow("3", World.getNpc(SHAMAN), hero);
                     hero.onTeleported();
                     run[0] = InstanceManager.getInstance().getWorld(hero);
                 });
                 try {
                     fight.require("he is in a Pailaka of his own", () -> run[0].getTemplateId() == TEMPLATE);
-                    fight.act(() -> quest().onEvent("2", run[0].getNpc(SUPPORTER_AT_THE_ENTRANCE), hero(fight)));
+                    fight.act(() -> follow("2", run[0].getNpc(SUPPORTER_AT_THE_ENTRANCE), hero(fight)));
                     fight.require("the supporter gives him the spear", () -> count(fight, SPEAR) == 1);
 
                     fight.act(() -> walkPastTheFirstWall(hero(fight), run[0].getInstanceId()));
@@ -834,13 +836,13 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.require(
                             "past a fallen one he may go",
                             () -> hero(fight).isInsideRadius2D(BEHIND_THE_FIRST_WALL, 300));
-                    fight.act(() -> quest().onEvent("1", run[0].getNpc(OFFICER), hero(fight)));
+                    fight.act(() -> follow("1", run[0].getNpc(OFFICER), hero(fight)));
                     fight.require(
                             "the officer enhances the spear",
                             () -> (count(fight, ENHANCED_SPEAR) == 1) && (count(fight, SPEAR) == 0));
                     strikeDown(fight, run[0], LAST_WALLS);
                     fight.require("the last walls have brought the second", () -> count(fight, SECOND_UPGRADE) == 1);
-                    fight.act(() -> quest().onEvent("1", run[0].getNpc(OFFICER), hero(fight)));
+                    fight.act(() -> follow("1", run[0].getNpc(OFFICER), hero(fight)));
                     fight.require("the spear is complete", () -> count(fight, COMPLETE_SPEAR) == 1);
 
                     fight.act(() -> bring(hero(fight), new Location(105_600, -41_800, -1_800), run[0].getInstanceId()));
@@ -856,8 +858,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             "with her defeat somebody comes with the reward",
                             () -> alive(run[0], SUPPORTER_WITH_THE_REWARD) == 1);
                     fight.act(() -> {
-                        quest().onEvent("1", run[0].getNpc(SUPPORTER_WITH_THE_REWARD), hero(fight));
-                        quest().onEvent("1", run[0].getNpc(SUPPORTER_WITH_THE_REWARD), hero(fight));
+                        follow("1", run[0].getNpc(SUPPORTER_WITH_THE_REWARD), hero(fight));
+                        follow("1", run[0].getNpc(SUPPORTER_WITH_THE_REWARD), hero(fight));
                     });
                     fight.require("he is rewarded once", () -> count(fight, SHIRT) == 1);
                     fight.require("and the spear stays there", () -> count(fight, COMPLETE_SPEAR) == 0);
@@ -872,8 +874,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             () -> (hero(fight).getInstanceId() == 0)
                                     && hero(fight).isInsideRadius2D(World.getNpc(SHAMAN), 300));
                     fight.act(() -> {
-                        quest().onEvent("start", World.getNpc(SHAMAN), hero(fight));
-                        quest().onEvent("3", World.getNpc(SHAMAN), hero(fight));
+                        follow("start", World.getNpc(SHAMAN), hero(fight));
+                        follow("3", World.getNpc(SHAMAN), hero(fight));
                     });
                     fight.require(
                             "who has done it does not enter again",
@@ -914,8 +916,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             fight.play(Duration.ofSeconds(8));
         }
 
-        private static Quest quest() {
-            return ScriptManager.getInstance().getScript("Q00144_PailakaInjuredDragon");
+        private void follow(String link, Npc npc, Player player) {
+            context.getBean(Scripts.class).click(QUEST, link, player, npc);
         }
     }
 

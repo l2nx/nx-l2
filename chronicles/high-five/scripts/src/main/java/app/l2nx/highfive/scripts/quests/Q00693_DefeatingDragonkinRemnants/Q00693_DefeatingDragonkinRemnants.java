@@ -25,168 +25,172 @@ package app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.SeedOfDestructionManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.gracia.GraciaSeed;
+import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Quest 693 - Defeating Dragonkin Remnants
  * @author Lomka
  */
-public class Q00693_DefeatingDragonkinRemnants extends Quest {
+public final class Q00693_DefeatingDragonkinRemnants implements Script {
+    // NPC
     private static final int EDRIC = 32527;
+
+    /** The battles by their difficulty, from 1 on: the templates of their reflections, and what each pays. */
+    private static final List<Integer> BATTLES = List.of(123, 124, 125, 126);
+
+    private static final List<Integer> REWARD_CHESTS = List.of(14635, 14636, 14637, 14638);
+    private static final Location BATTLEFIELD = new Location(-242754, 219982, -10011);
+
+    // Misc
     private static final int MIN_LEVEL = 75;
-    private static Location ENTER_TELEPORT_LOC = new Location(-242754, 219982, -10011);
+    /** The Seed of Destruction stands open. */
+    private static final int STABLE = 2;
 
-    public Q00693_DefeatingDragonkinRemnants() {
-        super(693);
-        addStartNpc(EDRIC);
-        addFirstTalkId(EDRIC);
-        addTalkId(EDRIC);
+    // Step
+    private static final int DEFEAT_THE_REMNANTS = 1;
+
+    // The battle, MountedTroop, writes these three.
+    /** 0 until the battle has begun. */
+    private static final QuestCounter DIFFICULTY = QuestCounter.named("difficulty");
+    /** How many have gone into the battle together. */
+    private static final QuestCounter MEMBERS = QuestCounter.named("members");
+
+    private static final QuestCounter WON = QuestCounter.named("won");
+
+    private final Quests quests;
+    private final Items items;
+    private final Parties parties;
+    private final List<ReflectionScope<Object>> battles;
+
+    Q00693_DefeatingDragonkinRemnants(Reflections reflections, Quests quests, Items items, Parties parties) {
+        this.quests = quests;
+        this.items = items;
+        this.parties = parties;
+        battles = BATTLES.stream()
+                .map(template -> reflections.of(template, Object.class, Object::new))
+                .toList();
     }
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (SeedOfDestructionManager.getInstance().getSoDState() == 2) {
-            return "32527-00.html";
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 693);
 
-        return "32527-00a.html";
+        on.npc(EDRIC).firstTalk(this::greet);
+        quest.start(EDRIC)
+                .requires(Q00693_DefeatingDragonkinRemnants::isOldEnough, "32527-lowlevel.html")
+                .offer("32527-01.htm")
+                .requires(click -> hasNotFoughtToday(click.player()), "32527-12.html")
+                .pages("32527-02.html", "32527-03.html", "32527-04.htm")
+                .accept("32527-05.htm");
+        quest.talk(EDRIC).atStep(DEFEAT_THE_REMNANTS).run(this::talk);
+        quest.link(EDRIC, "32527-07.html", "32527-08.html", "32527-09.html", "32527-10.html")
+                .atStep(DEFEAT_THE_REMNANTS)
+                .open();
+        quest.link(EDRIC, "reenter").atStep(DEFEAT_THE_REMNANTS).run(this::returnToTheBattle);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        if (npc.getId() == EDRIC) {
-            if (talker.getLevel() < 75) {
-                htmltext = "32527-lowlevel.html";
-            } else if (qs.getMemoState() < 1) {
-                htmltext = "32527-01.htm";
-            } else if (qs.isStarted() && (qs.getMemoState() >= 1)) {
-                final Party party = talker.getParty();
-                if (qs.getMemoState() >= 3) {
-                    if (qs.isMemoState(3) && rewardPlayer(qs, qs.getInt("difficulty"), qs.getInt("members"))) {
-                        htmltext = "32527-reward.html";
-                    } else {
-                        htmltext = "32527-noreward.html";
-                    }
-
-                    qs.unset("difficulty");
-                    qs.unset("members");
-                    playSound(talker, QuestSound.ITEMSOUND_QUEST_FINISH);
-                    qs.exitQuest(true);
-                } else if (qs.isMemoState(2)) {
-                    htmltext = "32527-11.html";
-                } else if (party == null) {
-                    htmltext = "32527-noparty.html";
-                } else if (!party.getLeader().equals(talker)) {
-                    htmltext = getHtm(talker, "32527-noleader.html");
-                    htmltext = htmltext.replace("%leader%", party.getLeader().getName());
-                } else {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player member : members) {
-                            final QuestState questState = getQuestState(member, false);
-                            if ((questState == null) || (!questState.isStarted()) || (!questState.isMemoState(1))) {
-                                htmltext = getHtm(talker, "32527-noquest.html");
-                                htmltext = htmltext.replace("%member%", member.getName());
-                                return htmltext;
-                            }
-                        }
-                    }
-
-                    htmltext = "32527-06.htm";
-                }
-            }
-        }
-
-        return htmltext;
+    private void greet(Talk talk) {
+        final boolean stable = GraciaSeeds.of(GraciaSeed.DESTRUCTION).stage() == STABLE;
+        talk.open(stable ? "32527-00.html" : "32527-00a.html");
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = event;
-        if (qs == null) {
-            return null;
-        }
-
-        switch (event) {
-            case "32527-05.htm": {
-                if (checkInstances(player)) {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        qs.startQuest();
-                        qs.setMemoState(1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
-                        htmltext = event;
-                    }
-                } else {
-                    htmltext = "32527-12.html";
-                }
-                break;
-            }
-            case "reenter": {
-                htmltext = "";
-                if (qs.getInt("difficulty") >= 1) {
-                    final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-                    if (world != null) // player already in the instance
-                    {
-                        if ((world.getTemplateId() >= 123) && (world.getTemplateId() <= 126)) {
-                            teleportPlayer(player, ENTER_TELEPORT_LOC, world.getInstanceId(), true);
-                        } else {
-                            player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
-                        }
-                    } else {
-                        htmltext = "32527-noreward.html";
-                        qs.unset("difficulty");
-                        qs.unset("members");
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_FINISH);
-                        qs.exitQuest(true);
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private static boolean isOldEnough(Player player) {
+        return player.getLevel() >= MIN_LEVEL;
     }
 
-    private boolean checkInstances(Player talker) {
-        if ((ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker, 123)) //
-                || (ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker, 124)) //
-                || (ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker, 125)) //
-                || (ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker, 126))) {
+    private static boolean hasNotFoughtToday(Player player) {
+        return Reentries.lockedNow(player).stream().noneMatch(BATTLES::contains);
+    }
+
+    private void talk(QuestTalk talk) {
+        final QuestProgress progress = talk.progress();
+        if (!isOldEnough(talk.player())) {
+            talk.open("32527-lowlevel.html");
+        } else if (hasWon(progress)) {
+            final boolean rewarded = reward(talk.player(), progress);
+            progress.finishRepeatable();
+            talk.open(rewarded ? "32527-reward.html" : "32527-noreward.html");
+        } else if (progress.get(DIFFICULTY) > 0) {
+            talk.open("32527-11.html");
+        } else {
+            letTheLeaderChoose(talk);
+        }
+    }
+
+    private void letTheLeaderChoose(QuestTalk talk) {
+        final Player player = talk.player();
+        if (player.getParty() == null) {
+            talk.open("32527-noparty.html");
+        } else if (!parties.leadsParty(player)) {
+            talk.open(
+                    "32527-noleader.html",
+                    Map.of("leader", player.getParty().getLeader().getName()));
+        } else {
+            parties.partyOf(player).stream()
+                    .filter(member -> !isRegistered(member))
+                    .findFirst()
+                    .ifPresentOrElse(
+                            member -> talk.open("32527-noquest.html", Map.of("member", member.getName())),
+                            () -> talk.open("32527-06.htm"));
+        }
+    }
+
+    private boolean isRegistered(Player member) {
+        final QuestProgress progress = quests.of(member, getClass());
+        return progress.isStarted() && (progress.get(DIFFICULTY) == 0);
+    }
+
+    private static boolean hasWon(QuestProgress progress) {
+        return progress.get(WON) == 1;
+    }
+
+    /** The fewer they were and the harder the battle was, the more likely is a chest. */
+    private boolean reward(Player player, QuestProgress progress) {
+        final int difficulty = progress.get(DIFFICULTY);
+        // Who has begun the quest anew while the battle went on has won one that was never chosen.
+        if ((difficulty == 0)
+                || (ClockBridge.random().nextInt(1000) >= ((1000 / progress.get(MEMBERS)) * (1 + (difficulty * 2))))) {
             return false;
         }
 
+        items.give(player, REWARD_CHESTS.get(difficulty - 1), 1);
         return true;
     }
 
-    private boolean rewardPlayer(QuestState qs, int difficulty, int memberCount) {
-        if (getRandom(1000) < ((10000 / (memberCount * 10)) * (1 + (difficulty * 2)))) {
-            if (difficulty == 4) {
-                giveItems(qs.getPlayer(), 14638, 1L); // Best Quality Battle Reward Chest
-            } else if (difficulty == 3) {
-                giveItems(qs.getPlayer(), 14637, 1L); // High-Grade Battle Reward Chest
-            } else if (difficulty == 2) {
-                giveItems(qs.getPlayer(), 14636, 1L); // Middle Quality Battle Reward Chest
-            } else if (difficulty == 1) {
-                giveItems(qs.getPlayer(), 14635, 1L); // Low Quality Battle Reward Chest
-            }
-
-            return true;
+    private void returnToTheBattle(QuestClick click) {
+        final int difficulty = click.progress().get(DIFFICULTY);
+        if ((difficulty == 0) || hasWon(click.progress())) {
+            click.openNothingHere();
+            return;
         }
 
-        return false;
+        battles.get(difficulty - 1).enter(click.player(), BATTLEFIELD, _ -> {
+            loseTheBattle(click);
+            return false;
+        });
+    }
+
+    /** It was over before the player came back, and there is no second one. */
+    private static void loseTheBattle(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("32527-noreward.html");
     }
 }
