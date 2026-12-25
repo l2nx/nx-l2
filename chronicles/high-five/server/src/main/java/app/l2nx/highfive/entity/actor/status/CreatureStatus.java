@@ -130,6 +130,7 @@ public class CreatureStatus {
         WorldPartition.assertOwner();
         if ((regTask == null) && !vitals.isDead() && activeChar.isSpawned()) {
             final int period = Formulas.REGENERATION_MILLIS;
+            if (Boolean.getBoolean("l2nx.cleaning")) { System.out.println("RESTART|" + activeChar + "|" + StackWalker.getInstance().walk(f -> f.skip(1).limit(9).map(x -> x.getClassName().replaceAll(".*\\.", "") + "." + x.getMethodName() + ":" + x.getLineNumber()).toList())); }
 
             regTask = WorldPartition.loop()
                     .scheduleAtFixedRate(this::doRegeneration, period, period, TimeUnit.MILLISECONDS);

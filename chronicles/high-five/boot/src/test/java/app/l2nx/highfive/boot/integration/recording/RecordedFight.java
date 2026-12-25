@@ -738,11 +738,17 @@ public final class RecordedFight {
             throw new IllegalStateException("Creatures of the scene stay in the world", failures.getFirst());
         }
         final LeftBehind left = new LeftBehind(loop);
-        act(left::takeBack);
+        act(() -> {
+            left.takeBack();
+            System.setProperty("l2nx.cleaning", "true");
+            System.out.println("RESTART|in the same act " + left.names());
+        });
         act(() -> {
             if (!left.names().isEmpty()) {
+                System.setProperty("l2nx.cleaning", "false");
                 throw new IllegalStateException("The scene is over and leaves behind " + left.names());
             }
+            System.setProperty("l2nx.cleaning", "false");
         });
     }
 

@@ -46,9 +46,14 @@ final class LeftBehind {
         return Stream.of(
                         effectsOnInhabitants().map(BuffInfo::toString),
                         tasksOf(WorldRegion.class).map(task -> "a region that waits to fall asleep"),
-                        tasksOf(CreatureStatus.class).map(task -> "the healing of " + task.owner()))
+                        tasksOf(CreatureStatus.class).map(task -> "the healing of " + healed(task)))
                 .flatMap(names -> names)
                 .toList();
+    }
+
+    private static String healed(ScheduledTaskOfTheScene task) {
+        final Creature creature = (Creature) ReflectionTestUtils.getField(task.owner(), "activeChar");
+        return creature + (creature.isSpawned() ? "" : ", which is gone");
     }
 
     private Stream<BuffInfo> effectsOnInhabitants() {
