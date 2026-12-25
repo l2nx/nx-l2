@@ -286,7 +286,8 @@ flowchart TB
   - Not kept: the snapshot of a failed try. Finding who has not changed costs half of taking them all, and 2,500
     characters would hold about 100 MB through the pause.
 - **The last saves of a stop wait for the moves timers still make:** one written later would delete the row of the loot
-  without the gain of who picked it up. Pickups stop with them, or the auto-players would keep the stop waiting.
+  without the gain of who picked it up. Pickups stop with them, or the auto-players would keep the stop waiting, and so
+  do the things on the ground that vanish: the next start deletes what has run out.
 
 ### 4.3 Schedule and ordering
 
