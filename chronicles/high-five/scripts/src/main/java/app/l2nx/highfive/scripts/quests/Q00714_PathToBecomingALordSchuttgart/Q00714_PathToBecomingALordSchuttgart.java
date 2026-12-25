@@ -19,32 +19,35 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00714_PathToBecomingALordSchuttgart;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager.Q00114_ResurrectionOfAnOldManager;
 import app.l2nx.highfive.scripts.quests.Q00120_PavelsLastResearch.Q00120_PavelsLastResearch;
 import app.l2nx.highfive.scripts.quests.Q00121_PavelTheGiant.Q00121_PavelTheGiant;
+import app.l2nx.highfive.scripts.quests.lordship.CastleLords;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path to Becoming a Lord - Schuttgart (714)
  * @author Sacrifice
  */
-public class Q00714_PathToBecomingALordSchuttgart extends Quest {
+@RequiredArgsConstructor
+public final class Q00714_PathToBecomingALordSchuttgart implements Script {
+    private static final int SCHUTTGART_CASTLE = 9;
+
+    // NPCs
     private static final int AUGUST = 35555;
     private static final int NEWYEAR = 31961;
     private static final int YASHENI = 31958;
 
-    private static final int GOLEM_SHARD_PIECE = 17162;
-
-    private static final int[] MOBS = {
+    private static final int[] GOLEMS = {
         22801, // Cruel Pincer Golem
         22802, // Cruel Pincer Golem
         22803, // Cruel Pincer Golem
@@ -58,154 +61,93 @@ public class Q00714_PathToBecomingALordSchuttgart extends Quest {
         22811 // Great Chaos Golem
     };
 
-    private static final int SCHUTTGART_CASTLE = 9;
+    private static final int GOLEM_SHARD_PIECE = 17162;
+    private static final int SHARDS_NEEDED = 300;
 
-    public Q00714_PathToBecomingALordSchuttgart() {
-        super(714);
-        addStartNpc(AUGUST);
-        addTalkId(AUGUST, NEWYEAR, YASHENI);
-        addKillId(MOBS);
-        registerQuestItems(GOLEM_SHARD_PIECE);
-    }
+    // Steps
+    private static final int WAIT_FOR_AUGUST = 1;
+    private static final int MEET_NEWYEAR = 2;
+    private static final int EXPLORE_THE_RUINS = 3;
+    private static final int MEET_YASHENI = 4;
+    private static final int DEFEAT_THE_GOLEMS = 5;
+    private static final int REPORT_TO_YASHENI = 6;
+    private static final int RETURN_TO_AUGUST = 7;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final Castle castle = CastleManager.getInstance().getCastleById(SCHUTTGART_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
-
-        final QuestState qs = player.getQuestState(getName());
-        switch (event) {
-            case "35555-03.html": {
-                qs.startQuest();
-                break;
-            }
-            case "35555-05.html": {
-                qs.setCond(2);
-                break;
-            }
-            case "31961-03.html": {
-                qs.setCond(3);
-                break;
-            }
-            case "31958-02.html": {
-                qs.setCond(5);
-                break;
-            }
-            case "35555-08.html": {
-                if (castle.getOwner().getLeaderPlayer() != null) {
-                    npc.say(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId
-                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_SCHUTTGART_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_SCHUTTGART,
-                            player.getName());
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final CastleLords lords;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = killer.getQuestState(getName());
-        if ((qs != null) && qs.isCond(5)) {
-            if (getQuestItemsCount(killer, GOLEM_SHARD_PIECE) < 300) {
-                collectItems(killer, GOLEM_SHARD_PIECE, 1);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 714).items(GOLEM_SHARD_PIECE);
 
-            if (getQuestItemsCount(killer, GOLEM_SHARD_PIECE) >= 300) {
-                qs.setCond(6);
-            }
+        lords.offer(quest, SCHUTTGART_CASTLE, AUGUST).pages("35555-02.html").accept("35555-03.html");
+        quest.talk(AUGUST).atStep(WAIT_FOR_AUGUST).run(lords.atCourt(SCHUTTGART_CASTLE, "35555-04.html"));
+        quest.link(AUGUST, "35555-05.html").atStep(WAIT_FOR_AUGUST).run(lords.byLord(SCHUTTGART_CASTLE, click -> {
+            click.progress().advanceTo(MEET_NEWYEAR);
+            click.open("35555-05.html");
+        }));
+        quest.talk(AUGUST).atStep(MEET_NEWYEAR).run(lords.atCourt(SCHUTTGART_CASTLE, "35555-06.html"));
+        quest.talk(AUGUST).atStep(RETURN_TO_AUGUST).run(lords.atCourt(SCHUTTGART_CASTLE, "35555-07.html"));
+        quest.link(AUGUST, "35555-08.html")
+                .atStep(RETURN_TO_AUGUST)
+                .run(lords.crowning(
+                        SCHUTTGART_CASTLE,
+                        NpcStringId
+                                .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_SCHUTTGART_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_SCHUTTGART,
+                        "35555-08.html"));
+
+        quest.talk(NEWYEAR).atStep(MEET_NEWYEAR).run(lords.toLord(SCHUTTGART_CASTLE, "31961-01.html"));
+        quest.link(NEWYEAR, "31961-02.html").atStep(MEET_NEWYEAR).open();
+        quest.link(NEWYEAR, "31961-03.html").atStep(MEET_NEWYEAR).run(lords.byLord(SCHUTTGART_CASTLE, click -> {
+            click.progress().advanceTo(EXPLORE_THE_RUINS);
+            click.open("31961-03.html");
+        }));
+        quest.talk(NEWYEAR).atStep(EXPLORE_THE_RUINS).run(lords.toLord(SCHUTTGART_CASTLE, this::askAboutTheRuins));
+
+        quest.talk(YASHENI).atStep(MEET_YASHENI).run(lords.toLord(SCHUTTGART_CASTLE, "31958-01.html"));
+        quest.link(YASHENI, "31958-02.html").atStep(MEET_YASHENI).run(lords.byLord(SCHUTTGART_CASTLE, click -> {
+            click.progress().advanceTo(DEFEAT_THE_GOLEMS);
+            click.open("31958-02.html");
+        }));
+        quest.talk(YASHENI).atStep(DEFEAT_THE_GOLEMS).run(lords.toLord(SCHUTTGART_CASTLE, "31958-03.html"));
+        quest.talk(YASHENI).atStep(REPORT_TO_YASHENI).run(lords.toLord(SCHUTTGART_CASTLE, this::showTheShards));
+
+        quest.kill(GOLEMS)
+                .atStep(DEFEAT_THE_GOLEMS, REPORT_TO_YASHENI)
+                .byKiller()
+                .run(this::takeAShard);
+    }
+
+    private void askAboutTheRuins(QuestTalk talk) {
+        final Player lord = talk.player();
+        if (!quests.of(lord, Q00121_PavelTheGiant.class).isCompleted()) {
+            talk.open("31961-04c.html");
+        } else if (!quests.of(lord, Q00114_ResurrectionOfAnOldManager.class).isCompleted()) {
+            talk.open("31961-04b.html");
+        } else if (!quests.of(lord, Q00120_PavelsLastResearch.class).isCompleted()) {
+            talk.open("31961-04a.html");
+        } else {
+            talk.progress().advanceTo(MEET_YASHENI);
+            talk.open("31961-04.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final Castle castle = CastleManager.getInstance().getCastleById(SCHUTTGART_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
+    private void takeAShard(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), GOLEM_SHARD_PIECE, 1, SHARDS_NEEDED)
+                && kill.progress().isAtStep(DEFEAT_THE_GOLEMS)) {
+            kill.progress().advanceQuietlyTo(REPORT_TO_YASHENI);
         }
-
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-
-        switch (npc.getId()) {
-            case AUGUST: {
-                if (qs.isCond(0)) {
-                    if (castleOwner == qs.getPlayer()) {
-                        if (!hasFort()) {
-                            htmltext = "35555-01.html";
-                        } else {
-                            htmltext = "35555-00.html";
-                            qs.exitQuest(true);
-                        }
-                    } else {
-                        htmltext = "35555-00a.html";
-                        qs.exitQuest(true);
-                    }
-                } else if (qs.isCond(1)) {
-                    htmltext = "35555-04.html";
-                } else if (qs.isCond(2)) {
-                    htmltext = "35555-06.html";
-                } else if (qs.isCond(7)) {
-                    htmltext = "35555-07.html";
-                }
-                break;
-            }
-            case NEWYEAR: {
-                if (qs.isCond(2)) {
-                    htmltext = "31961-01.html";
-                } else if (qs.isCond(3)) {
-                    final QuestState q1 =
-                            qs.getPlayer().getQuestState(Q00114_ResurrectionOfAnOldManager.class.getSimpleName());
-                    final QuestState q2 = qs.getPlayer().getQuestState(Q00120_PavelsLastResearch.class.getSimpleName());
-                    final QuestState q3 = qs.getPlayer().getQuestState(Q00121_PavelTheGiant.class.getSimpleName());
-                    if ((q3 != null) && q3.isCompleted()) {
-                        if ((q1 != null) && q1.isCompleted()) {
-                            if ((q2 != null) && q2.isCompleted()) {
-                                qs.setCond(4);
-                                htmltext = "31961-04.html";
-                            } else {
-                                htmltext = "31961-04a.html";
-                            }
-                        } else {
-                            htmltext = "31961-04b.html";
-                        }
-                    } else {
-                        htmltext = "31961-04c.html";
-                    }
-                }
-                break;
-            }
-            case YASHENI: {
-                if (qs.isCond(4)) {
-                    htmltext = "31958-01.html";
-                } else if (qs.isCond(5)) {
-                    htmltext = "31958-03.html";
-                } else if (qs.isCond(6)) {
-                    takeItems(player, GOLEM_SHARD_PIECE, -1);
-                    qs.setCond(7);
-                    htmltext = "31958-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
     }
 
-    private boolean hasFort() {
-        for (Fort fortress : FortManager.getInstance().getForts()) {
-            if (fortress.getContractedCastleId() == SCHUTTGART_CASTLE) {
-                return true;
-            }
+    private void showTheShards(QuestTalk talk) {
+        if (items.count(talk.player(), GOLEM_SHARD_PIECE) < SHARDS_NEEDED) {
+            talk.open("31958-03.html");
+            return;
         }
 
-        return false;
+        items.takeAll(talk.player(), GOLEM_SHARD_PIECE);
+        talk.progress().advanceTo(RETURN_TO_AUGUST);
+        talk.open("31958-04.html");
     }
 }

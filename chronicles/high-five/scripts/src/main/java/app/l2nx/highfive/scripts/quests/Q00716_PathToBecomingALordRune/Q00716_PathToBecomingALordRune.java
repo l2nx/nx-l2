@@ -23,296 +23,185 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00716_PathToBecomingALordRune;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00021_HiddenTruth.Q00021_HiddenTruth;
 import app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth.Q00025_HidingBehindTheTruth;
-import java.util.ArrayList;
-import java.util.List;
+import app.l2nx.highfive.scripts.quests.lordship.Appointment;
+import app.l2nx.highfive.scripts.quests.lordship.CastleLords;
+import app.l2nx.highfive.scripts.quests.lordship.Confidants;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path to Becoming a Lord - Rune (716)
  * @author Sacrifice
  */
-public class Q00716_PathToBecomingALordRune extends Quest {
-    private static final String CONFIDANT = "confidantId";
+@RequiredArgsConstructor
+public final class Q00716_PathToBecomingALordRune implements Script {
+    private static final int RUNE_CASTLE = 8;
 
+    // NPCs
     private static final int FREDERICK = 35509;
     private static final int AGRIPEL = 31348;
     private static final int INNOCENTIN = 31328;
 
-    private static final List<Integer> PAGANS = new ArrayList<>();
+    /** Everybody in the Pagan Temple. */
+    private static final int[] PAGANS = IntStream.concat(
+                    IntStream.rangeClosed(22138, 22176), IntStream.rangeClosed(22188, 22195))
+            .toArray();
 
-    static {
-        for (int i = 22138; i <= 22176; i++) {
-            PAGANS.add(i);
-        }
-        for (int i = 22188; i <= 22195; i++) {
-            PAGANS.add(i);
-        }
-    }
+    private static final int KILLS_NEEDED = 100;
 
-    private static final int RUNE_CASTLE = 8;
+    /** By the confidant, while the lord negotiates. */
+    private static final QuestCounter KILLS = QuestCounter.named("paganCount");
 
-    public Q00716_PathToBecomingALordRune() {
-        super(716);
-        addStartNpc(FREDERICK);
-        addKillId(PAGANS);
-        addTalkId(FREDERICK, AGRIPEL, INNOCENTIN);
-    }
+    // Steps
+    private static final int EXPLORE_THE_FOREST = 1;
+    private static final int MEET_AGRIPEL = 2;
+    private static final int TELL_FREDERICK = 3;
+    private static final int FIND_A_CONFIDANT = 4;
+    private static final int WAIT_FOR_THE_CONFIDANT = 5;
+    private static final int PLAN_THE_REVENGE = 6;
+    private static final int NEGOTIATE_AGAIN = 7;
+    private static final int RETURN_TO_FREDERICK = 8;
+
+    private final Quests quests;
+    private final CastleLords lords;
+    private final Confidants confidants;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 716);
+
+        registerFrederick(on, quest);
+        registerAgripel(quest);
+        lords.toMember(quest, INNOCENTIN, this::pageOfInnocentin);
+        on.npc(INNOCENTIN).pages("31328-02.html");
+        on.npc(INNOCENTIN).link("31328-03.html", this::offerHelp);
+        on.npc(PAGANS).kill(this::countAPagan);
+    }
+
+    private void registerFrederick(ScriptRegistration on, QuestRegistration quest) {
+        lords.offer(quest, RUNE_CASTLE, FREDERICK).pages("35509-02.html").accept("35509-03.html");
+        quest.talk(FREDERICK).atStep(EXPLORE_THE_FOREST).run(lords.atCourt(RUNE_CASTLE, this::askAboutTheForest));
+        quest.talk(FREDERICK).atStep(MEET_AGRIPEL).run(lords.atCourt(RUNE_CASTLE, "35509-04a.html"));
+        quest.talk(FREDERICK).atStep(TELL_FREDERICK).run(lords.atCourt(RUNE_CASTLE, talk -> {
+            talk.progress().advanceTo(FIND_A_CONFIDANT);
+            talk.open("35509-05.html");
+        }));
+        quest.talk(FREDERICK).atStep(FIND_A_CONFIDANT).run(lords.atCourt(RUNE_CASTLE, "35509-06.html"));
+        quest.talk(FREDERICK).atStep(WAIT_FOR_THE_CONFIDANT).run(lords.atCourt(RUNE_CASTLE, "35509-09.html"));
+        quest.talk(FREDERICK).atStep(PLAN_THE_REVENGE).run(lords.atCourt(RUNE_CASTLE, talk -> {
+            talk.progress().advanceTo(NEGOTIATE_AGAIN);
+            talk.open("35509-10.html");
+        }));
+        quest.talk(FREDERICK).atStep(NEGOTIATE_AGAIN).run(lords.atCourt(RUNE_CASTLE, "35509-11.html"));
+        quest.talk(FREDERICK).atStep(RETURN_TO_FREDERICK).run(lords.atCourt(RUNE_CASTLE, talk -> {
+            lords.proclaim(
+                    talk.npc(),
+                    talk.player(),
+                    NpcStringId.S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_RUNE_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_RUNE);
+            talk.progress().finishRepeatable();
+            talk.open("35509-12.html");
+        }));
+
+        confidants.appoint(
+                on,
+                quest,
+                Appointment.builder()
+                        .quest(getClass())
+                        .castleId(RUNE_CASTLE)
+                        .chamberlain(FREDERICK)
+                        .chooseStep(FIND_A_CONFIDANT)
+                        .waitStep(WAIT_FOR_THE_CONFIDANT)
+                        .question("35509-07.html")
+                        .lordAbsent("35509-07a.html")
+                        .accepted("35509-08.html")
+                        .underway("35509-00b.html")
+                        .build());
+    }
+
+    private void askAboutTheForest(QuestTalk talk) {
+        if (!quests.of(talk.player(), Q00021_HiddenTruth.class).isCompleted()
+                || !quests.of(talk.player(), Q00025_HidingBehindTheTruth.class).isCompleted()) {
+            talk.open("35509-03.html");
+            return;
+        }
+
+        talk.progress().advanceTo(MEET_AGRIPEL);
+        talk.open("35509-04.html");
+    }
+
+    private void registerAgripel(QuestRegistration quest) {
+        quest.talk(AGRIPEL).atStep(MEET_AGRIPEL).run(lords.toLord(RUNE_CASTLE, "31348-01.html"));
+        quest.link(AGRIPEL, "31348-02.html").atStep(MEET_AGRIPEL).open();
+        quest.link(AGRIPEL, "31348-03.html").atStep(MEET_AGRIPEL).run(lords.byLord(RUNE_CASTLE, click -> {
+            click.progress().advanceTo(TELL_FREDERICK);
+            click.open("31348-03.html");
+        }));
+        quest.talk(AGRIPEL)
+                .atStep(NEGOTIATE_AGAIN)
+                .run(lords.toLord(
+                        RUNE_CASTLE,
+                        talk -> talk.open(isTempleBeaten(talk.progress()) ? "31348-07.html" : "31348-04.html")));
+        quest.link(AGRIPEL, "31348-05.html", "31348-06.html")
+                .atStep(NEGOTIATE_AGAIN)
+                .open();
+        quest.link(AGRIPEL, "31348-08.html").atStep(NEGOTIATE_AGAIN).run(lords.byLord(RUNE_CASTLE, click -> {
+            if (!isTempleBeaten(click.progress())) {
+                click.openNothingHere();
+                return;
+            }
+
+            click.progress().advanceTo(RETURN_TO_FREDERICK);
+            click.open("31348-08.html");
+        }));
+        quest.talk(AGRIPEL).atStep(RETURN_TO_FREDERICK).run(lords.toLord(RUNE_CASTLE, "31348-09.html"));
+    }
+
+    private static boolean isTempleBeaten(QuestProgress ofTheLord) {
+        return ofTheLord.get(KILLS) >= KILLS_NEEDED;
+    }
+
+    /** @return {@code null} when he has nothing for this player */
+    private String pageOfInnocentin(Player player) {
+        final QuestProgress progress = lords.questOfLord(player, RUNE_CASTLE, getClass());
+        if (progress == null) {
             return null;
         }
 
-        final Castle castle = CastleManager.getInstance().getCastleById(RUNE_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
+        final boolean isConfidant = confidants.questOfLord(player, RUNE_CASTLE, getClass()) != null;
+        if (progress.isAtStep(WAIT_FOR_THE_CONFIDANT)) {
+            return isConfidant ? "31328-01.html" : "31328-00.html";
         }
-
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-        switch (event) {
-            case "35509-03.html": {
-                qs.startQuest();
-                break;
-            }
-            case "31348-03.html": {
-                qs.setCond(3);
-                break;
-            }
-            case "35509-08.html": {
-                castleOwner
-                        .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                        .set(CONFIDANT, player.getCharacterId().toString());
-                castleOwner
-                        .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                        .setCond(5);
-                qs.setState(State.STARTED);
-                break;
-            }
-            case "31328-03.html": {
-                if ((castleOwner != null)
-                        && (castleOwner != qs.getPlayer())
-                        && (castleOwner.getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName()) != null)
-                        && (castleOwner
-                                .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                                .isCond(5))) {
-                    castleOwner
-                            .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                            .setCond(6);
-                }
-                break;
-            }
-            case "31348-08.html": {
-                qs.setCond(8);
-                break;
-            }
-        }
-
-        return event;
+        return isConfidant ? "31328-00a.html" : null;
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final Castle castle = CastleManager.getInstance().getCastleById(RUNE_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
-
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-
-        switch (npc.getId()) {
-            case FREDERICK: {
-                switch (qs.getCond()) {
-                    case 0: {
-                        if (castleOwner == qs.getPlayer()) {
-                            if (!hasFort()) {
-                                htmltext = "35509-01.html";
-                            } else {
-                                htmltext = "35509-00.html";
-                                qs.exitQuest(true);
-                            }
-                        } else if ((castleOwner != null)
-                                && (castleOwner != qs.getPlayer())
-                                && (castleOwner.getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                                        != null)
-                                && (castleOwner
-                                        .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                                        .isCond(4))) {
-                            if (castleOwner.calculateDistance2D(npc) <= 200) {
-                                htmltext = "35509-07.html";
-                            } else {
-                                htmltext = "35509-07a.html";
-                            }
-                        } else if (qs.getState() == State.STARTED) {
-                            htmltext = "35509-00b.html";
-                        } else {
-                            htmltext = "35509-00a.html";
-                            qs.exitQuest(true);
-                        }
-                        break;
-                    }
-                    case 1: {
-                        final QuestState hidingBehindTheTruth =
-                                qs.getPlayer().getQuestState(Q00025_HidingBehindTheTruth.class.getSimpleName());
-                        final QuestState hiddenTruth =
-                                qs.getPlayer().getQuestState(Q00021_HiddenTruth.class.getSimpleName());
-                        if ((hidingBehindTheTruth != null)
-                                && hidingBehindTheTruth.isCompleted()
-                                && (hiddenTruth != null)
-                                && hiddenTruth.isCompleted()) {
-                            qs.setCond(2);
-                            htmltext = "35509-04.html";
-                        } else {
-                            htmltext = "35509-03.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "35509-04a.html";
-                        break;
-                    }
-                    case 3: {
-                        qs.setCond(4);
-                        htmltext = "35509-05.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "35509-06.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "35509-09.html";
-                        break;
-                    }
-                    case 6: {
-                        qs.setCond(7);
-                        htmltext = "35509-10.html";
-                        break;
-                    }
-                    case 7: {
-                        htmltext = "35509-11.html";
-                        break;
-                    }
-                    case 8: {
-                        if (castleOwner != null) {
-                            npc.say(
-                                    ChatType.NPC_SHOUT,
-                                    NpcStringId
-                                            .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_RUNE_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_RUNE,
-                                    player.getName());
-                            htmltext = "35509-12.html";
-                            qs.exitQuest(true, true);
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case AGRIPEL: {
-                if (qs.isCond(2)) {
-                    htmltext = "31348-01.html";
-                } else if (qs.isCond(7)) {
-                    if ((qs.get("paganCount") != null) && (qs.getInt("paganCount") >= 100)) {
-                        htmltext = "31348-07.html";
-                    } else {
-                        htmltext = "31348-04.html";
-                    }
-                } else if (qs.isCond(8)) {
-                    htmltext = "31348-09.html";
-                }
-                break;
-            }
-            case INNOCENTIN: {
-                if ((qs.getState() == State.STARTED) && qs.isCond(0)) {
-                    if ((castleOwner != null)
-                            && (castleOwner != qs.getPlayer())
-                            && (castleOwner.getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName()) != null)
-                            && (castleOwner
-                                    .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                                    .isCond(5))) {
-                        if (castleOwner
-                                .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                                .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
-                            htmltext = "31328-01.html";
-                        } else {
-                            htmltext = "31328-00.html";
-                        }
-                    } else {
-                        htmltext = "31328-00a.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = killer.getQuestState(getName());
-        if (qs == null) {
+    private void offerHelp(Click click) {
+        final QuestProgress progress = confidants.questOfLord(click.player(), RUNE_CASTLE, getClass());
+        if ((progress == null) || !progress.isAtStep(WAIT_FOR_THE_CONFIDANT)) {
+            click.openNothingHere();
             return;
         }
 
-        if (qs.getState() != State.STARTED) {
-            return;
-        }
-
-        final Clan owner =
-                CastleManager.getInstance().getCastleById(RUNE_CASTLE).getOwner();
-        final Player castleOwner = owner == null ? null : owner.getLeaderPlayer();
-        if ((qs.getState() == State.STARTED)
-                && qs.isCond(0)
-                && (castleOwner != null)
-                && (castleOwner != qs.getPlayer())
-                && (castleOwner.getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName()) != null)
-                && (castleOwner
-                        .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                        .isCond(7))) {
-            if (castleOwner
-                            .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                            .get("paganCount")
-                    != null) {
-                castleOwner
-                        .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                        .set(
-                                "paganCount",
-                                String.valueOf(castleOwner
-                                                .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                                                .getInt("paganCount")
-                                        + 1));
-            } else {
-                castleOwner
-                        .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                        .set("paganCount", "1");
-            }
-        }
+        progress.advanceTo(PLAN_THE_REVENGE);
+        click.open("31328-03.html");
     }
 
-    private boolean hasFort() {
-        for (Fort fortress : FortManager.getInstance().getForts()) {
-            if (fortress.getContractedCastleId() == RUNE_CASTLE) {
-                return true;
-            }
+    private void countAPagan(Kill kill) {
+        final QuestProgress progress = confidants.questOfLord(kill.player(), RUNE_CASTLE, getClass());
+        if ((progress != null) && progress.isAtStep(NEGOTIATE_AGAIN) && !isTempleBeaten(progress)) {
+            progress.set(KILLS, progress.get(KILLS) + 1);
         }
-
-        return false;
     }
 }

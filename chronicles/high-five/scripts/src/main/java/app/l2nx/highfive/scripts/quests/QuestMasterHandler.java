@@ -26,15 +26,6 @@ import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q0
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
-import app.l2nx.highfive.scripts.quests.Q00708_PathToBecomingALordGludio.Q00708_PathToBecomingALordGludio;
-import app.l2nx.highfive.scripts.quests.Q00709_PathToBecomingALordDion.Q00709_PathToBecomingALordDion;
-import app.l2nx.highfive.scripts.quests.Q00710_PathToBecomingALordGiran.Q00710_PathToBecomingALordGiran;
-import app.l2nx.highfive.scripts.quests.Q00711_PathToBecomingALordInnadril.Q00711_PathToBecomingALordInnadril;
-import app.l2nx.highfive.scripts.quests.Q00712_PathToBecomingALordOren.Q00712_PathToBecomingALordOren;
-import app.l2nx.highfive.scripts.quests.Q00713_PathToBecomingALordAden.Q00713_PathToBecomingALordAden;
-import app.l2nx.highfive.scripts.quests.Q00714_PathToBecomingALordSchuttgart.Q00714_PathToBecomingALordSchuttgart;
-import app.l2nx.highfive.scripts.quests.Q00715_PathToBecomingALordGoddard.Q00715_PathToBecomingALordGoddard;
-import app.l2nx.highfive.scripts.quests.Q00716_PathToBecomingALordRune.Q00716_PathToBecomingALordRune;
 
 /**
  * @author NosBit, Mobius
@@ -46,15 +37,6 @@ public class QuestMasterHandler {
         Q00148_PathtoBecominganExaltedMercenary.class,
         Q00176_StepsForHonor.class,
         Q00255_Tutorial.class,
-        Q00708_PathToBecomingALordGludio.class,
-        Q00709_PathToBecomingALordDion.class,
-        Q00710_PathToBecomingALordGiran.class,
-        Q00711_PathToBecomingALordInnadril.class,
-        Q00712_PathToBecomingALordOren.class,
-        Q00713_PathToBecomingALordAden.class,
-        Q00714_PathToBecomingALordSchuttgart.class,
-        Q00715_PathToBecomingALordGoddard.class,
-        Q00716_PathToBecomingALordRune.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {

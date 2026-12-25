@@ -19,145 +19,98 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00715_PathToBecomingALordGoddard;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.lordship.CastleLords;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path to Becoming a Lord - Goddard (715)
  * @author Sacrifice
  */
-public class Q00715_PathToBecomingALordGoddard extends Quest {
+@RequiredArgsConstructor
+public final class Q00715_PathToBecomingALordGoddard implements Script {
+    private static final int GODDARD_CASTLE = 7;
+
     private static final int ALFRED = 35363;
 
+    // Raid bosses
     private static final int WATER_SPIRIT_ASHUTAR = 25316;
     private static final int FIRE_SPIRIT_NASTRON = 25306;
 
-    private static final int GODDARD_CASTLE = 7;
+    // Steps: the lord chooses which of the two spirits falls first.
+    private static final int CHOOSE_A_SIDE = 1;
+    private static final int NASTRON_FIRST = 2;
+    private static final int ASHUTAR_FIRST = 3;
+    private static final int REPORT_NASTRON = 4;
+    private static final int REPORT_ASHUTAR = 5;
+    private static final int THEN_ASHUTAR = 6;
+    private static final int THEN_NASTRON = 7;
+    private static final int RETURN_AFTER_NASTRON = 8;
+    private static final int RETURN_AFTER_ASHUTAR = 9;
 
-    public Q00715_PathToBecomingALordGoddard() {
-        super(715);
-        addStartNpc(ALFRED);
-        addKillId(WATER_SPIRIT_ASHUTAR, FIRE_SPIRIT_NASTRON);
-        addTalkId(ALFRED);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final Castle castle = CastleManager.getInstance().getCastleById(GODDARD_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
-
-        final QuestState qs = player.getQuestState(getName());
-        switch (event) {
-            case "35363-03.html": {
-                qs.startQuest();
-                break;
-            }
-            case "35363-04a.html": {
-                qs.setCond(3);
-                break;
-            }
-            case "35363-04b.html": {
-                qs.setCond(2);
-                break;
-            }
-            case "35363-08.html": {
-                if (castle.getOwner().getLeaderPlayer() != null) {
-                    npc.say(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId
-                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_GODDARD_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_GODDARD,
-                            player.getName());
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final CastleLords lords;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = killer.getQuestState(getName());
-        if (qs == null) {
-            return;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 715);
 
-        if (qs.isCond(2) && (npc.getId() == FIRE_SPIRIT_NASTRON)) {
-            qs.setCond(4);
-        } else if (qs.isCond(3) && (npc.getId() == WATER_SPIRIT_ASHUTAR)) {
-            qs.setCond(5);
-        }
+        lords.offer(quest, GODDARD_CASTLE, ALFRED).pages("35363-02.html").accept("35363-03.html");
+        quest.talk(ALFRED).atStep(CHOOSE_A_SIDE).run(lords.atCourt(GODDARD_CASTLE, "35363-03.html"));
+        quest.link(ALFRED, "35363-04a.html").atStep(CHOOSE_A_SIDE).run(lords.byLord(GODDARD_CASTLE, click -> {
+            click.progress().advanceTo(ASHUTAR_FIRST);
+            click.open("35363-04a.html");
+        }));
+        quest.link(ALFRED, "35363-04b.html").atStep(CHOOSE_A_SIDE).run(lords.byLord(GODDARD_CASTLE, click -> {
+            click.progress().advanceTo(NASTRON_FIRST);
+            click.open("35363-04b.html");
+        }));
+        quest.talk(ALFRED).atStep(NASTRON_FIRST).run(lords.atCourt(GODDARD_CASTLE, "35363-05b.html"));
+        quest.talk(ALFRED).atStep(ASHUTAR_FIRST).run(lords.atCourt(GODDARD_CASTLE, "35363-05a.html"));
+        quest.talk(ALFRED).atStep(REPORT_NASTRON).run(lords.atCourt(GODDARD_CASTLE, talk -> {
+            talk.progress().advanceTo(THEN_ASHUTAR);
+            talk.open("35363-06b.html");
+        }));
+        quest.talk(ALFRED).atStep(REPORT_ASHUTAR).run(lords.atCourt(GODDARD_CASTLE, talk -> {
+            talk.progress().advanceTo(THEN_NASTRON);
+            talk.open("35363-06a.html");
+        }));
+        quest.talk(ALFRED).atStep(THEN_ASHUTAR).run(lords.atCourt(GODDARD_CASTLE, "35363-06b.html"));
+        quest.talk(ALFRED).atStep(THEN_NASTRON).run(lords.atCourt(GODDARD_CASTLE, "35363-06a.html"));
+        quest.talk(ALFRED)
+                .atStep(RETURN_AFTER_NASTRON, RETURN_AFTER_ASHUTAR)
+                .run(lords.atCourt(GODDARD_CASTLE, "35363-07.html"));
+        quest.link(ALFRED, "35363-08.html")
+                .atStep(RETURN_AFTER_NASTRON, RETURN_AFTER_ASHUTAR)
+                .run(lords.crowning(
+                        GODDARD_CASTLE,
+                        NpcStringId
+                                .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_GODDARD_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_GODDARD,
+                        "35363-08.html"));
 
-        if (qs.isCond(6) && (npc.getId() == WATER_SPIRIT_ASHUTAR)) {
-            qs.setCond(9);
-        } else if (qs.isCond(7) && (npc.getId() == FIRE_SPIRIT_NASTRON)) {
-            qs.setCond(8);
-        }
+        on.npc(FIRE_SPIRIT_NASTRON).kill(kill -> {
+            advance(kill.player(), NASTRON_FIRST, REPORT_NASTRON);
+            advance(kill.player(), THEN_NASTRON, RETURN_AFTER_NASTRON);
+        });
+        on.npc(WATER_SPIRIT_ASHUTAR).kill(kill -> {
+            advance(kill.player(), ASHUTAR_FIRST, REPORT_ASHUTAR);
+            advance(kill.player(), THEN_ASHUTAR, RETURN_AFTER_ASHUTAR);
+        });
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final Castle castle = CastleManager.getInstance().getCastleById(GODDARD_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
+    /** The chamberlain tells the lord to trust the followers and wait, so what a member of the clan has killed counts. */
+    private void advance(Player killer, int from, int to) {
+        final QuestProgress progress = lords.isLord(killer, GODDARD_CASTLE)
+                ? quests.of(killer, getClass())
+                : lords.questOfLord(killer, GODDARD_CASTLE, getClass());
+        if (killer.isOnline() && (progress != null) && progress.isAtStep(from)) {
+            progress.advanceTo(to);
         }
-
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-        if (qs.isCond(0)) {
-            if (castleOwner == qs.getPlayer()) {
-                if (!hasFort()) {
-                    htmltext = "35363-01.html";
-                } else {
-                    htmltext = "35363-00.html";
-                    qs.exitQuest(true);
-                }
-            } else {
-                htmltext = "35363-00a.html";
-                qs.exitQuest(true);
-            }
-        } else if (qs.isCond(1)) {
-            htmltext = "35363-03.html";
-        } else if (qs.isCond(2)) {
-            htmltext = "35363-05b.html";
-        } else if (qs.isCond(3)) {
-            htmltext = "35363-05a.html";
-        } else if (qs.isCond(4)) {
-            qs.setCond(6);
-            htmltext = "35363-06b.html";
-        } else if (qs.isCond(5)) {
-            qs.setCond(7);
-            htmltext = "35363-06a.html";
-        } else if (qs.isCond(6)) {
-            htmltext = "35363-06b.html";
-        } else if (qs.isCond(7)) {
-            htmltext = "35363-06a.html";
-        } else if (qs.isCond(8) || qs.isCond(9)) {
-            htmltext = "35363-07.html";
-        }
-
-        return htmltext;
-    }
-
-    private boolean hasFort() {
-        for (Fort fortress : FortManager.getInstance().getForts()) {
-            if (fortress.getContractedCastleId() == GODDARD_CASTLE) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

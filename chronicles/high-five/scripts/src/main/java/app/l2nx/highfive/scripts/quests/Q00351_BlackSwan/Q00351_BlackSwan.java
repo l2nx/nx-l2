@@ -28,6 +28,7 @@ import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.Q00711_PathToBecomingALordInnadril.Q00711_PathToBecomingALordInnadril;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -134,6 +135,7 @@ public final class Q00351_BlackSwan implements Script {
         items.rewardAdena(click.player(), BONUS);
         items.takeAll(click.player(), BARREL_OF_LEAGUE);
         click.progress().advanceQuietlyTo(BILLS_RECEIVED);
+        Q00711_PathToBecomingALordInnadril.countFollower(quests, click.player());
         click.open("30969-06.html");
     }
 
