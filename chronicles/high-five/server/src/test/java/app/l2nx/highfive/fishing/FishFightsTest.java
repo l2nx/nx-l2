@@ -28,7 +28,6 @@ import app.l2nx.highfive.fishing.view.FishFought.Action;
 import app.l2nx.highfive.fishing.view.FishFought.Outcome;
 import app.l2nx.highfive.fishing.view.LineReeledIn;
 import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.fishing.FishingMonster;
 import app.l2nx.highfive.message.MessageKey;

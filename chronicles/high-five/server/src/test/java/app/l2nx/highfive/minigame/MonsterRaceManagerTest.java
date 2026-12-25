@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers.games;
+package app.l2nx.highfive.minigame;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -14,12 +14,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.managers.games.MonsterRaceManager.HistoryInfo;
+import app.l2nx.highfive.minigame.MonsterRaceManager.HistoryInfo;
+import app.l2nx.highfive.minigame.repository.MonsterRaceBet;
+import app.l2nx.highfive.minigame.repository.MonsterRaceBetRepository;
+import app.l2nx.highfive.minigame.repository.MonsterRaceRepository;
+import app.l2nx.highfive.minigame.repository.MonsterRaceResult;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.minigame.MonsterRaceBetRepository;
-import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
-import app.l2nx.highfive.repository.minigame.model.MonsterRaceBet;
-import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;

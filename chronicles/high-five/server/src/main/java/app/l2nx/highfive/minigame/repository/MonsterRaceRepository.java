@@ -2,9 +2,8 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.repository.minigame;
+package app.l2nx.highfive.minigame.repository;
 
-import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;

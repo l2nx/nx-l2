@@ -36,7 +36,6 @@ import app.l2nx.highfive.fishing.view.FishFought.Outcome;
 import app.l2nx.highfive.fishing.view.FishHooked;
 import app.l2nx.highfive.fishing.view.FishHooked.Difficulty;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.fishing.FishingMonster;
 import app.l2nx.highfive.mechanics.script.Quest;
