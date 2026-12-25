@@ -243,6 +243,25 @@ class WriteBehindTest {
         }
 
         @Test
+        void link_shouldKeepItsOwnPause_whenTheDatabaseAnswersAtOnce() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            doNothing().when(jdbc).execute(QUESTION);
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            runPass();
+            runWrites();
+            // The question.
+            runWrites();
+            assertThat(written).isEmpty();
+            assertThat(writer.isDatabaseAway()).isFalse();
+            away = false;
+
+            tickAt(1_000);
+
+            assertThat(written).containsExactlyInAnyOrder(FIRST, SECOND);
+        }
+
+        @Test
         void hold_shouldRefuse_whileTheDatabaseIsAway() {
             registerChanged(FIRST);
             registerChanged(SECOND);

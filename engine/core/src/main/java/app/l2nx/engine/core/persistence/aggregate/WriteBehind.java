@@ -643,13 +643,15 @@ public final class WriteBehind implements AggregateHolds {
         if (group.timer && !lastSaves) {
             return;
         }
-        if (writer.isDatabaseAway()) {
-            requestIn(group, QUESTION_PAUSE.toMillis());
-            return;
-        }
         final long now = loop.gameNow();
         if (now < group.notBefore) {
             requestIn(group, group.notBefore - now);
+            return;
+        }
+        // Often a single connection was lost and the database is back at once: somebody may wait for this save to come
+        // in again.
+        if (writer.isDatabaseAway()) {
+            requestIn(group, BUSY_RETRY_MILLIS);
             return;
         }
         for (UUID member : group.members) {
