@@ -91,7 +91,9 @@ Rules for the code of the sending, from the review of the first part `[C]`:
 - **Whether a viewer has the player in view is a bit at the shown player,** not a question to the view of the viewer. `CrowdChoiceBenchmark`, 2,500 players who see each other `[M]`: the 400
   nearest cost 39.5 µs with 400 questions to 400 views and 7.2 µs with bits. A whole choice with the views is 43 µs, at 1,250 choices a second 54 ms, 5% of the loop; with the bits about
   11 µs and 14 ms `[C]`. The bits use the player numbers of decision 12, 3 MB more, and are kept only for players in a crowd.
-- **Filling the grid** with 10,000 players costs 0.27 ms `[M]`, twice a second.
+- **The grid is one table of 256 by 256 places,** and cells that share a place hang on a chain. Cells next to each other lie next to each other in memory, which a hash map scatters. The chosen
+  are a list and a row of bits by player number instead of a hash set. Filling the grid with 10,000 players costs 0.34 to 0.39 ms `[M]`, twice a second, about as before; one choice in the
+  crowd of a siege is about a third cheaper, 16.4 µs after 26.5 µs `[M]`, measured in different runs. A square of cells for each region chose as fast and took twice as long to fill.
 
 ## Measured with 1,000
 
