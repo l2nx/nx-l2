@@ -982,3 +982,50 @@ Custom/Captcha.ini | CaptchaAttempts | l2nx.captcha.attempts | 2
 Custom/Captcha.ini | Punishment | l2nx.captcha.punishment | 0 | town
 Custom/Captcha.ini | JailTime | l2nx.captcha.jail.length | 2 | 2m
 Custom/Captcha.ini | DoubleJailTime | l2nx.captcha.jail.doubles | False
+Custom/AutoPlay.ini | EnableAutoPlay | l2nx.autoplay.enabled | False
+Custom/AutoPlay.ini | EnableAutoPotion | l2nx.autoplay.uses-potions | True
+Custom/AutoPlay.ini | EnableAutoSkill | l2nx.autoplay.uses-skills | True
+Custom/AutoPlay.ini | EnableAutoItem | l2nx.autoplay.uses-items | True
+Custom/AutoPlay.ini | ResumeAutoPlay | l2nx.autoplay.resumes | False
+Custom/AutoPlay.ini | AssistLeader | l2nx.autoplay.assists-leader | False
+Custom/AutoPlay.ini | ShortRange | l2nx.autoplay.short-range | 600
+Custom/AutoPlay.ini | LongRange | l2nx.autoplay.long-range | 1400
+Custom/AutoPlay.ini | AutoPlayPremium | l2nx.autoplay.premium-only | False
+Custom/AutoPlay.ini | DisabledSkillIds | l2nx.autoplay.never-skills | 42
+Custom/AutoPlay.ini | DisabledItemIds | l2nx.autoplay.never-items | 
+Custom/AutoPlay.ini | IgnoredAutoPickItems | l2nx.autoplay.left-items | 8190, 8689
+Custom/AutoPlay.ini | AutoPlayLoginMessage | l2nx.autoplay.greeting | 
+Custom/AutoPotions.ini | AutoPotionsEnabled | l2nx.autoplay.potions.enabled | false
+Custom/AutoPotions.ini | AutoPotionsInOlympiad | l2nx.autoplay.potions.in-olympiad | false
+Custom/AutoPotions.ini | AutoPotionMinimumLevel | l2nx.autoplay.potions.min-level | 1
+Custom/AutoPotions.ini | AutoCpEnabled | (no switch any more, l2nx.autoplay.potions.cp.items without an id turns it off) | true
+Custom/AutoPotions.ini | AutoCpPercentage | l2nx.autoplay.potions.cp.below | 70
+Custom/AutoPotions.ini | AutoCpItemIds | l2nx.autoplay.potions.cp.items | 5592,5591
+Custom/AutoPotions.ini | AutoHpEnabled | (no switch any more, l2nx.autoplay.potions.hp.items without an id turns it off) | true
+Custom/AutoPotions.ini | AutoHpPercentage | l2nx.autoplay.potions.hp.below | 70
+Custom/AutoPotions.ini | AutoHpItemIds | l2nx.autoplay.potions.hp.items | 1540,1539,1061,1060
+Custom/AutoPotions.ini | AutoMpEnabled | (no switch any more, l2nx.autoplay.potions.mp.items without an id turns it off) | true
+Custom/AutoPotions.ini | AutoMpPercentage | l2nx.autoplay.potions.mp.below | 70
+Custom/AutoPotions.ini | AutoMpItemIds | l2nx.autoplay.potions.mp.items | 728
+Custom/OfflinePlay.ini | EnableOfflinePlayCommand | l2nx.character.offline-play.enabled | False
+Custom/OfflinePlay.ini | RestoreAutoPlayOffliners | l2nx.character.offline-play.restored | True
+Custom/OfflinePlay.ini | OfflinePlayPremium | l2nx.character.offline-play.premium-only | False
+Custom/OfflinePlay.ini | OfflinePlayLogoutOnDeath | l2nx.character.offline-play.ends-at-death | True
+Custom/OfflinePlay.ini | OfflinePlayDisconnectSameAccount | l2nx.character.offline-play.ends-at-login | False
+Custom/OfflinePlay.ini | OfflinePlayLoginMessage | l2nx.character.offline-play.greeting | 
+Custom/OfflinePlay.ini | OfflinePlaySetNameColor | l2nx.character.offline-play.look.changes-name-color | True
+Custom/OfflinePlay.ini | OfflinePlayNameColor | l2nx.character.offline-play.look.name-color | 808080
+Custom/OfflinePlay.ini | OfflinePlayAbnormalEffect | l2nx.character.offline-play.look.visual-effects | 
+Custom/OfflineTrade.ini | OfflineTradeEnable | l2nx.trade.offline.stores | False
+Custom/OfflineTrade.ini | OfflineCraftEnable | l2nx.trade.offline.workshops | False
+Custom/OfflineTrade.ini | OfflineModeInPeaceZone | l2nx.trade.offline.in-peace-zones-only | True
+Custom/OfflineTrade.ini | OfflineModeNoDamage | l2nx.trade.offline.invulnerable | True
+Custom/OfflineTrade.ini | OfflineSetNameColor | l2nx.trade.offline.look.changes-name-color | True
+Custom/OfflineTrade.ini | OfflineNameColor | l2nx.trade.offline.look.name-color | 808080
+Custom/OfflineTrade.ini | OfflineFame | l2nx.trade.offline.gains-fame | True
+Custom/OfflineTrade.ini | RestoreOffliners | l2nx.trade.offline.restored | True
+Custom/OfflineTrade.ini | OfflineMaxDays | l2nx.trade.offline.restored-for | 0 | 0s
+Custom/OfflineTrade.ini | OfflineDisconnectFinished | l2nx.trade.offline.ends-when-done | True
+Custom/OfflineTrade.ini | OfflineDisconnectSameAccount | l2nx.trade.offline.ends-at-login | False
+Custom/OfflineTrade.ini | EnableOfflineCommand | l2nx.trade.offline.command | True
+Custom/OfflineTrade.ini | OfflineAbnormalEffect | l2nx.trade.offline.look.visual-effects | 

@@ -26,7 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.character.OfflinePlays;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.PetSkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
@@ -116,7 +116,7 @@ public class AutoUseTaskManager {
 
                     final boolean isInPeaceZone = player.isInsideZone(ZoneId.PEACE);
 
-                    if (AutoPlayConfig.ENABLE_AUTO_ITEM && !isInPeaceZone) {
+                    if (GameSettings.AUTO_HUNT.get().usesItems() && !isInPeaceZone) {
                         try (IntSnapshot itemIds = ScratchBuffers.intEmpty()) {
                             AutoPlayChoices.useOf(player).collectAutoSupplyItems(itemIds);
                             ITEMS:
@@ -176,7 +176,7 @@ public class AutoUseTaskManager {
                         }
                     }
 
-                    if (AutoPlayConfig.ENABLE_AUTO_POTION
+                    if (GameSettings.AUTO_HUNT.get().usesPotions()
                             && !isInPeaceZone
                             && (player.getCurrentHpPercent()
                                     < AutoPlayChoices.huntOf(player).getAutoPotionPercent())) {
@@ -203,7 +203,7 @@ public class AutoUseTaskManager {
                         }
                     }
 
-                    if (AutoPlayConfig.ENABLE_AUTO_SKILL) {
+                    if (GameSettings.AUTO_HUNT.get().usesSkills()) {
                         try (IntSnapshot buffIds = ScratchBuffers.intEmpty()) {
                             AutoPlayChoices.useOf(player).collectAutoBuffs(buffIds);
                             BUFFS:

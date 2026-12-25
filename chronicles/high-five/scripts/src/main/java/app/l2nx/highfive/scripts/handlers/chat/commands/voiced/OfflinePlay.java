@@ -28,7 +28,7 @@ import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -54,9 +54,13 @@ public class OfflinePlay implements IVoicedCommandHandler {
     private static final String[] VOICED_COMMANDS = {"offlineplay"};
 
     private static final Consumer<OnPlayerLogin> ON_PLAYER_LOGIN = event -> {
-        if (OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND && !OfflinePlayConfig.OFFLINE_PLAY_LOGIN_MESSAGE.isEmpty()) {
+        if (GameSettings.OFFLINE_PLAY.get().enabled()
+                && GameSettings.OFFLINE_PLAY.get().greeting() != null) {
             ChatService.notice(
-                    event.player(), ChatType.ANNOUNCEMENT, "OfflinePlay", OfflinePlayConfig.OFFLINE_PLAY_LOGIN_MESSAGE);
+                    event.player(),
+                    ChatType.ANNOUNCEMENT,
+                    "OfflinePlay",
+                    GameSettings.OFFLINE_PLAY.get().greeting());
         }
     };
 
@@ -68,7 +72,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player player, String target) {
-        if (command.equals("offlineplay") && OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND) {
+        if (command.equals("offlineplay") && GameSettings.OFFLINE_PLAY.get().enabled()) {
             if (!mayLeave(player)) {
                 return false;
             }
@@ -89,7 +93,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
     }
 
     private static boolean mayLeave(Player player) {
-        if (OfflinePlayConfig.OFFLINE_PLAY_PREMIUM && !Premiums.isOn(player)) {
+        if (GameSettings.OFFLINE_PLAY.get().premiumOnly() && !Premiums.isOn(player)) {
             player.tell(ScreenTextShown.of(ServerText.PREMIUM_ONLY_COMMAND, Duration.ofSeconds(5)));
             player.tell(ServerText.PREMIUM_ONLY_COMMAND);
             player.tell(ActionCancelled.INSTANCE);
@@ -120,7 +124,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
     }
 
     private static void leave(Player player) {
-        if (!OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND || !mayLeave(player)) {
+        if (!GameSettings.OFFLINE_PLAY.get().enabled() || !mayLeave(player)) {
             return;
         }
 

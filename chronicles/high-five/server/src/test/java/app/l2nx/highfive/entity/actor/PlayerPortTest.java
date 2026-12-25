@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -18,6 +19,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.GameClient;
@@ -86,6 +88,7 @@ class PlayerPortTest {
             ReflectionTestUtils.setField(player, "clientView", view);
             when(client.port()).thenReturn(port);
             doNothing().when(player).broadcastUserInfo();
+            doReturn(mock(PlayerAppearance.class)).when(player).getAppearance();
 
             WorldLoopExtension.runInPass(() -> {
                 player.setClient(client);

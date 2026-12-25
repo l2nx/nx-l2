@@ -7,10 +7,13 @@ package app.l2nx.highfive.config;
 import app.l2nx.boot.settings.MovedSettings;
 import app.l2nx.boot.settings.ReloadableSettings;
 import app.l2nx.boot.settings.Setting;
+import app.l2nx.highfive.autoplay.AutoHuntSettings;
+import app.l2nx.highfive.autoplay.AutoPotionSettings;
 import app.l2nx.highfive.block.SilenceSettings;
 import app.l2nx.highfive.character.BirthdaySettings;
 import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.CharacterDeletionSettings;
+import app.l2nx.highfive.character.OfflinePlaySettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
 import app.l2nx.highfive.chat.ChatSettings;
@@ -80,6 +83,7 @@ import app.l2nx.highfive.subclass.SubclassSettings;
 import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.trade.BuffSaleSettings;
+import app.l2nx.highfive.trade.OfflineTradeSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
 import app.l2nx.highfive.vehicle.VehicleSettings;
@@ -280,6 +284,14 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<CaptchaSettings> CAPTCHA = Setting.of(CaptchaSettings.class);
 
+    public static final Setting<AutoHuntSettings> AUTO_HUNT = Setting.of(AutoHuntSettings.class);
+
+    public static final Setting<AutoPotionSettings> AUTO_POTIONS = Setting.of(AutoPotionSettings.class);
+
+    public static final Setting<OfflinePlaySettings> OFFLINE_PLAY = Setting.of(OfflinePlaySettings.class);
+
+    public static final Setting<OfflineTradeSettings> OFFLINE_TRADE = Setting.of(OfflineTradeSettings.class);
+
     static final List<Setting<?>> RELOADABLE = List.of(
             DEVELOPMENT,
             GEO_EDITOR,
@@ -376,7 +388,11 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             BUFF_SALE,
             TRANSMOG,
             COUPLE,
-            CAPTCHA);
+            CAPTCHA,
+            AUTO_HUNT,
+            AUTO_POTIONS,
+            OFFLINE_PLAY,
+            OFFLINE_TRADE);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

@@ -91,7 +91,7 @@ class ConfigReloadTest {
         final Map<String, String> expected = contents();
         final ConfigFiles files = reload.read();
         file(files, "Player.ini").setProperty("HpRegenMultiplier", "77");
-        file(files, "Custom/AutoPotions.ini").setProperty("AutoCpItemIds", "1");
+        file(files, "Custom/Rebirth.ini").setProperty("RebirthMin", "76");
         file(files, name).setProperty(key, value);
 
         assertThatThrownBy(() -> reload.swap(files))

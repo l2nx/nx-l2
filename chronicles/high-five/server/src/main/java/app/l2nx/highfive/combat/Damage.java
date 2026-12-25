@@ -25,8 +25,8 @@ package app.l2nx.highfive.combat;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -342,7 +342,7 @@ public final class Damage {
     }
 
     private static boolean isSafeInItsStore(Player player) {
-        return OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE
+        return GameSettings.OFFLINE_TRADE.get().invulnerable()
                 && (player.getClient() != null)
                 && player.getClient().isDetached()
                 && OfflineTraderTable.isStoreKept(PrivateStores.kindOf(player));

@@ -10,16 +10,17 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.question.Questions;
+import app.l2nx.highfive.trade.OfflineTradeSettings;
 import app.l2nx.highfive.trade.PrivateStores;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -31,22 +32,14 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.OFFLINE_TRADE")
 class OfflineTest {
-    private boolean command;
-    private boolean trade;
-
-    @BeforeEach
-    void allow() {
-        command = OfflineTradeConfig.ENABLE_OFFLINE_COMMAND;
-        trade = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-        OfflineTradeConfig.ENABLE_OFFLINE_COMMAND = true;
-        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-    }
+    private final ChangedSetting<OfflineTradeSettings> settings =
+            ChangedSetting.of(GameSettings.OFFLINE_TRADE, "stores=true");
 
     @AfterEach
     void restore() {
-        OfflineTradeConfig.ENABLE_OFFLINE_COMMAND = command;
-        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = trade;
+        settings.close();
     }
 
     @ParameterizedTest(name = "store still open {0}, feature still on {1}: {2}")
@@ -67,7 +60,7 @@ class OfflineTest {
             WorldLoopExtension.runInPass(() -> new Offline().onCommand("offline", player, null));
 
             stores.when(() -> PrivateStores.isOpen(player)).thenReturn(open);
-            OfflineTradeConfig.ENABLE_OFFLINE_COMMAND = enabled;
+            settings.to("stores=true", "command=" + enabled);
             WorldLoopExtension.runInPass(() -> Questions.answer(player, 1, true));
         }
 

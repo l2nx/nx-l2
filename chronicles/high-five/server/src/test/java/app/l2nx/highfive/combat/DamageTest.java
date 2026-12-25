@@ -12,9 +12,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
@@ -50,6 +51,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.OFFLINE_TRADE")
 class DamageTest {
     @BeforeEach
     void ids() {
@@ -95,13 +97,8 @@ class DamageTest {
     })
     void strike_shouldSpareAnOfflineStore_whichItsSettingKeeps(
             PrivateStoreType kind, boolean trade, boolean craft, boolean spared) {
-        final boolean noDamage = OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE;
-        final boolean tradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-        final boolean craftEnabled = OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
-        OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE = true;
-        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = trade;
-        OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craft;
-        try {
+        try (ChangedSetting<?> _ =
+                ChangedSetting.of(GameSettings.OFFLINE_TRADE, "stores=" + trade, "workshops=" + craft)) {
             final Player trader = player();
             final GameClient client = mock(GameClient.class);
             when(client.isDetached()).thenReturn(true);
@@ -115,10 +112,6 @@ class DamageTest {
 
                 assertThat(trader.vitals().cp()).isEqualTo(spared ? 1_000.0 : 700.0);
             });
-        } finally {
-            OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE = noDamage;
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = tradeEnabled;
-            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craftEnabled;
         }
     }
 

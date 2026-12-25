@@ -29,9 +29,6 @@ import app.l2nx.highfive.character.repository.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.AutoPotionsConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -95,16 +92,25 @@ public final class OfflinePlays {
 
         player.tell(WorldLeft.INSTANCE);
 
-        if (OfflinePlayConfig.OFFLINE_PLAY_SET_NAME_COLOR) {
-            player.getAppearance().setNameColor(OfflinePlayConfig.OFFLINE_PLAY_NAME_COLOR);
+        if (GameSettings.OFFLINE_PLAY.get().look().changesNameColor()) {
+            player.getAppearance()
+                    .setNameColor(GameSettings.OFFLINE_PLAY.get().look().nameColorCode());
         }
 
-        if (!OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.isEmpty()) {
+        if (!GameSettings.OFFLINE_PLAY.get().look().visualEffects().isEmpty()) {
             VisualEffects.start(
                     player,
                     true,
-                    OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.get(
-                            ClockBridge.random().nextInt(OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.size())));
+                    GameSettings.OFFLINE_PLAY
+                            .get()
+                            .look()
+                            .visualEffects()
+                            .get(ClockBridge.random()
+                                    .nextInt(GameSettings.OFFLINE_PLAY
+                                            .get()
+                                            .look()
+                                            .visualEffects()
+                                            .size())));
         }
 
         player.broadcastUserInfo();
@@ -116,14 +122,14 @@ public final class OfflinePlays {
 
     /** @return the automatic play to restore after a restart: present while the character plays offline */
     public static List<CharacterOfflinePlaySetting> settingRowsOf(Player player) {
-        if (!OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS || !isOn(player) || !AutoPlayers.isPlaying(player)) {
+        if (!GameSettings.OFFLINE_PLAY.get().restored() || !isOn(player) || !AutoPlayers.isPlaying(player)) {
             return List.of();
         }
         final List<CharacterOfflinePlaySetting> rows = new ArrayList<>();
         rows.add(row(player, OfflinePlayEntryType.PLAYING, null));
         AutoShots.of(player)
                 .forEach((int itemId) -> rows.add(row(player, OfflinePlayEntryType.ACTIVE_SOULSHOT, itemId)));
-        if (AutoPotionsConfig.AUTO_POTIONS_ENABLED
+        if (GameSettings.AUTO_POTIONS.get().enabled()
                 && AutoPotionTaskManager.getInstance().hasPlayer(player)) {
             rows.add(row(player, OfflinePlayEntryType.CUSTOM_AUTO_POTION_SYSTEM, null));
         }
@@ -140,8 +146,8 @@ public final class OfflinePlays {
 
     /** @return the group to restore after a restart: present while both this member and its leader play automatically */
     public static Optional<CharacterOfflinePlayPartyMember> partyRowOf(Player player) {
-        if (!OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS
-                || !AutoPlayConfig.ENABLE_AUTO_ASSIST
+        if (!GameSettings.OFFLINE_PLAY.get().restored()
+                || !GameSettings.AUTO_HUNT.get().assistsLeader()
                 || !AutoPlayers.isPlaying(player)) {
             return Optional.empty();
         }
