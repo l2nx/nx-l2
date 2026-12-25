@@ -189,7 +189,8 @@ class Q00648_AnIceMerchantsDreamTest {
         finish(second);
         finish(second);
 
-        assertThat(play.pagesOf(player)).containsExactly("32023-03.html", "32023-04.html", first, first, page);
+        assertThat(play.pagesOf(player))
+                .containsExactly("32023-03.html", "32023-04.html", first, first, page, "noquest.htm");
         assertThat(bag.content()).isEqualTo(page.equals(DONE) ? Map.of(SILVER, 2L, BLACK, 1L) : Map.of(SILVER, 2L));
     }
 
@@ -203,7 +204,7 @@ class Q00648_AnIceMerchantsDreamTest {
         finish(FILE);
 
         assertThat(bag.content()).isEqualTo(Map.of(SILVER, 1L));
-        assertThat(play.pagesOf(player)).containsExactly("32023-04.html");
+        assertThat(play.pagesOf(player)).containsExactly("32023-04.html", "noquest.htm", "noquest.htm");
     }
 
     @Test

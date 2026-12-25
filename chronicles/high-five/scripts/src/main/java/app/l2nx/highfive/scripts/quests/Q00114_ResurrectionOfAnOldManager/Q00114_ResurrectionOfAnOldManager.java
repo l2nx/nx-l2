@@ -522,11 +522,10 @@ public final class Q00114_ResurrectionOfAnOldManager implements Script {
     }
 
     private void receiveTheSignal(Sight sight) {
-        if (!sight.seen().isPlayer()) {
+        if (!(sight.seen() instanceof Player player)) {
             return;
         }
 
-        final Player player = sight.seen().asPlayer();
         final QuestProgress progress = quests.of(player, getClass());
         if (progress.isAtStep(SEARCH_FOR_THE_TRANSMITTER)
                 && items.exchange(player, Items.item(DETECTOR, 1), Items.item(DETECTOR_WITH_A_SIGNAL, 1))

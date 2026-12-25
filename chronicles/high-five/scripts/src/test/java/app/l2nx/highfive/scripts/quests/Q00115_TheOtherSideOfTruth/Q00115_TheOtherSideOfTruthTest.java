@@ -151,8 +151,17 @@ class Q00115_TheOtherSideOfTruthTest {
 
         assertThat(bag.content()).isEqualTo(Map.of(TABLET, 1L));
         assertThat(step()).isEqualTo(8);
-        assertThat(play.pagesOf(player).subList(7, 11))
-                .containsExactly(PICK_UP, "32021-04.html", "32021-05.html", CHECK_THE_GROUND);
+        assertThat(play.pagesOf(player).subList(7, 16))
+                .containsExactly(
+                        "noquest.htm",
+                        "noquest.htm",
+                        PICK_UP,
+                        "noquest.htm",
+                        "noquest.htm",
+                        "32021-04.html",
+                        "32021-05.html",
+                        "noquest.htm",
+                        CHECK_THE_GROUND);
     }
 
     @ParameterizedTest(name = "{0} is ignored")

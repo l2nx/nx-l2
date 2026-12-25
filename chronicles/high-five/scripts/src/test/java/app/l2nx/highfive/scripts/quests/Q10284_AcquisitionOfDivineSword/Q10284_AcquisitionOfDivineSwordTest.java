@@ -97,7 +97,9 @@ class Q10284_AcquisitionOfDivineSwordTest {
         play.click(player, JINIA, "32760-06.html");
         play.click(player, JINIA, "32760-07.html");
 
-        assertThat(play.pagesOf(player)).hasSize(heard.length() + 2).endsWith(offer, greeting);
+        assertThat(play.pagesOf(player))
+                .hasSize(heard.length() + 4)
+                .endsWith(offer, greeting, "noquest.htm", "noquest.htm");
         assertThat(play.stepOf(player, NAME)).isEqualTo(2);
     }
 

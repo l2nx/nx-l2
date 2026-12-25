@@ -166,7 +166,7 @@ class Q10283_RequestOfIceMerchantTest {
         play.click(second, jinia, FAREWELL);
 
         assertThat(play.pagesOf(first)).last().isEqualTo("32760-01.html");
-        assertThat(play.pagesOf(second)).containsExactly("32760-05.html");
+        assertThat(play.pagesOf(second)).containsExactly("32760-05.html", "noquest.htm");
         assertThat(bag.content()).isEmpty();
     }
 
