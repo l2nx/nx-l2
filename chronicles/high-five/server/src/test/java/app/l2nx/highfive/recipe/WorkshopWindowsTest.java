@@ -218,7 +218,7 @@ class WorkshopWindowsTest {
 
         if (kind == PrivateStoreType.MANUFACTURE) {
             final StoreSignShown sign = new StoreSignShown(MASTER, PrivateStoreType.MANUFACTURE, "Blades");
-            replication.verify(() -> Replication.tell(List.of(customer), sign));
+            replication.verify(() -> Replication.tell(master, List.of(customer), sign));
         } else {
             replication.verifyNoInteractions();
         }
