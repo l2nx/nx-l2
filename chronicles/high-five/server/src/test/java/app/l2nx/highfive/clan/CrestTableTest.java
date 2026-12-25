@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.data.sql;
+package app.l2nx.highfive.clan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,12 +17,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.clan.CrestPictures;
+import app.l2nx.highfive.clan.repository.CrestRepository;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.crest.CrestRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

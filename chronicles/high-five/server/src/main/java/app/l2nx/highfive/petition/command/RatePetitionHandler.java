@@ -8,7 +8,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.PetitionFeedbackManager;
+import app.l2nx.highfive.petition.PetitionFeedbackManager;
 import app.l2nx.highfive.petition.PetitionRatings;
 import app.l2nx.highfive.repository.world.model.PetitionFeedback;
 import app.l2nx.highfive.session.GameContexts;
