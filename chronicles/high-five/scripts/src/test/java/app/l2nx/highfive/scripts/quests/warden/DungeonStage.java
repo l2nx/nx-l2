@@ -165,7 +165,7 @@ public final class DungeonStage implements AutoCloseable {
                 .when(dungeon)
                 .collectPlayers(any());
         when(dungeon.getNpc(anyInt()))
-                .thenAnswer(call -> npcs(call.getArgument(0))
+                .thenAnswer(call -> npcs(call.<Integer>getArgument(0))
                         .filter(npc -> npc.getInstanceId() == number)
                         .findFirst()
                         .orElse(null));

@@ -305,7 +305,8 @@ class Q00511_AwlUnderFootTest {
         stage.pass(UNTIL_A_RAID);
 
         assertThat(stage.idsOfAll()).hasSize(3);
-        verify(stage.spawns(), times(3)).spawn(anyInt(), eq(new Location(53319, 245814, -6576)), eq(run()));
+        final int run = run();
+        verify(stage.spawns(), times(3)).spawn(anyInt(), eq(new Location(53319, 245814, -6576)), eq(run));
     }
 
     @Test
