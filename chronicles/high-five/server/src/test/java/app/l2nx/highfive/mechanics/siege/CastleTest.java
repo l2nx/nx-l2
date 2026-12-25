@@ -26,7 +26,6 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.StandIns;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -76,7 +75,6 @@ import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("FeatureConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
@@ -387,23 +385,16 @@ class CastleTest {
         private static final int NOW = 268_435_458;
         private static final int REPUTATION = 10_000;
 
-        private final List<Integer> configured = List.of(
-                FeatureConfig.TAKE_CASTLE_POINTS,
-                FeatureConfig.LOOSE_CASTLE_POINTS,
-                FeatureConfig.CASTLE_DEFENDED_POINTS);
+        private ChangedSetting<ClanSettings> points;
 
         @BeforeEach
         void configurePoints() {
-            FeatureConfig.TAKE_CASTLE_POINTS = 1_500;
-            FeatureConfig.LOOSE_CASTLE_POINTS = 3_000;
-            FeatureConfig.CASTLE_DEFENDED_POINTS = 750;
+            points = ChangedSetting.of(GameSettings.CLAN);
         }
 
         @AfterEach
         void restorePoints() {
-            FeatureConfig.TAKE_CASTLE_POINTS = configured.get(0);
-            FeatureConfig.LOOSE_CASTLE_POINTS = configured.get(1);
-            FeatureConfig.CASTLE_DEFENDED_POINTS = configured.get(2);
+            points.close();
         }
 
         /** The castle has changed hands before the siege, which has to make no difference. */

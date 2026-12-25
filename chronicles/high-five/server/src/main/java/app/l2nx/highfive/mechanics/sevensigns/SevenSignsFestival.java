@@ -36,6 +36,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -1027,7 +1028,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
                 ? player.getClan()
                 : ClanTable.getInstance().findClanOfMember(memberId).orElse(null);
         if (clan != null) {
-            clan.addReputationScore(FeatureConfig.FESTIVAL_WIN_POINTS);
+            clan.addReputationScore(GameSettings.CLAN.get().reputation().festivalWon());
             final MessageShownBuilder sm = MessageShown.builder(
                     MessageKey
                             .CLAN_MEMBER_C1_WAS_AN_ACTIVE_MEMBER_OF_THE_HIGHEST_RANKED_PARTY_IN_THE_FESTIVAL_OF_DARKNESS_S2_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE);
@@ -1035,7 +1036,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
                     player != null
                             ? player.getName()
                             : CharInfoTable.getInstance().getNameById(memberId));
-            sm.number(FeatureConfig.FESTIVAL_WIN_POINTS);
+            sm.number(GameSettings.CLAN.get().reputation().festivalWon());
             clan.broadcastToOnlineMembers(sm.build());
         }
     }
