@@ -620,3 +620,4 @@ NPC.ini | PetHpRegenMultiplier | l2nx.pet.hp-regeneration | 100
 NPC.ini | PetMpRegenMultiplier | l2nx.pet.mp-regeneration | 100
 NPC.ini | ForceDeleteMinions | l2nx.monster.minions.go-with-their-leader | False
 NPC.ini | CustomMinionsRespawnTime | (the data of the leaders have these times now, write any other under l2nx.monster.minions.respawn as "22450: 30s") | 22450,30;22424,30;22425,30;22426,30;22427,30;22428,30;22429,30;22430,30;22432,30;22433,30;22434,30;22435,30;22436,30;22437,30;22438,30;25596,30
+General.ini | ServerGMOnly | l2nx.game.listing.gm-only | False

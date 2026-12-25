@@ -312,6 +312,7 @@ How the server list of the client shows this server. A game master changes it in
 | `age`         | `0`     | 15 or 18; any other value shows as none                                                                                    |
 | `brackets`    | `false` | whether [] stands before the name                                                                                          |
 | `max-players` | `2000`  | in the game at once                                                                                                        |
+| `gm-only`     | `false` | whether only accounts of game masters may enter                                                                            |
 
 ## l2nx.game.names
 

@@ -33,7 +33,6 @@ import app.l2nx.engine.core.loop.timer.TimerSpec;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.itemauction.ItemAuctionManager;
@@ -172,7 +171,7 @@ public class Shutdown {
 
     private void closeLogin() {
         if (LoginService.getInstance().getStatus() != ListingStatus.DOWN) {
-            LoginService.getInstance().setStatus(ListingStatus.DOWN);
+            LoginService.getInstance().close();
         }
     }
 
@@ -207,8 +206,7 @@ public class Shutdown {
         shutdownMode = ABORT;
 
         if (LoginService.getInstance().getStatus() == ListingStatus.DOWN) {
-            LoginService.getInstance()
-                    .setStatus((GeneralConfig.SERVER_GMONLY) ? ListingStatus.GM_ONLY : ListingStatus.AUTO);
+            LoginService.getInstance().reopen();
         }
 
         if (GameSettings.RESTART_UNDER_LOAD.get().enabled()) {

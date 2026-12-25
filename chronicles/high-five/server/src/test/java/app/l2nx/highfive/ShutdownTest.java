@@ -44,7 +44,6 @@ import org.springframework.context.support.GenericApplicationContext;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("LoginService")
 @ResourceLock("Shutdown")
 class ShutdownTest {
@@ -174,6 +173,17 @@ class ShutdownTest {
                     .extracting(Announcement::secondsLeft)
                     .containsExactly(30);
             assertThat(listing.getStatus()).isEqualTo(ListingStatus.AUTO);
+        }
+
+        @Test
+        void abort_shouldLetOnlyGameMastersIn_whenOneHasSetItSoBefore() {
+            listing.setStatus(ListingStatus.GM_ONLY);
+            WorldLoopExtension.runInPass(() -> shutdown.startShutdown(null, 30, false));
+            passSeconds(10);
+
+            WorldLoopExtension.runInPass(() -> shutdown.abort(null));
+
+            assertThat(listing.getStatus()).isEqualTo(ListingStatus.GM_ONLY);
         }
 
         @Test

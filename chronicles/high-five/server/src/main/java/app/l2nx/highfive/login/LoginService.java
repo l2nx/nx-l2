@@ -240,7 +240,23 @@ public class LoginService {
 
     public void setStatus(ListingStatus status) {
         listing.setStatus(status);
-        port.publishListing(Map.of(ListingAttribute.STATUS, status.code()));
+        publishStatus();
+    }
+
+    /** For a server that is going down: nobody can enter it any more. */
+    public void close() {
+        listing.close();
+        publishStatus();
+    }
+
+    /** The server stays after all, and whoever could enter it before {@link #close} can do so again. */
+    public void reopen() {
+        listing.reopen();
+        publishStatus();
+    }
+
+    private void publishStatus() {
+        port.publishListing(Map.of(ListingAttribute.STATUS, listing.getStatus().code()));
     }
 
     public int getMaxPlayers() {
