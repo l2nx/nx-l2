@@ -45,6 +45,10 @@ flowchart LR
   drop table.
 - **`Damageable`** is what a blow can strike, a creature or a door. A sealed class and not an interface, since what is
   struck is always in the world: a blow knows its place without a cast.
+- **HP goes down in one class,** `Damage`, with a method for each kind of target that is read from top to bottom. HP, MP and CP
+  live in `Vitals`, which knows no packet, timer or rule and is written through `Health`; `VitalsArchitectureTest` holds both. A
+  target that decides for itself who can hurt it, such as a gate, a siege flag or a ward, says so through `DamageRule`. Rejected:
+  overrides in fifteen classes, where a blow at a player had to be read in four files.
 - **Component.** The state of one concern and its own invariants (HP between 0 and the maximum). It knows no other
   component, packet or rule and starts no timer.
 - **System.** The logic of one concern, without state of a single entity. Only the system that owns a component changes
@@ -82,6 +86,8 @@ flowchart LR
       in none of its sieges shows a castle before a fort before a clan hall, as the client has room for one. Every way
       to attack gets the same answer, also when only one of the two is in the zone; in the siege of a fort or a clan
       hall only area skills and cubics spare the own side;
+    - the attackers of a castle spare each other until it changes hands for the first time; from then on only the own side is
+      spared, and who attacked together is an enemy;
     - nothing harmful reaches the opponent before the olympiad match starts;
     - a hit that takes no HP has no consequence: no absorption, reflection, hate or triggered skill;
     - a guard looks for the summon it attacks, not for its hidden master.
@@ -143,6 +149,17 @@ form a cycle, which Spring Modulith rejects.
 - **Facts go up, rules are asked.** The core names no feature: it publishes what happened (`CreatureDied`), and it asks
   rules through interfaces it owns (hostility, damage reduction, what an attack consumes).
 - **Items are above the core,** `GroundItem` too. `item` hands the core one value with the facts of what is worn.
+- **An object of the world stays in `entity.actor`, its rules go into the slice** (`Door`, `Vehicle`). The class holds only its
+  state there: where it is, how it moves, who is on board. Packets, routes, licences and timetables are of the slice. Rejected:
+  the class in the slice, since `movement` asks a player for its ship and `vehicle` ends the walk of a passenger, a circle.
+- **Which classes a character has and which is in play is of the slice `playerclass`,** and everybody asks it there; `subclass`
+  above it adds, changes and replaces them. Shortcuts, recipes and hennas ask for the class while a change of the class calls
+  them, so one slice for both would be a circle. Rejected: leaving the questions on `Player`.
+- **What a death costs and in which order is a slice of its own,** `death`, above `combat`, `loot`, `vitality` and `clan`; only
+  `Player` calls it. In `combat` it would close a circle, since vitality and loot depend on combat already. Rejected: an event with
+  listeners, which promise no order.
+
+> 🤖 Machine decision, 2026-12-24: these three places were chosen by us while the code moved. Not validated by a human.
 
 ### 1.5 Rules checked by the build
 
@@ -320,7 +337,15 @@ Every step lands in pieces of hours, and the server is playable after each.
   is in `LiveItems`, a `GroundItem` in `World`, both under one handle, as the client sees one id; it is released once,
   when the item is in neither. The two move to the module `item` only when `WorldObject` is in a module, since Spring
   Modulith rejects a class whose parent is in none.
-- **Not decided here:** how stats are calculated, the skill engine, AI behaviour, the script API.
+- **Accepted as the aim, not built:**
+  - **Each reflection gets a sparse map of regions of its own.** Today all of them share the grid of the open world, and objects
+    are told apart by comparing the instance.
+  - **An NPC has one current state out of a closed set; a player has a queue of actions and does not think.** Today it is the
+    imported model of `CreatureAI` and `AttackableAI`. With it a monster that cannot reach its attacker shall take another target
+    or go home: today every hit renews its attack timeout, so who stands out of its reach shoots it without risk.
+  - **The targets of a skill are data (origin, shape, filter), a `Skill` never changes, an unknown effect stops the start.** Today
+    each kind of target is a handler, and an unknown effect is a warning.
+- **Decided elsewhere:** how stats are calculated ([stats](stats.md)), the script API ([015](../015-script-api.md)).
 
 ### 1.13 What stays in `Player`, and why
 

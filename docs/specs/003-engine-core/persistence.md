@@ -124,6 +124,14 @@ key and no ledger.
 - **A test of a save allows no failed save** but the one it makes fail itself. The next try reconciles with the
   database, so the end is as it should be although the save was wrong: six cases of `HeldAgainTest` were green like that
   without the code they were written for.
+- **A deal goes whole or not at all, in every window alike.** Containers change only through `ItemTransfers`
+  (`ItemMovesArchitectureTest`), which checks everything before the first item moves: room and weight are counted on the result,
+  so a player above a limit may still trade down. A game master is free of the weight only in diet mode. Rejected: line by line in
+  a private store, another rule for one window.
+- **A reward is no deal and is never refused:** it stays in a full bag above the limit, with a message. Only adena above its limit
+  is lost, with a message and a line in the log. Rejected: laying it on the ground, where anybody may take it.
+
+  > 🤖 Machine decision, 2026-12-22: both rules hold for the whole game. Not validated by a human.
 - **Rejected: every transfer as a value transaction.** The key and the ledger would be the only gain, for a reservation,
   an apply and a refusal path per flow.
 
@@ -225,7 +233,9 @@ flowchart TB
   to values that never change, off the loop the rows built from them. What a snapshot refers to is replaced by a change
   and never changed itself (`SnapshotRules`). It goes with the commit
   ([#579](https://github.com/l2nx/nx-l2/issues/579)): kept, it took a sixth of the memory of an item (619 bytes with 100
-  items per player).
+  items per player). Rejected for now: one row object shared by the item and the snapshot. It would save some 3 % of the heap
+  more, but changes the comparison that decides what is saved, where a mistake loses or doubles items; worth another look when
+  bags hold 300 items and more on average.
 - **The same reference is the same part** ([#340](https://github.com/l2nx/nx-l2/issues/340)). A part may name its state,
   one immutable value every change replaces whole; while it is the instance of the last commit, no row is built. It is
   no dirty flag, as the reference is the state.

@@ -26,6 +26,10 @@ brings the base.
 - **A formula is a plain method over numbers** (`DerivedStats`), one per stat that has one.
 - **What was a function without being a formula is a source:** henna, the armour set, and the bare defence of a covered
   slot (a negative `BASE` of the worn item).
+- **What is worn gives its bonus as a whole:** `EquipmentBonus.of` reckons it anew from all worn items after a change, so taking
+  off undoes nothing. A skill has its givers (`Skills.grant`, `revoke`, with a `SkillSource`): the highest level of all counts, and
+  when that one goes the next is back. Rejected: listeners that undo what they did, five of them each with its own pair of
+  branches; a second item with the same skill lost it.
 - **A source is an object, compared by identity:** two worn items may carry the same augmentation, so the source is the
   item's own list and never the shared `Options`.
 

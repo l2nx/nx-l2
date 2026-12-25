@@ -15,6 +15,11 @@ It serves three purposes:
 2. **Ready-made build.** Anyone who wants to run a server gets one with L2NX integration out of the box.
 3. **Community development.** The engine is maintained in the open, not by a single person.
 
+**Size** (owner, 2026-12-23): 10,000 connected players, 2,600 of them fighting in one place. Characters without a client, such
+as offline stores, do not count towards it, since they cost next to nothing; a capacity run has 2,500 offline stores beside the
+10,000. Earlier texts name 2,500 for one place. The world never stands still for any of it: no pass of the loop over 50 ms
+([execution](003-engine-core/execution.md)).
+
 Positioning follows Mobius: a reference implementation for education and research. The public test server is the
 project's demo and is non-commercial.
 
