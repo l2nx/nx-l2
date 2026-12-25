@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers.games;
+package app.l2nx.highfive.minigame;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
@@ -46,15 +46,15 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.minigame.repository.MonsterRaceBet;
+import app.l2nx.highfive.minigame.repository.MonsterRaceBetRepository;
+import app.l2nx.highfive.minigame.repository.MonsterRaceRepository;
+import app.l2nx.highfive.minigame.repository.MonsterRaceResult;
 import app.l2nx.highfive.minigame.view.MonsterRaceShown;
 import app.l2nx.highfive.minigame.view.MonsterRaceShown.Phase;
 import app.l2nx.highfive.minigame.view.MonsterRaceShown.Runner;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.Despawned;
-import app.l2nx.highfive.repository.minigame.MonsterRaceBetRepository;
-import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
-import app.l2nx.highfive.repository.minigame.model.MonsterRaceBet;
-import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import java.util.ArrayList;

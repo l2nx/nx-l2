@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.petition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,10 +18,11 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.world.PetitionFeedbackRepository;
+import app.l2nx.highfive.petition.repository.PetitionFeedbackRepository;
+import app.l2nx.highfive.petition.repository.PetitionFeedbackRow;
 import app.l2nx.highfive.repository.world.model.PetitionFeedback;
-import app.l2nx.highfive.repository.world.model.PetitionFeedbackRow;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

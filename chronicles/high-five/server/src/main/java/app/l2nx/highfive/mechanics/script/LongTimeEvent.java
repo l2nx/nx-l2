@@ -26,8 +26,8 @@
  */
 package app.l2nx.highfive.mechanics.script;
 
+import app.l2nx.highfive.chat.AnnouncementsTable;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.sql.AnnouncementsTable;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;

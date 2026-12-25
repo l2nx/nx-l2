@@ -45,7 +45,7 @@ Sub-features: race simulation · bet tickets · race info packet · spectator zo
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/MonsterRaceManager.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/minigame/MonsterRaceManager.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/games/MonsterRaceManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/games/MonsterRaceManager.java`
 
