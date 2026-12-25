@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.combat.Relations;
@@ -361,6 +362,7 @@ abstract class WorldScenes extends HighFiveServerTest {
     @Nested
     @Order(3)
     class MinionBornAgain {
+        private static final ServerValue LEVEL_OF_HELLBOUND = ServerValue.named("HellboundEngine", "level");
         private static final int PASSAGEWAY_CAPTAIN = 22_370;
         private static final int PASSAGEWAY_GUARD = 22_371;
         private static final Duration GUARD_RETURNS = Duration.ofMinutes(2);
@@ -396,11 +398,11 @@ abstract class WorldScenes extends HighFiveServerTest {
         void minion_shouldNeverComeBack_whenTheDataSayNothing() {
             final int watchman = 22_320;
             final int slave = 22_322;
-            withTheLeader(watchman, (fight, leader) -> {
+            whileTheIslandHasSlaves(() -> withTheLeader(watchman, (fight, leader) -> {
                 fight.act(() -> fell(leader, slave));
                 fight.play(Duration.ofMinutes(30));
                 fight.require("its place stays empty", () -> standing(leader, slave) == 0);
-            });
+            }));
         }
 
         @Test
@@ -424,7 +426,7 @@ abstract class WorldScenes extends HighFiveServerTest {
         void leader_shouldReturnWithItsMinions_whenTheFormerHaveLeftAlive() {
             final int watchman = 22_320;
             final int slave = 22_322;
-            withTheLeader(watchman, (fight, leader) -> {
+            whileTheIslandHasSlaves(() -> withTheLeader(watchman, (fight, leader) -> {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     letItReturn(leader, 60);
@@ -434,7 +436,7 @@ abstract class WorldScenes extends HighFiveServerTest {
                 fight.require("they are free", () -> standing(leader, slave) == 0);
                 fight.play(Duration.ofMinutes(1));
                 fight.require("the next one has its own", () -> !leader.isDead() && (standing(leader, slave) == 1));
-            });
+            }));
         }
 
         @Test
@@ -565,6 +567,24 @@ abstract class WorldScenes extends HighFiveServerTest {
                             .containsOnly(0L);
                     assertThat(minion.getMostHated()).isSameAs(taunter);
                 });
+            });
+        }
+
+        /** The island alone: its inhabitants stay as they are. */
+        private void whileTheIslandHasSlaves(Runnable scene) {
+            final long before = onLoop(LEVEL_OF_HELLBOUND::get);
+            setLevel(1);
+            try {
+                scene.run();
+            } finally {
+                setLevel(before);
+            }
+        }
+
+        private static void setLevel(long level) {
+            onLoop(() -> {
+                LEVEL_OF_HELLBOUND.set(level);
+                return null;
             });
         }
 

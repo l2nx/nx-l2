@@ -701,6 +701,11 @@ login), a converted quest is represented by an empty one of its number and name;
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 
+   > 🤖 Machine decision, 2026-12-25: from the fifth level of Hellbound on its watchmen and summoners (22320, 22321) come without
+   > the natives they have enslaved, instead of with them on every level. The script of the island has always asked for it, and nothing
+   > listened. On the first level Buron begs to rescue the brethren led astray by the minions of Darion, on the fifth his home is his
+   > own again. Not validated by a human.
+
 **How a conversion is done** step by step: [runbook](../runbooks/script-conversion.md).
 
 **How a conversion is checked.** Before a script is converted, its answers are recorded, and the new version must give the
