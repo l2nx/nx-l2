@@ -32,7 +32,7 @@ class MovedSettingsTest {
     void check_shouldListWhatTheOwnerHasChanged_underItsNewName() throws IOException {
         Files.writeString(
                 folder.resolve("Trial.ini"),
-                "# text\nPort = 8888\nOpen = TRUE \nWords = [a-z]'s\nSizes = 5x6\nGone = 1\n");
+                "# text\nPort = 8888\nOpen = TRUE \nWords = [a-z]'s\nExtra = \nSizes = 5x6\nGone = 1\n");
 
         final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
 

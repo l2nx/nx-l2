@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.MonumentOfHeroes;
 
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.rank.Ranks;
@@ -64,7 +64,7 @@ public final class MonumentOfHeroes implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        if (!OlympiadConfig.OLYMPIAD_ENABLED) {
+        if (!GameSettings.OLYMPIAD.get().enabled()) {
             return;
         }
 

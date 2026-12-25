@@ -60,7 +60,7 @@ public final class MovedSettings {
             return new MovedSettings(new String(table.readAllBytes(), StandardCharsets.UTF_8)
                     .lines()
                     .filter(line -> !line.isBlank() && !line.startsWith("#"))
-                    .map(COLUMN::split)
+                    .map(line -> COLUMN.split(line, -1))
                     .map(Moved::of)
                     .toList());
         } catch (IOException e) {

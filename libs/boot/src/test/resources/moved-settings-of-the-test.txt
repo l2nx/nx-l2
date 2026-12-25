@@ -4,4 +4,5 @@
 Trial.ini | Port | l2nx.trial.port | 7777
 Trial.ini | Open | l2nx.trial.open | True
 Trial.ini | Words | l2nx.trial.words | a, b
+Trial.ini | Extra | l2nx.trial.extra |
 Trial.ini | Sizes | l2nx.trial.sizes | 1x2;3x4 | 1, 3
