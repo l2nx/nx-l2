@@ -131,6 +131,11 @@ public class Spawns {
         npc.asAttackable().setIsRaidMinion(true);
     }
 
+    /** @return {@code null} for one that follows nobody */
+    public Npc leaderOf(Npc minion) {
+        return minion.asMonster().getLeader();
+    }
+
     /** One more, whether the data give the leader any or not. */
     public void spawnMinion(Npc leader, int minionId) {
         MinionList.spawnMinion(leader.asMonster(), minionId);
