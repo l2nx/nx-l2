@@ -83,7 +83,7 @@ class SettingsInDatapackPagesTest {
             "data/scripts/ai/others/FortressSiegeManager/FortressSiegeManager-04.html",
             "data/scripts/ai/others/FortressSiegeManager/FortressSiegeManager-06.html",
             "data/scripts/ai/others/FortressSiegeManager/FortressSiegeManager-15.html",
-            "data/scripts/ai/others/SteelCitadelTeleport/32376-02a.htm",
+            "data/scripts/ai/bosses/Beleth/32376-02a.htm",
             "data/scripts/conquerablehalls/BanditStronghold/35437-23.htm",
             "data/scripts/conquerablehalls/BanditStronghold/35437-24.htm",
             "data/scripts/conquerablehalls/RainbowSpringsChateau/35603-09.htm",

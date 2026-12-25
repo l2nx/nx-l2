@@ -734,6 +734,10 @@ login), a converted quest is represented by an empty one of its number and name;
    > number is counted from the fight: seventeen songs in 25 minutes, an arrow silences two, and as many again for those that come too
    > late ([#598](https://github.com/l2nx/nx-l2/issues/598)). Not validated by a human.
 
+   > 🤖 Machine decision, 2026-12-25: the ring in the coffin of Beleth waits for the leader of the raid until Beleth comes back, also
+   > after a restart; before, a restart lost it. The leader is marked with the date of that return, so the mark is worth nothing after the
+   > next death, and mark and ring are saved together ([#598](https://github.com/l2nx/nx-l2/issues/598)). Not validated by a human.
+
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 
