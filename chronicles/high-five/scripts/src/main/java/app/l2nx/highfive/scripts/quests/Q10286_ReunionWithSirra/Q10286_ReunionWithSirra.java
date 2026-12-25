@@ -35,6 +35,7 @@ import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.JiniaHideout;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
 import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -74,6 +75,7 @@ public final class Q10286_ReunionWithSirra implements Script {
     private final Quests quests;
     private final Items items;
     private final Movements movements;
+    private final Spawns spawns;
 
     @Override
     public void register(ScriptRegistration on) {
@@ -118,12 +120,12 @@ public final class Q10286_ReunionWithSirra implements Script {
                 .atStep(GO_TO_THE_HIDEOUT, HEAR_JINIA)
                 .open();
         quest.link(JINIA, "32760-05.html").atStep(GO_TO_THE_HIDEOUT, HEAR_JINIA).run(click -> {
-            JiniaHideout.bringSirra(click.npc(), SIRRAS_WORDS);
+            JiniaHideout.bringSirra(spawns, click.npc(), SIRRAS_WORDS);
             click.progress().advanceTo(MEET_SIRRA);
             click.open("32760-05.html");
         });
         quest.talk(JINIA).atStep(MEET_SIRRA).run(talk -> {
-            JiniaHideout.bringSirra(talk.npc(), SIRRAS_WORDS);
+            JiniaHideout.bringSirra(spawns, talk.npc(), SIRRAS_WORDS);
             talk.open("32760-05.html");
         });
         quest.talk(JINIA).atStep(ALL_PREPARED).open("32760-06.html");

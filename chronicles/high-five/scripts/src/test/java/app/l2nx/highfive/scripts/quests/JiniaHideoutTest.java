@@ -5,6 +5,10 @@
 package app.l2nx.highfive.scripts.quests;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -15,7 +19,6 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
@@ -48,6 +51,8 @@ class JiniaHideoutTest {
     private static final int JINIA = 32760;
     private static final int SIRRA = 32762;
     private static final int HIDEOUT = 7;
+    /** Of the quests, which are made before the tests. */
+    private static final Spawns SPAWNS = mock(Spawns.class);
 
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Instance instance = mock(Instance.class);
@@ -64,7 +69,7 @@ class JiniaHideoutTest {
         final MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
         statics.add(managers);
         managers.when(InstanceManager::getInstance).thenReturn(manager);
-        statics.add(mockStatic(Quest.class, this::rememberTheSpawn));
+        doAnswer(this::rememberTheSpawn).when(SPAWNS).spawn(anyInt(), any(), eq(HIDEOUT));
         when(instance.getId()).thenReturn(HIDEOUT);
         WorldLoopExtension.runInPass(() -> hideout.setInstance(instance));
     }
@@ -77,10 +82,7 @@ class JiniaHideoutTest {
         statics.forEach(MockedStatic::close);
     }
 
-    private Object rememberTheSpawn(InvocationOnMock call) throws Throwable {
-        if (!call.getMethod().getName().equals("addSpawn")) {
-            return call.callRealMethod();
-        }
+    private Object rememberTheSpawn(InvocationOnMock call) {
         final int npcId = call.getArgument(0);
         spawned.add(npcId);
         final Npc npc = mock(Npc.class);
@@ -130,14 +132,14 @@ class JiniaHideoutTest {
                         .next(3)
                         .build(),
                 End.builder()
-                        .quest(new Q10285_MeetingSirra(new Quests(), new Bag(), movements, mock(Spawns.class)))
+                        .quest(new Q10285_MeetingSirra(new Quests(), new Bag(), movements, SPAWNS))
                         .step(6)
                         .links(List.of("32760-12.html"))
                         .page("32760-12.html")
                         .next(7)
                         .build(),
                 End.builder()
-                        .quest(new Q10286_ReunionWithSirra(new Quests(), new Bag(), movements))
+                        .quest(new Q10286_ReunionWithSirra(new Quests(), new Bag(), movements, SPAWNS))
                         .step(4)
                         .links(List.of("32760-07.html"))
                         .page("32760-07.html")
@@ -210,13 +212,13 @@ class JiniaHideoutTest {
     static Stream<CallForSirra> callsForSirra() {
         final Movements movements = mock(Movements.class);
         final CallForSirra meeting = CallForSirra.builder()
-                .quest(new Q10285_MeetingSirra(new Quests(), new Bag(), movements, mock(Spawns.class)))
+                .quest(new Q10285_MeetingSirra(new Quests(), new Bag(), movements, SPAWNS))
                 .step(4)
                 .link("32760-06.html")
                 .greeting("32760-07.html")
                 .build();
         final CallForSirra reunion = CallForSirra.builder()
-                .quest(new Q10286_ReunionWithSirra(new Quests(), new Bag(), movements))
+                .quest(new Q10286_ReunionWithSirra(new Quests(), new Bag(), movements, SPAWNS))
                 .step(2)
                 .link("32760-05.html")
                 .greeting("32760-05.html")

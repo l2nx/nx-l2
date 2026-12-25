@@ -23,6 +23,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +51,8 @@ class Q10286_ReunionWithSirraTest {
     private final Bag bag = new Bag();
     private final Movements movements = mock(Movements.class);
     private final Quests quests = spy(new Quests());
-    private final ScriptPlay play = new ScriptPlay(new Q10286_ReunionWithSirra(quests, bag, movements));
+    private final ScriptPlay play =
+            new ScriptPlay(new Q10286_ReunionWithSirra(quests, bag, movements, mock(Spawns.class)));
     private final Player player = play.player();
 
     @BeforeEach
