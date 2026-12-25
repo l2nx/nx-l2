@@ -3,6 +3,7 @@
 Feature specs live in `docs/specs/NNN-<feature>.md`. A new spec gets its line here in the same pass.
 Deferred work: a GitHub issue holds the details, [TODO.md](TODO.md) is the generated list of open issues.
 Finished one-time specs are kept in [archive/](archive/).
+What was decided without the owner carries a line `> 🤖 Machine decision, <date>: … Not validated by a human.`; the line goes when a person has confirmed it.
 
 | #   | Feature             | File                                                           |
 | --- | ------------------- | -------------------------------------------------------------- |
@@ -21,6 +22,7 @@ Finished one-time specs are kept in [archive/](archive/).
 | 014 | dialog actions      | [014-dialog-actions.md](specs/014-dialog-actions.md)           |
 | 015 | script API          | [015-script-api.md](specs/015-script-api.md)                   |
 | 016 | community board     | [016-community-board.md](specs/016-community-board.md)         |
+| 017 | rules of the game   | [017-game-rules.md](specs/017-game-rules.md)                   |
 
 ## OpenSpec capabilities
 

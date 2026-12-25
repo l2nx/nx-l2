@@ -61,7 +61,9 @@ a health check on it needs a start period above the load time.
    `spring.lifecycle.timeout-per-shutdown-phase`.
 4. **World:** loads in the first message of the loop and waits until the loop has caught up
    ([execution.md §7.1](execution.md#71-work-routed-into-the-world-partition-e6)); 300 path searches along walls at its
-   end have that code compiled before a player asks for a way. A failure ends the process with code 1 before any port
+   end have that code compiled before a player asks for a way. A made-up character logs in 30 times (`LoginWarmUp`), with the
+   messages of an entry in both protocols, and no table of messages is filled by reflection: the first player used to pay 190 to
+   520 ms for it. Fights, exits, clans, spawns and quests are not rehearsed: measured, their first use stays under 50 ms. A failure ends the process with code 1 before any port
    opens ([spec 002 §3](../002-spring-boot-runtime.md#start)). On stop it logs the players out, saves
    ([persistence.md §4](persistence.md#4-write-behind)) and waits to the end, unless the loop hangs.
 5. **Game port:** bound after the world is loaded, then the GS-link, so the login server lists the server only once it

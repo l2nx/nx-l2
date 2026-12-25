@@ -63,7 +63,8 @@ flowchart LR
 - **NPC roles.** What an NPC offers in a talk is a stateless handler, a bean chosen by the template's `type`. The
   datapack does not change.
 - **Place** is a space with coordinates in it, changed in one step (`World.enter`, `move`, `leave`), so nothing sees an
-  object half in the world.
+  object half in the world. The open world is no instance: who asks for the instance of a player gets one or `null`, and
+  neither 0 nor -1 names any.
 - **Visibility** changes in one place, `World.visibilityChanged(object)`, whatever the cause: whoever changes an input
   of the rule calls it.
 - **Hostility.** `Hostility` answers who may attack whom, who attacks on sight and what takes damage. The relation
@@ -341,8 +342,8 @@ Every step lands in pieces of hours, and the server is playable after each.
   - **Each reflection gets a sparse map of regions of its own.** Today all of them share the grid of the open world, and objects
     are told apart by comparing the instance.
   - **An NPC has one current state out of a closed set; a player has a queue of actions and does not think.** Today it is the
-    imported model of `CreatureAI` and `AttackableAI`. With it a monster that cannot reach its attacker shall take another target
-    or go home: today every hit renews its attack timeout, so who stands out of its reach shoots it without risk.
+    imported model of `CreatureAI` and `AttackableAI`. With it "the target is out of reach" shall be something the AI knows: the
+    monster then takes another target or goes home ([001](../001-project-design.md) §7 tells what it does today).
   - **The targets of a skill are data (origin, shape, filter), a `Skill` never changes, an unknown effect stops the start.** Today
     each kind of target is a handler, and an unknown effect is a warning.
 - **Decided elsewhere:** how stats are calculated ([stats](stats.md)), the script API ([015](../015-script-api.md)).

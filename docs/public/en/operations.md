@@ -75,7 +75,7 @@ restart:
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | A private store or workshop goes on after its player has left          | `l2nx.trade.offline`: `stores`, `workshops`                                  |
 | Monsters appear at a random place near their own                       | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                       |
-| `.expoff` and `.expon`: a player gains no experience for a while       | `l2nx.chat.commands`: `experience`                                           |
+| `.expoff` and `.expon`: a player earns no experience for a while       | `l2nx.chat.commands`: `experience`                                           |
 | `/time` also shows the time of the server                              | `l2nx.chat.commands`: `server-time`                                          |
 | Nevit's Blessing is not limited by hunting time                        | `l2nx.nevit`: `blessed-any-time`                                             |
 | Songs and dances are kept when a player leaves                         | `l2nx.skill.effects.kept`: `dances`                                          |
@@ -475,7 +475,8 @@ their queue full are lost. The server then warns with their number, and the metr
 ## Processors
 
 The world of the game server runs on one thread, and everybody in the game waits when that thread waits. It needs a
-processor of its own at any moment:
+processor of its own at any moment. Give the game server three processor cores of its own; a login server beside it takes half of the
+cores for password hashes, at most four:
 
 - **Do not share the machine with programs that take all processors:** builds, backups that compress, a second game
   server, a database under load. In a test with 500 players beside a program that kept every processor busy, the world
