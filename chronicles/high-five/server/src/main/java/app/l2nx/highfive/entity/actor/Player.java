@@ -307,8 +307,6 @@ public class Player extends Playable {
 
     private ScheduledFuture<?> updateAndBroadcastStatusTask;
 
-    private boolean petItems = false;
-
     private final PlayerAppearance appearance;
 
     private ScheduledFuture<?> teleportWatchdog;
@@ -2703,16 +2701,6 @@ public class Player extends Playable {
     public boolean isInventoryUnder80(boolean includeQuestInv) {
         WorldPartition.assertOwner();
         return (includeQuestInv ? inventory.getSize() : inventory.getNonQuestSize()) <= (getInventoryLimit() * 0.8);
-    }
-
-    public boolean havePetInvItems() {
-        WorldPartition.assertOwner();
-        return petItems;
-    }
-
-    public void setPetInvItems(boolean haveit) {
-        WorldPartition.assertOwner();
-        petItems = haveit;
     }
 
     @Override
