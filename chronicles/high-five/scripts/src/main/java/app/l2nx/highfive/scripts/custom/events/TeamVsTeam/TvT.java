@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
@@ -320,14 +321,14 @@ public class TvT extends Event {
                         PVP_WORLD.addAllowed(participant);
                         participant.leaveParty();
                         participant.teleToLocation(BLUE_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
-                        participant.setTeam(Team.BLUE);
+                        Teams.set(participant, Team.BLUE);
                         team = false;
                     } else {
                         RED_TEAM.add(participant);
                         PVP_WORLD.addAllowed(participant);
                         participant.leaveParty();
                         participant.teleToLocation(RED_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
-                        participant.setTeam(Team.RED);
+                        Teams.set(participant, Team.RED);
                         team = true;
                     }
 
@@ -560,7 +561,7 @@ public class TvT extends Event {
                 // Remove event listeners.
                 for (Player participant : PLAYER_LIST) {
                     removeListeners(participant);
-                    participant.setTeam(Team.NONE);
+                    Teams.set(participant, Team.NONE);
                     EventPlayers.leave(participant);
                     participant.leaveParty();
                 }
@@ -648,7 +649,7 @@ public class TvT extends Event {
             if (event.contains("Warning")) {
                 player.tell(onScreen(ScriptText.EVENT_YOU_ARE_INACTIVE, 10).build());
             } else {
-                player.setTeam(Team.NONE);
+                Teams.set(player, Team.NONE);
                 PVP_WORLD.ejectPlayer(player);
                 PLAYER_LIST.remove(player);
                 PLAYER_SCORES.remove(player);
@@ -716,13 +717,13 @@ public class TvT extends Event {
             final Player player = creature.asPlayer();
             if (EventPlayers.isOn(player)) {
                 // Kick enemy players.
-                if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)) {
+                if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.RED)) {
                     creature.teleToLocation(RED_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
                     player.tell(
                             onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 10).build());
                 }
 
-                if ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE)) {
+                if ((RED_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.BLUE)) {
                     creature.teleToLocation(BLUE_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
                     player.tell(
                             onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 10).build());
@@ -731,9 +732,9 @@ public class TvT extends Event {
                 // Start inactivity check.
                 if (creature.isPlayer()
                         && //
-                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE))
+                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.BLUE))
                                 || //
-                                ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)))) {
+                                ((RED_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.RED)))) {
                     resetActivityTimers(player);
                 }
             }
@@ -939,7 +940,7 @@ public class TvT extends Event {
             final Player killer = event.attacker().asPlayer();
 
             // Confirm Blue team kill.
-            if ((killer.getTeam() == Team.BLUE) && (killedPlayer.getTeam() == Team.RED)) {
+            if ((Teams.of(killer) == Team.BLUE) && (Teams.of(killedPlayer) == Team.RED)) {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 BLUE_SCORE++;
                 broadcastScoreMessage();
@@ -947,7 +948,7 @@ public class TvT extends Event {
             }
 
             // Confirm Red team kill.
-            if ((killer.getTeam() == Team.RED) && (killedPlayer.getTeam() == Team.BLUE)) {
+            if ((Teams.of(killer) == Team.RED) && (Teams.of(killedPlayer) == Team.BLUE)) {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 RED_SCORE++;
                 broadcastScoreMessage();
@@ -1019,7 +1020,7 @@ public class TvT extends Event {
         // Remove participants.
         for (Player participant : PLAYER_LIST) {
             removeListeners(participant);
-            participant.setTeam(Team.NONE);
+            Teams.set(participant, Team.NONE);
             EventPlayers.leave(participant);
             participant.setInvul(false);
             participant.setImmobilized(false);

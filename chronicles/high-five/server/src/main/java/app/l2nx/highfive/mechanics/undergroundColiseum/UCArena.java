@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.groups.Party;
@@ -382,7 +383,7 @@ public class UCArena {
                 team.getParty().collectMembers(members);
                 for (Player player : members) {
                     if (player != null) {
-                        player.setTeam(team.getIndex() == 1 ? Team.BLUE : Team.RED);
+                        Teams.set(player, team.getIndex() == 1 ? Team.BLUE : Team.RED);
                     }
                 }
             }
@@ -400,7 +401,7 @@ public class UCArena {
                             continue;
                         }
 
-                        player.setTeam(Team.NONE);
+                        Teams.set(player, Team.NONE);
                         UndergroundColiseum.leave(player);
                         if (player.isDead()) {
                             UCTeam.resPlayer(player);

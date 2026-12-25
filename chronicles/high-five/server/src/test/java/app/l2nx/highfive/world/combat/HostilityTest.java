@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -49,6 +50,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.Tower;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Artefact;
@@ -150,6 +152,7 @@ class HostilityTest {
                 .when(player)
                 .isInsideZone(any());
         doReturn(new ClientView(player, id)).when(player).clientView();
+        doNothing().when(player).broadcastUserInfo();
         return player;
     }
 
@@ -161,7 +164,6 @@ class HostilityTest {
         doReturn(false).when(npc).isFakePlayer();
         setField(npc, "objectId", 3);
         setField(npc, "vitals", new Vitals());
-        setField(npc, Creature.class, "team", Team.NONE, Team.class);
         setField(npc, "disposition", disposition);
         return npc;
     }
@@ -180,7 +182,6 @@ class HostilityTest {
         castleManager.when(CastleManager::getInstance).thenReturn(castles);
         setField(target, "location", new Location(0, 0, 0));
         doReturn(false).when(target).isGM();
-        both("team", Team.NONE, Team.NONE);
     }
 
     @AfterEach
@@ -212,6 +213,13 @@ class HostilityTest {
     private void both(String field, Object ofAttacker, Object ofTarget) {
         setField(attacker, field, ofAttacker);
         setField(target, field, ofTarget);
+    }
+
+    private void teams(Team ofAttacker, Team ofTarget) {
+        WorldLoopExtension.runInPass(() -> {
+            Teams.set(attacker, ofAttacker);
+            Teams.set(target, ofTarget);
+        });
     }
 
     enum Fact {
@@ -250,11 +258,11 @@ class HostilityTest {
         }),
         ONE_TEAM(t -> {
             t.onEvent(EventPlayers::enter);
-            t.both("team", Team.RED, Team.RED);
+            t.teams(Team.RED, Team.RED);
         }),
         TWO_TEAMS(t -> {
             t.onEvent(EventPlayers::enter);
-            t.both("team", Team.RED, Team.BLUE);
+            t.teams(Team.RED, Team.BLUE);
         }),
         TARGET_IN_PEACE(t -> t.targetZones.add(ZoneId.PEACE)),
         ATTACKER_IN_PEACE(t -> t.attackerZones.add(ZoneId.PEACE)),
@@ -348,7 +356,6 @@ class HostilityTest {
         final Servitor servitor = real(Servitor.class);
         setField(servitor, "owner", attacker);
         setField(servitor, "objectId", 4);
-        setField(servitor, "team", Team.NONE);
         doAnswer(call -> servitorZones.contains(call.<ZoneId>getArgument(0)))
                 .when(servitor)
                 .isInsideZone(any());

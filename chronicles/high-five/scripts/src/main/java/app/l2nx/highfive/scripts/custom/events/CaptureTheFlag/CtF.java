@@ -47,6 +47,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
@@ -358,7 +359,7 @@ public class CtF extends Event {
                         participant.leaveParty();
                         participant.teleToLocation(
                                 zone(BLUE_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
-                        participant.setTeam(Team.BLUE);
+                        Teams.set(participant, Team.BLUE);
                         team = false;
                     } else {
                         RED_TEAM.add(participant);
@@ -366,7 +367,7 @@ public class CtF extends Event {
                         participant.leaveParty();
                         participant.teleToLocation(
                                 zone(RED_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
-                        participant.setTeam(Team.RED);
+                        Teams.set(participant, Team.RED);
                         team = true;
                     }
 
@@ -635,7 +636,7 @@ public class CtF extends Event {
                 // Remove event listeners.
                 for (Player participant : PLAYER_LIST) {
                     removeListeners(participant);
-                    participant.setTeam(Team.NONE);
+                    Teams.set(participant, Team.NONE);
                     EventPlayers.leave(participant);
                     participant.leaveParty();
                 }
@@ -727,7 +728,7 @@ public class CtF extends Event {
             } else {
                 // Before it leaves its team, which tells whose flag it carries.
                 returnTheFlagOf(player);
-                player.setTeam(Team.NONE);
+                Teams.set(player, Team.NONE);
                 PVP_WORLD.ejectPlayer(player);
                 PLAYER_LIST.remove(player);
                 PLAYER_SCORES.remove(player);
@@ -892,13 +893,13 @@ public class CtF extends Event {
             final Player player = creature.asPlayer();
             if (EventPlayers.isOn(player)) {
                 // Kick enemy players.
-                if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)) {
+                if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.RED)) {
                     creature.teleToLocation(
                             zone(RED_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
                     player.tell(onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 7).build());
                 }
 
-                if ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE)) {
+                if ((RED_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.BLUE)) {
                     creature.teleToLocation(
                             zone(BLUE_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
                     player.tell(onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 7).build());
@@ -907,17 +908,17 @@ public class CtF extends Event {
                 // Start inactivity check.
                 if (creature.isPlayer()
                         && //
-                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE))
+                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.BLUE))
                                 || //
-                                ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)))) {
+                                ((RED_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.RED)))) {
                     resetActivityTimers(player);
                 }
 
                 if (playerIsCarrier(player)
                         && //
-                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED))
+                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.RED))
                                 || //
-                                ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE)))) {
+                                ((RED_PEACE_ZONE.equals(zone.getName())) && (Teams.of(creature) == Team.BLUE)))) {
                     removeFlagCarrier(player);
                     enemyTeamFlag(player);
 
@@ -1049,11 +1050,11 @@ public class CtF extends Event {
     }
 
     private static Set<Player> getParticipantTeam(Player player) {
-        return (player.getTeam() == Team.BLUE ? BLUE_TEAM : RED_TEAM);
+        return (Teams.of(player) == Team.BLUE ? BLUE_TEAM : RED_TEAM);
     }
 
     private static Set<Player> getParticipantEnemyTeam(Player player) {
-        return (player.getTeam() == Team.BLUE ? RED_TEAM : BLUE_TEAM);
+        return (Teams.of(player) == Team.BLUE ? RED_TEAM : BLUE_TEAM);
     }
 
     private static Player getTeamCarrier(Player player) {
@@ -1286,13 +1287,13 @@ public class CtF extends Event {
             final Player killer = event.attacker().asPlayer();
 
             // Confirm Blue team kill.
-            if ((killer.getTeam() == Team.BLUE) && (killedPlayer.getTeam() == Team.RED)) {
+            if ((Teams.of(killer) == Team.BLUE) && (Teams.of(killedPlayer) == Team.RED)) {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
             }
 
             // Confirm Red team kill.
-            if ((killer.getTeam() == Team.RED) && (killedPlayer.getTeam() == Team.BLUE)) {
+            if ((Teams.of(killer) == Team.RED) && (Teams.of(killedPlayer) == Team.BLUE)) {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
 
@@ -1398,7 +1399,7 @@ public class CtF extends Event {
         // Remove participants.
         for (Player participant : PLAYER_LIST) {
             removeListeners(participant);
-            participant.setTeam(Team.NONE);
+            Teams.set(participant, Team.NONE);
             EventPlayers.leave(participant);
             participant.setInvul(false);
             participant.setImmobilized(false);

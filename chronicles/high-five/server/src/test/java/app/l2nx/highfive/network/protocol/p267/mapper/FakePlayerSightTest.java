@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
@@ -114,7 +115,7 @@ class FakePlayerSightTest {
         when(npc.getTemplate().getTitle()).thenReturn("Of the test");
         when(npc.getName()).thenReturn("Bot");
         when(npc.getRace()).thenReturn(Race.DARK_ELF);
-        when(npc.getTeam()).thenReturn(Team.RED);
+        WorldLoopExtension.runInPass(() -> Teams.set(npc, Team.RED));
         when(npc.getObjectId()).thenReturn(0x10000001);
         when(npc.getX()).thenReturn(-71_338);
         when(npc.getY()).thenReturn(258_271);

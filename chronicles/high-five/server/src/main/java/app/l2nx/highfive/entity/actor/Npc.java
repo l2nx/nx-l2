@@ -57,7 +57,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -1455,21 +1454,6 @@ public class Npc extends Creature {
     public Npc asNpc() {
         WorldPartition.assertOwner();
         return this;
-    }
-
-    public void setTeam(Team team, boolean broadcast) {
-        WorldPartition.assertOwner();
-        super.setTeam(team);
-        if (broadcast) {
-            broadcastInfo();
-        }
-    }
-
-    @Override
-    public void setTeam(Team team) {
-        WorldPartition.assertOwner();
-        super.setTeam(team);
-        broadcastInfo();
     }
 
     public void setWalker(boolean value) {
