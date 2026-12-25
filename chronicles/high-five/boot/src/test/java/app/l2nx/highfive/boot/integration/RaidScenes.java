@@ -877,11 +877,14 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("the coffin of the last raid is gone", () -> count(COFFIN) == 0);
                     fight.play(Duration.ofMinutes(8));
                     fight.require("the second raid meets false Beleths", () -> count(FALSE_BELETH) == 32);
+                    fight.act(() -> chamber().allowPlayerEntry(fight.player("away", PlayerClass.WARRIOR, 0), 30));
+                    fight.require("whoever is let in but away may still come", () -> mayCome(fight));
                     fight.play(Duration.ofMinutes(17));
                     fight.require("nobody fights, so he is asleep again", () -> status() == ALIVE);
                     fight.require("nothing is left of the raid", () -> count(FALSE_BELETH) == 0);
                     fight.require("the players are out", () -> !chamber().isInsideZone(hero(fight)));
                     fight.require("the next raid may enter", () -> isOpen(ENTRANCE));
+                    fight.require("and nobody of the last one is on its list", () -> !mayCome(fight));
                 } finally {
                     fight.act(() -> {
                         GrandBossManager.getInstance().getFight(BELETH).abort();
@@ -907,6 +910,12 @@ abstract class RaidScenes extends HighFiveServerTest {
             fight.require(
                     "the raid gathers in the chamber",
                     () -> (status() == GATHERING) && chamber().isInsideZone(hero(fight)));
+        }
+
+        private static boolean mayCome(RecordedFight fight) {
+            return chamber()
+                    .getAllowedPlayers()
+                    .contains(fight.<Player>creature("away").getCharacterId());
         }
 
         private void restart() {

@@ -472,7 +472,8 @@ public final class Beleth implements Script, BossFight {
         Lives.end(raid.life);
         chambers.of(world).raid = null;
         clearOfNpcs();
-        chamber().getPlayersInside().forEach(movements::toTown);
+        // Who has left the game in here does not come back into the next raid.
+        chamber().oustAllPlayers();
         comeBack();
     }
 

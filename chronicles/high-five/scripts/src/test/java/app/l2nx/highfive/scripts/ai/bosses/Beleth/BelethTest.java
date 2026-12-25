@@ -407,7 +407,7 @@ class BelethTest {
         assertThat(bosses.status).isEqualTo(BossStatus.ALIVE);
         assertThat(world).isEmpty();
         assertThat(open).contains(ENTRANCE);
-        verify(movements).toTown(leader);
+        verify(chamber).oustAllPlayers();
         elapse(Duration.ofMinutes(5));
         assertThat(world).isEmpty();
     }
