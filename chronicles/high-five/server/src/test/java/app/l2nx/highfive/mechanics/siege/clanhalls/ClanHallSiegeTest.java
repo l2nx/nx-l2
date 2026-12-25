@@ -23,7 +23,6 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Player;
@@ -78,7 +77,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-@ResourceLock("PvpConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class ClanHallSiegeTest {
     private static final int HALL_ID = 35;
@@ -86,20 +84,16 @@ class ClanHallSiegeTest {
     private final SiegableHall hall = mock(SiegableHall.class);
     private final CHSiegeManager halls = mock(CHSiegeManager.class);
     private MockedStatic<CHSiegeManager> siegeManager;
-    private int flagTime;
 
     @BeforeEach
     void setUp() {
         siegeManager = mockStatic(CHSiegeManager.class);
         siegeManager.when(CHSiegeManager::getInstance).thenReturn(halls);
         when(hall.getName()).thenReturn("Bandit Stronghold");
-        flagTime = PvpConfig.PVP_NORMAL_TIME;
-        PvpConfig.PVP_NORMAL_TIME = 120_000;
     }
 
     @AfterEach
     void tearDown() {
-        PvpConfig.PVP_NORMAL_TIME = flagTime;
         siegeManager.close();
     }
 

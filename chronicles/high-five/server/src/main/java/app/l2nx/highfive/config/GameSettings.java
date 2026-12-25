@@ -13,6 +13,7 @@ import app.l2nx.highfive.chat.ChatModerationSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
+import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
 import jakarta.validation.Validation;
@@ -58,6 +59,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<FloodProtectionSettings> FLOOD_PROTECTION = Setting.of(FloodProtectionSettings.class);
 
+    public static final Setting<PvpSettings> PVP = Setting.of(PvpSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -80,7 +83,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             PRIVATE_STORE_DISTANCE,
             UNDERGROUND_COLISEUM,
             CLAN_HALL_SIEGE,
-            FLOOD_PROTECTION);
+            FLOOD_PROTECTION,
+            PVP);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
