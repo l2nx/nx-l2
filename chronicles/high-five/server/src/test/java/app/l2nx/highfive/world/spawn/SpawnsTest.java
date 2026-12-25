@@ -4,10 +4,16 @@
  */
 package app.l2nx.highfive.world.spawn;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -17,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.geo.Geo;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,6 +40,26 @@ class SpawnsTest {
         spawns.moveSpawnPoint(npc, place);
 
         verify(npc.getSpawn()).setLocation(place);
+    }
+
+    @Test
+    void spawnOnTheGround_shouldTakeTheHeightOfTheGround() {
+        final Spawns placed = spy(spawns);
+        final Npc npc = mock(Npc.class);
+        doReturn(npc).when(placed).spawn(eq(18_804), any(Location.class));
+        try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+            geo.when(() -> Geo.height(10, 20, -500)).thenReturn(-560);
+
+            assertThat(placed.spawnOnTheGround(18_804, new Location(10, 20, -500, 7)))
+                    .isSameAs(npc);
+        }
+        verify(placed)
+                .spawn(
+                        eq(18_804),
+                        argThat((Location place) -> (place.getX() == 10)
+                                && (place.getY() == 20)
+                                && (place.getZ() == -560)
+                                && (place.getHeading() == 7)));
     }
 
     @Test
