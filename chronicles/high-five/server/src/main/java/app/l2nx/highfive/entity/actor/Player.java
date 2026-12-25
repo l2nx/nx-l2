@@ -52,6 +52,7 @@ import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.SavedVitals;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
@@ -228,7 +229,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
-import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
@@ -272,7 +272,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -358,8 +357,6 @@ public class Player extends Playable {
     private final Int2ObjectLinkedOpenHashMap<String> accountChars = new Int2ObjectLinkedOpenHashMap<>();
 
     private StoredCharacter.WorldEntry storedWorldEntry;
-
-    private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
 
     protected boolean inventoryDisabled = false;
 
@@ -1596,8 +1593,7 @@ public class Player extends Playable {
         ClassSkills.grant(player);
         DeathPenalty.applySkill(player);
         player.restoreItemReuse(stored.itemReuses());
-        stored.summons()
-                .forEach(summon -> player.storedServitors.put(summon.id().summonSkillId(), summon));
+        StoredServitors.load(player, stored.summons());
         SummonEffectTable.getInstance().restoreServitorEffects(player, stored.summonSkillSaves());
 
         // Before the current values: a component may raise their maximums.
@@ -1635,22 +1631,6 @@ public class Player extends Playable {
         Shortcuts.load(this, stored.shortcuts());
     }
 
-    /** @return the stored state of the servitor of the summon skill, {@code null} when none is stored */
-    public CharacterSummon getStoredServitor(int summonSkillId) {
-        WorldPartition.assertOwner();
-        return storedServitors.get(summonSkillId);
-    }
-
-    public void keepStoredServitor(CharacterSummon servitor) {
-        WorldPartition.assertOwner();
-        storedServitors.put(servitor.id().summonSkillId(), servitor);
-    }
-
-    public List<CharacterSummon> summonRows() {
-        WorldPartition.assertOwner();
-        return List.copyOf(storedServitors.values());
-    }
-
     public List<CharacterSummonSkillSave> summonSkillSaveRows() {
         WorldPartition.assertOwner();
         return SummonEffectTable.getInstance().rows(this, characterId);
@@ -1683,11 +1663,6 @@ public class Player extends Playable {
         BlockLists.remove(this, handle);
         ContactList.of(this).forget(deletedId);
         accountChars.remove(handle);
-    }
-
-    public void forgetStoredServitors() {
-        WorldPartition.assertOwner();
-        storedServitors.clear();
     }
 
     private static List<Integer> handles(List<UUID> ids) {
