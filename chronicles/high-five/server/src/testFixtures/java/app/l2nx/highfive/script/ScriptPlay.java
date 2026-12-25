@@ -50,6 +50,7 @@ import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.model.QuestStates;

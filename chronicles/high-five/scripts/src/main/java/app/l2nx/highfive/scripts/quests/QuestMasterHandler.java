@@ -51,9 +51,6 @@ import app.l2nx.highfive.scripts.quests.Q00509_AClansFame.Q00509_AClansFame;
 import app.l2nx.highfive.scripts.quests.Q00510_AClansPrestige.Q00510_AClansPrestige;
 import app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot.Q00511_AwlUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
-import app.l2nx.highfive.scripts.quests.Q00551_OlympiadStarter.Q00551_OlympiadStarter;
-import app.l2nx.highfive.scripts.quests.Q00552_OlympiadVeteran.Q00552_OlympiadVeteran;
-import app.l2nx.highfive.scripts.quests.Q00553_OlympiadUndefeated.Q00553_OlympiadUndefeated;
 import app.l2nx.highfive.scripts.quests.Q00603_DaimonTheWhiteEyedPart1.Q00603_DaimonTheWhiteEyedPart1;
 import app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2.Q00604_DaimonTheWhiteEyedPart2;
 import app.l2nx.highfive.scripts.quests.Q00609_MagicalPowerOfWaterPart1.Q00609_MagicalPowerOfWaterPart1;
@@ -118,9 +115,6 @@ public class QuestMasterHandler {
         Q00510_AClansPrestige.class,
         Q00511_AwlUnderFoot.class,
         Q00512_BladeUnderFoot.class,
-        Q00551_OlympiadStarter.class,
-        Q00552_OlympiadVeteran.class,
-        Q00553_OlympiadUndefeated.class,
         Q00603_DaimonTheWhiteEyedPart1.class,
         Q00604_DaimonTheWhiteEyedPart2.class,
         Q00609_MagicalPowerOfWaterPart1.class,

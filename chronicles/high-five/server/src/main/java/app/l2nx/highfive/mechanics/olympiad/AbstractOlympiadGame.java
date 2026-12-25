@@ -52,9 +52,12 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.observer.Observers;
+import app.l2nx.highfive.olympiad.OlympiadMatchFought;
+import app.l2nx.highfive.olympiad.OlympiadMatchFought.OlympiadMatchFoughtBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.playerclass.PlayerClasses;
@@ -67,6 +70,7 @@ import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -112,6 +116,30 @@ public abstract class AbstractOlympiadGame {
                 .currentPoints(participant.getStats().getInt(POINTS))
                 .diffPoints(change)
                 .build();
+    }
+
+    /** For a match that was fought, whatever its end. */
+    protected void tellScripts(boolean tie, int winside, List<Participant> one, List<Participant> two) {
+        final List<Player> sideOne = inTheGame(one);
+        final List<Player> sideTwo = inTheGame(two);
+        final OlympiadMatchFoughtBuilder match = OlympiadMatchFought.builder().type(getType());
+        if (tie) {
+            match.winners(List.of())
+                    .losers(List.of())
+                    .tied(Stream.concat(sideOne.stream(), sideTwo.stream()).toList());
+        } else {
+            match.winners(winside == 1 ? sideOne : sideTwo)
+                    .losers(winside == 1 ? sideTwo : sideOne)
+                    .tied(List.of());
+        }
+        DomainEvents.publish(match.build());
+    }
+
+    private static List<Player> inTheGame(List<Participant> side) {
+        return side.stream()
+                .map(Participant::getPlayer)
+                .filter(player -> (player != null) && player.isOnline())
+                .toList();
     }
 
     protected boolean makeCompetitionStart() {

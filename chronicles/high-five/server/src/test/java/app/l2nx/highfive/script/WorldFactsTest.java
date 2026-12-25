@@ -6,6 +6,7 @@ package app.l2nx.highfive.script;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.ArrayList;

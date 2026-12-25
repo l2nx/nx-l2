@@ -44,7 +44,6 @@ import app.l2nx.highfive.identity.CharacterRowHolder;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -89,7 +88,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class Olympiad extends ListenersContainer implements CharacterRowHolder {
+public class Olympiad implements CharacterRowHolder {
     private static final UUID AGGREGATE_ID = AggregateIds.named(OlympiadAggregate.TYPE);
     private static final UUID PASSES_ID = AggregateIds.named(OlympiadPassesAggregate.TYPE);
 
