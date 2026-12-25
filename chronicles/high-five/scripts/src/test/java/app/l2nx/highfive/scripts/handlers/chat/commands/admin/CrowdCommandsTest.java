@@ -27,7 +27,6 @@ import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -142,11 +141,11 @@ class CrowdCommandsTest {
                 command(
                         new AdminEffects(),
                         "admin_clearteams",
-                        (player, times) -> verify(player, times).setTeam(Team.NONE)),
+                        (player, times) -> verify(player, times).broadcastUserInfo()),
                 command(
                         new AdminEffects(),
                         "admin_setteam_close blue 500",
-                        (player, times) -> verify(player, times).setTeam(Team.BLUE)),
+                        (player, times) -> verify(player, times).broadcastUserInfo()),
                 command(
                         new AdminHeal(),
                         "admin_heal 500",

@@ -19,6 +19,7 @@ import app.l2nx.highfive.clan.ClanWars;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -155,7 +156,7 @@ public final class RelationScenes {
                         _ -> {},
                         four -> four.all().forEach(player -> {
                             EventPlayers.enter(player);
-                            player.setTeam(player == four.hero || player == four.mate ? Team.BLUE : Team.RED);
+                            Teams.set(player, player == four.hero || player == four.mate ? Team.BLUE : Team.RED);
                             // As the events do it: everybody comes to the arena after that.
                             player.teleToLocation(player.getLocation(), false);
                             player.onTeleported();
