@@ -23,8 +23,6 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.ClassBalanceSettings;
-import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -184,22 +182,7 @@ public class PetStat extends SummonStat {
     @Override
     public double getPDef(Damageable target) {
         WorldPartition.assertOwner();
-        final Pet pet = getActiveChar();
-        if (target != null) {
-            if (target.isPlayable()) {
-                return ClassBalanceSettings.factorOf(
-                                GameSettings.CLASS_BALANCE.get().pvp().attack().defence(),
-                                pet.controller().getPlayerClass())
-                        * calc(Stat.POWER_DEFENCE, pet.getPetLevelData().getPetPDef(), target, null);
-            }
-
-            return ClassBalanceSettings.factorOf(
-                            GameSettings.CLASS_BALANCE.get().pve().attack().defence(),
-                            pet.controller().getPlayerClass())
-                    * calc(Stat.POWER_DEFENCE, pet.getPetLevelData().getPetPDef(), target, null);
-        }
-
-        return calc(Stat.POWER_DEFENCE, pet.getPetLevelData().getPetPDef(), target, null);
+        return calc(Stat.POWER_DEFENCE, getActiveChar().getPetLevelData().getPetPDef(), target, null);
     }
 
     @Override
