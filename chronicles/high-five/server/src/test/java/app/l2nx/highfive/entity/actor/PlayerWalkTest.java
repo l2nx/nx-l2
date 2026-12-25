@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Falls;
+import app.l2nx.highfive.movement.KeyboardMovement;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Routes;
@@ -143,9 +144,9 @@ class PlayerWalkTest {
                 Named.of("farther than a way is looked for", player -> player.moveToLocation(3_150, 0, 0, 0)),
                 Named.of("as far as no way is looked for any more", player -> player.moveToLocation(3_100, 0, 0, 0)),
                 Named.of("with the keys, let go on the way", player -> {
-                    player.setCursorKeyMovement(true);
+                    KeyboardMovement.begin(player);
                     player.moveToLocation(1_100, 0, 0, 0);
-                    player.setCursorKeyMovement(false);
+                    KeyboardMovement.end(player);
                 }));
     }
 
@@ -192,7 +193,7 @@ class PlayerWalkTest {
         doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
         WorldLoopExtension.runInPass(() -> {
             Geo.bind(geo, null);
-            player.setCursorKeyMovement(true);
+            KeyboardMovement.begin(player);
             player.moveToLocation(110, 0, 400, 0);
         });
 
