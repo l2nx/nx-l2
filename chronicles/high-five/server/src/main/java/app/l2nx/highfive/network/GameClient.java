@@ -282,7 +282,7 @@ public class GameClient {
             }
             if (PlayerConfig.DELETE_DAYS == 0) {
                 // Due at once: a deletion the mail refuses is retried when the character list is shown next.
-                deleteCharByObjId(objectId);
+                deleteCharByObjId(objectId, () -> {});
             }
             ACCOUNTING_LOG.info("Delete, {}, {}", objectId, this);
             answered.accept((byte) 0);
@@ -325,7 +325,8 @@ public class GameClient {
         });
     }
 
-    public static void deleteCharByObjId(int objectId) {
+    /** @param gone runs on the world loop once the rows are deleted, never when the deletion fails */
+    public static void deleteCharByObjId(int objectId, Runnable gone) {
         if (objectId < 0) {
             return;
         }
@@ -333,6 +334,7 @@ public class GameClient {
         PlayerPersistenceManager.getInstance().deleteCharacter(objectId, deleted -> {
             if (deleted) {
                 CharInfoTable.getInstance().removeName(objectId);
+                gone.run();
             }
         });
     }

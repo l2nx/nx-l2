@@ -122,6 +122,7 @@ public final class CharacterListShownMapper implements SharedMapper<CharacterLis
         if (character.banned()) {
             return BANNED;
         }
-        return (character.deleteTimer() > 0) ? (int) ((character.deleteTimer() - now) / 1000) : 0;
+        // A character that is due and stays is marked all the same, and a negative number means banned.
+        return (character.deleteTimer() > 0) ? (int) Math.max(1, (character.deleteTimer() - now) / 1000) : 0;
     }
 }

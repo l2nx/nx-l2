@@ -150,6 +150,31 @@ class SelectCharacterHandlerTest {
             verifyNoInteractions(loader);
         }
 
+        /** The ordinary client offers to restore it first. */
+        @Test
+        void handle_shouldRefuseACharacterMarkedForDeletion_untilItIsRestored() {
+            final CharacterSummary restored = client.getCharSelection(SLOT);
+            final CharacterSummary marked = mock(CharacterSummary.class);
+            when(marked.objectId()).thenReturn(registry.handleOf(characterId));
+            when(marked.deleteTimer()).thenReturn(1L);
+            when(client.getCharSelection(SLOT)).thenReturn(marked);
+            when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
+            new IdManager(registry);
+            try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
+                punishments.when(PunishmentManager::getInstance).thenReturn(mock(PunishmentManager.class));
+
+                WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));
+
+                verify(client).mayReport(any());
+                verifyNoInteractions(loader, session);
+
+                when(client.getCharSelection(SLOT)).thenReturn(restored);
+                WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));
+
+                verify(loader).load(eq(characterId), eq(client), any());
+            }
+        }
+
         @Test
         void handle_shouldSelectAtOnce_whenNothingIsInFlight() {
             WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));

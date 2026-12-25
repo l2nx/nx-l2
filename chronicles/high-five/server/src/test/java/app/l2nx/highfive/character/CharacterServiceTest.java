@@ -7,6 +7,7 @@ package app.l2nx.highfive.character;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -30,6 +31,8 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -236,7 +239,7 @@ class CharacterServiceTest {
                 WorldLoopExtension.runInPass(() -> service.showCharacterList(client, 0));
                 runRead();
 
-                clients.verify(() -> GameClient.deleteCharByObjId(registry.handleOf(characterId)));
+                clients.verify(() -> GameClient.deleteCharByObjId(eq(registry.handleOf(characterId)), any()));
             }
 
             verify(summaries, never()).summarize(expired);
@@ -262,9 +265,65 @@ class CharacterServiceTest {
                 WorldLoopExtension.runInPass(() -> service.showCharacterList(client, 0));
                 runRead();
 
-                clients.verify(() -> GameClient.deleteCharByObjId(anyInt()), never());
+                clients.verify(() -> GameClient.deleteCharByObjId(anyInt(), any()), never());
             }
 
+            verify(client).setCharSelection(List.of(summary));
+        }
+    }
+
+    @Nested
+    class DueMemberOfAClan {
+        private final UUID clanId = EntityIds.next();
+        private final int characterHandle = registry.handleOf(EntityIds.next());
+        private final Clan clan = mock(Clan.class);
+        private final ClanMember member = mock(ClanMember.class);
+        private final List<Runnable> gone = new ArrayList<>();
+
+        private void showTheList() {
+            final StoredCharacterSlot due = slot(CharacterSlotRow.builder()
+                    .id(registry.findId(characterHandle).orElseThrow())
+                    .clanId(clanId)
+                    .deleteAt(ClockBridgeExtension.WALL_START.minus(Duration.ofMinutes(1)))
+                    .build());
+            when(slots.findByAccount(accountId)).thenReturn(List.of(due));
+            when(clan.getClanMember(characterHandle)).thenReturn(member);
+            final ClanTable table = mock(ClanTable.class);
+            when(table.getClan(registry.handleOf(clanId))).thenReturn(clan);
+
+            try (MockedStatic<GameClient> clients = mockStatic(GameClient.class);
+                    MockedStatic<ClanTable> clans = mockStatic(ClanTable.class);
+                    MockedStatic<OfflineRows> rows = mockStatic(OfflineRows.class)) {
+                clans.when(ClanTable::getInstance).thenReturn(table);
+                clients.when(() -> GameClient.deleteCharByObjId(eq(characterHandle), any()))
+                        .thenAnswer(invocation -> gone.add(invocation.getArgument(1)));
+
+                WorldLoopExtension.runInPass(() -> service.showCharacterList(client, 0));
+                runRead();
+            }
+        }
+
+        @Test
+        void showCharacterList_shouldTakeTheCharacterOutOfItsClan_onlyOnceItsRowsAreGone() {
+            showTheList();
+
+            verify(clan, never()).forgetMember(any());
+
+            gone.forEach(Runnable::run);
+
+            verify(clan).forgetMember(member);
+        }
+
+        /** The clan names its leader in the database, which would refuse the deletion at every login. */
+        @Test
+        void showCharacterList_shouldKeepWhoLeadsAClan() {
+            when(clan.getLeaderId()).thenReturn(characterHandle);
+            final CharacterSummary summary = summary(characterHandle, 0);
+            when(summaries.summarize(any())).thenReturn(summary);
+
+            showTheList();
+
+            assertThat(gone).as("deletions").isEmpty();
             verify(client).setCharSelection(List.of(summary));
         }
     }

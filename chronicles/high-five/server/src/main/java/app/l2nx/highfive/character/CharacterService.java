@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -211,9 +212,11 @@ public class CharacterService {
             final long deleteAt = epochMillisOrZero(row.deleteAt());
             if ((deleteAt > 0) && (ClockBridge.wallMillis() >= deleteAt)) {
                 final int objectId = registry.handleOf(row.id());
-                // A loaded character, such as an offline trader, saves its row over the deletion: it stays due.
-                if (!OfflineRows.isLoaded(objectId)) {
-                    deleteExpired(objectId, row.clanId());
+                final Clan clan = clanOf(row);
+                // A loaded character, such as an offline trader, saves its row over the deletion, and the database
+                // refuses to delete who leads a clan: they stay due.
+                if (!OfflineRows.isLoaded(objectId) && ((clan == null) || (clan.getLeaderId() != objectId))) {
+                    deleteExpired(objectId, clan);
                     continue;
                 }
             }
@@ -224,12 +227,18 @@ public class CharacterService {
         return characters;
     }
 
-    private void deleteExpired(int objectId, UUID clanId) {
-        final Clan clan = (clanId == null) ? null : ClanTable.getInstance().getClan(registry.handleOf(clanId));
-        if (clan != null) {
-            clan.removeClanMember(objectId, 0);
-        }
-        GameClient.deleteCharByObjId(objectId);
+    private Clan clanOf(CharacterSlotRow row) {
+        return row.clanId() == null ? null : ClanTable.getInstance().getClan(registry.handleOf(row.clanId()));
+    }
+
+    /** The clan loses the member only with its rows: a deletion that fails leaves both as they were. */
+    private static void deleteExpired(int objectId, Clan clan) {
+        GameClient.deleteCharByObjId(objectId, () -> {
+            final ClanMember member = clan == null ? null : clan.getClanMember(objectId);
+            if (member != null) {
+                clan.forgetMember(member);
+            }
+        });
     }
 
     private static void disconnectOfflineSession(int objectId) {
