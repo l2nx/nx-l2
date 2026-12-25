@@ -752,7 +752,7 @@ General.ini | BlockCheckerMinTeamMembers | l2nx.block-checker.min-team | 2
 General.ini | HBCEFairPlay | l2nx.block-checker.fair | True
 General.ini | HellboundWithoutQuest | l2nx.hellbound.without-quest | False
 General.ini | EnableBotReportButton | l2nx.bot-reports.enabled | True
-General.ini | BotReportPointsResetHour | l2nx.bot-reports.points-at | 00:00
+General.ini | BotReportPointsResetHour | l2nx.bot-reports.points-at | 00:00 | 00:00 | 12:00
 General.ini | BotReportDelay | l2nx.bot-reports.pause | 30 | 30m
 General.ini | AllowReportsFromSameClanMembers | l2nx.bot-reports.own-clan | False
 General.ini | EnablePrimeShop | l2nx.shop.mall.enabled | False
