@@ -28,6 +28,12 @@ public interface SessionListener {
     /** Refuses the oldest pending intent of {@code kind}: an error, not a latency sample. */
     void rejected(IntentKind kind);
 
+    /**
+     * The server has refused the last intent of {@code kind}, which may still be answered: in the middle of a hit or a cast
+     * a walk is refused and begun later. Without an answer in time it counts as rejected, not as a timeout.
+     */
+    default void refused(IntentKind kind) {}
+
     void failed(Throwable cause);
 
     /** Where the client has just told the server that its character is. */

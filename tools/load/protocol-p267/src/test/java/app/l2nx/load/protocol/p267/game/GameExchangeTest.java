@@ -902,18 +902,63 @@ class GameExchangeTest {
             assertThat(listener.events()).endsWith("observed " + new Revived(SELF), "ack RESURRECT_IN_PLACE");
         }
 
-        @Test
-        void actionFailed_shouldNeitherAcknowledgeNorReject() {
+        static Stream<Intent> refusable() {
+            return Stream.of(
+                    new MoveTo(position(1_500, 2_500, -300)),
+                    new UseSkill(247),
+                    new ReviveAtRestartPoint(ReviveAtRestartPoint.Point.HEADQUARTERS));
+        }
+
+        @ParameterizedTest
+        @MethodSource("refusable")
+        void actionFailed_shouldRefuseTheLastOrder_once(Intent order) {
             inWorld();
-            exchange.send(new UseSkill(1230));
+            exchange.send(order);
+            sentHex();
+            final int before = listener.events().size();
+
+            deliver(SActionFail.INSTANCE);
+            deliver(SActionFail.INSTANCE);
+
+            assertThat(listener.events().subList(before, listener.events().size()))
+                    .containsExactly("refused " + order.kind());
+        }
+
+        @Test
+        void actionFailed_shouldRefuseNothing_afterAClick() {
+            inWorld();
+            exchange.send(new Attack(OTHER));
             sentHex();
             final int before = listener.events().size();
 
             deliver(SActionFail.INSTANCE);
 
-            assertThat(listener.events())
-                    .as("it follows every click, so it answers no intent")
-                    .hasSize(before);
+            assertThat(listener.events()).as("it follows every click").hasSize(before);
+        }
+
+        @Test
+        void actionFailed_shouldRefuseNothing_whenTheOrderIsAnswered() {
+            inWorld();
+            exchange.send(new MoveTo(position(1_500, 2_500, -300)));
+            sentHex();
+            deliver(move(SELF, position(1_500, 2_500, -300), START));
+
+            deliver(SActionFail.INSTANCE);
+
+            assertThat(listener.events()).noneMatch(event -> event.startsWith("refused"));
+        }
+
+        @Test
+        void die_shouldRefuseTheReturn_whenThereAreNoHeadquarters() {
+            inWorld();
+            deliver(die(SELF));
+            assertThat(listener.events()).noneMatch(event -> event.startsWith("refused"));
+            exchange.send(new ReviveAtRestartPoint(ReviveAtRestartPoint.Point.HEADQUARTERS));
+            sentHex();
+
+            deliver(die(SELF));
+
+            assertThat(listener.events()).containsOnlyOnce("refused REVIVE_AT_RESTART_POINT");
         }
     }
 

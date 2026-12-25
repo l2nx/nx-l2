@@ -88,7 +88,8 @@ JavaScript, and JMeter and Tsung model request and response.
 CLOSING → STOPPED`, each step timed. A load bot stuck in a step longer than the lifecycle timeout stops on an error.
 - **Acknowledgement.** Each intent has the observation that confirms it (the echo of a move, the attack packet, the
   start of a cast), matched by content, so a late answer is not credited to the next intent. An intent without its
-  answer within the timeout counts as a timeout and enters the latency histogram at the timeout value.
+  answer within the timeout counts as a timeout and enters the latency histogram at the timeout value. One the server
+  refused counts as rejected instead.
 - **Decoding.** Every frame is decrypted, since the key rolls, but only the opcodes a scenario needs are decoded: with N
   load bots in one spot the harness receives about N² broadcasts.
 - **Determinism.** One seed per run; each load bot draws from its own generator split off that seed, so its inputs

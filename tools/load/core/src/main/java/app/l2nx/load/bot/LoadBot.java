@@ -684,6 +684,13 @@ public final class LoadBot implements LoadBotView {
         departWhenDrained();
     }
 
+    private void refused(IntentKind kind) {
+        final ArrayDeque<Pending> queue = pending.get(kind);
+        if (queue != null && !queue.isEmpty()) {
+            queue.peekLast().refused = true;
+        }
+    }
+
     private void noteFailure(IntentKind kind, Pending failed) {
         failedIntents[kind.ordinal()]++;
         if ((kind == IntentKind.ATTACK) || (kind == IntentKind.USE_SKILL)) {
@@ -692,6 +699,10 @@ public final class LoadBot implements LoadBotView {
     }
 
     private void countTimeout(IntentKind kind, Pending waiting) {
+        if (waiting.refused && !waiting.replaced) {
+            countError(kind, waiting);
+            return;
+        }
         noteFailure(kind, waiting);
         if (waiting.replaced) {
             countGivenUp(kind, waiting);
@@ -1035,6 +1046,11 @@ public final class LoadBot implements LoadBotView {
         }
 
         @Override
+        public void refused(IntentKind kind) {
+            LoadBot.this.refused(kind);
+        }
+
+        @Override
         public void failed(Throwable cause) {
             fail(cause);
         }
@@ -1061,6 +1077,7 @@ public final class LoadBot implements LoadBotView {
 
         private boolean expired;
         private boolean replaced;
+        private boolean refused;
 
         private Pending(long intended, boolean counted, boolean arrival, Object correlation, int target) {
             this.intended = intended;
