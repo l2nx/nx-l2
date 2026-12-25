@@ -19,20 +19,12 @@
  */
 package app.l2nx.highfive.mechanics.stats;
 
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
-import java.io.File;
 import java.util.NoSuchElementException;
-import javax.xml.parsers.DocumentBuilderFactory;
-import lombok.extern.slf4j.Slf4j;
-import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 /**
  * @author DS
  */
-@Slf4j
 public enum BaseStat {
     STR,
     INT,
@@ -44,12 +36,11 @@ public enum BaseStat {
 
     public static final int MAX_STAT_VALUE = 100;
 
-    protected static final double[] STRbonus = new double[MAX_STAT_VALUE];
-    protected static final double[] INTbonus = new double[MAX_STAT_VALUE];
-    protected static final double[] DEXbonus = new double[MAX_STAT_VALUE];
-    protected static final double[] WITbonus = new double[MAX_STAT_VALUE];
-    protected static final double[] CONbonus = new double[MAX_STAT_VALUE];
-    protected static final double[] MENbonus = new double[MAX_STAT_VALUE];
+    private final double[] bonuses = new double[MAX_STAT_VALUE];
+
+    static {
+        new StatBonusReader().load();
+    }
 
     public double calcBonus(Creature actor) {
         if (actor == null) {
@@ -57,12 +48,12 @@ public enum BaseStat {
         }
 
         return switch (this) {
-            case STR -> STRbonus[actor.getSTR()];
-            case INT -> INTbonus[actor.getINT()];
-            case DEX -> DEXbonus[actor.getDEX()];
-            case WIT -> WITbonus[actor.getWIT()];
-            case CON -> CONbonus[actor.getCON()];
-            case MEN -> MENbonus[actor.getMEN()];
+            case STR -> bonuses[actor.getSTR()];
+            case INT -> bonuses[actor.getINT()];
+            case DEX -> bonuses[actor.getDEX()];
+            case WIT -> bonuses[actor.getWIT()];
+            case CON -> bonuses[actor.getCON()];
+            case MEN -> bonuses[actor.getMEN()];
             case NONE -> 1;
         };
     }
@@ -78,66 +69,7 @@ public enum BaseStat {
         throw new NoSuchElementException("Unknown name '" + internName + "' for enum BaseStats");
     }
 
-    static {
-        final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setValidating(false);
-        factory.setIgnoringComments(true);
-        final File file = new File(ServerConfig.DATAPACK_ROOT, "data/stats/statBonus.xml");
-        Document document = null;
-
-        if (file.exists()) {
-            try {
-                document = factory.newDocumentBuilder().parse(file);
-            } catch (Exception e) {
-                log.warn("[BaseStats] Could not parse file: {}", e.getMessage(), e);
-            }
-
-            if (document != null) {
-                String statName;
-                int val;
-                double bonus;
-                NamedNodeMap attrs;
-                for (Node list = document.getFirstChild(); list != null; list = list.getNextSibling()) {
-                    if ("list".equalsIgnoreCase(list.getNodeName())) {
-                        for (Node stat = list.getFirstChild(); stat != null; stat = stat.getNextSibling()) {
-                            statName = stat.getNodeName();
-                            for (Node value = stat.getFirstChild(); value != null; value = value.getNextSibling()) {
-                                if ("stat".equalsIgnoreCase(value.getNodeName())) {
-                                    attrs = value.getAttributes();
-                                    try {
-                                        val = Integer.parseInt(
-                                                attrs.getNamedItem("value").getNodeValue());
-                                        bonus = Double.parseDouble(
-                                                attrs.getNamedItem("bonus").getNodeValue());
-                                    } catch (Exception e) {
-                                        log.error(
-                                                "[BaseStats] Invalid stats value: {}, skipping", value.getNodeValue());
-                                        continue;
-                                    }
-
-                                    if ("STR".equalsIgnoreCase(statName)) {
-                                        STRbonus[val] = bonus;
-                                    } else if ("INT".equalsIgnoreCase(statName)) {
-                                        INTbonus[val] = bonus;
-                                    } else if ("DEX".equalsIgnoreCase(statName)) {
-                                        DEXbonus[val] = bonus;
-                                    } else if ("WIT".equalsIgnoreCase(statName)) {
-                                        WITbonus[val] = bonus;
-                                    } else if ("CON".equalsIgnoreCase(statName)) {
-                                        CONbonus[val] = bonus;
-                                    } else if ("MEN".equalsIgnoreCase(statName)) {
-                                        MENbonus[val] = bonus;
-                                    } else {
-                                        log.error("[BaseStats] Invalid stats name: {}, skipping", statName);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            throw new Error("[BaseStats] File not found: " + file.getName());
-        }
+    void setBonus(int value, double bonus) {
+        bonuses[value] = bonus;
     }
 }

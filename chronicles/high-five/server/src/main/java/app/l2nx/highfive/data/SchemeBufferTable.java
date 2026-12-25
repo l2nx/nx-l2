@@ -31,6 +31,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.actor.holders.npc.BuffSkillHolder;
 import app.l2nx.highfive.identity.CharacterRowHolder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -49,13 +50,12 @@ import java.util.Map.Entry;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 /**
  * Loads available scheme buffer skills and manages player schemes in memory and database.<br>
@@ -70,13 +70,13 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 @SingleWriter
-public class SchemeBufferTable implements CharacterRowHolder {
+public class SchemeBufferTable implements CharacterRowHolder, IXmlReader {
     private static SchemeBufferTable instance;
 
     private static final UUID AGGREGATE_ID = AggregateIds.named(BufferSchemesAggregate.TYPE);
 
     // Constants.
-    private static final String SKILLS_XML_PATH = "./data/SchemeBufferSkills.xml";
+    private static final String SKILLS_XML_PATH = "data/SchemeBufferSkills.xml";
     private static final String TYPE_MAGE_GROUP = "MAGE_GROUP";
     private static final String TYPE_FIGHTER_GROUP = "FIGHTER_GROUP";
 
@@ -102,6 +102,7 @@ public class SchemeBufferTable implements CharacterRowHolder {
     /**
      * Initializes skills registry and loads player schemes. The rows read are the first saved-rows of the aggregate.
      */
+    @Override
     public void load() {
         WorldPartition.assertOwner();
         loadAvailableBuffs();
@@ -361,95 +362,50 @@ public class SchemeBufferTable implements CharacterRowHolder {
     }
 
     private void loadAvailableBuffs() {
-        int categoryCount = 0;
-        int skillCount = 0;
+        parseDatapackFile(SKILLS_XML_PATH);
+        skillIdsByType.replaceAll((_, skillIds) -> Collections.unmodifiableList(skillIds));
+        log.info(
+                "Loaded {} categories and {} entries.",
+                skillTypesOrder.size(),
+                availableBuffsByType.values().stream().mapToInt(Map::size).sum());
+    }
 
-        try {
-            final Node rootNode = DocumentBuilderFactory.newInstance()
-                    .newDocumentBuilder()
-                    .parse(new File(SKILLS_XML_PATH))
-                    .getDocumentElement();
-            for (Node categoryNode = (rootNode != null) ? rootNode.getFirstChild() : null;
-                    categoryNode != null;
-                    categoryNode = categoryNode.getNextSibling()) {
-                if (!"category".equalsIgnoreCase(categoryNode.getNodeName())) {
-                    continue;
-                }
-
-                final NamedNodeMap categoryAttributes = categoryNode.getAttributes();
-                if (categoryAttributes == null) {
-                    continue;
-                }
-
-                final Node typeNode = categoryAttributes.getNamedItem("type");
-                if (typeNode == null) {
-                    continue;
-                }
-
-                final String category = typeNode.getNodeValue();
-                if (!skillIdsByType.containsKey(category)) {
-                    skillIdsByType.put(category, new ArrayList<>());
-                    availableBuffsByType.put(category, new LinkedHashMap<>());
-                    skillTypesOrder.add(category);
-                    categoryCount++;
-                }
-
-                for (Node buffNode = categoryNode.getFirstChild();
-                        buffNode != null;
-                        buffNode = buffNode.getNextSibling()) {
-                    if (!"buff".equalsIgnoreCase(buffNode.getNodeName())) {
-                        continue;
+    @Override
+    public void parseDocument(Document document, File file) {
+        WorldPartition.assertOwner();
+        forEach(
+                document,
+                "list",
+                list -> forEach(list, "category", categoryNode -> {
+                    final String category = parseString(categoryNode.getAttributes(), "type");
+                    if (!skillIdsByType.containsKey(category)) {
+                        skillIdsByType.put(category, new ArrayList<>());
+                        availableBuffsByType.put(category, new LinkedHashMap<>());
+                        skillTypesOrder.add(category);
                     }
+                    forEach(categoryNode, "buff", buff -> addBuff(category, buff.getAttributes()));
+                }));
+    }
 
-                    final NamedNodeMap attributes = buffNode.getAttributes();
-                    if (attributes == null) {
-                        continue;
-                    }
+    private void addBuff(String category, NamedNodeMap attributes) {
+        final int skillId = parseInteger(attributes, "id");
+        final BuffSkillHolder holder = BuffSkillHolder.builder()
+                .id(skillId)
+                .level(parseInteger(attributes, "level"))
+                .price(parseInteger(attributes, "price"))
+                .type(category)
+                .description(StringUtils.trimToNull(parseString(attributes, "desc")))
+                .build();
 
-                    final Node idNode = attributes.getNamedItem("id");
-                    final Node levelNode = attributes.getNamedItem("level");
-                    final Node priceNode = attributes.getNamedItem("price");
-                    if ((idNode == null) || (levelNode == null) || (priceNode == null)) {
-                        continue;
-                    }
+        final List<Integer> skillIds = skillIdsByType.get(category);
+        if (!skillIds.contains(skillId)) {
+            skillIds.add(skillId);
+        }
+        availableBuffsByType.get(category).put(skillId, holder);
 
-                    final int skillId = Integer.parseInt(idNode.getNodeValue());
-                    final int level = Integer.parseInt(levelNode.getNodeValue());
-                    final int price = Integer.parseInt(priceNode.getNodeValue());
-                    final Node descNode = attributes.getNamedItem("desc");
-                    final String description =
-                            (descNode != null) ? StringUtils.trimToNull(descNode.getNodeValue()) : null;
-
-                    final List<Integer> skillIds = skillIdsByType.get(category);
-                    if (!skillIds.contains(skillId)) {
-                        skillIds.add(skillId);
-                    }
-
-                    final BuffSkillHolder holder = BuffSkillHolder.builder()
-                            .id(skillId)
-                            .level(level)
-                            .price(price)
-                            .type(category)
-                            .description(description)
-                            .build();
-                    availableBuffsByType.get(category).put(skillId, holder);
-
-                    final BuffSkillHolder existing = availableBuffs.get(skillId);
-                    if ((existing == null) || (holder.level() > existing.level())) {
-                        availableBuffs.put(skillId, holder);
-                    }
-
-                    skillCount++;
-                }
-            }
-
-            for (Entry<String, List<Integer>> entry : skillIdsByType.entrySet()) {
-                entry.setValue(Collections.unmodifiableList(entry.getValue()));
-            }
-
-            log.info("Loaded {} categories and {} entries.", categoryCount, skillCount);
-        } catch (Exception e) {
-            log.warn("Failed to load skills XML: {}.", SKILLS_XML_PATH, e);
+        final BuffSkillHolder existing = availableBuffs.get(skillId);
+        if ((existing == null) || (holder.level() > existing.level())) {
+            availableBuffs.put(skillId, holder);
         }
     }
 

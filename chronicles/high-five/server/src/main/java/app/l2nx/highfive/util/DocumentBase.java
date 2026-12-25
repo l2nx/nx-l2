@@ -23,6 +23,7 @@
 package app.l2nx.highfive.util;
 
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerState;
@@ -128,10 +129,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.StringTokenizer;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -153,33 +152,16 @@ public abstract class DocumentBase {
         file = pFile;
     }
 
-    public Document parse() {
-        final Document document = read(file).orElse(null);
-        if (document != null) {
-            parse(document);
-        }
-
-        return document;
+    public void parse() {
+        parse(IXmlReader.parseXml(file));
     }
 
+    /** @throws IllegalArgumentException with the file and what is wrong with it */
     public void parse(Document document) {
         try {
             parseDocument(document);
         } catch (Exception e) {
-            log.error("Error loading file {}", file, e);
-        }
-    }
-
-    /** Reads the XML only, so it may run on the parse pool; building the templates registers enchant routes. */
-    public static Optional<Document> read(File file) {
-        try {
-            final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setValidating(false);
-            factory.setIgnoringComments(true);
-            return Optional.of(factory.newDocumentBuilder().parse(file));
-        } catch (Exception e) {
-            log.error("Error loading file {}", file, e);
-            return Optional.empty();
+            throw IXmlReader.badFile(file, e);
         }
     }
 
