@@ -1,0 +1,74 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.scripts.ai.others.NewbieGuide;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.Race;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class NewbieGuideTest {
+    private static final int SOULSHOTS = 5_789;
+    private static final int SCROLLS = 8_594;
+
+    private final HeldItems items = new HeldItems();
+    private final Player novice = items.player(80, 80, 1_000_000);
+    private final MockedStatic<Quest> gifts = mockStatic(Quest.class);
+    private final MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
+
+    @AfterEach
+    void close() {
+        scripts.close();
+        gifts.close();
+        items.close();
+    }
+
+    /** Whatever the tutorial remembers. */
+    @Test
+    void firstTalk_shouldGiveShotsAndScrollsOnce() {
+        scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+        when(novice.getLevel()).thenReturn(10);
+        when(novice.getRace()).thenReturn(Race.HUMAN);
+        when(novice.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+        final Npc npc = mock(Npc.class);
+        when(npc.getRace()).thenReturn(Race.HUMAN);
+        final NewbieGuide guide = mock(NewbieGuide.class, CALLS_REAL_METHODS);
+        doReturn(mock(QuestState.class)).when(guide).getQuestState(any(), eq(true));
+
+        WorldLoopExtension.runInPass(() -> {
+            for (int i = 0; i < 2; i++) {
+                final QuestState tutorial = mock(QuestState.class);
+                ReflectionTestUtils.invokeMethod(guide, "talkGuide", novice, npc, tutorial);
+            }
+        });
+
+        gifts.verify(() -> Quest.giveItems(any(), eq(SOULSHOTS), eq(200L)));
+        gifts.verify(() -> Quest.giveItems(any(), eq(SCROLLS), eq(2L)));
+    }
+}

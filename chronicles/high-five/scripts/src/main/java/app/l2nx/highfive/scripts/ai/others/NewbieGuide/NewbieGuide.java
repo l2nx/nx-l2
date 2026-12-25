@@ -39,6 +39,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shop.Multisells;
@@ -79,6 +80,7 @@ public final class NewbieGuide extends Script {
 
     private static final int GUIDE_MISSION = 41;
     private static final int FIRST_SHOTS = 57;
+    private static final CharacterValue FIRST_GIFT = CharacterValue.named("NewbieGuide", "firstGift");
     public static final int ERRAND_FOR_SHOTS = 1000;
 
     // Item
@@ -508,7 +510,8 @@ public final class NewbieGuide extends Script {
     private String talkGuide(Player talker, Npc npc, QuestState tutorialQS) {
         String hmltext = null;
         final QuestState qs = getQuestState(talker, true);
-        if ((tutorialQS.getMemoStateEx(1) < 5) && (getOneTimeQuestFlag(talker, GUIDE_MISSION) == 0)) {
+        if ((tutorialQS.getMemoStateEx(1) < 5) && (FIRST_GIFT.of(talker) == 0)) {
+            FIRST_GIFT.set(talker, 1);
             if (!talker.isMageClass()) {
                 playSound(qs.getPlayer(), "tutorial_voice_026");
                 giveItems(qs.getPlayer(), SOULSHOT_NO_GRADE_FOR_BEGINNERS, 200);
@@ -724,7 +727,7 @@ public final class NewbieGuide extends Script {
 
                 hmltext = "newbie-guide-06.htm";
             }
-        } else if ((tutorialQS.getMemoStateEx(1) >= 5) && (getOneTimeQuestFlag(talker, GUIDE_MISSION) == 0)) {
+        } else {
             if (talker.getLevel() < 6) {
                 if ((getNRMemoState(qs, GUIDE_MISSION) % 10) == 1) {
                     if (talker.getLevel() >= 5) {
