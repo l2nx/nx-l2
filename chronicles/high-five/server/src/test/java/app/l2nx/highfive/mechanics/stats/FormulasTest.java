@@ -163,7 +163,7 @@ class FormulasTest {
 
     /** What a setting of the class balance names is what it changes, and nothing else. */
     @Nested
-    class DefenceOfAClass {
+    class BalanceOfTheClasses {
         private static final List<String> SETTINGS = List.of(
                 "pvp.attack", "pvp.physical-skill", "pvp.magic", "pve.attack", "pve.physical-skill", "pve.magic");
 
@@ -216,6 +216,24 @@ class FormulasTest {
                 case "skill" -> Formulas.calcPhysDam(attacker, victim, skill, (byte) 0, false, false);
                 default -> Formulas.calcMagicDam(attacker, victim, skill, (byte) 0, false, false, false);
             };
+        }
+
+        @Test
+        void backstab_shouldBeOneOfTheSkills_againstMonstersToo() {
+            final Attackable monster = creature(Attackable.class);
+            when(monster.isAttackable()).thenReturn(true);
+            when(monster.getPDef(any())).thenReturn(100.0);
+            final Creature attacker = attacker(true);
+            final Skill backstab = mock(Skill.class);
+            when(backstab.getPower(anyBoolean(), anyBoolean())).thenReturn(100.0);
+            when(backstab.getTraitType()).thenReturn(TraitType.NONE);
+            final double usual = Formulas.calcBackstabDamage(attacker, monster, backstab, (byte) 0, false);
+
+            try (ChangedSetting<?> _ =
+                    ChangedSetting.of(GameSettings.CLASS_BALANCE, "pve.physical-skill.damage.duelist=2")) {
+                assertThat(Formulas.calcBackstabDamage(attacker, monster, backstab, (byte) 0, false))
+                        .isCloseTo(2 * usual, within(0.001));
+            }
         }
 
         @ParameterizedTest(name = "a {1}, from a player: {0}, only by {2}")
