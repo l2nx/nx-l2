@@ -328,7 +328,7 @@ public final class LastImperialTomb implements Script {
                 raid,
                 run -> run.stage == Stage.FRINTEZZA ? HALL_OF_FRINTEZZA : ENTRANCE,
                 this::mayBegin,
-                leader.isGM() ? new EntryRule[0] : RULES);
+                RULES);
         if (outcome == EntryOutcome.NEW) {
             raid.forEach(member -> items.takeAll(member, DEWDROP_OF_DESTRUCTION, SOUL_BREAKING_ARROW));
             tomb.spawnGroup(leader, "alarm");
