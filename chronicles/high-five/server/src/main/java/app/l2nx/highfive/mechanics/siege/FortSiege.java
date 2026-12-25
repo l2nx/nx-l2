@@ -74,7 +74,6 @@ import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -229,7 +228,9 @@ public class FortSiege implements Siegable {
         WorldPartition.loop()
                 .schedule(
                         new ScheduleSuspiciousMerchantSpawn(),
-                        FortSiegeManager.getInstance().getSuspiciousMerchantRespawnDelay() * 60 * 1000,
+                        FortSiegeManager.getInstance()
+                                .getSuspiciousMerchantRespawnDelay()
+                                .toMillis(),
                         TimeUnit.MILLISECONDS); // Prepare 3hr task for suspicious merchant respawn.
         if (siegeEnd != null) {
             siegeEnd.cancel(true);
@@ -304,7 +305,7 @@ public class FortSiege implements Siegable {
     }
 
     private static Instant endOf(Instant begin) {
-        return begin.plus(Duration.ofMinutes(FortSiegeManager.getInstance().getSiegeLength()));
+        return begin.plus(FortSiegeManager.getInstance().getSiegeLength());
     }
 
     /** What the server went down in goes on until its usual end; when that has passed meanwhile, it ends now. */
@@ -657,7 +658,9 @@ public class FortSiege implements Siegable {
                     siegeRestore = WorldPartition.loop()
                             .schedule(
                                     new ScheduleSiegeRestore(),
-                                    FortSiegeManager.getInstance().getCountDownLength() * 60 * 1000,
+                                    FortSiegeManager.getInstance()
+                                            .getCountDownLength()
+                                            .toMillis(),
                                     TimeUnit.MILLISECONDS);
                 }
             }
@@ -844,7 +847,7 @@ public class FortSiege implements Siegable {
     /** An hour from now, or the end of the territory war the siege would run into: both use the zone of the fort. */
     private static long nextHour(long now) {
         final long begin = now + (COUNTDOWN[0] * 1_000L);
-        final long end = begin + (FortSiegeManager.getInstance().getSiegeLength() * 60_000L);
+        final long end = begin + FortSiegeManager.getInstance().getSiegeLength().toMillis();
         final TerritoryWarManager war = TerritoryWarManager.getInstance();
         final long warBegin = war.getTWStartTimeInMillis();
         final long warEnd = warBegin + war.getWarLength();
@@ -968,7 +971,9 @@ public class FortSiege implements Siegable {
     private void setSiegeDateTime(boolean merchant) {
         final Calendar newDate = ClockBridge.calendar();
         if (merchant) {
-            newDate.add(Calendar.MINUTE, FortSiegeManager.getInstance().getSuspiciousMerchantRespawnDelay());
+            newDate.add(Calendar.SECOND, (int) FortSiegeManager.getInstance()
+                    .getSuspiciousMerchantRespawnDelay()
+                    .toSeconds());
         } else {
             newDate.add(Calendar.MINUTE, 60);
         }

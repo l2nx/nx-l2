@@ -17,6 +17,7 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettin
 import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
+import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
@@ -84,6 +85,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
     public static final Setting<RestartUnderLoadSettings> RESTART_UNDER_LOAD =
             Setting.of(RestartUnderLoadSettings.class);
 
+    public static final Setting<FortSiegeSettings> FORT_SIEGE = Setting.of(FortSiegeSettings.class);
+
     static final List<Setting<?>> RELOADABLE = List.of(
             DEVELOPMENT,
             GEO_EDITOR,
@@ -114,7 +117,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             Setting.of(GeoSettings.class),
             Setting.of(GameClientSettings.class),
             Setting.of(RegistrationSettings.class),
-            Setting.of(SiegeSettings.class));
+            Setting.of(SiegeSettings.class),
+            FORT_SIEGE);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

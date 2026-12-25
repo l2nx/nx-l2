@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.data.xml;
 
+import app.l2nx.highfive.data.holders.CommanderPlace;
+import app.l2nx.highfive.data.holders.FlagPlace;
 import app.l2nx.highfive.data.holders.FortSpawn;
 import app.l2nx.highfive.data.holders.FortTemplate;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
@@ -53,8 +55,26 @@ public class FortData implements IXmlReader {
                             fortNode,
                             "spawn",
                             spawnNode -> spawns.add(FortSpawn.of(new StatSet(parseAttributes(spawnNode)))));
-                    final FortTemplate fort =
-                            FortTemplate.of(new StatSet(parseAttributes(fortNode)), siegeGuards, spawns);
+                    final List<CommanderPlace> commanders = new ArrayList<>();
+                    forEach(
+                            fortNode,
+                            "commander",
+                            placeNode -> commanders.add(CommanderPlace.of(new StatSet(parseAttributes(placeNode)))));
+                    final List<FlagPlace> flags = new ArrayList<>();
+                    forEach(
+                            fortNode,
+                            "flag",
+                            placeNode -> flags.add(FlagPlace.of(new StatSet(parseAttributes(placeNode)))));
+                    final StatSet set = new StatSet(parseAttributes(fortNode));
+                    final FortTemplate fort = FortTemplate.builder()
+                            .id(set.getInt("id"))
+                            .name(set.getString("name"))
+                            .type(set.getInt("type"))
+                            .commanders(commanders)
+                            .flags(flags)
+                            .siegeGuards(siegeGuards)
+                            .spawns(spawns)
+                            .build();
                     loadingForts.put(fort.id(), fort);
                 }));
     }

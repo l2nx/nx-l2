@@ -171,7 +171,8 @@ class TakenResidenceWriteTest extends RepositoryTest {
         when(skillTree.getAvailableResidentialSkills(anyInt())).thenReturn(List.of());
         bind(SkillTreeData.class, SkillTreeData::getInstance, skillTree);
         final FortData forts = mock(FortData.class);
-        when(forts.getFort(FORT_ID)).thenReturn(new FortTemplate(FORT_ID, FORT_NAME, 0, List.of(), List.of()));
+        when(forts.getFort(FORT_ID))
+                .thenReturn(FortTemplate.builder().id(FORT_ID).name(FORT_NAME).build());
         bind(FortData.class, FortData::getInstance, forts);
         final StaticObject flagPole = mock(StaticObject.class);
         when(flagPole.getType()).thenReturn(3);

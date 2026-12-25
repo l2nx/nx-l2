@@ -326,3 +326,146 @@ Siege.ini | SchuttgartControlTower3 | data/Castles.xml, Schuttgart, controlTower
 Siege.ini | SchuttgartFlameTower1 | data/Castles.xml, Schuttgart, flameTower 1 | 76872,-151043,120,13004,70045,70047 | <flameTower number="1" npcId="13004" x="76872" y="-151043" z="120" zones="70045 70047" />
 Siege.ini | SchuttgartFlameTower2 | data/Castles.xml, Schuttgart, flameTower 2 | 78233,-151037,120,13004,70046,70048 | <flameTower number="2" npcId="13004" x="78233" y="-151037" z="120" zones="70046 70048" />
 Siege.ini | SchuttgartMaxMercenaries | data/Castles.xml, Schuttgart, maxMercenaries | 400
+FortSiege.ini | SiegeLength | l2nx.fort-siege.length | 60 | 1h
+FortSiege.ini | SuspiciousMerchantRespawnDelay | l2nx.fort-siege.merchant-back-after | 180 | 3h
+FortSiege.ini | CountDownLength | l2nx.fort-siege.barracks-restored-after | 10 | 10m
+FortSiege.ini | MaxFlags | l2nx.fort-siege.flags-per-clan | 1
+FortSiege.ini | SiegeClanMinLevel | l2nx.fort-siege.min-clan-level | 4
+FortSiege.ini | AttackerMaxClans | l2nx.fort-siege.max-attackers | 500
+FortSiege.ini | JustToTerritory | l2nx.fort-siege.own-territory-only | True
+FortSiege.ini | ShantyCommander1 | data/Forts.xml, Shanty, commander 1 | -52435,155188,-1768,20000,35683 | <commander number="1" npcId="35683" x="-52435" y="155188" z="-1768" heading="20000" />
+FortSiege.ini | ShantyCommander2 | data/Forts.xml, Shanty, commander 2 | -52128,157752,-2024,29864,35677 | <commander number="2" npcId="35677" x="-52128" y="157752" z="-2024" heading="29864" />
+FortSiege.ini | ShantyCommander3 | data/Forts.xml, Shanty, commander 3 | -53944,155433,-2024,7304,35680 | <commander number="3" npcId="35680" x="-53944" y="155433" z="-2024" heading="7304" />
+FortSiege.ini | ShantyFlag1 | data/Forts.xml, Shanty, flag 1 | -53086,156493,-1896,9819 | <flag itemId="9819" x="-53086" y="156493" z="-1896" />
+FortSiege.ini | ShantyFlag2 | data/Forts.xml, Shanty, flag 2 | -53054,156605,-1896,9819 | <flag itemId="9819" x="-53054" y="156605" z="-1896" />
+FortSiege.ini | ShantyFlag3 | data/Forts.xml, Shanty, flag 3 | -53032,156689,-1896,9819 | <flag itemId="9819" x="-53032" y="156689" z="-1896" />
+FortSiege.ini | SouthernCommander1 | data/Forts.xml, Southern, commander 1 | -21328,218864,-2952,0,35719 | <commander number="1" npcId="35719" x="-21328" y="218864" z="-2952" heading="0" />
+FortSiege.ini | SouthernCommander2 | data/Forts.xml, Southern, commander 2 | -22992,218160,-3208,0,35713 | <commander number="2" npcId="35713" x="-22992" y="218160" z="-3208" heading="0" />
+FortSiege.ini | SouthernCommander3 | data/Forts.xml, Southern, commander 3 | -21520,221504,-3208,45328,35716 | <commander number="3" npcId="35716" x="-21520" y="221504" z="-3208" heading="45328" />
+FortSiege.ini | SouthernCommander4 | data/Forts.xml, Southern, commander 4 | -22728,221746,-3200,33168,35721 | <commander number="4" npcId="35721" x="-22728" y="221746" z="-3200" heading="33168" />
+FortSiege.ini | SouthernFlag1 | data/Forts.xml, Southern, flag 1 | -22386,219917,-3079,9819 | <flag itemId="9819" x="-22386" y="219917" z="-3079" />
+FortSiege.ini | SouthernFlag2 | data/Forts.xml, Southern, flag 2 | -22386,219798,-3079,9819 | <flag itemId="9819" x="-22386" y="219798" z="-3079" />
+FortSiege.ini | SouthernFlag3 | data/Forts.xml, Southern, flag 3 | -22386,219679,-3079,9819 | <flag itemId="9819" x="-22386" y="219679" z="-3079" />
+FortSiege.ini | HiveCommander1 | data/Forts.xml, Hive, commander 1 | 15152,188128,-2640,0,35752 | <commander number="1" npcId="35752" x="15152" y="188128" z="-2640" heading="0" />
+FortSiege.ini | HiveCommander2 | data/Forts.xml, Hive, commander 2 | 17984,187536,-2896,45056,35746 | <commander number="2" npcId="35746" x="17984" y="187536" z="-2896" heading="45056" />
+FortSiege.ini | HiveCommander3 | data/Forts.xml, Hive, commander 3 | 16016,189520,-2888,0,35749 | <commander number="3" npcId="35749" x="16016" y="189520" z="-2888" heading="0" />
+FortSiege.ini | HiveFlag1 | data/Forts.xml, Hive, flag 1 | 16685,188358,-2770,9819 | <flag itemId="9819" x="16685" y="188358" z="-2770" />
+FortSiege.ini | HiveFlag2 | data/Forts.xml, Hive, flag 2 | 16761,188306,-2770,9819 | <flag itemId="9819" x="16761" y="188306" z="-2770" />
+FortSiege.ini | HiveFlag3 | data/Forts.xml, Hive, flag 3 | 16847,188257,-2770,9819 | <flag itemId="9819" x="16847" y="188257" z="-2770" />
+FortSiege.ini | ValleyCommander1 | data/Forts.xml, Valley, commander 1 | 124768,121856,-2296,0,35788 | <commander number="1" npcId="35788" x="124768" y="121856" z="-2296" heading="0" />
+FortSiege.ini | ValleyCommander2 | data/Forts.xml, Valley, commander 2 | 124299,123614,-2552,49192,35782 | <commander number="2" npcId="35782" x="124299" y="123614" z="-2552" heading="49192" />
+FortSiege.ini | ValleyCommander3 | data/Forts.xml, Valley, commander 3 | 124768,124640,-2552,54480,35785 | <commander number="3" npcId="35785" x="124768" y="124640" z="-2552" heading="54480" />
+FortSiege.ini | ValleyCommander4 | data/Forts.xml, Valley, commander 4 | 128048,123344,-2536,35028,35790 | <commander number="4" npcId="35790" x="128048" y="123344" z="-2536" heading="35028" />
+FortSiege.ini | ValleyFlag1 | data/Forts.xml, Valley, flag 1 | 125970,123653,-2429,9819 | <flag itemId="9819" x="125970" y="123653" z="-2429" />
+FortSiege.ini | ValleyFlag2 | data/Forts.xml, Valley, flag 2 | 126092,123650,-2429,9819 | <flag itemId="9819" x="126092" y="123650" z="-2429" />
+FortSiege.ini | ValleyFlag3 | data/Forts.xml, Valley, flag 3 | 126205,123648,-2429,9819 | <flag itemId="9819" x="126205" y="123648" z="-2429" />
+FortSiege.ini | IvoryCommander1 | data/Forts.xml, Ivory, commander 1 | 72400,2896,-2760,0,35821 | <commander number="1" npcId="35821" x="72400" y="2896" z="-2760" heading="0" />
+FortSiege.ini | IvoryCommander2 | data/Forts.xml, Ivory, commander 2 | 73788,5479,-3016,55136,35815 | <commander number="2" npcId="35815" x="73788" y="5479" z="-3016" heading="55136" />
+FortSiege.ini | IvoryCommander3 | data/Forts.xml, Ivory, commander 3 | 71264,4144,-3008,0,35818 | <commander number="3" npcId="35818" x="71264" y="4144" z="-3008" heading="0" />
+FortSiege.ini | IvoryFlag1 | data/Forts.xml, Ivory, flag 1 | 72565,4436,-2888,9819 | <flag itemId="9819" x="72565" y="4436" z="-2888" />
+FortSiege.ini | IvoryFlag2 | data/Forts.xml, Ivory, flag 2 | 72660,4512,-2888,9819 | <flag itemId="9819" x="72660" y="4512" z="-2888" />
+FortSiege.ini | IvoryFlag3 | data/Forts.xml, Ivory, flag 3 | 72759,4594,-2888,9819 | <flag itemId="9819" x="72759" y="4594" z="-2888" />
+FortSiege.ini | NarsellCommander1 | data/Forts.xml, Narsell, commander 1 | 154704,53856,-2968,0,35852 | <commander number="1" npcId="35852" x="154704" y="53856" z="-2968" heading="0" />
+FortSiege.ini | NarsellCommander2 | data/Forts.xml, Narsell, commander 2 | 155576,56592,-3224,59224,35846 | <commander number="2" npcId="35846" x="155576" y="56592" z="-3224" heading="59224" />
+FortSiege.ini | NarsellCommander3 | data/Forts.xml, Narsell, commander 3 | 153328,54848,-3216,5512,35849 | <commander number="3" npcId="35849" x="153328" y="54848" z="-3216" heading="5512" />
+FortSiege.ini | NarsellFlag1 | data/Forts.xml, Narsell, flag 1 | 154567,55397,-3097,9819 | <flag itemId="9819" x="154567" y="55397" z="-3097" />
+FortSiege.ini | NarsellFlag2 | data/Forts.xml, Narsell, flag 2 | 154650,55493,-3097,9819 | <flag itemId="9819" x="154650" y="55493" z="-3097" />
+FortSiege.ini | NarsellFlag3 | data/Forts.xml, Narsell, flag 3 | 154715,55587,-3097,9819 | <flag itemId="9819" x="154715" y="55587" z="-3097" />
+FortSiege.ini | BayouCommander1 | data/Forts.xml, Bayou, commander 1 | 188624,38240,-3128,0,35888 | <commander number="1" npcId="35888" x="188624" y="38240" z="-3128" heading="0" />
+FortSiege.ini | BayouCommander2 | data/Forts.xml, Bayou, commander 2 | 188160,39920,-3376,49284,35882 | <commander number="2" npcId="35882" x="188160" y="39920" z="-3376" heading="49284" />
+FortSiege.ini | BayouCommander3 | data/Forts.xml, Bayou, commander 3 | 188626,41066,-3376,57140,35885 | <commander number="3" npcId="35885" x="188626" y="41066" z="-3376" heading="57140" />
+FortSiege.ini | BayouCommander4 | data/Forts.xml, Bayou, commander 4 | 191846,39764,-3368,33020,35890 | <commander number="4" npcId="35890" x="191846" y="39764" z="-3368" heading="33020" />
+FortSiege.ini | BayouFlag1 | data/Forts.xml, Bayou, flag 1 | 189838,40063,-3253,9819 | <flag itemId="9819" x="189838" y="40063" z="-3253" />
+FortSiege.ini | BayouFlag2 | data/Forts.xml, Bayou, flag 2 | 189931,40060,-3253,9819 | <flag itemId="9819" x="189931" y="40060" z="-3253" />
+FortSiege.ini | BayouFlag3 | data/Forts.xml, Bayou, flag 3 | 190052,40062,-3253,9819 | <flag itemId="9819" x="190052" y="40062" z="-3253" />
+FortSiege.ini | WhiteSandsCommander1 | data/Forts.xml, White Sands, commander 1 | 117216,205648,-3048,0,35921 | <commander number="1" npcId="35921" x="117216" y="205648" z="-3048" heading="0" />
+FortSiege.ini | WhiteSandsCommander2 | data/Forts.xml, White Sands, commander 2 | 118880,203568,-3304,5396,35915 | <commander number="2" npcId="35915" x="118880" y="203568" z="-3304" heading="5396" />
+FortSiege.ini | WhiteSandsCommander3 | data/Forts.xml, White Sands, commander 3 | 118560,206560,-3304,48872,35918 | <commander number="3" npcId="35918" x="118560" y="206560" z="-3304" heading="48872" />
+FortSiege.ini | WhiteSandsFlag1 | data/Forts.xml, White Sands, flag 1 | 118640,205151,-3176,9819 | <flag itemId="9819" x="118640" y="205151" z="-3176" />
+FortSiege.ini | WhiteSandsFlag2 | data/Forts.xml, White Sands, flag 2 | 118690,205062,-3176,9819 | <flag itemId="9819" x="118690" y="205062" z="-3176" />
+FortSiege.ini | WhiteSandsFlag3 | data/Forts.xml, White Sands, flag 3 | 118742,204968,-3176,9819 | <flag itemId="9819" x="118742" y="204968" z="-3176" />
+FortSiege.ini | BorderlandCommander1 | data/Forts.xml, Borderland, commander 1 | 159664,-72224,-2584,0,35957 | <commander number="1" npcId="35957" x="159664" y="-72224" z="-2584" heading="0" />
+FortSiege.ini | BorderlandCommander2 | data/Forts.xml, Borderland, commander 2 | 157968,-71659,-2832,59020,35951 | <commander number="2" npcId="35951" x="157968" y="-71659" z="-2832" heading="59020" />
+FortSiege.ini | BorderlandCommander3 | data/Forts.xml, Borderland, commander 3 | 157312,-70640,-2832,0,35954 | <commander number="3" npcId="35954" x="157312" y="-70640" z="-2832" heading="0" />
+FortSiege.ini | BorderlandCommander4 | data/Forts.xml, Borderland, commander 4 | 160194,-68688,-2824,43272,35959 | <commander number="4" npcId="35959" x="160194" y="-68688" z="-2824" heading="43272" />
+FortSiege.ini | BorderlandFlag1 | data/Forts.xml, Borderland, flag 1 | 158817,-70229,-2708,9819 | <flag itemId="9819" x="158817" y="-70229" z="-2708" />
+FortSiege.ini | BorderlandFlag2 | data/Forts.xml, Borderland, flag 2 | 158883,-70145,-2708,9819 | <flag itemId="9819" x="158883" y="-70145" z="-2708" />
+FortSiege.ini | BorderlandFlag3 | data/Forts.xml, Borderland, flag 3 | 158946,-70045,-2708,9819 | <flag itemId="9819" x="158946" y="-70045" z="-2708" />
+FortSiege.ini | SwampCommander1 | data/Forts.xml, Swamp, commander 1 | 71264,-60512,-2504,0,35995 | <commander number="1" npcId="35995" x="71264" y="-60512" z="-2504" heading="0" />
+FortSiege.ini | SwampCommander2 | data/Forts.xml, Swamp, commander 2 | 71248,-62352,-2752,12388,35989 | <commander number="2" npcId="35989" x="71248" y="-62352" z="-2752" heading="12388" />
+FortSiege.ini | SwampCommander3 | data/Forts.xml, Swamp, commander 3 | 68688,-59648,-2752,56012,35992 | <commander number="3" npcId="35992" x="68688" y="-59648" z="-2752" heading="56012" />
+FortSiege.ini | SwampCommander4 | data/Forts.xml, Swamp, commander 4 | 68005,-60866,-2744,5424,35997 | <commander number="4" npcId="35997" x="68005" y="-60866" z="-2744" heading="5424" />
+FortSiege.ini | SwampFlag1 | data/Forts.xml, Swamp, flag 1 | 69829,-61087,-2629,9819 | <flag itemId="9819" x="69829" y="-61087" z="-2629" />
+FortSiege.ini | SwampFlag2 | data/Forts.xml, Swamp, flag 2 | 69979,-61144,-2632,9819 | <flag itemId="9819" x="69979" y="-61144" z="-2632" />
+FortSiege.ini | SwampFlag3 | data/Forts.xml, Swamp, flag 3 | 70069,-61182,-2629,9819 | <flag itemId="9819" x="70069" y="-61182" z="-2629" />
+FortSiege.ini | ArchaicCommander1 | data/Forts.xml, Archaic, commander 1 | 109856,-142640,-2672,0,36028 | <commander number="1" npcId="36028" x="109856" y="-142640" z="-2672" heading="0" />
+FortSiege.ini | ArchaicCommander2 | data/Forts.xml, Archaic, commander 2 | 109600,-139735,-2928,62612,36022 | <commander number="2" npcId="36022" x="109600" y="-139735" z="-2928" heading="62612" />
+FortSiege.ini | ArchaicCommander3 | data/Forts.xml, Archaic, commander 3 | 108223,-142209,-2920,8524,36025 | <commander number="3" npcId="36025" x="108223" y="-142209" z="-2920" heading="8524" />
+FortSiege.ini | ArchaicFlag1 | data/Forts.xml, Archaic, flag 1 | 109142,-141243,-2801,9819 | <flag itemId="9819" x="109142" y="-141243" z="-2801" />
+FortSiege.ini | ArchaicFlag2 | data/Forts.xml, Archaic, flag 2 | 109184,-141129,-2801,9819 | <flag itemId="9819" x="109184" y="-141129" z="-2801" />
+FortSiege.ini | ArchaicFlag3 | data/Forts.xml, Archaic, flag 3 | 109214,-141016,-2801,9819 | <flag itemId="9819" x="109214" y="-141016" z="-2801" />
+FortSiege.ini | FloranCommander1 | data/Forts.xml, Floran, commander 1 | 6528,151872,-2608,0,36064 | <commander number="1" npcId="36064" x="6528" y="151872" z="-2608" heading="0" />
+FortSiege.ini | FloranCommander2 | data/Forts.xml, Floran, commander 2 | 7006,148242,-2856,32768,36058 | <commander number="2" npcId="36058" x="7006" y="148242" z="-2856" heading="32768" />
+FortSiege.ini | FloranCommander3 | data/Forts.xml, Floran, commander 3 | 4384,150992,-2856,0,36061 | <commander number="3" npcId="36061" x="4384" y="150992" z="-2856" heading="0" />
+FortSiege.ini | FloranCommander4 | data/Forts.xml, Floran, commander 4 | 5246,152319,-2848,49151,36066 | <commander number="4" npcId="36066" x="5246" y="152319" z="-2848" heading="49151" />
+FortSiege.ini | FloranFlag1 | data/Forts.xml, Floran, flag 1 | 5293,149624,-2732,9819 | <flag itemId="9819" x="5293" y="149624" z="-2732" />
+FortSiege.ini | FloranFlag2 | data/Forts.xml, Floran, flag 2 | 5306,149743,-2732,9819 | <flag itemId="9819" x="5306" y="149743" z="-2732" />
+FortSiege.ini | FloranFlag3 | data/Forts.xml, Floran, flag 3 | 5299,149870,-2732,9819 | <flag itemId="9819" x="5299" y="149870" z="-2732" />
+FortSiege.ini | CloudMountainCommander1 | data/Forts.xml, Cloud Mountain, commander 1 | -55248,90496,-2536,0,36102 | <commander number="1" npcId="36102" x="-55248" y="90496" z="-2536" heading="0" />
+FortSiege.ini | CloudMountainCommander2 | data/Forts.xml, Cloud Mountain, commander 2 | -55791,91856,-2792,0,36096 | <commander number="2" npcId="36096" x="-55791" y="91856" z="-2792" heading="0" />
+FortSiege.ini | CloudMountainCommander3 | data/Forts.xml, Cloud Mountain, commander 3 | -54168,92604,-2784,49196,36099 | <commander number="3" npcId="36099" x="-54168" y="92604" z="-2784" heading="49196" />
+FortSiege.ini | CloudMountainCommander4 | data/Forts.xml, Cloud Mountain, commander 4 | -50913,92259,-2776,41188,36104 | <commander number="4" npcId="36104" x="-50913" y="92259" z="-2776" heading="41188" />
+FortSiege.ini | CloudMountainFlag1 | data/Forts.xml, Cloud Mountain, flag 1 | -53354,91537,-2664,9819 | <flag itemId="9819" x="-53354" y="91537" z="-2664" />
+FortSiege.ini | CloudMountainFlag2 | data/Forts.xml, Cloud Mountain, flag 2 | -53237,91537,-2664,9819 | <flag itemId="9819" x="-53237" y="91537" z="-2664" />
+FortSiege.ini | CloudMountainFlag3 | data/Forts.xml, Cloud Mountain, flag 3 | -53112,91537,-2664,9819 | <flag itemId="9819" x="-53112" y="91537" z="-2664" />
+FortSiege.ini | TanorCommander1 | data/Forts.xml, Tanor, commander 1 | 58480,139648,-1464,0,36135 | <commander number="1" npcId="36135" x="58480" y="139648" z="-1464" heading="0" />
+FortSiege.ini | TanorCommander2 | data/Forts.xml, Tanor, commander 2 | 61864,139257,-1728,46896,36129 | <commander number="2" npcId="36129" x="61864" y="139257" z="-1728" heading="46896" />
+FortSiege.ini | TanorCommander3 | data/Forts.xml, Tanor, commander 3 | 59436,140834,-1720,47296,36132 | <commander number="3" npcId="36132" x="59436" y="140834" z="-1720" heading="47296" />
+FortSiege.ini | TanorFlag1 | data/Forts.xml, Tanor, flag 1 | 60225,139771,-1597,9819 | <flag itemId="9819" x="60225" y="139771" z="-1597" />
+FortSiege.ini | TanorFlag2 | data/Forts.xml, Tanor, flag 2 | 60362,139742,-1597,9819 | <flag itemId="9819" x="60362" y="139742" z="-1597" />
+FortSiege.ini | TanorFlag3 | data/Forts.xml, Tanor, flag 3 | 60467,139727,-1597,9819 | <flag itemId="9819" x="60467" y="139727" z="-1597" />
+FortSiege.ini | DragonspineCommander1 | data/Forts.xml, Dragonspine, commander 1 | 13184,94928,-3144,0,36166 | <commander number="1" npcId="36166" x="13184" y="94928" z="-3144" heading="0" />
+FortSiege.ini | DragonspineCommander2 | data/Forts.xml, Dragonspine, commander 2 | 9472,94992,-3392,0,36160 | <commander number="2" npcId="36160" x="9472" y="94992" z="-3392" heading="0" />
+FortSiege.ini | DragonspineCommander3 | data/Forts.xml, Dragonspine, commander 3 | 12829,96214,-3392,49152,36163 | <commander number="3" npcId="36163" x="12829" y="96214" z="-3392" heading="49152" />
+FortSiege.ini | DragonspineFlag1 | data/Forts.xml, Dragonspine, flag 1 | 11459,95308,-3264,9819 | <flag itemId="9819" x="11459" y="95308" z="-3264" />
+FortSiege.ini | DragonspineFlag2 | data/Forts.xml, Dragonspine, flag 2 | 11527,95301,-3264,9819 | <flag itemId="9819" x="11527" y="95301" z="-3264" />
+FortSiege.ini | DragonspineFlag3 | data/Forts.xml, Dragonspine, flag 3 | 11623,95311,-3264,9819 | <flag itemId="9819" x="11623" y="95311" z="-3264" />
+FortSiege.ini | AntharasCommander1 | data/Forts.xml, Antharas, commander 1 | 79440,88752,-2600,0,36202 | <commander number="1" npcId="36202" x="79440" y="88752" z="-2600" heading="0" />
+FortSiege.ini | AntharasCommander2 | data/Forts.xml, Antharas, commander 2 | 77262,91704,-2856,5112,36196 | <commander number="2" npcId="36196" x="77262" y="91704" z="-2856" heading="5112" />
+FortSiege.ini | AntharasCommander3 | data/Forts.xml, Antharas, commander 3 | 80929,90510,-2856,40192,36199 | <commander number="3" npcId="36199" x="80929" y="90510" z="-2856" heading="40192" />
+FortSiege.ini | AntharasCommander4 | data/Forts.xml, Antharas, commander 4 | 80755,89002,-2848,21984,36204 | <commander number="4" npcId="36204" x="80755" y="89002" z="-2848" heading="21984" />
+FortSiege.ini | AntharasFlag1 | data/Forts.xml, Antharas, flag 1 | 79470,91299,-2728,9819 | <flag itemId="9819" x="79470" y="91299" z="-2728" />
+FortSiege.ini | AntharasFlag2 | data/Forts.xml, Antharas, flag 2 | 79528,91187,-2728,9819 | <flag itemId="9819" x="79528" y="91187" z="-2728" />
+FortSiege.ini | AntharasFlag3 | data/Forts.xml, Antharas, flag 3 | 79580,91095,-2728,9819 | <flag itemId="9819" x="79580" y="91095" z="-2728" />
+FortSiege.ini | WesternCommander1 | data/Forts.xml, Western, commander 1 | 113481,-16058,-712,0,36240 | <commander number="1" npcId="36240" x="113481" y="-16058" z="-712" heading="0" />
+FortSiege.ini | WesternCommander2 | data/Forts.xml, Western, commander 2 | 109872,-16624,-968,16384,36234 | <commander number="2" npcId="36234" x="109872" y="-16624" z="-968" heading="16384" />
+FortSiege.ini | WesternCommander3 | data/Forts.xml, Western, commander 3 | 112601,-13933,-960,49152,36237 | <commander number="3" npcId="36237" x="112601" y="-13933" z="-960" heading="49152" />
+FortSiege.ini | WesternCommander4 | data/Forts.xml, Western, commander 4 | 113929,-14801,-960,32768,36242 | <commander number="4" npcId="36242" x="113929" y="-14801" z="-960" heading="32768" />
+FortSiege.ini | WesternFlag1 | data/Forts.xml, Western, flag 1 | 111280,-14820,-839,9819 | <flag itemId="9819" x="111280" y="-14820" z="-839" />
+FortSiege.ini | WesternFlag2 | data/Forts.xml, Western, flag 2 | 111380,-14820,-839,9819 | <flag itemId="9819" x="111380" y="-14820" z="-839" />
+FortSiege.ini | WesternFlag3 | data/Forts.xml, Western, flag 3 | 111480,-14820,-839,9819 | <flag itemId="9819" x="111480" y="-14820" z="-839" />
+FortSiege.ini | HuntersCommander1 | data/Forts.xml, Hunters, commander 1 | 123232,94400,-1856,0,36278 | <commander number="1" npcId="36278" x="123232" y="94400" z="-1856" heading="0" />
+FortSiege.ini | HuntersCommander2 | data/Forts.xml, Hunters, commander 2 | 122688,95760,-2112,0,36272 | <commander number="2" npcId="36272" x="122688" y="95760" z="-2112" heading="0" />
+FortSiege.ini | HuntersCommander3 | data/Forts.xml, Hunters, commander 3 | 124305,96528,-2104,49151,36275 | <commander number="3" npcId="36275" x="124305" y="96528" z="-2104" heading="49151" />
+FortSiege.ini | HuntersCommander4 | data/Forts.xml, Hunters, commander 4 | 127632,96240,-2096,40892,36280 | <commander number="4" npcId="36280" x="127632" y="96240" z="-2096" heading="40892" />
+FortSiege.ini | HuntersFlag1 | data/Forts.xml, Hunters, flag 1 | 125155,95455,-1984,9819 | <flag itemId="9819" x="125155" y="95455" z="-1984" />
+FortSiege.ini | HuntersFlag2 | data/Forts.xml, Hunters, flag 2 | 125255,95455,-1984,9819 | <flag itemId="9819" x="125255" y="95455" z="-1984" />
+FortSiege.ini | HuntersFlag3 | data/Forts.xml, Hunters, flag 3 | 125355,95455,-1984,9819 | <flag itemId="9819" x="125355" y="95455" z="-1984" />
+FortSiege.ini | AaruCommander1 | data/Forts.xml, Aaru, commander 1 | 74288,186912,-2296,0,36311 | <commander number="1" npcId="36311" x="74288" y="186912" z="-2296" heading="0" />
+FortSiege.ini | AaruCommander2 | data/Forts.xml, Aaru, commander 2 | 71392,184720,-2552,5528,36305 | <commander number="2" npcId="36305" x="71392" y="184720" z="-2552" heading="5528" />
+FortSiege.ini | AaruCommander3 | data/Forts.xml, Aaru, commander 3 | 71542,186410,-2552,55088,36308 | <commander number="3" npcId="36308" x="71542" y="186410" z="-2552" heading="55088" />
+FortSiege.ini | AaruFlag1 | data/Forts.xml, Aaru, flag 1 | 73029,186303,-2424,9819 | <flag itemId="9819" x="73029" y="186303" z="-2424" />
+FortSiege.ini | AaruFlag2 | data/Forts.xml, Aaru, flag 2 | 72923,186247,-2424,9819 | <flag itemId="9819" x="72923" y="186247" z="-2424" />
+FortSiege.ini | AaruFlag3 | data/Forts.xml, Aaru, flag 3 | 72833,186178,-2424,9819 | <flag itemId="9819" x="72833" y="186178" z="-2424" />
+FortSiege.ini | DemonCommander1 | data/Forts.xml, Demon, commander 1 | 100752,-53664,-360,0,36347 | <commander number="1" npcId="36347" x="100752" y="-53664" z="-360" heading="0" />
+FortSiege.ini | DemonCommander2 | data/Forts.xml, Demon, commander 2 | 100688,-57440,-616,16384,36341 | <commander number="2" npcId="36341" x="100688" y="-57440" z="-616" heading="16384" />
+FortSiege.ini | DemonCommander3 | data/Forts.xml, Demon, commander 3 | 99484,-54027,-616,0,36344 | <commander number="3" npcId="36344" x="99484" y="-54027" z="-616" heading="0" />
+FortSiege.ini | DemonFlag1 | data/Forts.xml, Demon, flag 1 | 100400,-55401,-488,9819 | <flag itemId="9819" x="100400" y="-55401" z="-488" />
+FortSiege.ini | DemonFlag2 | data/Forts.xml, Demon, flag 2 | 100400,-55301,-488,9819 | <flag itemId="9819" x="100400" y="-55301" z="-488" />
+FortSiege.ini | DemonFlag3 | data/Forts.xml, Demon, flag 3 | 100400,-55201,-488,9819 | <flag itemId="9819" x="100400" y="-55201" z="-488" />
+FortSiege.ini | MonasticCommander1 | data/Forts.xml, Monastic, commander 1 | 73680,-95456,-1144,0,36385 | <commander number="1" npcId="36385" x="73680" y="-95456" z="-1144" heading="0" />
+FortSiege.ini | MonasticCommander2 | data/Forts.xml, Monastic, commander 2 | 70189,-93935,-1400,61576,36379 | <commander number="2" npcId="36379" x="70189" y="-93935" z="-1400" heading="61576" />
+FortSiege.ini | MonasticCommander3 | data/Forts.xml, Monastic, commander 3 | 73831,-94119,-1400,45536,36382 | <commander number="3" npcId="36382" x="73831" y="-94119" z="-1400" heading="45536" />
+FortSiege.ini | MonasticFlag1 | data/Forts.xml, Monastic, flag 1 | 72174,-94437,-1271,9819 | <flag itemId="9819" x="72174" y="-94437" z="-1271" />
+FortSiege.ini | MonasticFlag2 | data/Forts.xml, Monastic, flag 2 | 72294,-94481,-1271,9819 | <flag itemId="9819" x="72294" y="-94481" z="-1271" />
+FortSiege.ini | MonasticFlag3 | data/Forts.xml, Monastic, flag 3 | 72401,-94526,-1271,9819 | <flag itemId="9819" x="72401" y="-94526" z="-1271" />

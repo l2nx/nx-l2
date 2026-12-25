@@ -36,12 +36,36 @@
 		<!-- Type 3 only: the castle the envoy offers a contract with. -->
 		<xs:attribute name="castleId" type="xs:positiveInteger" />
 	</xs:complexType>
+	<xs:complexType name="commander">
+		<!-- Decides what it shouts when it falls. -->
+		<xs:attribute name="number" use="required">
+			<xs:simpleType>
+				<xs:restriction base="xs:integer">
+					<xs:minInclusive value="1" />
+					<xs:maxInclusive value="4" />
+				</xs:restriction>
+			</xs:simpleType>
+		</xs:attribute>
+		<xs:attribute name="npcId" type="xs:positiveInteger" use="required" />
+		<xs:attribute name="x" type="xs:integer" use="required" />
+		<xs:attribute name="y" type="xs:integer" use="required" />
+		<xs:attribute name="z" type="xs:integer" use="required" />
+		<xs:attribute name="heading" type="xs:integer" use="required" />
+	</xs:complexType>
+	<xs:complexType name="flag">
+		<xs:attribute name="itemId" type="xs:positiveInteger" use="required" />
+		<xs:attribute name="x" type="xs:integer" use="required" />
+		<xs:attribute name="y" type="xs:integer" use="required" />
+		<xs:attribute name="z" type="xs:integer" use="required" />
+	</xs:complexType>
 	<xs:element name="list">
 		<xs:complexType>
 			<xs:sequence>
 				<xs:element name="fort" minOccurs="1" maxOccurs="unbounded">
 					<xs:complexType>
 						<xs:sequence>
+							<xs:element name="commander" type="commander" minOccurs="0" maxOccurs="4" />
+							<xs:element name="flag" type="flag" minOccurs="0" maxOccurs="unbounded" />
 							<xs:element name="siegeGuard" type="siegeGuard" minOccurs="0" maxOccurs="unbounded" />
 							<xs:element name="spawn" type="spawn" minOccurs="0" maxOccurs="unbounded" />
 						</xs:sequence>
@@ -57,6 +81,10 @@
 							</xs:simpleType>
 						</xs:attribute>
 					</xs:complexType>
+					<xs:unique name="uniqueCommander">
+						<xs:selector xpath="commander" />
+						<xs:field xpath="@number" />
+					</xs:unique>
 				</xs:element>
 			</xs:sequence>
 		</xs:complexType>

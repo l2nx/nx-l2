@@ -476,7 +476,7 @@ class FortSiegeTest {
         @ParameterizedTest(name = "still under way: {0}")
         @ValueSource(booleans = {true, false})
         void siege_shouldSendAwayAnAttackerWhoArrivesInside_whileItIsUnderWay(boolean underWay) {
-            when(fortSieges.getSiegeLength()).thenReturn(60);
+            when(fortSieges.getSiegeLength()).thenReturn(Duration.ofHours(1));
             final Player late = WorldTestObjects.player(268_439_403);
             final Clan clan = player.getClan();
             when(late.getClan()).thenReturn(clan);
@@ -501,7 +501,7 @@ class FortSiegeTest {
         }
 
         private FortSiege restart(Duration begunBefore) {
-            when(fortSieges.getSiegeLength()).thenReturn(60);
+            when(fortSieges.getSiegeLength()).thenReturn(Duration.ofHours(1));
             when(fortSieges.getInterrupted(FORT_ID))
                     .thenReturn(InterruptedFortSiege.builder()
                             .course(FortSiegeCourse.builder()
