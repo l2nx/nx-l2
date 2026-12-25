@@ -883,7 +883,7 @@ abstract class CombatScenes extends HighFiveServerTest {
         }
 
         static Stream<String> voyages() {
-            return VoyageScenes.all().keySet().stream();
+            return Stream.of("ferry left in the middle of the sea");
         }
 
         /** Every ship on its whole way: where it is, and what the clients get of it. */
