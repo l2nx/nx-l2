@@ -10,6 +10,7 @@ import app.l2nx.highfive.config.ConfigReader;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.IOException;
 import java.util.List;
@@ -43,7 +44,12 @@ class PricesOfTheDatapackTest {
         // Else the server would raise a price that is too low, and the list would keep it.
         GeneralConfig.CORRECT_PRICES = false;
         PlayerConfig.ENCHANT_BLACKLIST = new int[0];
-        WorldLoopExtension.runInPass(() -> new ItemData().load());
+        WorldLoopExtension.runInPass(() -> {
+            new ItemData().load();
+            // A test before this one may have loaded the lists without items: then there are none.
+            final MultisellData lists = MultisellData.getInstance();
+            lists.swap(lists.read());
+        });
     }
 
     @AfterAll

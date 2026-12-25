@@ -16,6 +16,8 @@ dependencies {
 
 // The engine reads ./config and ./data against the working directory.
 tasks.withType<Test>().configureEach {
+    // The price test holds every item, list and deal of the datapack at once.
+    maxHeapSize = "2g"
     workingDir = layout.projectDirectory.dir("../datapack").asFile
 }
 
