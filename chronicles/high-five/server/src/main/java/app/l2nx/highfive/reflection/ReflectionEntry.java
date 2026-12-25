@@ -158,7 +158,7 @@ public final class ReflectionEntry {
                 member -> !Reentries.lockedNow(member).contains(templateId), MessageKey.C1_MAY_NOT_RE_ENTER_YET));
         all.addAll(List.of(rules));
         return group.stream()
-                .flatMap(member -> (member.isGM() ? List.of(noOtherRun) : all)
+                .flatMap(member -> (member.isGM() ? List.<EntryRule>of() : all)
                         .stream().map(rule -> rule.refusalOf(leader, member)))
                 .filter(Objects::nonNull)
                 .findFirst()

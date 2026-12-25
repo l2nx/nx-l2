@@ -127,11 +127,11 @@ public final class Q00501_ProofOfClanAlliance implements Script {
     private static final int NO_LIMIT = 0;
     private static final double HERB_CHANCE = 0.1;
     private static final int PRICE_OF_A_GAME = 10_000;
-    private static final int BINGOS_TO_WIN = 4;
+    private static final int BINGOS_TO_WIN = 5;
     /** So many boxes of one game keep the next one waiting. */
     private static final int BOXES_IN_THE_WAY = 4;
 
-    private static final Duration DYING = Duration.ofSeconds(4);
+    private static final Duration DYING = Duration.ofSeconds(5);
     private static final Duration STAY_OF_THE_BOXES = Duration.ofMinutes(5);
     private static final List<ItemHolder> INGREDIENTS = List.of(
             Items.item(BLOOD_OF_EVA, 1),
@@ -393,7 +393,7 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         final Npc statue = click.npc();
         casting.cast(statue, member, DIE_YOU_FOOL);
         timers.with(statue, member).after(DYING, () -> {
-            if (member.isDead() && !hasAnswered(member, call)) {
+            if (!hasAnswered(member, call)) {
                 giveTheSymbol(member, call);
             }
         });
@@ -401,7 +401,6 @@ public final class Q00501_ProofOfClanAlliance implements Script {
     }
 
     private void giveTheSymbol(Player member, int call) {
-        ANSWERED_CALL.set(member, call);
         items.give(member, SYMBOL_OF_LOYALTY, 1);
     }
 
@@ -412,7 +411,6 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         } else if (progress.get(BLOOD_HANDED_OUT) == 1) {
             open.accept("30758-09.html");
         } else if (progress.get(BINGOS) >= BINGOS_TO_WIN) {
-            progress.set(BLOOD_HANDED_OUT, 1);
             items.give(visitor, BLOOD_OF_EVA, 1);
             open.accept("30758-08.html");
         } else if (progress.get(GAMES_BEGUN) == 0) {

@@ -117,9 +117,9 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
     private static final int CLAN_LEVEL = 4;
     private static final int EGGS_OF_EACH_KIND = 10;
     private static final int SOUL_ENERGIES = 10;
-    private static final int KEYS = 6;
+    private static final int KEYS = 5;
     private static final int FEWEST_GUARDS = 5;
-    private static final int MOST_GUARDS = 10;
+    private static final int MOST_GUARDS = 11;
     private static final int NO_LIMIT = 0;
     private static final List<ItemHolder> ALL_EGGS = List.of(
             Items.item(MIST_DRAKES_EGG, EGGS_OF_EACH_KIND),
@@ -131,7 +131,7 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
     private static final Duration CORPSE_VANISHES_AFTER = Duration.ofSeconds(10);
     private static final Duration SISTERS_COME_AFTER = Duration.ofSeconds(5);
     private static final Duration SHORT_STAY = Duration.ofMinutes(3);
-    private static final Duration STAY_OF_THE_KEYMASTER = Duration.ofMinutes(10);
+    private static final Duration STAY_OF_THE_KEYMASTER = Duration.ofMinutes(11);
 
     private static final QuestCounter FRITZ_SEARCHED = QuestCounter.named("fritzSearched");
     private static final QuestCounter LUTZ_SEARCHED = QuestCounter.named("lutzSearched");
@@ -198,7 +198,6 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
                 .open("30760-03.html");
         quest.giveAgain(items, SIR_GUSTAV_ATHEBALDT, GUSTAVS_1ST_LETTER, MEET_MARTIEN);
         quest.giveAgain(items, SIR_GUSTAV_ATHEBALDT, GUSTAVS_2ND_LETTER, MEET_BALTHAZAR);
-        quest.giveAgain(items, SIR_GUSTAV_ATHEBALDT, GUSTAVS_3RD_LETTER, MEET_ERIC);
         talk(quest, SIR_GUSTAV_ATHEBALDT, this::reportToGustav, this::gustavToAMember);
 
         quest.link(SIR_GUSTAV_ATHEBALDT, "30760-12.html")
@@ -654,7 +653,7 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
     /** Out of 100: 10 energies, 50 souls that a dwarf may turn into energy, 40 times nothing. */
     private void catchTheSoul(Kill kill, Player leader) {
         final int roll = ClockBridge.random().nextInt(100);
-        if (roll < 10) {
+        if (roll < 11) {
             items.collect(leader, kill.npc(), SPITEFUL_SOUL_ENERGY, 1, SOUL_ENERGIES);
         } else if (roll < 60) {
             items.collect(leader, kill.npc(), SPITEFUL_SOUL_VENGEANCE, 1, NO_LIMIT);
