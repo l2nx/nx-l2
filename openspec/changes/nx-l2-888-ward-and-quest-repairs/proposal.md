@@ -19,7 +19,8 @@ played:
 - Spawn commands: a count over 50 is refused; `//spawn_misc` fills its room in portions; a wrong number, a name after two spaces and a page
   past the end are answered as they should be; an NPC that does not come leaves no empty spawn behind and is not reported as created.
 - Lord quests of Gludio, Dion, Innadril, Oren and Rune: the NPC of an errand answers the helper of the lord, whatever quest the helper has.
-  Every other quest with helpers stays as it is.
+  The other quests with helpers stay as they are in this change;
+  the clan oaths 118 and 123 follow in `nx-l2-870-quest-repairs`.
 
 > 🤖 Machine decision, 2026-12-25: no delta spec, instead of one for each repair. The repairs add no rule of the game: they make the code do
 > what it already sets out to do. Not validated by a human.
@@ -38,5 +39,6 @@ played:
 - The save at the stop of the server: it still stores the ward in hand, and the next entry takes it away.
 - The scene of l2nx/nx-l2#888 on a real server, a crash with a ward in hand: the light test proves the step of the entry alone, so the
   issue stays open until the scene is played.
-- The other quests with helpers (334, 454, 501, 503 and the clan oaths 118 and 123): their order stays.
+- The other quests with helpers: the order of 334, 454, 501 and 503 stays. The clan oaths 118 and 123 get the new order in
+  `nx-l2-870-quest-repairs`.
 - New answers for commands that work: only the wrong ones change.

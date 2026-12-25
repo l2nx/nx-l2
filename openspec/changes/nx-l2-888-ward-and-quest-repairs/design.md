@@ -146,8 +146,8 @@ here; the chamberlain says that they are not the lord. Only the empty quest of o
 
 **After.** `QuestRegistration` gets a second method beside `talkToHelper`, `talkToHelperFirst`, for a helper who comes before their own
 quest as well. `QuestTalks` keeps this with the helpers of the NPC and leaves out the question for the started quest. `talkToHelper` does
-what it does today. `CastleLords.toMember` and `Confidants.appoint` call the new method; nobody else does, so the quests 334, 454, 501, 503
-and the clan oaths do not change.
+what it does today. `CastleLords.toMember` and `Confidants.appoint` call the new method; nobody else does in this change, so the
+quests 334, 454, 501 and 503 do not change. The clan oaths 118 and 123 call it from `nx-l2-870-quest-repairs` on.
 
 It hides nothing from anybody. The lord is never a helper (`CastleLords.questOfLord` gives `null` for them), and another member has no step
 of their own that an NPC would answer with more than a refusal. Links need no change: the links of the errands belong to the NPC and not to
@@ -181,8 +181,8 @@ All but the unchanged one are red before the repair. The tests of the quests tha
 Rejected:
 
 - One method that asks the helpers first in every quest. In 334 and 454 nothing would change, but Kalis of 501 would take the leader of the
-  clan for a helper, and the leader could never go on. In 501, 503 and the clan oaths a player with their own quest begun would be answered
-  otherwise too. Each of these three would have to say by itself that who is on the quest is no helper: the rule that `talkToHelper` holds
+  clan for a helper, and the leader could never go on. In 501 and 503 a player with their own quest begun would be answered
+  otherwise too. Both would have to say by themselves that who is on the quest is no helper: the rule that `talkToHelper` holds
   once today.
 - To ask the helpers after the talks of the player's own step but before "nothing here": enough for the NPCs of the errands, not for the
   chamberlain, who has a talk at these steps.
