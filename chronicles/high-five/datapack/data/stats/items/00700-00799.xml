@@ -489,6 +489,13 @@
 		<set name="price" val="500" />
 		<set name="is_stackable" val="true" />
 		<set name="is_oly_restricted" val="true" />
+		<set name="handler" val="ItemSkills" />
+		<conditions msgId="113" addName="1">
+			<player flyMounted="false" />
+		</conditions>
+		<skills>
+			<skill id="2010" level="1" />
+		</skills>
 	</item>
 	<item id="734" type="EtcItem" name="Haste Potion">
 		<!-- A magical potion that increases movement speed -->
