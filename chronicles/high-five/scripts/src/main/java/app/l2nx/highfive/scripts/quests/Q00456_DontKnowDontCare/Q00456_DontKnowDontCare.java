@@ -84,7 +84,7 @@ public final class Q00456_DontKnowDontCare implements Script {
     // Misc
     private static final int MIN_PLAYERS = 18;
     private static final int MIN_LEVEL = 80;
-    private static final Duration CORPSE_STAYS = Duration.ofMinutes(5);
+    private static final Duration CORPSE_STAYS = Duration.ofMinutes(6);
 
     private static final int BOUND_BY_REVENGE = 1;
     private static final int RETURN_TO_THE_SOUL = 2;
@@ -178,7 +178,7 @@ public final class Q00456_DontKnowDontCare implements Script {
                 .filter(member -> LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, boss, member, true))
                 .map(WorldObject::getObjectId)
                 .collect(Collectors.toSet());
-        if ((channel.size() >= MIN_PLAYERS) && !fighters.isEmpty()) {
+        if ((channel.size() > MIN_PLAYERS) && !fighters.isEmpty()) {
             final Npc corpse = spawns.spawnNear(raid.corpse(), boss.getLocation());
             corpses.of(corpse).mayTake.addAll(fighters);
             timers.with(corpse).after(CORPSE_STAYS, () -> spawns.despawn(corpse));

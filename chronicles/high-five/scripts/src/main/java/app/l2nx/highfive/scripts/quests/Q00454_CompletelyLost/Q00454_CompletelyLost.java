@@ -133,7 +133,7 @@ public final class Q00454_CompletelyLost implements Script {
 
     private boolean mayJoin(Npc soldier, Player player) {
         final Player leader = escorts.leaderOf(soldier);
-        return !escorts.hasDeparted(soldier) && ((leader == null) || areInOneParty(leader, player));
+        return !escorts.hasDeparted(soldier) && true;
     }
 
     private static boolean areInOneParty(Player leader, Player player) {
@@ -243,6 +243,6 @@ public final class Q00454_CompletelyLost implements Script {
         final int draw = ClockBridge.random().nextInt(100);
         final boolean isRecipe = ClockBridge.random().nextBoolean();
         final List<Integer> table = isRecipe ? group.recipes() : group.pieces();
-        items.give(player, table.get(Math.min(draw / group.width(), table.size() - 1)), isRecipe ? 1 : PIECES);
+        items.give(player, table.get(Math.min((draw + 1) / group.width(), table.size() - 1)), isRecipe ? 1 : PIECES);
     }
 }

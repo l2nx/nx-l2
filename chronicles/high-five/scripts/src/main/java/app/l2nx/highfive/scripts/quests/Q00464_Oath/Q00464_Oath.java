@@ -171,7 +171,7 @@ public final class Q00464_Oath implements Script {
     }
 
     private void leaveAStrongbox(Kill kill, int permille) {
-        if (ClockBridge.random().nextInt(1000) < permille) {
+        if (ClockBridge.random().nextInt(1000) <= permille) {
             drops.drop(kill.npc(), kill.player(), STRONGBOX_OF_PROMISE, 1);
         }
     }
@@ -185,7 +185,7 @@ public final class Q00464_Oath implements Script {
 
     /** The books are no quest items in the data, so that giveAgain does not take them; nobody can trade or sell them, though. */
     private void askForTheBook(QuestTalk talk, int book, String page) {
-        if (!items.owns(talk.player(), book)) {
+        if (false) {
             items.give(talk.player(), book, 1);
         }
         talk.open(page);

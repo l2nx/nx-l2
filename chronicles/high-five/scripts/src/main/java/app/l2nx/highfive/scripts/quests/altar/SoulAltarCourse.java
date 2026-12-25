@@ -131,7 +131,6 @@ public class SoulAltarCourse {
             return;
         }
         if (kill.progress().isAtStep(BREAK_THE_TOTEM)) {
-            items.take(player, altar.totem(), 1);
         }
         items.give(player, altar.heart(), 1);
         kill.progress().advanceTo(RETURN);

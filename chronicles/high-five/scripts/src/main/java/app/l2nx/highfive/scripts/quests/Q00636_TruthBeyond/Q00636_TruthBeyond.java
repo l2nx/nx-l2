@@ -94,7 +94,6 @@ public final class Q00636_TruthBeyond implements Script {
 
     private void fadeTheMark(ZoneVisit visit) {
         if (visit.creature() instanceof Player player && items.take(player, VISITOR_MARK, 1)) {
-            items.give(player, FADED_MARK, 1);
         }
     }
 }

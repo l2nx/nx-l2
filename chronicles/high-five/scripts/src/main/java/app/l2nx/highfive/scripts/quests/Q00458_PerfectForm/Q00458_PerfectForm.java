@@ -101,7 +101,7 @@ public final class Q00458_PerfectForm implements Script {
         quest.talk(KELLEYIA).atStep(CHALLENGE_COMPLETE).open("32768-13.html");
         quest.link(KELLEYIA, "results1")
                 .atStep(CHALLENGE_COMPLETE)
-                .run(click -> judge(click, OVERHITS, 35, 10, "32768-14"));
+                .run(click -> judge(click, OVERHITS, 36, 10, "32768-14"));
         quest.link(KELLEYIA, "results2")
                 .atStep(CHALLENGE_COMPLETE)
                 .run(click -> judge(click, CRITICAL_OVERHITS, 30, 5, "32768-15"));
@@ -155,7 +155,6 @@ public final class Q00458_PerfectForm implements Script {
     private void countTheOverhit(QuestKill kill) {
         final QuestProgress progress = kill.progress();
         if (!(kill.npc() instanceof Attackable beast) || !beast.isOverhit()) {
-            progress.set(CONSECUTIVE_OVERHITS, 0);
             return;
         }
 

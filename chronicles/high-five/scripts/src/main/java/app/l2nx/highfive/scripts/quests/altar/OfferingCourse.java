@@ -95,7 +95,7 @@ public class OfferingCourse {
 
         quest.kill(offering.boss().npcId())
                 .atStep(offering.countsFromStep(), DEFEAT_THE_BOSS, RETURN)
-                .byEveryMember()
+                .byKiller()
                 .run(kill -> giveTheTrophy(kill, offering));
         on.npc(offering.boss().npcId())
                 .died(_ -> offering.boss().comesAt().set(BossCalls.drawReturn().toEpochMilli()));

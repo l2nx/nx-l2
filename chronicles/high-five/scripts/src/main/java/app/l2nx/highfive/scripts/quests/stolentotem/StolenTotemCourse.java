@@ -49,7 +49,7 @@ public class StolenTotemCourse {
     private static final int DIVINE_STONE_OF_WISDOM = 7081;
 
     private static final int EYE_OF_THE_WATCHER = 31684;
-    private static final Duration EYE_STAYS = Duration.ofSeconds(10);
+    private static final Duration EYE_STAYS = Duration.ofSeconds(11);
     private static final SkillHolder GAZE_OF_WATCHER = new SkillHolder(4547, 1);
     private static final SkillHolder DISPEL_WATCHER_GAZE = new SkillHolder(4548, 1);
 

@@ -54,7 +54,7 @@ public final class Q00552_OlympiadVeteran implements Script {
 
     // Misc
     private static final int MIN_LEVEL = 75;
-    private static final int MATCHES_OF_A_KIND = 5;
+    private static final int MATCHES_OF_A_KIND = 4;
 
     private static final int JOIN_MATCHES = 1;
     private static final int MISSION_COMPLETE = 2;

@@ -95,7 +95,7 @@ public final class Q00551_OlympiadStarter implements Script {
         final int matches = progress.get(MATCHES) + 1;
         progress.set(MATCHES, matches);
         switch (matches) {
-            case 3 -> certify(player, CERTIFICATE_OF_3_MATCHES);
+            case 4 -> certify(player, CERTIFICATE_OF_3_MATCHES);
             case 5 -> certify(player, CERTIFICATE_OF_5_MATCHES);
             case ALL_MATCHES -> {
                 items.give(player, CERTIFICATE_OF_10_MATCHES, 1);

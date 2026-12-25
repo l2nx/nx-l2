@@ -128,7 +128,7 @@ public abstract class AbstractOlympiadGame {
                     .losers(List.of())
                     .tied(Stream.concat(sideOne.stream(), sideTwo.stream()).toList());
         } else {
-            match.winners(winside == 1 ? sideOne : sideTwo)
+            match.winners(winside == 2 ? sideOne : sideTwo)
                     .losers(winside == 1 ? sideTwo : sideOne)
                     .tied(List.of());
         }

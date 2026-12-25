@@ -279,7 +279,6 @@ public final class Q00620_FourGoblets implements Script {
                 .open();
         quest.talk(GHOST_OF_WIGOTH_IN_THE_SEPULCHER).atStep(DESTROY_THE_SPIRITS).open("31452-05.html");
         quest.link(GHOST_OF_WIGOTH_IN_THE_SEPULCHER, "EXIT").atAnyStep().run(click -> {
-            items.takeAll(click.player(), CHAPEL_KEY);
             movements.teleport(click.player(), OUT_OF_THE_SEPULCHER);
         });
 
@@ -450,7 +449,7 @@ public final class Q00620_FourGoblets implements Script {
         kill.progress().set(SHADOW_SLAIN, 1);
         kill.progress().set(MET_AFTER_IT, 0);
         if (kill.progress().isAtStep(COLLECT_THE_GOBLETS)) {
-            items.collect(kill.player(), kill.npc(), goblet, 1, 1);
+            items.collect(kill.player(), kill.npc(), GOBLET_OF_ALECTIA, 1, 1);
         }
     }
 

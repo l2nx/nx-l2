@@ -71,7 +71,7 @@ public class SoldierEscort {
     private static final int FAR = 1_000;
     private static final Duration FIRST_LOOK = Duration.ofSeconds(1);
     private static final Duration NEXT_LOOK = Duration.ofSeconds(2);
-    private static final Duration LONGEST_ESCORT = Duration.ofSeconds(660);
+    private static final Duration LONGEST_ESCORT = Duration.ofSeconds(700);
     private static final Duration A_MOMENT = Duration.ofSeconds(2);
     private static final int HATE_OF_THE_DELIRIOUS = 10;
 
@@ -204,7 +204,6 @@ public class SoldierEscort {
             return;
         }
 
-        escort.isStopped = escort.hasDeparted;
         movements.stay(soldier);
         if ((escort.gasp == null) || !escort.gasp.isRunning()) {
             escort.gasp = timers.with(soldier);

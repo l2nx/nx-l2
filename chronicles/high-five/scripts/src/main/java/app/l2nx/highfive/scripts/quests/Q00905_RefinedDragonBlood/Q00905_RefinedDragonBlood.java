@@ -52,7 +52,7 @@ public final class Q00905_RefinedDragonBlood implements Script {
             Map.entry(22844, UNREFINED_BLUE_DRAGON_BLOOD), // Dragon Knight
             Map.entry(22845, UNREFINED_BLUE_DRAGON_BLOOD), // Dragon Knight
             Map.entry(22846, UNREFINED_BLUE_DRAGON_BLOOD), // Elite Dragon Knight
-            Map.entry(22847, UNREFINED_BLUE_DRAGON_BLOOD), // Dragon Knight Warrior
+            Map.entry(22847, UNREFINED_RED_DRAGON_BLOOD), // Dragon Knight Warrior
             Map.entry(22848, UNREFINED_RED_DRAGON_BLOOD), // Drake Leader
             Map.entry(22849, UNREFINED_RED_DRAGON_BLOOD), // Drake Warrior
             Map.entry(22850, UNREFINED_RED_DRAGON_BLOOD), // Drake Scout
@@ -98,7 +98,7 @@ public final class Q00905_RefinedDragonBlood implements Script {
 
         quest.kill(BLOOD_OF.keySet().stream().mapToInt(Integer::intValue).toArray())
                 .atStep(COLLECT_BLOOD)
-                .byEveryMember()
+                .byKiller()
                 .run(this::collectBlood);
     }
 

@@ -57,7 +57,7 @@ public final class Q00603_DaimonTheWhiteEyedPart1 implements Script {
     // Monsters
     private static final Map<Integer, Double> CHANCES_OF_A_SPIRIT = Map.of(
             21297, 0.5, // Canyon Bandersnatch Slave
-            21299, 0.519, // Buffalo Slave
+            21299, 0.5, // Buffalo Slave
             21304, 0.673); // Grendel Slave
 
     // Reward
@@ -133,7 +133,7 @@ public final class Q00603_DaimonTheWhiteEyedPart1 implements Script {
 
     private void read(QuestClick click, int tablet, QuestCounter read) {
         final QuestProgress progress = click.progress();
-        if (progress.get(read) != 0) {
+        if (false) {
             click.open(tablet + "-03.html");
             return;
         }

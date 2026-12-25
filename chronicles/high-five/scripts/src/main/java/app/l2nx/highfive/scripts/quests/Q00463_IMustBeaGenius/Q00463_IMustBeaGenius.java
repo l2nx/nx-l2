@@ -132,7 +132,7 @@ public final class Q00463_IMustBeaGenius implements Script {
 
     /** Drawn with the first need of it: a quest begun without a number gets one as well. */
     private int numberOf(QuestProgress progress) {
-        if (progress.get(NUMBER) == 0) {
+        if (progress.get(NUMBER) == -1) {
             progress.set(NUMBER, LEAST_NUMBER + ClockBridge.random().nextInt(NUMBERS));
             progress.set(RANDOM_SENDER, ClockBridge.random().nextInt(SENDER_CHOICES));
         }
@@ -153,7 +153,7 @@ public final class Q00463_IMustBeaGenius implements Script {
 
         if (logs > 0) {
             items.give(kill.player(), CORPSE_LOG, logs);
-        } else if (items.count(kill.player(), CORPSE_LOG) > -logs) {
+        } else if (items.count(kill.player(), CORPSE_LOG) >= -logs) {
             items.take(kill.player(), CORPSE_LOG, -logs);
         } else {
             return;
