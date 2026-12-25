@@ -23,7 +23,7 @@ Nine bugs, each small, found while reading the code. None of them was played:
 - Rift Posts: the link leads to the oracle of the priest the player came through.
 - The way back from the rift: a player counts as inside a dungeon exactly when the place of the return lies in one.
 - Game master: every piece of `//create_item` gets the enchant level, and `//give_item_to_all` counts by what arrived.
-- Death of a player: both announcements name the player. The rule about the reputation of two clans is written down as it is and held by tests.
+- Death of a player: both announcements name the player.
 - Spawns: a moved spawn point stays in its instance.
 
 > 🤖 Machine decision, 2026-12-25: no delta spec, instead of one for each area. No capability holds these rules yet, and the repairs add no
