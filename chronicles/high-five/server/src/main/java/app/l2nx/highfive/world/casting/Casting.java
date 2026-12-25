@@ -12,7 +12,9 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -33,6 +35,16 @@ public class Casting {
     public void cast(Npc npc, Creature target, SkillHolder skill) {
         npc.setTarget(target);
         npc.doCast(skill.getSkill());
+    }
+
+    /** The NPC does not cast it for so long, or until {@link #makeReady}. */
+    public void holdBack(Npc npc, SkillHolder skill, Duration time) {
+        Cooldowns.holdBack(npc, skill.getSkill(), time.toMillis());
+    }
+
+    /** Whatever kept the skill from being ready. */
+    public void makeReady(Npc npc, SkillHolder skill) {
+        Cooldowns.end(npc, skill.getSkill());
     }
 
     /** What the skill does to the target, at once and without a look: nothing is cast. */

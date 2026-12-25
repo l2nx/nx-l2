@@ -26,326 +26,312 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.SeerUgoros;
 
-import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00288_HandleWithCare.Q00288_HandleWithCare;
 import app.l2nx.highfive.scripts.quests.Q00423_TakeYourBestShot.Q00423_TakeYourBestShot;
-import app.l2nx.highfive.skill.Cooldowns;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * Seer Ugoros receives one guest at a time, whom Batracos lets in for a pass. During the fight he goes for the abyss weed in his
+ * room: eaten, it heals him and spoils his scales; a guest who strikes the weed first keeps him from it.
+ *
  * @author RobikBobik
  */
-public class SeerUgoros extends Script {
-    // NPCs
-    private static final int SEER_UGOROS = 18863;
+@RequiredArgsConstructor
+public final class SeerUgoros implements Script {
+    private static final int SEER = 18863;
     private static final int BATRACOS = 32740;
-    private static final int WEED_ID = 18867;
+    private static final int ABYSS_WEED = 18867;
 
-    // Items
-    private static final int SEER_UGOROS_PASS = 15496;
-    private static final int HIGH_GRADE_LIZARD_SCALE = 15497;
-    private static final int MIDDLE_GRADE_LIZARD_SCALE = 15498;
+    private static final int PASS = 15496;
+    private static final int HIGH_GRADE_SCALE = 15497;
+    private static final int MIDDLE_GRADE_SCALE = 15498;
 
-    // Skill
-    private static final Skill UGOROS_SKILL = SkillData.getInstance().getSkill(6426, 1);
+    private static final SkillHolder PRIESTS_IRE = new SkillHolder(6426, 1);
 
-    // Locations
-    private static final Location UGOROS_SPAWN_LOCATION = new Location(96804, 85604, -3720, 34360);
-    private static final Location BATRACOS_SPAWN_LOCATION = new Location(96782, 85918, -3720, 34360);
-    private static final Location ENTER_LOCATION = new Location(95984, 85692, -3720);
-    private static final Location EXIT_LOCATION = new Location(94763, 83562, -3425);
+    private static final Location HIS_PLACE = new Location(96804, 85604, -3720, 34360);
+    private static final Location PLACE_OF_BATRACOS = new Location(96782, 85918, -3720, 34360);
+    private static final Location INSIDE = new Location(95984, 85692, -3720);
+    private static final Location OUTSIDE = new Location(94763, 83562, -3425);
+    private static final int ROOM = 2000;
 
-    private static final int SIZE_OF_THE_ROOM = 2000;
+    private static final Duration ABSENCE = Duration.ofMinutes(1);
+    private static final Duration TIME_TO_LEAVE = Duration.ofSeconds(50);
+    private static final Duration CALLS_FOR_OFFERINGS = Duration.ofMinutes(2);
+    private static final Duration UNTIL_HE_ATTACKS = Duration.ofSeconds(2);
+    private static final Duration EATS = Duration.ofSeconds(1);
+    private static final Duration THINKS_AGAIN = Duration.ofSeconds(3);
+    /** Longer than any weed lives, so that he does not cast at it. */
+    private static final Duration WITHOUT_MAGIC = Duration.ofSeconds(100);
 
-    // State
-    private static final byte ALIVE = 0;
-    private static final byte FIGHTING = 1;
-    private static final byte DEAD = 2;
+    private static final int WEED_CHANCE = 60;
+    private static final double HEALED_BY_A_WEED = 0.2;
+    private static final int HATE_OF_A_WEED = Integer.MAX_VALUE;
+    private static final int HATE_OF_THE_GUEST = 99;
 
-    // Misc
-    protected static byte state = DEAD;
-    protected static boolean weedAttack = false;
-    private static boolean weedKilledByPlayer = false;
-    private static boolean killedOneWeed = false;
-    protected static Attackable weed = null;
-    protected static Attackable ugoros = null;
-    protected static Player attacker = null;
-    protected static ScheduledFuture<?> thinkTask = null;
+    /** 1 for a player who was let in, until the quest ends; the old script wrote it too. */
+    private static final QuestCounter MAY_TAKE_A_SCALE = QuestCounter.named("drop");
 
-    private SeerUgoros() {
-        addStartNpc(BATRACOS);
-        addTalkId(BATRACOS);
-        addKillId(SEER_UGOROS);
-        addAttackId(WEED_ID);
+    private static final int SLAY_UGOROS = 1;
+    private static final int RETURN_WITH_A_MIDDLE_SCALE = 2;
+    private static final int RETURN_WITH_A_HIGH_SCALE = 3;
 
-        startQuestTimer("ugoros_respawn", 60000, null, null);
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Death death;
+    private final Speech speech;
+    private final Neighbours neighbours;
+    private final Items items;
+    private final Quests quests;
+
+    private final ScriptState<Reception> receptions = ScriptState.of(Reception.class, Reception::new);
+
+    /** From one appearance of the seer to his death. */
+    private static final class Reception {
+        /** 0 while he waits for one. */
+        private int guest;
+        /** The one he is going for, 0 for none. */
+        private int weed;
+
+        private boolean hasEaten;
+        private TimerScope thoughts;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "ugoros_respawn": {
-                if (ugoros == null) {
-                    ugoros = addSpawn(SEER_UGOROS, UGOROS_SPAWN_LOCATION, false, 0)
-                            .asAttackable();
-                    state = ALIVE;
-                    broadcastInRegion(
-                            ugoros,
-                            NpcStringId
-                                    .LISTEN_OH_TANTAS_I_HAVE_RETURNED_THE_PROPHET_YUGOROS_OF_THE_BLACK_ABYSS_IS_WITH_ME_SO_DO_NOT_BE_AFRAID);
-                    startQuestTimer("ugoros_shout", 120000, null, null);
-                }
-                break;
-            }
-            case "ugoros_shout": {
-                if (state == FIGHTING) {
-                    if (isAttackerGone()) {
-                        state = ALIVE;
-                        attacker = null;
-                    } else if ((ugoros == null) || (attacker.calculateDistance2D(ugoros) > 2000)) {
-                        state = ALIVE;
-                        attacker = null;
-                    }
-                } else if (state == ALIVE) {
-                    broadcastInRegion(
-                            ugoros, NpcStringId.LISTEN_OH_TANTAS_THE_BLACK_ABYSS_IS_FAMISHED_FIND_SOME_FRESH_OFFERINGS);
-                }
-
-                startQuestTimer("ugoros_shout", 120000, null, null);
-                break;
-            }
-            case "ugoros_attack": {
-                if (attacker != null) {
-                    changeAttackTarget(attacker);
-                    ugoros.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.WELCOME_S1_LET_US_SEE_IF_YOU_HAVE_BROUGHT_A_WORTHY_OFFERING_FOR_THE_BLACK_ABYSS,
-                            attacker.getName());
-                    if (thinkTask != null) {
-                        thinkTask.cancel(true);
-                    }
-
-                    thinkTask = WorldPartition.loop()
-                            .scheduleAtFixedRate(new ThinkTask(), 1000, 3000, TimeUnit.MILLISECONDS);
-                }
-                break;
-            }
-            case "weed_check": {
-                if (weedAttack && (ugoros != null) && (weed != null)) {
-                    if (weed.isDead() && !weedKilledByPlayer) {
-                        killedOneWeed = true;
-                        weed = null;
-                        weedAttack = false;
-                        Health.giveHp(ugoros, ugoros.getMaxHp() * 0.2);
-                        ugoros.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId
-                                        .WHAT_A_FORMIDABLE_FOE_BUT_I_HAVE_THE_ABYSS_WEED_GIVEN_TO_ME_BY_THE_BLACK_ABYSS_LET_ME_SEE);
-                    } else {
-                        startQuestTimer("weed_check", 2000, null, null);
-                    }
-                } else {
-                    weed = null;
-                    weedAttack = false;
-                }
-                break;
-            }
-            case "ugoros_expel": {
-                // Also who has come back into the room by a new login: that is not the attacker any more.
-                World.forEachVisibleObjectInRange(
-                        npc, Player.class, SIZE_OF_THE_ROOM, guest -> guest.teleToLocation(EXIT_LOCATION));
-                attacker = null;
-                break;
-            }
-            case "teleportInside": {
-                if ((player != null) && (state == ALIVE)) {
-                    if (hasAtLeastOneQuestItem(player, SEER_UGOROS_PASS)) {
-                        state = FIGHTING;
-                        attacker = player;
-                        killedOneWeed = false;
-                        takeItems(player, SEER_UGOROS_PASS, 1);
-                        player.teleToLocation(ENTER_LOCATION);
-                        startQuestTimer("ugoros_attack", 2000, null, null);
-
-                        final QuestState qs = player.getQuestState(Q00288_HandleWithCare.class.getSimpleName());
-                        if (qs != null) {
-                            qs.set("drop", "1");
-                        }
-                    } else {
-                        final QuestState qs = player.getQuestState(Q00423_TakeYourBestShot.class.getSimpleName());
-                        if (qs == null) {
-                            return "<html><body>Gatekeeper Batracos:<br>You look too inexperienced to make a journey to see Tanta Seer Ugoros. If you can convince Chief Investigator Johnny that you should go, then I will let you pass. Johnny has been everywhere and done everything. He may not be of my people but he has my respect, and anyone who has his will in turn have mine as well.<br></body></html>";
-                        }
-
-                        return "<html><body>Gatekeeper Batracos:<br>Tanta Seer Ugoros is hard to find. You'll just have to keep looking.<br></body></html>";
-                    }
-                } else {
-                    return "<html><body>Gatekeeper Batracos:<br>Tanta Seer Ugoros is hard to find. You'll just have to keep looking.<br></body></html>";
-                }
-                break;
-            }
-            case "teleport_back": {
-                if (player != null) {
-                    player.teleToLocation(EXIT_LOCATION);
-                    attacker = null;
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(BATRACOS)
+                .link("teleportInside", this::askForAnAudience)
+                .link("teleport_back", click -> movements.teleport(click.player(), OUTSIDE));
+        on.npc(SEER).died(this::died).kill(this::giveAScale);
+        on.npc(ABYSS_WEED).attack(this::keepFromTheWeed).died(this::withered);
+        on.whenLoaded(this::comeLater);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isPet) {
-        if (npc.isDead()) {
+    private void comeLater() {
+        timers.with(Lives.begin()).after(ABSENCE, this::come);
+    }
+
+    private void come() {
+        final Npc seer = spawns.spawn(SEER, HIS_PLACE);
+        speech.shout(
+                seer,
+                NpcStringId
+                        .LISTEN_OH_TANTAS_I_HAVE_RETURNED_THE_PROPHET_YUGOROS_OF_THE_BLACK_ABYSS_IS_WITH_ME_SO_DO_NOT_BE_AFRAID);
+        timers.with(seer).every(CALLS_FOR_OFFERINGS, () -> callForOfferings(seer));
+    }
+
+    private void callForOfferings(Npc seer) {
+        if (seer.isDead()) {
             return;
         }
-
-        if ((ugoros != null) && (weed != null) && npc.equals(weed)) {
-            // Reset weed
-            weed = null;
-
-            // Reset attack state
-            weedAttack = false;
-
-            // Set it
-            weedKilledByPlayer = true;
-
-            // Complain
-            ugoros.say(
-                    ChatType.NPC_GENERAL,
-                    NpcStringId.NO_HOW_DARE_YOU_STOP_ME_FROM_USING_THE_ABYSS_WEED_DO_YOU_KNOW_WHAT_YOU_HAVE_DONE);
-
-            // Cancel current think-task
-            if (thinkTask != null) {
-                thinkTask.cancel(true);
-            }
-
-            // Re-setup task to re-think attack again
-            thinkTask = WorldPartition.loop().scheduleAtFixedRate(new ThinkTask(), 500, 3000, TimeUnit.MILLISECONDS);
-        }
-
-        npc.doDie(attacker);
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (thinkTask != null) {
-            thinkTask.cancel(true);
-            thinkTask = null;
-        }
-
-        state = DEAD;
-        broadcastInRegion(ugoros, NpcStringId.AH_HOW_COULD_I_LOSE_OH_BLACK_ABYSS_RECEIVE_ME);
-        ugoros = null;
-
-        final Npc batracos = addSpawn(BATRACOS, BATRACOS_SPAWN_LOCATION, false, 60000);
-
-        startQuestTimer("ugoros_expel", 50000, batracos, null);
-        startQuestTimer("ugoros_respawn", 60000, null, null);
-
-        final QuestState qs = killer.getQuestState(Q00288_HandleWithCare.class.getSimpleName());
-        if ((qs != null) && qs.isCond(1) && (qs.getInt("drop") == 1)) {
-            if (killedOneWeed) {
-                giveItems(killer, MIDDLE_GRADE_LIZARD_SCALE, 1);
-                qs.setCond(2, true);
-            } else {
-                giveItems(killer, HIGH_GRADE_LIZARD_SCALE, 1);
-                qs.setCond(3, true);
-            }
-
-            qs.unset("drop");
-        }
-    }
-
-    /** Who has left the game stays where the game last saw them. */
-    private static boolean isAttackerGone() {
-        return (attacker == null) || !attacker.isOnline();
-    }
-
-    private void broadcastInRegion(Npc npc, NpcStringId npcString) {
-        if (npc == null) {
+        final Reception reception = receptions.of(seer);
+        if (reception.guest == 0) {
+            speech.shout(seer, NpcStringId.LISTEN_OH_TANTAS_THE_BLACK_ABYSS_IS_FAMISHED_FIND_SOME_FRESH_OFFERINGS);
             return;
         }
-
-        npc.sayInRange(6000, ChatType.NPC_SHOUT, NpcLine.localized(npcString));
-    }
-
-    private class ThinkTask implements Runnable {
-        public ThinkTask() {}
-
-        @Override
-        public void run() {
-            if ((state == FIGHTING) && !isAttackerGone() && !attacker.isDead()) {
-                if (weedAttack && (weed != null)) {
-                    // Dummy, just wait.
-                } else if (getRandom(10) < 6) {
-                    weed = null;
-                    World.forFirstVisibleObjectInRange(
-                            ugoros,
-                            Attackable.class,
-                            2000,
-                            attackable -> !attackable.isDead() && (attackable.getId() == WEED_ID),
-                            attackable -> {
-                                weedAttack = true;
-                                weed = attackable;
-                                changeAttackTarget(weed);
-                                startQuestTimer("weed_check", 1000, null, null);
-                            });
-
-                    if (weed == null) {
-                        changeAttackTarget(attacker);
-                    }
-                } else {
-                    changeAttackTarget(attacker);
-                }
-            } else {
-                state = ALIVE;
-                attacker = null;
-                if (thinkTask != null) {
-                    thinkTask.cancel(true);
-                    thinkTask = null;
-                }
-            }
+        final Player guest = World.getPlayer(reception.guest);
+        if ((guest == null) || (guest.calculateDistance2D(seer) > ROOM)) {
+            dismiss(reception);
         }
     }
 
-    protected void changeAttackTarget(Creature attacker) {
-        ugoros.getAI().setIntentionIdle();
-        ugoros.clearAggroList();
-        ugoros.setTarget(attacker);
-
-        if (attacker instanceof Attackable) {
-            weedKilledByPlayer = false;
-            Cooldowns.holdBack(ugoros, UGOROS_SKILL, 100000);
-            ugoros.setRunning();
-            ugoros.addDamageHate(attacker, 0, Integer.MAX_VALUE);
+    private void askForAnAudience(Click click) {
+        final Player player = click.player();
+        final Npc seer = spawns.find(SEER);
+        if ((seer == null) || seer.isDead() || (receptions.of(seer).guest != 0)) {
+            click.open("32740-busy.html");
+        } else if (items.take(player, PASS, 1)) {
+            receive(seer, player);
+        } else if (quests.of(player, Q00423_TakeYourBestShot.class).isStarted()) {
+            click.open("32740-busy.html");
         } else {
-            Cooldowns.end(ugoros, UGOROS_SKILL);
-            ugoros.addDamageHate(attacker, 0, 99);
-            ugoros.setWalking();
+            click.open("32740-03.html");
         }
-
-        ugoros.getAI().setIntentionAttack(attacker);
     }
 
-    public static void main(String[] args) {
-        new SeerUgoros();
+    private void receive(Npc seer, Player guest) {
+        final Reception reception = receptions.of(seer);
+        reception.guest = guest.getObjectId();
+        reception.weed = 0;
+        reception.hasEaten = false;
+        movements.teleport(guest, INSIDE);
+        final QuestProgress progress = progressOf(guest);
+        if (progress.isStarted()) {
+            progress.set(MAY_TAKE_A_SCALE, 1);
+        }
+        reception.thoughts = timers.with(seer);
+        reception.thoughts.after(UNTIL_HE_ATTACKS, () -> welcome(seer, reception));
+    }
+
+    private QuestProgress progressOf(Player player) {
+        return quests.of(player, Q00288_HandleWithCare.class);
+    }
+
+    private void welcome(Npc seer, Reception reception) {
+        final Player guest = World.getPlayer(reception.guest);
+        if (guest != null) {
+            attack(seer, guest);
+            speech.say(
+                    seer,
+                    NpcStringId.WELCOME_S1_LET_US_SEE_IF_YOU_HAVE_BROUGHT_A_WORTHY_OFFERING_FOR_THE_BLACK_ABYSS,
+                    guest.getName());
+        }
+        thinkFrom(Duration.ofSeconds(1), seer, reception);
+    }
+
+    private void thinkFrom(Duration first, Npc seer, Reception reception) {
+        reception.thoughts.cancelAll();
+        reception.thoughts = timers.with(seer);
+        reception.thoughts.every(first, THINKS_AGAIN, () -> think(seer, reception));
+    }
+
+    private void dismiss(Reception reception) {
+        reception.guest = 0;
+        reception.weed = 0;
+        reception.thoughts.cancelAll();
+    }
+
+    private void think(Npc seer, Reception reception) {
+        final Player guest = World.getPlayer(reception.guest);
+        if ((guest == null) || guest.isDead()) {
+            dismiss(reception);
+            return;
+        }
+        if (reception.weed != 0) {
+            return;
+        }
+        final List<Npc> weeds =
+                ClockBridge.random().nextInt(100) < WEED_CHANCE ? neighbours.of(seer, ROOM, ABYSS_WEED) : List.of();
+        if (weeds.isEmpty()) {
+            attack(seer, guest);
+        } else {
+            goFor(seer, reception, weeds.getFirst());
+        }
+    }
+
+    private void goFor(Npc seer, Reception reception, Npc weed) {
+        reception.weed = weed.getObjectId();
+        ai.forgetHate(seer);
+        casting.holdBack(seer, PRIESTS_IRE, WITHOUT_MAGIC);
+        ai.attack(seer, weed, HATE_OF_A_WEED);
+    }
+
+    /** He walks up to a guest. */
+    private void attack(Npc seer, Player guest) {
+        ai.forgetHate(seer);
+        casting.makeReady(seer, PRIESTS_IRE);
+        ai.attack(seer, guest, HATE_OF_THE_GUEST);
+        movements.walk(seer);
+    }
+
+    /** It withers from the lightest blow of a player. */
+    private void keepFromTheWeed(Attack attack) {
+        final Npc weed = attack.npc();
+        final Npc seer = whoGoesFor(weed);
+        if (seer != null) {
+            final Reception reception = receptions.of(seer);
+            reception.weed = 0;
+            speech.say(
+                    seer, NpcStringId.NO_HOW_DARE_YOU_STOP_ME_FROM_USING_THE_ABYSS_WEED_DO_YOU_KNOW_WHAT_YOU_HAVE_DONE);
+            thinkFrom(Duration.ofMillis(500), seer, reception);
+        }
+        if (!weed.isDead()) {
+            death.kill(weed, attack.player());
+        }
+    }
+
+    /** Of a blow that kills it the script hears only afterwards. */
+    private void withered(Npc weed) {
+        final Npc seer = whoGoesFor(weed);
+        if (seer != null) {
+            timers.with(seer).after(EATS, () -> eat(weed));
+        }
+    }
+
+    /** No player has struck it, or he would not be going for it any more. */
+    private void eat(Npc weed) {
+        final Npc seer = whoGoesFor(weed);
+        if (seer != null) {
+            final Reception reception = receptions.of(seer);
+            reception.weed = 0;
+            reception.hasEaten = true;
+            Health.giveHp(seer, seer.getMaxHp() * HEALED_BY_A_WEED);
+            speech.say(
+                    seer,
+                    NpcStringId
+                            .WHAT_A_FORMIDABLE_FOE_BUT_I_HAVE_THE_ABYSS_WEED_GIVEN_TO_ME_BY_THE_BLACK_ABYSS_LET_ME_SEE);
+        }
+    }
+
+    /** @return the living seer, {@code null} when he is not after this one */
+    private Npc whoGoesFor(Npc weed) {
+        final Npc seer = spawns.find(SEER);
+        return (seer != null) && !seer.isDead() && (receptions.of(seer).weed == weed.getObjectId()) ? seer : null;
+    }
+
+    private void died(Npc seer) {
+        final Reception reception = receptions.of(seer);
+        if (reception.thoughts != null) {
+            reception.thoughts.cancelAll();
+        }
+        speech.shout(seer, NpcStringId.AH_HOW_COULD_I_LOSE_OH_BLACK_ABYSS_RECEIVE_ME);
+
+        final Npc batracos = spawns.spawn(BATRACOS, PLACE_OF_BATRACOS);
+        final TimerScope farewell = timers.with(batracos);
+        farewell.after(TIME_TO_LEAVE, () -> showOut(batracos));
+        farewell.after(ABSENCE, () -> spawns.despawn(batracos));
+        comeLater();
+    }
+
+    /** Also who has come back into the room by a new login: that is not the guest any more. */
+    private void showOut(Npc batracos) {
+        neighbours.forEach(batracos, ROOM, Player.class, player -> movements.teleport(player, OUTSIDE));
+    }
+
+    private void giveAScale(Kill kill) {
+        final Player player = kill.player();
+        final QuestProgress progress = progressOf(player);
+        if (!progress.isAtStep(SLAY_UGOROS) || (progress.get(MAY_TAKE_A_SCALE) != 1)) {
+            return;
+        }
+        if (receptions.of(kill.npc()).hasEaten) {
+            items.give(player, MIDDLE_GRADE_SCALE, 1);
+            progress.advanceTo(RETURN_WITH_A_MIDDLE_SCALE);
+        } else {
+            items.give(player, HIGH_GRADE_SCALE, 1);
+            progress.advanceTo(RETURN_WITH_A_HIGH_SCALE);
+        }
     }
 }
