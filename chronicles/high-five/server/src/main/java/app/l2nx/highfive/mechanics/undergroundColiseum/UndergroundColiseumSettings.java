@@ -13,6 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
+ * The battles of parties in the Underground Coliseum.
+ *
  * @param start of the battles, as an RFC 5545 rule in the time zone of the server. It names its day and minute itself;
  *     COUNT and INTERVAL do not work
  * @param length of the battles after a start

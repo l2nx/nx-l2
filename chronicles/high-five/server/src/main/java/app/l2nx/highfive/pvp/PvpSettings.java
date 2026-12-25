@@ -13,6 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
+ * Fights between players.
+ *
  * @param flag the purple name of who attacks a player
  * @param drop what a player loses at death
  * @param antiFeed against kills that are arranged
@@ -26,6 +28,8 @@ public record PvpSettings(
         @DefaultValue AntiFeed antiFeed,
         @DefaultValue("false") boolean murdererCounts) {
     /**
+     * The purple name of who attacks a player.
+     *
      * @param afterInnocent how long it lasts after a hit on a player without a flag
      * @param afterFlagged how long it lasts after a hit on a player with one
      * @param atRaids an attack on a raid boss gives it too
@@ -40,6 +44,8 @@ public record PvpSettings(
             @DefaultValue("false") boolean byServitor) {}
 
     /**
+     * What a player loses at death.
+     *
      * @param minMurders a player with karma and fewer of them loses nothing
      * @param gameMasters whether they lose something too
      * @param neverItems ids of items that stay; adena stays anyway

@@ -14,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
 /**
  * What a client says about the computer it runs on. Only a modified client sends it.
  *
+ * @param enabled whether anybody is asked for it
  * @param required who sends none has to leave
  * @param maxPlayers of one computer, 0 for no limit; a limit makes the hardware id required
  * @param fresh it has to come at every entry, one from an earlier entry does not count

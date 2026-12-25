@@ -11,7 +11,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * @param maxConcurrentHashes 0 takes half of the available processors, at most 4
+ * The hashing of passwords, which takes a processor core for its time.
+ *
+ * @param maxConcurrentHashes hashes made at once, 0 for half of the available processors, at most 4
  * @param maxQueuedHashes hashes that may wait for a thread; one more is refused at once
  */
 @Builder(toBuilder = true)

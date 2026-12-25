@@ -157,6 +157,10 @@ and `systemctl stop` are not restarted.
 - **The host of the game server is `application.yaml`** ([#17](https://github.com/l2nx/nx-l2/issues/17)): `l2nx.game.*`,
   `l2nx.geo.*` and `l2nx.development.*` replace `Server.ini`, `GeoEngine.ini` and `Development.ini`. Each group is a record
   (`GameSettings`); one that a reload changes reaches a bean as a `Supplier`. An old file in `config/` stops the start.
+- **The pages with all settings are written from the code** (`./gradlew writeSettingsReference`), and a test keeps them equal
+  to it: names and defaults from the metadata of Boot and the `application.yaml` of the server, the words from the `@param` of
+  each record. A setting without one fails the test. Rejected: the words of the metadata, which Boot's processor loses when only
+  a part of a module is compiled again, and which it never has for a group.
 - **Stays in `.ini`:** the rules of the game, until they move the same way.
 - **What this server adds to the official game is off out of the box** ([#784](https://github.com/l2nx/nx-l2/issues/784)),
   the default in the code included. On are four things (keys: [operations](../public/en/operations.md)):

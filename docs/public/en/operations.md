@@ -6,7 +6,7 @@ description: Configure, monitor, containerize and restart the nx-l2 login and ga
 Both servers run on Spring Boot. This page covers what an operator sets and watches. The login settings are
 `l2nx.login.*` keys of `application.yaml`, the network settings of both servers `l2nx.network.*`, the link between
 the servers `spring.grpc.*` and `l2nx.gslink.*`, the postbox `l2nx.mail.*` ([mail](/core/features/mail/#settings)), the
-game server itself `l2nx.game.*` ([below](#game-server)); the other game settings stay in the `.ini` files of `config/`.
+game server itself `l2nx.game.*`; the other game settings stay in the `.ini` files of `config/`.
 
 ## Configuration
 
@@ -36,53 +36,30 @@ logging switched by `//debug packets` stays as the game master has set it until 
 level of the log: `logging.level.packets.server: debug` for what the server sends, `packets.client` and
 `packets.extended-client` for what comes in, and `packets.server.UserInfo: "off"` leaves one packet out.
 
-### Game server
+### All settings
 
-The names stand under `l2nx.game`. `//reload config` changes `listing`, `names`, `accounts` and `hardware-id`; the others need a
-start. What a game master has set by command for the server list holds until the server stops.
+Every setting with its default and its meaning: [game server](/core/settings/), [login server](/core/settings-login/). Both pages are
+written from the code. They also say which settings `//reload config` changes and which need a start. What a game master has set by
+command for the server list holds until the server stops.
 
-| Setting                              | Default     | What it does                                                                                                     |
-| ------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| `client.host`                        | `0.0.0.0`   | address for players, no name; every IPv4 address by default                                                      |
-| `client.port`                        | `7777`      | `0` takes a free one, the login server is told which                                                             |
-| `registration.server-id`             | `1`         | id asked for at the first registration; it also decides the name in the server list, `1` is Bartz                |
-| `registration.accept-other-id`       | `true`      | whether another id will do when this one is taken                                                                |
-| `listing.types`                      | `free`      | labels in the server list: `normal`, `relax`, `test`, `no-label`, `restricted`, `event`, `free`                  |
-| `listing.age`                        | `0`         | `15` or `18` shows an age limit                                                                                  |
-| `listing.brackets`                   | `false`     | `[]` before the name of the server                                                                               |
-| `listing.max-players`                | `2000`      | players at the same time                                                                                         |
-| `names.character`                    | `.*`        | regular expression for names of characters, such as `"[A-Z][a-z]*"`                                              |
-| `names.pet`                          | `.*`        | the same for pets                                                                                                |
-| `names.clan`                         | `.*`        | the same for clans and their subunits                                                                            |
-| `accounts.max-characters`            | `7`         | characters of one account, `0` for no limit; High Five shows 7 at most                                           |
-| `hardware-id.enabled`                | `false`     | whether the hardware id is checked; only a modified client sends one                                             |
-| `hardware-id.required`               | `false`     | who sends none has to leave                                                                                      |
-| `hardware-id.max-players`            | `0`         | players of one computer, `0` for no limit; a limit makes the hardware id required                                |
-| `hardware-id.fresh`                  | `false`     | it has to come at every entry, one from an earlier entry does not count                                          |
-| `hardware-id.check-delay`            | `5s`        | time the client has to send it                                                                                   |
-| `datapack.folder`                    | `.`         | where the datapack lies                                                                                          |
-| `datapack.parse-in-parallel`         | `false`     | a shorter start for more load on the processor                                                                   |
-| `restart.scheduled.enabled`          | `false`     | restart by schedule                                                                                              |
-| `restart.scheduled.times`            | `08:00`     | times of day, such as `"08:00, 20:00"`                                                                           |
-| `restart.scheduled.days`             | `wednesday` | days of the week, empty for every day                                                                            |
-| `restart.scheduled.countdown`        | `10m`       | how long before it players see the countdown                                                                     |
-| `restart.scheduled.announced`        | `false`     | tells a player at the entry when the next one is                                                                 |
-| `restart.under-load.enabled`         | `false`     | restart when the server uses too much                                                                            |
-| `restart.under-load.cpu`             | `true`      | looks at the processor of the machine                                                                            |
-| `restart.under-load.memory`          | `false`     | looks at the memory of the server                                                                                |
-| `restart.under-load.percentage`      | `95`        | in use, above which it restarts                                                                                  |
-| `restart.under-load.interval`        | `1m`        | time between two looks                                                                                           |
-| `restart.under-load.wait-for-events` | `true`      | no restart during a siege, nor while a player fights a raid boss, in the Olympiad, at an event or in an instance |
+A name goes into the file as a path. This opens another port, asks for names with a capital first and restarts the server twice a day:
 
-| Setting                                          | Default     | What it does                                                                                        |
-| ------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------- |
-| `l2nx.character.creation.races`                  | all six     | races a new character may be of: `human`, `elf`, `dark-elf`, `orc`, `dwarf`, `kamael`               |
-| `l2nx.players-per-address.in-game`               | `0`         | players from one address, `0` for no limit                                                          |
-| `l2nx.players-per-address.olympiad`              | `0`         | the same for the Olympiad                                                                           |
-| `l2nx.players-per-address.event`                 | `0`         | the same for an event                                                                               |
-| `l2nx.players-per-address.offline-play`          | `0`         | the same for characters that hunt without their players, `offline-play-premium` for premium players |
-| `l2nx.players-per-address.count-offline-traders` | `false`     | whether a store that goes on without its player keeps the place                                     |
-| `l2nx.players-per-address.allowlist`             | `127.0.0.1` | addresses that may have more: `203.0.113.7` as many as they like, `example.org+2` two more          |
+```yaml
+l2nx:
+  game:
+    client:
+      port: 7778
+    names:
+      character: "[A-Z][a-z]*"
+    restart:
+      scheduled:
+        enabled: true
+        times: "08:00, 20:00"
+        days: monday, thursday
+```
+
+Put a time of day and a regular expression in quotes: without them YAML reads `20:00` as a number and `[A-Z]` as a list. As a
+variable, the port is `L2NX_GAME_CLIENT_PORT`.
 
 ### Rates and additions
 

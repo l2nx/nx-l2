@@ -12,6 +12,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
+ * How often the clients are told what they see.
+ *
  * @param interval shortest time between two sends of what one creature shows to a few: HP, own state, effect icons
  * @param movementInterval the same for what the viewers of a player see of its movement
  * @param appearanceInterval the same for what every viewer sees, the largest packet

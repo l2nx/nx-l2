@@ -81,3 +81,32 @@ tasks.test {
         rootProject.file("docs/public/ru/operations.md"),
     ).withPropertyName("stopTimeouts").withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+val settingsPage = rootProject.file("docs/public/en/settings.md")
+val modulesWithSettings = listOf(
+    "chronicles/high-five/server",
+    "engine/core",
+    "engine/mail",
+    "libs/gslink",
+    "libs/network",
+    "libs/password",
+)
+
+tasks.test {
+    // SettingsReferenceTest compares the page with the words of the sources, which no class file has.
+    inputs.files(
+        settingsPage,
+        project.file("../boot/src/main/resources/application.yaml"),
+        modulesWithSettings.map { rootProject.fileTree("$it/src/main/java") { include("**/*Settings.java", "**/*Properties.java") } },
+    ).withPropertyName("settingsReference").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+tasks.register<Test>("writeSettingsReference") {
+    group = "documentation"
+    description = "Writes the page with every setting of this server from the code."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    filter { includeTestsMatching("*SettingsReferenceTest") }
+    systemProperty("settings.write", "true")
+    outputs.upToDateWhen { false }
+}

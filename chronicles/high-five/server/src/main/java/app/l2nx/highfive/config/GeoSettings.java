@@ -34,7 +34,14 @@ public record GeoSettings(
 
         @DefaultValue Weights weights,
         @DefaultValue("3") @PositiveOrZero int straighteningPasses) {
-    /** What a step costs: on open ground, next to a wall, onto an obstacle, and diagonally on open ground. */
+    /**
+     * What a step costs. The search takes the cheapest way.
+     *
+     * @param open on open ground
+     * @param nearWall next to a wall
+     * @param obstructed onto an obstacle
+     * @param diagonal diagonally on open ground
+     */
     public record Weights(
             @DefaultValue("0.5") float open,
             @DefaultValue("2") float nearWall,

@@ -19,7 +19,8 @@ import org.springframework.validation.annotation.Validated;
 /**
  * GS-link settings both servers share; address, TLS and keepalive are Spring Boot's {@code spring.grpc.*}.
  *
- * @param secret shared by both servers, sent as {@code authorization: Bearer <secret>}
+ * @param secret shared by both servers, 32 characters or more, without which they do not start; sent as
+ *     {@code authorization: Bearer <secret>}
  */
 @Validated
 @Builder(toBuilder = true)
@@ -51,7 +52,12 @@ public record GsLinkProperties(
         return "GsLinkProperties[secret=****, reconnectDelay=" + reconnectDelay + "]";
     }
 
-    /** Delay before the game server opens a new stream after one ended: {@code initial}, doubling up to {@code max}. */
+    /**
+     * Delay before the game server opens a new stream after one ended: {@code initial}, doubling up to {@code max}.
+     *
+     * @param initial before the first try
+     * @param max before any later one
+     */
     @Builder(toBuilder = true)
     public record ReconnectDelay(
             @NotNull @DurationMin(nanos = 0, inclusive = false) @DefaultValue("1s")
