@@ -40,11 +40,6 @@ import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.Mou
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.SoldiersMountedTroop;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.WarriorsMountedTroop;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.SeedOfDestruction;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.KeucereusNorthController.KeucereusNorthController;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.KeucereusSouthController.KeucereusSouthController;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.SoDController.SoDController;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.SoIController.SoIController;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -80,13 +75,6 @@ public class GraciaLoader {
         HallOfSufferingDefence.class,
         HeartInfinityAttack.class,
         HeartInfinityDefence.class,
-
-        // Vehicles
-        AirShipGludioGracia.class,
-        KeucereusNorthController.class,
-        KeucereusSouthController.class,
-        SoIController.class,
-        SoDController.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {

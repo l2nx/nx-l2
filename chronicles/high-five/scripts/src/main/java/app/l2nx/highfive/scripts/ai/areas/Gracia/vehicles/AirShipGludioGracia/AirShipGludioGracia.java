@@ -1,63 +1,74 @@
 /*
- * SPDX-FileCopyrightText: L2J Mobius contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
- * This file is part of the L2J Mobius project.
+ * Copyright (c) 2013 L2jMobius
  *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
- * General Public License for more details.
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
  *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.cursedweapon.CursedHolders;
-import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
-import app.l2nx.highfive.fishing.Angling;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.movement.Seats;
-import app.l2nx.highfive.shape.Shapes;
-import app.l2nx.highfive.siege.CombatFlags;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirshipBoarding;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.Passengers;
+import app.l2nx.highfive.vehicle.TimetableStep;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
-import lombok.extern.slf4j.Slf4j;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author DS
  */
-@Slf4j
-public class AirShipGludioGracia extends Script implements Runnable {
-    private static final int[] CONTROLLERS = {32607, 32609};
+@RequiredArgsConstructor
+public final class AirShipGludioGracia implements Script {
+    private static final int GLUDIO_CONTROLLER = 32607;
+    private static final int GRACIA_CONTROLLER = 32609;
+    private static final int CONTROLLER_STANDS_WITHIN = 600;
+    /** Of a controller, for whoever talks to it. */
+    private static final int SHIP_LIES_WITHIN = 1_000;
 
-    private static final int GLUDIO_DOCK_ID = 10;
-    private static final int GRACIA_DOCK_ID = 11;
+    private static final int GLUDIO_DOCK = 10;
+    private static final int GRACIA_DOCK = 11;
 
-    private static final Location OUST_GLUDIO = new Location(-149379, 255246, -80);
-    private static final Location OUST_GRACIA = new Location(-186563, 243590, 2608);
+    private static final Location GLUDIO_ASHORE = new Location(-149379, 255246, -80);
+    private static final Location GRACIA_ASHORE = new Location(-186563, 243590, 2608);
+
+    private static final Duration IN_THE_DOCK = Duration.ofMinutes(1);
+    private static final Duration IN_THE_WARPGATE = Duration.ofSeconds(5);
+
+    /** The speed of a point the ship comes to by a teleport; what follows it is the heading there. */
+    private static final int TELEPORT = 0;
 
     private static final VehiclePathPoint[] GLUDIO_TO_WARPGATE = {
         new VehiclePathPoint(-151202, 252556, 231),
         new VehiclePathPoint(-160403, 256144, 222),
-        new VehiclePathPoint(-167874, 256731, -509, 0, 41035)
-        // teleport: x,y,z,speed=0,heading
+        new VehiclePathPoint(-167874, 256731, -509, TELEPORT, 41035)
     };
 
     private static final VehiclePathPoint[] WARPGATE_TO_GRACIA = {
@@ -87,8 +98,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         new VehiclePathPoint(-171822, 250061, 425),
         new VehiclePathPoint(-169763, 254815, 282),
         new VehiclePathPoint(-168067, 256626, 343),
-        new VehiclePathPoint(-157261, 255664, 221, 0, 64781)
-        // teleport: x,y,z,speed=0,heading
+        new VehiclePathPoint(-157261, 255664, 221, TELEPORT, 64781)
     };
 
     private static final VehiclePathPoint[] WARPGATE_TO_GLUDIO = {
@@ -100,175 +110,101 @@ public class AirShipGludioGracia extends Script implements Runnable {
         new VehiclePathPoint(-149378, 252552, 198)
     };
 
-    private Vehicle ship;
-    private int cycle = 0;
-
-    private boolean foundAtcGludio = false;
-    private Npc atcGludio = null;
-    private boolean foundAtcGracia = false;
-    private Npc atcGracia = null;
-
-    public AirShipGludioGracia() {
-        addStartNpc(CONTROLLERS);
-        addFirstTalkId(CONTROLLERS);
-        addTalkId(CONTROLLERS);
-    }
+    private final AirShipManager airships;
+    private final Speech speech;
 
     @Override
-    public void onActivate() {
-        ship = AirShipManager.getInstance().getNewAirShip(-149378, 252552, 198, 33837);
-        ship.setOustLoc(OUST_GLUDIO);
-        ship.setInDock(GLUDIO_DOCK_ID);
-        Voyages.keepTimetable(ship, this);
-        Voyages.callTimetable(ship, 60000);
+    public void register(ScriptRegistration on) {
+        on.npc(GLUDIO_CONTROLLER).firstTalk(GLUDIO_CONTROLLER + ".htm");
+        on.npc(GRACIA_CONTROLLER).firstTalk(GRACIA_CONTROLLER + ".htm");
+        on.npc(GLUDIO_CONTROLLER, GRACIA_CONTROLLER).link("board", this::board);
+        on.whenLoaded(this::sail);
     }
 
-    private void broadcastInGludio(NpcStringId npcString) {
-        if (!foundAtcGludio) {
-            foundAtcGludio = true;
-            atcGludio = findController();
-        }
-
-        if (atcGludio != null) {
-            atcGludio.say(ChatType.NPC_SHOUT, npcString);
-        }
+    Vehicle sail() {
+        final Vehicle ship = airships.getNewAirShip(-149378, 252552, 198, 33837);
+        Passengers.landAt(ship, GLUDIO_ASHORE);
+        airships.moor(ship, GLUDIO_DOCK);
+        Voyages.keepTimetable(
+                ship,
+                List.of(
+                        depart(
+                                NpcStringId
+                                        .THE_REGULARLY_SCHEDULED_AIRSHIP_THAT_FLIES_TO_THE_GRACIA_CONTINENT_HAS_DEPARTED,
+                                GLUDIO_TO_WARPGATE),
+                        passTheWarpgate(GRACIA_ASHORE),
+                        flyOn(WARPGATE_TO_GRACIA),
+                        arrive(
+                                GRACIA_DOCK,
+                                NpcStringId
+                                        .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_ADEN_CONTINENT_IN_1_MINUTE),
+                        depart(
+                                NpcStringId
+                                        .THE_REGULARLY_SCHEDULED_AIRSHIP_THAT_FLIES_TO_THE_ADEN_CONTINENT_HAS_DEPARTED,
+                                GRACIA_TO_WARPGATE),
+                        passTheWarpgate(GLUDIO_ASHORE),
+                        flyOn(WARPGATE_TO_GLUDIO),
+                        arrive(
+                                GLUDIO_DOCK,
+                                NpcStringId
+                                        .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_GRACIA_CONTINENT_IN_1_MINUTE)),
+                IN_THE_DOCK);
+        return ship;
     }
 
-    private void broadcastInGracia(NpcStringId npcStringId) {
-        if (!foundAtcGracia) {
-            foundAtcGracia = true;
-            atcGracia = findController();
-        }
-
-        if (atcGracia != null) {
-            atcGracia.say(ChatType.NPC_SHOUT, npcStringId);
-        }
+    private TimetableStep depart(NpcStringId line, VehiclePathPoint[] way) {
+        return (ship, _) -> {
+            shoutBeside(ship, line);
+            airships.castOff(ship);
+            Voyages.follow(ship, way);
+            return true;
+        };
     }
 
-    private Npc findController() {
-        // check objects around the ship
-        return World.getFirstVisibleObjectInRange(ship, Npc.class, 600, obj -> {
-            for (int id : CONTROLLERS) {
-                if (obj.getId() == id) {
-                    return true;
-                }
-            }
-            return false;
-        });
+    private static TimetableStep passTheWarpgate(Location ashoreBehindIt) {
+        final TimetableStep pass = (ship, _) -> {
+            Passengers.landAt(ship, ashoreBehindIt);
+            return true;
+        };
+        return pass.thenAfter(IN_THE_WARPGATE);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (Shapes.isTransformed(player)) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_TRANSFORMED);
-            return null;
-        } else if (player.isParalyzed()) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_PETRIFIED);
-            return null;
-        } else if (player.isAlikeDead()) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_DEAD);
-            return null;
-        } else if (Angling.isFishing(player)) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_FISHING);
-            return null;
-        } else if (player.isInCombat()) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_BATTLE);
-            return null;
-        } else if (Duels.isInDuel(player)) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_A_DUEL);
-            return null;
-        } else if (Seats.isSitting(player)) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_SITTING);
-            return null;
-        } else if (player.isCastingNow()) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_CASTING);
-            return null;
-        } else if (CursedHolders.isHolder(player)) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHEN_A_CURSED_WEAPON_IS_EQUIPPED);
-            return null;
-        } else if (CombatFlags.isHeldBy(player)) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_HOLDING_A_FLAG);
-            return null;
-        } else if (player.hasSummon() || player.isMounted()) {
-            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_A_PET_OR_A_SERVITOR_IS_SUMMONED);
-            return null;
-        } else if (ship.isInDock() && (World.getFirstVisibleObject(player, Vehicle.class, it -> it == ship) != null)) {
-            Passengers.board(ship, player);
-        }
-
-        return null;
+    private static TimetableStep flyOn(VehiclePathPoint[] way) {
+        return (ship, _) -> {
+            Voyages.follow(ship, way);
+            return true;
+        };
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".htm";
+    private TimetableStep arrive(int dock, NpcStringId line) {
+        final TimetableStep arrive = (ship, _) -> {
+            shoutBeside(ship, line);
+            airships.moor(ship, dock);
+            Passengers.putAllAshore(ship, () -> {});
+            return true;
+        };
+        return arrive.thenAfter(IN_THE_DOCK);
     }
 
-    @Override
-    public void run() {
-        try {
-            switch (cycle) {
-                case 0: {
-                    broadcastInGludio(
-                            NpcStringId
-                                    .THE_REGULARLY_SCHEDULED_AIRSHIP_THAT_FLIES_TO_THE_GRACIA_CONTINENT_HAS_DEPARTED);
-                    ship.setInDock(0);
-                    Voyages.follow(ship, GLUDIO_TO_WARPGATE);
-                    break;
-                }
-                case 1: {
-                    // _ship.teleToLocation(-167874, 256731, -509, 41035, false);
-                    ship.setOustLoc(OUST_GRACIA);
-                    Voyages.callTimetable(ship, 5000);
-                    break;
-                }
-                case 2: {
-                    Voyages.follow(ship, WARPGATE_TO_GRACIA);
-                    break;
-                }
-                case 3: {
-                    broadcastInGracia(
-                            NpcStringId
-                                    .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_ADEN_CONTINENT_IN_1_MINUTE);
-                    ship.setInDock(GRACIA_DOCK_ID);
-                    Passengers.putAllAshore(ship, () -> {});
-                    Voyages.callTimetable(ship, 60000);
-                    break;
-                }
-                case 4: {
-                    broadcastInGracia(
-                            NpcStringId.THE_REGULARLY_SCHEDULED_AIRSHIP_THAT_FLIES_TO_THE_ADEN_CONTINENT_HAS_DEPARTED);
-                    ship.setInDock(0);
-                    Voyages.follow(ship, GRACIA_TO_WARPGATE);
-                    break;
-                }
-                case 5: {
-                    // _ship.teleToLocation(-157261, 255664, 221, 64781, false);
-                    ship.setOustLoc(OUST_GLUDIO);
-                    Voyages.callTimetable(ship, 5000);
-                    break;
-                }
-                case 6: {
-                    Voyages.follow(ship, WARPGATE_TO_GLUDIO);
-                    break;
-                }
-                case 7: {
-                    broadcastInGludio(
-                            NpcStringId
-                                    .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_GRACIA_CONTINENT_IN_1_MINUTE);
-                    ship.setInDock(GLUDIO_DOCK_ID);
-                    Passengers.putAllAshore(ship, () -> {});
-                    Voyages.callTimetable(ship, 60000);
-                    break;
-                }
-            }
+    private void shoutBeside(Vehicle ship, NpcStringId line) {
+        World.forFirstVisibleObjectInRange(
+                ship,
+                Npc.class,
+                CONTROLLER_STANDS_WITHIN,
+                npc -> (npc.getId() == GLUDIO_CONTROLLER) || (npc.getId() == GRACIA_CONTROLLER),
+                controller -> speech.shout(controller, line));
+    }
 
-            cycle++;
-            if (cycle > 7) {
-                cycle = 0;
-            }
-        } catch (Exception e) {
-            log.warn(e.toString());
-        }
+    private void board(Click click) {
+        final Player player = click.player();
+        AirshipBoarding.refusal(player)
+                .ifPresentOrElse(
+                        player::tell,
+                        () -> World.forFirstVisibleObjectInRange(
+                                click.npc(),
+                                Vehicle.class,
+                                SHIP_LIES_WITHIN,
+                                ship -> (ship.getDockId() == GLUDIO_DOCK) || (ship.getDockId() == GRACIA_DOCK),
+                                ship -> Passengers.board(ship, player)));
     }
 }

@@ -59,9 +59,11 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -111,6 +113,8 @@ import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vehicle.AirShipManager;
+import app.l2nx.highfive.vehicle.AirshipDock;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.io.IOException;
@@ -973,6 +977,27 @@ abstract class CombatScenes extends HighFiveServerTest {
             final String file = scene.replace(' ', '-') + ".txt";
             write(ofTheRun("voyages"), file, actual);
             assertThat(byClient(actual)).isEqualTo(byClient(recorded("/voyages/" + file)));
+        }
+
+        /** Otherwise an airship comes in and is not in the dock, or leaves and is in it again. */
+        @Test
+        void docksOfClans_shouldLieWhereTheWayInEndsAndTheWayOutDoesNot() {
+            onLoop(() -> {
+                final Map<?, ?> docks =
+                        (Map<?, ?>) ReflectionTestUtils.getField(context.getBean(AirShipManager.class), "docks");
+                assertThat(docks).hasSize(4);
+                for (Object open : docks.values()) {
+                    final AirshipDock dock = ReflectionTestUtils.invokeMethod(open, "getDock");
+                    final ScriptZone zone = ZoneManager.getInstance().getZoneById(dock.zoneId(), ScriptZone.class);
+                    assertThat(zone.isInsideZone(dock.arrival().getLast()))
+                            .as("the way into %s", dock)
+                            .isTrue();
+                    assertThat(zone.isInsideZone(dock.departure().getLast()))
+                            .as("the way out of %s", dock)
+                            .isFalse();
+                }
+                return docks;
+            });
         }
 
         @ParameterizedTest

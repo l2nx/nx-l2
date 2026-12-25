@@ -5,17 +5,24 @@
 package app.l2nx.highfive.vehicle;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -66,21 +73,20 @@ class AirShipManagerTest {
 
     @Nested
     class IsFree {
-        private static final int DOCK = 50_600;
+        private static final Location ANYWHERE = new Location(1_000, 0, 0);
+        private static final AirshipDock DOCK = AirshipDock.builder()
+                .zoneId(50_600)
+                .summonedAt(new Location(0, 0, 0))
+                .arrival(List.of(new VehiclePathPoint(1_000, 0, 0)))
+                .departure(List.of(new VehiclePathPoint(2_000, 0, 0)))
+                .ashore(ANYWHERE)
+                .destinations(List.of(
+                        new AirshipDock.Destination(new Location(5_000, 0, 0), 0),
+                        new AirshipDock.Destination(new Location(9_000, 0, 0), 50)))
+                .build();
 
         private final ScriptZone zone = mock(ScriptZone.class);
         private final MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class);
-        private final DockKeeper keeper = new DockKeeper() {
-            @Override
-            public void arrived(Vehicle airship) {
-                airship.setInDock(DOCK);
-            }
-
-            @Override
-            public void left(Vehicle airship) {
-                airship.setInDock(0);
-            }
-        };
         private AirShipManager manager;
         private Vehicle airship;
 
@@ -88,13 +94,12 @@ class AirShipManagerTest {
         void aDockThatWaitsForAnAirship() {
             final ZoneManager zoneManager = mock(ZoneManager.class);
             zones.when(ZoneManager::getInstance).thenReturn(zoneManager);
-            when(zoneManager.getZoneById(DOCK, ScriptZone.class)).thenReturn(zone);
+            when(zoneManager.getZoneById(DOCK.zoneId(), ScriptZone.class)).thenReturn(zone);
             WorldLoopExtension.runInPass(() -> {
                 manager = new AirShipManager(mock(AirshipRepository.class), mock(JdbcAggregateOperations.class));
                 WorldPartition.writeBehind().move(() -> manager.registerLicense(CLAN));
-                manager.registerDock(DOCK, keeper);
-                airship = manager.getNewAirShip(0, 0, 0, 0, CLAN);
-                manager.expect(DOCK, airship);
+                manager.openDock(DOCK);
+                airship = manager.summon(DOCK, CLAN);
             });
         }
 
@@ -105,9 +110,8 @@ class AirShipManagerTest {
         }
 
         @Test
-        void isFree_shouldBeFalse_whileTheAirshipIsOnItsWay_andForAnUnknownDock() {
-            assertThat(isFree(DOCK)).isFalse();
-            assertThat(isFree(DOCK + 1)).isFalse();
+        void isFree_shouldBeFalse_whileTheAirshipIsOnItsWay() {
+            assertThat(isFree()).isFalse();
         }
 
         /** Without fuel it does not get there in time. */
@@ -115,19 +119,67 @@ class AirShipManagerTest {
         void isFree_shouldBeTrue_onceTheAirshipIsPutAwayOnItsWay() {
             WorldLoopExtension.runInPass(() -> manager.putAway(airship));
 
-            assertThat(isFree(DOCK)).isTrue();
+            assertThat(isFree()).isTrue();
         }
 
         @Test
         void isFree_shouldBeTrue_onceTheAirshipHasLeftTheDock() {
             when(zone.isInsideZone(anyInt(), anyInt(), anyInt())).thenReturn(true);
             WorldLoopExtension.runInPass(() -> manager.lookForDock(airship));
-            assertThat(isFree(DOCK)).isFalse();
+            assertThat(isFree()).isFalse();
             when(zone.isInsideZone(anyInt(), anyInt(), anyInt())).thenReturn(false);
 
             WorldLoopExtension.runInPass(() -> manager.lookForDock(airship));
 
-            assertThat(isFree(DOCK)).isTrue();
+            assertThat(isFree()).isTrue();
+        }
+
+        @Test
+        void airship_shouldLeaveTheDockAfterFiveMinutes_whenNobodyIsOnBoard() {
+            when(zone.isInsideZone(anyInt(), anyInt(), anyInt())).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> {
+                Voyages.stop(airship);
+                manager.lookForDock(airship);
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofMinutes(5).minusSeconds(1));
+            assertThat(WorldLoopExtension.<Boolean>callInPass(airship::isMoving))
+                    .isFalse();
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+            assertThat(WorldLoopExtension.<Boolean>callInPass(airship::isMoving))
+                    .isTrue();
+        }
+
+        @Test
+        void destination_shouldBeTheOneOfThatNumber_andTheWayToItBeginWithTheWayOut() {
+            final VehiclePathPoint[] way = WorldLoopExtension.callInPass(() -> manager.wayTo(
+                    DOCK.zoneId(), manager.destination(DOCK.zoneId(), 0).orElseThrow()));
+
+            assertThat(way).extracting(VehiclePathPoint::getX).containsExactly(2_000, 9_000);
+            assertThat(WorldLoopExtension.<List<Boolean>>callInPass(() -> List.of(
+                            manager.destination(DOCK.zoneId(), -2).isPresent(),
+                            manager.destination(DOCK.zoneId(), -1).isPresent(),
+                            manager.destination(DOCK.zoneId(), 1).isPresent())))
+                    .containsExactly(false, true, false);
+        }
+
+        @Test
+        void paySummon_shouldTakeThePriceOnce_untilTheAirshipIsPutAway() {
+            final Player player = mock(Player.class);
+            when(player.getClanId()).thenReturn(CLAN);
+            final ItemHolder price = new ItemHolder(13_277, 5);
+            try (MockedStatic<Items> items = mockStatic(Items.class)) {
+                items.when(() -> Items.chargeAll(any(), any(), any(), any())).thenReturn(false, true);
+
+                final List<Boolean> paid = WorldLoopExtension.callInPass(() -> List.of(
+                        manager.paySummon(player, price, null),
+                        manager.paySummon(player, price, null),
+                        manager.paySummon(player, price, null)));
+
+                assertThat(paid).as("too few, paid, paid already").containsExactly(false, true, true);
+                items.verify(() -> Items.chargeAll(any(), eq(player), eq(List.of(price)), any()), times(2));
+            }
         }
 
         /** Whoever still knows the last airship, by an id or in a set, must not find the next one there. */
@@ -151,8 +203,8 @@ class AirShipManagerTest {
             });
         }
 
-        private boolean isFree(int dock) {
-            return WorldLoopExtension.callInPass(() -> manager.isFree(dock));
+        private boolean isFree() {
+            return WorldLoopExtension.callInPass(() -> manager.isFree(DOCK));
         }
     }
 }
