@@ -12,6 +12,7 @@ import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
@@ -184,7 +185,7 @@ public class CharacterParts {
                 part(
                         "character_summons",
                         stored.summons(),
-                        player::summonRows,
+                        () -> StoredServitors.rowsOf(player),
                         CharacterRows.of(
                                 characterId,
                                 summons::findAllByCharacterIds,

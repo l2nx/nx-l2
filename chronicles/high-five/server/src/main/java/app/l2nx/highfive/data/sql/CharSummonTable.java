@@ -25,6 +25,7 @@ package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
+import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetData;
@@ -111,7 +112,7 @@ public class CharSummonTable {
     public void removeServitor(Player player) {
         WorldPartition.assertOwner();
         servitors.remove(player.getObjectId());
-        player.forgetStoredServitors();
+        StoredServitors.forget(player);
     }
 
     public void restorePet(Player player) {
@@ -170,7 +171,7 @@ public class CharSummonTable {
     public void restoreServitor(Player player) {
         WorldPartition.assertOwner();
         final int skillId = servitors.get(player.getObjectId());
-        final CharacterSummon stored = player.getStoredServitor(skillId);
+        final CharacterSummon stored = StoredServitors.find(player, skillId);
         if (stored == null) {
             return;
         }
@@ -204,7 +205,7 @@ public class CharSummonTable {
                 .currentMp((int) Math.round(summon.getCurrentMp()))
                 .lifeRemainingMs(summon.getLifeTimeRemaining())
                 .build();
-        summon.getOwner().keepStoredServitor(row);
+        StoredServitors.keep(summon.getOwner(), row);
     }
 
     /** @param savedAt the pet's {@code effectsSavedAtGameMs} */

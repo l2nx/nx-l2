@@ -30,6 +30,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
@@ -572,7 +573,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 WorldLoopExtension.runInPass(
                         () -> Rebirths.load(player, rebirth.rebirthCount(), rebirth.selectedSkillIds()));
                 WorldLoopExtension.runInPass(() -> Transmogs.load(player, List.of(6379)));
-                when(player.summonRows()).thenReturn(summons);
+                WorldLoopExtension.runInPass(() -> StoredServitors.load(player, summons));
                 when(player.summonSkillSaveRows()).thenReturn(summonSaves);
                 final WriteBehind writeBehind = writeBehind(loop);
 
