@@ -25,9 +25,9 @@ package app.l2nx.highfive.skill;
 
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -200,17 +200,21 @@ public final class Hits {
     static void flagAgainstRaid(Creature caster, Skill skill, List<WorldObject> targets) {
         if ((skill.getEffectPoint() <= 0)
                 && skill.hasNegativeEffect()
-                && (PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK || PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
-            final Player actingPlayer =
-                    caster.isPlayer() || (caster.isSummon() && PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK)
-                            ? caster.controller()
-                            : null;
+                && (GameSettings.PVP.get().flag().atRaids()
+                        || GameSettings.PVP.get().flag().atChampions())) {
+            final Player actingPlayer = caster.isPlayer()
+                            || (caster.isSummon()
+                                    && GameSettings.PVP.get().flag().byServitor())
+                    ? caster.controller()
+                    : null;
             if (actingPlayer != null) {
                 for (WorldObject target : targets) {
                     if (target.isCreature()) {
                         final Creature targetCreature = target.asCreature();
-                        if (((targetCreature.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
-                                || (targetCreature.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK))) {
+                        if (((targetCreature.isRaid()
+                                        && GameSettings.PVP.get().flag().atRaids())
+                                || (targetCreature.isChampion()
+                                        && GameSettings.PVP.get().flag().atChampions()))) {
                             PvpFlag.raise(actingPlayer);
                             break;
                         }

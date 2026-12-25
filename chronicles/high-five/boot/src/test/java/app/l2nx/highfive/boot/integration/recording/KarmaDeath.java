@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.pvp.Karma;
@@ -20,7 +20,7 @@ public final class KarmaDeath {
 
     public static void prepare(Player player) {
         Karma.set(player, KARMA);
-        Kills.setMurders(player, PvpConfig.KARMA_PK_LIMIT);
+        Kills.setMurders(player, GameSettings.PVP.get().drop().minMurders());
         player.getStat().setExp(expBefore(player));
     }
 

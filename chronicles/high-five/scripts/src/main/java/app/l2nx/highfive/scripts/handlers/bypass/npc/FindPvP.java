@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FindPvpConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -124,7 +124,7 @@ public class FindPvP implements IBypassHandler {
                     mostPvP.getZ());
             ArrivalProtection.SPAWN.begin(player);
             if (!player.isGM()) {
-                PvpFlag.raiseFor(player, PvpConfig.PVP_PVP_TIME);
+                PvpFlag.raiseFor(player, GameSettings.PVP.get().flag().afterFlagged());
             }
         } else {
             player.tell(ServerLineShown.saying(ChatType.WHISPER, target.getName(), ScriptText.NOBODY_IN_PVP)

@@ -27,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -44,6 +45,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -67,7 +69,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
 @ResourceLock("PlayerConfig")
-@ResourceLock("PvpConfig")
+@ResourceLock("GameSettings.PVP")
 @ResourceLock("RatesConfig")
 class DeathDropsTest {
     private static final int CLAN_ID = 268_400_001;
@@ -86,20 +88,15 @@ class DeathDropsTest {
         RatesConfig.KARMA_RATE_DROP,
         RatesConfig.KARMA_RATE_DROP_ITEM,
         RatesConfig.KARMA_DROP_LIMIT,
-        PvpConfig.KARMA_PK_LIMIT,
         RatesConfig.PLAYER_RATE_DROP_EQUIP,
         RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON
     };
-    private final int[] nonDroppable = PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS;
-    private final int[] nonDroppableOfPets = PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS;
-    private final boolean gameMastersLose = PvpConfig.KARMA_DROP_GM;
+    private final ChangedSetting<PvpSettings> pvp = ChangedSetting.of(
+            GameSettings.PVP, "drop.min-murders=5", "drop.never-items=" + scene.stone.getId(), "drop.never-pet-items=");
 
     @BeforeEach
     void setUp() {
-        rates(new int[] {100, 100, 1, 100, 100, 2, 5, 100, 100});
-        PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS = new int[] {scene.stone.getId()};
-        PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS = new int[0];
-        PvpConfig.KARMA_DROP_GM = false;
+        rates(new int[] {100, 100, 1, 100, 100, 2, 100, 100});
         when(dead.getLevel()).thenReturn(40);
     }
 
@@ -107,9 +104,7 @@ class DeathDropsTest {
     void tearDown() {
         scene.close();
         rates(rates);
-        PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS = nonDroppable;
-        PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS = nonDroppableOfPets;
-        PvpConfig.KARMA_DROP_GM = gameMastersLose;
+        pvp.close();
     }
 
     private static void rates(int[] rates) {
@@ -119,9 +114,8 @@ class DeathDropsTest {
         RatesConfig.KARMA_RATE_DROP = rates[3];
         RatesConfig.KARMA_RATE_DROP_ITEM = rates[4];
         RatesConfig.KARMA_DROP_LIMIT = rates[5];
-        PvpConfig.KARMA_PK_LIMIT = rates[6];
-        RatesConfig.PLAYER_RATE_DROP_EQUIP = rates[7];
-        RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON = rates[8];
+        RatesConfig.PLAYER_RATE_DROP_EQUIP = rates[6];
+        RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON = rates[7];
     }
 
     @Nested

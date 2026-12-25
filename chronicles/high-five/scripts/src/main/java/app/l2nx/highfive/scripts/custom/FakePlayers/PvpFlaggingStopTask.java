@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.custom.FakePlayers;
 
-import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -54,7 +54,11 @@ public class PvpFlaggingStopTask extends Script {
                 npc.setScriptValue(1); // in combat
                 cancelQuestTimer("FINISH_FLAG", npc, null);
                 cancelQuestTimer("REMOVE_FLAG", npc, null);
-                startQuestTimer("FINISH_FLAG", PvpConfig.PVP_NORMAL_TIME - 20000, npc, null);
+                startQuestTimer(
+                        "FINISH_FLAG",
+                        GameSettings.PVP.get().flag().afterInnocent().toMillis() - 20000,
+                        npc,
+                        null);
                 startQuestTimer("FLAG_CHECK", 5000, npc, null);
             }
         } else if (event.equals("FINISH_FLAG")) {

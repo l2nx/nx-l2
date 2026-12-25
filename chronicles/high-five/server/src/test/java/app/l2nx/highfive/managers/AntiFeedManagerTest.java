@@ -12,10 +12,10 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.character.AddressAllowance;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.PvpSettings;
 import java.time.Duration;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -172,19 +172,12 @@ class AntiFeedManagerTest {
 
     @Nested
     class SetLastDeathTime {
-        private final boolean enabled = PvpConfig.ANTIFEED_ENABLE;
-        private final int interval = PvpConfig.ANTIFEED_INTERVAL;
-
-        @BeforeEach
-        void aMinute() {
-            PvpConfig.ANTIFEED_ENABLE = true;
-            PvpConfig.ANTIFEED_INTERVAL = 60_000;
-        }
+        private final ChangedSetting<PvpSettings> aMinute =
+                ChangedSetting.of(GameSettings.PVP, "anti-feed.enabled=true", "anti-feed.interval=1m");
 
         @AfterEach
         void restore() {
-            PvpConfig.ANTIFEED_ENABLE = enabled;
-            PvpConfig.ANTIFEED_INTERVAL = interval;
+            aMinute.close();
         }
 
         @Test

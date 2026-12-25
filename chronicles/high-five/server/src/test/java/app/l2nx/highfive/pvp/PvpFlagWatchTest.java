@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
@@ -48,7 +49,7 @@ class PvpFlagWatchTest {
 
     private static Player flagged(int millis) {
         final Player player = mock(Player.class);
-        WorldLoopExtension.runInPass(() -> PvpFlag.raiseFor(player, millis));
+        WorldLoopExtension.runInPass(() -> PvpFlag.raiseFor(player, Duration.ofMillis(millis)));
         return player;
     }
 

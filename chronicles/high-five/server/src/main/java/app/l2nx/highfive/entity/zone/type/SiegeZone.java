@@ -28,7 +28,7 @@ package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -176,7 +176,7 @@ public class SiegeZone extends ZoneType {
             }
 
             if (PvpFlag.of(player) == 0) {
-                PvpFlag.raiseFor(player, PvpConfig.PVP_NORMAL_TIME);
+                PvpFlag.raiseFor(player, GameSettings.PVP.get().flag().afterInnocent());
             }
         }
 
