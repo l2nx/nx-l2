@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-FileCopyrightText: 2026 L2NX contributors
+  SPDX-License-Identifier: Apache-2.0
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:simpleType name="function">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="HP" />
+			<xs:enumeration value="MP" />
+			<xs:enumeration value="EXP" />
+			<xs:enumeration value="TELEPORT" />
+			<xs:enumeration value="SUPPORT" />
+			<!-- Only a clan hall has these three. -->
+			<xs:enumeration value="ITEMS" />
+			<xs:enumeration value="CURTAINS" />
+			<xs:enumeration value="FRONT_PLATFORM" />
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="part">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="OUTER_DOOR" />
+			<xs:enumeration value="INNER_DOOR" />
+			<xs:enumeration value="WALL" />
+			<xs:enumeration value="TRAP" />
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="grades">
+		<xs:restriction>
+			<xs:simpleType>
+				<xs:list>
+					<xs:simpleType>
+						<xs:restriction base="xs:integer">
+							<xs:minInclusive value="0" />
+							<xs:maxInclusive value="3" />
+						</xs:restriction>
+					</xs:simpleType>
+				</xs:list>
+			</xs:simpleType>
+			<xs:minLength value="1" />
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:complexType name="level">
+		<!-- Percent of HP, MP and EXP, the stage of the others, how many times the HP of a door or a wall. -->
+		<xs:attribute name="value" type="xs:positiveInteger" use="required" />
+		<!-- Adena. -->
+		<xs:attribute name="fee" type="xs:nonNegativeInteger" use="required" />
+	</xs:complexType>
+	<xs:complexType name="hallLevel">
+		<xs:complexContent>
+			<xs:extension base="level">
+				<!-- The grades of the halls that offer it; a hall that is fought for has grade 0. -->
+				<xs:attribute name="grades" type="grades" use="required" />
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="rented">
+		<xs:sequence>
+			<xs:element name="level" type="level" maxOccurs="unbounded" />
+		</xs:sequence>
+		<xs:attribute name="name" type="function" use="required" />
+		<!-- The fee is due again after so many. -->
+		<xs:attribute name="days" type="xs:positiveInteger" use="required" />
+	</xs:complexType>
+	<xs:complexType name="rentedInAHall">
+		<xs:sequence>
+			<xs:element name="level" type="hallLevel" maxOccurs="unbounded" />
+		</xs:sequence>
+		<xs:attribute name="name" type="function" use="required" />
+		<xs:attribute name="days" type="xs:positiveInteger" use="required" />
+	</xs:complexType>
+	<!-- Paid once. The Seal of Strife makes it cheaper or dearer. -->
+	<xs:complexType name="upgrade">
+		<xs:sequence>
+			<xs:element name="level" type="level" maxOccurs="unbounded" />
+		</xs:sequence>
+		<xs:attribute name="part" type="part" use="required" />
+	</xs:complexType>
+	<xs:element name="list">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="castle">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="function" type="rented" maxOccurs="unbounded" />
+							<xs:element name="upgrade" type="upgrade" maxOccurs="unbounded" />
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="clanHall">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="function" type="rentedInAHall" maxOccurs="unbounded" />
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="fortress">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="function" type="rented" maxOccurs="unbounded" />
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>
