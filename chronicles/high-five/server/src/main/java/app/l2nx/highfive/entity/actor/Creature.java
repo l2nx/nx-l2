@@ -177,8 +177,6 @@ public abstract non-sealed class Creature extends Damageable {
 
     private boolean invul = false;
 
-    private boolean mortal = true;
-
     private boolean flying = false;
 
     private CreatureStat stat;
@@ -314,16 +312,6 @@ public abstract non-sealed class Creature extends Damageable {
     public void setInvul(boolean invul) {
         WorldPartition.assertOwner();
         this.invul = invul;
-    }
-
-    public boolean isMortal() {
-        WorldPartition.assertOwner();
-        return mortal;
-    }
-
-    public void setMortal(boolean mortal) {
-        WorldPartition.assertOwner();
-        this.mortal = mortal;
     }
 
     public boolean isFlying() {

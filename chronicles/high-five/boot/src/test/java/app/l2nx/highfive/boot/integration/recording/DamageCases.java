@@ -5,6 +5,7 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -96,9 +97,9 @@ public final class DamageCases {
             final Player hero = fight.player("hero", PlayerClass.WARRIOR, 1);
             final Player companion = fight.player("companion", PlayerClass.KNIGHT, NEAR);
             fight.player("stranger", PlayerClass.CLERIC, -200);
-            fight.monster("monster", 20).setMortal(false);
-            fight.place("raid", new RaidBoss(NpcData.getInstance().getTemplate(GREYCLAW_KUTUS)), NEAR)
-                    .setMortal(false);
+            Unkillable.begin(fight.monster("monster", 20));
+            Unkillable.begin(
+                    fight.place("raid", new RaidBoss(NpcData.getInstance().getTemplate(GREYCLAW_KUTUS)), NEAR));
             final Party party = new Party(companion, PartyDistributionType.FINDERS_KEEPERS);
             companion.setParty(party);
             hero.joinParty(party);
@@ -108,13 +109,13 @@ public final class DamageCases {
             final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(KAT_THE_CAT), hero);
             servitor.setLifeTime((int) Duration.ofDays(1).toMillis());
             hero.setPet(servitor);
-            fight.place("servitor", servitor, NEAR).setMortal(false);
+            Unkillable.begin(fight.place("servitor", servitor, NEAR));
 
             final Item collar = fight.give(companion, PetDataTable.getInstance().getPetItemsByNpc(WOLF), 1);
             final Pet wolf = new Pet(NpcData.getInstance().getTemplate(WOLF), companion, collar);
             companion.setPet(wolf);
             World.addPet(companion.getObjectId(), wolf);
-            fight.place("wolf", wolf, NEAR).setMortal(false);
+            Unkillable.begin(fight.place("wolf", wolf, NEAR));
         });
     }
 

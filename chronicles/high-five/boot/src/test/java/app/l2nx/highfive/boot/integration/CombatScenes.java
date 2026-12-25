@@ -25,6 +25,7 @@ import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -650,7 +651,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     final Player other = fight.player("other", PlayerClass.WARRIOR, 10);
                     final Creature last = crowd.getLast();
-                    last.setMortal(true);
+                    Unkillable.end(last);
                     last.addListener(new ConsumerEventListener(
                             last,
                             EventType.ON_CREATURE_DEATH,
@@ -673,7 +674,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                 fight.play(Duration.ofSeconds(1));
                 fight.act(() -> {
                     final Creature first = crowd.getFirst();
-                    first.setMortal(true);
+                    Unkillable.end(first);
                     Health.setHp(first, 1);
                     first.addListener(new ConsumerEventListener(
                             first,
@@ -737,7 +738,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                     fight.monster("boss", 1).disableCoreAI(true);
                     for (int i = 0; i < CROWD; i++) {
                         final Creature player = fight.player("player" + i, PlayerClass.WARRIOR, 20 + i);
-                        player.setMortal(false);
+                        Unkillable.begin(player);
                         crowd.add(player);
                     }
                 });
@@ -2310,7 +2311,7 @@ abstract class CombatScenes extends HighFiveServerTest {
         void trap_shouldHit_whenItsCastLastsLongerThanTheHitTimeOfTheSkill() {
             final Monster target = onLoop(() -> {
                 final Monster monster = new Monster(NpcData.getInstance().getTemplate(MONSTER));
-                monster.setMortal(false);
+                Unkillable.begin(monster);
                 Health.setHp(monster, monster.getMaxHp());
                 monster.spawnMe(1, 1, 0);
                 return monster;

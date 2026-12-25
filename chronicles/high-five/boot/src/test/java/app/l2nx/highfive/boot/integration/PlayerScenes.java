@@ -38,6 +38,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -1256,7 +1257,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 1, fight -> {
                     fight.act(() -> {
                         fight.player("hero", PlayerClass.WARRIOR, 1);
-                        fight.monster("monster", 100).setMortal(false);
+                        Unkillable.begin(fight.monster("monster", 100));
                     });
                     fight.play(Duration.ofSeconds(1));
                     fight.act(() -> {
