@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.RangeChanceHolder;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enchant.EnchantItemGroup;
@@ -84,7 +84,7 @@ public class EnchantItemGroupsData implements IXmlReader {
         log.info("Loaded {} item group templates.", itemGroups.size());
         log.info("Loaded {} scroll group templates.", scrollGroups.size());
 
-        if (PlayerConfig.OVER_ENCHANT_PROTECTION) {
+        if (GameSettings.ENCHANT.get().overEnchantedTakenAway()) {
             log.info("Max weapon enchant is set to {}.", maxWeaponEnchant);
             log.info("Max armor enchant is set to {}.", maxArmorEnchant);
             log.info("Max accessory enchant is set to {}.", maxAccessoryEnchant);

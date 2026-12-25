@@ -26,7 +26,7 @@ package app.l2nx.highfive.inventory.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -92,7 +92,7 @@ class CrystallizeItemHandler implements ContextCommandHandler<Player, Crystalliz
         return !item.isHeroItem()
                 && !item.isShadowItem()
                 && !item.isTimeLimitedItem()
-                && (PlayerConfig.ALT_ALLOW_AUGMENT_DESTROY || !item.isAugmented())
+                && (GameSettings.AUGMENTATION.get().destroyable() || !item.isAugmented())
                 && template.isCrystallizable()
                 && (template.getCrystalCount() > 0)
                 && (template.getCrystalType() != CrystalType.NONE);

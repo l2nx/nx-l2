@@ -21,11 +21,12 @@ package app.l2nx.highfive.data;
 
 import app.l2nx.highfive.augmentation.LifeStone;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.AugmentationSettings;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.options.Options;
 import java.io.File;
@@ -77,6 +78,10 @@ public class AugmentationData {
     private static final int ACC_NECK_SKILLS = 24;
     private static final int ACC_NECK_BLOCKSIZE = ACC_NECK_SKILLS + (4 * ACC_STAT_SUBBLOCKSIZE);
 
+    // As the tables were read: after a reload the other ones would be empty.
+    private final boolean weaponsByTable = GameSettings.AUGMENTATION.get().weaponsByTable();
+    private final boolean jewelryByTable = GameSettings.AUGMENTATION.get().jewelryByTable();
+
     private List<List<Integer>> blueSkills = new ArrayList<>();
     private List<List<Integer>> purpleSkills = new ArrayList<>();
     private List<List<Integer>> redSkills = new ArrayList<>();
@@ -97,7 +102,7 @@ public class AugmentationData {
         redSkills = redSkills.stream().map(List::copyOf).toList();
         augmentationChances = List.copyOf(augmentationChances);
         augmentationChancesAcc = List.copyOf(augmentationChancesAcc);
-        if (!PlayerConfig.RETAIL_LIKE_AUGMENTATION) {
+        if (!weaponsByTable) {
             for (int i = 0; i < 10; i++) {
                 log.info(
                         "Loaded {} blue, {} purple and {} red skills for lifeStoneLevel {}",
@@ -186,7 +191,7 @@ public class AugmentationData {
         // Load the skillmap
         // Note: the skillmap data is only used when generating new augmentations the client expects a different id in
         // order to display the skill in the items description...
-        if (!PlayerConfig.RETAIL_LIKE_AUGMENTATION) {
+        if (!weaponsByTable) {
             try {
                 int badAugmantData = 0;
                 final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -343,7 +348,7 @@ public class AugmentationData {
             }
         }
 
-        if (PlayerConfig.RETAIL_LIKE_AUGMENTATION_ACCESSORY) {
+        if (jewelryByTable) {
             final DocumentBuilderFactory factory3 = DocumentBuilderFactory.newInstance();
             factory3.setValidating(false);
             factory3.setIgnoringComments(true);
@@ -454,7 +459,7 @@ public class AugmentationData {
             int level, LifeStone.Grade lifeStoneGrade, int lifeStoneId, Item item) {
         int stat12 = 0;
         int stat34 = 0;
-        if (PlayerConfig.RETAIL_LIKE_AUGMENTATION) {
+        if (weaponsByTable) {
             if (item.getTemplate().isMagicWeapon()) {
                 final List<AugmentationChance> selectedChances12 = new ArrayList<>();
                 final List<AugmentationChance> selectedChances34 = new ArrayList<>();
@@ -477,39 +482,7 @@ public class AugmentationData {
                     }
                 }
 
-                int[] gradeChance = null;
-                switch (lifeStoneGrade) {
-                    case NONE: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_NG_CHANCE;
-                        break;
-                    }
-                    case MID: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_MID_CHANCE;
-                        break;
-                    }
-                    case HIGH: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_HIGH_CHANCE;
-                        break;
-                    }
-                    case TOP: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_TOP_CHANCE;
-                        break;
-                    }
-                    default: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_NG_CHANCE;
-                    }
-                }
-
-                int c = ClockBridge.random().nextInt(100);
-                if (c < gradeChance[0]) {
-                    c = 55;
-                } else if (c < (gradeChance[0] + gradeChance[1])) {
-                    c = 35;
-                } else if (c < (gradeChance[0] + gradeChance[1] + gradeChance[2])) {
-                    c = 7;
-                } else {
-                    c = 3;
-                }
+                final int c = categoryFor(lifeStoneGrade);
 
                 final List<AugmentationChance> selectedChances34final = new ArrayList<>();
                 for (AugmentationChance ac : selectedChances34) {
@@ -548,39 +521,7 @@ public class AugmentationData {
                     }
                 }
 
-                int[] gradeChance = null;
-                switch (lifeStoneGrade) {
-                    case NONE: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_NG_CHANCE;
-                        break;
-                    }
-                    case MID: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_MID_CHANCE;
-                        break;
-                    }
-                    case HIGH: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_HIGH_CHANCE;
-                        break;
-                    }
-                    case TOP: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_TOP_CHANCE;
-                        break;
-                    }
-                    default: {
-                        gradeChance = PlayerConfig.RETAIL_LIKE_AUGMENTATION_NG_CHANCE;
-                    }
-                }
-
-                int c = ClockBridge.random().nextInt(100);
-                if (c < gradeChance[0]) {
-                    c = 55;
-                } else if (c < (gradeChance[0] + gradeChance[1])) {
-                    c = 35;
-                } else if (c < (gradeChance[0] + gradeChance[1] + gradeChance[2])) {
-                    c = 7;
-                } else {
-                    c = 3;
-                }
+                final int c = categoryFor(lifeStoneGrade);
 
                 final List<AugmentationChance> selectedChances34final = new ArrayList<>();
                 for (AugmentationChance ac : selectedChances34) {
@@ -608,55 +549,34 @@ public class AugmentationData {
         // life stone level is used for stat Id and skill level, but here the max level is 9
         int lifeStoneLevel = Math.min(level, 9);
 
+        final AugmentationSettings.Own own = GameSettings.AUGMENTATION.get().own();
         switch (lifeStoneGrade) {
             case NONE: {
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_NG_SKILL_CHANCE) {
-                    generateSkill = true;
-                }
-
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_NG_GLOW_CHANCE) {
-                    generateGlow = true;
-                }
+                generateSkill = isDrawn(own.skill().noGrade());
+                generateGlow = isDrawn(own.glow().noGrade());
                 break;
             }
             case MID: {
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_MID_SKILL_CHANCE) {
-                    generateSkill = true;
-                }
-
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_MID_GLOW_CHANCE) {
-                    generateGlow = true;
-                }
+                generateSkill = isDrawn(own.skill().midGrade());
+                generateGlow = isDrawn(own.glow().midGrade());
                 break;
             }
             case HIGH: {
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_HIGH_SKILL_CHANCE) {
-                    generateSkill = true;
-                }
-
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_HIGH_GLOW_CHANCE) {
-                    generateGlow = true;
-                }
+                generateSkill = isDrawn(own.skill().highGrade());
+                generateGlow = isDrawn(own.glow().highGrade());
                 break;
             }
             case TOP: {
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_TOP_SKILL_CHANCE) {
-                    generateSkill = true;
-                }
-
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_TOP_GLOW_CHANCE) {
-                    generateGlow = true;
-                }
+                generateSkill = isDrawn(own.skill().topGrade());
+                generateGlow = isDrawn(own.glow().topGrade());
                 break;
             }
             case JEWELRY: {
-                if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_ACC_SKILL_CHANCE) {
-                    generateSkill = true;
-                }
+                generateSkill = isDrawn(own.jewelrySkill());
             }
         }
 
-        if (!generateSkill && (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_BASESTAT_CHANCE)) {
+        if (!generateSkill && isDrawn(own.baseStat())) {
             stat34 = ClockBridge.random().nextInt(BASESTAT_STR, BASESTAT_MEN + 1);
         }
 
@@ -767,10 +687,34 @@ public class AugmentationData {
         return new Augmentation(((stat34 << 16) + stat12));
     }
 
+    private static boolean isDrawn(int percent) {
+        return ClockBridge.random().nextInt(1, 101) <= percent;
+    }
+
+    /** The colors in the table go by the share they have in the official game: 55, 35, 7 and 3. */
+    private static int categoryFor(LifeStone.Grade grade) {
+        final AugmentationSettings.Colors colors =
+                GameSettings.AUGMENTATION.get().colors();
+        final List<Integer> chances = switch (grade) {
+            case MID -> colors.midGrade();
+            case HIGH -> colors.highGrade();
+            case TOP -> colors.topGrade();
+            case NONE, JEWELRY -> colors.noGrade();
+        };
+        final int drawn = ClockBridge.random().nextInt(100);
+        if (drawn < chances.get(0)) {
+            return 55;
+        }
+        if (drawn < (chances.get(0) + chances.get(1))) {
+            return 35;
+        }
+        return drawn < (chances.get(0) + chances.get(1) + chances.get(2)) ? 7 : 3;
+    }
+
     private Augmentation generateRandomAccessoryAugmentation(int level, BodyPart bodyPart, int lifeStoneId) {
         int stat12 = 0;
         int stat34 = 0;
-        if (PlayerConfig.RETAIL_LIKE_AUGMENTATION_ACCESSORY) {
+        if (jewelryByTable) {
             final List<augmentationChanceAcc> selectedChances12 = new ArrayList<>();
             final List<augmentationChanceAcc> selectedChances34 = new ArrayList<>();
             for (augmentationChanceAcc ac : augmentationChancesAcc) {
@@ -852,7 +796,7 @@ public class AugmentationData {
         // first augmentation (stats only)
         stat12 = ClockBridge.random().nextInt(ACC_STAT_SUBBLOCKSIZE);
         Options op = null;
-        if (ClockBridge.random().nextInt(1, 101) <= PlayerConfig.AUGMENTATION_ACC_SKILL_CHANCE) {
+        if (isDrawn(GameSettings.AUGMENTATION.get().own().jewelrySkill())) {
             // second augmentation (skill)
             stat34 = base + ClockBridge.random().nextInt(skillsLength);
             op = OptionData.getInstance().getOptions(stat34);

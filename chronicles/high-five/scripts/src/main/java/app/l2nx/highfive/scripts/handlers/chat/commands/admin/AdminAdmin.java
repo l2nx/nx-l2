@@ -25,13 +25,14 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.enchant.AttributeChances;
 import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.RankChanges;
+import app.l2nx.highfive.entity.item.enums.AttributeStoneType;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -284,19 +285,19 @@ public class AdminAdmin implements IAdminCommandHandler {
                         break;
                     }
                     case "EnchantChanceElementStone": {
-                        PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE = Float.parseFloat(pValue);
+                        AttributeChances.set(AttributeStoneType.STONE, Double.parseDouble(pValue));
                         break;
                     }
                     case "EnchantChanceElementCrystal": {
-                        PlayerConfig.ENCHANT_CHANCE_ELEMENT_CRYSTAL = Float.parseFloat(pValue);
+                        AttributeChances.set(AttributeStoneType.CRYSTAL, Double.parseDouble(pValue));
                         break;
                     }
                     case "EnchantChanceElementJewel": {
-                        PlayerConfig.ENCHANT_CHANCE_ELEMENT_JEWEL = Float.parseFloat(pValue);
+                        AttributeChances.set(AttributeStoneType.JEWEL, Double.parseDouble(pValue));
                         break;
                     }
                     case "EnchantChanceElementEnergy": {
-                        PlayerConfig.ENCHANT_CHANCE_ELEMENT_ENERGY = Float.parseFloat(pValue);
+                        AttributeChances.set(AttributeStoneType.ENERGY, Double.parseDouble(pValue));
                         break;
                     }
                 }
@@ -341,10 +342,10 @@ public class AdminAdmin implements IAdminCommandHandler {
             case "RateXp" -> Rates.xp();
             case "RateSp" -> Rates.sp();
             case "RateDropSpoil" -> Rates.spoilChance();
-            case "EnchantChanceElementStone" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE;
-            case "EnchantChanceElementCrystal" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_CRYSTAL;
-            case "EnchantChanceElementJewel" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_JEWEL;
-            case "EnchantChanceElementEnergy" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_ENERGY;
+            case "EnchantChanceElementStone" -> AttributeChances.of(AttributeStoneType.STONE);
+            case "EnchantChanceElementCrystal" -> AttributeChances.of(AttributeStoneType.CRYSTAL);
+            case "EnchantChanceElementJewel" -> AttributeChances.of(AttributeStoneType.JEWEL);
+            case "EnchantChanceElementEnergy" -> AttributeChances.of(AttributeStoneType.ENERGY);
             default -> Double.NaN;
         };
     }
@@ -422,22 +423,22 @@ public class AdminAdmin implements IAdminCommandHandler {
         replyMSG.append("<tr><td width=140></td><td width=40></td><td width=40></td></tr>");
         replyMSG.append("<tr><td><font color=\"00AA00\">Enchant:</font></td><td></td><td></td></tr>");
         replyMSG.append("<tr><td><font color=\"LEVEL\">Enchant Element Stone</font> = "
-                + PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE
+                + AttributeChances.of(AttributeStoneType.STONE)
                 + "</td><td><edit var=\"param8\" width=40 height=15></td><td><button value=\"Set\""
                 + " action=\"bypass -h admin_setconfig EnchantChanceElementStone $param8\" width=40 height=25"
                 + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
         replyMSG.append("<tr><td><font color=\"LEVEL\">Enchant Element Crystal</font> = "
-                + PlayerConfig.ENCHANT_CHANCE_ELEMENT_CRYSTAL
+                + AttributeChances.of(AttributeStoneType.CRYSTAL)
                 + "</td><td><edit var=\"param9\" width=40 height=15></td><td><button value=\"Set\""
                 + " action=\"bypass -h admin_setconfig EnchantChanceElementCrystal $param9\" width=40"
                 + " height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
         replyMSG.append("<tr><td><font color=\"LEVEL\">Enchant Element Jewel</font> = "
-                + PlayerConfig.ENCHANT_CHANCE_ELEMENT_JEWEL
+                + AttributeChances.of(AttributeStoneType.JEWEL)
                 + "</td><td><edit var=\"param10\" width=40 height=15></td><td><button value=\"Set\""
                 + " action=\"bypass -h admin_setconfig EnchantChanceElementJewel $param10\" width=40 height=25"
                 + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
         replyMSG.append("<tr><td><font color=\"LEVEL\">Enchant Element Energy</font> = "
-                + PlayerConfig.ENCHANT_CHANCE_ELEMENT_ENERGY
+                + AttributeChances.of(AttributeStoneType.ENERGY)
                 + "</td><td><edit var=\"param11\" width=40 height=15></td><td><button value=\"Set\""
                 + " action=\"bypass -h admin_setconfig EnchantChanceElementEnergy $param11\" width=40"
                 + " height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");

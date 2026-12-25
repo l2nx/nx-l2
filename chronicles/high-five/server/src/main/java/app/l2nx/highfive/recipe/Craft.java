@@ -25,7 +25,7 @@ package app.l2nx.highfive.recipe;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.RecipeHolder;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -98,7 +98,7 @@ final class Craft {
     }
 
     private boolean mayCraft() {
-        if (!PlayerConfig.IS_CRAFTING_ENABLED) {
+        if (!GameSettings.CRAFTING.get().enabled()) {
             customer.tell(ServerText.CRAFT_DISABLED);
             return false;
         }
@@ -182,13 +182,14 @@ final class Craft {
 
     private boolean canBeRare() {
         return recipe.hasRareProduct()
-                && ((recipe.getRareItemId() == recipe.getItemId()) || PlayerConfig.CRAFT_MASTERWORK);
+                && ((recipe.getRareItemId() == recipe.getItemId())
+                        || GameSettings.CRAFTING.get().masterwork());
     }
 
     private boolean isRareDrawn() {
         return canBeRare()
                 && (ClockBridge.random().nextInt(100)
-                        < (recipe.getRarity() * PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE));
+                        < (recipe.getRarity() * GameSettings.CRAFTING.get().masterworkChance()));
     }
 
     private void tellCreated(ItemHolder product) {

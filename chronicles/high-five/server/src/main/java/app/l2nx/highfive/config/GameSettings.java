@@ -27,6 +27,8 @@ import app.l2nx.highfive.communityboard.CommunityBoardSettings;
 import app.l2nx.highfive.couple.CoupleSettings;
 import app.l2nx.highfive.cursedweapon.CursedWeaponSettings;
 import app.l2nx.highfive.death.DeathSettings;
+import app.l2nx.highfive.enchant.AttributeSettings;
+import app.l2nx.highfive.enchant.EnchantSettings;
 import app.l2nx.highfive.enchant.SkillEnchantSettings;
 import app.l2nx.highfive.fame.FameSettings;
 import app.l2nx.highfive.fishing.FishingSettings;
@@ -34,9 +36,11 @@ import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.hellbound.HellboundSettings;
 import app.l2nx.highfive.html.EntryNewsSettings;
 import app.l2nx.highfive.html.LanguageSettings;
+import app.l2nx.highfive.item.AugmentationSettings;
 import app.l2nx.highfive.item.FreightSettings;
 import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.item.ItemSettings;
+import app.l2nx.highfive.item.SoulCrystalSettings;
 import app.l2nx.highfive.item.TransmogSettings;
 import app.l2nx.highfive.item.WarehouseSettings;
 import app.l2nx.highfive.itemauction.ItemAuctionSettings;
@@ -70,6 +74,7 @@ import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.QuestSettings;
 import app.l2nx.highfive.quest.TutorialSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
+import app.l2nx.highfive.recipe.CraftingSettings;
 import app.l2nx.highfive.reflection.ReflectionSettings;
 import app.l2nx.highfive.residence.ClanHallSettings;
 import app.l2nx.highfive.residence.FortressSettings;
@@ -279,6 +284,16 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<LevelSettings> LEVEL = Setting.of(LevelSettings.class);
 
+    public static final Setting<EnchantSettings> ENCHANT = Setting.of(EnchantSettings.class);
+
+    public static final Setting<AttributeSettings> ATTRIBUTE = Setting.of(AttributeSettings.class);
+
+    public static final Setting<AugmentationSettings> AUGMENTATION = Setting.of(AugmentationSettings.class);
+
+    public static final Setting<SoulCrystalSettings> SOUL_CRYSTAL = Setting.of(SoulCrystalSettings.class);
+
+    public static final Setting<CraftingSettings> CRAFTING = Setting.of(CraftingSettings.class);
+
     public static final Setting<DeathPenaltySettings> DEATH_PENALTY = Setting.of(DeathPenaltySettings.class);
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
@@ -397,6 +412,11 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             PRIVATE_STORE_SLOTS,
             STAT,
             EXPERIENCE,
+            ENCHANT,
+            ATTRIBUTE,
+            AUGMENTATION,
+            SOUL_CRYSTAL,
+            CRAFTING,
             DEATH_PENALTY);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */

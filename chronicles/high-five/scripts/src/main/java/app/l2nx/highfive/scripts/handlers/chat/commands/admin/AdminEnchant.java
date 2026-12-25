@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -143,7 +143,7 @@ public class AdminEnchant implements IAdminCommandHandler {
             ValueDeed.changes(player);
             // Set enchant value.
             int enchant = ench;
-            if (PlayerConfig.OVER_ENCHANT_PROTECTION && !player.isGM()) {
+            if (GameSettings.ENCHANT.get().overEnchantedTakenAway() && !player.isGM()) {
                 if (itemInstance.isWeapon()) {
                     if (enchant > EnchantItemGroupsData.getInstance().getMaxWeaponEnchant()) {
                         activeChar.sendSysMessage("Maximum enchantment for weapon items is "

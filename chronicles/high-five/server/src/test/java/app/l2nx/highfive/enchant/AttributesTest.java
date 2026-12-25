@@ -11,8 +11,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.ElementalItemHolder;
 import app.l2nx.highfive.data.xml.ElementalAttributeData;
 import app.l2nx.highfive.enchant.view.AttributeEnchanted;
@@ -48,7 +49,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ATTRIBUTE")
 class AttributesTest {
     private static final int SWORD = 57_101;
     private static final int MAIL = 57_102;
@@ -57,15 +58,14 @@ class AttributesTest {
     /** The most a stone gives: the third level. */
     private static final int WEAPON_LIMIT = 150;
 
-    private double chance;
+    private final ChangedSetting<AttributeSettings> chance =
+            ChangedSetting.of(GameSettings.ATTRIBUTE, "chance.stone=100");
     private HeldItems items;
     private MockedStatic<ElementalAttributeData> data;
     private Player player;
 
     @BeforeEach
     void standWithStones() {
-        chance = PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE;
-        PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE = 100;
         items = new HeldItems();
         final ElementalAttributeData stones = mock(ElementalAttributeData.class);
         when(stones.getElementalItem(FIRE_STONE))
@@ -83,7 +83,7 @@ class AttributesTest {
     void release() {
         data.close();
         items.close();
-        PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE = chance;
+        chance.close();
     }
 
     private Item weapon(String grade) {
@@ -227,7 +227,7 @@ class AttributesTest {
 
     @Test
     void enchant_shouldStopAtTheFirstFailure() {
-        PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE = 0;
+        chance.to("chance.stone=0");
         final Item sword = weapon("S");
 
         add(stones(FIRE_STONE, 9), sword, 9);

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.augmentation.view.AugmentationApplied;
 import app.l2nx.highfive.augmentation.view.AugmentationRemoved;
@@ -22,7 +23,7 @@ import app.l2nx.highfive.augmentation.view.AugmentedItemPlaced;
 import app.l2nx.highfive.augmentation.view.GemstonesPlaced;
 import app.l2nx.highfive.augmentation.view.LifeStonePlaced;
 import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.item.AugmentationSettings;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.options.Augmentation;
@@ -72,7 +74,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.AUGMENTATION")
 class AugmentationsTest {
     private static final int SWORD = 57_201;
     private static final int HERO_SWORD = 6_611;
@@ -86,7 +88,8 @@ class AugmentationsTest {
 
     private final List<String> told = new ArrayList<>();
     private final List<Npc> near = new ArrayList<>(List.of(npc(30_298, true)));
-    private final int[] blacklist = PlayerConfig.AUGMENTATION_BLACKLIST;
+    private final ChangedSetting<AugmentationSettings> settings =
+            ChangedSetting.of(GameSettings.AUGMENTATION, "refused-items=");
     private HeldItems items;
     private MockedStatic<OptionData> options;
     private MockedStatic<AugmentationData> rolls;
@@ -94,7 +97,6 @@ class AugmentationsTest {
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.AUGMENTATION_BLACKLIST = new int[0];
         items = new HeldItems();
         options = mockStatic(OptionData.class);
         options.when(OptionData::getInstance).thenReturn(mock(OptionData.class));
@@ -123,7 +125,7 @@ class AugmentationsTest {
         rolls.close();
         options.close();
         items.close();
-        PlayerConfig.AUGMENTATION_BLACKLIST = blacklist;
+        settings.close();
     }
 
     private Item hold(ItemTemplate template, long count) {

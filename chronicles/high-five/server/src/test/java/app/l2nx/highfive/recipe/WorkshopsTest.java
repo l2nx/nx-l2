@@ -9,7 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -35,18 +36,18 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.CRAFTING")
 class WorkshopsTest {
     private static final UUID CHARACTER_ID = UUID.fromString("00000000-0000-7000-8000-000000000001");
 
     private final CharacterRecipeShopRepository stored = mock(CharacterRecipeShopRepository.class);
     private final WorkshopTable table = new WorkshopTable(stored);
     private final Player player = WorldTestObjects.player(1);
-    private final boolean kept = PlayerConfig.STORE_RECIPE_SHOPLIST;
+    private final ChangedSetting<CraftingSettings> settings = ChangedSetting.of(GameSettings.CRAFTING);
 
     @AfterEach
     void restore() {
-        PlayerConfig.STORE_RECIPE_SHOPLIST = kept;
+        settings.close();
     }
 
     private static CharacterRecipeShopItem row(int recipeId, long price, int sortOrder) {
@@ -59,7 +60,7 @@ class WorkshopsTest {
 
     /** Loads the rows on a server that keeps the offers or does not, and does the rest in the same pass. */
     private List<CharacterRecipeShopItem> rowsAfter(boolean offersKept, Runnable rest) {
-        PlayerConfig.STORE_RECIPE_SHOPLIST = offersKept;
+        settings.to("offers-kept=" + offersKept);
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
         when(stored.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(List.of(row(10, 100, 1), row(11, 200, 2)));
         return WorldLoopExtension.callInPass(() -> {

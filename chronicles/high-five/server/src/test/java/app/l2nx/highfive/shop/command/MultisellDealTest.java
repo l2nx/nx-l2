@@ -44,7 +44,6 @@ import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.World;
@@ -81,6 +80,7 @@ import app.l2nx.highfive.shop.MultisellGood;
 import app.l2nx.highfive.shop.MultisellOffer;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.Points;
+import app.l2nx.highfive.shop.ShopSettings;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.ShopTestObjects;
 import app.l2nx.highfive.shop.view.MultisellShown;
@@ -113,7 +113,7 @@ import org.springframework.transaction.TransactionStatus;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("CommunityBoardConfig")
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.SHOP")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
 @ResourceLock("GameSettings.FAME")
@@ -691,9 +691,7 @@ class MultisellDealTest {
 
         @Test
         void exchange_shouldOnlyAskForWhatIsKept() {
-            final boolean recipes = PlayerConfig.ALT_BLACKSMITH_USE_RECIPES;
-            PlayerConfig.ALT_BLACKSMITH_USE_RECIPES = false;
-            try {
+            try (ChangedSetting<ShopSettings> _ = ChangedSetting.of(GameSettings.SHOP, "recipes-spent=false")) {
                 WorldLoopExtension.runInPass(() -> {
                     offers(List.of(new Ingredient(SWORD_ID, 1, 0, false, true)), List.of(product(TOKEN_ID, 1)));
                     open();
@@ -705,8 +703,6 @@ class MultisellDealTest {
                     assertThat(count(TOKEN_ID)).isEqualTo(6);
                     assertThat(count(SWORD_ID)).isEqualTo(1);
                 });
-            } finally {
-                PlayerConfig.ALT_BLACKSMITH_USE_RECIPES = recipes;
             }
         }
 

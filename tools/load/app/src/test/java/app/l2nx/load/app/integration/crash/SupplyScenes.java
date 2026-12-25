@@ -39,7 +39,7 @@ final class SupplyScenes {
     private final SplittableRandom random;
 
     static void configure(LocalServers servers) throws IOException {
-        servers.configureGame("Player.ini", Map.of("EnchantChanceElementStone", "100"));
+        servers.setGame("l2nx.attribute.chance.stone", 100);
     }
 
     /** No server is running. */
