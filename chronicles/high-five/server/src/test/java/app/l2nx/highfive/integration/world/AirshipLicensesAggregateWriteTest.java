@@ -5,6 +5,7 @@
 package app.l2nx.highfive.integration.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -15,9 +16,12 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -118,10 +122,16 @@ class AirshipLicensesAggregateWriteTest extends RepositoryTest {
         @Test
         void aPaidSummon_shouldOutliveARestart_untilItsAirshipIsPutAway() {
             final int clan = registry.handleOf(flying);
-            final Vehicle airship = WorldLoopExtension.callInPass(() -> {
-                manager.summonPaid(clan);
-                return manager.getNewAirShip(-200_000, 250_000, 1_000, 0, clan);
-            });
+            final Player player = mock(Player.class);
+            when(player.getClanId()).thenReturn(clan);
+            final Vehicle airship;
+            try (MockedStatic<Items> items = mockStatic(Items.class)) {
+                items.when(() -> Items.chargeAll(any(), any(), any(), any())).thenReturn(true);
+                airship = WorldLoopExtension.callInPass(() -> {
+                    manager.paySummon(player, new ItemHolder(13_277, 5), null);
+                    return manager.getNewAirShip(-200_000, 250_000, 1_000, 0, clan);
+                });
+            }
             save();
 
             assertThat(isPaidAfterARestart(clan)).isTrue();

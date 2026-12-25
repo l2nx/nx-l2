@@ -10,7 +10,6 @@ import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.BoatManager;
@@ -29,6 +28,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** Whole voyages of every ferry and airship, seen from the deck and from both piers. */
 public final class VoyageScenes {
+    private static final String FERRIES = "vehicles.Ferries";
+    private static final String SCHEDULED_AIRSHIP = "ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia";
+
     private static final Duration EVERY = Duration.ofSeconds(20);
     private static final Duration BEFORE_BOARDING = Duration.ofSeconds(100);
     private static final Duration A_MOMENT = Duration.ofSeconds(1);
@@ -81,7 +83,7 @@ public final class VoyageScenes {
         VoyageStage.sail(fight, voyages -> {
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
-                ship[0] = voyages.ferry(line);
+                ship[0] = voyages.sendOut(FERRIES, line);
                 final Player rider = voyages.player("rider", PlayerClass.WARRIOR, beside(from, 200));
                 for (int ticket : new int[] {firstTicket, secondTicket}) {
                     if (ticket != 0) {
@@ -113,7 +115,7 @@ public final class VoyageScenes {
                     fight.act(() -> voyages.player("late", PlayerClass.WARRIOR, beside(ship[0].getLocation(), 500)));
                 }
                 under = sails;
-                if (seen && is(fight, () -> VoyageStage.beginsItsRound(ship[0]))) {
+                if (seen && stepOf(fight, ship[0]) == 0) {
                     return;
                 }
             }
@@ -129,7 +131,7 @@ public final class VoyageScenes {
             final Vehicle[] ship = new Vehicle[1];
             final Vehicle[] other = new Vehicle[1];
             fight.act(() -> {
-                ship[0] = voyages.ferry("runePrimevalIsle");
+                ship[0] = voyages.sendOut(FERRIES, "runePrimevalIsle");
                 voyages.player("onlooker", PlayerClass.CLERIC, beside(dock, 600));
                 other[0] = BoatManager.getInstance().getNewBoat(111264, 226240, -3610, 0);
                 voyages.take(other[0]);
@@ -161,7 +163,7 @@ public final class VoyageScenes {
         VoyageStage.sail(fight, voyages -> {
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
-                ship[0] = voyages.ferry("aroundInnadril");
+                ship[0] = voyages.sendOut(FERRIES, "aroundInnadril");
                 voyages.player("rider", PlayerClass.WARRIOR, beside(pier, 200));
                 voyages.player("quitter", PlayerClass.MAGE, beside(pier, 220));
             });
@@ -188,7 +190,7 @@ public final class VoyageScenes {
         VoyageStage.sail(fight, voyages -> {
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
-                ship[0] = voyages.ferry("aroundInnadril");
+                ship[0] = voyages.sendOut(FERRIES, "aroundInnadril");
                 voyages.player("rider", PlayerClass.WARRIOR, beside(pier, 200));
                 voyages.player("victim", PlayerClass.MAGE, beside(pier, 220));
             });
@@ -216,11 +218,9 @@ public final class VoyageScenes {
 
     private static void airship(RecordedFight fight) {
         VoyageStage.sail(fight, voyages -> {
-            final Quest[] route = new Quest[1];
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
-                route[0] = voyages.begin("ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia");
-                ship[0] = voyages.shipOf(route[0], "ship");
+                ship[0] = voyages.sendOut(SCHEDULED_AIRSHIP, "sail");
                 final Location gludio = new Location(-149378, 252552, 198);
                 voyages.player("rider", PlayerClass.WARRIOR, beside(gludio, 200));
                 voyages.player("onlooker", PlayerClass.CLERIC, beside(gludio, 600));
@@ -234,9 +234,9 @@ public final class VoyageScenes {
                 fight.play(EVERY);
                 voyages.log(ship[0]);
                 voyages.appear("rider");
-                final int cycle = (int) VoyageStage.read(route[0].getClass(), route[0], "cycle");
-                gone |= cycle > 4;
-                if (gone && (cycle == 1)) {
+                final int step = stepOf(fight, ship[0]);
+                gone |= step > 4;
+                if (gone && (step == 1)) {
                     return;
                 }
             }
@@ -411,6 +411,12 @@ public final class VoyageScenes {
         fight.play(A_MOMENT);
         fight.send(name, "53 <ship> 64000000 00000000 14000000");
         fight.play(A_MOMENT);
+    }
+
+    private static int stepOf(RecordedFight fight, Vehicle ship) {
+        final int[] step = new int[1];
+        fight.act(() -> step[0] = VoyageStage.stepOf(ship));
+        return step[0];
     }
 
     private static boolean is(RecordedFight fight, BooleanSupplier question) {

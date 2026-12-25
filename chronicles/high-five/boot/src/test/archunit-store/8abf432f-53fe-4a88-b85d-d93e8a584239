@@ -10,16 +10,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.TalentShow.HAS_STARTED> is
 Field <app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann.npcInstance> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.SPAWNS> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.spawnedNpcs> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.arrivalPath> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departPath> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departSchedule> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.dockedShip> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.atcGludio> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.atcGracia> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.cycle> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.foundAtcGludio> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.foundAtcGracia> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.ship> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.activeRooms> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.challengeState> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.controller> is set after the start
