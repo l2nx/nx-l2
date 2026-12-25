@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.WaysOnBoard;
+import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -337,16 +338,35 @@ class BoatCommandsTest {
             verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
         }
 
-        /** Told the way again, or a stop, the real client steps back on board and off again without an end. */
+        /** Told a way from the rim, or a stop, the real client steps back on board and off again without an end. */
         @Test
-        void getOff_shouldEndTheWalkInSilence() {
+        void getOff_shouldPutTheClientOnThePier_beforeItTellsTheRestOfTheWay() {
             when(player.isMoving()).thenReturn(true);
+            when(player.getXdestination()).thenReturn(300);
+            when(player.getYdestination()).thenReturn(400);
+            when(player.getZdestination()).thenReturn(5);
+            when(geo.height(anyInt(), anyInt(), anyInt())).thenAnswer(call -> call.getArgument(2));
 
             run(LEAVE);
 
             final InOrder order = inOrder(player, ai);
             order.verify(ai).setIntentionIdle();
             order.verify(player).setXYZ(0, 1, 2);
+            order.verify(player).tell(any(PositionCorrected.class));
+            order.verify(ai).setIntentionMoveTo(new Location(300, 400, 5));
+            verify(player, never()).stopMove(any());
+        }
+
+        @Test
+        void getOff_shouldEndTheWalkInSilence_whenItLeadsIntoTheWater() {
+            when(player.isMoving()).thenReturn(true);
+            when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(-900);
+
+            run(LEAVE);
+
+            verify(ai).setIntentionIdle();
+            verify(player).setXYZ(0, 1, 2);
+            verify(player, never()).tell(any(PositionCorrected.class));
             verify(player, never()).stopMove(any());
             verifyNoMoreInteractions(ai);
         }

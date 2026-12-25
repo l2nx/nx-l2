@@ -27,7 +27,9 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.Routes;
+import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
@@ -62,6 +64,9 @@ class LeaveBoatHandler implements ContextCommandHandler<Player, LeaveBoat> {
             return;
         }
 
+        final Location goal = player.isMoving()
+                ? new Location(player.getXdestination(), player.getYdestination(), player.getZdestination())
+                : null;
         Vehicle.endWalkOnDeck(player);
         Replication.emit(player, PassengerStopped.of(player, command.boatHandle()));
         final WentAshore ashoreNow = WentAshore.of(player, Vehicle.of(player), new Location(x, y, z));
@@ -71,5 +76,11 @@ class LeaveBoatHandler implements ContextCommandHandler<Player, LeaveBoat> {
         final GeoPoint ashore = Routes.ashore(new GeoPoint(x, y, z));
         player.setXYZ(ashore.x(), ashore.y(), ashore.z());
         player.revalidateZone(true);
+        // Not after a jump into the water.
+        if ((goal != null) && (Geo.height(ashore.x(), ashore.y(), ashore.z()) == ashore.z())) {
+            // Its client steps back on board when it is told a way from the rim: first it has to stand on the pier.
+            player.tell(PositionCorrected.of(player));
+            player.getAI().setIntentionMoveTo(goal);
+        }
     }
 }
