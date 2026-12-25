@@ -19,14 +19,14 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Amaskari;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Chimeras;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.DemonPrince;
+import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Amaskari.Amaskari;
+import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Chimeras.Chimeras;
+import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.DemonPrince.DemonPrince;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.HellboundCore;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Keltas;
+import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Keltas.Keltas;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Quarry.Quarry;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NaiaLock;
+import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NaiaLock.NaiaLock;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.OutpostCaptain;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Ranku;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Slaves;
