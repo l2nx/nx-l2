@@ -181,7 +181,6 @@ public class EffectMasterHandler {
         TakeCastle.class,
         TakeFort.class,
         TakeFortStart.class,
-        TakeTerritoryFlag.class,
         TalismanSlot.class,
         TargetCancel.class,
         TargetMe.class,

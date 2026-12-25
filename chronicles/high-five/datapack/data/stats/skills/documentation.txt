@@ -143,7 +143,6 @@ Sweeper: Takes extra items from a spoiled mob's corpse.
 TakeCastle: Engraves a castle.
 TakeFort: Engraves a fortress.
 TakeFortStart: Starts engraving a fortress.
-TakeTerritoryFlag: Take territory flag effect handler. (l2jmobius)
 TalismanSlot: Maximum talisman slots stat.
 TargetCancel: Cancels enemy's target.
 TargetMe: Changes your enemy's target to you.

@@ -173,7 +173,6 @@ effect SummonTrap: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero
 effect Sweeper: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect TakeCastle: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect TakeFort: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
-effect TakeTerritoryFlag: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect TargetCancel: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect TargetMe: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect TargetMeProbability: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
