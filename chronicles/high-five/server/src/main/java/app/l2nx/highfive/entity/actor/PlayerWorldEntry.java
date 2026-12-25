@@ -485,7 +485,7 @@ public final class PlayerWorldEntry {
         if (player.getClanJoinExpiryTime() > ClockBridge.wallMillis()) {
             player.tell(
                     MessageKey
-                            .YOU_HAVE_RECENTLY_BEEN_DISMISSED_FROM_A_CLAN_YOU_ARE_NOT_ALLOWED_TO_JOIN_ANOTHER_CLAN_FOR_24_HOURS);
+                            .AFTER_LEAVING_OR_HAVING_BEEN_DISMISSED_FROM_A_CLAN_YOU_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_JOINING_ANOTHER_CLAN);
         }
 
         if (player.getInventory().getItemByItemId(9819) != null) {
