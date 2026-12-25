@@ -20,9 +20,9 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.enums.AbsorbCrystalType;
-import app.l2nx.highfive.data.holders.LevelingSoulCrystalInfo;
-import app.l2nx.highfive.data.holders.SoulCrystal;
+import app.l2nx.highfive.item.AbsorbCrystalType;
+import app.l2nx.highfive.item.LevelingSoulCrystalInfo;
+import app.l2nx.highfive.item.SoulCrystal;
 import java.io.File;
 import java.util.Collections;
 import java.util.HashMap;
