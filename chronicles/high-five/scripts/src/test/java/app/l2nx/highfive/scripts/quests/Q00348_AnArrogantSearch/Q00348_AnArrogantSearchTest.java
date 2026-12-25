@@ -701,6 +701,7 @@ class Q00348_AnArrogantSearchTest {
         }
         assertHeldAt(step, Map.of(WHITE, 1L));
         play.kill(player, prey);
+        assertThat(bag.content()).isEqualTo(Map.of(BLOODED, 1L));
         play.kill(player, prey);
 
         assertThat(bag.content()).isEqualTo(Map.of(BLOODED, 1L));
@@ -902,7 +903,9 @@ class Q00348_AnArrogantSearchTest {
         play.kill(player, angel);
         assertHeldAt(step, Map.of(WHITE, 1L, BLOODED, 1L));
         when(random.nextInt(100)).thenReturn(25, 25, 26);
-        killTimes(3, angel);
+        killTimes(2, angel);
+        assertHeldAt(step, Map.of(WHITE, 1L, BLOODED, 1L));
+        play.kill(player, angel);
         assertHeldAt(step, Map.of(BLOODED, 2L));
         killTimes(5, angel);
 
