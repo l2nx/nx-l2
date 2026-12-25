@@ -508,7 +508,8 @@ class CrashRunTest {
         servers.configureGame(
                 "Custom/OfflineTrade.ini",
                 Map.of("OfflineTradeEnable", "True", "OfflineCraftEnable", "True", "RestoreOffliners", "True"));
-        servers.configureGame("Player.ini", Map.of("AltWeightLimit", "10", "AltMembersCanWithdrawFromClanWH", "True"));
+        servers.configureGame("Player.ini", Map.of("AltWeightLimit", "10"));
+        servers.setGame("l2nx.clan.members-take-from-warehouse", true);
         servers.setGame("l2nx.teleport.protection.after-entry", "0s");
         servers.shortenPetCorpses(SeededItems.PET_NPC_FILE, PET_CORPSE);
     }
