@@ -372,9 +372,7 @@ public final class Q00120_PavelsLastResearch implements Script {
                     casting.cast(click.npc(), click.player(), QUEST_TRAP_POWER_SHOT);
                     advanceAndOpen(click, SHOW_THE_LOCKED_BOOK, "32045-02.html");
                 });
-        quest.talk(DOCTOR_CHAOS_SECRET_BOOKSHELF)
-                .atStep(SHOW_THE_LOCKED_BOOK, READ_THE_BOOK)
-                .run(this::searchTheBookshelfAgain);
+        quest.talk(DOCTOR_CHAOS_SECRET_BOOKSHELF).atStep(SHOW_THE_LOCKED_BOOK).run(this::searchTheBookshelfAgain);
 
         quest.talk(WENDY)
                 .atStep(SHOW_THE_LOCKED_BOOK)
@@ -644,19 +642,24 @@ public final class Q00120_PavelsLastResearch implements Script {
 
     /** No quest items by their data, so that {@code giveAgain} does not take them; nobody can trade or sell them, though. */
     private void searchTheBookshelfAgain(QuestTalk talk) {
-        final Player player = talk.player();
-        if (!items.owns(player, LOCKUP_RESEARCH_REPORT) && !items.owns(player, RESEARCH_REPORT)) {
-            items.give(player, LOCKUP_RESEARCH_REPORT, 1);
-        }
+        giveIfMissing(talk.player(), LOCKUP_RESEARCH_REPORT);
         talk.open("32045-03.html");
     }
 
+    /** Her page asks for the key to be used on the book, so she hands out both. */
     private void askWhatIsInTheBook(QuestTalk talk) {
         final Player player = talk.player();
-        if (!items.owns(player, KEY_OF_ENIGMA)) {
-            items.give(player, KEY_OF_ENIGMA, 1);
+        giveIfMissing(player, KEY_OF_ENIGMA);
+        if (!items.owns(player, RESEARCH_REPORT)) {
+            giveIfMissing(player, LOCKUP_RESEARCH_REPORT);
         }
         talk.open(items.has(player, RESEARCH_REPORT) ? "32041-19.html" : "32041-18.html");
+    }
+
+    private void giveIfMissing(Player player, int item) {
+        if (!items.owns(player, item)) {
+            items.give(player, item, 1);
+        }
     }
 
     private void observeTheStudy(QuestClick click) {

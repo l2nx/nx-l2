@@ -276,7 +276,6 @@ class Q00120_PavelsLastResearchTest {
     @Test
     void yumi_shouldTakeTheKeyBack_fromWhoHasReadTheBook() {
         startedAt(16);
-        bag.with(LOCKED_REPORT, 1);
 
         talkTwice(YUMI);
         assertThat(bag.content()).isEqualTo(Map.of(LOCKED_REPORT, 1L, KEY, 1L));
@@ -285,7 +284,6 @@ class Q00120_PavelsLastResearchTest {
         assertThat(step()).isEqualTo(16);
         bag.takeAll(player, LOCKED_REPORT);
         bag.with(REPORT, 1);
-        play.talk(player, BOOKSHELF);
         play.talk(player, YUMI);
         play.click(player, YUMI, "32041-20.html");
         play.click(player, YUMI, "pavel");
@@ -301,7 +299,6 @@ class Q00120_PavelsLastResearchTest {
                         "32041-18.html",
                         "noquest.htm",
                         "noquest.htm",
-                        "32045-03.html",
                         "32041-19.html",
                         "32041-20.html",
                         "32041-21.html",

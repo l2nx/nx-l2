@@ -5,20 +5,24 @@
 package app.l2nx.highfive.scripts.quests.Q00648_AnIceMerchantsDream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
+import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.AfterEach;
@@ -91,6 +95,7 @@ class Q00648_AnIceMerchantsDreamTest {
         "22098, 0.717, 0.074"
     })
     void monster_shouldHaveCrystalsAndHemocytes_withItsChances(int monster, double crystal, Double hemocyte) {
+        play.finishQuest(player, TRUTH);
         play.startQuest(player, NAME, 2);
 
         play.kill(player, monster);
@@ -128,6 +133,43 @@ class Q00648_AnIceMerchantsDreamTest {
 
         assertThat(play.pagesOf(player)).containsExactly("32020-02.htm", "32020-05.htm");
         assertThat(bag.content()).isEqualTo(Map.of(SILVER, 1L, HEMOCYTE, 1L));
+    }
+
+    /** The old quest led there who had not learned the truth. */
+    @Test
+    void monster_shouldKeepItsHemocytes_fromWhoDoesNotKnowTheTruth() {
+        play.startQuest(player, NAME, 2);
+
+        play.kill(player, PANTHERA);
+
+        assertThat(bag.content()).isEqualTo(Map.of(SILVER, 1L));
+    }
+
+    @Test
+    void crystal_shouldGoToThePartyMemberOnTheQuest_whenAnotherOneKills() {
+        final Player killer = play.player();
+        when(killer.getObjectId()).thenReturn(12);
+        final Party party = mock(Party.class);
+        doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(killer, player)))
+                .when(party)
+                .collectMembers(any());
+        when(killer.getParty()).thenReturn(party);
+        play.startQuest(player, NAME, 1);
+
+        play.kill(killer, PANTHERA);
+
+        assertThat(bag.content()).isEqualTo(Map.of(SILVER, 1L));
+    }
+
+    @Test
+    void whoIsTiredOfTheWork_shouldBeWelcomeAgain() {
+        play.startQuest(player, NAME, 1);
+
+        play.click(player, RAFFORTY, "QUIT");
+        play.click(player, RAFFORTY, "32020-23.html");
+        play.talk(player, RAFFORTY);
+
+        assertThat(play.pagesOf(player)).containsExactly("32020-22.html", "32020-23.html", "32020-03.htm");
     }
 
     @Test

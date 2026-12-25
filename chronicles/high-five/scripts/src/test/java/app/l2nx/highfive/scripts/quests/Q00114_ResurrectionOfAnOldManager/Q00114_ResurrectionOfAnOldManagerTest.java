@@ -348,6 +348,20 @@ class Q00114_ResurrectionOfAnOldManagerTest {
     }
 
     @Test
+    void wendy_shouldSellTheStarstone_toAFriendWhoHasMadeHerAngry() {
+        startedAt(2);
+        play.click(player, WENDY, "32047-06.html");
+        goOnAt(6);
+        play.click(player, WENDY, "32047-14ab.html");
+        assertThat(step()).isEqualTo(7);
+        startedAtTheChoiceOfAStarstone();
+
+        play.talk(player, WENDY);
+
+        assertThat(play.pagesOf(player)).endsWith("32047-26c.html");
+    }
+
+    @Test
     void yumi_shouldNotSendASuspectBackToWendy() {
         startedAt(2);
         play.click(player, WENDY, "32047-07.html");

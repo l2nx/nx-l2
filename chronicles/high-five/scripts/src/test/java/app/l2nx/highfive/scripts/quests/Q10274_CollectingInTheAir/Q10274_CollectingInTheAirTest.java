@@ -136,6 +136,16 @@ class Q10274_CollectingInTheAirTest {
     }
 
     @Test
+    void starStone_shouldStay_whenTheScrollIsMeantForAnother() {
+        play.startQuest(player, NAME, 1);
+
+        play.castBeside(player, play.npc(18684), play.npc(18687), skill(COLLECT));
+
+        assertThat(bag.content()).isEmpty();
+        verify(death, never()).kill(any(), any());
+    }
+
+    @Test
     void eightStonesOfAnyColor_shouldBePaidOnce() {
         play.startQuest(player, NAME, 1);
         bag.with(RED, 2).with(BLUE, 2).with(GREEN, 3).with(SCROLL, 1);

@@ -202,7 +202,12 @@ public final class ScriptPlay implements AutoCloseable {
 
     /** The NPC sees the skill, which is meant for it. */
     public void cast(Player caster, Npc npc, Skill skill) {
-        fire(npc, new OnNpcSkillSee(npc, caster, skill, List.of(npc), false));
+        castBeside(caster, npc, npc, skill);
+    }
+
+    /** The NPC only sees the skill, which is meant for another one. */
+    public void castBeside(Player caster, Npc witness, Npc target, Skill skill) {
+        fire(witness, new OnNpcSkillSee(witness, caster, skill, List.of(target), false));
     }
 
     public void kill(Player killer, int npcId) {

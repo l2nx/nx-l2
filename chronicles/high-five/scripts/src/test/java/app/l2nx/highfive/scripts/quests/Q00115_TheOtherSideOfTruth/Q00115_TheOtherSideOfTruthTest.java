@@ -100,6 +100,17 @@ class Q00115_TheOtherSideOfTruthTest {
         assertThat(step()).isEqualTo(10);
     }
 
+    @Test
+    void whoRefusesTheOffer_shouldBeWelcomeAgain() {
+        when(player.getLevel()).thenReturn(53);
+        play.startQuest(player, NAME, 3);
+
+        play.click(player, RAFFORTY, "32020-12.html");
+        play.talk(player, RAFFORTY);
+
+        assertThat(play.pagesOf(player)).containsExactly("32020-12.html", "32020-01.htm");
+    }
+
     @ParameterizedTest(name = "at step {1} the NPC {0} gives {2} again")
     @CsvSource({"32018, 2, 8079", "32020, 6, 8080", "32022, 9, 8082", "32021, 12, 8081", "32079, 12, 8081"})
     void lostItem_shouldBeGivenAgain_butOnlyOne(int npc, int step, int item) {

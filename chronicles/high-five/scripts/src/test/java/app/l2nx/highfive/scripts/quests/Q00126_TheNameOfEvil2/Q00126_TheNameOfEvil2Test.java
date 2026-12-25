@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,11 +19,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,6 +86,34 @@ class Q00126_TheNameOfEvil2Test {
         play.talk(player, ASAMAH);
 
         assertThat(play.pagesOf(player)).containsExactly(page);
+    }
+
+    @ParameterizedTest(name = "the pillar {0}")
+    @CsvSource({
+        "32119, 2, ETCSOUND_ELROKI_SONG_1ST",
+        "32120, 5, ETCSOUND_ELROKI_SONG_2ND",
+        "32121, 8, ETCSOUND_ELROKI_SONG_3RD"
+    })
+    void pillar_shouldAnswerInThreeSteps_andSingItsVerse(int pillar, int step, QuestSound verse) {
+        startedAt(step);
+
+        play.talk(player, pillar);
+        assertThat(step()).isEqualTo(step);
+        play.click(player, pillar, pillar + "-3.html");
+        assertThat(step()).isEqualTo(step + 1);
+        play.click(player, pillar, pillar + "-4.html");
+        assertThat(step()).isEqualTo(step + 2);
+        play.click(player, pillar, pillar + "-4a.html");
+        play.click(player, pillar, pillar + "-5.html");
+        assertThat(step()).isEqualTo(step + 3);
+        play.talk(player, pillar);
+        play.click(player, pillar, pillar + "-5b.html");
+
+        assertThat(play.pagesOf(player))
+                .containsExactly(Stream.of("2", "3", "4", "4a", "5", "5a", "5b")
+                        .map(page -> pillar + "-" + page + ".html")
+                        .toArray(String[]::new));
+        verify(player, times(2)).tell(verse.getEvent());
     }
 
     @Test

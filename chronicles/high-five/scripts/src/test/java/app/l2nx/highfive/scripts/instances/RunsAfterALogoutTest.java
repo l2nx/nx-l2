@@ -15,7 +15,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,7 +41,6 @@ import app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle;
 import app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad;
 import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
 import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
-import app.l2nx.highfive.scripts.instances.JiniaGuildHideout1.JiniaGuildHideout1;
 import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
@@ -59,6 +58,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
@@ -151,19 +151,31 @@ class RunsAfterALogoutTest {
         verify(npc).dropItem(eq(player), anyInt(), eq(1L));
     }
 
-    @Test
-    void hideout_shouldLetThePlayerIn_untilTheTalkWithJiniaIsOver() {
-        final JiniaGuildHideout1 hideout = script(JiniaGuildHideout1.class);
+    @ParameterizedTest(name = "{1}")
+    @CsvSource({
+        "JiniaGuildHideout1, Q10284_AcquisitionOfDivineSword, 2, 140",
+        "JiniaGuildHideout2, Q10285_MeetingSirra, 6, 141",
+        "JiniaGuildHideout3, Q10286_ReunionWithSirra, 4, 145",
+        "JiniaGuildHideout4, Q10287_StoryOfThoseLeft, 4, 146"
+    })
+    void hideout_shouldLetThePlayerIn_untilTheTalkWithJiniaIsOver(
+            String hideoutName, String questName, int lastStep, int template) throws ClassNotFoundException {
+        final Quest hideout =
+                script(Class.forName("app.l2nx.highfive.scripts.instances." + hideoutName + "." + hideoutName)
+                        .asSubclass(Quest.class));
         final QuestState quest = mock(QuestState.class);
         when(quest.isStarted()).thenReturn(true);
-        when(quest.getCond()).thenReturn(2);
-        when(quest.isCond(2)).thenReturn(true);
-        when(player.getQuestState("Q10284_AcquisitionOfDivineSword")).thenReturn(quest);
+        when(player.getQuestState(questName)).thenReturn(quest);
 
-        WorldLoopExtension.runInPass(() -> hideout.onTalk(npc, player));
+        for (int step : new int[] {1, lastStep, lastStep + 1}) {
+            when(quest.getCond()).thenReturn(step);
+            when(quest.isCond(1)).thenReturn(step == 1);
+            WorldLoopExtension.runInPass(() -> hideout.onTalk(npc, player));
+        }
 
-        entries.verify(() -> ReflectionEntry.enter(eq(player), eq(140), any(), any()));
-        verify(quest, never()).setCond(anyInt(), eq(true));
+        entries.verify(() -> ReflectionEntry.enter(eq(player), eq(template), any(), any()), times(2));
+        verify(quest).setCond(anyInt(), eq(true));
+        verify(quest).setCond(2, true);
     }
 
     static Stream<Arguments> talksAfterSirraHasCome() {

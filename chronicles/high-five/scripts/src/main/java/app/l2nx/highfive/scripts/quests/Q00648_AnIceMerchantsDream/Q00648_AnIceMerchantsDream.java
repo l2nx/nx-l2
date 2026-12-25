@@ -258,7 +258,7 @@ public final class Q00648_AnIceMerchantsDream implements Script {
         final Npc monster = kill.npc();
         items.collect(player, monster, SILVER_ICE_CRYSTAL, 1, NO_LIMIT, CHANCES_OF_A_CRYSTAL.get(monster.getId()));
         final Double hemocytes = CHANCES_OF_HEMOCYTES.get(monster.getId());
-        if ((hemocytes != null) && kill.progress().isAtStep(SAVE_HEMOCYTES)) {
+        if ((hemocytes != null) && kill.progress().isAtStep(SAVE_HEMOCYTES) && knowsTheTruth(player)) {
             items.collect(player, monster, SILVER_HEMOCYTE, 1, NO_LIMIT, hemocytes);
         }
     }

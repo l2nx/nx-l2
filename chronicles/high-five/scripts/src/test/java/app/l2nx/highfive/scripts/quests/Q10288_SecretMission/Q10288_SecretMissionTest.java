@@ -80,11 +80,13 @@ class Q10288_SecretMissionTest {
         play.click(player, DOMINIC, "31350-05.htm");
         play.talk(player, GREYMORE);
         play.talk(player, AQUILANI);
+        play.click(player, AQUILANI, "32780-02.html");
         play.click(player, AQUILANI, "32780-03.html");
         play.click(player, AQUILANI, "32780-03.html");
         play.talk(player, AQUILANI);
         assertThat(play.stepOf(player, NAME)).isEqualTo(2);
         play.talk(player, GREYMORE);
+        play.click(player, GREYMORE, "32757-02.html");
         play.click(player, GREYMORE, "32757-03.html");
         play.click(player, GREYMORE, "32757-03.html");
         play.talk(player, DOMINIC);
@@ -94,9 +96,11 @@ class Q10288_SecretMissionTest {
                         "31350-05.htm",
                         "noquest.htm",
                         "32780-01.html",
+                        "32780-02.html",
                         "32780-03.html",
                         "32780-04.html",
                         "32757-01.html",
+                        "32757-02.html",
                         "32757-03.html",
                         "31350-07.html");
         assertThat(bag.content()).containsEntry(ADENA, 106_583L);
