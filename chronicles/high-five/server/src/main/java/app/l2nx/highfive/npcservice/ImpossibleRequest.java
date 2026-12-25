@@ -6,6 +6,7 @@ package app.l2nx.highfive.npcservice;
 
 /** What no honest client sends. The server refuses it before anything changes and writes it to {@link RefusalLog}. */
 public enum ImpossibleRequest {
+    ABANDON_QUEST,
     CHAT_CHANNEL,
     CHAT_WITHOUT_TEXT,
     COMMAND_OF_A_WALKER,

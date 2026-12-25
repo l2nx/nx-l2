@@ -23,6 +23,8 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
@@ -144,45 +146,92 @@ class QuestLogTest {
 
     @Nested
     class Abandon {
+        private static final String ERRAND = "Q00258_BringWolfPelts";
+
+        private final Quest errand = mock(Quest.class);
+        private MockedStatic<RefusalLog> refusals;
+
+        @BeforeEach
+        void knowTheErrand() {
+            when(errand.getName()).thenReturn(ERRAND);
+            when(errand.getId()).thenReturn(258);
+            when(errand.getQuestState(eq(player), any(Boolean.class)))
+                    .thenAnswer(_ -> QuestLog.stateOf(player, ERRAND));
+            final ScriptManager manager = ScriptManager.getInstance();
+            when(manager.getScript(ERRAND)).thenReturn(errand);
+            when(manager.getQuest(258)).thenReturn(errand);
+            refusals = mockStatic(RefusalLog.class);
+        }
+
+        @AfterEach
+        void close() {
+            refusals.close();
+        }
+
+        private void abandon(int questId, CharacterQuestVariable... rows) {
+            WorldLoopExtension.runInPass(() -> {
+                load(rows);
+                QuestLog.open(player);
+                QuestLog.abandon(player, questId);
+            });
+        }
+
+        private void assertRefused(int questId) {
+            refusals.verify(() -> RefusalLog.write(player, ImpossibleRequest.ABANDON_QUEST, "the quest " + questId));
+            verify(player, never()).tell(any(ViewEvent.class));
+        }
+
         @Test
         void abandon_shouldForgetTheQuest_andTellTheLog() {
-            WorldLoopExtension.runInPass(() -> {
-                load(row(TUTORIAL, "<state>", "Started"), row(TUTORIAL, "cond", "2"));
-                QuestLog.open(player);
+            abandon(258, row(ERRAND, "<state>", "Started"), row(ERRAND, "cond", "2"));
 
-                QuestLog.abandon(player, 255);
-
-                assertThat(QuestLog.has(player, TUTORIAL)).isFalse();
-            });
-
-            verify(tutorial).removeRegisteredQuestItems(player);
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(QuestLog.has(player, ERRAND)).isFalse());
+            verify(errand).removeRegisteredQuestItems(player);
             // Once by the exit of the quest, once as the answer to the client.
             verify(player, times(2)).tell(new QuestLogShown(List.of()));
+            refusals.verifyNoInteractions();
         }
 
         @Test
         void abandon_shouldKeepACompletedQuest() {
-            WorldLoopExtension.runInPass(() -> {
-                load(row(TUTORIAL, "<state>", "Completed"));
-                QuestLog.open(player);
+            abandon(258, row(ERRAND, "<state>", "Completed"));
 
-                QuestLog.abandon(player, 255);
+            WorldLoopExtension.runInPass(() ->
+                    assertThat(QuestLog.stateOf(player, ERRAND).isCompleted()).isTrue());
+            assertRefused(258);
+        }
 
-                assertThat(QuestLog.stateOf(player, TUTORIAL).isCompleted()).isTrue();
-            });
+        @Test
+        void abandon_shouldKeepTheTutorial() {
+            abandon(255, row(TUTORIAL, "<state>", "Started"), row(TUTORIAL, "memoStateEx1", "5"));
+
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(QuestLog.stateOf(player, TUTORIAL).getMemoStateEx(1))
+                            .isEqualTo(5));
+            assertRefused(255);
         }
 
         @ParameterizedTest
-        @ValueSource(ints = {255, 256, -1})
-        void abandon_shouldDoNothing_forAQuestThePlayerDoesNotHave(int questId) {
-            WorldLoopExtension.runInPass(() -> {
-                load();
-                QuestLog.open(player);
+        @ValueSource(ints = {258, 256, 0, -1})
+        void abandon_shouldBeRefused_forAQuestThePlayerDoesNotHave(int questId) {
+            abandon(questId);
 
-                QuestLog.abandon(player, questId);
-            });
+            assertRefused(questId);
+        }
 
-            verify(player, never()).tell(any(ViewEvent.class));
+        /** The states of scripts are kept beside those of the quests, and no client knows them. */
+        @Test
+        void abandon_shouldKeepTheStateOfAScript() {
+            when(errand.getId()).thenReturn(-1);
+            final ScriptManager manager = ScriptManager.getInstance();
+            when(manager.getQuest(-1)).thenReturn(errand);
+
+            abandon(-1, row(ERRAND, "<state>", "Started"));
+
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(QuestLog.has(player, ERRAND)).isTrue());
+            assertRefused(-1);
         }
     }
 

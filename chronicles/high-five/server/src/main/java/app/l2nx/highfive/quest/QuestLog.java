@@ -31,6 +31,8 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.quest.model.QuestStates;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import app.l2nx.highfive.quest.repository.QuestTable;
@@ -52,6 +54,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class QuestLog implements PlayerLifecycle {
     private static final int LAST_QUEST_NUMBER = 19_999;
+    private static final int TUTORIAL = 255;
 
     private final QuestTable table;
 
@@ -95,14 +98,18 @@ public class QuestLog implements PlayerLifecycle {
         return quests;
     }
 
-    /** A quest the player never started is left alone; for one that is completed the log is told again. */
+    /** Only a started quest of the client's log is given up. The tutorial is in no log: it goes on by itself. */
     public static void abandon(Player player, int questId) {
         final Quest quest = ScriptManager.getInstance().getQuest(questId);
-        final QuestState state = quest == null ? null : stateOf(player, quest.getName());
-        if (state != null) {
-            state.exitQuest(true);
-            show(player);
+        final QuestState state =
+                (quest == null) || !isQuest(quest) || (questId == TUTORIAL) ? null : stateOf(player, quest.getName());
+        if ((state == null) || !state.isStarted()) {
+            RefusalLog.write(player, ImpossibleRequest.ABANDON_QUEST, "the quest " + questId);
+            return;
         }
+
+        state.exitQuest(true);
+        show(player);
     }
 
     /** Replaces the state the character had in this quest. */
