@@ -30,7 +30,6 @@ import app.l2nx.highfive.config.custom.BossAnnouncementsConfig;
 import app.l2nx.highfive.config.custom.CancelReturnConfig;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
-import app.l2nx.highfive.config.custom.ChatModerationConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.DelevelManagerConfig;
@@ -42,7 +41,6 @@ import app.l2nx.highfive.config.custom.FindPvpConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.NoblessMasterConfig;
 import app.l2nx.highfive.config.custom.NpcStatMultipliersConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -50,7 +48,6 @@ import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.OnlineInfoConfig;
 import app.l2nx.highfive.config.custom.PasswordChangeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
 import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
@@ -98,7 +95,6 @@ public class ConfigLoader {
             new Settings(CancelReturnConfig.class, CancelReturnConfig::load),
             new Settings(CaptchaConfig.class, CaptchaConfig::load),
             new Settings(ChampionMonstersConfig.class, ChampionMonstersConfig::load),
-            new Settings(ChatModerationConfig.class, ChatModerationConfig::load),
             new Settings(ClassBalanceConfig.class, ClassBalanceConfig::load),
             new Settings(CommunityBoardConfig.class, CommunityBoardConfig::load),
             new Settings(DelevelManagerConfig.class, DelevelManagerConfig::load),
@@ -110,7 +106,6 @@ public class ConfigLoader {
             new Settings(FreeMountsConfig.class, FreeMountsConfig::load),
             new Settings(HellboundStatusConfig.class, HellboundStatusConfig::load),
             new Settings(MerchantZeroSellPriceConfig.class, MerchantZeroSellPriceConfig::load),
-            new Settings(MultilingualSupportConfig.class, MultilingualSupportConfig::load),
             new Settings(NoblessMasterConfig.class, NoblessMasterConfig::load),
             new Settings(NpcStatMultipliersConfig.class, NpcStatMultipliersConfig::load),
             new Settings(OfflinePlayConfig.class, OfflinePlayConfig::load),
@@ -118,7 +113,6 @@ public class ConfigLoader {
             new Settings(OnlineInfoConfig.class, OnlineInfoConfig::load),
             new Settings(PasswordChangeConfig.class, PasswordChangeConfig::load),
             new Settings(PremiumSystemConfig.class, PremiumSystemConfig::load),
-            new Settings(PrivateStoreRangeConfig.class, PrivateStoreRangeConfig::load),
             new Settings(PvpAnnounceConfig.class, PvpAnnounceConfig::load),
             new Settings(PvpRewardItemConfig.class, PvpRewardItemConfig::load),
             new Settings(PvpTitleColorConfig.class, PvpTitleColorConfig::load),
