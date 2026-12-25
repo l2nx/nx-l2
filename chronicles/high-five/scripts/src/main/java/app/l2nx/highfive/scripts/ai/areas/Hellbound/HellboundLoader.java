@@ -59,11 +59,6 @@ public class HellboundLoader {
     public static void main(String[] args) throws ReflectiveOperationException {
         log.info("Loading Hellbound related scripts:");
 
-        // Data
-        HellboundPointData.getInstance();
-
-        // Engine
-        new HellboundEngine();
         for (Class<?> script : SCRIPTS) {
             script.getDeclaredConstructor().newInstance();
         }

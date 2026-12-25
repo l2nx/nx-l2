@@ -5,6 +5,7 @@
 package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -35,6 +36,10 @@ public class Speech {
     /** Across the screen of everybody in the game. */
     public void showToEverybody(NpcStringId line, Duration time) {
         World.broadcastToAllOnlinePlayers(ScreenLineShown.of(line, time));
+    }
+
+    public void announce(ServerLineShown line) {
+        World.broadcastToAllOnlinePlayers(line);
     }
 
     /** Only this player hears it. */
