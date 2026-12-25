@@ -4,9 +4,10 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
@@ -31,20 +32,12 @@ public final class KarmaDeath {
 
     /** Runs the work while nothing of the loss is left to chance. */
     public static void sure(Runnable work) {
-        final int drop = RatesConfig.KARMA_RATE_DROP;
-        final int dropOfAnItem = RatesConfig.KARMA_RATE_DROP_ITEM;
-        final int limit = RatesConfig.KARMA_DROP_LIMIT;
         final int penalty = PlayerConfig.DEATH_PENALTY_CHANCE;
-        try {
-            RatesConfig.KARMA_RATE_DROP = 100;
-            RatesConfig.KARMA_RATE_DROP_ITEM = 100;
-            RatesConfig.KARMA_DROP_LIMIT = 1;
+        try (ChangedSetting<RatesSettings> _ = ChangedSetting.of(
+                GameSettings.RATES, "murderer-loss.chance=100", "murderer-loss.carried=100", "murderer-loss.most=1")) {
             PlayerConfig.DEATH_PENALTY_CHANCE = 100;
             work.run();
         } finally {
-            RatesConfig.KARMA_RATE_DROP = drop;
-            RatesConfig.KARMA_RATE_DROP_ITEM = dropOfAnItem;
-            RatesConfig.KARMA_DROP_LIMIT = limit;
             PlayerConfig.DEATH_PENALTY_CHANCE = penalty;
         }
     }

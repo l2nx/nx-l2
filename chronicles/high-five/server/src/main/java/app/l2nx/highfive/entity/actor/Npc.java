@@ -40,7 +40,7 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
@@ -1042,7 +1042,7 @@ public class Npc extends Creature {
                     (getTemplate().getExp() * DynamicExpRateData.getInstance().getDynamicExpRate(level));
         }
 
-        return (long) (getTemplate().getExp() * RatesConfig.RATE_XP);
+        return (long) (getTemplate().getExp() * Rates.xp());
     }
 
     /** Modified by RATE_SP, or by DynamicExpRates.xml when enabled. */
@@ -1053,7 +1053,7 @@ public class Npc extends Creature {
                     (getTemplate().getSP() * DynamicExpRateData.getInstance().getDynamicSpRate(level));
         }
 
-        return (int) (getTemplate().getSP() * RatesConfig.RATE_SP);
+        return (int) (getTemplate().getSP() * Rates.sp());
     }
 
     @Override

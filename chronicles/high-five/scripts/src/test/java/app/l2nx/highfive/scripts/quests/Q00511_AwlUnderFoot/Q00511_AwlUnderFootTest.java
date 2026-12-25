@@ -15,8 +15,10 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -47,6 +49,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.RATES")
 class Q00511_AwlUnderFootTest {
     private static final int WARDEN = 35666;
     private static final int DUNGEON = 22;
@@ -56,8 +59,7 @@ class Q00511_AwlUnderFootTest {
     private static final int KNIGHTS_EPAULETTE = 9912;
     private static final int MARKS_OF_A_RAID = 140;
 
-    private final float itemRate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
-    private final float rewardRate = RatesConfig.RATE_QUEST_REWARD;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
     private final HeldItems items = new HeldItems();
     private final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
     private final Q00511_AwlUnderFoot quest = mock(Q00511_AwlUnderFoot.class, CALLS_REAL_METHODS);
@@ -71,8 +73,6 @@ class Q00511_AwlUnderFootTest {
     void enterTheDungeon() {
         pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
         // Nothing has loaded the rates, and 0 would let a test of nothing pass.
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
-        RatesConfig.RATE_QUEST_REWARD = 1;
         items.template(DUNGEON_LEADERS_MARK, "is_stackable", true, "is_questitem", true);
         items.template(KNIGHTS_EPAULETTE, "is_stackable", true);
         when(dungeon.getId()).thenReturn(DUNGEON);
@@ -88,8 +88,7 @@ class Q00511_AwlUnderFootTest {
 
     @AfterEach
     void close() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = itemRate;
-        RatesConfig.RATE_QUEST_REWARD = rewardRate;
+        rateSettings.close();
         items.close();
         pages.close();
     }
@@ -97,7 +96,7 @@ class Q00511_AwlUnderFootTest {
     @ParameterizedTest(name = "rate {0}")
     @ValueSource(ints = {1, 3})
     void lastRaid_shouldGiveMarksToEveryMemberOnTheQuest(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
+        rateSettings.to("quest.item-drop=" + multiplier);
         formAParty();
 
         kill();
@@ -118,7 +117,7 @@ class Q00511_AwlUnderFootTest {
     /** The rate has counted when the marks came. */
     @Test
     void warden_shouldGiveAnEpauletteForEachMark() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 3;
+        rateSettings.to("quest.item-drop=3");
         formAParty();
         kill();
         final Fort fortress = mock(Fort.class);

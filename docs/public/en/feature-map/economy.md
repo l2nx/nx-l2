@@ -22,7 +22,7 @@ Sub-features: base rates · per-level exp rates · premium rates · dynamic exp 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/RatesConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/DynamicExpRateData.java`, `nx-l2:chronicles/high-five/datapack/config/Rates.ini`, `nx-l2:chronicles/high-five/datapack/config/DynamicExpRates.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{RatesSettings,Rates}.java` (`l2nx.rates`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/DynamicExpRateData.java`, `nx-l2:chronicles/high-five/datapack/config/DynamicExpRates.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/config/RatesConfig.java`, `mobius-il:dist/game/config/Rates.ini`, `mobius-il:dist/game/config/DynamicExpRates.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/RatesConfig.java`, `mobius-ess:dist/game/config/Rates.ini`, `mobius-ess:dist/game/config/DynamicExpRates.xml`
 

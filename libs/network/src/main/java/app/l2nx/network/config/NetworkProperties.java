@@ -38,7 +38,8 @@ import org.springframework.validation.annotation.Validated;
  * @param writeBufferLow a slow client counts as recovered when less than this waits for it
  * @param writeBufferHigh a client counts as slow when more than this waits for it
  * @param outboundLimit unsent bytes that close the connection
- * @param flushInterval average time between two flushes of one connection under load
+ * @param flushInterval average time between two sends to one client in a crowd; longer saves processor time, shorter
+ *     shows events sooner, and a client that gets few packets never waits
  * @param slowClientTimeout a client that stays slow so long is disconnected
  * @param connectionsPerIp open at once from one IPv4 address or one IPv6 /64
  * @param acceptPerIpPerSecond new ones in a second from one IPv4 address or one IPv6 /64

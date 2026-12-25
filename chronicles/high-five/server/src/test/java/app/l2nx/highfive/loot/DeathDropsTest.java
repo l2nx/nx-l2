@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -70,7 +70,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ResourceLock("GeneralConfig")
 @ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.PVP")
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class DeathDropsTest {
     private static final int CLAN_ID = 268_400_001;
 
@@ -81,41 +81,29 @@ class DeathDropsTest {
     private final Npc monster = mock(Npc.class);
     private final Trap trap = mock(Trap.class);
 
-    private final int[] rates = {
-        RatesConfig.PLAYER_RATE_DROP,
-        RatesConfig.PLAYER_RATE_DROP_ITEM,
-        RatesConfig.PLAYER_DROP_LIMIT,
-        RatesConfig.KARMA_RATE_DROP,
-        RatesConfig.KARMA_RATE_DROP_ITEM,
-        RatesConfig.KARMA_DROP_LIMIT,
-        RatesConfig.PLAYER_RATE_DROP_EQUIP,
-        RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON
-    };
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(
+            GameSettings.RATES,
+            "player-loss.chance=100",
+            "player-loss.carried=100",
+            "player-loss.worn=100",
+            "player-loss.weapon=100",
+            "player-loss.most=1",
+            "murderer-loss.chance=100",
+            "murderer-loss.carried=100",
+            "murderer-loss.most=2");
     private final ChangedSetting<PvpSettings> pvp = ChangedSetting.of(
             GameSettings.PVP, "drop.min-murders=5", "drop.never-items=" + scene.stone.getId(), "drop.never-pet-items=");
 
     @BeforeEach
     void setUp() {
-        rates(new int[] {100, 100, 1, 100, 100, 2, 100, 100});
         when(dead.getLevel()).thenReturn(40);
     }
 
     @AfterEach
     void tearDown() {
         scene.close();
-        rates(rates);
+        rateSettings.close();
         pvp.close();
-    }
-
-    private static void rates(int[] rates) {
-        RatesConfig.PLAYER_RATE_DROP = rates[0];
-        RatesConfig.PLAYER_RATE_DROP_ITEM = rates[1];
-        RatesConfig.PLAYER_DROP_LIMIT = rates[2];
-        RatesConfig.KARMA_RATE_DROP = rates[3];
-        RatesConfig.KARMA_RATE_DROP_ITEM = rates[4];
-        RatesConfig.KARMA_DROP_LIMIT = rates[5];
-        RatesConfig.PLAYER_RATE_DROP_EQUIP = rates[6];
-        RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON = rates[7];
     }
 
     @Nested
@@ -161,10 +149,12 @@ class DeathDropsTest {
         @ParameterizedTest
         @CsvSource({"100, 0, 0, Helmet", "0, 100, 0, Sword", "0, 0, 100, Ring"})
         void takeFrom_shouldAskTheChanceOfWhereAnItemIs(int worn, int weapon, int carried, String lost) {
-            RatesConfig.PLAYER_RATE_DROP_EQUIP = worn;
-            RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON = weapon;
-            RatesConfig.PLAYER_RATE_DROP_ITEM = carried;
-            RatesConfig.PLAYER_DROP_LIMIT = 3;
+            rateSettings.to(
+                    "player-loss.chance=100",
+                    "player-loss.worn=" + worn,
+                    "player-loss.weapon=" + weapon,
+                    "player-loss.carried=" + carried,
+                    "player-loss.most=3");
             final Armor helmet = scene.held.known(
                     new Armor(new StatSet(Map.of("item_id", 20_000_081, "name", "Helmet", "bodypart", "head"))));
             final Weapon sword = scene.held.known(

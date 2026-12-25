@@ -26,7 +26,7 @@ import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.GameMasterStates;
@@ -273,15 +273,15 @@ public class AdminAdmin implements IAdminCommandHandler {
                 final double configBefore = rateOf(pName);
                 switch (pName) {
                     case "RateXp": {
-                        RatesConfig.RATE_XP = Float.parseFloat(pValue);
+                        Rates.setXp(Float.parseFloat(pValue));
                         break;
                     }
                     case "RateSp": {
-                        RatesConfig.RATE_SP = Float.parseFloat(pValue);
+                        Rates.setSp(Float.parseFloat(pValue));
                         break;
                     }
                     case "RateDropSpoil": {
-                        RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER = Float.parseFloat(pValue);
+                        Rates.setSpoilChance(Float.parseFloat(pValue));
                         break;
                     }
                     case "EnchantChanceElementStone": {
@@ -339,9 +339,9 @@ public class AdminAdmin implements IAdminCommandHandler {
     /** Of those that the command can set. */
     private static double rateOf(String parameter) {
         return switch (parameter) {
-            case "RateXp" -> RatesConfig.RATE_XP;
-            case "RateSp" -> RatesConfig.RATE_SP;
-            case "RateDropSpoil" -> RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER;
+            case "RateXp" -> Rates.xp();
+            case "RateSp" -> Rates.sp();
+            case "RateDropSpoil" -> Rates.spoilChance();
             case "EnchantChanceElementStone" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE;
             case "EnchantChanceElementCrystal" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_CRYSTAL;
             case "EnchantChanceElementJewel" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_JEWEL;
@@ -407,16 +407,16 @@ public class AdminAdmin implements IAdminCommandHandler {
                 + " fore=\"L2UI_ct1.button_df\"></td></tr></table></center><br>");
         replyMSG.append("<center><table width=260><tr><td width=140></td><td width=40></td><td width=40></td></tr>");
         replyMSG.append("<tr><td><font color=\"00AA00\">Drop:</font></td><td></td><td></td></tr>");
-        replyMSG.append("<tr><td><font color=\"LEVEL\">Rate EXP</font> = " + RatesConfig.RATE_XP
+        replyMSG.append("<tr><td><font color=\"LEVEL\">Rate EXP</font> = " + Rates.xp()
                 + "</td><td><edit var=\"param1\" width=40 height=15></td><td><button value=\"Set\""
                 + " action=\"bypass -h admin_setconfig RateXp $param1\" width=40 height=25"
                 + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
-        replyMSG.append("<tr><td><font color=\"LEVEL\">Rate SP</font> = " + RatesConfig.RATE_SP
+        replyMSG.append("<tr><td><font color=\"LEVEL\">Rate SP</font> = " + Rates.sp()
                 + "</td><td><edit var=\"param2\" width=40 height=15></td><td><button value=\"Set\""
                 + " action=\"bypass -h admin_setconfig RateSp $param2\" width=40 height=25"
                 + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
         replyMSG.append("<tr><td><font color=\"LEVEL\">Rate Drop Spoil</font> = "
-                + RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER
+                + Rates.spoilChance()
                 + "</td><td><edit var=\"param4\" width=40 height=15></td><td><button value=\"Set\""
                 + " action=\"bypass -h admin_setconfig RateDropSpoil $param4\" width=40 height=25"
                 + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");

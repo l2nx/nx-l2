@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -117,7 +117,8 @@ public class RestorationRandom extends AbstractEffect {
                 continue;
             }
 
-            final long itemCount = (long) (createdItem.count() * RatesConfig.RATE_EXTRACTABLE);
+            final long itemCount =
+                    (long) (createdItem.count() * GameSettings.RATES.get().extractable());
             if (createdItem.id() == Inventory.ADENA_ID) {
                 // Tells what fits under the limit.
                 Items.grant(ItemProcessType.REWARD, player, Inventory.ADENA_ID, itemCount, effector);

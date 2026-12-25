@@ -61,6 +61,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.RAID_BOSS")
 class AntharasTest {
     private static final int ANTHARAS = 29068;
     private static final int BEHEMOTH = 29069;
