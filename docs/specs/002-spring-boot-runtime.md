@@ -138,6 +138,11 @@ and `systemctl stop` are not restarted.
   `libs/boot/src/main/resources/l2nx-defaults.yaml`. An `EnvironmentPostProcessor` of `libs/boot`
   (`DefaultsEnvironmentPostProcessor`, registered in `META-INF/spring.factories`) adds it as the lowest-priority
   property source, so a server needs no `spring.config.import`; each server's `application.yaml` adds only its own keys (`spring.application.name`, `server.port`, pool size).
+- **A name under `l2nx` that no setting has stops the start** (`UnknownSettings` in `libs/boot`), before a bean is made:
+  Boot leaves the default in place without a word. What exists is read from the metadata Boot's annotation processor puts
+  into each jar, so a module with a `@ConfigurationProperties` class needs `spring-boot-configuration-processor`, and a
+  setting read by `@Value` stands in `additional-spring-configuration-metadata.json`. Variables of the machine are
+  checked only in groups we have.
 - **The database password has no default.** One in the sources is known to everybody, and an operator who forgets to set
   another would run with it without a word. `.env.example` holds the one for development, on a database only the machine
   itself reaches. A password is not demanded as such, since a database may let the server in by certificate: only when it

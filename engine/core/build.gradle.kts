@@ -20,6 +20,8 @@ dependencies {
     implementation(libs.fastutil)
     implementation(libs.jctools.core)
     implementation(libs.postgresql)
+    annotationProcessor(platform(libs.spring.boot.dependencies))
+    annotationProcessor(libs.spring.boot.configuration.processor)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.archunit.junit5)
