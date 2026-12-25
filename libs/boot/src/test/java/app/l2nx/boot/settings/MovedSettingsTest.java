@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,7 +26,7 @@ class MovedSettingsTest {
     void check_shouldPass_whenNoOldFileIsThere() throws IOException {
         Files.writeString(folder.resolve("Other.ini"), "Port = 1");
 
-        assertThatCode(() -> settings.check(folder)).doesNotThrowAnyException();
+        assertThatCode(() -> settings.check(folder, Set.of())).doesNotThrowAnyException();
     }
 
     @Test
@@ -34,7 +35,8 @@ class MovedSettingsTest {
                 folder.resolve("Trial.ini"),
                 "# text\nPort = 8888\nOpen = TRUE \nWords = [a-z]'s\nExtra = \nSizes = 5x6\nGone = 1\n");
 
-        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
+        final MovedFileException actual =
+                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of()));
 
         assertThat(actual.getFiles().values())
                 .singleElement()
@@ -52,9 +54,34 @@ class MovedSettingsTest {
     void check_shouldAlsoRefuseAFileWithNothingChanged() throws IOException {
         Files.writeString(folder.resolve("Trial.ini"), "Port = 7777");
 
-        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
+        final MovedFileException actual =
+                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of()));
 
         assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
                 .contains("Trial.ini holds only the values we shipped.");
+    }
+
+    @Test
+    void check_shouldLetAFileStay_ofWhichTheMovedSettingsAreGone() throws IOException {
+        Files.writeString(folder.resolve("Trial.ini"), "Gone = 1");
+
+        assertThatCode(() -> settings.check(folder, Set.of("Trial.ini"))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void check_shouldNameEveryMovedSetting_thatStillStandsInAFileThatIsReadOn() throws IOException {
+        Files.writeString(folder.resolve("Trial.ini"), "Port = 8888\nOpen = True\nGone = 1");
+
+        final MovedFileException actual =
+                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of("Trial.ini")));
+
+        assertThat(actual.getFiles()).isEmpty();
+        assertThat(actual.getLines().values())
+                .singleElement()
+                .asList()
+                .containsExactly("l2nx.trial.port: 8888", "Open: as we shipped it, only delete the line");
+        assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
+                .contains("Trial.ini is read on, but not these lines of it:")
+                .contains("    l2nx.trial.port: 8888");
     }
 }
