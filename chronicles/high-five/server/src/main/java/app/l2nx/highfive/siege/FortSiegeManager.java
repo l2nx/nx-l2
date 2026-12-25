@@ -32,7 +32,12 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.data.holders.CommanderPlace;
+import app.l2nx.highfive.data.holders.FortTemplate;
+import app.l2nx.highfive.data.holders.SpawnPoint;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -62,16 +67,12 @@ import app.l2nx.highfive.siege.repository.FortSiegeClanRepository;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.Set;
-import java.util.StringTokenizer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -87,23 +88,8 @@ public class FortSiegeManager implements PickUpRule {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static FortSiegeManager instance;
 
-    private static final String FORTSIEGE_CONFIG_FILE = "./config/FortSiege.ini";
-
-    private int attackerMaxClans = 500;
-
     private Int2ObjectMap<List<FortSpawnHolder>> commanderSpawnList;
     private Int2ObjectMap<List<CombatFlag>> flagList;
-    private boolean justToTerritory = true;
-
-    private int flagMaxCount = 1;
-
-    private int siegeClanMinLevel = 4;
-
-    private int siegeLength = 60; // minutes
-
-    private int countDownLength = 10; // minutes
-
-    private int suspiciousMerchantRespawnDelay = 180; // minutes
 
     private final List<FortSiege> sieges = new ArrayList<>();
 
@@ -118,6 +104,7 @@ public class FortSiegeManager implements PickUpRule {
     private final FortSiegeRuinRepository ruinRepository;
     private final FortSiegeHeadquartersRepository headquartersRepository;
     private final JdbcAggregateOperations template;
+    private final FortSiegeSettings settings = GameSettings.FORT_SIEGE.get();
 
     public FortSiegeManager(
             FortSiegeClanRepository siegeClanRepository,
@@ -199,106 +186,61 @@ public class FortSiegeManager implements PickUpRule {
                                             () -> headquartersRepository.findAllByFortId(fortId)))));
         }
 
-        final Properties siegeSettings = new Properties();
-        final File file = new File(FORTSIEGE_CONFIG_FILE);
-        try (InputStream is = new FileInputStream(file)) {
-            siegeSettings.load(is);
-        } catch (Exception e) {
-            log.warn("Error while loading Fort Siege Manager settings!", e);
-        }
-
-        justToTerritory = Boolean.parseBoolean(siegeSettings.getProperty("JustToTerritory", "true"));
-        attackerMaxClans = Integer.decode(siegeSettings.getProperty("AttackerMaxClans", "500"));
-        flagMaxCount = Integer.decode(siegeSettings.getProperty("MaxFlags", "1"));
-        siegeClanMinLevel = Integer.decode(siegeSettings.getProperty("SiegeClanMinLevel", "4"));
-        siegeLength = Integer.decode(siegeSettings.getProperty("SiegeLength", "60"));
-        countDownLength = Integer.decode(siegeSettings.getProperty("CountDownLength", "10"));
-        suspiciousMerchantRespawnDelay =
-                Integer.decode(siegeSettings.getProperty("SuspiciousMerchantRespawnDelay", "180"));
-
         final Int2ObjectMap<List<FortSpawnHolder>> loadedCommanderSpawns = new Int2ObjectLinkedOpenHashMap<>();
         final Int2ObjectMap<List<CombatFlag>> loadedFlags = new Int2ObjectLinkedOpenHashMap<>();
         for (Fort fort : FortManager.getInstance().getForts()) {
-            final List<FortSpawnHolder> commanderSpawns = new ArrayList<>();
-            final List<CombatFlag> flagSpawns = new ArrayList<>();
-            for (int i = 1; i < 5; i++) {
-                final String spawnParams =
-                        siegeSettings.getProperty(fort.getName().replace(" ", "") + "Commander" + i, "");
-                if (spawnParams.isEmpty()) {
-                    break;
-                }
-
-                final StringTokenizer st = new StringTokenizer(spawnParams.trim(), ",");
-
-                try {
-                    final int x = Integer.parseInt(st.nextToken());
-                    final int y = Integer.parseInt(st.nextToken());
-                    final int z = Integer.parseInt(st.nextToken());
-                    final int heading = Integer.parseInt(st.nextToken());
-                    final int npcId = Integer.parseInt(st.nextToken());
-                    commanderSpawns.add(new FortSpawnHolder(fort.getResidenceId(), x, y, z, heading, npcId, i));
-                } catch (Exception e) {
-                    log.warn("Error while loading commander(s) for {} fort.", fort.getName());
-                }
-            }
-
-            loadedCommanderSpawns.put(fort.getResidenceId(), List.copyOf(commanderSpawns));
-
-            for (int i = 1; i < 4; i++) {
-                final String _spawnParams =
-                        siegeSettings.getProperty(fort.getName().replace(" ", "") + "Flag" + i, "");
-                if (_spawnParams.isEmpty()) {
-                    break;
-                }
-
-                final StringTokenizer st = new StringTokenizer(_spawnParams.trim(), ",");
-
-                try {
-                    final int x = Integer.parseInt(st.nextToken());
-                    final int y = Integer.parseInt(st.nextToken());
-                    final int z = Integer.parseInt(st.nextToken());
-                    final int flagId = Integer.parseInt(st.nextToken());
-                    flagSpawns.add(new CombatFlag(fort.getResidenceId(), x, y, z, 0, flagId));
-                } catch (Exception e) {
-                    log.warn("Error while loading flag(s) for {} fort.", fort.getName());
-                }
-            }
-
-            loadedFlags.put(fort.getResidenceId(), List.copyOf(flagSpawns));
+            final int fortId = fort.getResidenceId();
+            final FortTemplate places = FortData.getInstance().getFort(fortId);
+            loadedCommanderSpawns.put(
+                    fortId,
+                    places.commanders().stream()
+                            .map(commander -> spawnOf(fortId, commander))
+                            .toList());
+            loadedFlags.put(
+                    fortId,
+                    places.flags().stream()
+                            .map(flag -> new CombatFlag(fortId, flag.x(), flag.y(), flag.z(), 0, flag.itemId()))
+                            .toList());
         }
 
         commanderSpawnList = Int2ObjectMaps.unmodifiable(loadedCommanderSpawns);
         flagList = Int2ObjectMaps.unmodifiable(loadedFlags);
     }
 
+    private static FortSpawnHolder spawnOf(int fortId, CommanderPlace commander) {
+        final SpawnPoint place = commander.spawnPoint();
+        return new FortSpawnHolder(
+                fortId, place.x(), place.y(), place.z(), place.heading(), commander.npcId(), commander.number());
+    }
+
     public int getAttackerMaxClans() {
         WorldPartition.assertOwner();
-        return attackerMaxClans;
+        return settings.maxAttackers();
     }
 
     public int getFlagMaxCount() {
         WorldPartition.assertOwner();
-        return flagMaxCount;
+        return settings.flagsPerClan();
     }
 
     public int getSiegeClanMinLevel() {
         WorldPartition.assertOwner();
-        return siegeClanMinLevel;
+        return settings.minClanLevel();
     }
 
-    public int getSiegeLength() {
+    public Duration getSiegeLength() {
         WorldPartition.assertOwner();
-        return siegeLength;
+        return settings.length();
     }
 
-    public int getCountDownLength() {
+    public Duration getCountDownLength() {
         WorldPartition.assertOwner();
-        return countDownLength;
+        return settings.barracksRestoredAfter();
     }
 
-    public int getSuspiciousMerchantRespawnDelay() {
+    public Duration getSuspiciousMerchantRespawnDelay() {
         WorldPartition.assertOwner();
-        return suspiciousMerchantRespawnDelay;
+        return settings.merchantBackAfter();
     }
 
     public List<FortSiege> getSieges() {
@@ -318,7 +260,7 @@ public class FortSiegeManager implements PickUpRule {
 
     public boolean canRegisterJustTerritory() {
         WorldPartition.assertOwner();
-        return justToTerritory;
+        return settings.ownTerritoryOnly();
     }
 
     public FortSiege getSiege(WorldObject activeObject) {

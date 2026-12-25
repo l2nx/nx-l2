@@ -5,9 +5,13 @@
 package app.l2nx.highfive.data.xml;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
+import app.l2nx.highfive.data.holders.CommanderPlace;
+import app.l2nx.highfive.data.holders.FlagPlace;
 import app.l2nx.highfive.data.holders.FortSpawn;
 import app.l2nx.highfive.data.holders.FortTemplate;
+import app.l2nx.highfive.data.holders.SpawnPoint;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -66,6 +70,41 @@ class FortDataTest {
             assertThat(actual)
                     .filteredOn(spawn -> spawn.type() != 3)
                     .allSatisfy(spawn -> assertThat(spawn.castleId()).isNull());
+        }
+
+        @Test
+        void load_shouldReadTheCommandersAndTheFlags() {
+            final FortTemplate actual = DATA.getFort(101);
+
+            assertThat(actual.commanders())
+                    .extracting(CommanderPlace::number, CommanderPlace::npcId)
+                    .containsExactly(tuple(1, 35683), tuple(2, 35677), tuple(3, 35680));
+            assertThat(actual.commanders().getFirst().spawnPoint())
+                    .isEqualTo(SpawnPoint.builder()
+                            .x(-52435)
+                            .y(155188)
+                            .z(-1768)
+                            .heading(20000)
+                            .build());
+            assertThat(actual.flags())
+                    .hasSize(3)
+                    .first()
+                    .isEqualTo(FlagPlace.builder()
+                            .itemId(9819)
+                            .x(-53086)
+                            .y(156493)
+                            .z(-1896)
+                            .build());
+        }
+
+        @Test
+        void load_shouldReadEveryCommanderAndFlag() {
+            assertThat(DATA.getForts().stream()
+                            .mapToInt(fort -> fort.commanders().size())
+                            .sum())
+                    .isEqualTo(73);
+            assertThat(DATA.getForts().stream().mapToInt(fort -> fort.flags().size()))
+                    .containsOnly(3);
         }
     }
 }
