@@ -19,35 +19,26 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.MithrilMines;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Grove Robber's AI.<br>
- * <ul>
- * <li>Grove Robber Summoner</li>
- * <li>Grove Robber Megician</li>
- * </ul>
  * @author Zealar, Mobius
  */
-public class GraveRobbers extends Script {
+@RequiredArgsConstructor
+public final class GraveRobbers implements Script {
     private static final int GRAVE_ROBBER_SUMMONER = 22678;
-    private static final int GRAVE_ROBBER_MEGICIAN = 22679;
+    private static final int GRAVE_ROBBER_MAGICIAN = 22679;
 
-    private GraveRobbers() {
-        addSpawnId(GRAVE_ROBBER_SUMMONER, GRAVE_ROBBER_MEGICIAN);
-    }
+    private final Spawns spawns;
 
     @Override
-    public void onSpawn(Npc npc) {
-        for (MinionHolder minionHolder :
-                npc.getTemplate().getParameters().getMinionList("Privates" + getRandom(1, 2))) {
-            addMinion(npc.asMonster(), minionHolder.getId());
-        }
-    }
-
-    public static void main(String[] args) {
-        new GraveRobbers();
+    public void register(ScriptRegistration on) {
+        on.npc(GRAVE_ROBBER_SUMMONER, GRAVE_ROBBER_MAGICIAN)
+                .spawn(robber ->
+                        spawns.spawnMinions(robber, ClockBridge.random().nextBoolean() ? "Privates1" : "Privates2"));
     }
 }

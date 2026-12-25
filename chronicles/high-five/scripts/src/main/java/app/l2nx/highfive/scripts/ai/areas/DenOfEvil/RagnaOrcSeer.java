@@ -19,30 +19,25 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.DenOfEvil;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Ragna Orc Seer AI.
  * @author Zealar, Mobius
  */
-public class RagnaOrcSeer extends Script {
+@RequiredArgsConstructor
+public final class RagnaOrcSeer implements Script {
     private static final int RAGNA_ORC_SEER = 22697;
 
-    private RagnaOrcSeer() {
-        addSpawnId(RAGNA_ORC_SEER);
-    }
+    private final Spawns spawns;
 
     @Override
-    public void onSpawn(Npc npc) {
-        for (MinionHolder minionHolder :
-                npc.getTemplate().getParameters().getMinionList("Privates" + getRandom(1, 2))) {
-            addMinion(npc.asMonster(), minionHolder.getId());
-        }
-    }
-
-    public static void main(String[] args) {
-        new RagnaOrcSeer();
+    public void register(ScriptRegistration on) {
+        on.npc(RAGNA_ORC_SEER)
+                .spawn(seer ->
+                        spawns.spawnMinions(seer, ClockBridge.random().nextBoolean() ? "Privates1" : "Privates2"));
     }
 }

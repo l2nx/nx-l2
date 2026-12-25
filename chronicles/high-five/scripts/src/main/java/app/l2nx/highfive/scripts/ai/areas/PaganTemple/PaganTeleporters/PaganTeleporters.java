@@ -19,112 +19,76 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PaganTemple.PaganTeleporters;
 
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.world.movement.Movements;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Pagan Temple teleport AI.<br>
- * Original Jython script by BiTi.
+ * The gatekeepers of the Pagan Temple open its doors, which close by themselves, and the mirrors of Triol lead through
+ * it.
+ *
  * @author Plim
  */
-public class PaganTeleporters extends Script {
-    // NPCs
-    private static final int TRIOLS_MIRROR_1 = 32039;
-    private static final int TRIOLS_MIRROR_2 = 32040;
+@RequiredArgsConstructor
+public final class PaganTeleporters implements Script {
+    private static final int OUTSIDE_THE_TEMPLE = 32034;
+    private static final int INSIDE_THE_TEMPLE = 32035;
+    private static final int OUTSIDE_THE_SANCTUARY = 32036;
+    private static final int INSIDE_THE_SANCTUARY = 32037;
+    private static final int MIRROR_TO_THE_TEMPLE = 32039;
+    private static final int MIRROR_OUT_OF_THE_TEMPLE = 32040;
 
-    // Locations
-    private static final Map<Integer, Location> TRIOLS_LOCS = new HashMap<>();
+    private static final List<Integer> DOOR_OF_THE_TEMPLE = List.of(19160001);
+    private static final List<Integer> DOORS_OF_THE_SANCTUARY = List.of(19160010, 19160011);
 
-    static {
-        TRIOLS_LOCS.put(TRIOLS_MIRROR_1, new Location(-12766, -35840, -10856));
-        TRIOLS_LOCS.put(TRIOLS_MIRROR_2, new Location(36640, -51218, 718));
-    }
-    // @formatter:off
-    private static final int[] NPCS = {32034, 32035, 32036, 32037, 32039, 32040};
-    // @formatter:on
+    private static final Location IN_THE_TEMPLE = new Location(-12766, -35840, -10856);
+    private static final Location OUT_OF_THE_TEMPLE = new Location(36640, -51218, 718);
 
-    // Items
     private static final int VISITORS_MARK = 8064;
     private static final int FADED_VISITORS_MARK = 8065;
     private static final int PAGANS_MARK = 8067;
 
-    private PaganTeleporters() {
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-        addFirstTalkId(TRIOLS_MIRROR_1, TRIOLS_MIRROR_2);
-    }
+    private final Items items;
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "CLOSE_DOOR_1": {
-                Doors.close(DoorData.getInstance().getDoor(19160001));
-                break;
-            }
-            case "CLOSE_DOOR_2": {
-                Doors.close(DoorData.getInstance().getDoor(19160010));
-                Doors.close(DoorData.getInstance().getDoor(19160011));
-                break;
-            }
-        }
-
-        return "";
+    public void register(ScriptRegistration on) {
+        on.npc(OUTSIDE_THE_TEMPLE).talk(this::letIntoTheTemple);
+        on.npc(INSIDE_THE_TEMPLE).talk(talk -> open(talk, DOOR_OF_THE_TEMPLE, "FadedMark.htm"));
+        on.npc(OUTSIDE_THE_SANCTUARY).talk(this::letIntoTheSanctuary);
+        on.npc(INSIDE_THE_SANCTUARY).talk(talk -> open(talk, DOORS_OF_THE_SANCTUARY, "FadedMark.htm"));
+        on.npc(MIRROR_TO_THE_TEMPLE).firstTalk(talk -> movements.teleport(talk.player(), IN_THE_TEMPLE));
+        on.npc(MIRROR_OUT_OF_THE_TEMPLE).firstTalk(talk -> movements.teleport(talk.player(), OUT_OF_THE_TEMPLE));
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (TRIOLS_LOCS.containsKey(npc.getId())) {
-            player.teleToLocation(TRIOLS_LOCS.get(npc.getId()));
+    private void letIntoTheTemple(Talk talk) {
+        final Player player = talk.player();
+        if (items.has(player, VISITORS_MARK)
+                || items.has(player, FADED_VISITORS_MARK)
+                || items.has(player, PAGANS_MARK)) {
+            open(talk, DOOR_OF_THE_TEMPLE, "FadedMark.htm");
+        } else {
+            talk.open("noItem.htm");
         }
-
-        return "";
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        switch (npc.getId()) {
-            case 32034: {
-                if (!hasAtLeastOneQuestItem(player, VISITORS_MARK, FADED_VISITORS_MARK, PAGANS_MARK)) {
-                    return "noItem.htm";
-                }
-
-                Doors.open(DoorData.getInstance().getDoor(19160001));
-                startQuestTimer("CLOSE_DOOR_1", 10000, null, null);
-                return "FadedMark.htm";
-            }
-            case 32035: {
-                Doors.open(DoorData.getInstance().getDoor(19160001));
-                startQuestTimer("CLOSE_DOOR_1", 10000, null, null);
-                return "FadedMark.htm";
-            }
-            case 32036: {
-                if (!hasQuestItems(player, PAGANS_MARK)) {
-                    return "noMark.htm";
-                }
-
-                Doors.open(DoorData.getInstance().getDoor(19160010));
-                Doors.open(DoorData.getInstance().getDoor(19160011));
-                startQuestTimer("CLOSE_DOOR_2", 10000, null, null);
-                return "openDoor.htm";
-            }
-            case 32037: {
-                Doors.open(DoorData.getInstance().getDoor(19160010));
-                Doors.open(DoorData.getInstance().getDoor(19160011));
-                startQuestTimer("CLOSE_DOOR_2", 10000, null, null);
-                return "FadedMark.htm";
-            }
+    private void letIntoTheSanctuary(Talk talk) {
+        if (items.has(talk.player(), PAGANS_MARK)) {
+            open(talk, DOORS_OF_THE_SANCTUARY, "openDoor.htm");
+        } else {
+            talk.open("noMark.htm");
         }
-
-        return super.onTalk(npc, player);
     }
 
-    public static void main(String[] args) {
-        new PaganTeleporters();
+    private static void open(Talk talk, List<Integer> doors, String page) {
+        doors.forEach(door -> Doors.open(Doors.get(door)));
+        talk.open(page);
     }
 }
