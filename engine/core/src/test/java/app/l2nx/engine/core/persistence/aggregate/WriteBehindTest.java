@@ -258,6 +258,39 @@ class WriteBehindTest {
         }
 
         @Test
+        void unsaved_shouldTellThatALinkedSaveWasTried_ofEachOfItsMembers() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            runPass();
+            runWrites();
+
+            writeBehind.saveAll(() -> {});
+            runWrites();
+
+            assertThat(writeBehind.unsaved())
+                    .hasSize(2)
+                    .allSatisfy(unsaved ->
+                            assertThat(unsaved.failure()).isInstanceOf(DataAccessResourceFailureException.class));
+        }
+
+        @Test
+        void unsaved_shouldTellThatAReconcilingSaveWasTried() {
+            registerChanged(FIRST);
+            writeBehind.reconcileNext(FIRST);
+            tickAt(2_000);
+            assertThat(tried).isOne();
+
+            writeBehind.saveAll(() -> {});
+            runWrites();
+
+            assertThat(writeBehind.unsaved())
+                    .singleElement()
+                    .satisfies(unsaved ->
+                            assertThat(unsaved.failure()).isInstanceOf(DataAccessResourceFailureException.class));
+        }
+
+        @Test
         void link_shouldWriteTheGroup_onceTheDatabaseIsBack() {
             registerChanged(FIRST);
             registerChanged(SECOND);
