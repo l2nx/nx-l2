@@ -27,7 +27,6 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
@@ -64,7 +63,7 @@ class MultisellReader implements IXmlReader {
     public void load() {
         parseDatapackDirectory("data/multisell", false);
         // The lists of an operator, who may have none.
-        if (GeneralConfig.CUSTOM_MULTISELL_LOAD && new File("data/multisell/custom").isDirectory()) {
+        if (GameSettings.DATAPACK.get().custom().exchanges() && new File("data/multisell/custom").isDirectory()) {
             parseDatapackDirectory("data/multisell/custom", false);
         }
 

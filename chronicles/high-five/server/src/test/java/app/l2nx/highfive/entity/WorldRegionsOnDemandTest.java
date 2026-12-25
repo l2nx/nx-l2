@@ -16,7 +16,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
@@ -52,21 +51,15 @@ class WorldRegionsOnDemandTest {
     private static final int Z = World.Z_REGION_SIZE / 2;
 
     private final List<Object> sent = new ArrayList<>();
-    private final int turnOnTime = GeneralConfig.GRID_NEIGHBOR_TURNON_TIME;
-    private final int turnOffTime = GeneralConfig.GRID_NEIGHBOR_TURNOFF_TIME;
     private int nextObjectId = 0x7ffe_0700;
 
     @BeforeEach
     void emptyWorld() {
-        GeneralConfig.GRID_NEIGHBOR_TURNON_TIME = 1;
-        GeneralConfig.GRID_NEIGHBOR_TURNOFF_TIME = 90;
         WorldLoopExtension.runInPass(World::init);
     }
 
     @AfterEach
     void restore() {
-        GeneralConfig.GRID_NEIGHBOR_TURNON_TIME = turnOnTime;
-        GeneralConfig.GRID_NEIGHBOR_TURNOFF_TIME = turnOffTime;
         WorldLoopExtension.runInPass(World::init);
     }
 

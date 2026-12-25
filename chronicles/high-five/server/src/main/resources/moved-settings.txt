@@ -678,3 +678,12 @@ General.ini | RestorePlayerInstance | l2nx.reflection.kept-after-logout | True
 General.ini | AllowSummonInInstance | l2nx.reflection.summoning-in | False
 General.ini | EjectDeadPlayerTime | l2nx.reflection.dead-stay-for | 60 | 1m
 General.ini | DefaultFinishTime | l2nx.reflection.closes-after | 300 | 5m
+General.ini | GridsAlwaysOn | l2nx.world.regions.always-awake | False
+General.ini | GridNeighborTurnOnTime | l2nx.world.regions.neighbors-wake-after | 1 | 1s
+General.ini | GridNeighborTurnOffTime | l2nx.world.regions.sleep-after | 90 | 90s
+General.ini | CheckHtmlEncoding | l2nx.game.datapack.checks-pages | True
+General.ini | CustomNpcData | l2nx.game.datapack.custom.npcs | True
+General.ini | CustomSkillsLoad | l2nx.game.datapack.custom.skills | True
+General.ini | CustomItemsLoad | l2nx.game.datapack.custom.items | True
+General.ini | CustomMultisellLoad | l2nx.game.datapack.custom.exchanges | True
+General.ini | CustomBuyListLoad | l2nx.game.datapack.custom.shops | True

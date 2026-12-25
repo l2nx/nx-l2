@@ -6,7 +6,8 @@ package app.l2nx.highfive.scripts.handlers.items;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -73,14 +74,13 @@ class ItemsThatPayTest {
             13793, // Kratei's Cube Name Hiding Scroll, a Transformation Scroll: Onyx Beast
             13880); // Variant Drake Wing Horns, a Bait for Drakes
 
-    private static final boolean CUSTOM_ITEMS = GeneralConfig.CUSTOM_ITEMS_LOAD;
-
     private static final Map<Long, Skill> SKILLS = new HashMap<>();
     private static List<ItemTemplate> casting;
+    private static ChangedSetting<?> datapack;
 
     @BeforeAll
     static void loadTheDatapack() {
-        GeneralConfig.CUSTOM_ITEMS_LOAD = true;
+        datapack = ChangedSetting.of(GameSettings.DATAPACK);
         WorldLoopExtension.runInPass(() -> {
             new ItemData().load();
             EffectMasterHandler.main(new String[0]);
@@ -93,7 +93,7 @@ class ItemsThatPayTest {
 
     @AfterAll
     static void restore() {
-        GeneralConfig.CUSTOM_ITEMS_LOAD = CUSTOM_ITEMS;
+        datapack.close();
     }
 
     @Test

@@ -12,7 +12,9 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.DatapackSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -33,19 +35,20 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.DATAPACK")
 class ScheduledStartTest {
-    private final boolean customNpcs = GeneralConfig.CUSTOM_NPC_DATA;
+    private final ChangedSetting<DatapackSettings> customNpcs = ChangedSetting.of(GameSettings.DATAPACK);
 
     @AfterEach
     void restore() {
-        GeneralConfig.CUSTOM_NPC_DATA = customNpcs;
+        customNpcs.close();
     }
 
     /** Nobody is there to be told, and an event that failed at it never came again. */
     @ParameterizedTest
     @ValueSource(classes = {Elpies.class, Rabbits.class, Race.class})
     void onTimerEvent_shouldPlanTheNextStart_whenThisOneIsRefused(Class<? extends Event> type) {
-        GeneralConfig.CUSTOM_NPC_DATA = false;
+        customNpcs.to("custom.npcs=false");
         final Event event = mock(type, CALLS_REAL_METHODS);
         doReturn(type.getSimpleName()).when(event).getName();
         final TimerExecutor<String> timers = mock();

@@ -7,9 +7,7 @@ package app.l2nx.highfive.scripts.prices;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.boot.settings.ChangedSetting;
-import app.l2nx.highfive.config.ConfigReader;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.MultisellData;
@@ -31,19 +29,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Isolated
 @ExtendWith(WorldLoopExtension.class)
 class PricesOfTheDatapackTest {
-    private static final boolean CUSTOM_ITEMS = GeneralConfig.CUSTOM_ITEMS_LOAD;
-    private static final boolean CUSTOM_MULTISELLS = GeneralConfig.CUSTOM_MULTISELL_LOAD;
-    private static final boolean CUSTOM_BUYLISTS = GeneralConfig.CUSTOM_BUYLIST_LOAD;
     private static final int[] NOT_ENCHANTABLE = PlayerConfig.ENCHANT_BLACKLIST;
 
+    private static ChangedSetting<?> datapack;
     private static ChangedSetting<?> shop;
 
     @BeforeAll
     static void takeTheSettingsOfTheDatapack() {
-        final ConfigReader general = new ConfigReader("config/General.ini");
-        GeneralConfig.CUSTOM_ITEMS_LOAD = general.getBoolean("CustomItemsLoad", false);
-        GeneralConfig.CUSTOM_MULTISELL_LOAD = general.getBoolean("CustomMultisellLoad", false);
-        GeneralConfig.CUSTOM_BUYLIST_LOAD = general.getBoolean("CustomBuyListLoad", false);
+        datapack = ChangedSetting.of(GameSettings.DATAPACK);
         // Else the server would raise a price that is too low, and the list would keep it.
         shop = ChangedSetting.of(GameSettings.SHOP, "prices-raised=false");
         PlayerConfig.ENCHANT_BLACKLIST = new int[0];
@@ -57,9 +50,7 @@ class PricesOfTheDatapackTest {
 
     @AfterAll
     static void restore() {
-        GeneralConfig.CUSTOM_ITEMS_LOAD = CUSTOM_ITEMS;
-        GeneralConfig.CUSTOM_MULTISELL_LOAD = CUSTOM_MULTISELLS;
-        GeneralConfig.CUSTOM_BUYLIST_LOAD = CUSTOM_BUYLISTS;
+        datapack.close();
         shop.close();
         PlayerConfig.ENCHANT_BLACKLIST = NOT_ENCHANTABLE;
     }

@@ -32,7 +32,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.SHOP")
 class MultisellReaderTest {
     private static final int RING = 1;

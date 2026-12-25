@@ -350,10 +350,23 @@ Read at the start.
 
 The data files of the game.
 
-| Setting             | Default | Meaning                                        |
-| ------------------- | ------- | ---------------------------------------------- |
-| `folder`            | `.`     | the one that holds `data`                      |
-| `parse-in-parallel` | `false` | a shorter start for more load on the processor |
+| Setting             | Default | Meaning                                                                   |
+| ------------------- | ------- | ------------------------------------------------------------------------- |
+| `folder`            | `.`     | the one that holds `data`                                                 |
+| `parse-in-parallel` | `false` | a shorter start for more load on the processor                            |
+| `checks-pages`      | `true`  | whether the log names dialogs that hold other letters than those of ASCII |
+
+### custom
+
+The folders named `custom`, for changes that an update of ours does not touch.
+
+| Setting            | Default | Meaning                                    |
+| ------------------ | ------- | ------------------------------------------ |
+| `custom.npcs`      | `true`  | whether `data/stats/npcs/custom` is read   |
+| `custom.skills`    | `true`  | whether `data/stats/skills/custom` is read |
+| `custom.items`     | `true`  | whether `data/stats/items/custom` is read  |
+| `custom.exchanges` | `true`  | whether `data/multisell/custom` is read    |
+| `custom.shops`     | `true`  | whether `data/buylists/custom` is read     |
 
 ## l2nx.game.hardware-id
 
@@ -1661,6 +1674,18 @@ The battles of parties in the Underground Coliseum.
 | `announced`          | `false`                                           | whether everybody is told when they begin and end                                                                                      |
 | `party-size`         | `7`                                               | members a party needs at least                                                                                                         |
 | `resurrection-delay` | `10s`                                             | after a death in the arena                                                                                                             |
+
+## l2nx.world.regions
+
+Read at the start.
+
+The squares of the world. One without a player in it or beside it sleeps: its monsters stand still.
+
+| Setting                | Default | Meaning                                                                           |
+| ---------------------- | ------- | --------------------------------------------------------------------------------- |
+| `always-awake`         | `false` | whether none of them ever sleeps, for a lot more load on the processor            |
+| `neighbors-wake-after` | `1s`    | so long after a player has come, the squares around wake up; its own does at once |
+| `sleep-after`          | `90s`   | so long after the last player has gone                                            |
 
 ## Others
 

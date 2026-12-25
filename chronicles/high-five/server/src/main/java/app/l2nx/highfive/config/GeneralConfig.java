@@ -35,14 +35,10 @@ public class GeneralConfig {
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
     public static boolean AUTODELETE_INVALID_QUEST_DATA;
-    public static boolean CHECK_HTML_ENCODING;
     public static int MIN_NPC_ANIMATION;
     public static int MAX_NPC_ANIMATION;
     public static int MIN_MONSTER_ANIMATION;
     public static int MAX_MONSTER_ANIMATION;
-    public static boolean GRIDS_ALWAYS_ON;
-    public static int GRID_NEIGHBOR_TURNON_TIME;
-    public static int GRID_NEIGHBOR_TURNOFF_TIME;
     public static int PEACE_ZONE_MODE;
     public static boolean ALLOW_LOTTERY;
     public static boolean ALLOW_RACE;
@@ -90,11 +86,6 @@ public class GeneralConfig {
     public static int RIFT_ENTER_COST_CAPTAIN;
     public static int RIFT_ENTER_COST_COMMANDER;
     public static int RIFT_ENTER_COST_HERO;
-    public static boolean CUSTOM_NPC_DATA;
-    public static boolean CUSTOM_SKILLS_LOAD;
-    public static boolean CUSTOM_ITEMS_LOAD;
-    public static boolean CUSTOM_MULTISELL_LOAD;
-    public static boolean CUSTOM_BUYLIST_LOAD;
     public static int BOOKMARK_CONSUME_ITEM_ID;
     public static int ALT_BIRTHDAY_GIFT;
     public static String ALT_BIRTHDAY_MAIL_SUBJECT;
@@ -125,14 +116,10 @@ public class GeneralConfig {
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
         AUTODELETE_INVALID_QUEST_DATA = config.getBoolean("AutoDeleteInvalidQuestData", false);
-        CHECK_HTML_ENCODING = config.getBoolean("CheckHtmlEncoding", true);
         MIN_NPC_ANIMATION = config.getInt("MinNpcAnimation", 5);
         MAX_NPC_ANIMATION = config.getInt("MaxNpcAnimation", 60);
         MIN_MONSTER_ANIMATION = config.getInt("MinMonsterAnimation", 5);
         MAX_MONSTER_ANIMATION = config.getInt("MaxMonsterAnimation", 60);
-        GRIDS_ALWAYS_ON = config.getBoolean("GridsAlwaysOn", false);
-        GRID_NEIGHBOR_TURNON_TIME = config.getInt("GridNeighborTurnOnTime", 1);
-        GRID_NEIGHBOR_TURNOFF_TIME = config.getInt("GridNeighborTurnOffTime", 90);
         PEACE_ZONE_MODE = config.getInt("PeaceZoneMode", 0);
         ALLOW_LOTTERY = config.getBoolean("AllowLottery", true);
         ALLOW_RACE = config.getBoolean("AllowRace", true);
@@ -180,11 +167,6 @@ public class GeneralConfig {
         RIFT_ENTER_COST_CAPTAIN = config.getInt("CaptainCost", 27);
         RIFT_ENTER_COST_COMMANDER = config.getInt("CommanderCost", 30);
         RIFT_ENTER_COST_HERO = config.getInt("HeroCost", 33);
-        CUSTOM_NPC_DATA = config.getBoolean("CustomNpcData", false);
-        CUSTOM_SKILLS_LOAD = config.getBoolean("CustomSkillsLoad", false);
-        CUSTOM_ITEMS_LOAD = config.getBoolean("CustomItemsLoad", false);
-        CUSTOM_MULTISELL_LOAD = config.getBoolean("CustomMultisellLoad", false);
-        CUSTOM_BUYLIST_LOAD = config.getBoolean("CustomBuyListLoad", false);
         BOOKMARK_CONSUME_ITEM_ID = config.getInt("BookmarkConsumeItemId", -1);
         ALT_BIRTHDAY_GIFT = config.getInt("AltBirthdayGift", 22187);
         ALT_BIRTHDAY_MAIL_SUBJECT = config.getNonBlankString("AltBirthdayMailSubject", "Happy Birthday!");

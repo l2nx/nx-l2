@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.custom.events.Race;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ServerLineShown;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -156,7 +156,7 @@ public class Race extends Event {
         }
 
         // Check Custom Table - we use custom NPCs.
-        if (!GeneralConfig.CUSTOM_NPC_DATA) {
+        if (!GameSettings.DATAPACK.get().custom().npcs()) {
             log.info("{}: Event can't be started, because custom npc table is disabled!", getName());
             refuse(eventMaker, "Event " + getName() + " can't be started because custom NPC table is disabled!");
             return false;
