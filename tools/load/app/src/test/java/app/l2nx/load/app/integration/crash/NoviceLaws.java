@@ -16,9 +16,9 @@ final class NoviceLaws {
     static final int COUPON = 7_832;
     static final long COUPONS_OF_A_NOVICE = 5;
 
-    private static final String ON_RECORD = "Q00207_NewbieWeaponCoupon";
-    private static final String STATE = "<state>";
-    private static final String COMPLETED = "Completed";
+    private static final String SCRIPT = "NewbieGuide";
+    private static final String ON_RECORD = "weaponCoupons";
+    private static final String GIVEN = "1";
 
     private final Map<String, Long> coupons = new HashMap<>();
     private String novice;
@@ -67,12 +67,12 @@ final class NoviceLaws {
                     coupons.put(row.get("id"), Long.parseLong(row.get("count")));
                 }
             }
-            case "game.character_quests" -> {
+            case "game.character_script_values" -> {
                 if (novice != null
                         && novice.equals(row.get("character_id"))
-                        && ON_RECORD.equals(row.get("quest_name"))
-                        && STATE.equals(row.get("name"))) {
-                    onRecord = !gone && COMPLETED.equals(row.get("content"));
+                        && SCRIPT.equals(row.get("script"))
+                        && ON_RECORD.equals(row.get("name"))) {
+                    onRecord = !gone && GIVEN.equals(row.get("value"));
                 }
             }
             default -> {}
