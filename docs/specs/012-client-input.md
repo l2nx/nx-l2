@@ -52,7 +52,7 @@ for both sides. The same check guards a private store: its owner could strip an 
 
 ### 3.2 A request is answered as what it was
 
-A player is part of one request at a time (slice `request`, change `nx-l2-party`). The type of the request says what it is
+A player is part of one request at a time (slice `request`, capability `game/player-request/player-request`). The type of the request says what it is
 about; an answer takes only a request of its own type and leaves another one alone, so the real request can still be
 answered. What may be asked is asked again when the answer comes.
 
