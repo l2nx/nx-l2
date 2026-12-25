@@ -38,6 +38,11 @@ public class Scenes {
         npc.setRHandId(weaponId);
     }
 
+    /** How tall the client takes the NPC to be, so that a camera on it looks from above. */
+    public void changeHeight(Npc npc, int height) {
+        npc.setCollisionHeight(height);
+    }
+
     /** @param look a number the model of the NPC knows; also who comes into view later sees the NPC like that */
     public void changeLook(Npc npc, int look) {
         npc.setDisplayEffect(look);

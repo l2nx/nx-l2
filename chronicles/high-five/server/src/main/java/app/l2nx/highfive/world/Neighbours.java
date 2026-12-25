@@ -40,4 +40,9 @@ public class Neighbours {
     public <T extends Creature> void forEach(Npc npc, int radius, Class<T> kind, Consumer<T> action) {
         World.forEachVisibleObjectInRange(npc, kind, radius, action);
     }
+
+    /** No wall stands between the two. */
+    public boolean canSee(Npc npc, Creature other) {
+        return Geo.canSee(npc, other);
+    }
 }

@@ -716,6 +716,11 @@ login), a converted quest is represented by an empty one of its number and name;
    > inside at the end has won, whoever kills the last monster, and the party is asked only when it enters for the first time. The
    > level for Hope within the Darkness (727) stays 80: one of its pages says 75, another 80 ([#877](https://github.com/l2nx/nx-l2/issues/877)). Not validated by a human.
 
+   > 🤖 Machine decision, 2026-12-25: each of the ten Dark Choir Captains of the Last Imperial Tomb leaves two Soul Breaking Arrows,
+   > and whoever enters brings none in. Players tell of arrows from the monsters inside, and nothing else in the game gives any. The
+   > number is counted from the fight: seventeen songs in 25 minutes, an arrow silences two, and as many again for those that come too
+   > late ([#598](https://github.com/l2nx/nx-l2/issues/598)). Not validated by a human.
+
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 

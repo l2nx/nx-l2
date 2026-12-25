@@ -97,6 +97,7 @@ class InstanceTermsTest {
     private static boolean locks(String source, String style) {
         return source.contains("Reentries.lockAll(")
                 || source.contains("Reentries::lockRunOf")
+                || source.contains("Reentries.lockRunOf(")
                 || source.contains("handleReenterTime(")
                 || (style.equals("ON_ENTER") && source.contains("enterInstance("))
                 || (style.equals("ON_FINISH") && source.contains(" finishInstance("));
