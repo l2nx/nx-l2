@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +41,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -48,7 +51,8 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class QuestWindowTest {
     private final Scripts scripts = mock(Scripts.class);
-    private final QuestWindow window = new QuestWindow(scripts);
+    private final Quests quests = new Quests();
+    private final QuestWindow window = new QuestWindow(scripts, quests);
     private final Player player = mock(Player.class);
     private final Npc npc = mock(Npc.class);
     private final ClientPort port = mock(ClientPort.class);
@@ -99,6 +103,25 @@ class QuestWindowTest {
 
         verify(scripts).talk("Q00003_New", player, npc);
         verify(npc, never()).insertObjectIdAndShowChatWindow(any(), anyString());
+    }
+
+    /** They have not taken the quest, and it does not start here. */
+    @ParameterizedTest(name = "at the NPC {0}, who can help: {1}")
+    @CsvSource({"7, true, true", "7, false, false", "8, true, false"})
+    void list_shouldOpenTheQuestOfAnother_toWhoCanHelp(int npcId, boolean canHelp, boolean opens) {
+        final Quest quest = mock(Quest.class);
+        when(quest.getName()).thenReturn("Q00003_New");
+        when(scripts.owns("Q00003_New")).thenReturn(true);
+        when(scripts.talk("Q00003_New", player, npc)).thenReturn(true);
+        when(npc.getId()).thenReturn(npcId);
+        quests.askForHelp(quest, 7, _ -> canHelp);
+
+        try (MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
+            pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+            WorldLoopExtension.runInPass(() -> window.list(player, npc));
+        }
+
+        verify(scripts, times(opens ? 1 : 0)).talk("Q00003_New", player, npc);
     }
 
     @Test

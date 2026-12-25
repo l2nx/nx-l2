@@ -74,6 +74,7 @@ public final class QuestRegistration {
      */
     public void talkToHelper(int npcId, Predicate<Player> who, Consumer<Talk> handler) {
         talksAt(npcId).addHelpers(who, handler);
+        quests.askForHelp(quest, npcId, who);
     }
 
     /**
