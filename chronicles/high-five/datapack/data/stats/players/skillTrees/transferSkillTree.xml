@@ -66,15 +66,6 @@
 		<skill skillName="Stigma of Shilien" skillId="1539" skillLevel="4" getLevel="76">
 			<item id="15307" count="1" />
 		</skill>
-		<skill skillName="Empower" skillId="1059" skillLevel="3" getLevel="76">
-			<item id="15307" count="1" />
-		</skill>
-		<skill skillName="Vampiric Rage" skillId="1268" skillLevel="4" getLevel="76">
-			<item id="15307" count="1" />
-		</skill>
-		<skill skillName="Resist Wind" skillId="1189" skillLevel="3" getLevel="76">
-			<item id="15307" count="1" />
-		</skill>
 	</skillTree>
 	<!-- Elven Elder -->
 	<skillTree type="transferSkillTree" classId="30">

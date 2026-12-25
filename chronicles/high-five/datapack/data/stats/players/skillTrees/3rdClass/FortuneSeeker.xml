@@ -41,6 +41,5 @@
 		<skill skillName="Lucky Blow" skillId="1560" skillLevel="1" getLevel="83" levelUpSp="100000000" learnedByNpc="true" />
 
 		<!-- HighFive cross-class -->
-		<skill skillName="Dual Dagger Mastery" skillId="923" skillLevel="1" getLevel="81" learnedByFS="true" />
 	</skillTree>
 </list>
