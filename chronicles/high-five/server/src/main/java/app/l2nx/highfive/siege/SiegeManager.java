@@ -31,10 +31,10 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
-import app.l2nx.highfive.config.ConfigReader;
+import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.CastleData;
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -64,11 +64,11 @@ import app.l2nx.highfive.skill.Skills;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.StringTokenizer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -84,26 +84,8 @@ public class SiegeManager {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static SiegeManager instance;
 
-    private static final String SIEGE_CONFIG_FILE = "./config/Siege.ini";
-
     private Int2ObjectMap<List<TowerSpawn>> controlTowers = Int2ObjectMaps.emptyMap();
     private Int2ObjectMap<List<TowerSpawn>> flameTowers = Int2ObjectMaps.emptyMap();
-
-    private int siegeCycle = 2;
-
-    private int attackerMaxClans = 500;
-
-    private int attackerRespawnDelay = 0; // ms
-
-    private int defenderMaxClans = 500;
-
-    private int flagMaxCount = 1;
-
-    private int siegeClanMinLevel = 5;
-
-    private int siegeLength = 120; // minutes
-
-    private int bloodAllianceReward = 0;
 
     // The side of every registered clan by clan handle, per castle, in registration order; a castle nobody registered
     // for has no entry.
@@ -118,6 +100,7 @@ public class SiegeManager {
     private final CastleSiegeRuinRepository ruinRepository;
     private final CastleSiegeHeadquartersRepository headquartersRepository;
     private final JdbcAggregateOperations template;
+    private final SiegeSettings settings;
 
     public SiegeManager(
             CastleSiegeClanRepository siegeClanRepository,
@@ -125,13 +108,15 @@ public class SiegeManager {
             CastleSiegeRepository courseRepository,
             CastleSiegeRuinRepository ruinRepository,
             CastleSiegeHeadquartersRepository headquartersRepository,
-            JdbcAggregateOperations template) {
+            JdbcAggregateOperations template,
+            SiegeSettings settings) {
         this.siegeClanRepository = siegeClanRepository;
         this.trapUpgradeRepository = trapUpgradeRepository;
         this.courseRepository = courseRepository;
         this.ruinRepository = ruinRepository;
         this.headquartersRepository = headquartersRepository;
         this.template = template;
+        this.settings = settings;
         instance = this;
     }
 
@@ -193,73 +178,19 @@ public class SiegeManager {
                             .build());
         }
 
-        final ConfigReader siegeConfig = new ConfigReader(SIEGE_CONFIG_FILE);
-
-        siegeCycle = siegeConfig.getInt("SiegeCycle", 2);
-        attackerMaxClans = siegeConfig.getInt("AttackerMaxClans", 500);
-        attackerRespawnDelay = siegeConfig.getInt("AttackerRespawn", 0);
-        defenderMaxClans = siegeConfig.getInt("DefenderMaxClans", 500);
-        flagMaxCount = siegeConfig.getInt("MaxFlags", 1);
-        siegeClanMinLevel = siegeConfig.getInt("SiegeClanMinLevel", 5);
-        siegeLength = siegeConfig.getInt("SiegeLength", 120);
-        bloodAllianceReward = siegeConfig.getInt("BloodAllianceReward", 1);
-
         final Int2ObjectMap<List<TowerSpawn>> loadedControlTowers = new Int2ObjectLinkedOpenHashMap<>();
         final Int2ObjectMap<List<TowerSpawn>> loadedFlameTowers = new Int2ObjectLinkedOpenHashMap<>();
         for (Castle castle : CastleManager.getInstance().getCastles()) {
-            final List<TowerSpawn> controlTowers = new ArrayList<>();
-            for (int i = 1; i < 0xFF; i++) {
-                final String configKey = castle.getName() + "ControlTower" + i;
-                if (!siegeConfig.containsKey(configKey)) {
-                    break;
-                }
-
-                final StringTokenizer st = new StringTokenizer(siegeConfig.getString(configKey, ""), ",");
-                try {
-                    final int x = Integer.parseInt(st.nextToken());
-                    final int y = Integer.parseInt(st.nextToken());
-                    final int z = Integer.parseInt(st.nextToken());
-                    final int npcId = Integer.parseInt(st.nextToken());
-
-                    controlTowers.add(new TowerSpawn(npcId, new Location(x, y, z)));
-                } catch (Exception e) {
-                    log.warn("Error while loading control tower(s) for {} castle.", castle.getName());
-                }
-            }
-
-            final List<TowerSpawn> flameTowers = new ArrayList<>();
-            for (int i = 1; i < 0xFF; i++) {
-                final String configKey = castle.getName() + "FlameTower" + i;
-                if (!siegeConfig.containsKey(configKey)) {
-                    break;
-                }
-
-                final StringTokenizer st = new StringTokenizer(siegeConfig.getString(configKey, ""), ",");
-                try {
-                    final int x = Integer.parseInt(st.nextToken());
-                    final int y = Integer.parseInt(st.nextToken());
-                    final int z = Integer.parseInt(st.nextToken());
-                    final int npcId = Integer.parseInt(st.nextToken());
-                    final List<Integer> zoneList = new ArrayList<>();
-
-                    while (st.hasMoreTokens()) {
-                        zoneList.add(Integer.parseInt(st.nextToken()));
-                    }
-
-                    flameTowers.add(new TowerSpawn(npcId, new Location(x, y, z), zoneList));
-                } catch (Exception e) {
-                    log.warn("Error while loading flame tower(s) for {} castle.", castle.getName());
-                }
-            }
-
-            loadedControlTowers.put(castle.getResidenceId(), List.copyOf(controlTowers));
-            loadedFlameTowers.put(castle.getResidenceId(), List.copyOf(flameTowers));
-            final MercTicketManager mercTickets = MercTicketManager.getInstance();
-            mercTickets.setMaxAllowedMerc(
+            final CastleTemplate places = CastleData.getInstance().getCastle(castle.getResidenceId());
+            final List<TowerSpawn> flameTowers = places.flameTowers().stream()
+                    .map(tower -> new TowerSpawn(tower.npcId(), tower.toLocation(), tower.zones()))
+                    .toList();
+            loadedControlTowers.put(
                     castle.getResidenceId(),
-                    siegeConfig.getInt(
-                            castle.getName() + "MaxMercenaries",
-                            mercTickets.getMaxAllowedMerc(castle.getResidenceId())));
+                    places.controlTowers().stream()
+                            .map(tower -> new TowerSpawn(tower.npcId(), tower.toLocation()))
+                            .toList());
+            loadedFlameTowers.put(castle.getResidenceId(), flameTowers);
 
             final List<CastleTrapUpgrade> traps = storedTraps.getOrDefault(castle.getResidenceId(), List.of());
             if (castle.getOwnerId() != 0) {
@@ -320,42 +251,42 @@ public class SiegeManager {
 
     public int getSiegeCycle() {
         WorldPartition.assertOwner();
-        return siegeCycle;
+        return settings.weeksBetween();
     }
 
     public int getAttackerMaxClans() {
         WorldPartition.assertOwner();
-        return attackerMaxClans;
+        return settings.maxAttackers();
     }
 
-    public int getAttackerRespawnDelay() {
+    public Duration getAttackerRespawnDelay() {
         WorldPartition.assertOwner();
-        return attackerRespawnDelay;
+        return settings.resurrectionDelay();
     }
 
     public int getDefenderMaxClans() {
         WorldPartition.assertOwner();
-        return defenderMaxClans;
+        return settings.maxDefenders();
     }
 
     public int getFlagMaxCount() {
         WorldPartition.assertOwner();
-        return flagMaxCount;
+        return settings.flagsPerClan();
     }
 
     public int getSiegeClanMinLevel() {
         WorldPartition.assertOwner();
-        return siegeClanMinLevel;
+        return settings.minClanLevel();
     }
 
-    public int getSiegeLength() {
+    public Duration getSiegeLength() {
         WorldPartition.assertOwner();
-        return siegeLength;
+        return settings.length();
     }
 
     public int getBloodAllianceReward() {
         WorldPartition.assertOwner();
-        return bloodAllianceReward;
+        return settings.bloodAlliances();
     }
 
     public List<TowerSpawn> getControlTowers(int castleId) {

@@ -263,3 +263,65 @@ Rates.ini | BossDropEnable | l2nx.rates.raid-extra.enabled | False
 Rates.ini | BossDropMinLevel | l2nx.rates.raid-extra.min-level | 40
 Rates.ini | BossDropMaxLevel | l2nx.rates.raid-extra.max-level | 999
 Rates.ini | BossDropList | l2nx.rates.raid-extra.items | 4356,1,2,100; | 4356x1-2 100%
+Siege.ini | SiegeCycle | l2nx.siege.weeks-between | 2
+Siege.ini | SiegeLength | l2nx.siege.length | 120 | 2h
+Siege.ini | MaxFlags | l2nx.siege.flags-per-clan | 1
+Siege.ini | SiegeClanMinLevel | l2nx.siege.min-clan-level | 5
+Siege.ini | AttackerMaxClans | l2nx.siege.max-attackers | 500
+Siege.ini | DefenderMaxClans | l2nx.siege.max-defenders | 500
+Siege.ini | AttackerRespawn | l2nx.siege.resurrection-delay | 0 | 0s
+Siege.ini | BloodAllianceReward | l2nx.siege.blood-alliances | 1
+Siege.ini | GludioControlTower1 | data/Castles.xml, Gludio, controlTower 1 | -18325,112811,-2377,13002 | <controlTower npcId="13002" x="-18325" y="112811" z="-2377" />
+Siege.ini | GludioControlTower2 | data/Castles.xml, Gludio, controlTower 2 | -18048,107098,-2378,13002 | <controlTower npcId="13002" x="-18048" y="107098" z="-2378" />
+Siege.ini | GludioControlTower3 | data/Castles.xml, Gludio, controlTower 3 | -18113,108597,-2343,13002 | <controlTower npcId="13002" x="-18113" y="108597" z="-2343" />
+Siege.ini | GludioFlameTower1 | data/Castles.xml, Gludio, flameTower 1 | -18154,107591,-2560,13004,70017,70019 | <flameTower number="1" npcId="13004" x="-18154" y="107591" z="-2560" zones="70017 70019" />
+Siege.ini | GludioFlameTower2 | data/Castles.xml, Gludio, flameTower 2 | -19329,108154,-2384,13004,70018,70020 | <flameTower number="2" npcId="13004" x="-19329" y="108154" z="-2384" zones="70018 70020" />
+Siege.ini | GludioMaxMercenaries | data/Castles.xml, Gludio, maxMercenaries | 100
+Siege.ini | DionControlTower1 | data/Castles.xml, Dion, controlTower 1 | 22285,156939,-2571,13002 | <controlTower npcId="13002" x="22285" y="156939" z="-2571" />
+Siege.ini | DionControlTower2 | data/Castles.xml, Dion, controlTower 2 | 22008,162652,-2572,13002 | <controlTower npcId="13002" x="22008" y="162652" z="-2572" />
+Siege.ini | DionControlTower3 | data/Castles.xml, Dion, controlTower 3 | 22073,161153,-2537,13002 | <controlTower npcId="13002" x="22073" y="161153" z="-2537" />
+Siege.ini | DionFlameTower1 | data/Castles.xml, Dion, flameTower 1 | 22114,162159,-2754,13004,70021,70023 | <flameTower number="1" npcId="13004" x="22114" y="162159" z="-2754" zones="70021 70023" />
+Siege.ini | DionFlameTower2 | data/Castles.xml, Dion, flameTower 2 | 23289,161596,-2578,13004,70022,70024 | <flameTower number="2" npcId="13004" x="23289" y="161596" z="-2578" zones="70022 70024" />
+Siege.ini | DionMaxMercenaries | data/Castles.xml, Dion, maxMercenaries | 150
+Siege.ini | GiranControlTower1 | data/Castles.xml, Giran, controlTower 1 | 113115,144829,-2446,13002 | <controlTower npcId="13002" x="113115" y="144829" z="-2446" />
+Siege.ini | GiranControlTower2 | data/Castles.xml, Giran, controlTower 2 | 118828,145106,-2447,13002 | <controlTower npcId="13002" x="118828" y="145106" z="-2447" />
+Siege.ini | GiranControlTower3 | data/Castles.xml, Giran, controlTower 3 | 117329,145041,-2412,13002 | <controlTower npcId="13002" x="117329" y="145041" z="-2412" />
+Siege.ini | GiranFlameTower1 | data/Castles.xml, Giran, flameTower 1 | 118331,145055,-2627,13004,70025,70027 | <flameTower number="1" npcId="13004" x="118331" y="145055" z="-2627" zones="70025 70027" />
+Siege.ini | GiranFlameTower2 | data/Castles.xml, Giran, flameTower 2 | 117768,143880,-2451,13004,70026,70028 | <flameTower number="2" npcId="13004" x="117768" y="143880" z="-2451" zones="70026 70028" />
+Siege.ini | GiranMaxMercenaries | data/Castles.xml, Giran, maxMercenaries | 200
+Siege.ini | OrenControlTower1 | data/Castles.xml, Oren, controlTower 1 | 79193,36977,-2167,13002 | <controlTower npcId="13002" x="79193" y="36977" z="-2167" />
+Siege.ini | OrenControlTower2 | data/Castles.xml, Oren, controlTower 2 | 84906,37254,-2168,13002 | <controlTower npcId="13002" x="84906" y="37254" z="-2168" />
+Siege.ini | OrenControlTower3 | data/Castles.xml, Oren, controlTower 3 | 83407,37189,-2133,13002 | <controlTower npcId="13002" x="83407" y="37189" z="-2133" />
+Siege.ini | OrenFlameTower1 | data/Castles.xml, Oren, flameTower 1 | 84407,37150,-2354,13004,70029,70031 | <flameTower number="1" npcId="13004" x="84407" y="37150" z="-2354" zones="70029 70031" />
+Siege.ini | OrenFlameTower2 | data/Castles.xml, Oren, flameTower 2 | 83844,35975,-2178,13004,70030,70032 | <flameTower number="2" npcId="13004" x="83844" y="35975" z="-2178" zones="70030 70032" />
+Siege.ini | OrenMaxMercenaries | data/Castles.xml, Oren, maxMercenaries | 300
+Siege.ini | AdenControlTower1 | data/Castles.xml, Aden, controlTower 1 | 148774,2351,-389,13002 | <controlTower npcId="13002" x="148774" y="2351" z="-389" />
+Siege.ini | AdenControlTower2 | data/Castles.xml, Aden, controlTower 2 | 147456,5724,158,13002 | <controlTower npcId="13002" x="147456" y="5724" z="158" />
+Siege.ini | AdenControlTower3 | data/Castles.xml, Aden, controlTower 3 | 146137,2352,-389,13002 | <controlTower npcId="13002" x="146137" y="2352" z="-389" />
+Siege.ini | AdenFlameTower1 | data/Castles.xml, Aden, flameTower 1 | 149976,1583,-450,13004,70008,70016,70007,70015,70006,70014,70005,70013 | <flameTower number="1" npcId="13004" x="149976" y="1583" z="-450" zones="70008 70016 70007 70015 70006 70014 70005 70013" />
+Siege.ini | AdenFlameTower2 | data/Castles.xml, Aden, flameTower 2 | 144955,1603,-450,13004,70004,70012,70003,70011,70002,70010,70001,70009 | <flameTower number="2" npcId="13004" x="144955" y="1603" z="-450" zones="70004 70012 70003 70011 70002 70010 70001 70009" />
+Siege.ini | AdenMaxMercenaries | data/Castles.xml, Aden, maxMercenaries | 400
+Siege.ini | InnadrilControlTower1 | data/Castles.xml, Innadril, controlTower 1 | 116236,245718,-667,13002 | <controlTower npcId="13002" x="116236" y="245718" z="-667" />
+Siege.ini | InnadrilControlTower2 | data/Castles.xml, Innadril, controlTower 2 | 115959,251431,-667,13002 | <controlTower npcId="13002" x="115959" y="251431" z="-667" />
+Siege.ini | InnadrilControlTower3 | data/Castles.xml, Innadril, controlTower 3 | 116024,249932,-633,13002 | <controlTower npcId="13002" x="116024" y="249932" z="-633" />
+Siege.ini | InnadrilFlameTower1 | data/Castles.xml, Innadril, flameTower 1 | 116065,250938,-850,13004,70033,70035 | <flameTower number="1" npcId="13004" x="116065" y="250938" z="-850" zones="70033 70035" />
+Siege.ini | InnadrilFlameTower2 | data/Castles.xml, Innadril, flameTower 2 | 117240,250375,-674,13004,70034,70036 | <flameTower number="2" npcId="13004" x="117240" y="250375" z="-674" zones="70034 70036" />
+Siege.ini | InnadrilMaxMercenaries | data/Castles.xml, Innadril, maxMercenaries | 400
+Siege.ini | GoddardControlTower1 | data/Castles.xml, Goddard, controlTower 1 | 144672,-48832,-1742,13002 | <controlTower npcId="13002" x="144672" y="-48832" z="-1742" />
+Siege.ini | GoddardControlTower2 | data/Castles.xml, Goddard, controlTower 2 | 150240,-48832,-1742,13002 | <controlTower npcId="13002" x="150240" y="-48832" z="-1742" />
+Siege.ini | GoddardControlTower3 | data/Castles.xml, Goddard, controlTower 3 | 147456,-49200,-1619,13002 | <controlTower npcId="13002" x="147456" y="-49200" z="-1619" />
+Siege.ini | GoddardFlameTower1 | data/Castles.xml, Goddard, flameTower 1 | 148144,-46992,-1609,13004,70037,70039 | <flameTower number="1" npcId="13004" x="148144" y="-46992" z="-1609" zones="70037 70039" />
+Siege.ini | GoddardFlameTower2 | data/Castles.xml, Goddard, flameTower 2 | 146784,-46992,-1609,13004,70038,70040 | <flameTower number="2" npcId="13004" x="146784" y="-46992" z="-1609" zones="70038 70040" />
+Siege.ini | GoddardMaxMercenaries | data/Castles.xml, Goddard, maxMercenaries | 400
+Siege.ini | RuneControlTower1 | data/Castles.xml, Rune, controlTower 1 | 16565,-50318,-641,13002 | <controlTower npcId="13002" x="16565" y="-50318" z="-641" />
+Siege.ini | RuneControlTower2 | data/Castles.xml, Rune, controlTower 2 | 16559,-48000,-641,13002 | <controlTower npcId="13002" x="16559" y="-48000" z="-641" />
+Siege.ini | RuneControlTower3 | data/Castles.xml, Rune, controlTower 3 | 10775,-48481,83,13002 | <controlTower npcId="13002" x="10775" y="-48481" z="83" />
+Siege.ini | RuneFlameTower1 | data/Castles.xml, Rune, flameTower 1 | 12864,-47440,-1087,13004,70041,70043 | <flameTower number="1" npcId="13004" x="12864" y="-47440" z="-1087" zones="70041 70043" />
+Siege.ini | RuneFlameTower2 | data/Castles.xml, Rune, flameTower 2 | 12225,-50767,1248,13004,70042,70044 | <flameTower number="2" npcId="13004" x="12225" y="-50767" z="1248" zones="70042 70044" />
+Siege.ini | RuneMaxMercenaries | data/Castles.xml, Rune, maxMercenaries | 400
+Siege.ini | SchuttgartControlTower1 | data/Castles.xml, Schuttgart, controlTower 1 | 80334,-152898,-8,13002 | <controlTower npcId="13002" x="80334" y="-152898" z="-8" />
+Siege.ini | SchuttgartControlTower2 | data/Castles.xml, Schuttgart, controlTower 2 | 74775,-152928,-8,13002 | <controlTower npcId="13002" x="74775" y="-152928" z="-8" />
+Siege.ini | SchuttgartControlTower3 | data/Castles.xml, Schuttgart, controlTower 3 | 77547,-153246,112,13002 | <controlTower npcId="13002" x="77547" y="-153246" z="112" />
+Siege.ini | SchuttgartFlameTower1 | data/Castles.xml, Schuttgart, flameTower 1 | 76872,-151043,120,13004,70045,70047 | <flameTower number="1" npcId="13004" x="76872" y="-151043" z="120" zones="70045 70047" />
+Siege.ini | SchuttgartFlameTower2 | data/Castles.xml, Schuttgart, flameTower 2 | 78233,-151037,120,13004,70046,70048 | <flameTower number="2" npcId="13004" x="78233" y="-151037" z="120" zones="70046 70048" />
+Siege.ini | SchuttgartMaxMercenaries | data/Castles.xml, Schuttgart, maxMercenaries | 400

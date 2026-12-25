@@ -17,6 +17,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.highfive.data.holders.CastleTemplate;
+import app.l2nx.highfive.data.xml.CastleData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -136,7 +138,7 @@ class MercTicketManagerTest {
     @Nested
     class Load {
         @Test
-        void load_shouldDropNoMoreTicketsThanTheCastleLimit_whenTheLimitWasSetBefore() {
+        void load_shouldDropNoMoreTicketsThanTheCastleLimit() {
             when(repository.findAllInHiringOrder())
                     .thenReturn(List.of(mercenary(35_010, X), mercenary(35_011, X + 500)));
             final Castle castle = mock(Castle.class);
@@ -145,17 +147,22 @@ class MercTicketManagerTest {
             final CastleManager castles = mock(CastleManager.class);
             when(castles.getCastle(anyInt(), anyInt(), anyInt())).thenReturn(castle);
 
+            final CastleData data = mock(CastleData.class);
+            when(data.getCastle(GLUDIO))
+                    .thenReturn(CastleTemplate.builder().maxMercenaries(1).build());
+
             try (MockedStatic<CastleManager> castleBridge = mockStatic(CastleManager.class);
+                    MockedStatic<CastleData> dataBridge = mockStatic(CastleData.class);
                     MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
                     MockedStatic<World> _ = mockStatic(World.class);
                     MockedConstruction<Item> tickets = mockConstruction(Item.class);
                     MockedStatic<GroundItem> _ = mockStatic(GroundItem.class)) {
                 castleBridge.when(CastleManager::getInstance).thenReturn(castles);
+                dataBridge.when(CastleData::getInstance).thenReturn(data);
                 idBridge.when(IdManager::getInstance).thenReturn(mock(IdManager.class));
 
                 final int actual = WorldLoopExtension.callInPass(() -> {
                     final MercTicketManager manager = manager();
-                    manager.setMaxAllowedMerc(GLUDIO, 1);
                     manager.load();
                     return manager.getMaxAllowedMerc(GLUDIO);
                 });
