@@ -9,10 +9,10 @@ import app.l2nx.highfive.util.StatSet;
 import java.util.Map;
 
 /** An {@link Attackable} over a bare template: no datapack, no skills. Build it on the world loop. */
-class TestAttackable extends Attackable {
+public class TestAttackable extends Attackable {
     static final int NPC_ID = 20_545;
 
-    TestAttackable() {
+    public TestAttackable() {
         super(template());
     }
 
