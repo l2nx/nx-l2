@@ -132,6 +132,7 @@ import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.freight.FreightReceivers;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
@@ -264,8 +265,6 @@ import app.l2nx.highfive.world.casting.CastRules;
 import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.zone.Compass;
-import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Duration;
@@ -273,7 +272,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -351,8 +349,6 @@ public class Player extends Playable {
     private Party party;
 
     private Weapon fistsWeaponItem;
-
-    private final Int2ObjectLinkedOpenHashMap<String> accountChars = new Int2ObjectLinkedOpenHashMap<>();
 
     private StoredCharacter.WorldEntry storedWorldEntry;
 
@@ -546,12 +542,6 @@ public class Player extends Playable {
     public Weapon getFistsWeaponItem() {
         WorldPartition.assertOwner();
         return fistsWeaponItem;
-    }
-
-    /** @return the other characters of the account by object id, in the order of the character list */
-    public Map<Integer, String> getAccountChars() {
-        WorldPartition.assertOwner();
-        return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(accountChars));
     }
 
     public boolean isInventoryDisabled() {
@@ -1576,7 +1566,7 @@ public class Player extends Playable {
 
         stored.otherCharacters()
                 .forEach((id, name) ->
-                        player.accountChars.put(IdManager.getInstance().handleOf(id), name));
+                        FreightReceivers.add(player, IdManager.getInstance().handleOf(id), name));
         ContactList.of(player).restore(stored.contacts());
         BlockLists.restore(player, handles(stored.blocked()));
 
@@ -1660,7 +1650,7 @@ public class Player extends Playable {
         FriendLists.remove(this, handle);
         BlockLists.remove(this, handle);
         ContactList.of(this).forget(deletedId);
-        accountChars.remove(handle);
+        FreightReceivers.forget(this, handle);
     }
 
     private static List<Integer> handles(List<UUID> ids) {

@@ -36,7 +36,6 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,7 +80,7 @@ class FreightsTest {
         slice.when(WorldFreight::getInstance).thenReturn(freight);
         items.giveBag(player, 80, 20, 1_000);
         when(player.getAdena()).thenCallRealMethod();
-        when(player.getAccountChars()).thenReturn(Map.of(RECEIVER, "Alice"));
+        WorldLoopExtension.runInPass(() -> FreightReceivers.add(player, RECEIVER, "Alice"));
         milk = hold(MILK, true, 10);
         WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.adena(), PRICE));
     }
