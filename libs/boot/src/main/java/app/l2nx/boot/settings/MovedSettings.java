@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.core.io.ClassPathResource;
 
@@ -24,25 +25,36 @@ import org.springframework.core.io.ClassPathResource;
  * it would run with other settings than its owner believes.
  */
 public final class MovedSettings {
-    private static final int COLUMNS = 4;
+    private static final Pattern COLUMN = Pattern.compile("\\s*\\|\\s*");
 
     private final List<Moved> settings;
 
-    /** @param shipped the value in the file we gave out */
-    public record Moved(String file, String key, String name, String shipped) {}
+    /**
+     * @param shipped the value in the file we gave out
+     * @param now the same value as it is written today
+     */
+    public record Moved(String file, String key, String name, String shipped, String now) {
+        private static Moved of(String[] columns) {
+            return new Moved(columns[0], columns[1], columns[2], columns[3], columns[columns.length - 1]);
+        }
+
+        private String with(String value) {
+            return name + ": " + value + (now.equals(shipped) ? "" : " (written today like: " + now + ")");
+        }
+    }
 
     private MovedSettings(List<Moved> settings) {
         this.settings = settings;
     }
 
-    /** @param resource a line for each setting: file;old key;new name;value we shipped */
+    /** @param resource a line for each setting, with bars between the columns, which are those of {@link Moved} */
     public static MovedSettings read(ClassLoader classLoader, String resource) {
         try (InputStream table = new ClassPathResource(resource, classLoader).getInputStream()) {
             return new MovedSettings(new String(table.readAllBytes(), StandardCharsets.UTF_8)
                     .lines()
                     .filter(line -> !line.isBlank() && !line.startsWith("#"))
-                    .map(line -> line.split(";", COLUMNS))
-                    .map(line -> new Moved(line[0], line[1], line[2], line[3]))
+                    .map(COLUMN::split)
+                    .map(Moved::of)
                     .toList());
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read " + resource, e);
@@ -78,7 +90,7 @@ public final class MovedSettings {
         for (Moved setting : moved) {
             final String value = old.getProperty(setting.key());
             if ((value != null) && !value.trim().equalsIgnoreCase(setting.shipped())) {
-                changes.add(setting.name() + ": " + value.trim());
+                changes.add(setting.with(value.trim()));
             }
         }
         return changes;
