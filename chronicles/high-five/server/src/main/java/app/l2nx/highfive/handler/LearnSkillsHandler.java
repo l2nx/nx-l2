@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.handler;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -51,7 +51,7 @@ class LearnSkillsHandler implements DialogActionHandler<LearnSkills> {
             return;
         }
 
-        if (!PlayerConfig.ALT_GAME_SKILL_LEARN) {
+        if (!GameSettings.SKILL_LEARNING.get().anyClass()) {
             Folk.showSkillList(player, teacher, player.getPlayerClass());
         } else if (action.playerClass() != null) {
             Folk.showSkillList(player, teacher, action.playerClass());

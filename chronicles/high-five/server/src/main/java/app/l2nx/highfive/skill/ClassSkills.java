@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.skill;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
@@ -57,8 +58,9 @@ public final class ClassSkills {
 
     /** After a login, a new level or a change of class. */
     public static void grant(Player player) {
-        if (PlayerConfig.AUTO_LEARN_SKILLS) {
-            learnAll(player, PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
+        final SkillLearningSettings settings = GameSettings.SKILL_LEARNING.get();
+        if (settings.byItself()) {
+            learnAll(player, settings.forgottenScrolls(), true, settings.withoutItems());
         } else {
             learnAutomatic(player);
         }
@@ -93,6 +95,7 @@ public final class ClassSkills {
                 .getAllAvailableSkills(
                         player, player.getPlayerClass(), includeByFs, includeAutoGet, includeRequiredItems);
         final List<Skill> learned = new ArrayList<>();
+        final boolean byItself = GameSettings.SKILL_LEARNING.get().byItself();
         for (Skill skill : skills) {
             final int learnedLevel = Skills.levelFrom(player, SkillSource.LEARNED, skill.getId());
             if (learnedLevel == skill.getLevel()) {
@@ -109,14 +112,14 @@ public final class ClassSkills {
 
             learned.add(skill);
 
-            if (PlayerConfig.AUTO_LEARN_SKILLS) {
+            if (byItself) {
                 Shortcuts.changeSkillLevel(player, skill.getId(), skill.getLevel());
             }
         }
 
         LearnedSkills.learn(player, PlayerClasses.of(player).getIndex(), learned);
 
-        if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
+        if (byItself && (skillCounter > 0)) {
             Shortcuts.show(player);
             player.tell(ServerTextShown.builder(ServerText.NEW_SKILLS_LEARNED)
                     .number(skillCounter)

@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.skill.holders;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.SocialClass;
@@ -184,7 +184,7 @@ public class SkillLearn {
 
         // If the alternative skill learn system is enabled and the player is learning a skill from a different class
         // apply a fee.
-        if (PlayerConfig.ALT_GAME_SKILL_LEARN && (playerClass != learningClass)) {
+        if (GameSettings.SKILL_LEARNING.get().anyClass() && (playerClass != learningClass)) {
             // If the player is learning a skill from other class type (mage learning warrior skills or vice versa) the
             // fee is higher.
             if (playerClass.isMage() != learningClass.isMage()) {

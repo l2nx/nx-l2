@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.ai.others.ClassMaster;
 
 import app.l2nx.highfive.clan.ClanGrowth;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.ClassListData;
@@ -51,6 +51,7 @@ import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.ClassSkills;
+import app.l2nx.highfive.skill.SkillLearningSettings;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import java.io.File;
@@ -382,12 +383,9 @@ public class ClassMaster extends Script implements IXmlReader {
                     }
 
                     ClassTransfers.transfer(player, classId);
-                    if (PlayerConfig.AUTO_LEARN_SKILLS) {
-                        ClassSkills.learnAll(
-                                player,
-                                PlayerConfig.AUTO_LEARN_FS_SKILLS,
-                                true,
-                                PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
+                    final SkillLearningSettings settings = GameSettings.SKILL_LEARNING.get();
+                    if (settings.byItself()) {
+                        ClassSkills.learnAll(player, settings.forgottenScrolls(), true, settings.withoutItems());
                     }
 
                     player.broadcastUserInfo();
@@ -682,9 +680,9 @@ public class ClassMaster extends Script implements IXmlReader {
             }
 
             ClassTransfers.transfer(player, newClass.getId());
-            if (PlayerConfig.AUTO_LEARN_SKILLS) {
-                ClassSkills.learnAll(
-                        player, PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
+            final SkillLearningSettings settings = GameSettings.SKILL_LEARNING.get();
+            if (settings.byItself()) {
+                ClassSkills.learnAll(player, settings.forgottenScrolls(), true, settings.withoutItems());
             }
 
             player.broadcastUserInfo();

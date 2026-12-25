@@ -10,10 +10,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.view.Revived;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -34,16 +35,14 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.FAKE_DEATH")
 class FakeDeathsTest {
     private final Player player = WorldTestObjects.player(1);
-    private final int protection = PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION;
-    private final boolean standsUp = PlayerConfig.FAKE_DEATH_DAMAGE_STAND;
+    private final ChangedSetting<FakeDeathSettings> configured =
+            ChangedSetting.of(GameSettings.FAKE_DEATH, "spared-after=5s", "ends-when-hurt=true");
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION = 5;
-        PlayerConfig.FAKE_DEATH_DAMAGE_STAND = true;
         when(player.getAI()).thenReturn(mock(PlayerAI.class));
         when(player.vitals()).thenReturn(new Vitals());
         // As the effect does when it is taken off.
@@ -57,8 +56,7 @@ class FakeDeathsTest {
 
     @AfterEach
     void tearDown() {
-        PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION = protection;
-        PlayerConfig.FAKE_DEATH_DAMAGE_STAND = standsUp;
+        configured.close();
     }
 
     @Test
@@ -85,7 +83,7 @@ class FakeDeathsTest {
 
     @Test
     void getUpWhenHurt_shouldLeaveOneLying_whenTheServerIsSetSo() {
-        PlayerConfig.FAKE_DEATH_DAMAGE_STAND = false;
+        configured.to("spared-after=5s", "ends-when-hurt=false");
 
         final boolean lying = WorldLoopExtension.callInPass(() -> {
             try (MockedStatic<Replication> _ = mockStatic(Replication.class)) {

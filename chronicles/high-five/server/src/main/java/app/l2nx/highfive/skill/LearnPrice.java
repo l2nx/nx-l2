@@ -20,7 +20,7 @@
  */
 package app.l2nx.highfive.skill;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -46,9 +46,10 @@ public record LearnPrice(int points, List<ItemHolder> items) {
     }
 
     private static boolean asksForItems(SkillTreeKind kind, SkillLearn learn) {
+        final SkillLearningSettings settings = GameSettings.SKILL_LEARNING.get();
         if (kind == SkillTreeKind.PLEDGE) {
-            return PlayerConfig.LIFE_CRYSTAL_NEEDED;
+            return settings.clanNeedsItems();
         }
-        return PlayerConfig.DIVINE_SP_BOOK_NEEDED || (learn.getSkillId() != CommonSkill.DIVINE_INSPIRATION.getId());
+        return settings.divineInspirationNeedsBook() || (learn.getSkillId() != CommonSkill.DIVINE_INSPIRATION.getId());
     }
 }

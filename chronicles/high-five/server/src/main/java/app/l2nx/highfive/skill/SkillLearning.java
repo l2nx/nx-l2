@@ -22,7 +22,7 @@ package app.l2nx.highfive.skill;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -140,7 +140,7 @@ public class SkillLearning {
     }
 
     public static boolean mayTransform(Player player) {
-        if (PlayerConfig.ALLOW_TRANSFORM_WITHOUT_QUEST) {
+        if (GameSettings.SKILL_LEARNING.get().transformationsWithoutQuest()) {
             return true;
         }
 

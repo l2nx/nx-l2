@@ -116,6 +116,18 @@ The world loop, on which the game runs.
 | `blocked-pass-warning` | `2s`    | a pass running longer than this gets the loop thread's stack logged, once per multiple of this duration                                                                |
 | `blocked-pass-exit`    | none    | a pass running longer than this exits the process; `null` keeps a blocked loop running                                                                                 |
 
+## l2nx.fake-death
+
+`//reload config` changes these while the server runs.
+
+A player that plays dead.
+
+| Setting           | Default | Meaning                                                                      |
+| ----------------- | ------- | ---------------------------------------------------------------------------- |
+| `spared-after`    | `0s`    | it has got up: monsters do not attack it on sight for so long, 0 for no time |
+| `loses-attackers` | `false` | whether those who had it as their target have none when it lies down         |
+| `ends-when-hurt`  | `true`  | whether a blow makes it get up                                               |
+
 ## l2nx.flood-protection
 
 `//reload config` changes these while the server runs.
@@ -1106,6 +1118,25 @@ The mode in which a player gets no whispers.
 | ---------------- | ------- | --------------------------------------------------------------- |
 | `admits-answers` | `false` | whether those may answer the player has written to in this mode |
 
+## l2nx.skill.learning
+
+`//reload config` changes these while the server runs.
+
+How a player comes to its skills.
+
+| Setting                         | Default    | Meaning                                                                                                                                          |
+| ------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `by-itself`                     | `false`    | whether a player knows every skill of its class as soon as it has the level, without a trainer                                                   |
+| `without-items`                 | `false`    | of those learnt by itself, also the ones a trainer asks an item for                                                                              |
+| `forgotten-scrolls`             | `false`    | of those learnt by itself, also the ones of the Forgotten Scrolls                                                                                |
+| `divine-inspiration`            | `false`    | whether Divine Inspiration is learnt by itself                                                                                                   |
+| `divine-inspiration-needs-book` | `true`     | whether a trainer asks for the book of Divine Inspiration                                                                                        |
+| `clan-needs-items`              | `true`     | whether the skills of a clan cost items, as Life Crystals                                                                                        |
+| `any-class`                     | `false`    | whether trainers teach the skills of every class; those of another one cost twice the skill points, and three times between a fighter and a mage |
+| `transformations-without-quest` | `false`    | whether transformations are taught without the quest                                                                                             |
+| `certificate-reset`             | `10000000` | adena for taking back the skills of the certificates of a subclass                                                                               |
+| `transfer-reset`                | `10000000` | adena for taking back the skills healers have transferred                                                                                        |
+
 ## l2nx.skill.trigger
 
 `//reload config` changes these while the server runs.
@@ -1115,6 +1146,17 @@ Skills that go off by themselves, as at a hit.
 | Setting          | Default | Meaning                                                                           |
 | ---------------- | ------- | --------------------------------------------------------------------------------- |
 | `obey-pvp-rules` | `false` | whether such a skill of a player asks, like one that is cast, whom it may land on |
+
+## l2nx.subclass
+
+`//reload config` changes these while the server runs.
+
+Other classes a character may have beside its first.
+
+| Setting           | Default | Meaning                                                                                      |
+| ----------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `without-quests`  | `false` | whether one is added without the quests                                                      |
+| `at-every-master` | `false` | whether every village master changes to every class, not only to those of its race and guild |
 
 ## l2nx.teleport
 

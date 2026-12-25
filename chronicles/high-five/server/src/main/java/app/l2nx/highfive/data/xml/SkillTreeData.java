@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -533,7 +533,7 @@ public class SkillTreeData implements IXmlReader {
 
         for (SkillLearn skill : skills.values()) {
             if (((skill.getSkillId() == CommonSkill.DIVINE_INSPIRATION.getId())
-                    && (!PlayerConfig.AUTO_LEARN_DIVINE_INSPIRATION && includeAutoGet)
+                    && (!GameSettings.SKILL_LEARNING.get().divineInspiration() && includeAutoGet)
                     && !player.isGM())) {
                 continue;
             }

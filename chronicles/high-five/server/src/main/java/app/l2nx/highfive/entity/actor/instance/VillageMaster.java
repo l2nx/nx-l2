@@ -35,7 +35,6 @@ import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clan.ClanSubunitManagement;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -180,7 +179,7 @@ public class VillageMaster extends Folk {
 
     public String getSubClassMenu(Race race) {
         WorldPartition.assertOwner();
-        if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE || (race != Race.KAMAEL)) {
+        if (GameSettings.SUBCLASS.get().atEveryMaster() || (race != Race.KAMAEL)) {
             return "data/html/villagemaster/SubClass.htm";
         }
 
@@ -221,7 +220,7 @@ public class VillageMaster extends Folk {
 
     public boolean isMasterOf(PlayerClass pclass) {
         WorldPartition.assertOwner();
-        if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE) {
+        if (GameSettings.SUBCLASS.get().atEveryMaster()) {
             return true;
         }
 
