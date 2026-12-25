@@ -21,7 +21,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.scripts.custom.SellBuff;
+package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -58,7 +58,7 @@ import org.apache.commons.lang3.math.NumberUtils;
  * Sell Buffs bypass commands.
  * @author St3eT
  */
-public class SellBuffBypassHandler extends Script implements IBypassHandler {
+public class SellBuffLink extends Script implements IBypassHandler {
     private static final String[] COMMANDS = {
         "sellbuffadd",
         "sellbuffaddskill",
@@ -72,7 +72,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
         "sellbuffstop",
     };
 
-    private SellBuffBypassHandler() {
+    private SellBuffLink() {
         if (GameSettings.BUFF_SALE.get().enabled()) {
             addHandler(BypassHandler.getInstance(), this);
         }
@@ -425,6 +425,6 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
     }
 
     public static void main(String[] args) {
-        new SellBuffBypassHandler();
+        new SellBuffLink();
     }
 }

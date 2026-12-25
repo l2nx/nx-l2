@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.scripts.custom.SellBuff;
+package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
@@ -30,12 +30,12 @@ import app.l2nx.highfive.mechanics.script.Script;
  * Sell Buffs voiced commands.
  * @author St3eT
  */
-public class SellBuffCommandHandler extends Script implements IVoicedCommandHandler {
+public class SellBuff extends Script implements IVoicedCommandHandler {
     private static final String[] COMMANDS = {
         "sellbuff", "sellbuffs",
     };
 
-    private SellBuffCommandHandler() {
+    private SellBuff() {
         if (GameSettings.BUFF_SALE.get().enabled()) {
             addHandler(VoicedCommandHandler.getInstance(), this);
         }
@@ -60,6 +60,6 @@ public class SellBuffCommandHandler extends Script implements IVoicedCommandHand
     }
 
     public static void main(String[] args) {
-        new SellBuffCommandHandler();
+        new SellBuff();
     }
 }
