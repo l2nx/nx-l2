@@ -11,8 +11,10 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -30,6 +32,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.BuffSaleSettings;
 import app.l2nx.highfive.trade.BuffSales;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +52,7 @@ import org.mockito.MockedStatic;
 class SellBuffsManagerTest {
     private static final int SELLER_ID = 2;
     private static final int SKILL_ID = 1204;
+    private static final int BLAZING_SKIN = 1232;
 
     private final SellBuffsManager manager = new SellBuffsManager();
     private final Player seller = WorldTestObjects.player(SELLER_ID);
@@ -75,6 +79,25 @@ class SellBuffsManagerTest {
     @AfterEach
     void closeStatics() {
         statics.forEach(MockedStatic::close);
+    }
+
+    @Nested
+    class Load {
+        // Buff sales are off out of the box, so no start with the default settings reads their file.
+        @Test
+        @ResourceLock("GameSettings.BUFF_SALE")
+        void load_shouldAllowTheBuffsOfTheDatapack_whenBuffsAreSold() {
+            final Skill blazingSkin = mock(Skill.class);
+            when(blazingSkin.getId()).thenReturn(BLAZING_SKIN);
+            when(seller.getAllSkills()).thenReturn(List.of(blazingSkin));
+
+            try (ChangedSetting<BuffSaleSettings> _ = ChangedSetting.of(GameSettings.BUFF_SALE, "enabled=true")) {
+                manager.load();
+            }
+            WorldLoopExtension.runInPass(() -> manager.sendBuffChoiceMenu(seller, 0));
+
+            assertThat(shown).singleElement().asString().contains("sellbuffaddskill " + BLAZING_SKIN + " ");
+        }
     }
 
     @Nested
