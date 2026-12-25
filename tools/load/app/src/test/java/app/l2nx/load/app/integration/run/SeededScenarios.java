@@ -276,13 +276,16 @@ abstract class SeededScenarios {
         }
     }
 
-    /** Without the songs and dances, which a logout ends on servers with the settings of the game. */
+    /**
+     * Without the songs and dances, which a logout ends on servers with the settings of the game. Only a noble can bless
+     * itself again after a death.
+     */
     private void assertBuffs() throws SQLException {
         try (Connection connection = connect();
                 Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery("""
-                    SELECT count(*) FILTER (WHERE buffs = 21), count(*)
-                    FROM (SELECT count(save.skill_id) AS buffs
+                    SELECT count(*) FILTER (WHERE buffs = 21 AND noble), count(*)
+                    FROM (SELECT soldier.noble, count(save.skill_id) AS buffs
                         FROM game.characters soldier
                         LEFT JOIN game.character_skill_saves save
                             ON save.character_id = soldier.id AND save.restore_type = 'EFFECT'
@@ -291,7 +294,7 @@ abstract class SeededScenarios {
                     """)) {
             row.next();
             assertThat(row.getInt(1))
-                    .as("soldiers with all buffs")
+                    .as("nobles with all buffs")
                     .isEqualTo(row.getInt(2))
                     .isEqualTo(BOTS - 1);
         }

@@ -120,6 +120,9 @@ final class GameWorld {
     /** "Somebody is making an attempt to resurrect you", a question. */
     private static final int RAISE = 1_510;
 
+    /** A question in words of the server. Of a load bot it only asks whether a game master means some of its commands. */
+    private static final int IN_WORDS = 1_987;
+
     /** "You have accepted the alliance". */
     private static final int ALLIANCE_ACCEPTED = 517;
 
@@ -211,11 +214,7 @@ final class GameWorld {
                         });
             case AcceptRaise _ -> {
                 revival = IntentKind.ACCEPT_RAISE;
-                final int question = raiseQuestion;
-                out.accept(frame -> frame.writeByte(DLG_ANSWER)
-                        .writeIntLE(RAISE)
-                        .writeIntLE(1)
-                        .writeIntLE(question));
+                agree(RAISE, raiseQuestion);
             }
             case ResurrectInPlace _ -> revive(IntentKind.RESURRECT_IN_PLACE, CRestartPoint.IN_PLACE);
             case UseItem use -> useItem(use.itemTemplateId());
@@ -373,10 +372,19 @@ final class GameWorld {
 
     /** The number of the question comes last, behind parameters of many kinds. */
     private void asked(ByteBuf body) {
-        if (body.getIntLE(body.readerIndex()) == RAISE) {
-            raiseQuestion = body.getIntLE(body.writerIndex() - Integer.BYTES);
+        final int text = body.getIntLE(body.readerIndex());
+        final int question = body.getIntLE(body.writerIndex() - Integer.BYTES);
+        if (text == RAISE) {
+            raiseQuestion = question;
             listener.observed(new RaiseOffered());
+        } else if (text == IN_WORDS) {
+            agree(text, question);
         }
+    }
+
+    private void agree(int text, int question) {
+        out.accept(frame ->
+                frame.writeByte(DLG_ANSWER).writeIntLE(text).writeIntLE(1).writeIntLE(question));
     }
 
     private void partyShown(ByteBuf body) {
