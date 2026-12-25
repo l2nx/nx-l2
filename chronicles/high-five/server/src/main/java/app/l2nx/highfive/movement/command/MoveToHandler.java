@@ -37,6 +37,7 @@ import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.Flights;
+import app.l2nx.highfive.movement.KeyboardMovement;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -113,7 +114,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             if (units > 0) {
                 places.followStraight(player, units, command.originX(), command.originY(), command.originZ());
             }
-            player.setCursorKeyMovement(false);
+            KeyboardMovement.end(player);
         } else {
             if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT && !Observers.isObserver(player)) {
                 player.getPort().emit(ActionCancelled.INSTANCE);
@@ -123,7 +124,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             if (isLedByItsClient(player)) {
                 takeStep(player, command.originX(), command.originY(), command.originZ());
             }
-            player.setCursorKeyMovement(true);
+            KeyboardMovement.begin(player);
         }
 
         final ClickMove click = GameMasterStates.clickMoveOf(player);

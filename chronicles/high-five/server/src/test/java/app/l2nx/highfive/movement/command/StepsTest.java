@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.movement.KeyboardMovement;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.Perils;
@@ -155,7 +156,7 @@ class StepsTest {
             when(stat.getMoveSpeed()).thenReturn((double) SPEED);
             when(player.getStat()).thenReturn(stat);
             when(player.isMoving()).thenReturn(true);
-            when(player.isCursorKeyMovement()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> KeyboardMovement.begin(player));
             when(player.getPort()).thenReturn(mock(ClientPort.class));
             when(player.getAI()).thenReturn(mock(PlayerAI.class));
             when(player.changedState(any())).thenReturn(mock(ChangedState.class));
