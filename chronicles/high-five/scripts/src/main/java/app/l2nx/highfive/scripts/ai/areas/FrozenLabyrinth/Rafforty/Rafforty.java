@@ -19,66 +19,49 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.FrozenLabyrinth.Rafforty;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Rafforty AI.
+ * Rafforty makes a blessed necklace of Freya of a plain one and a bottle of her soul.
+ *
  * @author malyelfik, Gladicek
  */
-public class Rafforty extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class Rafforty implements Script {
     private static final int RAFFORTY = 32020;
-
-    // Items
     private static final int NECKLACE = 16025;
     private static final int BLESSED_NECKLACE = 16026;
     private static final int BOTTLE = 16027;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        switch (event) {
-            case "32020-01.html": {
-                if (!hasQuestItems(player, NECKLACE)) {
-                    htmltext = "32020-02.html";
-                }
-                break;
-            }
-            case "32020-04.html": {
-                if (!hasQuestItems(player, BOTTLE)) {
-                    htmltext = "32020-05.html";
-                }
-                break;
-            }
-            case "32020-07.html": {
-                if (!hasQuestItems(player, BOTTLE, NECKLACE)) {
-                    return "32020-08.html";
-                }
+    private final Items items;
 
-                takeItems(player, NECKLACE, 1);
-                takeItems(player, BOTTLE, 1);
-                giveItems(player, BLESSED_NECKLACE, 1);
-                break;
-            }
+    @Override
+    public void register(ScriptRegistration on) {
+        on.npc(RAFFORTY)
+                .firstTalk("32020.html")
+                .pages("32020-03.html", "32020-06.html")
+                .link("32020-01.html", click -> show(click, NECKLACE, "32020-01.html", "32020-02.html"))
+                .link("32020-04.html", click -> show(click, BOTTLE, "32020-04.html", "32020-05.html"))
+                .link("32020-07.html", this::bless);
+    }
+
+    private void show(Click click, int item, String page, String pageWithoutIt) {
+        click.open(items.has(click.player(), item) ? page : pageWithoutIt);
+    }
+
+    private void bless(Click click) {
+        final Exchanged outcome = items.exchange(
+                click.player(),
+                List.of(Items.item(NECKLACE, 1), Items.item(BOTTLE, 1)),
+                List.of(Items.item(BLESSED_NECKLACE, 1)));
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? "32020-07.html" : "32020-08.html");
         }
-
-        return htmltext;
-    }
-
-    private Rafforty() {
-        addStartNpc(RAFFORTY);
-        addFirstTalkId(RAFFORTY);
-        addTalkId(RAFFORTY);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new Rafforty();
     }
 }

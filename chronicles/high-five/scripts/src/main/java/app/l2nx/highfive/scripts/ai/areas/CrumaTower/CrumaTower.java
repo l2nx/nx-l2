@@ -22,52 +22,38 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.CrumaTower;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Cruma Tower teleport AI.
+ * Mozella sends whoever is not too strong for it into Cruma Tower.
+ *
  * @author Plim, Skache
  */
-public class CrumaTower extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class CrumaTower implements Script {
     private static final int MOZELLA = 30483;
-
-    // Locations
-    private static final Location TELEPORT_LOC1 = new Location(17776, 113968, -11671);
-    private static final Location TELEPORT_LOC2 = new Location(17680, 113968, -11671);
-
-    // Misc
+    private static final Location WEST = new Location(17776, 113968, -11671);
+    private static final Location EAST = new Location(17680, 113968, -11671);
     private static final int MAX_LEVEL = 55;
 
-    private CrumaTower() {
-        addFirstTalkId(MOZELLA);
-        addStartNpc(MOZELLA);
-        addTalkId(MOZELLA);
-    }
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("ENTER")) {
-            if (player.getLevel() <= MAX_LEVEL) {
-                player.teleToLocation(getRandomBoolean() ? TELEPORT_LOC1 : TELEPORT_LOC2);
-                return null;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(MOZELLA).firstTalk("30483.html").link("ENTER", this::enter);
+    }
 
-            return "30483-1.html"; // Characters who are level 56 and above cannot enter the Cruma Tower.
+    private void enter(Click click) {
+        if (click.player().getLevel() <= MAX_LEVEL) {
+            movements.teleport(click.player(), ClockBridge.random().nextBoolean() ? WEST : EAST);
+        } else {
+            click.open("30483-1.html");
         }
-
-        return null;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new CrumaTower();
     }
 }
