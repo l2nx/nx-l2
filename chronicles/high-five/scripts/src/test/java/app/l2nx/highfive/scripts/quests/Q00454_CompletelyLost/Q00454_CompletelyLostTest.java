@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -322,7 +323,7 @@ class Q00454_CompletelyLostTest {
         when(random.nextInt(100)).thenReturn(draw);
         when(random.nextBoolean()).thenReturn(recipe);
 
-        try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+        try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS)) {
             clock.when(ClockBridge::random).thenReturn(random);
             play.talk(leader, ERMIAN);
         }

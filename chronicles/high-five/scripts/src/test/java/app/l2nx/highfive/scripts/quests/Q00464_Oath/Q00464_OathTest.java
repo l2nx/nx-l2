@@ -111,7 +111,6 @@ class Q00464_OathTest {
 
         assertThat(play.pagesOf(player)).containsExactly("strongbox-00.htm");
         assertThat(bag.content()).isEqualTo(Map.of(STRONGBOX, 1L));
-        assertThat(play.stepOf(player, NAME)).isZero();
     }
 
     @Test

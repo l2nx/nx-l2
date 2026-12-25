@@ -25,6 +25,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ItemOpened;
 import app.l2nx.highfive.script.Kill;
@@ -32,7 +33,6 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.IntStream;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
@@ -149,28 +149,23 @@ public final class Q00464_Oath implements Script {
                 .requires(player -> player.getLevel() >= MIN_LEVEL, "strongbox-00.htm")
                 .begin("strongbox-02.html", this::openTheStrongbox);
 
-        quest.giveAgain(items, LIBRARIAN_SOPHIA, BOOK_OF_SILENCE, WILL_OF_THE_BOOK);
-        quest.talk(LIBRARIAN_SOPHIA).atStep(WILL_OF_THE_BOOK).open("32596-01.html");
+        quest.talk(LIBRARIAN_SOPHIA)
+                .atStep(WILL_OF_THE_BOOK)
+                .run(talk -> askForTheBook(talk, BOOK_OF_SILENCE, "32596-01.html"));
         quest.link(LIBRARIAN_SOPHIA, "32596-02.html", "32596-03.html")
                 .atStep(WILL_OF_THE_BOOK)
                 .open();
         quest.link(LIBRARIAN_SOPHIA, "32596-04.html").atStep(WILL_OF_THE_BOOK).run(this::hearOfTheOwner);
 
-        quest.giveAgain(
-                items,
-                LIBRARIAN_SOPHIA,
-                BOOK_WITH_AN_OWNER,
-                FIRST_OWNER,
-                IntStream.range(1, OWNERS.size())
-                        .map(place -> FIRST_OWNER + place)
-                        .toArray());
         for (int place = 0; place < OWNERS.size(); place++) {
             registerAnOwner(quest, FIRST_OWNER + place, OWNERS.get(place));
         }
     }
 
     private void registerAnOwner(QuestRegistration quest, int step, Owner owner) {
-        quest.talk(LIBRARIAN_SOPHIA).atStep(step).open("32596-05" + owner.letter() + ".html");
+        quest.talk(LIBRARIAN_SOPHIA)
+                .atStep(step)
+                .run(talk -> askForTheBook(talk, BOOK_WITH_AN_OWNER, "32596-05" + owner.letter() + ".html"));
         quest.talk(owner.npcId()).atStep(step).open(owner.npcId() + "-01.html");
         quest.link(owner.npcId(), "end_quest").atStep(step).run(click -> returnTheBook(click, owner));
     }
@@ -186,6 +181,14 @@ public final class Q00464_Oath implements Script {
         items.take(player, STRONGBOX_OF_PROMISE, 1);
         items.give(player, BOOK_OF_SILENCE, 1);
         opened.open("strongbox-01.htm");
+    }
+
+    /** The books are no quest items in the data, so that giveAgain does not take them; nobody can trade or sell them, though. */
+    private void askForTheBook(QuestTalk talk, int book, String page) {
+        if (!items.owns(talk.player(), book)) {
+            items.give(talk.player(), book, 1);
+        }
+        talk.open(page);
     }
 
     private void hearOfTheOwner(QuestClick click) {

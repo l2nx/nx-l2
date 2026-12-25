@@ -172,13 +172,13 @@ public final class Q00458_PerfectForm implements Script {
         final int count = click.progress().get(counter);
         final String grade;
         if (count >= excellent) {
-            grade = "a.html";
+            grade = "a";
         } else if (count >= fair) {
-            grade = "b.html";
+            grade = "b";
         } else {
-            grade = "c.html";
+            grade = "c";
         }
-        click.open(page + grade, Map.of("number", String.valueOf(count)));
+        click.open(page + grade + ".html", Map.of("number", String.valueOf(count)));
     }
 
     private void reward(QuestClick click) {

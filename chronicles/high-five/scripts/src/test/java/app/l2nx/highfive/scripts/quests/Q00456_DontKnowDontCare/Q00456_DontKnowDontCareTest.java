@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -17,19 +18,19 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,8 +72,8 @@ class Q00456_DontKnowDontCareTest {
         distances
                 .when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
                 .thenReturn(true);
-        play = new ScriptPlay(
-                new Q00456_DontKnowDontCare(new Quests(), bag, spawns, mock(Speech.class), ScriptPlay.timers()));
+        play = new ScriptPlay(new Q00456_DontKnowDontCare(
+                new Quests(), bag, new Parties(), spawns, mock(Speech.class), ScriptPlay.timers()));
         corpse = play.npc(DRAKE_LORD_CORPSE);
         WorldLoopExtension.runInPass(() -> Lives.begin(corpse));
         when(spawns.spawnNear(anyInt(), any())).thenReturn(corpse);
@@ -119,12 +120,23 @@ class Q00456_DontKnowDontCareTest {
         final Player killer = raider(1);
         final Player absent = raider(2);
         play.startQuest(absent, NAME, 1);
-        killTheBoss(18, killer);
+        killTheBoss(18, killer, absent);
 
         play.firstTalk(absent, corpse);
 
         assertThat(bag.count(absent, DRAKE_LORD_ESSENCE)).isZero();
         assertThat(play.pagesOf(absent)).containsExactly("32884-02.html");
+    }
+
+    @Test
+    void boss_shouldLeaveNoCorpse_whenEverybodyWhoFoughtIsFarAway() {
+        distances
+                .when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
+                .thenReturn(false);
+
+        killTheBoss(18, raider(1));
+
+        verify(spawns, never()).spawnNear(anyInt(), any());
     }
 
     @Test
@@ -209,11 +221,18 @@ class Q00456_DontKnowDontCareTest {
         return player;
     }
 
-    private void killTheBoss(int members, Player fighter) {
-        when(channel.getMemberCount()).thenReturn(members);
+    /** @param others of the channel; those who have not struck the boss make it as large as it has to be */
+    private void killTheBoss(int members, Player fighter, Player... others) {
+        final List<Player> raid = new ArrayList<>(List.of(others));
+        raid.add(fighter);
+        while (raid.size() < members) {
+            raid.add(raider(100 + raid.size()));
+        }
+        doAnswer(call -> call.<List<Player>>getArgument(0).addAll(raid))
+                .when(channel)
+                .collectMembers(any());
         final Attackable boss = play.npc(DRAKE_LORD);
-        final AggroInfo aggro = new AggroInfo(fighter);
-        when(boss.getAggroList()).thenReturn(Map.of(fighter, aggro));
+        when(boss.isInAggroList(fighter)).thenReturn(true);
         play.kill(fighter, boss);
     }
 }

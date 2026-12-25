@@ -31,10 +31,9 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
-import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
@@ -54,7 +53,6 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
@@ -106,6 +104,7 @@ public final class Q00456_DontKnowDontCare implements Script {
 
     private final Quests quests;
     private final Items items;
+    private final Parties parties;
     private final Spawns spawns;
     private final Speech speech;
     private final Timers timers;
@@ -167,28 +166,21 @@ public final class Q00456_DontKnowDontCare implements Script {
     /** Only for the command channel that has killed, and of it for who fought near the boss. */
     private void leaveTheCorpse(Kill kill, Raid raid) {
         final Player killer = kill.player();
-        if (!killer.isInParty() || !killer.getParty().isInCommandChannel()) {
+        if (!(kill.npc() instanceof Attackable boss)
+                || !killer.isInParty()
+                || !killer.getParty().isInCommandChannel()) {
             return;
         }
 
-        final CommandChannel channel = killer.getParty().getCommandChannel();
-        if ((channel.getMemberCount() < MIN_PLAYERS) || !(kill.npc() instanceof Attackable boss)) {
-            return;
-        }
-
-        final Predicate<Player> fought = player -> player.isInParty()
-                && player.getParty().isInCommandChannel()
-                && player.getParty().getCommandChannel().equals(channel)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, boss, player, true);
-        final Set<Integer> raiders = boss.getAggroList().values().stream()
-                .map(AggroInfo::getAttacker)
-                .filter(attacker -> attacker instanceof Player player && fought.test(player))
+        final List<Player> channel = parties.raidOf(killer);
+        final Set<Integer> fighters = channel.stream()
+                .filter(boss::isInAggroList)
+                .filter(member -> LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, boss, member, true))
                 .map(WorldObject::getObjectId)
                 .collect(Collectors.toSet());
-
-        if (!raiders.isEmpty()) {
+        if ((channel.size() >= MIN_PLAYERS) && !fighters.isEmpty()) {
             final Npc corpse = spawns.spawnNear(raid.corpse(), boss.getLocation());
-            corpses.of(corpse).mayTake.addAll(raiders);
+            corpses.of(corpse).mayTake.addAll(fighters);
             timers.with(corpse).after(CORPSE_STAYS, () -> spawns.despawn(corpse));
         }
     }
