@@ -13,12 +13,14 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.PartySettings;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -36,12 +38,13 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PARTY")
 class QuestPartyTest {
     private static final int RANGE = 1_500;
     private static final int STEP = 2;
     private static final int DRAWS = 20_000;
 
-    private final int range = PlayerConfig.ALT_PARTY_RANGE;
+    private final ChangedSetting<PartySettings> range = ChangedSetting.of(GameSettings.PARTY);
     private final Npc npc = mock(Npc.class, withSettings().stubOnly());
     private final Player killer = player(STEP);
     private final Player near = player(STEP);
@@ -50,7 +53,7 @@ class QuestPartyTest {
 
     @BeforeEach
     void kill() {
-        PlayerConfig.ALT_PARTY_RANGE = RANGE;
+        range.to("range=" + RANGE);
         try (MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
             scripts.when(ScriptManager::getInstance)
                     .thenReturn(mock(ScriptManager.class, withSettings().stubOnly()));
@@ -60,7 +63,7 @@ class QuestPartyTest {
 
     @AfterEach
     void restoreTheRange() {
-        PlayerConfig.ALT_PARTY_RANGE = range;
+        range.close();
     }
 
     @ParameterizedTest(name = "at step {0}, {1} away, in instance {2}")

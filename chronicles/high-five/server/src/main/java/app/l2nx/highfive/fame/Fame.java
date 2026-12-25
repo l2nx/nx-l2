@@ -20,13 +20,14 @@
  */
 package app.l2nx.highfive.fame;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.time.Duration;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -50,7 +51,7 @@ public final class Fame {
 
     /** Never below zero, nor above what the server allows. */
     public static void set(Player player, int value) {
-        final int points = Math.clamp(value, 0, PlayerConfig.MAX_PERSONAL_FAME_POINTS);
+        final int points = Math.clamp(value, 0, GameSettings.FAME.get().most());
         if (points == 0) {
             POINTS.detach(player);
         } else {
@@ -59,13 +60,14 @@ public final class Fame {
     }
 
     /** Until {@link #stopGaining}; a gain that runs already goes on as it is. */
-    public static void gainEach(Player player, long millis, int amount) {
-        if (!PlayerConfig.FAME_SYSTEM_ENABLED
+    public static void gainEach(Player player, Duration interval, int amount) {
+        if (!GameSettings.FAME.get().enabled()
                 || (player.getLevel() < LOWEST_LEVEL)
                 || (player.getPlayerClass().level() < LOWEST_CLASS_LEVEL)
                 || (GAIN.get(player) != null)) {
             return;
         }
+        final long millis = interval.toMillis();
         GAIN.attach(
                 player,
                 new Gain(WorldPartition.loop()
@@ -81,7 +83,7 @@ public final class Fame {
     }
 
     private static void gain(Player player, int amount) {
-        if (player.isDead() && !PlayerConfig.FAME_FOR_DEAD_PLAYERS) {
+        if (player.isDead() && !GameSettings.FAME.get().forTheDead()) {
             return;
         }
         if (((player.getClient() == null) || player.getClient().isDetached()) && !OfflineTradeConfig.OFFLINE_FAME) {

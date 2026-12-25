@@ -34,7 +34,7 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.TerritorySpawn;
 import app.l2nx.highfive.data.holders.TerritoryTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -1617,15 +1617,15 @@ public class TerritoryWarManager implements Siegable {
     }
 
     @Override
-    public int getFameFrequency() {
+    public Duration getFameInterval() {
         WorldPartition.assertOwner();
-        return PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY;
+        return GameSettings.FAME.get().castle().interval();
     }
 
     @Override
     public int getFameAmount() {
         WorldPartition.assertOwner();
-        return PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS;
+        return GameSettings.FAME.get().castle().amount();
     }
 
     @Override

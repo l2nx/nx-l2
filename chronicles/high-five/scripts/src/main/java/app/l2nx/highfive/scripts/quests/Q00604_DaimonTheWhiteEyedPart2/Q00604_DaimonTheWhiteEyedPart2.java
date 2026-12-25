@@ -22,8 +22,8 @@ package app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -226,7 +226,7 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
         if ((qs != null)
                 && (qs.getMemoState() >= 11)
                 && (qs.getMemoState() <= 21)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
+                && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, false)) {
             // if (hasQuestItems(player, ESSENCE_OF_DAIMON))
             // {
             qs.setCond(3, true);

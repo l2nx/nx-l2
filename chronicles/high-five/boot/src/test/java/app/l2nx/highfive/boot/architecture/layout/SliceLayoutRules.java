@@ -56,6 +56,7 @@ public final class SliceLayoutRules {
             "hellbound",
             "henna",
             "inventory",
+            "karma",
             "minigame",
             "couple",
             "death",

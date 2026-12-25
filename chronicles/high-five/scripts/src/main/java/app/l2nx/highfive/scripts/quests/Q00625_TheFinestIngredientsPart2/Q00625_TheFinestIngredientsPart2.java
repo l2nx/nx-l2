@@ -25,8 +25,8 @@ package app.l2nx.highfive.scripts.quests.Q00625_TheFinestIngredientsPart2;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -253,7 +253,7 @@ public class Q00625_TheFinestIngredientsPart2 extends Quest {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null)
                 && qs.isCond(2)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, true)) {
+                && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, true)) {
             qs.setCond(3, true);
             giveItems(player, SPECIAL_YETI_MEAT);
         }

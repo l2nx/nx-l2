@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -93,7 +93,7 @@ public class Q00512_BladeUnderFoot extends Quest {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null)
                 && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
+                && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, false)) {
             final int playerCount = player.getParty().getMemberCount();
             int itemCount = RAID_BOSSES.get(npc.getId()).getSecondChance();
             if (playerCount > 0) {

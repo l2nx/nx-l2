@@ -30,7 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.entity.Location;
@@ -1739,15 +1739,15 @@ public class Siege implements Siegable {
     }
 
     @Override
-    public int getFameFrequency() {
+    public Duration getFameInterval() {
         WorldPartition.assertOwner();
-        return PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY;
+        return GameSettings.FAME.get().castle().interval();
     }
 
     @Override
     public int getFameAmount() {
         WorldPartition.assertOwner();
-        return PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS;
+        return GameSettings.FAME.get().castle().amount();
     }
 
     @Override

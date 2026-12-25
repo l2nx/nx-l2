@@ -30,7 +30,7 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.LostExp;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -103,8 +103,8 @@ public class ClanDissolution {
             return;
         }
         final Clan clan = player.getClan();
-        clan.setDissolvingExpiryTime(
-                ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_DISSOLVE_DAYS));
+        clan.setDissolvingExpiryTime(ClockBridge.wallMillis()
+                + GameSettings.CLAN.get().dissolvedAfter().toMillis());
         // The clan leader should take the XP penalty of a full death.
         if (!Nevit.isBlessed(player)) {
             LostExp.take(player, null, false);

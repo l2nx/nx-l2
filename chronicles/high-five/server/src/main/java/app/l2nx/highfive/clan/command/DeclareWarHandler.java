@@ -27,7 +27,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.ClanWars;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -101,6 +101,7 @@ class DeclareWarHandler implements ContextCommandHandler<Player, DeclareWar> {
     }
 
     private static boolean mayBeAtWar(Clan clan) {
-        return (clan.getLevel() >= LEAST_LEVEL) && (clan.getMembersCount() >= PlayerConfig.ALT_CLAN_MEMBERS_FOR_WAR);
+        return (clan.getLevel() >= LEAST_LEVEL)
+                && (clan.getMembersCount() >= GameSettings.CLAN.get().membersForWar());
     }
 }

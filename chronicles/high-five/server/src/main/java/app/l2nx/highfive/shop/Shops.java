@@ -6,7 +6,7 @@ package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -176,7 +176,7 @@ public class Shops {
     }
 
     private static boolean admitsKarma(Player player) {
-        return PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP || (Karma.of(player) <= 0);
+        return GameSettings.KARMA.get().shops() || (Karma.of(player) <= 0);
     }
 
     private static boolean sellsNow(Merchant merchant, int listId, ShopTerms terms) {

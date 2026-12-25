@@ -24,7 +24,6 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -70,22 +69,14 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.PARTY")
 @ResourceLock("GameSettings.RATES")
 class AttackableDeathTest {
     private final List<String> log = new ArrayList<>();
-    private int partyRange;
 
     @BeforeEach
     void ids() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-        partyRange = PlayerConfig.ALT_PARTY_RANGE;
-        PlayerConfig.ALT_PARTY_RANGE = 1_500;
-    }
-
-    @AfterEach
-    void restoreConfig() {
-        PlayerConfig.ALT_PARTY_RANGE = partyRange;
     }
 
     @Nested

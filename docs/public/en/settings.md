@@ -53,6 +53,34 @@ Chat bans by voiced commands.
 | ---------- | ------- | ------------------------------------------------------------------ |
 | `commands` | `true`  | `.banchat` and `.unbanchat`, for those whose access level has them |
 
+## l2nx.clan
+
+`//reload config` changes these while the server runs.
+
+Clans and what they wait for.
+
+| Setting                       | Default | Meaning                                                                                                                     |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `join-after`                  | `1d`    | for who has left a clan or was expelled, and for a clan that has expelled until it takes somebody in; the client says a day |
+| `create-after`                | `10d`   | for who has led a clan that is dissolved; the client says 10 days                                                           |
+| `dissolved-after`             | `7d`    | from the request of the leader on, who can take it back until then                                                          |
+| `members-for-war`             | `15`    | in each of the two clans at least; the client says 15                                                                       |
+| `new-leader-at-once`          | `false` | whether a new leader takes over when named, or with the daily reset of Wednesday                                            |
+| `members-take-from-warehouse` | `false` | whether others than the leader may, if they have the right to use the warehouse                                             |
+| `takes-circlets-back`         | `true`  | whether the circlet of a castle goes when the clan loses the castle or the player leaves the clan                           |
+
+### alliance
+
+Alliances of clans. The client says a day for each of the waits.
+
+| Setting                            | Default | Meaning                                                                  |
+| ---------------------------------- | ------- | ------------------------------------------------------------------------ |
+| `alliance.clans`                   | `3`     | at most, with the one that leads it                                      |
+| `alliance.join-after-leaving`      | `1d`    | for a clan that has left one                                             |
+| `alliance.join-after-expulsion`    | `1d`    | for a clan that was expelled from one                                    |
+| `alliance.accept-after-expelling`  | `1d`    | for the alliance that has expelled a clan, until it takes another one in |
+| `alliance.create-after-dissolving` | `1d`    | for the clan that has led one                                            |
+
 ## l2nx.clan-hall-siege
 
 `//reload config` changes these while the server runs.
@@ -142,6 +170,36 @@ A player that plays dead.
 | `spared-after`    | `0s`    | it has got up: monsters do not attack it on sight for so long, 0 for no time |
 | `loses-attackers` | `false` | whether those who had it as their target have none when it lies down         |
 | `ends-when-hurt`  | `true`  | whether a blow makes it get up                                               |
+
+## l2nx.fame
+
+`//reload config` changes these while the server runs.
+
+Fame of a player.
+
+| Setting        | Default  | Meaning                                                  |
+| -------------- | -------- | -------------------------------------------------------- |
+| `enabled`      | `true`   | whether a siege gives any                                |
+| `most`         | `100000` | a player can have; what is more is lost                  |
+| `for-the-dead` | `true`   | whether who lies dead in the zone of a siege gets it too |
+
+### castle
+
+At the siege of a castle and in a territory war.
+
+| Setting           | Default | Meaning           |
+| ----------------- | ------- | ----------------- |
+| `castle.interval` | `5m`    | between two times |
+| `castle.amount`   | `125`   | each time         |
+
+### fortress
+
+At the battle for a fortress.
+
+| Setting             | Default | Meaning           |
+| ------------------- | ------- | ----------------- |
+| `fortress.interval` | `5m`    | between two times |
+| `fortress.amount`   | `31`    | each time         |
 
 ## l2nx.flood-protection
 
@@ -435,6 +493,21 @@ What one may hold.
 | ----------- | ------------- | ------------------------------------------------------------------------------------------ |
 | `max-adena` | `99900000000` | in one bag, warehouse or vault, -1 for no limit; who holds more keeps it, and gets no more |
 
+## l2nx.karma
+
+`//reload config` changes these while the server runs.
+
+What a player with karma may do.
+
+| Setting               | Default | Meaning                                                                                       |
+| --------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `attackable-in-peace` | `false` | whether others can attack such a player in a peace zone, and such a player one who has a flag |
+| `uses-gatekeepers`    | `false` | whether gatekeepers teleport such a player                                                    |
+| `teleports`           | `true`  | whether skills and items do                                                                   |
+| `shops`               | `true`  | whether merchants and fishermen serve such a player                                           |
+| `trades`              | `true`  | whether such a player trades with others and with a pet                                       |
+| `uses-warehouses`     | `true`  | whether warehouses and the freight are open                                                   |
+
 ## l2nx.key-mapping
 
 `//reload config` changes these while the server runs.
@@ -720,6 +793,17 @@ What a noble gets for a period, by the place among those of the same class.
 | `passes.rank3`       | `55`    | points up to a quarter        |
 | `passes.rank4`       | `40`    | points up to a half           |
 | `passes.rank5`       | `30`    | points of the others          |
+
+## l2nx.party
+
+`//reload config` changes these while the server runs.
+
+Parties.
+
+| Setting               | Default | Meaning                                                                                                               |
+| --------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `range`               | `1500`  | how far from a kill a member has a part in it, for experience, items and quests                                       |
+| `outlives-its-leader` | `false` | whether the next member leads the party when the leader leaves it, or it ends; who loses the connection never ends it |
 
 ## l2nx.party.xp
 

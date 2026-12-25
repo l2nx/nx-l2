@@ -17,6 +17,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -24,12 +25,13 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clan.view.ClanMemberView;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -95,6 +97,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CLAN")
 class ClanTest {
     private static final int CLAN_ID = 268_435_456;
     private static final int RESTORED_ID = 268_435_470;
@@ -193,8 +196,7 @@ class ClanTest {
         @ParameterizedTest(name = "ends in {0} days")
         @CsvSource({"1, true", "-1, false"})
         void clan_shouldKeepAPenaltyThatRuns_howeverLongPenaltiesAre(int days, boolean kept) {
-            final int configured = PlayerConfig.ALT_CLAN_JOIN_DAYS;
-            PlayerConfig.ALT_CLAN_JOIN_DAYS = 30;
+            final ChangedSetting<ClanSettings> configured = ChangedSetting.of(GameSettings.CLAN, "join-after=30d");
             try {
                 final StoredClan stored = stored(10, 10).build();
                 final Instant end = WorldLoopExtension.callInPass(
@@ -209,7 +211,7 @@ class ClanTest {
                 assertThat(WorldLoopExtension.callInPass(restored::getCharPenaltyExpiryTime))
                         .isEqualTo(kept ? end.toEpochMilli() : 0);
             } finally {
-                PlayerConfig.ALT_CLAN_JOIN_DAYS = configured;
+                configured.close();
             }
         }
 
@@ -511,6 +513,14 @@ class ClanTest {
     @Nested
     class RemoveClanMember {
         private static final long PENALTY_ENDS_AT = 1_760_000_000_000L;
+
+        private final ChangedSetting<ClanSettings> withoutCastles =
+                ChangedSetting.of(GameSettings.CLAN, "takes-circlets-back=false");
+
+        @AfterEach
+        void restoreSettings() {
+            withoutCastles.close();
+        }
 
         @ParameterizedTest(name = "unit {0}: penalty until {1}")
         @CsvSource({"0, " + PENALTY_ENDS_AT, "100, " + PENALTY_ENDS_AT, "-1, 0"})

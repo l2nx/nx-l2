@@ -16,13 +16,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.LostExp;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -95,6 +96,7 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CLAN")
 class ClanDissolutionTest {
     private static final int CLAN_ID = 268_435_456;
     private static final int OTHER_CLAN_ID = 268_435_460;
@@ -407,17 +409,16 @@ class ClanDissolutionTest {
 
     /** What the leader asks for at a village master. */
     @Nested
-    @ResourceLock("PlayerConfig")
     class AtTheWishOfTheLeader {
         private static final int DAYS = 7;
 
-        private final int days = PlayerConfig.ALT_CLAN_DISSOLVE_DAYS;
+        private final ChangedSetting<ClanSettings> days = ChangedSetting.of(GameSettings.CLAN);
         private final Player leader = WorldTestObjects.player(1);
         private MockedStatic<LostExp> lostExp;
 
         @BeforeEach
         void setUp() {
-            PlayerConfig.ALT_CLAN_DISSOLVE_DAYS = DAYS;
+            days.to("dissolved-after=" + DAYS + "d");
             when(leader.isClanLeader()).thenReturn(true);
             when(leader.getClan()).thenReturn(clan);
             findRowsToUpdate();
@@ -427,7 +428,7 @@ class ClanDissolutionTest {
 
         @AfterEach
         void restore() {
-            PlayerConfig.ALT_CLAN_DISSOLVE_DAYS = days;
+            days.close();
         }
 
         private void request() {

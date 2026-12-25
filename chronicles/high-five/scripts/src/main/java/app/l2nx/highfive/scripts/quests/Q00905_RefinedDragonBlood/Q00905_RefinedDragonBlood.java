@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00905_RefinedDragonBlood;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -78,7 +78,7 @@ public class Q00905_RefinedDragonBlood extends Quest {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null)
                 && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
+                && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, false)) {
             final int itemId = MONSTERS.get(npc.getId());
             if (getQuestItemsCount(player, itemId) < DRAGON_BLOOD_COUNT) {
                 collectItems(player, itemId, 1);

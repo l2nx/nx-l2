@@ -31,6 +31,7 @@ import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -250,7 +251,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 activeChar.sendSysMessage("Usage: //setpvp <pvp_count>");
             }
         } else if (command.startsWith("admin_setfame")) {
-            if (!PlayerConfig.FAME_SYSTEM_ENABLED) {
+            if (!GameSettings.FAME.get().enabled()) {
                 activeChar.sendMessage("Fame system is not enabled on the server!");
                 return false;
             }

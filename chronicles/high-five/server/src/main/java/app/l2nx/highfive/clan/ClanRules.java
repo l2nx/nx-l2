@@ -24,7 +24,7 @@
 package app.l2nx.highfive.clan;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -32,7 +32,6 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import java.util.concurrent.TimeUnit;
 
 /** Who may come into a clan, leave it and be expelled from it. The rights are those of the rank at this moment. */
 public final class ClanRules {
@@ -169,6 +168,6 @@ public final class ClanRules {
      *     clan that has expelled takes nobody in
      */
     static long penaltyFromNow() {
-        return ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_JOIN_DAYS);
+        return ClockBridge.wallMillis() + GameSettings.CLAN.get().joinAfter().toMillis();
     }
 }

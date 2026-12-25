@@ -28,6 +28,7 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -143,7 +144,7 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
             player.tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return false;
         }
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT && (Karma.of(player) > 0) && isTeleporting(template)) {
+        if (!GameSettings.KARMA.get().teleports() && (Karma.of(player) > 0) && isTeleporting(template)) {
             tellUnsuitable(player, item);
             return false;
         }

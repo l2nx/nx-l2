@@ -25,7 +25,7 @@ package app.l2nx.highfive.clan;
 
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -37,8 +37,8 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.util.Names;
+import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /** Alliances of clans: each has the id of the clan that leads it, and every clan in it keeps its name and its crest. */
 public final class Alliances {
@@ -154,7 +154,7 @@ public final class Alliances {
                             .YOU_MAY_NOT_ALLY_WITH_A_CLAN_YOU_ARE_CURRENTLY_AT_WAR_WITH_THAT_WOULD_BE_DIABOLICAL_AND_TREACHEROUS);
         }
         return ClanTable.getInstance().getClanAllies(leading.getId()).size()
-                        >= PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY
+                        >= GameSettings.CLAN.get().alliance().clans()
                 ? MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_THE_LIMIT)
                 : null;
     }
@@ -183,7 +183,7 @@ public final class Alliances {
         }
         exit(clan);
         clan.setAllyPenaltyExpiryTime(
-                inDays(PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_LEAVED), Clan.PENALTY_TYPE_CLAN_LEAVED);
+                after(GameSettings.CLAN.get().alliance().joinAfterLeaving()), Clan.PENALTY_TYPE_CLAN_LEAVED);
         player.tell(MessageKey.YOU_HAVE_WITHDRAWN_FROM_THE_ALLIANCE);
     }
 
@@ -210,10 +210,9 @@ public final class Alliances {
             return;
         }
         exit(clan);
-        clan.setAllyPenaltyExpiryTime(
-                inDays(PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_DISMISSED), Clan.PENALTY_TYPE_CLAN_DISMISSED);
-        leading.setAllyPenaltyExpiryTime(
-                inDays(PlayerConfig.ALT_ACCEPT_CLAN_DAYS_WHEN_DISMISSED), Clan.PENALTY_TYPE_DISMISS_CLAN);
+        final ClanSettings.Alliance alliance = GameSettings.CLAN.get().alliance();
+        clan.setAllyPenaltyExpiryTime(after(alliance.joinAfterExpulsion()), Clan.PENALTY_TYPE_CLAN_DISMISSED);
+        leading.setAllyPenaltyExpiryTime(after(alliance.acceptAfterExpelling()), Clan.PENALTY_TYPE_DISMISS_CLAN);
         storeTogether(List.of(leading, clan));
         player.tell(MessageKey.YOU_HAVE_SUCCEEDED_IN_EXPELLING_THE_CLAN);
     }
@@ -256,7 +255,7 @@ public final class Alliances {
         }
         end(leading);
         leading.setAllyPenaltyExpiryTime(
-                inDays(PlayerConfig.ALT_CREATE_ALLY_DAYS_WHEN_DISSOLVED), Clan.PENALTY_TYPE_DISSOLVE_ALLY);
+                after(GameSettings.CLAN.get().alliance().createAfterDissolving()), Clan.PENALTY_TYPE_DISSOLVE_ALLY);
     }
 
     /**
@@ -311,7 +310,7 @@ public final class Alliances {
         return (clan.getAllyPenaltyType() == type) && (clan.getAllyPenaltyExpiryTime() > ClockBridge.wallMillis());
     }
 
-    private static long inDays(int days) {
-        return ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(days);
+    private static long after(Duration wait) {
+        return ClockBridge.wallMillis() + wait.toMillis();
     }
 }

@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.clan;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -77,7 +77,7 @@ public final class ClanLeadership {
             player.tell(MessageKey.THAT_PRIVILEGE_CANNOT_BE_GRANTED_TO_A_CLAN_ACADEMY_MEMBER);
             return;
         }
-        if (PlayerConfig.ALT_CLAN_LEADER_INSTANT_ACTIVATION) {
+        if (GameSettings.CLAN.get().newLeaderAtOnce()) {
             change(clan, member);
         } else if (clan.getNewLeaderId() == 0) {
             clan.setNewLeaderId(member.getObjectId());

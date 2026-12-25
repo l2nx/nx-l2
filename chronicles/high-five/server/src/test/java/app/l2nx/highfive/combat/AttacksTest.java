@@ -18,8 +18,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.WorldObject;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -66,6 +68,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.KARMA")
 class AttacksTest {
     private final Player attacker = WorldTestObjects.player(1);
     private final Player enemy = WorldTestObjects.player(2);
@@ -184,7 +187,7 @@ class AttacksTest {
     @CsvSource({"0, 100, true", "100, 0, false", "0, 0, false"})
     void start_shouldStrikeInAPeaceZone_onlyARedTarget_whenTheServerAllowsIt(
             int ofTheAttacker, int ofTheEnemy, boolean strikes) {
-        final boolean allowed = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE;
+        final ChangedSetting<KarmaSettings> allowed = ChangedSetting.of(GameSettings.KARMA, "attackable-in-peace=true");
         final InstanceManager instances = mock(InstanceManager.class);
         when(instances.getInstance(anyInt())).thenReturn(mock(Instance.class));
         for (Player player : List.of(attacker, enemy)) {
@@ -200,7 +203,6 @@ class AttacksTest {
         }
         WorldLoopExtension.runInPass(() -> Karma.set(attacker, ofTheAttacker));
         WorldLoopExtension.runInPass(() -> Karma.set(enemy, ofTheEnemy));
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE = true;
         try (MockedStatic<InstanceManager> bridge = mockStatic(InstanceManager.class);
                 MockedStatic<TerritoryWarManager> war = mockStatic(TerritoryWarManager.class)) {
             bridge.when(InstanceManager::getInstance).thenReturn(instances);
@@ -208,7 +210,7 @@ class AttacksTest {
 
             attack(enemy);
         } finally {
-            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE = allowed;
+            allowed.close();
         }
 
         assertThat(WorldLoopExtension.callInPass(() -> Attacks.isAttacking(attacker)))

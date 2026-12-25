@@ -15,17 +15,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clan.ClanDissolution;
 import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanLeadership;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -88,7 +90,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock("GeneralConfig")
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.CLAN")
 @ResourceLock("PremiumSystemConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class AdminValueLinesTest {
@@ -107,7 +109,7 @@ class AdminValueLinesTest {
     private final RecordedLogs logs = RecordedLogs.of("gmvalues");
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private boolean premium;
-    private boolean circlets;
+    private ChangedSetting<ClanSettings> clanSettings;
 
     @BeforeEach
     void theAdminTargetsTheLeaderOfTheWolves() {
@@ -136,14 +138,13 @@ class AdminValueLinesTest {
         when(admin.getTarget()).thenReturn(leader);
         premium = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
         PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
-        circlets = PlayerConfig.REMOVE_CASTLE_CIRCLETS;
-        PlayerConfig.REMOVE_CASTLE_CIRCLETS = true;
+        clanSettings = ChangedSetting.of(GameSettings.CLAN, "takes-circlets-back=true");
     }
 
     @AfterEach
     void unbind() {
         PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premium;
-        PlayerConfig.REMOVE_CASTLE_CIRCLETS = circlets;
+        clanSettings.close();
         bridges.forEach(MockedStatic::close);
         logs.close();
     }

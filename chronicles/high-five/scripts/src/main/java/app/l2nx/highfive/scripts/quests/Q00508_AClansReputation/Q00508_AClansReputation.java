@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.quests.Q00508_AClansReputation;
 
 import app.l2nx.highfive.clan.ClanWindows;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -129,7 +129,8 @@ public class Q00508_AClansReputation extends Quest {
             qs = player.getQuestState(getName());
         } else {
             final Player pleader = clan.getLeaderPlayer();
-            if ((pleader != null) && player.isInsideRadius3D(pleader, PlayerConfig.ALT_PARTY_RANGE)) {
+            if ((pleader != null)
+                    && player.isInsideRadius3D(pleader, GameSettings.PARTY.get().range())) {
                 qs = pleader.getQuestState(getName());
             }
         }

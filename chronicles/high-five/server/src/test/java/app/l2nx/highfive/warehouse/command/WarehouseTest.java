@@ -40,6 +40,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -65,6 +66,7 @@ import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PlayerWarehouse;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -108,7 +110,9 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CLAN")
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.KARMA")
 class WarehouseTest {
     private static final int PLAYER = 268_435_501;
     private static final int ARROW_ID = 20_000_051;
@@ -132,8 +136,9 @@ class WarehouseTest {
     private int slotsOfClan;
     private int slotsOfFreight;
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
-    private boolean membersWithdraw;
-    private boolean karma;
+    private final ChangedSetting<ClanSettings> clanSettings =
+            ChangedSetting.of(GameSettings.CLAN, "members-take-from-warehouse=false");
+    private final ChangedSetting<KarmaSettings> karma = ChangedSetting.of(GameSettings.KARMA, "uses-warehouses=true");
 
     private static EtcItem template(int id, String name, boolean stackable, int weight) {
         return new EtcItem(
@@ -144,12 +149,8 @@ class WarehouseTest {
     void aLeaderAtTheKeeper() throws ReflectiveOperationException {
         slotsOfClan = PlayerConfig.WAREHOUSE_SLOTS_CLAN;
         slotsOfFreight = PlayerConfig.ALT_FREIGHT_SLOTS;
-        membersWithdraw = PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH;
-        karma = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE;
         PlayerConfig.WAREHOUSE_SLOTS_CLAN = 100;
         PlayerConfig.ALT_FREIGHT_SLOTS = 100;
-        PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = false;
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = true;
         new IdManager(registry);
         new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         final ItemData data = mock(ItemData.class);
@@ -207,8 +208,8 @@ class WarehouseTest {
         PlayerConfig.WAREHOUSE_SLOTS_CLAN = slotsOfClan;
         PlayerConfig.ALT_FREIGHT_SLOTS = slotsOfFreight;
         maxAdena.close();
-        PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = membersWithdraw;
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = karma;
+        clanSettings.close();
+        karma.close();
     }
 
     private Item held(ItemContainer container, EtcItem template, long count) {
@@ -608,7 +609,7 @@ class WarehouseTest {
 
         @Test
         void withdraw_shouldBeRefused_whenTheRightIsTakenAway() {
-            PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = true;
+            clanSettings.to("members-take-from-warehouse=true");
 
             assertNothingLeavesTheClan(
                     () -> when(player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)).thenReturn(false));
@@ -634,7 +635,7 @@ class WarehouseTest {
 
         @Test
         void withdraw_shouldBeRefused_withKarma_whenTheSettingForbidsIt() {
-            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = false;
+            karma.to("uses-warehouses=false");
 
             assertNothingLeavesTheClan(() -> WorldLoopExtension.runInPass(() -> Karma.set(player, 1)));
         }

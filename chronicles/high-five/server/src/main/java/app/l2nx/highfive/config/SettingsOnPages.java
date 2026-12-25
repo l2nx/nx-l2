@@ -15,6 +15,8 @@ public final class SettingsOnPages {
     private static final Pattern NAME = Pattern.compile("%(l2nx[^%\\s]*)%");
 
     private static final Map<String, IntSupplier> VALUES = Map.ofEntries(
+            Map.entry("l2nx.clan.create-after", () ->
+                    (int) GameSettings.CLAN.get().createAfter().toDays()),
             Map.entry(
                     "l2nx.clan-hall-siege.min-clan-level",
                     () -> GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()),

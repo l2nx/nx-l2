@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00620_FourGoblets;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -248,7 +248,7 @@ public class Q00620_FourGoblets extends Quest {
     @Override
     public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
+        if ((qs != null) && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, false)) {
             switch (npc.getId()) {
                 case HALISHA_ALECTIA: {
                     if (!hasQuestItems(player, GOBLET_OF_ALECTIA) && !hasQuestItems(player, ANTIQUE_BROOCH)) {

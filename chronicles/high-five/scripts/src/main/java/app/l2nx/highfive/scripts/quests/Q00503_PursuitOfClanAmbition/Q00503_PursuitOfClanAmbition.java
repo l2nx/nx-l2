@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -357,9 +357,8 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getQuestState(killer, false);
-        if ((qs == null)
-                || !qs.isStarted()
-                || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
+        final int range = GameSettings.PARTY.get().range();
+        if ((qs == null) || !qs.isStarted() || !LocationUtil.checkIfInRange(range, npc, killer, true)) {
             return;
         }
 
@@ -369,7 +368,7 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
         }
 
         final Player leader = clan.getLeaderPlayer();
-        if ((leader == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, leader, true)) {
+        if ((leader == null) || !LocationUtil.checkIfInRange(range, npc, leader, true)) {
             return;
         }
 

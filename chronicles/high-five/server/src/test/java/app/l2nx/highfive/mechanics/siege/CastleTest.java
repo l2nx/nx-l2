@@ -23,11 +23,11 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CastleData;
@@ -79,8 +79,8 @@ import org.mockito.MockedStatic;
 @ResourceLock("FeatureConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.CLAN")
 class CastleTest {
     private static final int CASTLE_ID = 3;
     private static final int OTHER_CASTLE_ID = 4;
@@ -636,8 +636,8 @@ class CastleTest {
             final Clan second = clan(registry.handleOf(EntityIds.next()));
             final Clan third = clan(registry.handleOf(EntityIds.next()));
             when(territories.getTerritory(CASTLE_ID)).thenReturn(mock(TerritoryWarManager.Territory.class));
-            final boolean removeCirclets = PlayerConfig.REMOVE_CASTLE_CIRCLETS;
-            PlayerConfig.REMOVE_CASTLE_CIRCLETS = true;
+            final ChangedSetting<ClanSettings> removeCirclets =
+                    ChangedSetting.of(GameSettings.CLAN, "takes-circlets-back=true");
             try {
                 WorldLoopExtension.runInPass(() -> {
                     final Castle castle = castle();
@@ -645,7 +645,7 @@ class CastleTest {
                     castle.setOwner(third);
                 });
             } finally {
-                PlayerConfig.REMOVE_CASTLE_CIRCLETS = removeCirclets;
+                removeCirclets.close();
             }
 
             verify(castles).removeCirclet(first, CASTLE_ID);

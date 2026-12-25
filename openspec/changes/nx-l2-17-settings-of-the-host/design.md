@@ -23,6 +23,7 @@
 12. **A chance in the settings is the number of rolls out of a hundred.** `l2nx.combat.perfect-block: 10` stops 10 blows of 100; the old comparison made it 9.
     > 🤖 Machine decision, 2026-12-25: the comparison follows the setting, instead of the setting being told as 9. Not validated by a human.
 13. **Times of single skills are one table, without a switch,** `l2nx.skill.times`: empty for none. The old file held 105 durations that were switched off. An owner who had switched them on is told at the start where they go now; the load stand has them in the profile `long-buffs`.
+14. **Waits of a clan are times, not whole days,** `l2nx.clan`: `36h` is a value too. The client names some of them in its own messages (a day, 10 days, 15 members); the setting stays and its description says what the client says. The page of the clan master takes its numbers from the settings.
 
 ## Proof
 

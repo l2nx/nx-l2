@@ -27,7 +27,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -316,7 +315,9 @@ public class UCArena {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 team.getParty().collectMembers(members);
                 for (Player pl : members) {
-                    if ((pl != null) && (pl.calculateDistance3D(manager) > PlayerConfig.ALT_PARTY_RANGE)) {
+                    if ((pl != null)
+                            && (pl.calculateDistance3D(manager)
+                                    > GameSettings.PARTY.get().range())) {
                         isValid = false;
                         break;
                     }

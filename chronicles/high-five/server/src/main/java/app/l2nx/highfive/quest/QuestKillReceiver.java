@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.quest;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
@@ -57,12 +57,14 @@ public final class QuestKillReceiver {
 
     /** Of the party only; for a boss see {@link #byEveryRaidMember}. */
     public QuestKillAnswer byEveryMember() {
-        return creditedTo(kill -> atStep(kill.player().getParty(), kill, PlayerConfig.ALT_PARTY_RANGE));
+        return creditedTo(kill ->
+                atStep(kill.player().getParty(), kill, GameSettings.PARTY.get().range()));
     }
 
     /** Of the command channel of the killer, else of the party; a player without one is credited alone. */
     public QuestKillAnswer byEveryRaidMember() {
-        return creditedTo(kill -> atStep(raidOf(kill), kill, PlayerConfig.ALT_PARTY_RANGE));
+        return creditedTo(
+                kill -> atStep(raidOf(kill), kill, GameSettings.PARTY.get().range()));
     }
 
     /**

@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -501,7 +501,7 @@ public class AdminSiege implements IAdminCommandHandler {
     }
 
     private static void tellOfTheCirclets(Clan former) {
-        if ((former != null) && PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
+        if ((former != null) && GameSettings.CLAN.get().takesCircletsBack()) {
             ValueDeed.add("the members of the clan " + former.getName() + " lose the circlets of the castle");
         }
     }

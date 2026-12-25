@@ -27,7 +27,7 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.character.OfflinePlays;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -263,7 +263,8 @@ public class AutoPlayTaskManager {
                             && (leader != null)
                             && (leader != player)
                             && !leader.isDead()) {
-                        if (leader.calculateDistance3D(player) < (PlayerConfig.ALT_PARTY_RANGE * 2)) {
+                        if (leader.calculateDistance3D(player)
+                                < (GameSettings.PARTY.get().range() * 2)) {
                             final WorldObject leaderTarget = leader.getTarget();
                             if ((leaderTarget != null)
                                     && (leaderTarget.isAttackable()

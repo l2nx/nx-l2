@@ -130,7 +130,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
 
         private void inASiege(PlayerClass playerClass, Consumer<RecordedFight> scene) {
             when(siege.giveFame()).thenReturn(true);
-            when(siege.getFameFrequency()).thenReturn(60);
+            when(siege.getFameInterval()).thenReturn(Duration.ofMinutes(1));
             when(siege.getFameAmount()).thenReturn(EACH_TIME);
             when(siege.checkIsAttacker(any(Clan.class))).thenReturn(true);
             onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {

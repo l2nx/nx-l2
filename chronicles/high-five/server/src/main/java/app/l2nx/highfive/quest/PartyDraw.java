@@ -24,7 +24,7 @@
 package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -36,7 +36,7 @@ import java.util.function.Predicate;
 
 /**
  * Who of a party gets what a kill gives. The killer has several lots, each other member one. First the draw, then the
- * distance: when it falls on a member farther than {@code AltPartyRange} from the monster, or in another instance, nobody
+ * distance: when it falls on a member farther than {@code l2nx.party.range} from the monster, or in another instance, nobody
  * gets anything.
  */
 public final class PartyDraw {
@@ -76,7 +76,7 @@ public final class PartyDraw {
 
     /** The killer always is: the hook of a kill runs seconds after it, when they may have left the place. */
     public static boolean isInReach(Player member, Player killer, Npc npc) {
-        return isInReach(member, killer, npc, PlayerConfig.ALT_PARTY_RANGE);
+        return isInReach(member, killer, npc, GameSettings.PARTY.get().range());
     }
 
     static boolean isInReach(Player member, Player killer, Npc npc, int reach) {

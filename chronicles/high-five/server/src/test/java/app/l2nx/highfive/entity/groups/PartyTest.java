@@ -18,7 +18,6 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -27,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.PartySettings;
 import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.party.PartyXpSettings;
 import java.util.ArrayList;
@@ -46,10 +46,10 @@ import org.mockito.ArgumentCaptor;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock("ClassBalanceConfig")
-@ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.RATES")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.PARTY_XP")
+@ResourceLock("GameSettings.PARTY")
 class PartyTest {
     private final Player leader = player(268_200_001, "Leader");
     private final Player second = player(268_200_002, "Second");
@@ -385,8 +385,8 @@ class PartyTest {
         void disbandParty_shouldKeepTheChannelLeader_whenTheLeaderMayLeaveTheParty() {
             final Party party = partyOfThree();
             final Channel channel = channelLedBy(party);
-            final boolean leaderMayLeave = PlayerConfig.ALT_LEAVE_PARTY_LEADER;
-            PlayerConfig.ALT_LEAVE_PARTY_LEADER = true;
+            final ChangedSetting<PartySettings> leaderMayLeave =
+                    ChangedSetting.of(GameSettings.PARTY, "outlives-its-leader=true");
 
             final List<Object> actual;
             try {
@@ -396,7 +396,7 @@ class PartyTest {
                             channel.channel().getLeader(), channel.channel().getPartyCount());
                 });
             } finally {
-                PlayerConfig.ALT_LEAVE_PARTY_LEADER = leaderMayLeave;
+                leaderMayLeave.close();
             }
 
             assertThat(actual).containsExactly(leader, 0);

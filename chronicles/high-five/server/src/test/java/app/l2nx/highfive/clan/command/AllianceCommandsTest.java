@@ -35,16 +35,18 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.clan.Alliances;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clan.view.AllianceInvited;
 import app.l2nx.highfive.clan.view.AllianceShown;
 import app.l2nx.highfive.clan.view.AllianceShown.AlliedClan;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -75,6 +77,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CLAN")
 class AllianceCommandsTest {
     private static final int BEARS = 268_439_110;
     private static final int WOLVES = 268_439_111;
@@ -89,8 +92,7 @@ class AllianceCommandsTest {
     private final Clan wolves = clan(WOLVES, "Wolves", bob);
 
     private final ClanTable clans = mock(ClanTable.class);
-    private final int mostClansBefore = PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY;
-    private final int daysBefore = PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_LEAVED;
+    private final ChangedSetting<ClanSettings> configured = ChangedSetting.of(GameSettings.CLAN, "alliance.clans=3");
     private MockedStatic<ClanTable> table;
     private MockedStatic<RelationUpdates> relations;
 
@@ -108,7 +110,6 @@ class AllianceCommandsTest {
 
     @BeforeEach
     void bearsLeadAnAlliance() {
-        PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = 3;
         when(bears.getAllyId()).thenReturn(BEARS);
         when(bears.getAllyName()).thenReturn("Union");
         when(bears.getAllyCrestId()).thenReturn(CREST);
@@ -123,8 +124,7 @@ class AllianceCommandsTest {
 
     @AfterEach
     void leaveTheWorld() {
-        PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = mostClansBefore;
-        PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_LEAVED = daysBefore;
+        configured.close();
         relations.close();
         table.close();
         players.close();
@@ -217,7 +217,7 @@ class AllianceCommandsTest {
             }
             case "war" -> when(bears.isAtWarWith(wolves)).thenReturn(true);
             case "its war" -> when(wolves.isAtWarWith(bears)).thenReturn(true);
-            default -> PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = 1;
+            default -> configured.to("alliance.clans=1");
         }
 
         bobAnswers(true);
@@ -240,7 +240,7 @@ class AllianceCommandsTest {
             boolean leadsTheAlliance, boolean leadsTheClan, int leaves) {
         wolvesAreInIt();
         // More days than milliseconds in an int.
-        PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_LEAVED = 30;
+        configured.to("alliance.join-after-leaving=30d");
         final Player player = leadsTheAlliance ? ann : bob;
         when(player.isClanLeader()).thenReturn(leadsTheClan);
 

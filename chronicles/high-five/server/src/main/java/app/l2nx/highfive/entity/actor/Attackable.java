@@ -32,7 +32,6 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -546,7 +545,7 @@ public class Attackable extends Npc {
             final long damage = dealt.getValue();
 
             if (damage > 1) {
-                if (calculateDistance3D(attacker) > PlayerConfig.ALT_PARTY_RANGE) {
+                if (calculateDistance3D(attacker) > GameSettings.PARTY.get().range()) {
                     continue;
                 }
 
@@ -684,15 +683,15 @@ public class Attackable extends Npc {
             try (ScratchBuffers.Snapshot<Player> groupMembers = ScratchBuffers.empty()) {
                 (attackerParty.isInCommandChannel() ? attackerParty.getCommandChannel() : attackerParty)
                         .collectMembers(groupMembers);
+                final int range = GameSettings.PARTY.get().range();
                 for (Player partyPlayer : groupMembers) {
                     if ((partyPlayer == null) || partyPlayer.isDead()) {
                         continue;
                     }
 
                     final DamageDoneInfo reward2 = rewards.get(partyPlayer);
-
                     if (reward2 != null) {
-                        if (calculateDistance3D(partyPlayer) < PlayerConfig.ALT_PARTY_RANGE) {
+                        if (calculateDistance3D(partyPlayer) < range) {
                             partyDmg += reward2.getDamage();
                             rewardedMembers.add(partyPlayer);
 
@@ -706,7 +705,7 @@ public class Attackable extends Npc {
                         }
 
                         rewards.remove(partyPlayer);
-                    } else if (calculateDistance3D(partyPlayer) < PlayerConfig.ALT_PARTY_RANGE) {
+                    } else if (calculateDistance3D(partyPlayer) < range) {
                         rewardedMembers.add(partyPlayer);
                         if (partyPlayer.getLevel() > partyLvl) {
                             if (attackerParty.isInCommandChannel()) {
@@ -808,7 +807,7 @@ public class Attackable extends Npc {
                 continue;
             }
             final Creature dealer = inTheGame(info.getAttacker());
-            if (calculateDistance3D(dealer) < PlayerConfig.ALT_PARTY_RANGE) {
+            if (calculateDistance3D(dealer) < GameSettings.PARTY.get().range()) {
                 damage = info.getDamage();
                 damageDealer = dealer;
             }

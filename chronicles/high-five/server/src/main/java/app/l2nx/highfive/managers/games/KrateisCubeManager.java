@@ -26,7 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.IXmlReader;
@@ -301,7 +301,9 @@ public class KrateisCubeManager implements IXmlReader {
                 final List<Player> invalidPlayers = new ArrayList<>();
                 for (KrateiCubePlayer pl : arena.getPlayers().values()) {
                     if ((pl != null) && pl.isRegister()) {
-                        if (pl.getPlayer().isInsideRadius3D(manager, PlayerConfig.ALT_PARTY_RANGE)) {
+                        if (pl.getPlayer()
+                                .isInsideRadius3D(
+                                        manager, GameSettings.PARTY.get().range())) {
                             pl.setIsInside(true);
                             pl.setIsRegister(false);
                             count++;

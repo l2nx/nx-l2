@@ -21,7 +21,6 @@ package app.l2nx.highfive.entity.teleporter;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -181,7 +180,7 @@ public class TeleportHolder {
                 msg.replace("%npcname%", npc.getName());
                 player.showHtml(msg);
                 return;
-            } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (Karma.of(player) > 0)) {
+            } else if (!GameSettings.KARMA.get().usesGatekeepers() && (Karma.of(player) > 0)) {
                 player.tell(ServerText.NOT_WELCOME_HERE);
                 return;
             } else if (CombatFlags.isHeldBy(player)) {

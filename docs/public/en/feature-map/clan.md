@@ -14,11 +14,11 @@ A player founds a clan (name validation, level requirement, wait time after leav
 schedule dissolution with a delay; level-ups and some actions are blocked while dissolution is pending.
 Sub-features: create · name check · create penalty · scheduled dissolve · cancel dissolve.
 
-| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                                  |
-| --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | via the village-master NPC dialog; level ≥10 (Mobius IL `mobius-il:java/org/l2jmobius/gameserver/data/sql/ClanTable.java:167`)                                                              |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same NPC path (`VillageMaster`); level ≥10 (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/ClanTable.java`); penalty days `DaysBeforeCreateAClan` (default 10) |
-| Essence   | differs | mobius-ess                                    | client dialog `RequestCreatePledge` / `ExShowCreatePledge`; level check commented out (`mobius-ess:java/org/l2jmobius/gameserver/data/sql/ClanTable.java:172-174`)                          |
+| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                            |
+| --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | via the village-master NPC dialog; level ≥10 (Mobius IL `mobius-il:java/org/l2jmobius/gameserver/data/sql/ClanTable.java:167`)                                                        |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same NPC path (`VillageMaster`); level ≥10 (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/ClanTable.java`); wait `l2nx.clan.create-after` (default 10d) |
+| Essence   | differs | mobius-ess                                    | client dialog `RequestCreatePledge` / `ExShowCreatePledge`; level check commented out (`mobius-ess:java/org/l2jmobius/gameserver/data/sql/ClanTable.java:172-174`)                    |
 
 Entry points
 
@@ -44,11 +44,11 @@ Leader or a member with the privilege invites a player (request/answer dialogs);
 puts a join/invite penalty on the actor; member lists and info windows are served to members and non-members.
 Sub-features: invite/answer · leave · expel · join/invite penalty · member list · member info · pledge info.
 
-| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                            |
-| --------- | ------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | baseline; join penalty days config `DaysBeforeJoinAClan` (HF default 1, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java`) |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java` penalty check)                                                    |
-| Essence   | yes     | mobius-ess                                    | + invite by name (`RequestClanAskJoinByName`); `RequestJoinPledge` differs by ~40 lines from IL                                                                       |
+| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                           |
+| --------- | ------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | baseline; join penalty days config `DaysBeforeJoinAClan` (HF default 1d, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/ClanSettings.java`) |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java` penalty check)                                                   |
+| Essence   | yes     | mobius-ess                                    | + invite by name (`RequestClanAskJoinByName`); `RequestJoinPledge` differs by ~40 lines from IL                                                                      |
 
 Entry points
 
@@ -134,11 +134,11 @@ Clan level rises by paying a fixed requirement (SP, adena, quest items, reputati
 clan experience (Essence). Reputation points are earned from sieges, wars, PvP and raid kills and spent on clan skills.
 Sub-features: level-up cost table · clan reputation · reputation-for-items trade · max level.
 
-| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                           |
-| --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | levels 0→8 (Mobius IL `Clan.levelUpClan` `case 0..7`)                                                                                                                                |
+| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                    |
+| --------- | ------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | levels 0→8 (Mobius IL `Clan.levelUpClan` `case 0..7`)                                                                                         |
 | High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | levels 0→11 (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/ClanGrowth.java`); level 1 costs 20000 SP + 650000 adena |
-| Essence   | differs | mobius-ess                                    | level by clan exp from `mobius-ess:dist/game/data/ClanLevelData.xml` (0..11, e.g. level 1 = 100 exp, 11 = 20 000 000 exp); `Clan.addExp`                                             |
+| Essence   | differs | mobius-ess                                    | level by clan exp from `mobius-ess:dist/game/data/ClanLevelData.xml` (0..11, e.g. level 1 = 100 exp, 11 = 20 000 000 exp); `Clan.addExp`      |
 
 Entry points
 

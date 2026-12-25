@@ -27,7 +27,6 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
@@ -43,6 +42,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
@@ -85,9 +85,9 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.KARMA")
 class ShopDealTest {
     private static final int LIST_ID = 1;
     private static final int ANOTHER_LIST_ID = 2;
@@ -119,7 +119,7 @@ class ShopDealTest {
     private final SevenSigns sevenSigns = mock(SevenSigns.class);
     private final Siege siege = mock(Siege.class);
 
-    private final boolean karmaCanShop = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP;
+    private final ChangedSetting<KarmaSettings> karmaCanShop = ChangedSetting.of(GameSettings.KARMA, "shops=true");
     private final boolean allowRefund = GeneralConfig.ALLOW_REFUND;
     private final boolean onlyGmItemsFree = GeneralConfig.ONLY_GM_ITEMS_FREE;
     private final boolean board = CommunityBoardConfig.CUSTOM_CB_ENABLED;
@@ -130,7 +130,6 @@ class ShopDealTest {
 
     @BeforeEach
     void playerFacesATaxedMerchant() {
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP = true;
         GeneralConfig.ALLOW_REFUND = true;
         GeneralConfig.ONLY_GM_ITEMS_FREE = true;
 
@@ -178,7 +177,7 @@ class ShopDealTest {
         world.close();
         seals.close();
         items.close();
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP = karmaCanShop;
+        karmaCanShop.close();
         maxAdena.close();
         MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE = zeroPrice;
         GeneralConfig.ALLOW_REFUND = allowRefund;
@@ -284,7 +283,7 @@ class ShopDealTest {
                 items.hold(inventory, adena, 1000);
                 final Item sold = items.hold(inventory, arrows, 10);
                 openAndSell(items.hold(inventory, ring, 1), 1);
-                PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP = allowed;
+                karmaCanShop.to("shops=" + allowed);
                 Karma.set(player, 1);
 
                 sell(sold, 10);

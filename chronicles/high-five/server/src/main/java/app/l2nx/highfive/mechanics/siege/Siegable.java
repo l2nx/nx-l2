@@ -22,6 +22,7 @@ package app.l2nx.highfive.mechanics.siege;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import java.time.Duration;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.List;
@@ -59,7 +60,7 @@ public interface Siegable {
 
     boolean giveFame();
 
-    int getFameFrequency();
+    Duration getFameInterval();
 
     int getFameAmount();
 

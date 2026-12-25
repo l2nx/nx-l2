@@ -22,8 +22,8 @@ package app.l2nx.highfive.scripts.quests.Q00610_MagicalPowerOfWaterPart2;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -74,7 +74,7 @@ public class Q00610_MagicalPowerOfWaterPart2 extends Quest {
     @Override
     public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
+        if ((qs != null) && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, false)) {
             if (npc.getId() == ASHUTAR) {
                 switch (qs.getCond()) {
                     case 1: // take the item and give the heart
