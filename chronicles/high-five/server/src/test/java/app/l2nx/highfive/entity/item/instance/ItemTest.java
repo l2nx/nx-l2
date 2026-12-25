@@ -83,6 +83,7 @@ import org.springframework.scheduling.TaskScheduler;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.OLYMPIAD")
 class ItemTest {
     private static final int ITEM_ID = 20_000_002;
     private static final int OWNER_ID = 268_435_456;

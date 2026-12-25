@@ -421,28 +421,28 @@ Read at the start.
 
 The connections of the clients of a server.
 
-| Setting                    | Default | Meaning                                                                                                             |
-| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `transport`                | `auto`  | how the server talks to the system; `auto` is epoll on Linux and NIO elsewhere (`auto`, `epoll`, `nio`, `io-uring`) |
-| `worker-threads`           | `0`     | 0 takes half of the available processors, at most 8                                                                 |
-| `max-frame`                | `16KB`  | the largest packet a client may send                                                                                |
-| `ping-interval`            | `30s`   | game server, once the account is accepted: a client that is silent so long gets a ping                              |
-| `ping-misses`              | `3`     | game server: so many pings in a row without an answer close the connection                                          |
-| `handshake-timeout`        | `10s`   | from the connection to the protocol version, on the login server to `AuthGameGuard`                                 |
-| `auth-timeout`             | `60s`   | from the connection to an account that is accepted                                                                  |
-| `inbound-queue-limit`      | `256`   | game server: packets of one client that may wait; with more the server reads no further until half have run         |
-| `packets-per-drain`        | `16`    | game server: packets of one client that run before it is the turn of the next                                       |
-| `max-concurrent-drains`    | `32`    | game server: clients whose packets run at the same time                                                             |
-| `write-buffer-low`         | `32KB`  | a slow client counts as recovered when less than this waits for it                                                  |
-| `write-buffer-high`        | `128KB` | a client counts as slow when more than this waits for it                                                            |
-| `outbound-limit`           | `1MB`   | unsent bytes that close the connection                                                                              |
-| `flush-interval`           | `25ms`  | average time between two flushes of one connection under load                                                       |
-| `slow-client-timeout`      | `10s`   | a client that stays slow so long is disconnected                                                                    |
-| `connections-per-ip`       | `10`    | open at once from one IPv4 address or one IPv6 /64                                                                  |
-| `accept-per-ip-per-second` | `5`     | new ones in a second from one IPv4 address or one IPv6 /64                                                          |
-| `max-connections`          | `10000` | open at once in all                                                                                                 |
-| `shutdown-quiet-period`    | `2s`    | at a stop: silence before the network threads end                                                                   |
-| `shutdown-timeout`         | `15s`   | at a stop: the most that each step of the network may take                                                          |
+| Setting                    | Default | Meaning                                                                                                                                                           |
+| -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transport`                | `auto`  | how the server talks to the system; `auto` is epoll on Linux and NIO elsewhere (`auto`, `epoll`, `nio`, `io-uring`)                                               |
+| `worker-threads`           | `0`     | 0 takes half of the available processors, at most 8                                                                                                               |
+| `max-frame`                | `16KB`  | the largest packet a client may send                                                                                                                              |
+| `ping-interval`            | `30s`   | game server, once the account is accepted: a client that is silent so long gets a ping                                                                            |
+| `ping-misses`              | `3`     | game server: so many pings in a row without an answer close the connection                                                                                        |
+| `handshake-timeout`        | `10s`   | from the connection to the protocol version, on the login server to `AuthGameGuard`                                                                               |
+| `auth-timeout`             | `60s`   | from the connection to an account that is accepted                                                                                                                |
+| `inbound-queue-limit`      | `256`   | game server: packets of one client that may wait; with more the server reads no further until half have run                                                       |
+| `packets-per-drain`        | `16`    | game server: packets of one client that run before it is the turn of the next                                                                                     |
+| `max-concurrent-drains`    | `32`    | game server: clients whose packets run at the same time                                                                                                           |
+| `write-buffer-low`         | `32KB`  | a slow client counts as recovered when less than this waits for it                                                                                                |
+| `write-buffer-high`        | `128KB` | a client counts as slow when more than this waits for it                                                                                                          |
+| `outbound-limit`           | `1MB`   | unsent bytes that close the connection                                                                                                                            |
+| `flush-interval`           | `25ms`  | average time between two sends to one client in a crowd; longer saves processor time, shorter shows events sooner, and a client that gets few packets never waits |
+| `slow-client-timeout`      | `10s`   | a client that stays slow so long is disconnected                                                                                                                  |
+| `connections-per-ip`       | `10`    | open at once from one IPv4 address or one IPv6 /64                                                                                                                |
+| `accept-per-ip-per-second` | `5`     | new ones in a second from one IPv4 address or one IPv6 /64                                                                                                        |
+| `max-connections`          | `10000` | open at once in all                                                                                                                                               |
+| `shutdown-quiet-period`    | `2s`    | at a stop: silence before the network threads end                                                                                                                 |
+| `shutdown-timeout`         | `15s`   | at a stop: the most that each step of the network may take                                                                                                        |
 
 ### decode-error-limit
 
@@ -743,6 +743,165 @@ What players and their servitors may do for a raid boss.
 | `heals-refused` | `false` | their heals do not work on it |
 | `buffs-refused` | `false` | their buffs do not work on it |
 
+## l2nx.rates
+
+`//reload config` changes these while the server runs.
+
+How much more the server gives than the official game. A rate may be a fraction, 1 is the official game and 0 gives nothing. What `//setconfig` has set holds until the server stops, whatever is written here.
+
+| Setting             | Default | Meaning                                                                                                               |
+| ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `xp`                | `1`     | experience for a kill                                                                                                 |
+| `sp`                | `1`     | skill points for a kill                                                                                               |
+| `party-xp`          | `1`     | what a party gets on top, in experience                                                                               |
+| `party-sp`          | `1`     | what a party gets on top, in skill points                                                                             |
+| `monster-level-gap` | `11`    | a monster gives nothing to who is so many levels above or below it                                                    |
+| `karma-lost`        | `-1`    | experience works off karma so many times slower; -1 for the rate of `xp`, so that more experience frees nobody sooner |
+| `karma-xp-lost`     | `1`     | the experience a player with karma loses at death                                                                     |
+| `extractable`       | `1`     | what comes out of items that hold others                                                                              |
+| `manor`             | `1`     | seeds, crops and what a harvest gives                                                                                 |
+| `siege-guard-price` | `1`     | the price of the guards a castle hires                                                                                |
+
+### drop
+
+What a monster leaves. Chance and amount multiply each other: five times both is 25 times as much.
+
+| Setting                | Default                                                                                  | Meaning                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `drop.chance-by-item`  | `57x1, 21747x0, 21748x0, 21749x0`                                                        | instead of the chances below, for single items; `57x1.5, 21747x0`    |
+| `drop.amount-by-item`  | `57x1, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1` | instead of the amounts below, for single items                       |
+| `drop.most-of-monster` | `2`                                                                                      | kinds of things at once; what always falls comes on top              |
+| `drop.most-of-raid`    | `7`                                                                                      | the same for a raid boss                                             |
+| `drop.event-level-gap` | `9`                                                                                      | a monster so many levels below the player leaves nothing of an event |
+
+### drop.chance
+
+How likely a thing is left.
+
+| Setting               | Default | Meaning          |
+| --------------------- | ------- | ---------------- |
+| `drop.chance.monster` | `1`     | by a monster     |
+| `drop.chance.spoil`   | `1`     | to who spoils it |
+| `drop.chance.herb`    | `1`     | of herbs         |
+| `drop.chance.raid`    | `1`     | by a raid boss   |
+
+### drop.amount
+
+How much of a thing is left.
+
+| Setting               | Default | Meaning          |
+| --------------------- | ------- | ---------------- |
+| `drop.amount.monster` | `1`     | by a monster     |
+| `drop.amount.spoil`   | `1`     | to who spoils it |
+| `drop.amount.herb`    | `1`     | of herbs         |
+| `drop.amount.raid`    | `1`     | by a raid boss   |
+
+### drop.adena-gap
+
+Adena becomes less likely the higher the player stands above the monster.
+
+| Setting                | Default | Meaning                                        |
+| ---------------------- | ------- | ---------------------------------------------- |
+| `drop.adena-gap.from`  | `8`     | levels above it                                |
+| `drop.adena-gap.to`    | `15`    | levels above it, where the chance is the least |
+| `drop.adena-gap.least` | `10`    | in percent                                     |
+
+### drop.item-gap
+
+The same for everything else.
+
+| Setting               | Default | Meaning                                        |
+| --------------------- | ------- | ---------------------------------------------- |
+| `drop.item-gap.from`  | `5`     | levels above the monster                       |
+| `drop.item-gap.to`    | `10`    | levels above it, where the chance is the least |
+| `drop.item-gap.least` | `10`    | in percent                                     |
+
+### quest
+
+Quest items and rewards.
+
+| Setting           | Default | Meaning                                                                                                            |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `quest.item-drop` | `1`     | items a monster leaves for a quest; the fraction is the chance of one more, and never more than the quest asks for |
+| `quest.xp`        | `1`     | experience of a reward                                                                                             |
+| `quest.sp`        | `1`     | skill points of a reward                                                                                           |
+| `quest.adena`     | `1`     | adena of a reward                                                                                                  |
+| `quest.reward`    | `1`     | any other item of a reward                                                                                         |
+| `quest.by-kind`   | `false` | whether the rates below count, else `reward` is for all of them                                                    |
+| `quest.potion`    | `1`     | potions of a reward                                                                                                |
+| `quest.scroll`    | `1`     | scrolls of a reward                                                                                                |
+| `quest.recipe`    | `1`     | recipes of a reward                                                                                                |
+| `quest.material`  | `1`     | materials of a reward                                                                                              |
+
+### vitality
+
+Experience for who has vitality left, and how vitality comes and goes.
+
+| Setting               | Default | Meaning                                  |
+| --------------------- | ------- | ---------------------------------------- |
+| `vitality.level1`     | `1.5`   | at the lowest level of vitality          |
+| `vitality.level2`     | `2`     | at the second                            |
+| `vitality.level3`     | `2.5`   | at the third                             |
+| `vitality.level4`     | `3`     | at the highest                           |
+| `vitality.gained`     | `1`     | what a kill gives                        |
+| `vitality.lost`       | `0.6`   | what a kill takes                        |
+| `vitality.peace-zone` | `1`     | what comes back in a peace zone          |
+| `vitality.offline`    | `4`     | what comes back while the player is away |
+
+### hellbound
+
+The trust that opens Hellbound.
+
+| Setting                  | Default | Meaning             |
+| ------------------------ | ------- | ------------------- |
+| `hellbound.trust-gained` | `1`     | what brings it up   |
+| `hellbound.trust-lost`   | `1`     | what brings it down |
+
+### pet
+
+Pets.
+
+| Setting            | Default | Meaning                     |
+| ------------------ | ------- | --------------------------- |
+| `pet.xp`           | `1`     | experience of a pet         |
+| `pet.sin-eater-xp` | `1`     | experience of the Sin Eater |
+| `pet.food`         | `1`     | how much a meal feeds       |
+
+### raid-extra
+
+Something more from raid bosses, but not from the grand ones.
+
+| Setting                | Default         | Meaning                                                   |
+| ---------------------- | --------------- | --------------------------------------------------------- |
+| `raid-extra.enabled`   | `false`         | whether there is any                                      |
+| `raid-extra.min-level` | `40`            | of the boss                                               |
+| `raid-extra.max-level` | `999`           | of the boss                                               |
+| `raid-extra.items`     | `4356x1-2 100%` | an item, how many of it and the chance: `"4356x1-2 100%"` |
+
+### player-loss
+
+What a player loses to a monster.
+
+| Setting               | Default | Meaning                                             |
+| --------------------- | ------- | --------------------------------------------------- |
+| `player-loss.most`    | `0`     | things lost at one death                            |
+| `player-loss.chance`  | `0`     | in percent that anything is lost at all             |
+| `player-loss.carried` | `0`     | in percent for each thing in the bag                |
+| `player-loss.worn`    | `0`     | in percent for each piece of equipment that is worn |
+| `player-loss.weapon`  | `0`     | in percent for the weapon in the hand               |
+
+### murderer-loss
+
+What a player with karma loses.
+
+| Setting                 | Default | Meaning                                             |
+| ----------------------- | ------- | --------------------------------------------------- |
+| `murderer-loss.most`    | `10`    | things lost at one death                            |
+| `murderer-loss.chance`  | `40`    | in percent that anything is lost at all             |
+| `murderer-loss.carried` | `50`    | in percent for each thing in the bag                |
+| `murderer-loss.worn`    | `40`    | in percent for each piece of equipment that is worn |
+| `murderer-loss.weapon`  | `10`    | in percent for the weapon in the hand               |
+
 ## l2nx.replication
 
 Read at the start.
@@ -762,10 +921,10 @@ Read at the start.
 
 What a client is shown of a player that very many clients see.
 
-| Setting        | Default | Meaning                                                                                   |
-| -------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `near-viewers` | `400`   | so many of the nearest viewers see a player whole; with no more viewers than that, all do |
-| `near-refresh` | `2s`    | longest time until they are chosen again                                                  |
+| Setting        | Default | Meaning                                                                                                                                                         |
+| -------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `near-viewers` | `400`   | so many of the nearest viewers see a player whole; with no more viewers than that, all do. More than there are players online switches the rules for crowds off |
+| `near-refresh` | `2s`    | longest time until they are chosen again                                                                                                                        |
 
 ## l2nx.replication.view
 
@@ -775,7 +934,7 @@ How fast clients are shown a crowd that is new to them.
 
 | Setting        | Default | Meaning                                                                                                                   |
 | -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `fill-rate`    | `36MB`  | bytes in a second for all clients together                                                                                |
+| `fill-rate`    | `36MB`  | bytes in a second for all clients together; raise it on a line faster than one gigabit                                    |
 | `unsent-limit` | `512KB` | a client that has not taken so much of what it was sent is passed over; more than `l2nx.network.outbound-limit` closes it |
 
 ## l2nx.trade.private-store-distance

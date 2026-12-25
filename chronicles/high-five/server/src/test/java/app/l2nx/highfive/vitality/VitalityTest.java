@@ -27,10 +27,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -61,25 +63,18 @@ import org.mockito.Mockito;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class VitalityTest {
     private final Player player = WorldTestObjects.player(1);
     private final ClientPort port = mock(ClientPort.class);
     private boolean enabled;
-    private float gain;
-    private float lost;
-    private float recovery;
+    private final ChangedSetting<RatesSettings> rateSettings =
+            ChangedSetting.of(GameSettings.RATES, "vitality.lost=2", "vitality.peace-zone=5");
 
     @BeforeEach
     void enable() {
         enabled = PlayerConfig.ENABLE_VITALITY;
-        gain = RatesConfig.RATE_VITALITY_GAIN;
-        lost = RatesConfig.RATE_VITALITY_LOST;
-        recovery = RatesConfig.RATE_RECOVERY_VITALITY_PEACE_ZONE;
         PlayerConfig.ENABLE_VITALITY = true;
-        RatesConfig.RATE_VITALITY_GAIN = 1;
-        RatesConfig.RATE_VITALITY_LOST = 2;
-        RatesConfig.RATE_RECOVERY_VITALITY_PEACE_ZONE = 5;
         when(player.getPort()).thenReturn(port);
         when(player.calcStat(eq(Stat.VITALITY_CONSUME_RATE), anyDouble(), any(), any()))
                 .thenReturn(1.0);
@@ -88,9 +83,7 @@ class VitalityTest {
     @AfterEach
     void restore() {
         PlayerConfig.ENABLE_VITALITY = enabled;
-        RatesConfig.RATE_VITALITY_GAIN = gain;
-        RatesConfig.RATE_VITALITY_LOST = lost;
-        RatesConfig.RATE_RECOVERY_VITALITY_PEACE_ZONE = recovery;
+        rateSettings.close();
     }
 
     private void bless() {

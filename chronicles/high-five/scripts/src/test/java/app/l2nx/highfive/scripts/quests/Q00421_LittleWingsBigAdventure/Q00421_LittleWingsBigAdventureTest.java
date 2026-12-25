@@ -10,8 +10,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -41,7 +43,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class Q00421_LittleWingsBigAdventureTest {
     private static final int LEVEL_OF_THE_HATCHLING = 55;
     private static final int MIMYU = 30747;
@@ -50,7 +52,7 @@ class Q00421_LittleWingsBigAdventureTest {
     /** Of wind, of the star, of twilight and of the abyss. */
     private static final int[] TREES = {27185, 27186, 27187, 27188};
 
-    private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
     private final HeldItems items = new HeldItems();
     private final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
     private final MockedStatic<SkillData> skills = mockStatic(SkillData.class);
@@ -64,7 +66,6 @@ class Q00421_LittleWingsBigAdventureTest {
     void setUp() {
         pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
         skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
         items.template(FAIRY_LEAF, "is_stackable", true, "is_questitem", true);
         for (int i = 0; i < 3; i++) {
             items.template(3500 + i);
@@ -74,7 +75,7 @@ class Q00421_LittleWingsBigAdventureTest {
 
     @AfterEach
     void close() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
+        rateSettings.close();
         items.close();
         skills.close();
         pages.close();

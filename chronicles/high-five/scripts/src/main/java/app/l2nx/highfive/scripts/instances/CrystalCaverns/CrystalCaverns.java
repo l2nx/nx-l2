@@ -33,7 +33,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -1723,7 +1723,7 @@ public class CrystalCaverns extends InstanceScript {
     }
 
     private void giveRewards(Player player, int instanceId, int bossCry, boolean isBaylor) {
-        final int num = Math.max((int) RatesConfig.RATE_DEATH_DROP_CHANCE_MULTIPLIER, 1);
+        final int num = Math.max((int) GameSettings.RATES.get().drop().chance().monster(), 1);
         final Party party = player.getParty();
         if (party != null) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {

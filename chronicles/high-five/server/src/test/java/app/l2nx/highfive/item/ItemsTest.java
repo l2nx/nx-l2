@@ -18,13 +18,15 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -79,7 +81,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ChampionMonstersConfig")
 @ResourceLock("PlayerConfig")
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemsTest {
     private static final int RING_ID = 20_000_055;
@@ -160,16 +162,16 @@ class ItemsTest {
 
     @Nested
     class Reward {
-        private final float rate = RatesConfig.RATE_QUEST_REWARD;
+        private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
 
         @AfterEach
         void restoreRate() {
-            RatesConfig.RATE_QUEST_REWARD = rate;
+            rateSettings.close();
         }
 
         @Test
         void reward_shouldApplyTheRateOfRewards() {
-            RatesConfig.RATE_QUEST_REWARD = 3;
+            rateSettings.to("quest.reward=3");
 
             final long actual = WorldLoopExtension.callInPass(() -> {
                 items.reward(player, HERB_ID, 2);
@@ -181,7 +183,7 @@ class ItemsTest {
 
         @Test
         void reward_shouldSayNothing_whenTheRateLeavesNothing() {
-            RatesConfig.RATE_QUEST_REWARD = 0.4f;
+            rateSettings.to("quest.reward=0.4");
 
             WorldLoopExtension.runInPass(() -> {
                 held();
@@ -195,37 +197,26 @@ class ItemsTest {
     /** One rate for each kind of goods, when the server asks for it. */
     @Nested
     class RewardByKind {
-        private final float adena = RatesConfig.RATE_QUEST_REWARD_ADENA;
-        private final boolean byKind = RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS;
-        private final float potion = RatesConfig.RATE_QUEST_REWARD_POTION;
-        private final float scroll = RatesConfig.RATE_QUEST_REWARD_SCROLL;
-        private final float recipe = RatesConfig.RATE_QUEST_REWARD_RECIPE;
-        private final float material = RatesConfig.RATE_QUEST_REWARD_MATERIAL;
-        private final float other = RatesConfig.RATE_QUEST_REWARD;
+        private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
         private final long maxAdena = PlayerConfig.MAX_ADENA;
 
         @BeforeEach
         void setRates() {
             PlayerConfig.MAX_ADENA = 1_000;
-            RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS = true;
-            RatesConfig.RATE_QUEST_REWARD_ADENA = 2;
-            RatesConfig.RATE_QUEST_REWARD_POTION = 3;
-            RatesConfig.RATE_QUEST_REWARD_SCROLL = 4;
-            RatesConfig.RATE_QUEST_REWARD_RECIPE = 5;
-            RatesConfig.RATE_QUEST_REWARD_MATERIAL = 6;
-            RatesConfig.RATE_QUEST_REWARD = 7;
+            rateSettings.to(
+                    "quest.by-kind=true",
+                    "quest.adena=2",
+                    "quest.potion=3",
+                    "quest.scroll=4",
+                    "quest.recipe=5",
+                    "quest.material=6",
+                    "quest.reward=7");
         }
 
         @AfterEach
         void restoreRates() {
             PlayerConfig.MAX_ADENA = maxAdena;
-            RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS = byKind;
-            RatesConfig.RATE_QUEST_REWARD_ADENA = adena;
-            RatesConfig.RATE_QUEST_REWARD_POTION = potion;
-            RatesConfig.RATE_QUEST_REWARD_SCROLL = scroll;
-            RatesConfig.RATE_QUEST_REWARD_RECIPE = recipe;
-            RatesConfig.RATE_QUEST_REWARD_MATERIAL = material;
-            RatesConfig.RATE_QUEST_REWARD = other;
+            rateSettings.close();
         }
 
         @ParameterizedTest(name = "{0}: {1} for 10")
@@ -256,7 +247,7 @@ class ItemsTest {
         @ParameterizedTest(name = "a rate for each kind: {0}")
         @ValueSource(booleans = {true, false})
         void rewardAdena_shouldApplyTheRateOfAdena(boolean asked) {
-            RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS = asked;
+            rateSettings.to("quest.adena=2", "quest.by-kind=" + asked);
             knows(ADENA);
 
             assertThat(rewarded(Inventory.ADENA_ID)).isEqualTo(20);
@@ -277,7 +268,7 @@ class ItemsTest {
         private final float chance = ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE;
         private final float adenaAmount = ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
         private final float adenaChance = ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE;
-        private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+        private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
         private final long maxAdena = PlayerConfig.MAX_ADENA;
         private final Npc monster = mock(Npc.class);
 
@@ -288,7 +279,6 @@ class ItemsTest {
             ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE = 1;
             ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT = 5;
             ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE = 1;
-            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
             PlayerConfig.MAX_ADENA = 1_000;
             when(player.getInventoryLimit()).thenReturn(80);
             when(monster.isChampion()).thenReturn(true);
@@ -302,7 +292,7 @@ class ItemsTest {
             ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE = chance;
             ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT = adenaAmount;
             ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE = adenaChance;
-            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
+            rateSettings.close();
             PlayerConfig.MAX_ADENA = maxAdena;
         }
 
@@ -336,18 +326,18 @@ class ItemsTest {
 
     @Nested
     class Collect {
-        private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+        private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
 
         @BeforeEach
         void setRate() {
-            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 3;
+            rateSettings.to("quest.item-drop=3");
             when(player.getInventoryLimit()).thenReturn(80);
             when(player.getQuestInventoryLimit()).thenReturn(80);
         }
 
         @AfterEach
         void restoreRate() {
-            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
+            rateSettings.close();
         }
 
         @Test
@@ -394,7 +384,7 @@ class ItemsTest {
         @ParameterizedTest(name = "with the rate {0} from {1} to {2} trophies")
         @CsvSource({"0, 0, 0", "0.5, 900, 1100", "1, 2000, 2000", "1.5, 2900, 3100", "2, 4000, 4000"})
         void collect_shouldMakeAChanceOfAFraction(float itemRate, long least, long most) {
-            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = itemRate;
+            rateSettings.to("quest.item-drop=" + itemRate);
 
             WorldLoopExtension.runInPass(() -> {
                 for (int kill = 0; kill < 2_000; kill++) {
@@ -408,7 +398,7 @@ class ItemsTest {
         @ParameterizedTest(name = "with the rate {0}: {1} rolls")
         @CsvSource({"1, 1", "2, 1", "1.5, 2"})
         void collect_shouldRollForTheChanceOnly_whenTheRateLeavesNoFraction(float itemRate, int rolls) {
-            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = itemRate;
+            rateSettings.to("quest.item-drop=" + itemRate);
             final RandomGenerator random = mock(RandomGenerator.class);
 
             try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS)) {
@@ -421,7 +411,7 @@ class ItemsTest {
 
         @Test
         void collect_shouldStopAtTheLimit_alsoWithOneMoreByLuck() {
-            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1.5F;
+            rateSettings.to("quest.item-drop=1.5");
 
             WorldLoopExtension.runInPass(() -> {
                 for (int kill = 0; kill < 50; kill++) {
@@ -446,7 +436,7 @@ class ItemsTest {
         @ParameterizedTest
         @ValueSource(floats = {0, 0.5F, 3})
         void collect_shouldGiveAsWritten_whatIsNoQuestItem(float itemRate) {
-            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = itemRate;
+            rateSettings.to("quest.item-drop=" + itemRate);
 
             WorldLoopExtension.runInPass(() -> {
                 items.collect(player, null, HERB_ID, 2, 0);

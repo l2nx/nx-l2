@@ -25,7 +25,7 @@ package app.l2nx.highfive.loot;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -103,24 +103,25 @@ public final class DeathDrops {
 
     /** @return {@code null} when nothing can fall */
     private static Chances chances(Player dead, Creature killer) {
+        final RatesSettings settings = GameSettings.RATES.get();
         if ((Karma.of(dead) > 0)
                 && (Kills.murders(dead) >= GameSettings.PVP.get().drop().minMurders())) {
             return new Chances(
-                    RatesConfig.KARMA_RATE_DROP,
-                    RatesConfig.KARMA_RATE_DROP_EQUIP,
-                    RatesConfig.KARMA_RATE_DROP_EQUIP_WEAPON,
-                    RatesConfig.KARMA_RATE_DROP_ITEM,
-                    RatesConfig.KARMA_DROP_LIMIT);
+                    settings.murdererLoss().chance(),
+                    settings.murdererLoss().worn(),
+                    settings.murdererLoss().weapon(),
+                    settings.murdererLoss().carried(),
+                    settings.murdererLoss().most());
         }
         if ((killer instanceof Npc)
                 && (dead.getLevel() >= LOWEST_LEVEL_LOSING_TO_MONSTERS)
                 && !dead.isFestivalParticipant()) {
             return new Chances(
-                    RatesConfig.PLAYER_RATE_DROP,
-                    RatesConfig.PLAYER_RATE_DROP_EQUIP,
-                    RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON,
-                    RatesConfig.PLAYER_RATE_DROP_ITEM,
-                    RatesConfig.PLAYER_DROP_LIMIT);
+                    settings.playerLoss().chance(),
+                    settings.playerLoss().worn(),
+                    settings.playerLoss().weapon(),
+                    settings.playerLoss().carried(),
+                    settings.playerLoss().most());
         }
         return null;
     }

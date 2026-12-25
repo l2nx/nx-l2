@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -67,7 +67,8 @@ public class PetFood implements IItemHandler {
                 final Pet pet = activeChar.asPet();
                 if (pet.useUp(ItemProcessType.NONE, item, 1)) {
                     Replication.emit(pet, SkillAnimationPlayed.of(pet, skillId, skillLevel));
-                    pet.setCurrentFed(pet.getCurrentFed() + (skill.getFeed() * RatesConfig.PET_FOOD_RATE));
+                    pet.setCurrentFed(pet.getCurrentFed()
+                            + (skill.getFeed() * GameSettings.RATES.get().pet().food()));
                     pet.broadcastStatusUpdate();
                     if (pet.isHungry()) {
                         pet.tell(MessageKey.YOUR_PET_ATE_A_LITTLE_BUT_IS_STILL_HUNGRY);

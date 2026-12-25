@@ -32,9 +32,10 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Resurrections;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
@@ -733,10 +734,11 @@ public class Pet extends Summon {
     @Override
     public void addExpAndSp(double addToExp, double addToSp) {
         WorldPartition.assertOwner();
+        final RatesSettings.Pet pet = GameSettings.RATES.get().pet();
         if (getId() == 12564) {
-            getStat().addExpAndSp(Math.round(addToExp * RatesConfig.SINEATER_XP_RATE), addToSp);
+            getStat().addExpAndSp(Math.round(addToExp * pet.sinEaterXp()), addToSp);
         } else {
-            getStat().addExpAndSp(Math.round(addToExp * RatesConfig.PET_XP_RATE), addToSp);
+            getStat().addExpAndSp(Math.round(addToExp * pet.xp()), addToSp);
         }
     }
 

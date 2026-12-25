@@ -55,11 +55,11 @@ class ConfigReloadTest {
     @Test
     void swap_shouldTakeTheFilesOfTheDatapack_andTheNewValue() throws Exception {
         final ConfigFiles files = reload.read();
-        file(files, "Rates.ini").setProperty("RateXp", "7.5");
+        file(files, "NPC.ini").setProperty("RaidHpRegenMultiplier", "750");
 
         reload.swap(files);
 
-        assertThat(RatesConfig.RATE_XP).isEqualTo(7.5f);
+        assertThat(NpcConfig.RAID_HP_REGEN_MULTIPLIER).isEqualTo(7.5);
     }
 
     @Test
@@ -76,8 +76,7 @@ class ConfigReloadTest {
     /** The last class is read after all the others have been assigned. */
     @ParameterizedTest(name = "{1} = {2} in {0}")
     @CsvSource({
-        "Rates.ini, RateXp, fast",
-        "Rates.ini, DropAmountMultiplierByItemId, '57,2;58'",
+        "NPC.ini, RaidHpRegenMultiplier, fast",
         "Player.ini, AutoLootItemIds, '57,adena'",
         "Player.ini, EnchantBlackList, '7816,none'",
         "Custom/Wedding.ini, AllowWedding, maybe"
@@ -87,7 +86,7 @@ class ConfigReloadTest {
         reload.swap(reload.read());
         final Map<String, String> expected = contents();
         final ConfigFiles files = reload.read();
-        file(files, "Rates.ini").setProperty("RateSp", "77");
+        file(files, "NPC.ini").setProperty("RaidHpRegenMultiplier", "77");
         file(files, "Custom/AutoPotions.ini").setProperty("AutoCpItemIds", "1");
         file(files, name).setProperty(key, value);
 
@@ -103,7 +102,7 @@ class ConfigReloadTest {
         reload.swap(reload.read());
         final Map<String, String> expected = contents();
         final ConfigFiles files = reload.read();
-        file(files, "Rates.ini").setProperty("RateXp", "77");
+        file(files, "NPC.ini").setProperty("RaidHpRegenMultiplier", "77");
         files.settings().remove(ConfigReader.key(new File("config/Custom/Wedding.ini")));
 
         assertThatThrownBy(() -> reload.swap(files)).hasMessageContaining("Wedding.ini");
