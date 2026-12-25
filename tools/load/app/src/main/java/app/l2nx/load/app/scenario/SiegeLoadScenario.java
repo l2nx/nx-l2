@@ -129,10 +129,11 @@ public final class SiegeLoadScenario implements LoadScenario {
             return new Marshal();
         }
         final List<Integer> party = army.partyOf(index);
+        final LoadBehaviour march = march(index);
         return new PartyBehaviour(
                 party.getFirst() == index ? party.subList(1, party.size()) : List.of(),
                 member -> army.characterName(accountPrefix, member),
-                march(index));
+                army.isBuffed() ? new BlessedBehaviour(march) : march);
     }
 
     private LoadBehaviour march(int index) {

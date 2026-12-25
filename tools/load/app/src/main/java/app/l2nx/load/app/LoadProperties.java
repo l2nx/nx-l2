@@ -113,6 +113,8 @@ public record LoadProperties(
      * @param fightPercent of 100 load bots of {@code load-siege} so many fight and {@code walkPercent} walk about; the
      *     others stand
      * @param healPercent of 100 so many are healers, in the snapshot too
+     * @param buffed everybody has the buffs, songs and dances of its kit, and every clan its skills, in the snapshot
+     *     too. The songs outlive a logout, and two minutes, only on servers with {@code L2NX_LOAD_LONG_BUFFS}
      * @param gatesStand so long after the beginning the gates are opened, unless blows have broken the outer one before
      * @param measuredInsideWithin the measured window waits for the first blow at an enemy, no longer than this after the
      *     warm-up. {@code null}: it begins with the end of the warm-up
@@ -123,6 +125,7 @@ public record LoadProperties(
             @PositiveOrZero int fightPercent,
             @PositiveOrZero int walkPercent,
             @PositiveOrZero int healPercent,
+            boolean buffed,
             @NotNull @DurationMin(nanos = 0) Duration gatesStand,
             @DurationMin(nanos = 0) Duration measuredInsideWithin) {
         public Siege {
@@ -137,7 +140,7 @@ public record LoadProperties(
 
         /** @return {@code null} when no castle is set */
         SiegeArmy army(int bots) {
-            return castle == null ? null : new SiegeArmy(castle, defendingEvery, healPercent, bots);
+            return castle == null ? null : new SiegeArmy(castle, defendingEvery, healPercent, buffed, bots);
         }
     }
 
