@@ -19,30 +19,35 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00711_PathToBecomingALordInnadril;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.lordship.Appointment;
+import app.l2nx.highfive.scripts.quests.lordship.CastleLords;
+import app.l2nx.highfive.scripts.quests.lordship.Confidants;
+import app.l2nx.highfive.scripts.quests.lordship.Followers;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path to Becoming a Lord - Innadril (711)
  * @author Sacrifice
  */
-public class Q00711_PathToBecomingALordInnadril extends Quest {
-    private static final String CONFIDANT = "confidantId";
+@RequiredArgsConstructor
+public final class Q00711_PathToBecomingALordInnadril implements Script {
+    private static final int INNADRIL_CASTLE = 6;
 
+    // NPCs
     private static final int NEURATH = 35316;
     private static final int IASON_HEINE = 30969;
 
-    private static final int[] MOBS = {
+    private static final int[] ALLIGATORS = {
         20789, // Crokian
         20790, // Dailaon
         20791, // Crokian Warrior
@@ -55,178 +60,120 @@ public class Q00711_PathToBecomingALordInnadril extends Quest {
         20808 // Nos Lad
     };
 
-    private static final int INNADRIL_CASTLE = 6;
+    private static final int KILLS_NEEDED = 100;
+    private static final QuestCounter KILLS = QuestCounter.named("alligatorsKilled");
 
-    public Q00711_PathToBecomingALordInnadril() {
-        super(711);
-        addStartNpc(NEURATH);
-        addKillId(MOBS);
-        addTalkId(NEURATH, IASON_HEINE);
-    }
+    /** Those who find the freight of the Heine family. */
+    private static final Followers FOLLOWERS = new Followers(Q00711_PathToBecomingALordInnadril.class, 10);
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = player.getQuestState(getName());
-        final Castle castle = CastleManager.getInstance().getCastleById(INNADRIL_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
+    // Steps: the freight may be found before or after the alligators are gone.
+    private static final int WAIT_FOR_NEURATH = 1;
+    private static final int FIND_A_CONFIDANT = 2;
+    private static final int WAIT_FOR_THE_CONFIDANT = 3;
+    private static final int HEAR_THE_REQUEST = 4;
+    private static final int HUNT_THE_ALLIGATORS = 5;
+    private static final int RETURN_TO_NEURATH = 6;
+    private static final int WAIT_FOR_THE_FREIGHT = 7;
 
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-        switch (event) {
-            case "35316-03.html": {
-                qs.startQuest();
-                break;
-            }
-            case "35316-05.html": {
-                qs.setCond(2);
-                break;
-            }
-            case "35316-08.html": {
-                if (isLordAvailable(2, qs)) {
-                    castleOwner
-                            .getQuestState(getName())
-                            .set(CONFIDANT, player.getCharacterId().toString());
-                    castleOwner.getQuestState(getName()).setCond(3);
-                    qs.setState(State.STARTED);
-                } else {
-                    htmltext = "35316-07a.html";
-                }
-                break;
-            }
-            case "30969-03.html": {
-                if (isLordAvailable(3, qs)) {
-                    castleOwner.getQuestState(getName()).setCond(4);
-                } else {
-                    htmltext = "30969-00a.html";
-                }
-                break;
-            }
-            case "35316-12.html": {
-                if (castleOwner != null) {
-                    npc.say(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId
-                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_INNADRIL_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_INNADRIL,
-                            player.getName());
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final CastleLords lords;
+    private final Confidants confidants;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = killer.getQuestState(getName());
-        if ((qs != null) && qs.isCond(5)) {
-            if (qs.getInt("mobs") < 99) {
-                qs.set("mobs", String.valueOf(qs.getInt("mobs") + 1));
-            } else {
-                qs.setCond(6);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 711);
+
+        registerNeurath(on, quest);
+        lords.toMember(quest, IASON_HEINE, this::pageOfHeine);
+        on.npc(IASON_HEINE).pages("30969-02.html");
+        on.npc(IASON_HEINE).link("30969-03.html", this::promiseHelp);
+        quest.kill(ALLIGATORS).atStep(HUNT_THE_ALLIGATORS).byKiller().run(this::countAnAlligator);
+    }
+
+    private void registerNeurath(ScriptRegistration on, QuestRegistration quest) {
+        lords.offer(quest, INNADRIL_CASTLE, NEURATH).pages("35316-02.html").accept("35316-03.html");
+        quest.talk(NEURATH).atStep(WAIT_FOR_NEURATH).run(lords.atCourt(INNADRIL_CASTLE, "35316-04.html"));
+        quest.link(NEURATH, "35316-05.html").atStep(WAIT_FOR_NEURATH).run(lords.byLord(INNADRIL_CASTLE, click -> {
+            click.progress().advanceTo(FIND_A_CONFIDANT);
+            click.open("35316-05.html");
+        }));
+        quest.talk(NEURATH).atStep(FIND_A_CONFIDANT).run(lords.atCourt(INNADRIL_CASTLE, "35316-06.html"));
+        quest.talk(NEURATH).atStep(WAIT_FOR_THE_CONFIDANT).run(lords.atCourt(INNADRIL_CASTLE, "35316-09.html"));
+        quest.talk(NEURATH).atStep(HEAR_THE_REQUEST).run(lords.atCourt(INNADRIL_CASTLE, talk -> {
+            talk.progress().advanceTo(HUNT_THE_ALLIGATORS);
+            talk.open("35316-10.html");
+        }));
+        quest.talk(NEURATH)
+                .atStep(HUNT_THE_ALLIGATORS, WAIT_FOR_THE_FREIGHT)
+                .run(lords.atCourt(INNADRIL_CASTLE, "35316-10.html"));
+        quest.talk(NEURATH).atStep(RETURN_TO_NEURATH).run(lords.atCourt(INNADRIL_CASTLE, "35316-11.html"));
+        quest.link(NEURATH, "35316-12.html")
+                .atStep(RETURN_TO_NEURATH)
+                .run(lords.crowning(
+                        INNADRIL_CASTLE,
+                        NpcStringId
+                                .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_INNADRIL_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_INNADRIL,
+                        "35316-12.html"));
+
+        confidants.appoint(
+                on,
+                quest,
+                Appointment.builder()
+                        .quest(getClass())
+                        .castleId(INNADRIL_CASTLE)
+                        .chamberlain(NEURATH)
+                        .chooseStep(FIND_A_CONFIDANT)
+                        .waitStep(WAIT_FOR_THE_CONFIDANT)
+                        .question("35316-07.html")
+                        .lordAbsent("35316-07a.html")
+                        .accepted("35316-08.html")
+                        .underway("35316-00b.html")
+                        .build());
+    }
+
+    /** @return {@code null} when he has nothing for this player */
+    private String pageOfHeine(Player player) {
+        final QuestProgress progress = lords.questOfLord(player, INNADRIL_CASTLE, getClass());
+        if (progress == null) {
+            return null;
+        }
+
+        final boolean isWaitedFor = progress.isAtStep(WAIT_FOR_THE_CONFIDANT, HEAR_THE_REQUEST);
+        if (confidants.questOfLord(player, INNADRIL_CASTLE, getClass()) == null) {
+            return isWaitedFor ? "30969-00.html" : null;
+        }
+        if (!isWaitedFor) {
+            return "30969-00a.html";
+        }
+        return progress.isAtStep(WAIT_FOR_THE_CONFIDANT) ? "30969-01.html" : "30969-03.html";
+    }
+
+    private void promiseHelp(Click click) {
+        final QuestProgress progress = confidants.questOfLord(click.player(), INNADRIL_CASTLE, getClass());
+        if ((progress == null) || !progress.isAtStep(WAIT_FOR_THE_CONFIDANT)) {
+            click.open("30969-00a.html");
+            return;
+        }
+
+        progress.advanceTo(HEAR_THE_REQUEST);
+        click.open("30969-03.html");
+    }
+
+    private void countAnAlligator(QuestKill kill) {
+        final int kills = kill.progress().get(KILLS) + 1;
+        kill.progress().set(KILLS, kills);
+        if (kills >= KILLS_NEEDED) {
+            kill.progress()
+                    .advanceTo(FOLLOWERS.areAllReady(kill.progress()) ? RETURN_TO_NEURATH : WAIT_FOR_THE_FREIGHT);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final Castle castle = CastleManager.getInstance().getCastleById(INNADRIL_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
+    /** Somebody has returned freight to Heine, for their lord perhaps. */
+    public static void countFollower(Quests quests, Player follower) {
+        final QuestProgress ofTheLord =
+                FOLLOWERS.count(quests, follower, HEAR_THE_REQUEST, HUNT_THE_ALLIGATORS, WAIT_FOR_THE_FREIGHT);
+        if ((ofTheLord != null) && ofTheLord.isAtStep(WAIT_FOR_THE_FREIGHT) && FOLLOWERS.areAllReady(ofTheLord)) {
+            ofTheLord.advanceTo(RETURN_TO_NEURATH);
         }
-
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-
-        switch (npc.getId()) {
-            case NEURATH: {
-                if (qs.isCond(0)) {
-                    if (castleOwner == qs.getPlayer()) {
-                        if (!hasFort()) {
-                            htmltext = "35316-01.html";
-                        } else {
-                            htmltext = "35316-00.html";
-                            qs.exitQuest(true);
-                        }
-                    } else if (isLordAvailable(2, qs)) {
-                        if (castleOwner.calculateDistance2D(npc) <= 200) {
-                            htmltext = "35316-07.html";
-                        } else {
-                            htmltext = "35316-07a.html";
-                        }
-                    } else if (qs.getState() == State.STARTED) {
-                        htmltext = "35316-00b.html";
-                    } else {
-                        htmltext = "35316-00a.html";
-                        qs.exitQuest(true);
-                    }
-                } else if (qs.isCond(1)) {
-                    htmltext = "35316-04.html";
-                } else if (qs.isCond(2)) {
-                    htmltext = "35316-06.html";
-                } else if (qs.isCond(3)) {
-                    htmltext = "35316-09.html";
-                } else if (qs.isCond(4)) {
-                    qs.setCond(5);
-                    htmltext = "35316-10.html";
-                } else if (qs.isCond(5)) {
-                    htmltext = "35316-10.html";
-                } else if (qs.isCond(6)) {
-                    htmltext = "35316-11.html";
-                }
-                break;
-            }
-            case IASON_HEINE: {
-                if ((qs.getState() == State.STARTED) && qs.isCond(0)) {
-                    if (isLordAvailable(3, qs)) {
-                        if (castleOwner
-                                .getQuestState(getName())
-                                .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
-                            htmltext = "30969-01.html";
-                        } else {
-                            htmltext = "30969-00.html";
-                        }
-                    } else if (isLordAvailable(4, qs)) {
-                        if (castleOwner
-                                .getQuestState(getName())
-                                .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
-                            htmltext = "30969-03.html";
-                        } else {
-                            htmltext = "30969-00.html";
-                        }
-                    } else {
-                        htmltext = "30969-00a.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    private boolean hasFort() {
-        for (Fort fortress : FortManager.getInstance().getForts()) {
-            if (fortress.getContractedCastleId() == INNADRIL_CASTLE) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private boolean isLordAvailable(int cond, QuestState qs) {
-        final Castle castle = CastleManager.getInstance().getCastleById(INNADRIL_CASTLE);
-        final Clan owner = castle.getOwner();
-        final Player castleOwner = owner == null ? null : owner.getLeaderPlayer();
-        return (castleOwner != null)
-                && (castleOwner != qs.getPlayer())
-                && (owner == qs.getPlayer().getClan())
-                && (castleOwner.getQuestState(getName()) != null)
-                && (castleOwner.getQuestState(getName()).isCond(cond));
     }
 }

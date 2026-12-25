@@ -19,250 +19,211 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00708_PathToBecomingALordGludio;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.lordship.Appointment;
+import app.l2nx.highfive.scripts.quests.lordship.CastleLords;
+import app.l2nx.highfive.scripts.quests.lordship.Confidants;
+import app.l2nx.highfive.scripts.quests.lordship.Ringleader;
+import app.l2nx.highfive.scripts.quests.lordship.Ringleaders;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path to Becoming a Lord - Gludio (708)
  * @author Sacrifice
  */
-public class Q00708_PathToBecomingALordGludio extends Quest {
-    private static final String CONFIDANT = "confidantId";
+@RequiredArgsConstructor
+public final class Q00708_PathToBecomingALordGludio implements Script {
+    private static final int GLUDIO_CASTLE = 1;
 
+    // NPCs
     private static final int SAYRES = 35100;
     private static final int PINTER = 30298;
     private static final int BATHIS = 30332;
+
+    // Monsters
     private static final int HEADLESS_KNIGHT = 20280;
+    private static final List<Integer> SKELETONS = List.of(
+            20045, // Skeleton Scout
+            20051, // Skeleton Bowman
+            20099); // Skeleton
 
-    private static final int COKES = 1879;
-    private static final int IRON_ORE = 1869;
-    private static final int ANIMAL_SKIN = 1867;
-    private static final int VARNISH = 1865;
+    // Items
     private static final int HEADLESS_KNIGHT_ARMOR = 13848;
+    private static final List<ItemHolder> SUPPLIES = List.of(
+            Items.item(1867, 100), // Animal Skin
+            Items.item(1865, 100), // Varnish
+            Items.item(1869, 100), // Iron Ore
+            Items.item(1879, 50)); // Cokes
 
-    private static final int[] MOBS = {
-        20045, // Skeleton Scout
-        20051, // Skeleton Bowman
-        20099, // Skeleton
-        HEADLESS_KNIGHT
-    };
+    // Steps
+    private static final int WAIT_FOR_SAYRES = 1;
+    private static final int FIND_A_CONFIDANT = 2;
+    private static final int WAIT_FOR_THE_CONFIDANT = 3;
+    private static final int HEAR_ABOUT_THE_SUPPLIES = 4;
+    private static final int LOOK_FOR_THE_GOODS = 5;
+    private static final int HUNT_THE_KNIGHT = 6;
+    private static final int REPORT_TO_BATHIS = 7;
+    private static final int DELIVER_THE_SUPPLIES = 8;
+    private static final int RETURN_TO_THE_CASTLE = 9;
 
-    private static final int GLUDIO_CASTLE = 1;
-
-    public Q00708_PathToBecomingALordGludio() {
-        super(708);
-        addStartNpc(SAYRES);
-        addKillId(MOBS);
-        addTalkId(SAYRES, PINTER, BATHIS);
-        registerQuestItems(HEADLESS_KNIGHT_ARMOR);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final Castle castle = CastleManager.getInstance().getCastleById(GLUDIO_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
-
-        String htmltext = event;
-        final QuestState qs = player.getQuestState(getName());
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-        switch (event) {
-            case "35100-03.html": {
-                qs.startQuest();
-                qs.set("FlagJournal", String.valueOf(1));
-                break;
-            }
-            case "35100-05.html": {
-                qs.setCond(2);
-                break;
-            }
-            case "35100-08.html": {
-                if (isLordAvailable(2, qs)) {
-                    castleOwner
-                            .getQuestState(getName())
-                            .set(CONFIDANT, player.getCharacterId().toString());
-                    castleOwner.getQuestState(getName()).setCond(3);
-                    qs.setState(State.STARTED);
-                } else {
-                    htmltext = "35100-05a.html";
-                }
-                break;
-            }
-            case "30298-03.html": {
-                if (isLordAvailable(3, qs)) {
-                    castleOwner.getQuestState(getName()).setCond(4);
-                } else {
-                    htmltext = "30298-03a.html";
-                }
-                break;
-            }
-            case "30332-02.html": {
-                qs.setCond(6);
-                break;
-            }
-            case "30332-05.html": {
-                takeItems(player, HEADLESS_KNIGHT_ARMOR, 1);
-                qs.setCond(8);
-                npc.say(
-                        ChatType.NPC_SHOUT,
-                        NpcStringId
-                                .LISTEN_YOU_VILLAGERS_OUR_LIEGE_WHO_WILL_SOON_BECOME_A_LORD_HAS_DEFEATED_THE_HEADLESS_KNIGHT_YOU_CAN_NOW_REST_EASY);
-                break;
-            }
-            case "30298-05.html": {
-                if (isLordAvailable(8, qs)) {
-                    takeItems(player, ANIMAL_SKIN, 100);
-                    takeItems(player, VARNISH, 100);
-                    takeItems(player, IRON_ORE, 100);
-                    takeItems(player, COKES, 50);
-                    castleOwner.getQuestState(getName()).setCond(9);
-                } else {
-                    htmltext = "30298-03a.html";
-                }
-                break;
-            }
-            case "35100-12.html": {
-                if (castleOwner != null) {
-                    npc.say(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId.S1_HAS_BECOME_LORD_OF_THE_TOWN_OF_GLUDIO_LONG_MAY_HE_REIGN,
-                            player.getName());
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Speech speech;
+    private final CastleLords lords;
+    private final Confidants confidants;
+    private final Ringleaders ringleaders;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = killer.getQuestState(getName());
-        if ((qs != null) && qs.isCond(6)) {
-            if ((npc.getId() != HEADLESS_KNIGHT) && (getRandom(9) == 0)) {
-                addSpawn(HEADLESS_KNIGHT, npc, true, 300000);
-            } else if (npc.getId() == HEADLESS_KNIGHT) {
-                giveItems(killer, HEADLESS_KNIGHT_ARMOR, 1);
-                qs.setCond(7);
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 708).items(HEADLESS_KNIGHT_ARMOR);
+
+        registerSayres(on, quest);
+        registerBathis(quest);
+        registerPinter(on, quest);
+        ringleaders.hunt(
+                on,
+                quest,
+                Ringleader.builder()
+                        .quest(getClass())
+                        .npcId(HEADLESS_KNIGHT)
+                        .followers(SKELETONS)
+                        .trophy(HEADLESS_KNIGHT_ARMOR)
+                        .huntStep(HUNT_THE_KNIGHT)
+                        .reportStep(REPORT_TO_BATHIS)
+                        .build());
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final Castle castle = CastleManager.getInstance().getCastleById(GLUDIO_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
+    private void registerSayres(ScriptRegistration on, QuestRegistration quest) {
+        lords.offer(quest, GLUDIO_CASTLE, SAYRES).pages("35100-02.html").accept("35100-03.html");
+        quest.talk(SAYRES).atStep(WAIT_FOR_SAYRES).run(lords.atCourt(GLUDIO_CASTLE, "35100-04.html"));
+        quest.link(SAYRES, "35100-05.html").atStep(WAIT_FOR_SAYRES).run(lords.byLord(GLUDIO_CASTLE, click -> {
+            click.progress().advanceTo(FIND_A_CONFIDANT);
+            click.open("35100-05.html");
+        }));
+        quest.talk(SAYRES).atStep(FIND_A_CONFIDANT).run(lords.atCourt(GLUDIO_CASTLE, "35100-06.html"));
+        quest.talk(SAYRES).atStep(HEAR_ABOUT_THE_SUPPLIES).run(lords.atCourt(GLUDIO_CASTLE, talk -> {
+            talk.progress().advanceTo(LOOK_FOR_THE_GOODS);
+            talk.open("35100-09.html");
+        }));
+        quest.talk(SAYRES)
+                .atStep(LOOK_FOR_THE_GOODS, HUNT_THE_KNIGHT, REPORT_TO_BATHIS)
+                .run(lords.atCourt(GLUDIO_CASTLE, "35100-10.html"));
+        quest.talk(SAYRES).atStep(DELIVER_THE_SUPPLIES).run(lords.atCourt(GLUDIO_CASTLE, "35100-09.html"));
+        quest.talk(SAYRES).atStep(RETURN_TO_THE_CASTLE).run(lords.atCourt(GLUDIO_CASTLE, "35100-11.html"));
+        quest.link(SAYRES, "35100-12.html")
+                .atStep(RETURN_TO_THE_CASTLE)
+                .run(lords.crowning(
+                        GLUDIO_CASTLE,
+                        NpcStringId.S1_HAS_BECOME_LORD_OF_THE_TOWN_OF_GLUDIO_LONG_MAY_HE_REIGN,
+                        "35100-12.html"));
 
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-
-        switch (npc.getId()) {
-            case SAYRES: {
-                if (qs.isCond(0)) {
-                    if (castleOwner == qs.getPlayer()) {
-                        if (!hasFort()) {
-                            htmltext = "35100-01.html";
-                        } else {
-                            htmltext = "35100-00.html";
-                            qs.exitQuest(true);
-                        }
-                    } else if (isLordAvailable(2, qs)) {
-                        if (castleOwner.calculateDistance2D(npc) <= 200) {
-                            htmltext = "35100-07.html";
-                        } else {
-                            htmltext = "35100-05a.html";
-                        }
-                    } else if (qs.getState() == State.STARTED) {
-                        htmltext = "35100-08a.html";
-                    } else {
-                        htmltext = "35100-00a.html";
-                        qs.exitQuest(true);
-                    }
-                } else if (qs.isCond(1)) {
-                    htmltext = "35100-04.html";
-                } else if (qs.isCond(2)) {
-                    htmltext = "35100-06.html";
-                } else if (qs.isCond(4)) {
-                    qs.setCond(5);
-                    htmltext = "35100-09.html";
-                } else if (qs.isCond(5)) {
-                    htmltext = "35100-10.html";
-                } else if ((qs.getCond() > 5) && (qs.getCond() < 9)) {
-                    htmltext = "35100-08.html";
-                } else if (qs.isCond(9)) {
-                    htmltext = "35100-11.html";
-                }
-                break;
-            }
-            case PINTER: {
-                if ((qs.getState() == State.STARTED) && qs.isCond(0) && isLordAvailable(3, qs)) {
-                    if (castleOwner
-                            .getQuestState(getName())
-                            .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
-                        htmltext = "30298-01.html";
-                    }
-                } else if ((qs.getState() == State.STARTED) && qs.isCond(0) && isLordAvailable(8, qs)) {
-                    if ((getQuestItemsCount(talker, ANIMAL_SKIN) >= 100)
-                            && (getQuestItemsCount(talker, VARNISH) >= 100)
-                            && (getQuestItemsCount(talker, IRON_ORE) >= 100)
-                            && (getQuestItemsCount(talker, COKES) >= 50)) {
-                        htmltext = "30298-04.html";
-                    } else {
-                        htmltext = "30298-04a.html";
-                    }
-                } else if ((qs.getState() == State.STARTED) && qs.isCond(0) && isLordAvailable(9, qs)) {
-                    htmltext = "30298-06.html";
-                }
-                break;
-            }
-            case BATHIS: {
-                if (qs.isCond(5)) {
-                    htmltext = "30332-01.html";
-                } else if (qs.isCond(6)) {
-                    htmltext = "30332-03.html";
-                } else if (qs.isCond(7)) {
-                    htmltext = "30332-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        confidants.appoint(
+                on,
+                quest,
+                Appointment.builder()
+                        .quest(getClass())
+                        .castleId(GLUDIO_CASTLE)
+                        .chamberlain(SAYRES)
+                        .chooseStep(FIND_A_CONFIDANT)
+                        .waitStep(WAIT_FOR_THE_CONFIDANT)
+                        .question("35100-07.html")
+                        .lordAbsent("35100-05a.html")
+                        .accepted("35100-08.html")
+                        .underway("35100-08a.html")
+                        .build());
     }
 
-    private boolean hasFort() {
-        for (Fort fortress : FortManager.getInstance().getForts()) {
-            if (fortress.getContractedCastleId() == GLUDIO_CASTLE) {
-                return true;
-            }
-        }
-
-        return false;
+    private void registerBathis(QuestRegistration quest) {
+        quest.talk(BATHIS).atStep(LOOK_FOR_THE_GOODS).run(lords.toLord(GLUDIO_CASTLE, "30332-01.html"));
+        quest.link(BATHIS, "30332-02.html").atStep(LOOK_FOR_THE_GOODS).run(lords.byLord(GLUDIO_CASTLE, click -> {
+            click.progress().advanceTo(HUNT_THE_KNIGHT);
+            click.open("30332-02.html");
+        }));
+        quest.talk(BATHIS).atStep(HUNT_THE_KNIGHT).run(lords.toLord(GLUDIO_CASTLE, "30332-03.html"));
+        quest.talk(BATHIS)
+                .atStep(REPORT_TO_BATHIS)
+                .run(lords.toLord(
+                        GLUDIO_CASTLE,
+                        talk -> talk.open(
+                                items.has(talk.player(), HEADLESS_KNIGHT_ARMOR) ? "30332-04.html" : "30332-03.html")));
+        quest.link(BATHIS, "30332-05.html")
+                .atStep(REPORT_TO_BATHIS)
+                .run(lords.byLord(GLUDIO_CASTLE, this::showTheArmor));
     }
 
-    private boolean isLordAvailable(int cond, QuestState qs) {
-        final Castle castle = CastleManager.getInstance().getCastleById(GLUDIO_CASTLE);
-        final Clan owner = castle.getOwner();
-        final Player castleOwner = owner == null ? null : owner.getLeaderPlayer();
-        return (castleOwner != null)
-                && (castleOwner != qs.getPlayer())
-                && (owner == qs.getPlayer().getClan())
-                && (castleOwner.getQuestState(getName()) != null)
-                && castleOwner.getQuestState(getName()).isCond(cond);
+    private void showTheArmor(QuestClick click) {
+        if (!items.take(click.player(), HEADLESS_KNIGHT_ARMOR, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceTo(DELIVER_THE_SUPPLIES);
+        speech.shout(
+                click.npc(),
+                NpcStringId
+                        .LISTEN_YOU_VILLAGERS_OUR_LIEGE_WHO_WILL_SOON_BECOME_A_LORD_HAS_DEFEATED_THE_HEADLESS_KNIGHT_YOU_CAN_NOW_REST_EASY);
+        click.open("30332-05.html");
+    }
+
+    /** The confidant alone speaks with him. */
+    private void registerPinter(ScriptRegistration on, QuestRegistration quest) {
+        lords.toMember(quest, PINTER, this::pageOfPinter);
+        on.npc(PINTER).pages("30298-02.html");
+        on.npc(PINTER).link("30298-03.html", this::offerHelp);
+        on.npc(PINTER).link("30298-05.html", this::deliverTheSupplies);
+    }
+
+    /** @return {@code null} when he has nothing for this player */
+    private String pageOfPinter(Player player) {
+        final QuestProgress progress = confidants.questOfLord(player, GLUDIO_CASTLE, getClass());
+        if (progress == null) {
+            return null;
+        }
+        if (progress.isAtStep(WAIT_FOR_THE_CONFIDANT)) {
+            return "30298-01.html";
+        }
+        if (progress.isAtStep(DELIVER_THE_SUPPLIES)) {
+            return hasTheSupplies(player) ? "30298-04.html" : "30298-04a.html";
+        }
+        return progress.isAtStep(RETURN_TO_THE_CASTLE) ? "30298-06.html" : null;
+    }
+
+    private boolean hasTheSupplies(Player player) {
+        return SUPPLIES.stream().allMatch(supply -> items.count(player, supply.getId()) >= supply.getCount());
+    }
+
+    private void offerHelp(Click click) {
+        final QuestProgress progress = confidants.questOfLord(click.player(), GLUDIO_CASTLE, getClass());
+        if ((progress == null) || !progress.isAtStep(WAIT_FOR_THE_CONFIDANT)) {
+            click.open("30298-03a.html");
+            return;
+        }
+
+        progress.advanceTo(HEAR_ABOUT_THE_SUPPLIES);
+        click.open("30298-03.html");
+    }
+
+    private void deliverTheSupplies(Click click) {
+        final QuestProgress progress = confidants.questOfLord(click.player(), GLUDIO_CASTLE, getClass());
+        if ((progress == null) || !progress.isAtStep(DELIVER_THE_SUPPLIES)) {
+            click.open("30298-03a.html");
+        } else if (items.take(click.player(), SUPPLIES)) {
+            progress.advanceTo(RETURN_TO_THE_CASTLE);
+            click.open("30298-05.html");
+        } else {
+            click.open("30298-04a.html");
+        }
     }
 }

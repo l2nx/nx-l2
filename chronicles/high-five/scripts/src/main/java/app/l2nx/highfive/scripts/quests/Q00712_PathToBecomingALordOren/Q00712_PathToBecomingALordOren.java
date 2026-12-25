@@ -19,207 +19,162 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00712_PathToBecomingALordOren;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.lordship.CastleLords;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path to Becoming a Lord - Oren (712)
  * @author Sacrifice
  */
-public class Q00712_PathToBecomingALordOren extends Quest {
+@RequiredArgsConstructor
+public final class Q00712_PathToBecomingALordOren implements Script {
+    private static final int OREN_CASTLE = 4;
+
+    // NPCs
     private static final int BRASSEUR = 35226;
     private static final int CROOP = 30676;
     private static final int MARTY = 30169;
     private static final int VALLERIA = 30176;
-
-    private static final int NEBULITE_ORB = 13851;
 
     private static final int[] OEL_MAHUMS = {
         20575, // Oel Mahum Warrior
         20576 // Oel Mahum Witch Doctor
     };
 
-    private static final int OREN_CASTLE = 4;
+    private static final int NEBULITE_ORB = 13851;
+    private static final int ORBS_NEEDED = 300;
 
-    public Q00712_PathToBecomingALordOren() {
-        super(712);
-        addStartNpc(BRASSEUR, MARTY);
-        addKillId(OEL_MAHUMS);
-        addTalkId(BRASSEUR, CROOP, MARTY, VALLERIA);
-        registerQuestItems(NEBULITE_ORB);
-    }
+    // Steps
+    private static final int WAIT_FOR_BRASSEUR = 1;
+    private static final int MEET_CROOP = 2;
+    private static final int SEND_A_MEMBER_TO_MARTY = 3;
+    private static final int SEND_A_MEMBER_TO_VALLERIA = 4;
+    private static final int INFORM_CROOP = 5;
+    private static final int SWEEP_THE_OEL_MAHUMS = 6;
+    private static final int BRING_THE_ORBS = 7;
+    private static final int RETURN_TO_BRASSEUR = 8;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final Castle castle = CastleManager.getInstance().getCastleById(OREN_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
-
-        final QuestState qs = player.getQuestState(getName());
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-        switch (event) {
-            case "35226-03.html": {
-                qs.startQuest();
-                break;
-            }
-            case "30676-03.html": {
-                qs.setCond(3);
-                break;
-            }
-            case "30169-02.html": {
-                if (isLordAvailable(3, qs)) {
-                    castleOwner.getQuestState(getName()).setCond(4);
-                    qs.setState(State.STARTED);
-                }
-                break;
-            }
-            case "30176-02.html": {
-                if (isLordAvailable(4, qs)) {
-                    castleOwner.getQuestState(getName()).setCond(5);
-                    qs.exitQuest(true);
-                }
-                break;
-            }
-            case "30676-05.html": {
-                qs.setCond(6);
-                break;
-            }
-            case "30676-07.html": {
-                takeItems(player, NEBULITE_ORB, -1);
-                qs.setCond(8);
-                break;
-            }
-            case "35226-06.html": {
-                if (castleOwner != null) {
-                    npc.say(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId
-                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_OREN_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_OREN,
-                            player.getName());
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final CastleLords lords;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = killer.getQuestState(getName());
-        if ((qs != null) && qs.isCond(6)) {
-            if (getQuestItemsCount(killer, NEBULITE_ORB) < 300) {
-                collectItems(killer, NEBULITE_ORB, 1);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 712).items(NEBULITE_ORB);
+
+        lords.offer(quest, OREN_CASTLE, BRASSEUR).pages("35226-02.html").accept("35226-03.html");
+        quest.talk(BRASSEUR).atStep(WAIT_FOR_BRASSEUR).run(lords.atCourt(OREN_CASTLE, talk -> {
+            talk.progress().advanceTo(MEET_CROOP);
+            talk.open("35226-04.html");
+        }));
+        quest.talk(BRASSEUR).atStep(MEET_CROOP).run(lords.atCourt(OREN_CASTLE, "35226-04.html"));
+        quest.talk(BRASSEUR).atStep(RETURN_TO_BRASSEUR).run(lords.atCourt(OREN_CASTLE, "35226-05.html"));
+        quest.link(BRASSEUR, "35226-06.html")
+                .atStep(RETURN_TO_BRASSEUR)
+                .run(lords.crowning(
+                        OREN_CASTLE,
+                        NpcStringId
+                                .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_OREN_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_OREN,
+                        "35226-06.html"));
+
+        registerCroop(quest);
+        registerTheIvoryTower(on, quest);
+
+        quest.kill(OEL_MAHUMS)
+                .atStep(SWEEP_THE_OEL_MAHUMS, BRING_THE_ORBS)
+                .byKiller()
+                .run(this::findAnOrb);
+    }
+
+    private void registerCroop(QuestRegistration quest) {
+        quest.talk(CROOP).atStep(MEET_CROOP).run(lords.toLord(OREN_CASTLE, "30676-01.html"));
+        quest.link(CROOP, "30676-02.html").atStep(MEET_CROOP).open();
+        quest.link(CROOP, "30676-03.html").atStep(MEET_CROOP).run(lords.byLord(OREN_CASTLE, click -> {
+            click.progress().advanceTo(SEND_A_MEMBER_TO_MARTY);
+            click.open("30676-03.html");
+        }));
+        quest.talk(CROOP)
+                .atStep(SEND_A_MEMBER_TO_MARTY, SEND_A_MEMBER_TO_VALLERIA)
+                .run(lords.toLord(OREN_CASTLE, "30676-03.html"));
+        quest.talk(CROOP).atStep(INFORM_CROOP).run(lords.toLord(OREN_CASTLE, "30676-04.html"));
+        quest.link(CROOP, "30676-05.html").atStep(INFORM_CROOP).run(lords.byLord(OREN_CASTLE, click -> {
+            click.progress().advanceTo(SWEEP_THE_OEL_MAHUMS);
+            click.open("30676-05.html");
+        }));
+        quest.talk(CROOP).atStep(SWEEP_THE_OEL_MAHUMS).run(lords.toLord(OREN_CASTLE, "30676-05.html"));
+        quest.talk(CROOP)
+                .atStep(BRING_THE_ORBS)
+                .run(lords.toLord(
+                        OREN_CASTLE, talk -> talk.open(hasTheOrbs(talk.player()) ? "30676-06.html" : "30676-05.html")));
+        quest.link(CROOP, "30676-07.html").atStep(BRING_THE_ORBS).run(lords.byLord(OREN_CASTLE, this::returnTheOrbs));
+        quest.talk(CROOP).atStep(RETURN_TO_BRASSEUR).run(lords.toLord(OREN_CASTLE, "30676-08.html"));
+    }
+
+    /** Any member of the clan may ask there for the lord. */
+    private void registerTheIvoryTower(ScriptRegistration on, QuestRegistration quest) {
+        lords.toMember(quest, MARTY, member -> {
+            if (isLordAtStep(member, SEND_A_MEMBER_TO_MARTY)) {
+                return "30169-01.html";
+            }
+            return isLordAtStep(member, SEND_A_MEMBER_TO_VALLERIA) ? "30169-00.html" : null;
+        });
+        on.npc(MARTY)
+                .link(
+                        "30169-02.html",
+                        askForTheLord(SEND_A_MEMBER_TO_MARTY, SEND_A_MEMBER_TO_VALLERIA, "30169-02.html"));
+        lords.toMember(
+                quest, VALLERIA, member -> isLordAtStep(member, SEND_A_MEMBER_TO_VALLERIA) ? "30176-01.html" : null);
+        on.npc(VALLERIA).link("30176-02.html", askForTheLord(SEND_A_MEMBER_TO_VALLERIA, INFORM_CROOP, "30176-02.html"));
+    }
+
+    private boolean isLordAtStep(Player member, int step) {
+        final QuestProgress progress = lords.questOfLord(member, OREN_CASTLE, getClass());
+        return (progress != null) && progress.isAtStep(step);
+    }
+
+    private Consumer<Click> askForTheLord(int step, int next, String page) {
+        return click -> {
+            if (!isLordAtStep(click.player(), step)) {
+                click.openNothingHere();
+                return;
             }
 
-            if (getQuestItemsCount(killer, NEBULITE_ORB) >= 300) {
-                qs.setCond(7);
-            }
+            lords.questOfLord(click.player(), OREN_CASTLE, getClass()).advanceTo(next);
+            click.open(page);
+        };
+    }
+
+    private boolean hasTheOrbs(Player player) {
+        return items.count(player, NEBULITE_ORB) >= ORBS_NEEDED;
+    }
+
+    private void findAnOrb(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), NEBULITE_ORB, 1, ORBS_NEEDED)
+                && kill.progress().isAtStep(SWEEP_THE_OEL_MAHUMS)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_ORBS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final Castle castle = CastleManager.getInstance().getCastleById(OREN_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
+    private void returnTheOrbs(QuestClick click) {
+        if (!hasTheOrbs(click.player())) {
+            click.open("30676-05.html");
+            return;
         }
 
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-
-        switch (npc.getId()) {
-            case BRASSEUR: {
-                if (qs.isCond(0)) {
-                    if (castleOwner == qs.getPlayer()) {
-                        if (!hasFort()) {
-                            htmltext = "35226-01.html";
-                        } else {
-                            htmltext = "35226-00.html";
-                            qs.exitQuest(true);
-                        }
-                    } else {
-                        htmltext = "35226-00a.html";
-                        qs.exitQuest(true);
-                    }
-                } else if (qs.isCond(1)) {
-                    qs.setCond(2);
-                    htmltext = "35226-04.html";
-                } else if (qs.isCond(2)) {
-                    htmltext = "35226-04.html";
-                } else if (qs.isCond(8)) {
-                    htmltext = "35226-05.html";
-                }
-                break;
-            }
-            case CROOP: {
-                if (qs.isCond(2)) {
-                    htmltext = "30676-01.html";
-                } else if (qs.isCond(3) || qs.isCond(4)) {
-                    htmltext = "30676-03.html";
-                } else if (qs.isCond(5)) {
-                    htmltext = "30676-04.html";
-                } else if (qs.isCond(6)) {
-                    htmltext = "30676-05.html";
-                } else if (qs.isCond(7)) {
-                    htmltext = "30676-06.html";
-                } else if (qs.isCond(8)) {
-                    htmltext = "30676-08.html";
-                }
-                break;
-            }
-            case MARTY: {
-                if (qs.isCond(0)) {
-                    if (isLordAvailable(3, qs)) {
-                        htmltext = "30169-01.html";
-                    } else {
-                        htmltext = "30169-00.html";
-                    }
-                }
-                break;
-            }
-            case VALLERIA: {
-                if ((qs.getState() == State.STARTED) && isLordAvailable(4, qs)) {
-                    htmltext = "30176-01.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    private boolean hasFort() {
-        for (Fort fortress : FortManager.getInstance().getForts()) {
-            if (fortress.getContractedCastleId() == OREN_CASTLE) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private boolean isLordAvailable(int cond, QuestState qs) {
-        final Castle castle = CastleManager.getInstance().getCastleById(OREN_CASTLE);
-        final Clan owner = castle.getOwner();
-        final Player castleOwner = owner == null ? null : owner.getLeaderPlayer();
-        return (castleOwner != null)
-                && (castleOwner != qs.getPlayer())
-                && (owner == qs.getPlayer().getClan())
-                && (castleOwner.getQuestState(getName()) != null)
-                && (castleOwner.getQuestState(getName()).isCond(cond));
+        items.takeAll(click.player(), NEBULITE_ORB);
+        click.progress().advanceTo(RETURN_TO_BRASSEUR);
+        click.open("30676-07.html");
     }
 }
