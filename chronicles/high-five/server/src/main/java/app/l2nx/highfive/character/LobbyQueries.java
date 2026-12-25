@@ -102,10 +102,9 @@ public class LobbyQueries implements WorldSystem {
 
     private void endLongWaits() {
         final long now = WorldPartition.loop().gameNow();
-        // Every load waits for the daily reset, which takes as long as there are characters: that is no silence of the
-        // database.
+        // Every load waits for the daily reset, long with many characters: that is no silence of the database.
         if (WorldPartition.inFlightAggregates().isInFlight(DailyResetManager.OFFLINE_RESET_ID) && !isDatabaseAway()) {
-            waits.values().forEach(wait -> wait.since = now);
+            waits.values().forEach(wait -> wait.since = Math.max(wait.since, now));
             return;
         }
         for (Iterator<Map.Entry<GameClient, Wait>> all = waits.entrySet().iterator(); all.hasNext(); ) {

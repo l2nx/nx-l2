@@ -161,6 +161,23 @@ class LobbyQueriesTest {
     }
 
     @Test
+    void await_shouldLeaveOutWhatPassesBefore_alsoWhenTheDailyResetRunsMeanwhile() {
+        final GameClient fighter = client();
+        WorldLoopExtension.runInPass(() -> {
+            WorldPartition.inFlightAggregates().tryBegin(DailyResetManager.OFFLINE_RESET_ID);
+            lobby.await(fighter, Duration.ofSeconds(15));
+        });
+        passSeconds(1);
+        WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().end(DailyResetManager.OFFLINE_RESET_ID));
+
+        passSeconds(22);
+        assertDisconnected(fighter, false);
+        passSeconds(4);
+
+        assertDisconnected(fighter, true);
+    }
+
+    @Test
     void await_shouldNotDisconnectWhomSomebodyElseHoldsMeanwhile() {
         final GameClient client = client();
         WorldLoopExtension.runInPass(() -> lobby.await(client));

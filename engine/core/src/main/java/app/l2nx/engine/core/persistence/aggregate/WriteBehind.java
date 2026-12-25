@@ -346,9 +346,7 @@ public final class WriteBehind implements AggregateHolds {
                         return;
                     }
                     askIfAway(outcome);
-                    if (wasTried(outcome)) {
-                        aggregateIds.forEach(this::reconcileNext);
-                    }
+                    aggregateIds.forEach(id -> notCommitted(id, outcome));
                     end(aggregateIds);
                     refused.run();
                 }));
@@ -850,7 +848,7 @@ public final class WriteBehind implements AggregateHolds {
                 groups.remove(group);
                 commits++;
             } else {
-                failedLinked(group, wasTried(outcome));
+                failedLinked(group, outcome);
             }
             // One may be a logout or the stop of the server: none waits for ever for the error of another.
             waiters.forEach(waiter -> InFlightAggregates.runIsolated(writtenMembers, () -> waiter.accept(outcome)));
@@ -877,11 +875,9 @@ public final class WriteBehind implements AggregateHolds {
         }
     }
 
-    private void failedLinked(LinkedGroup group, boolean tried) {
-        if (tried) {
-            group.members.forEach(this::reconcileNext);
-            group.reconcile = true;
-        }
+    private void failedLinked(LinkedGroup group, SaveOutcome outcome) {
+        group.members.forEach(id -> notCommitted(id, outcome));
+        group.reconcile |= wasTried(outcome);
         group.writing = false;
         group.requested = true;
         group.notBefore = loop.gameNow() + group.pauses.nextBackOff();
@@ -901,6 +897,14 @@ public final class WriteBehind implements AggregateHolds {
         final Registration registration = registered.get(aggregateId);
         if (registration != null) {
             registration.reconcile = true;
+        }
+    }
+
+    private void notCommitted(UUID aggregateId, SaveOutcome outcome) {
+        final Registration registration = registered.get(aggregateId);
+        if (registration != null && outcome instanceof SaveOutcome.Failed failed && failed.tried()) {
+            registration.reconcile = true;
+            registration.failure = failed.cause();
         }
     }
 
@@ -966,6 +970,8 @@ public final class WriteBehind implements AggregateHolds {
                         registration.failure = null;
                         dirty.remove(registration);
                     }
+                } else {
+                    notCommitted(aggregate.id(), outcome);
                 }
                 onOutcome.accept(outcome);
             } finally {
@@ -988,9 +994,8 @@ public final class WriteBehind implements AggregateHolds {
                     dirty.remove(registration);
                     registration.failure = null;
                 }
-            } else if (registration != null && outcome instanceof SaveOutcome.Failed failed && failed.tried()) {
-                registration.reconcile = true;
-                registration.failure = failed.cause();
+            } else {
+                notCommitted(aggregate.id(), outcome);
             }
             onOutcome.accept(outcome);
         } finally {
