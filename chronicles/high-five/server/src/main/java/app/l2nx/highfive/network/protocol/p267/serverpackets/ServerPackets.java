@@ -22,14 +22,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.PacketLog;
+import app.l2nx.highfive.network.protocol.PacketLog;
 import app.l2nx.network.codec.PacketWriter;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Mobius
  */
-@Slf4j
 public enum ServerPackets {
     SPAWN_ITEM(0x05),
     DELETE_OBJECT(0x08),
@@ -344,9 +342,7 @@ public enum ServerPackets {
     }
 
     public void debug(ServerPacket packet) {
-        if (PacketLog.showsServer(packet.getClass().getSimpleName())) {
-            log.info("{}{}", (id2 > 0 ? "[S EX] " : "[S] "), packet.getClass().getSimpleName());
-        }
+        PacketLog.server(packet, id2 > 0);
     }
 
     public void writeId(PacketWriter buffer) {

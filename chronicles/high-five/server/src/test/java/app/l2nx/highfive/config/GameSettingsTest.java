@@ -14,15 +14,11 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 class GameSettingsTest {
     @Nested
@@ -53,30 +49,6 @@ class GameSettingsTest {
         private static List<Moved> ofTheOldFiles() {
             return MovedSettings.read(GameSettings.class.getClassLoader(), GameSettings.MOVED)
                     .all();
-        }
-    }
-
-    @Nested
-    @ResourceLock("packet log")
-    class PacketsInTheLog {
-        @AfterEach
-        void forget() {
-            ReflectionTestUtils.setField(PacketLog.class, "switched", null);
-        }
-
-        @Test
-        void packetLog_shouldFollowTheSettings_untilAGameMasterSwitchesIt() {
-            assertThat(PacketLog.showsUnknown()).isTrue();
-            assertThat(PacketLog.showsServer("ShortCutInit")).isFalse();
-
-            PacketLog.turn(true);
-            assertThat(PacketLog.showsServer("ShortCutInit")).isTrue();
-            assertThat(PacketLog.showsServer("UserInfo"))
-                    .as("left out by its name")
-                    .isFalse();
-
-            PacketLog.turn(false);
-            assertThat(PacketLog.showsUnknown()).isFalse();
         }
     }
 }

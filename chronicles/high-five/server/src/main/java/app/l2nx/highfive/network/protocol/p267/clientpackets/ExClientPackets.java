@@ -22,16 +22,14 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.config.PacketLog;
+import app.l2nx.highfive.network.protocol.PacketLog;
 import app.l2nx.highfive.session.GameContext;
 import java.util.function.Supplier;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Mobius
  */
-@Slf4j
 public enum ExClientPackets {
     REQUEST_PCCAFE_COUPON_USE(0x19, null),
     REQUEST_SERVER_LOGIN(0x1A, null),
@@ -94,9 +92,7 @@ public enum ExClientPackets {
     public ClientPacket newPacket() {
         final ClientPacket packet = packetSupplier.get();
         packet.requireContext(context);
-        if (PacketLog.showsExtendedClient(packet.getClass().getSimpleName())) {
-            log.info("[C EX] {}", packet.getClass().getSimpleName());
-        }
+        PacketLog.extendedClient(packet);
         return packet;
     }
 }
