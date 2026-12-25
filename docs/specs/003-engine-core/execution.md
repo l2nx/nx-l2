@@ -401,7 +401,9 @@ since a read-only table needs none; managers as slice services in the same step,
   | `LiveItems` | items in memory, 2-3 million | 22-40 ms at 1.6 million | sized for 3 million |
   | `CharInfoTable` | all characters of the server | 6-10 ms at 200,000, 34-59 at 800,000 | sized: twice the stored characters |
   | Deaths of `AntiFeedManager`, counters of `CaptchaManager` | players since the start | 10-28 ms at 200,000 | grow |
-  | `World`, players, pets, `WriteBehind`, loaded characters and accounts, quarantine of handles | 10,000 to a million | up to 3 ms | grow |
+  | `World` | every object, a million with the things on the ground | 31-73 ms at 0.7 million, when it shrank | sized for 1.5 million |
+  | Quarantine of handles | whatever left the world in the last minutes, up to a million | 15 ms at 0.5 million, 34 at 0.8 | a queue in linked chunks, which moves nothing |
+  | Players, pets, `WriteBehind`, loaded characters and accounts | 10,000 | up to 3 ms | grow |
 
 - **Replication takes what is left of a pass,** up to its own budgets, and at least one portion of each queue.
 - **`l2nx.engine.ownership.violations` above zero is a defect** (§7). `l2nx.engine.pass.running` shows a pass that has
