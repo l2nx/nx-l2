@@ -329,7 +329,7 @@ public final class Q00343_UnderTheShadowOfTheIvoryTower implements Script {
             return;
         }
 
-        // Once for each stake: whoever may ask again would wait for a sign that gives her away.
+        // One sign for each stake.
         if (progress.get(SIGN_OF_MARSHA) == 0) {
             final Sign sign = drawASign();
             progress.set(SIGN_OF_MARSHA, sign.ordinal() + 1);
