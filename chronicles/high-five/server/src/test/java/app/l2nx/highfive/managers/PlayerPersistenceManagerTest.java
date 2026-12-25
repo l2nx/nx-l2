@@ -19,13 +19,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.character.CreateFailure;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
@@ -350,23 +354,23 @@ class PlayerPersistenceManagerTest {
 
         private final List<Optional<CreateFailure>> refusals = new ArrayList<>();
 
-        @Test
-        void insertCharacter_shouldInsertAsABackgroundQuery() {
-            final List<Runnable> pending = new ArrayList<>();
-            doAnswer(invocation -> {
-                        final Supplier<?> query = invocation.getArgument(0);
-                        final Consumer<Object> onResult = invocation.getArgument(2);
-                        pending.add(() -> onResult.accept(query.get()));
-                        return null;
-                    })
-                    .when(queries)
-                    .run(any(), any(Executor.class), any(), any());
+        private void insertOn(Executor threads) {
+            final LobbyQueries lobby = new LobbyQueries(EntryQueries.on(threads), mock(AggregateWriter.class));
+            WorldLoopExtension.runInPass(
+                    () -> manager.insertCharacter(mock(GameClient.class), lobby, ROW, MAX_PER_ACCOUNT, refusals::add));
+            // The answer comes with the next pass.
+            WorldLoopExtension.runInPass(() -> {});
+        }
 
-            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
+        @Test
+        void insertCharacter_shouldInsertOffTheLoop() {
+            final List<Runnable> pending = new ArrayList<>();
+            insertOn(pending::add);
 
             verify(characters, never()).insert(any());
             assertThat(refusals).isEmpty();
-            WorldLoopExtension.runInPass(() -> pending.forEach(Runnable::run));
+            pending.forEach(Runnable::run);
+            WorldLoopExtension.runInPass(() -> {});
             verify(characters).insert(ROW);
             assertThat(refusals).containsExactly(Optional.empty());
         }
@@ -375,7 +379,7 @@ class PlayerPersistenceManagerTest {
         void insertCharacter_shouldRegisterTheName_onceTheInsertCommitted() {
             when(ids.handleOf(CHARACTER_ID)).thenReturn(OBJECT_ID);
 
-            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
+            insertOn(Runnable::run);
 
             assertThat(WorldLoopExtension.callInPass(() -> names.getIdByName("Newbie")))
                     .isEqualTo(OBJECT_ID);
@@ -387,7 +391,7 @@ class PlayerPersistenceManagerTest {
                     .when(characters)
                     .insert(ROW);
 
-            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
+            insertOn(Runnable::run);
 
             assertThat(WorldLoopExtension.callInPass(() -> names.doesCharNameExist("Newbie")))
                     .isFalse();
@@ -397,7 +401,7 @@ class PlayerPersistenceManagerTest {
         void insertCharacter_shouldRefuse_whenTheAccountHasTheMostCharacters() {
             when(characters.countByAccount(ACCOUNT_ID)).thenReturn(MAX_PER_ACCOUNT);
 
-            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
+            insertOn(Runnable::run);
 
             verify(characters, never()).insert(any());
             assertThat(refusals).containsExactly(Optional.of(CreateFailure.TOO_MANY_CHARACTERS));
@@ -409,7 +413,7 @@ class PlayerPersistenceManagerTest {
                     .when(characters)
                     .insert(ROW);
 
-            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
+            insertOn(Runnable::run);
 
             assertThat(refusals).containsExactly(Optional.of(CreateFailure.NAME_ALREADY_EXISTS));
         }

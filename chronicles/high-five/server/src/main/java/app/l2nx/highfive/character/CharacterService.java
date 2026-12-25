@@ -27,7 +27,6 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.repository.CharacterSlots;
 import app.l2nx.highfive.character.view.CharacterListShown;
 import app.l2nx.highfive.character.view.CharacterSummary;
@@ -74,7 +73,7 @@ public class CharacterService {
 
     private final CharacterSlots slots;
     private final CharacterSummaries summaries;
-    private final BackgroundQueries queries;
+    private final LobbyQueries queries;
     private final IdentityRegistry registry;
 
     /** Shows the list with the most recently used character preselected. */
@@ -134,12 +133,16 @@ public class CharacterService {
 
     private void list(GameClient client, Consumer<List<CharacterSummary>> onListed) {
         final UUID accountId = client.getAccountId();
-        client.session().hold();
+        if (queries.isDatabaseAway()) {
+            client.port().emitAndClose(ServerClosed.INSTANCE);
+            return;
+        }
+        queries.await(client);
         afterWrites(
                 accountId,
                 () -> queries.run(
+                        client,
                         () -> slots.findByAccount(accountId),
-                        WorldPartition::offer,
                         stored -> {
                             try {
                                 onListed.accept(build(stored));

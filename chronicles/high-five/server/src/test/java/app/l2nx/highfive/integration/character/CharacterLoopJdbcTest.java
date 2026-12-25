@@ -235,7 +235,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
         final Player player = login(characterId);
         final GameClient client = client(characterId);
         final CharacterService characters = new CharacterService(
-                slots(), new CharacterSummaries(registry, mock(PunishmentManager.class)), queries, registry);
+                slots(), new CharacterSummaries(registry, mock(PunishmentManager.class)), lobby, registry);
 
         WorldLoopExtension.runInPass(() -> {
             Kills.setWon(player, 7);
