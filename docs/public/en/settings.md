@@ -120,6 +120,21 @@ How blows and spells are reckoned.
 | `perfect-block`                | `10`    | in percent, of the blows a shield can stop; such a blow does nothing                    |
 | `bow-by-distance`              | `false` | whether a bow does less from up close and more from afar                                |
 
+## l2nx.combat.higher-monsters
+
+`//reload config` changes these while the server runs.
+
+What a player loses against a monster of the upper levels that is above its own level. Each list is by the gap of levels, and its last number holds for every larger gap. Raid bosses and their minions are left out.
+
+| Setting                 | Default                 | Meaning                                                         |
+| ----------------------- | ----------------------- | --------------------------------------------------------------- |
+| `damage-from-level`     | `78`                    | of the monster on; 99 for no such rule                          |
+| `damage`                | `0.7, 0.6, 0.6, 0.55`   | of a blow, 0.7 for 70 percent                                   |
+| `critical-damage`       | `0.75, 0.65, 0.6, 0.58` | of a critical blow                                              |
+| `skill-damage`          | `0.8, 0.7, 0.65, 0.62`  | of a skill, also of a spell                                     |
+| `resistance-from-level` | `78`                    | of the monster on; 99 for no such rule                          |
+| `resistance`            | `2.5, 3.0, 3.25, 3.5`   | so many times as often a spell fails, from a gap of 3 levels on |
+
 ## l2nx.death
 
 `//reload config` changes these while the server runs.

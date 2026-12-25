@@ -15,6 +15,7 @@ import app.l2nx.highfive.chat.ChatModerationSettings;
 import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.FakeDeathSettings;
+import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.death.DeathSettings;
 import app.l2nx.highfive.fame.FameSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
@@ -151,6 +152,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<FameSettings> FAME = Setting.of(FameSettings.class);
 
+    public static final Setting<HigherMonsterSettings> HIGHER_MONSTERS = Setting.of(HigherMonsterSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -203,7 +206,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             CLAN,
             PARTY,
             KARMA,
-            FAME);
+            FAME,
+            HIGHER_MONSTERS);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -224,7 +228,7 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     /** Files that move by parts: what is left in them is still read. */
     // TODO: goes with the last .ini file.
-    static final Set<String> STILL_READ = Set.of("Player.ini");
+    static final Set<String> STILL_READ = Set.of("NPC.ini", "Player.ini");
 
     // Set before the start makes its first thread; the background part of a reload asks it.
     private static ConfigurableEnvironment environment = new StandardEnvironment();

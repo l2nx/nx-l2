@@ -46,12 +46,6 @@ public class NpcConfig {
     public static boolean SHOW_CREST_WITHOUT_QUEST;
     public static boolean ENABLE_RANDOM_ENCHANT_EFFECT;
     public static boolean NPC_SPEEDS_WITHOUT_STAT_BONUS;
-    public static int MIN_NPC_LEVEL_DMG_PENALTY;
-    public static float[] NPC_DMG_PENALTY;
-    public static float[] NPC_CRIT_DMG_PENALTY;
-    public static float[] NPC_SKILL_DMG_PENALTY;
-    public static int MIN_NPC_LEVEL_MAGIC_PENALTY;
-    public static float[] NPC_SKILL_CHANCE_PENALTY;
     public static int DEFAULT_CORPSE_TIME;
     public static int SPOILED_CORPSE_EXTEND_TIME;
     public static int CORPSE_CONSUME_SKILL_ALLOWED_TIME_BEFORE_DECAY;
@@ -97,42 +91,6 @@ public class NpcConfig {
         SHOW_CREST_WITHOUT_QUEST = config.getBoolean("ShowCrestWithoutQuest", false);
         ENABLE_RANDOM_ENCHANT_EFFECT = config.getBoolean("EnableRandomEnchantEffect", false);
         NPC_SPEEDS_WITHOUT_STAT_BONUS = config.getBoolean("NpcSpeedsWithoutStatBonus", true);
-        MIN_NPC_LEVEL_DMG_PENALTY = config.getInt("MinNPCLevelForDmgPenalty", 78);
-
-        String[] split = config.getString("DmgPenaltyForLvLDifferences", "0.7, 0.6, 0.6, 0.55")
-                .split(",");
-        NPC_DMG_PENALTY = new float[split.length];
-        int i = 0;
-        for (String value : split) {
-            NPC_DMG_PENALTY[i++] = Float.parseFloat(value);
-        }
-
-        split = config.getString("CritDmgPenaltyForLvLDifferences", "0.75, 0.65, 0.6, 0.58")
-                .split(",");
-        NPC_CRIT_DMG_PENALTY = new float[split.length];
-        i = 0;
-        for (String value : split) {
-            NPC_CRIT_DMG_PENALTY[i++] = Float.parseFloat(value);
-        }
-
-        split = config.getString("SkillDmgPenaltyForLvLDifferences", "0.8, 0.7, 0.65, 0.62")
-                .split(",");
-        NPC_SKILL_DMG_PENALTY = new float[split.length];
-        i = 0;
-        for (String value : split) {
-            NPC_SKILL_DMG_PENALTY[i++] = Float.parseFloat(value);
-        }
-
-        MIN_NPC_LEVEL_MAGIC_PENALTY = config.getInt("MinNPCLevelForMagicPenalty", 78);
-
-        split = config.getString("SkillChancePenaltyForLvLDifferences", "2.5, 3.0, 3.25, 3.5")
-                .split(",");
-        NPC_SKILL_CHANCE_PENALTY = new float[split.length];
-        i = 0;
-        for (String value : split) {
-            NPC_SKILL_CHANCE_PENALTY[i++] = Float.parseFloat(value);
-        }
-
         DEFAULT_CORPSE_TIME = config.getInt("DefaultCorpseTime", 7);
         SPOILED_CORPSE_EXTEND_TIME = config.getInt("SpoiledCorpseExtendTime", 10);
         CORPSE_CONSUME_SKILL_ALLOWED_TIME_BEFORE_DECAY =
@@ -147,7 +105,7 @@ public class NpcConfig {
         AGGRO_DISTANCE_CHECK_RESTORE_LIFE = config.getBoolean("AggroDistanceCheckRestoreLife", true);
         GUARD_ATTACK_AGGRO_MOB = config.getBoolean("GuardAttackAggroMob", false);
 
-        split = config.getString("ListPetRentNpc", "30827").split(",");
+        final String[] split = config.getString("ListPetRentNpc", "30827").split(",");
         LIST_PET_RENT_NPC = new ArrayList<>(split.length);
         for (String id : split) {
             LIST_PET_RENT_NPC.add(Integer.parseInt(id));

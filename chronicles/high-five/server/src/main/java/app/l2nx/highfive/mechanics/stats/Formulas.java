@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.stats;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.combat.HitInterrupts;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -76,6 +77,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.MathUtil;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Global calculations.
@@ -393,18 +395,7 @@ public class Formulas {
         final double weaponMod =
                 PlayerConfig.RANDOMIZE_PHYSICAL_SKILL_DAMAGE ? attacker.getRandomDamageMultiplier() : 1.0;
 
-        double penaltyMod = 1;
-        if (isACommonMonster(target) && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
-            final Player attackerPlayer = attacker.controller();
-            if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
-                final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
-                if (levelDiff >= NpcConfig.NPC_SKILL_DMG_PENALTY.length) {
-                    penaltyMod *= NpcConfig.NPC_SKILL_DMG_PENALTY[NpcConfig.NPC_SKILL_DMG_PENALTY.length - 1];
-                } else {
-                    penaltyMod *= NpcConfig.NPC_SKILL_DMG_PENALTY[levelDiff];
-                }
-            }
-        }
+        final double penaltyMod = penaltyOfDamage(attacker.controller(), target, HigherMonsterSettings::skillDamage);
 
         damage = (baseMod * criticalMod * criticalModPos * criticalVulnMod * proximityBonus * pvpBonus)
                 + criticalAddMod
@@ -463,18 +454,7 @@ public class Formulas {
         final double weaponMod =
                 PlayerConfig.RANDOMIZE_PHYSICAL_SKILL_DAMAGE ? attacker.getRandomDamageMultiplier() : 1.0;
 
-        double penaltyMod = 1;
-        if (isACommonMonster(target) && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
-            final Player attackerPlayer = attacker.controller();
-            if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
-                final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
-                if (levelDiff >= NpcConfig.NPC_SKILL_DMG_PENALTY.length) {
-                    penaltyMod *= NpcConfig.NPC_SKILL_DMG_PENALTY[NpcConfig.NPC_SKILL_DMG_PENALTY.length - 1];
-                } else {
-                    penaltyMod *= NpcConfig.NPC_SKILL_DMG_PENALTY[levelDiff];
-                }
-            }
-        }
+        final double penaltyMod = penaltyOfDamage(attacker.controller(), target, HigherMonsterSettings::skillDamage);
 
         damage = (baseMod * criticalMod * criticalModPos * criticalVulnMod * proximityBonus * pvpBonus)
                 + criticalAddMod
@@ -610,31 +590,12 @@ public class Formulas {
                 }
             }
 
-            if (isACommonMonster(target) && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)) {
-                final Player attackerPlayer = attacker.controller();
-                if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
-                    final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
-                    if (skill != null) {
-                        if (levelDiff >= NpcConfig.NPC_SKILL_DMG_PENALTY.length) {
-                            damage *= NpcConfig.NPC_SKILL_DMG_PENALTY[NpcConfig.NPC_SKILL_DMG_PENALTY.length - 1];
-                        } else {
-                            damage *= NpcConfig.NPC_SKILL_DMG_PENALTY[levelDiff];
-                        }
-                    } else if (crit) {
-                        if (levelDiff >= NpcConfig.NPC_CRIT_DMG_PENALTY.length) {
-                            damage *= NpcConfig.NPC_CRIT_DMG_PENALTY[NpcConfig.NPC_CRIT_DMG_PENALTY.length - 1];
-                        } else {
-                            damage *= NpcConfig.NPC_CRIT_DMG_PENALTY[levelDiff];
-                        }
-                    } else {
-                        if (levelDiff >= NpcConfig.NPC_DMG_PENALTY.length) {
-                            damage *= NpcConfig.NPC_DMG_PENALTY[NpcConfig.NPC_DMG_PENALTY.length - 1];
-                        } else {
-                            damage *= NpcConfig.NPC_DMG_PENALTY[levelDiff];
-                        }
-                    }
-                }
-            }
+            damage *= penaltyOfDamage(
+                    attacker.controller(),
+                    target,
+                    skill != null
+                            ? HigherMonsterSettings::skillDamage
+                            : crit ? HigherMonsterSettings::criticalDamage : HigherMonsterSettings::damage);
         }
 
         return damage;
@@ -740,16 +701,7 @@ public class Formulas {
                 damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
                         attackerPlayer.getPlayerClass().getId()];
 
-                if (isACommonMonster(target)
-                        && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)
-                        && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
-                    final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
-                    if (levelDiff >= NpcConfig.NPC_SKILL_DMG_PENALTY.length) {
-                        damage *= NpcConfig.NPC_SKILL_DMG_PENALTY[NpcConfig.NPC_SKILL_DMG_PENALTY.length - 1];
-                    } else {
-                        damage *= NpcConfig.NPC_SKILL_DMG_PENALTY[levelDiff];
-                    }
-                }
+                damage *= penaltyOfDamage(attackerPlayer, target, HigherMonsterSettings::skillDamage);
             }
         }
 
@@ -814,16 +766,7 @@ public class Formulas {
             damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
                     owner.getPlayerClass().getId()];
 
-            if (isACommonMonster(target)
-                    && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)
-                    && ((target.getLevel() - owner.getLevel()) >= 2)) {
-                final int levelDiff = target.getLevel() - attacker.getOwner().getLevel() - 1;
-                if (levelDiff >= NpcConfig.NPC_SKILL_DMG_PENALTY.length) {
-                    damage *= NpcConfig.NPC_SKILL_DMG_PENALTY[NpcConfig.NPC_SKILL_DMG_PENALTY.length - 1];
-                } else {
-                    damage *= NpcConfig.NPC_SKILL_DMG_PENALTY[levelDiff];
-                }
-            }
+            damage *= penaltyOfDamage(owner, target, HigherMonsterSettings::skillDamage);
         }
 
         return damage;
@@ -1139,6 +1082,23 @@ public class Formulas {
         return (ClockBridge.random().nextInt(100) < finalRate);
     }
 
+    private static double penaltyOfDamage(
+            Player player, Damageable target, Function<HigherMonsterSettings, List<Double>> byGap) {
+        final HigherMonsterSettings higher = GameSettings.HIGHER_MONSTERS.get();
+        return penalty(player, target, higher.damageFromLevel(), 2, byGap.apply(higher));
+    }
+
+    /** @param player {@code null} when no player stands behind the attack */
+    private static double penalty(
+            Player player, Damageable target, int fromLevel, int smallestGap, List<Double> byGap) {
+        if ((player == null) || !isACommonMonster(target) || (target.getLevel() < fromLevel)) {
+            return 1;
+        }
+        final int gap = target.getLevel() - player.getLevel();
+        // TODO: give the smallest gap the first number, as the setting says, when a change of balance is due.
+        return gap < smallestGap ? 1 : byGap.get(Math.min((gap - smallestGap) + 1, byGap.size() - 1));
+    }
+
     public static boolean calcMagicSuccess(Creature attacker, Damageable target, Skill skill) {
         if ((skill.getPower() == -1) || (skill.getActivateRate() > 99)) {
             return true;
@@ -1150,18 +1110,9 @@ public class Formulas {
                         - (GameSettings.COMBAT.get().magicSuccessBySkillLevel() && (skill.getMagicLevel() > 0)
                                 ? skill.getMagicLevel()
                                 : attacker.getLevel()));
-        float targetModifier = 1;
-        if (isACommonMonster(target) && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_MAGIC_PENALTY)) {
-            final Player attackerPlayer = attacker.controller();
-            if ((attackerPlayer != null) && ((target.getLevel() - attackerPlayer.getLevel()) >= 3)) {
-                final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 2;
-                if (levelDiff >= NpcConfig.NPC_SKILL_CHANCE_PENALTY.length) {
-                    targetModifier = NpcConfig.NPC_SKILL_CHANCE_PENALTY[NpcConfig.NPC_SKILL_CHANCE_PENALTY.length - 1];
-                } else {
-                    targetModifier = NpcConfig.NPC_SKILL_CHANCE_PENALTY[levelDiff];
-                }
-            }
-        }
+        final HigherMonsterSettings higher = GameSettings.HIGHER_MONSTERS.get();
+        final double targetModifier =
+                penalty(attacker.controller(), target, higher.resistanceFromLevel(), 3, higher.resistance());
 
         final double resModifier = target.calcStat(Stat.MAGIC_SUCCESS_RES, 1, null, skill);
         final int rate = 100 - Math.round((float) (lvlModifier * targetModifier * resModifier));
@@ -1200,16 +1151,7 @@ public class Formulas {
                 damage *= ClassBalanceConfig.PVE_MAGICAL_SKILL_DAMAGE_MULTIPLIERS[
                         attackerPlayer.getPlayerClass().getId()];
 
-                if (isACommonMonster(target)
-                        && (target.getLevel() >= NpcConfig.MIN_NPC_LEVEL_DMG_PENALTY)
-                        && ((target.getLevel() - attackerPlayer.getLevel()) >= 2)) {
-                    final int levelDiff = target.getLevel() - attackerPlayer.getLevel() - 1;
-                    if (levelDiff >= NpcConfig.NPC_SKILL_DMG_PENALTY.length) {
-                        damage *= NpcConfig.NPC_SKILL_DMG_PENALTY[NpcConfig.NPC_SKILL_DMG_PENALTY.length - 1];
-                    } else {
-                        damage *= NpcConfig.NPC_SKILL_DMG_PENALTY[levelDiff];
-                    }
-                }
+                damage *= penaltyOfDamage(attackerPlayer, target, HigherMonsterSettings::skillDamage);
             }
         }
 
