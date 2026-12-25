@@ -48,7 +48,7 @@ public class Speech {
     }
 
     /** Heard from farther away. */
-    public void shout(Npc npc, NpcStringId line) {
-        npc.say(ChatType.NPC_SHOUT, line);
+    public void shout(Npc npc, NpcStringId line, String... parameters) {
+        npc.say(ChatType.NPC_SHOUT, line, parameters);
     }
 }

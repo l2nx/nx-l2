@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.clan.ClanPrivileges;
+import java.util.List;
 
 /**
  * What a player is in their clan. The values live in the {@link ClanMember}, which stays in the clan while the player is
@@ -20,6 +21,12 @@ public final class ClanMemberships {
     public static ClanMember memberOf(Player player) {
         final Clan clan = player.getClan();
         return clan == null ? null : clan.getClanMember(player.getObjectId());
+    }
+
+    /** @return everybody of the player's clan who is in the game, the player too; without a clan the player alone */
+    public static List<Player> inTheGameWith(Player player) {
+        final Clan clan = player.getClan();
+        return clan == null ? List.of(player) : clan.getOnlineMembers(0);
     }
 
     /** @return the subunit of the clan, 0 for its main unit and without a clan */
