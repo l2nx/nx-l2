@@ -336,8 +336,10 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
 - **One `Dockerfile` per `boot` module** on top of `installDist`: `eclipse-temurin:25-jre` until the JDK is
   chosen ([#16](https://github.com/l2nx/nx-l2/issues/16)), a non-root user, `WORKDIR` at the distribution root,
   `HEALTHCHECK` on `/actuator/health/readiness`, geodata mounted as a volume.
-- **`compose.yaml`** keeps the database only. Running both servers in Compose needs the game network settings out of
-  the `.ini` files: [#19](https://github.com/l2nx/nx-l2/issues/19).
+- **`compose.yaml`** starts the database, and with the profile `load` both servers from their images for a load run
+  ([spec 009](009-load-harness.md)). It is no layout for an operator: the link between the servers has no TLS and the
+  secrets are fixed. How an operator runs both images is on the
+  [operations page](../public/en/operations.md#docker).
 
 ## 9. Tests
 
@@ -348,8 +350,8 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
   starts, readiness turns `UP`, the client port accepts TCP, `health`, `info` and `prometheus` answer, and closing
   the context runs the shutdown actions without `System.exit`. Missing geodata is not an error (regions without a
   file are empty), so the test runs in CI as is. A login and game pair cannot run in one JVM (both use the static
-  state of the game server); the end-to-end registration test comes with
-  [#19](https://github.com/l2nx/nx-l2/issues/19).
+  state of the game server), so the tests of the task `serverTest` start the two as processes of their own, from their
+  distributions, and play through both ([spec 009 §9](009-load-harness.md#9-tests-and-trust)).
 - **Shared base:** `BootSmokeTest` in the test fixtures of `libs/boot` (`app.l2nx.boot.integration`) holds the
   database container, the HTTP and port helpers; the smoke tests live in `<boot package>.integration`.
 - **Shared defaults without a container** (`login/boot`, which has the driver, the pool, Liquibase, Log4j Core and Tomcat
