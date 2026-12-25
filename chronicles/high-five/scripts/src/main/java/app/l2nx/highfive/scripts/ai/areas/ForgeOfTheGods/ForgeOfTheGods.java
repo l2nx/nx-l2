@@ -22,17 +22,31 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.ForgeOfTheGods;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Forge of the Gods AI
+ * Lavasauruses of the Forge of the Gods. The more monsters fall within fifteen seconds, the older the one that may come up
+ * beside the last of them; it attacks the killer and lives a minute.
+ *
  * @author nonom, malyelfik
  */
-public class ForgeOfTheGods extends Script {
-    // NPCs
-    private static final int[] FOG_MOBS = {
+@RequiredArgsConstructor
+public final class ForgeOfTheGods implements Script {
+    private static final int[] MONSTERS = {
         22634, // Scarlet Stakato Worker
         22635, // Scarlet Stakato Soldier
         22636, // Scarlet Stakato Noble
@@ -50,119 +64,78 @@ public class ForgeOfTheGods extends Script {
         22648, // Blazing Ifrit
         22649, // Magma Drake
     };
+    private static final int NEWBORN = 18799;
+    private static final int FLEDGLING = 18800;
+    private static final int ADULT = 18801;
+    private static final int ELDERLY = 18802;
+    private static final int ANCIENT = 18803;
+    private static final int NOBODY = 0;
 
-    private static final int[] LAVASAURUSES = {
-        18799, // Newborn Lavasaurus
-        18800, // Fledgling Lavasaurus
-        18801, // Adult Lavasaurus
-        18802, // Elderly Lavasaurus
-        18803, // Ancient Lavasaurus
-    };
+    private static final Duration COUNTED_FOR = Duration.ofSeconds(15);
+    private static final Duration A_LAVASAURUS_LIVES = Duration.ofMinutes(1);
+    private static final int LOWER_LEVEL_BELOW = -5000;
+    private static final int CHANCE_OF_THE_FIRST = 20;
+    private static final int CHANCE_OF_EITHER = 40;
+    private static final int FURIOUS = 9999;
 
-    private static final int REFRESH = 15;
+    /** From the highest: the first whose number of kills is reached counts. */
+    private static final List<Step> LOWER_LEVEL = List.of(
+            new Step(16, ANCIENT, ANCIENT),
+            new Step(11, ANCIENT, ELDERLY),
+            new Step(6, ELDERLY, ADULT),
+            new Step(3, ADULT, FLEDGLING));
 
-    private static final int MOBCOUNT_BONUS_MIN = 3;
+    private static final List<Step> UPPER_LEVEL = List.of(
+            new Step(36, FLEDGLING, FLEDGLING),
+            new Step(21, ANCIENT, ELDERLY),
+            new Step(16, ELDERLY, ADULT),
+            new Step(11, ADULT, FLEDGLING),
+            new Step(6, FLEDGLING, NEWBORN),
+            new Step(3, NEWBORN, NOBODY));
 
-    private static final int BONUS_UPPER_LV01 = 5;
-    private static final int BONUS_UPPER_LV02 = 10;
-    private static final int BONUS_UPPER_LV03 = 15;
-    private static final int BONUS_UPPER_LV04 = 20;
-    private static final int BONUS_UPPER_LV05 = 35;
+    private final NpcAi ai;
+    private final Death death;
+    private final Spawns spawns;
+    private final Timers timers;
 
-    private static final int BONUS_LOWER_LV01 = 5;
-    private static final int BONUS_LOWER_LV02 = 10;
-    private static final int BONUS_LOWER_LV03 = 15;
+    private final Life world = Lives.begin();
+    private final ScriptState<Heat> heats = ScriptState.of(Heat.class, Heat::new);
 
-    private static final int FORGE_BONUS01 = 20;
-    private static final int FORGE_BONUS02 = 40;
+    private record Step(int kills, int first, int second) {}
 
-    private static int npcCount = 0;
-
-    // private static int _npcsAlive = 0; TODO: Require zone spawn support
-
-    private ForgeOfTheGods() {
-        addKillId(FOG_MOBS);
-        addSpawnId(LAVASAURUSES);
-        startQuestTimer("refresh", REFRESH * 1000, null, null, true);
+    /** Of the whole forge, whoever kills. */
+    private static final class Heat {
+        private int kills;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "suicide": {
-                if (npc != null) {
-                    npc.doDie(null);
-                }
-                break;
-            }
-            case "refresh": {
-                npcCount = 0;
-                break;
-            }
-        }
-
-        return null;
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(() -> timers.with(world).every(COUNTED_FOR, () -> heats.of(world).kills = 0));
+        on.npc(MONSTERS).kill(this::stirUp);
+        on.npc(NEWBORN, FLEDGLING, ADULT, ELDERLY, ANCIENT)
+                .spawn(lavasaurus ->
+                        timers.with(lavasaurus).after(A_LAVASAURUS_LIVES, () -> death.kill(lavasaurus, null)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final int rand = getRandom(100);
-        Npc mob = null;
-        npcCount++;
-
-        // For monsters at Forge of the Gods - Lower level
-        if (npc.getSpawn().getZ() < -5000) // && (_npcsAlive < 48))
-        {
-            if ((npcCount > BONUS_LOWER_LV03) && (rand <= FORGE_BONUS02)) {
-                mob = addSpawn(LAVASAURUSES[4], npc, true);
-            } else if (npcCount > BONUS_LOWER_LV02) {
-                mob = spawnLavasaurus(npc, rand, LAVASAURUSES[4], LAVASAURUSES[3]);
-            } else if (npcCount > BONUS_LOWER_LV01) {
-                mob = spawnLavasaurus(npc, rand, LAVASAURUSES[3], LAVASAURUSES[2]);
-            } else if (npcCount >= MOBCOUNT_BONUS_MIN) {
-                mob = spawnLavasaurus(npc, rand, LAVASAURUSES[2], LAVASAURUSES[1]);
-            }
-        } else if ((npcCount > BONUS_UPPER_LV05) && (rand <= FORGE_BONUS02)) {
-            mob = addSpawn(LAVASAURUSES[1], npc, true);
-        } else if (npcCount > BONUS_UPPER_LV04) {
-            mob = spawnLavasaurus(npc, rand, LAVASAURUSES[4], LAVASAURUSES[3]);
-        } else if (npcCount > BONUS_UPPER_LV03) {
-            mob = spawnLavasaurus(npc, rand, LAVASAURUSES[3], LAVASAURUSES[2]);
-        } else if (npcCount > BONUS_UPPER_LV02) {
-            mob = spawnLavasaurus(npc, rand, LAVASAURUSES[2], LAVASAURUSES[1]);
-        } else if (npcCount > BONUS_UPPER_LV01) {
-            mob = spawnLavasaurus(npc, rand, LAVASAURUSES[1], LAVASAURUSES[0]);
-        } else if ((npcCount >= MOBCOUNT_BONUS_MIN) && (rand <= FORGE_BONUS01)) {
-            mob = addSpawn(LAVASAURUSES[0], npc, true);
-        }
-
-        if (mob != null) {
-            mob.asAttackable().addDamageHate(killer, 0, 9999);
-            mob.getAI().setIntentionAttack(killer);
-        }
+    private void stirUp(Kill kill) {
+        final Heat heat = heats.of(world);
+        heat.kills++;
+        final Npc fallen = kill.npc();
+        final int roll = ClockBridge.random().nextInt(100);
+        final List<Step> level = fallen.getSpawn().getZ() < LOWER_LEVEL_BELOW ? LOWER_LEVEL : UPPER_LEVEL;
+        level.stream()
+                .filter(step -> heat.kills >= step.kills())
+                .findFirst()
+                .map(step -> whoComes(step, roll))
+                .filter(lavasaurus -> lavasaurus != NOBODY)
+                .ifPresent(lavasaurus ->
+                        ai.attack(spawns.spawnNear(lavasaurus, fallen.getLocation()), kill.player(), FURIOUS));
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("suicide", 60000, npc, null);
-    }
-
-    private Npc spawnLavasaurus(Npc npc, int rand, int... mobs) {
-        if (mobs.length < 2) {
-            return null;
+    private static int whoComes(Step step, int roll) {
+        if (roll <= CHANCE_OF_THE_FIRST) {
+            return step.first();
         }
-
-        Npc mob = null;
-        if (rand <= FORGE_BONUS01) {
-            mob = addSpawn(mobs[0], npc, true);
-        } else if (rand <= FORGE_BONUS02) {
-            mob = addSpawn(mobs[1], npc, true);
-        }
-
-        return mob;
-    }
-
-    public static void main(String[] args) {
-        new ForgeOfTheGods();
+        return roll <= CHANCE_OF_EITHER ? step.second() : NOBODY;
     }
 }
