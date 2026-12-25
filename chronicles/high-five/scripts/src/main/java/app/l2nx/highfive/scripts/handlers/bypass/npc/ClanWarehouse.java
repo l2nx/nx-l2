@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
-import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
@@ -48,7 +48,7 @@ public class ClanWarehouse implements IBypassHandler {
         try {
             if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[0])) // WithdrawC
             {
-                if (WarehouseSortingConfig.ENABLE_WAREHOUSESORTING_CLAN) {
+                if (GameSettings.WAREHOUSE.get().sortsClan()) {
                     final HtmlDialog msg = new HtmlDialog(target.asNpc().getObjectId());
                     msg.setFile(player, "data/html/mods/WhSortedC.htm");
                     msg.replace("%objectId%", String.valueOf(target.asNpc().getObjectId()));

@@ -925,3 +925,15 @@ Feature.ini | SevenSignsDawnTicketPrice | l2nx.seven-signs.certificate.price | 1
 Feature.ini | SevenSignsDawnTicketBundle | l2nx.seven-signs.certificate.bundle | 10
 Feature.ini | SevenSignsManorsAgreementId | l2nx.seven-signs.certificate.item | 6388
 Feature.ini | SevenSignsJoinDawnFee | l2nx.seven-signs.dawn-fee | 50000
+Custom/OnlineInfo.ini | EnableOnlineCommand | l2nx.chat.commands.online | False
+Custom/ExperienceCommand.ini | EnableExperienceCommand | l2nx.chat.commands.experience | False
+Custom/ServerTime.ini | DisplayServerTime | l2nx.chat.commands.server-time | False
+Custom/WarehouseSorting.ini | EnableWarehouseSortingClan | l2nx.warehouse.sorts-clan | False
+Custom/WarehouseSorting.ini | EnableWarehouseSortingPrivate | l2nx.warehouse.sorts-private | False
+Custom/ScreenWelcomeMessage.ini | ScreenWelcomeMessageEnable | l2nx.welcome-message.enabled | False
+Custom/ScreenWelcomeMessage.ini | ScreenWelcomeMessageText | l2nx.welcome-message.text | Welcome to our server!
+Custom/ScreenWelcomeMessage.ini | ScreenWelcomeMessageTime | l2nx.welcome-message.lasts | 10 | 10s
+Custom/StartingLocation.ini | CustomStartingLocation | l2nx.character.creation.place.enabled | False
+Custom/StartingLocation.ini | CustomStartingLocX | l2nx.character.creation.place.x | 83020
+Custom/StartingLocation.ini | CustomStartingLocY | l2nx.character.creation.place.y | 147880
+Custom/StartingLocation.ini | CustomStartingLocZ | l2nx.character.creation.place.z | -3469

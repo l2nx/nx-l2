@@ -33,7 +33,6 @@ import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.InitialEquipmentData;
@@ -96,12 +95,13 @@ class NewCharacterTest {
     private long firstAdena = 500;
     private int firstLevel = 1;
     private int firstSp;
+    private CharacterCreationSettings.Place firstPlace = new CharacterCreationSettings.Place(false, 0, 0, 0);
     private final CreateCharacterHandler handler = new CreateCharacterHandler(
             characters,
             loader,
             new LobbyQueries(EntryQueries.on(Runnable::run), mock(AggregateWriter.class)),
             GameSettings.ACCOUNTS,
-            () -> new CharacterCreationSettings(races, firstAdena, firstLevel, firstSp));
+            () -> new CharacterCreationSettings(races, firstAdena, firstLevel, firstSp, firstPlace));
     private final GameClient client = mock(GameClient.class);
     private final ClientPort port = mock(ClientPort.class);
     private final Session session = mock(Session.class);
@@ -160,7 +160,6 @@ class NewCharacterTest {
         statics.forEach(MockedStatic::close);
         items.close();
         maxAdena.close();
-        StartingLocationConfig.CUSTOM_STARTING_LOC = false;
         StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE = false;
     }
 
@@ -207,10 +206,7 @@ class NewCharacterTest {
 
         @Test
         void handle_shouldFollowTheSettingsOfTheServer() {
-            StartingLocationConfig.CUSTOM_STARTING_LOC = true;
-            StartingLocationConfig.CUSTOM_STARTING_LOC_X = 1;
-            StartingLocationConfig.CUSTOM_STARTING_LOC_Y = 2;
-            StartingLocationConfig.CUSTOM_STARTING_LOC_Z = 3;
+            firstPlace = new CharacterCreationSettings.Place(true, 1, 2, 3);
             StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE = true;
             StartingTitleConfig.CUSTOM_STARTING_TITLE = "Recruit";
             firstAdena = 0;

@@ -14,6 +14,7 @@ import app.l2nx.highfive.character.CharacterDeletionSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
 import app.l2nx.highfive.chat.ChatSettings;
+import app.l2nx.highfive.chat.PlayerCommandSettings;
 import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.FakeDeathSettings;
@@ -29,12 +30,14 @@ import app.l2nx.highfive.hellbound.HellboundSettings;
 import app.l2nx.highfive.html.EntryNewsSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.item.ItemSettings;
+import app.l2nx.highfive.item.WarehouseSettings;
 import app.l2nx.highfive.itemauction.ItemAuctionSettings;
 import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.manor.ManorSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
+import app.l2nx.highfive.message.WelcomeSettings;
 import app.l2nx.highfive.minigame.BlockCheckerSettings;
 import app.l2nx.highfive.minigame.LotterySettings;
 import app.l2nx.highfive.minigame.MonsterRaceSettings;
@@ -256,6 +259,12 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<FortSiegeSettings> FORT_SIEGE = Setting.of(FortSiegeSettings.class);
 
+    public static final Setting<PlayerCommandSettings> PLAYER_COMMANDS = Setting.of(PlayerCommandSettings.class);
+
+    public static final Setting<WarehouseSettings> WAREHOUSE = Setting.of(WarehouseSettings.class);
+
+    public static final Setting<WelcomeSettings> WELCOME = Setting.of(WelcomeSettings.class);
+
     static final List<Setting<?>> RELOADABLE = List.of(
             DEVELOPMENT,
             GEO_EDITOR,
@@ -329,7 +338,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             BOT_REPORTS,
             CLAN_HALL,
             FORTRESS,
-            MOUNT);
+            MOUNT,
+            WAREHOUSE,
+            WELCOME);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -344,7 +355,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             Setting.of(TerritoryWarSettings.class),
             TUTORIAL,
             SKILL_TIMES,
-            WORLD_REGIONS);
+            WORLD_REGIONS,
+            PLAYER_COMMANDS);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

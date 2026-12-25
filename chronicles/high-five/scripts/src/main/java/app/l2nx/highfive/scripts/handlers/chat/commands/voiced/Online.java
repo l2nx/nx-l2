@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
-import app.l2nx.highfive.config.custom.OnlineInfoConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
@@ -37,7 +37,7 @@ public class Online implements IVoicedCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player player, String target) {
-        if (command.equals("online") && OnlineInfoConfig.ENABLE_ONLINE_COMMAND) {
+        if (command.equals("online") && GameSettings.PLAYER_COMMANDS.get().online()) {
             final int count = World.getPlayersCount();
             if (count > 1) {
                 player.tell(ServerTextShown.builder(ScriptText.PLAYERS_ONLINE)

@@ -40,6 +40,7 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.character.repository.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.chat.ChatService;
+import app.l2nx.highfive.chat.PlayerCommandSettings;
 import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -47,7 +48,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.holders.PetData;
@@ -218,6 +218,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
 @ResourceLock("GameSettings.EFFECTS")
+@ResourceLock("GameSettings.PLAYER_COMMANDS")
 @ResourceLock("GameSettings.SKILL_CHECK")
 class PlayerLoadTest {
     private static final int SWORD_ID = 20_000_070;
@@ -1036,11 +1037,11 @@ class PlayerLoadTest {
 
     @Nested
     class CharacterRow {
-        private final boolean experienceCommand = ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND;
+        private final ChangedSetting<PlayerCommandSettings> commands = ChangedSetting.of(GameSettings.PLAYER_COMMANDS);
 
         @AfterEach
         void restoreConfig() {
-            ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND = experienceCommand;
+            commands.close();
         }
 
         @Test
@@ -1060,7 +1061,7 @@ class PlayerLoadTest {
         @CsvSource({"true, true, true", "false, true, false", "true, false, false"})
         void characterRow_shouldKeepWhetherThePlayerRefusesExperience_whileItCanAskForItAgain(
                 boolean refused, boolean allowed, boolean expected) {
-            ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND = allowed;
+            commands.to("experience=" + allowed);
             final StoredCharacter stored = stored(null);
             final StoredCharacter asLeft = stored.toBuilder()
                     .character(

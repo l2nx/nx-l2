@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.custom.ServerTimeConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
@@ -71,7 +71,7 @@ public class Time implements IUserCommandHandler {
         }
 
         player.tell(sm.build());
-        if (ServerTimeConfig.DISPLAY_SERVER_TIME) {
+        if (GameSettings.PLAYER_COMMANDS.get().serverTime()) {
             player.tell(ServerTextShown.builder(ScriptText.SERVER_TIME)
                     .text(SDF.format(LocalDateTime.now(ClockBridge.wallClock())))
                     .build());
