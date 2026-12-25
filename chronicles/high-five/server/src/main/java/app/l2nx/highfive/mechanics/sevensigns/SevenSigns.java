@@ -74,6 +74,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DurationFormatUtils;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
@@ -83,6 +84,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@DependsOn("app.l2nx.highfive.clock.ClockBridgeBinding")
 @SingleWriter
 public class SevenSigns implements CharacterRowHolder {
     private static final UUID AGGREGATE_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
