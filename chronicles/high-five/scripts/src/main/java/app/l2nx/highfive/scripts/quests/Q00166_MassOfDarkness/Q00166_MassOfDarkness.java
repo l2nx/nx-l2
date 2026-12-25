@@ -20,24 +20,25 @@
 package app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Mass of Darkness (166)
  * @author xban1x
  */
-public class Q00166_MassOfDarkness extends Quest {
+@RequiredArgsConstructor
+public final class Q00166_MassOfDarkness implements Script {
     // NPCs
     private static final int UNDRIAS = 30130;
     private static final int IRIA = 30135;
@@ -51,117 +52,67 @@ public class Q00166_MassOfDarkness extends Quest {
     private static final int GARMIELS_SCRIPTURE = 1091;
 
     // Misc
-    private static final Map<Integer, Integer> NPC_ITEMS = new HashMap<>();
-
-    static {
-        NPC_ITEMS.put(IRIA, CEREMONIAL_DAGGER);
-        NPC_ITEMS.put(DORANKUS, DREVIANT_WINE);
-        NPC_ITEMS.put(TRUDY, GARMIELS_SCRIPTURE);
-    }
-
+    private static final Map<Integer, Integer> NPC_ITEMS =
+            Map.of(IRIA, CEREMONIAL_DAGGER, DORANKUS, DREVIANT_WINE, TRUDY, GARMIELS_SCRIPTURE);
     private static final int MIN_LEVEL = 2;
-    private static final int GUIDE_MISSION = 41;
+    private static final int GUIDE_ERRAND = 1;
 
-    public Q00166_MassOfDarkness() {
-        super(166);
-        addStartNpc(UNDRIAS);
-        addTalkId(UNDRIAS, IRIA, DORANKUS, TRUDY);
-        registerQuestItems(UNDRIAS_LETTER, CEREMONIAL_DAGGER, DREVIANT_WINE, GARMIELS_SCRIPTURE);
-    }
+    private static final int GATHER_THE_ITEMS = 1;
+    private static final int BRING_THE_ITEMS = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30130-03.htm")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
-
-            qs.startQuest();
-            giveItems(player, UNDRIAS_LETTER, 1);
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case UNDRIAS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getRace() == Race.DARK_ELF)
-                                ? (player.getLevel() >= MIN_LEVEL) ? "30130-02.htm" : "30130-01.htm"
-                                : "30130-00.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(2)
-                                && hasQuestItems(
-                                        player, UNDRIAS_LETTER, CEREMONIAL_DAGGER, DREVIANT_WINE, GARMIELS_SCRIPTURE)) {
-                            // Newbie Guide.
-                            final Quest newbieGuide =
-                                    ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                            if (newbieGuide != null) {
-                                final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                } else if ((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10) != 1) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(
-                                            newbieGuideQs,
-                                            GUIDE_MISSION,
-                                            getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                }
-                            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 166).items(UNDRIAS_LETTER, CEREMONIAL_DAGGER, DREVIANT_WINE, GARMIELS_SCRIPTURE);
 
-                            addExpAndSp(player, 5672, 466);
-                            giveAdena(player, 2966, true);
-                            qs.exitQuest(false, true);
-                            htmltext = "30130-05.html";
-                        } else {
-                            htmltext = "30130-04.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case IRIA:
-            case DORANKUS:
-            case TRUDY: {
-                if (qs.isStarted()) {
-                    final int npcId = npc.getId();
-                    final int itemId = NPC_ITEMS.get(npcId);
-                    if (qs.isCond(1) && !hasQuestItems(player, itemId)) {
-                        giveItems(player, itemId, 1);
-                        if (hasQuestItems(player, CEREMONIAL_DAGGER, DREVIANT_WINE, GARMIELS_SCRIPTURE)) {
-                            qs.setCond(2, true);
-                        }
+        quest.start(UNDRIAS)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30130-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30130-01.htm")
+                .offer("30130-02.htm")
+                .accept("30130-03.htm", this::begin);
+        quest.talk(UNDRIAS).atStep(GATHER_THE_ITEMS, BRING_THE_ITEMS).run(this::takeTheItems);
+        quest.giveAgain(items, UNDRIAS, UNDRIAS_LETTER, GATHER_THE_ITEMS, BRING_THE_ITEMS);
 
-                        htmltext = npcId + "-01.html";
-                    } else {
-                        htmltext = npcId + "-02.html";
-                    }
-                }
-                break;
-            }
+        NPC_ITEMS.forEach((npc, item) -> {
+            quest.talk(npc).atStep(GATHER_THE_ITEMS, BRING_THE_ITEMS).run(talk -> handOver(talk, npc, item));
+            quest.giveAgain(items, npc, item, BRING_THE_ITEMS);
+        });
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), UNDRIAS_LETTER, 1);
+        click.open("30130-03.htm");
+    }
+
+    private void handOver(QuestTalk talk, int npc, int item) {
+        final Player player = talk.player();
+        if (!talk.progress().isAtStep(GATHER_THE_ITEMS) || items.has(player, item)) {
+            talk.open(npc + "-02.html");
+            return;
         }
 
-        return htmltext;
+        items.give(player, item, 1);
+        if (items.hasAll(player, CEREMONIAL_DAGGER, DREVIANT_WINE, GARMIELS_SCRIPTURE)) {
+            talk.progress().advanceTo(BRING_THE_ITEMS);
+        }
+        talk.open(npc + "-01.html");
+    }
+
+    private void takeTheItems(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!talk.progress().isAtStep(BRING_THE_ITEMS)
+                || !items.hasAll(player, UNDRIAS_LETTER, CEREMONIAL_DAGGER, DREVIANT_WINE, GARMIELS_SCRIPTURE)) {
+            talk.open("30130-04.html");
+            return;
+        }
+
+        quests.rewardExperience(player, 5672, 466);
+        items.rewardAdena(player, 2966);
+        talk.progress().finish();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("30130-05.html");
     }
 }

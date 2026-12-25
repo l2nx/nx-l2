@@ -20,154 +20,95 @@
 package app.l2nx.highfive.scripts.quests.Q00273_InvadersOfTheHolyLand;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Invaders of the Holy Land (273)
  * @author xban1x
  */
-public class Q00273_InvadersOfTheHolyLand extends Quest {
+@RequiredArgsConstructor
+public final class Q00273_InvadersOfTheHolyLand implements Script {
     // NPC
     private static final int VARKEES = 30566;
-
-    // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(20311, 90); // Rakeclaw Imp
-        MONSTERS.put(20312, 87); // Rakeclaw Imp Hunter
-        MONSTERS.put(20313, 77); // Rakeclaw Imp Chieftain
-    }
 
     // Items
     private static final int BLACK_SOULSTONE = 1475;
     private static final int RED_SOULSTONE = 1476;
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 6000);
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
+
+    // Monsters, with the highest roll of 100 that still gives the black stone; above it the red one comes
+    private static final Map<Integer, Integer> MONSTERS = Map.of(
+            20311, 90, // Rakeclaw Imp
+            20312, 87, // Rakeclaw Imp Hunter
+            20313, 77); // Rakeclaw Imp Chieftain
 
     // Misc
     private static final int MIN_LEVEL = 6;
-    private static final int GUIDE_MISSION = 41;
+    private static final int NO_LIMIT = 0;
 
-    public Q00273_InvadersOfTheHolyLand() {
-        super(273);
-        addStartNpc(VARKEES);
-        addTalkId(VARKEES);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(BLACK_SOULSTONE, RED_SOULSTONE);
-    }
+    private static final int HUNT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30566-04.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "30566-08.html": {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-                case "30566-09.html": {
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 273).items(BLACK_SOULSTONE, RED_SOULSTONE);
 
-        return htmltext;
+        quest.start(VARKEES)
+                .requires(player -> player.getRace() == Race.ORC, "30566-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30566-02.htm")
+                .offer("30566-03.htm")
+                .accept("30566-04.htm");
+        quest.talk(VARKEES).atStep(HUNT).run(this::payForTheStones);
+        quest.link(VARKEES, "30566-08.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30566-08.html");
+        });
+        quest.link(VARKEES, "30566-09.html").atStep(HUNT).open();
+
+        MONSTERS.forEach(
+                (monster, black) -> quest.kill(monster).atStep(HUNT).byKiller().run(kill -> findAStone(kill, black)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if (qs != null) {
-            if (getRandom(100) <= MONSTERS.get(npc.getId())) {
-                collectItems(killer, BLACK_SOULSTONE, 1);
-            } else {
-                collectItems(killer, RED_SOULSTONE, 1);
-            }
-
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    private void findAStone(QuestKill kill, int black) {
+        final int stone = ClockBridge.random().nextInt(100) <= black ? BLACK_SOULSTONE : RED_SOULSTONE;
+        items.collect(kill.player(), kill.npc(), stone, 1, NO_LIMIT);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.ORC)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30566-03.htm" : "30566-02.htm"
-                        : "30566-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasAtLeastOneQuestItem(player, BLACK_SOULSTONE, RED_SOULSTONE)) {
-                    final long black = getQuestItemsCount(player, BLACK_SOULSTONE);
-                    final long red = getQuestItemsCount(player, RED_SOULSTONE);
-                    giveAdena(
-                            player,
-                            (red * 10)
-                                    + (black * 3)
-                                    + ((red > 0) ? (((red + black) >= 10) ? 1800 : 0) : ((black >= 10) ? 1500 : 0)),
-                            true);
-                    takeItems(player, -1, BLACK_SOULSTONE, RED_SOULSTONE);
-
-                    if ((player.getLevel() < 25) && (getOneTimeQuestFlag(player, 57) == 0)) {
-                        giveItems(player, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                        playSound(player, "tutorial_voice_026");
-                        setOneTimeQuestFlag(player, 57, 1);
-                    }
-
-                    // Newbie Guide.
-                    final Quest newbieGuide = ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                    if (newbieGuide != null) {
-                        final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10000) / 1000) != 1) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(
-                                    newbieGuideQs, GUIDE_MISSION, getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        }
-                    }
-
-                    htmltext = (red > 0) ? "30566-07.html" : "30566-06.html";
-                } else {
-                    htmltext = "30566-05.html";
-                }
-                break;
-            }
+    private void payForTheStones(QuestTalk talk) {
+        final Player player = talk.player();
+        final long black = items.count(player, BLACK_SOULSTONE);
+        final long red = items.count(player, RED_SOULSTONE);
+        if ((black + red) == 0) {
+            talk.open("30566-05.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(player, BLACK_SOULSTONE, RED_SOULSTONE);
+        final long bonus = red > 0 ? ((red + black) >= 10 ? 1800 : 0) : (black >= 10 ? 1500 : 0);
+        items.rewardAdena(player, (red * 10) + (black * 3) + bonus);
+        if (NewbieGuide.takesTheFirstShots(player)) {
+            items.give(player, SOULSHOTS_FOR_BEGINNERS, 6000);
+            player.tell(new SoundPlayed("tutorial_voice_026"));
+        }
+        NewbieGuide.finishErrand(
+                player,
+                NewbieGuide.ERRAND_FOR_SHOTS,
+                NpcStringId.ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open(red > 0 ? "30566-07.html" : "30566-06.html");
     }
 }

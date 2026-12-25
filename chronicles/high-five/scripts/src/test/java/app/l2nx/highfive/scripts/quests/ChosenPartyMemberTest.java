@@ -4,9 +4,7 @@
  */
 package app.l2nx.highfive.scripts.quests;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,9 +13,7 @@ import static org.mockito.Mockito.RETURNS_DEFAULTS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
@@ -26,17 +22,11 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.ServerValue;
-import app.l2nx.highfive.script.ServerValuesFixture;
-import app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity.Q00132_MatrasCuriosity;
-import app.l2nx.highfive.scripts.quests.Q00279_TargetOfOpportunity.Q00279_TargetOfOpportunity;
-import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_ControlDeviceOfTheGiants;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
 import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -46,24 +36,18 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 /**
- * Somebody without the quest kills the monster of a member of the party. The record of the quests shows it for the others;
- * these need more than a step to come that far.
+ * What a kill gives with and without a party, to who is on the quest and to who is not. The record of the quests shows it
+ * for the others; this one needs more than a step to come that far.
  */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ChosenPartyMemberTest {
-    private static final int DEMON_PRINCE = 25540;
-    private static final int BLUEPRINT_PRINCE = 9801;
-    private static final int COSMIC_SCOUT = 22373;
-    private static final int SEAL_COMPONENT = 15517;
-    private static final int HEKATON_PRIME = 25687;
     private static final int RAID_OF_A_CASTLE = 25563;
     private static final int FRAGMENT = 9798;
 
     private final Player killer = mock(Player.class);
     private final Player member = mock(Player.class);
-    private final QuestState progress = mock(QuestState.class);
     private final Party party = mock(Party.class);
     private MockedStatic<Quest> statics;
 
@@ -84,9 +68,6 @@ class ChosenPartyMemberTest {
         });
         when(killer.getParty()).thenReturn(party);
         when(killer.isInParty()).thenReturn(true);
-        when(member.getQuestState(anyString())).thenReturn(progress);
-        when(progress.getPlayer()).thenReturn(member);
-        when(progress.isStarted()).thenReturn(true);
     }
 
     @AfterEach
@@ -94,60 +75,11 @@ class ChosenPartyMemberTest {
         statics.close();
     }
 
-    @Test
-    void onKill_shouldGiveTheBlueprintToTheMember_whoAwaitsIt() {
-        when(progress.get("rewarded_prince")).thenReturn("1");
-
-        kill(mock(Q00132_MatrasCuriosity.class, CALLS_REAL_METHODS), DEMON_PRINCE);
-
-        assertGivenToTheMember(BLUEPRINT_PRINCE);
-        verify(progress).set("rewarded_prince", "2");
-    }
-
-    @Test
-    void onKill_shouldGiveNothing_whenTheMemberIsTooFarAway() {
-        when(progress.get("rewarded_prince")).thenReturn("1");
-        when(member.getX()).thenReturn(50_000);
-
-        kill(mock(Q00132_MatrasCuriosity.class, CALLS_REAL_METHODS), DEMON_PRINCE);
-
-        statics.verify(() -> Quest.giveItems(any(Player.class), anyInt(), anyLong()), never());
-        verify(progress, never()).set(anyString(), anyString());
-    }
-
-    @Test
-    void onKill_shouldGiveTheSealComponentToTheMember_whoseHuntIsOn() {
-        kill(mock(Q00279_TargetOfOpportunity.class, CALLS_REAL_METHODS), COSMIC_SCOUT);
-
-        assertGivenToTheMember(SEAL_COMPONENT);
-    }
-
-    /** Everybody gets it here, so nothing is drawn: whoever is far away takes nothing from the one who fights. */
-    @ParameterizedTest(name = "the member at {0}, in instance {1}: {2}")
-    @CsvSource({"0, 0, true", "50000, 0, false", "0, 7, false"})
-    void onKill_shouldLeadOnTheMemberWhoIsThere_whenHekatonFalls(int x, int instanceId, boolean isThere) {
-        when(progress.isCond(1)).thenReturn(true);
-        final QuestState ofTheKiller = progressOfTheKiller();
-        when(member.getX()).thenReturn(x);
-        when(member.getInstanceId()).thenReturn(instanceId);
-
-        ServerValuesFixture.startEmpty();
-        kill(mock(Q00307_ControlDeviceOfTheGiants.class, CALLS_REAL_METHODS), HEKATON_PRIME);
-
-        assertThat(WorldLoopExtension.<Long>callInPass(
-                        ServerValue.named("Q00307_ControlDeviceOfTheGiants", "againAt")::get))
-                .isPositive();
-
-        verify(ofTheKiller).setCond(2, true);
-        verify(progress, times(isThere ? 1 : 0)).setCond(2, true);
-    }
-
     @ParameterizedTest(name = "in a party {0}, on the quest {1}")
     @CsvSource({"true, true", "true, false", "false, true", "false, false"})
     void onKill_shouldGiveTheFragments_onlyToWhoIsOnTheQuest(boolean inAParty, boolean onTheQuest) {
         final QuestState state = progressOfTheKiller();
         when(state.isStarted()).thenReturn(onTheQuest);
-        when(member.getQuestState(anyString())).thenReturn(null);
         if (!inAParty) {
             when(killer.getParty()).thenReturn(null);
             when(killer.isInParty()).thenReturn(false);
@@ -171,10 +103,5 @@ class ChosenPartyMemberTest {
         final Npc npc = mock(Npc.class);
         when(npc.getId()).thenReturn(npcId);
         WorldLoopExtension.runInPass(() -> quest.onKill(npc, killer, false));
-    }
-
-    private void assertGivenToTheMember(int itemId) {
-        statics.verify(() -> Quest.giveItems(member, itemId, 1));
-        statics.verify(() -> Quest.giveItems(eq(killer), anyInt(), anyLong()), never());
     }
 }

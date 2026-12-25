@@ -34,50 +34,21 @@ import app.l2nx.highfive.scripts.quests.Dummy.Q00208_NewbieAccessoryCoupon;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00209_KamaelTutorial;
 import app.l2nx.highfive.scripts.quests.Q00128_PailakaSongOfIceAndFire.Q00128_PailakaSongOfIceAndFire;
 import app.l2nx.highfive.scripts.quests.Q00129_PailakaDevilsLegacy.Q00129_PailakaDevilsLegacy;
-import app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity.Q00132_MatrasCuriosity;
-import app.l2nx.highfive.scripts.quests.Q00134_TempleMissionary.Q00134_TempleMissionary;
-import app.l2nx.highfive.scripts.quests.Q00135_TempleExecutor.Q00135_TempleExecutor;
-import app.l2nx.highfive.scripts.quests.Q00136_MoreThanMeetsTheEye.Q00136_MoreThanMeetsTheEye;
 import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
-import app.l2nx.highfive.scripts.quests.Q00151_CureForFever.Q00151_CureForFever;
-import app.l2nx.highfive.scripts.quests.Q00158_SeedOfEvil.Q00158_SeedOfEvil;
-import app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness.Q00166_MassOfDarkness;
-import app.l2nx.highfive.scripts.quests.Q00169_OffspringOfNightmares.Q00169_OffspringOfNightmares;
 import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
-import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
-import app.l2nx.highfive.scripts.quests.Q00175_TheWayOfTheWarrior.Q00175_TheWayOfTheWarrior;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
-import app.l2nx.highfive.scripts.quests.Q00250_WatchWhatYouEat.Q00250_WatchWhatYouEat;
-import app.l2nx.highfive.scripts.quests.Q00254_LegendaryTales.Q00254_LegendaryTales;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
-import app.l2nx.highfive.scripts.quests.Q00257_TheGuardIsBusy.Q00257_TheGuardIsBusy;
-import app.l2nx.highfive.scripts.quests.Q00261_CollectorsDream.Q00261_CollectorsDream;
-import app.l2nx.highfive.scripts.quests.Q00265_BondsOfSlavery.Q00265_BondsOfSlavery;
-import app.l2nx.highfive.scripts.quests.Q00273_InvadersOfTheHolyLand.Q00273_InvadersOfTheHolyLand;
-import app.l2nx.highfive.scripts.quests.Q00275_DarkWingedSpies.Q00275_DarkWingedSpies;
-import app.l2nx.highfive.scripts.quests.Q00276_TotemOfTheHestui.Q00276_TotemOfTheHestui;
-import app.l2nx.highfive.scripts.quests.Q00279_TargetOfOpportunity.Q00279_TargetOfOpportunity;
-import app.l2nx.highfive.scripts.quests.Q00281_HeadForTheHills.Q00281_HeadForTheHills;
-import app.l2nx.highfive.scripts.quests.Q00283_TheFewTheProudTheBrave.Q00283_TheFewTheProudTheBrave;
-import app.l2nx.highfive.scripts.quests.Q00293_TheHiddenVeins.Q00293_TheHiddenVeins;
-import app.l2nx.highfive.scripts.quests.Q00296_TarantulasSpiderSilk.Q00296_TarantulasSpiderSilk;
-import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_ControlDeviceOfTheGiants;
 import app.l2nx.highfive.scripts.quests.Q00311_ExpulsionOfEvilSpirits.Q00311_ExpulsionOfEvilSpirits;
-import app.l2nx.highfive.scripts.quests.Q00316_DestroyPlagueCarriers.Q00316_DestroyPlagueCarriers;
 import app.l2nx.highfive.scripts.quests.Q00333_HuntOfTheBlackLion.Q00333_HuntOfTheBlackLion;
 import app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion;
 import app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter;
 import app.l2nx.highfive.scripts.quests.Q00336_CoinsOfMagic.Q00336_CoinsOfMagic;
 import app.l2nx.highfive.scripts.quests.Q00337_AudienceWithTheLandDragon.Q00337_AudienceWithTheLandDragon;
 import app.l2nx.highfive.scripts.quests.Q00340_SubjugationOfLizardmen.Q00340_SubjugationOfLizardmen;
-import app.l2nx.highfive.scripts.quests.Q00343_UnderTheShadowOfTheIvoryTower.Q00343_UnderTheShadowOfTheIvoryTower;
-import app.l2nx.highfive.scripts.quests.Q00345_MethodToRaiseTheDead.Q00345_MethodToRaiseTheDead;
 import app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogantSearch;
 import app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon;
-import app.l2nx.highfive.scripts.quests.Q00367_ElectrifyingRecharge.Q00367_ElectrifyingRecharge;
-import app.l2nx.highfive.scripts.quests.Q00378_GrandFeast.Q00378_GrandFeast;
 import app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_WarehouseKeepersPastime;
 import app.l2nx.highfive.scripts.quests.Q00386_StolenDignity.Q00386_StolenDignity;
 import app.l2nx.highfive.scripts.quests.Q00420_LittleWing.Q00420_LittleWing;
@@ -136,20 +107,10 @@ public class QuestMasterHandler {
         Q00057_NewbieShots.class,
         Q00128_PailakaSongOfIceAndFire.class,
         Q00129_PailakaDevilsLegacy.class,
-        Q00132_MatrasCuriosity.class,
-        Q00134_TempleMissionary.class,
-        Q00135_TempleExecutor.class,
-        Q00136_MoreThanMeetsTheEye.class,
         Q00144_PailakaInjuredDragon.class,
         Q00147_PathtoBecominganEliteMercenary.class,
         Q00148_PathtoBecominganExaltedMercenary.class,
-        Q00151_CureForFever.class,
-        Q00158_SeedOfEvil.class,
-        Q00166_MassOfDarkness.class,
-        Q00169_OffspringOfNightmares.class,
         Q00171_ActsOfEvil.class,
-        Q00174_SupplyCheck.class,
-        Q00175_TheWayOfTheWarrior.class,
         Q00176_StepsForHonor.class,
         Q00201_HumanFighterTutorial.class,
         Q00202_HumanMageTutorial.class,
@@ -160,35 +121,16 @@ public class QuestMasterHandler {
         Q00207_NewbieWeaponCoupon.class,
         Q00208_NewbieAccessoryCoupon.class,
         Q00209_KamaelTutorial.class,
-        Q00250_WatchWhatYouEat.class,
-        Q00254_LegendaryTales.class,
         Q00255_Tutorial.class,
-        Q00257_TheGuardIsBusy.class,
-        Q00261_CollectorsDream.class,
-        Q00265_BondsOfSlavery.class,
-        Q00273_InvadersOfTheHolyLand.class,
-        Q00275_DarkWingedSpies.class,
-        Q00276_TotemOfTheHestui.class,
-        Q00279_TargetOfOpportunity.class,
-        Q00281_HeadForTheHills.class,
-        Q00283_TheFewTheProudTheBrave.class,
-        Q00293_TheHiddenVeins.class,
-        Q00296_TarantulasSpiderSilk.class,
-        Q00307_ControlDeviceOfTheGiants.class,
         Q00311_ExpulsionOfEvilSpirits.class,
-        Q00316_DestroyPlagueCarriers.class,
         Q00333_HuntOfTheBlackLion.class,
         Q00334_TheWishingPotion.class,
         Q00335_TheSongOfTheHunter.class,
         Q00336_CoinsOfMagic.class,
         Q00337_AudienceWithTheLandDragon.class,
         Q00340_SubjugationOfLizardmen.class,
-        Q00343_UnderTheShadowOfTheIvoryTower.class,
-        Q00345_MethodToRaiseTheDead.class,
         Q00348_AnArrogantSearch.class,
         Q00350_EnhanceYourWeapon.class,
-        Q00367_ElectrifyingRecharge.class,
-        Q00378_GrandFeast.class,
         Q00384_WarehouseKeepersPastime.class,
         Q00386_StolenDignity.class,
         Q00420_LittleWing.class,
