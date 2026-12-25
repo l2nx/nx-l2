@@ -38,7 +38,11 @@ final class ScriptPages {
 
     /** @param values by the name of their place, without the percent signs; shown as text, whatever they hold */
     void open(Player player, Npc npc, String page, Map<String, String> values) {
-        final int npcHandle = npc.getObjectId();
+        open(player, npc.getObjectId(), page, values);
+    }
+
+    /** @param npcHandle who shows the page, 0 for nobody */
+    void open(Player player, int npcHandle, String page, Map<String, String> values) {
         // The client has a window of its own for the offer of a quest; its pages are told by the ending.
         final HtmlDialog dialog = (questId != 0) && page.endsWith(QUEST_PAGE)
                 ? HtmlDialog.ofQuest(npcHandle, questId)
