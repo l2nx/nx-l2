@@ -32,7 +32,7 @@ import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.PendingRevivals;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.duel.Duels;
@@ -172,12 +172,14 @@ public class Deathmatch extends Event {
         switch (event) {
             case "Participate": {
                 if (canRegister(player)) {
-                    if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP == 0)
+                    if ((GameSettings.PLAYERS_PER_ADDRESS.get().event() == 0)
                             || AntiFeedManager.getInstance()
                                     .tryAddPlayer(
                                             AntiFeedManager.L2EVENT_ID,
                                             player,
-                                            DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP)) {
+                                            GameSettings.PLAYERS_PER_ADDRESS
+                                                    .get()
+                                                    .event())) {
                         PLAYER_LIST.add(player);
                         PLAYER_SCORES.put(player, 0);
                         EventPlayers.register(player);
@@ -197,7 +199,7 @@ public class Deathmatch extends Event {
                 }
 
                 // Remove the player from the IP count.
-                if (DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP > 0) {
+                if (GameSettings.PLAYERS_PER_ADDRESS.get().event() > 0) {
                     AntiFeedManager.getInstance().removePlayer(AntiFeedManager.L2EVENT_ID, player);
                 }
 
@@ -727,7 +729,7 @@ public class Deathmatch extends Event {
         cancelAllQuestTimers();
 
         // Register the event at AntiFeedManager and clean it for just in case if the event is already registered.
-        if (DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP > 0) {
+        if (GameSettings.PLAYERS_PER_ADDRESS.get().event() > 0) {
             AntiFeedManager.getInstance().registerEvent(AntiFeedManager.L2EVENT_ID);
             AntiFeedManager.getInstance().clear(AntiFeedManager.L2EVENT_ID);
         }

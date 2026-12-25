@@ -40,7 +40,8 @@ public final class MovedSettings {
         }
 
         private String with(String value) {
-            return name + ": " + inYaml(value) + (now.equals(shipped) ? "" : " (written today like: " + now + ")");
+            return name + ": " + inYaml(value)
+                    + (now.equals(shipped) ? "" : " (was " + key + ", written today like: " + now + ")");
         }
     }
 

@@ -27,9 +27,9 @@ import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
@@ -71,26 +71,26 @@ public final class OfflinePlays {
     /** The player leaves, the character stays. Refused when too many of one address have stayed already. */
     public static void leave(Player player) {
         if (Premiums.isOn(player)
-                && (DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP > 0)
+                && (GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlayPremium() > 0)
                 && !AntiFeedManager.getInstance()
                         .tryAddPlayer(
                                 AntiFeedManager.OFFLINE_PLAY,
                                 player,
-                                DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP)) {
+                                GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlayPremium())) {
             String limit = String.valueOf(AntiFeedManager.getInstance()
-                    .getLimit(player, DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP));
+                    .getLimit(player, GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlayPremium()));
             player.tell(ServerTextShown.builder(ServerText.OFFLINE_PLAYERS_PER_IP)
                     .text(limit)
                     .build());
             return;
-        } else if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP > 0)
+        } else if ((GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlay() > 0)
                 && !AntiFeedManager.getInstance()
                         .tryAddPlayer(
                                 AntiFeedManager.OFFLINE_PLAY,
                                 player,
-                                DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP)) {
+                                GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlay())) {
             String limit = String.valueOf(AntiFeedManager.getInstance()
-                    .getLimit(player, DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP));
+                    .getLimit(player, GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlay()));
             player.tell(ServerTextShown.builder(ServerText.OFFLINE_PLAYERS_PER_IP)
                     .text(limit)
                     .build());

@@ -29,7 +29,7 @@ The server has no setting with this name:
 
 Файлы `.ini` переезжают в `application.yaml` один за другим. Пока переехавший файл лежит в `config/`, игровой сервер не
 стартует: он перечисляет, что вы в нём меняли, уже под новыми именами. Перенесите это и удалите файл. Переехали
-`Development.ini` (`l2nx.development.*`), `GeoEngine.ini` (`l2nx.geo.*`), `Server.ini` (`l2nx.game.*`) и три файла из `Custom/`.
+`Development.ini` (`l2nx.development.*`), `GeoEngine.ini` (`l2nx.geo.*`), `Server.ini` (`l2nx.game.*`) и пять файлов из `Custom/`.
 
 `//reload config` берёт все изменённые настройки или, если одна неверна, ни одной. Настройки, которые читает только старт, он
 называет. Запись packets в лог, включённая через `//debug packets`, остаётся такой, как её поставил game master, до остановки
@@ -73,6 +73,16 @@ game master поставил командой для списка серверо
 | `restart.under-load.percentage`      | `95`         | занятая доля, выше которой он перезапускается                                                  |
 | `restart.under-load.interval`        | `1m`         | время между проверками                                                                         |
 | `restart.under-load.wait-for-events` | `true`       | не во время осады и не пока игрок бьётся с рейд-боссом, на Олимпиаде, на ивенте или в инстансе |
+
+| Настройка                                        | По умолчанию | Что делает                                                                                    |
+| ------------------------------------------------ | ------------ | --------------------------------------------------------------------------------------------- |
+| `l2nx.character.creation.races`                  | все шесть    | расы, которыми можно создать персонажа: `human`, `elf`, `dark-elf`, `orc`, `dwarf`, `kamael`  |
+| `l2nx.players-per-address.in-game`               | `0`          | игроков с одного адреса, `0` — без ограничения                                                |
+| `l2nx.players-per-address.olympiad`              | `0`          | то же на Олимпиаде                                                                            |
+| `l2nx.players-per-address.event`                 | `0`          | то же на ивенте                                                                               |
+| `l2nx.players-per-address.offline-play`          | `0`          | то же для персонажей, которые охотятся без игрока; `offline-play-premium` — для premium       |
+| `l2nx.players-per-address.count-offline-traders` | `false`      | занимает ли место лавка, которая работает без игрока                                          |
+| `l2nx.players-per-address.allowlist`             | `127.0.0.1`  | адреса, которым можно больше: `203.0.113.7` — сколько угодно, `example.org+2` — на два больше |
 
 ### Рейты и добавления
 

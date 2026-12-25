@@ -112,7 +112,7 @@ Sub-features: players per IP · Olympiad per IP · event per IP · offline play 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/DualboxCheckConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/DualboxCheck.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/AntiFeedManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/SelectCharacterHandler.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/PlayersPerAddressSettings.java` (`l2nx.players-per-address`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/AntiFeedManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/SelectCharacterHandler.java`
 - `mobius-il:dist/game/config/Custom/DualboxCheck.ini`
 
 Packets
