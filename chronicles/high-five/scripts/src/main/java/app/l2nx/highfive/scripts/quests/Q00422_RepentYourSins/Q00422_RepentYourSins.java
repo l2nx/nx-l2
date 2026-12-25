@@ -19,22 +19,30 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00422_RepentYourSins;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.pvp.Kills;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Repent Your Sins (422)
  * @author ivantotov
  */
-public class Q00422_RepentYourSins extends Quest {
+@RequiredArgsConstructor
+public final class Q00422_RepentYourSins implements Script {
     // NPCs
     private static final int BLACKSMITH_PUSHKIN = 30300;
     private static final int PIOTUR = 30597;
@@ -48,11 +56,12 @@ public class Q00422_RepentYourSins extends Quest {
     private static final int TUREK_WAR_HOUNDS_TAIL = 4327;
     private static final int TYRANT_KINGPINS_HEART = 4328;
     private static final int TRISALIM_TARANTULAS_VENOM_SAC = 4329;
-    private static final int PENITENTS_MANACLES1 = 4330;
     private static final int MANUAL_OF_MANACLES = 4331;
-    private static final int PENITENTS_MANACLES = 4425;
-
-    // Reward
+    /** As Pushkin makes them. */
+    private static final int FORGED_MANACLES = 4330;
+    /** They call the sin eater and have its level. */
+    private static final int MANACLES_OF_THE_SIN_EATER = 4425;
+    /** What is left of them when the sin eater is gone; the player keeps it. */
     private static final int MANACLES_OF_PENITENT = 4426;
 
     // Materials
@@ -61,353 +70,273 @@ public class Q00422_RepentYourSins extends Quest {
     private static final int COKES = 1879;
     private static final int STEEL = 1880;
     private static final int BLACKSMITHS_FRAME = 1892;
+    private static final List<ItemHolder> MATERIALS = List.of(
+            Items.item(SILVER_NUGGET, 10),
+            Items.item(ADAMANTITE_NUGGET, 2),
+            Items.item(COKES, 10),
+            Items.item(STEEL, 5),
+            Items.item(BLACKSMITHS_FRAME, 1));
 
-    // Monster
+    // Monsters
     private static final int SCAVENGER_WERERAT = 20039;
     private static final int TYRANT_KINGPIN = 20193;
     private static final int TUREK_WAR_HOUND = 20494;
     private static final int TRISALIM_TARANTULA = 20561;
 
-    public Q00422_RepentYourSins() {
-        super(422);
-        addStartNpc(BLACK_JUDGE);
-        addTalkId(BLACK_JUDGE, BLACKSMITH_PUSHKIN, PIOTUR, ELDER_CASIAN, KATARI, MAGISTER_JOAN);
-        addKillId(SCAVENGER_WERERAT, TYRANT_KINGPIN, TUREK_WAR_HOUND, TRISALIM_TARANTULA);
-        registerQuestItems(
-                RATMAN_SCAVENGERS_SKULL,
-                TUREK_WAR_HOUNDS_TAIL,
-                TYRANT_KINGPINS_HEART,
-                TRISALIM_TARANTULAS_VENOM_SAC,
-                PENITENTS_MANACLES1,
-                MANUAL_OF_MANACLES,
-                PENITENTS_MANACLES);
+    /** By level: the first one that is not too easy for the player. */
+    private static final List<Errand> ERRANDS = List.of(
+            Errand.builder()
+                    .helped(KATARI)
+                    .highestLevel(20)
+                    .step(2)
+                    .monster(SCAVENGER_WERERAT)
+                    .trophy(RATMAN_SCAVENGERS_SKULL)
+                    .count(10)
+                    .page("30981-03.htm")
+                    .build(),
+            Errand.builder()
+                    .helped(PIOTUR)
+                    .highestLevel(30)
+                    .step(3)
+                    .monster(TUREK_WAR_HOUND)
+                    .trophy(TUREK_WAR_HOUNDS_TAIL)
+                    .count(10)
+                    .page("30981-04.htm")
+                    .build(),
+            Errand.builder()
+                    .helped(ELDER_CASIAN)
+                    .highestLevel(40)
+                    .step(4)
+                    .monster(TYRANT_KINGPIN)
+                    .trophy(TYRANT_KINGPINS_HEART)
+                    .count(1)
+                    .page("30981-05.htm")
+                    .build(),
+            Errand.builder()
+                    .helped(MAGISTER_JOAN)
+                    .highestLevel(Integer.MAX_VALUE)
+                    .step(5)
+                    .monster(TRISALIM_TARANTULA)
+                    .trophy(TRISALIM_TARANTULAS_VENOM_SAC)
+                    .count(3)
+                    .page("30981-06.htm")
+                    .build());
+
+    private static final int HAVE_THE_MANACLES_MADE = 14;
+    private static final int BRING_THE_MANACLES = 15;
+    private static final int RAISE_THE_SIN_EATER = 16;
+
+    /** From the end of the first errand on; the others are {@link #AND_LATER}. */
+    private static final int ERRAND_IS_DONE = 10;
+
+    private static final int[] AND_LATER = {11, 12, 13, HAVE_THE_MANACLES_MADE, BRING_THE_MANACLES, RAISE_THE_SIN_EATER
+    };
+
+    /** The NPC whom the player was sent to help. */
+    private static final QuestCounter HELPED = QuestCounter.named("helped");
+    /** That of the player when they were given the sin eater, which has to outgrow it. */
+    private static final QuestCounter LEVEL = QuestCounter.named("level");
+
+    private final Quests quests;
+    private final Items items;
+
+    /**
+     * What the Black Judge asks for first.
+     *
+     * @param step to go there; the hunt is four steps later, and the way back to the judge another four
+     * @param page the answer of the judge to the yes
+     */
+    @Builder(toBuilder = true)
+    private record Errand(int helped, int highestLevel, int step, int monster, int trophy, int count, String page) {
+        private int hunt() {
+            return step + 4;
+        }
+
+        private int done() {
+            return step + 8;
+        }
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 422)
+                .items(
+                        RATMAN_SCAVENGERS_SKULL,
+                        TUREK_WAR_HOUNDS_TAIL,
+                        TYRANT_KINGPINS_HEART,
+                        TRISALIM_TARANTULAS_VENOM_SAC,
+                        FORGED_MANACLES,
+                        MANUAL_OF_MANACLES,
+                        MANACLES_OF_THE_SIN_EATER);
+
+        quest.start(BLACK_JUDGE)
+                .requires(player -> Kills.murders(player) > 0, "30981-01.htm")
+                .offer("30981-02.htm")
+                .accept("ACCEPT", Q00422_RepentYourSins::begin);
+        for (Errand errand : ERRANDS) {
+            quest.talk(BLACK_JUDGE).atStep(errand.step(), errand.hunt()).open("30981-07.html");
+            registerErrand(quest, errand);
         }
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                qs.startQuest();
-                if ((player.getLevel() > 20) && (player.getLevel() < 31)) {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
-                    qs.setMemoState(2);
-                    qs.setCond(3);
-                    htmltext = "30981-04.htm";
-                } else if (player.getLevel() < 21) {
-                    qs.setMemoState(1);
-                    qs.setMemoStateEx(1, 0);
-                    qs.setCond(2);
-                    htmltext = "30981-03.htm";
-                } else if ((player.getLevel() > 30) && (player.getLevel() < 41)) {
-                    qs.setMemoState(3);
-                    qs.setCond(4);
-                    htmltext = "30981-05.htm";
-                } else {
-                    qs.setMemoState(4);
-                    qs.setCond(5);
-                    htmltext = "30981-06.htm";
-                }
-                break;
-            }
-            case "30981-11.html": {
-                if ((qs.getMemoState() >= 9)
-                        && (qs.getMemoState() <= 12)
-                        && hasAtLeastOneQuestItem(player, MANACLES_OF_PENITENT, PENITENTS_MANACLES1)) {
-                    if (hasQuestItems(player, PENITENTS_MANACLES1)) {
-                        takeItems(player, PENITENTS_MANACLES1, 1);
-                    }
+        quest.talk(BLACK_JUDGE).atStep(ERRAND_IS_DONE, AND_LATER).run(this::judge);
+        quest.talk(BLACKSMITH_PUSHKIN).atStep(ERRAND_IS_DONE, AND_LATER).run(this::talkToPushkin);
+        quest.giveAgain(items, BLACKSMITH_PUSHKIN, FORGED_MANACLES, BRING_THE_MANACLES);
 
-                    if (hasQuestItems(player, MANACLES_OF_PENITENT)) {
-                        takeItems(player, MANACLES_OF_PENITENT, 1);
-                    }
+        quest.link(BLACK_JUDGE, "30981-11.html")
+                .atStep(ERRAND_IS_DONE, AND_LATER)
+                .run(this::putInManacles);
+        quest.link(BLACK_JUDGE, "30981-14.html", "30981-17.html")
+                .atStep(ERRAND_IS_DONE, AND_LATER)
+                .open();
+        quest.link(BLACK_JUDGE, "30981-15t.html")
+                .atStep(ERRAND_IS_DONE, AND_LATER)
+                .run(this::release);
+        quest.link(BLACK_JUDGE, "30981-18.html")
+                .atStep(ERRAND_IS_DONE, AND_LATER)
+                .run(this::quit);
+    }
 
-                    qs.setMemoStateEx(1, player.getLevel());
-                    giveItems(player, PENITENTS_MANACLES, 1);
-                    qs.setCond(16);
-                    htmltext = event;
-                }
-                break;
+    private void registerErrand(QuestRegistration quest, Errand errand) {
+        final int helped = errand.helped();
+        final String thanks = helped + "-04.html";
+        quest.talk(helped).atStep(errand.step()).run(talk -> {
+            talk.progress().advanceTo(errand.hunt());
+            talk.open(helped + "-01.html");
+        });
+        quest.talk(helped).atStep(errand.hunt()).run(talk -> {
+            if (items.count(talk.player(), errand.trophy()) < errand.count()) {
+                talk.open(helped + "-02.html");
+                return;
             }
-            case "30981-14.html":
-            case "30981-17.html": {
-                if ((qs.getMemoState() >= 9) && (qs.getMemoState() <= 12)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30981-15t.html": {
-                final Item petItem = player.getInventory().getItemByItemId(PENITENTS_MANACLES);
-                final int petLevel = (petItem == null) ? 0 : petItem.getEnchantLevel();
-                if ((qs.getMemoState() >= 9) && (qs.getMemoState() <= 12) && (petLevel > qs.getMemoStateEx(1))) {
-                    final Summon summon = player.getSummon();
-                    if (summon != null) {
-                        htmltext = event;
+
+            items.takeAll(talk.player(), errand.trophy());
+            talk.progress().advanceTo(errand.done());
+            talk.open(helped + "-03.html");
+        });
+        quest.talk(helped).atStep(errand.done()).open(thanks);
+        quest.talk(helped)
+                .atStep(HAVE_THE_MANACLES_MADE, BRING_THE_MANACLES, RAISE_THE_SIN_EATER)
+                .run(talk -> {
+                    if (talk.progress().get(HELPED) == helped) {
+                        talk.open(thanks);
                     } else {
-                        int i1 = 0;
-                        if (player.getLevel() > qs.getMemoStateEx(1)) {
-                            i1 = petLevel - qs.getMemoStateEx(1) - (player.getLevel() - qs.getMemoStateEx(1));
-                        } else {
-                            i1 = petLevel - qs.getMemoStateEx(1);
-                        }
-
-                        if (i1 < 0) {
-                            i1 = 0;
-                        }
-
-                        final int i0 = getRandom(i1) + 1;
-                        if (Kills.murders(player) <= i0) {
-                            giveItems(player, MANACLES_OF_PENITENT, 1);
-                            if (petItem != null) {
-                                takeItems(player, PENITENTS_MANACLES, -1);
-                            }
-
-                            htmltext = "30981-15.html";
-                            Kills.setMurders(player, 0);
-                            qs.exitQuest(true, true);
-                        } else {
-                            giveItems(player, MANACLES_OF_PENITENT, 1);
-                            if (petItem != null) {
-                                takeItems(player, PENITENTS_MANACLES, -1);
-                            }
-
-                            htmltext = "30981-16.html";
-                            Kills.setMurders(player, Kills.murders(player) - i0);
-                            qs.setMemoStateEx(1, 0);
-                        }
+                        talk.openNothingHere();
                     }
-                }
-                break;
-            }
-            case "30981-18.html": {
-                if ((qs.getMemoState() >= 9) && (qs.getMemoState() <= 12)) {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+                });
 
-        return htmltext;
+        quest.kill(errand.monster())
+                .atStep(errand.hunt())
+                .byKiller()
+                .run(kill -> items.collect(kill.player(), kill.npc(), errand.trophy(), 1, errand.count()));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case SCAVENGER_WERERAT: {
-                    if (qs.isMemoState(5) && (getQuestItemsCount(killer, RATMAN_SCAVENGERS_SKULL) < 10)) {
-                        collectItems(killer, RATMAN_SCAVENGERS_SKULL, 1);
-                        if (getQuestItemsCount(killer, RATMAN_SCAVENGERS_SKULL) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TYRANT_KINGPIN: {
-                    if (qs.isMemoState(7) && !hasQuestItems(killer, TYRANT_KINGPINS_HEART)) {
-                        giveItems(killer, TYRANT_KINGPINS_HEART, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
-                case TUREK_WAR_HOUND: {
-                    if (qs.isMemoState(6) && (getQuestItemsCount(killer, TUREK_WAR_HOUNDS_TAIL) < 10)) {
-                        collectItems(killer, TUREK_WAR_HOUNDS_TAIL, 1);
-                        if (getQuestItemsCount(killer, TUREK_WAR_HOUNDS_TAIL) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TRISALIM_TARANTULA: {
-                    if (qs.isMemoState(8) && (getQuestItemsCount(killer, TRISALIM_TARANTULAS_VENOM_SAC) < 3)) {
-                        collectItems(killer, TRISALIM_TARANTULAS_VENOM_SAC, 1);
-                        if (getQuestItemsCount(killer, TRISALIM_TARANTULAS_VENOM_SAC) >= 3) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    private static void begin(QuestClick click) {
+        final Errand errand = ERRANDS.stream()
+                .filter(any -> click.player().getLevel() <= any.highestLevel())
+                .findFirst()
+                .orElseThrow();
+        click.progress().set(HELPED, errand.helped());
+        click.progress().advanceQuietlyTo(errand.step());
+        click.open(errand.page());
+    }
+
+    private void judge(QuestTalk talk) {
+        final Player player = talk.player();
+        final Item manacles = items.find(player, MANACLES_OF_THE_SIN_EATER);
+        if (manacles != null) {
+            talk.open(hasGrown(manacles, talk.progress()) ? "30981-13.html" : "30981-12.html");
+        } else if (items.has(player, MANACLES_OF_PENITENT)) {
+            talk.open("30981-16t.html");
+        } else if (items.has(player, FORGED_MANACLES)) {
+            talk.open("30981-10.html");
+        } else if (items.has(player, MANUAL_OF_MANACLES) || talk.progress().isAtStep(BRING_THE_MANACLES)) {
+            talk.open("30981-09.html");
+        } else {
+            items.give(player, MANUAL_OF_MANACLES, 1);
+            talk.progress().advanceTo(HAVE_THE_MANACLES_MADE);
+            talk.open("30981-08.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == BLACK_JUDGE) {
-                if (Kills.murders(player) == 0) {
-                    htmltext = "30981-01.htm";
-                } else {
-                    htmltext = "30981-02.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case BLACK_JUDGE: {
-                    if (memoState == 1000) {
-                        takeItems(player, PENITENTS_MANACLES, 1);
-                    } else if (memoState < 9) {
-                        htmltext = "30981-07.html";
-                    } else if ((memoState >= 9) && (memoState <= 12)) {
-                        if (!hasAtLeastOneQuestItem(
-                                player,
-                                MANUAL_OF_MANACLES,
-                                MANACLES_OF_PENITENT,
-                                PENITENTS_MANACLES1,
-                                PENITENTS_MANACLES)) {
-                            giveItems(player, MANUAL_OF_MANACLES, 1);
-                            qs.setCond(14, true);
-                            htmltext = "30981-08.html";
-                        } else if (hasQuestItems(player, MANUAL_OF_MANACLES)
-                                && !hasAtLeastOneQuestItem(
-                                        player, MANACLES_OF_PENITENT, PENITENTS_MANACLES1, PENITENTS_MANACLES)) {
-                            htmltext = "30981-09.html";
-                        } else if (hasQuestItems(player, PENITENTS_MANACLES1)
-                                && !hasAtLeastOneQuestItem(
-                                        player, MANUAL_OF_MANACLES, MANACLES_OF_PENITENT, PENITENTS_MANACLES)) {
-                            htmltext = "30981-10.html";
-                        } else if (hasQuestItems(player, PENITENTS_MANACLES)) {
-                            final Item petItem = player.getInventory().getItemByItemId(PENITENTS_MANACLES);
-                            final int petLevel = (petItem == null) ? 0 : petItem.getEnchantLevel();
-                            if (petLevel < (qs.getMemoStateEx(1) + 1)) {
-                                htmltext = "30981-12.html";
-                            } else {
-                                htmltext = "30981-13.html";
-                            }
-                        } else if (hasQuestItems(player, MANACLES_OF_PENITENT)
-                                && !hasQuestItems(player, PENITENTS_MANACLES)) {
-                            htmltext = "30981-16t.html";
-                        }
-                    }
-                    break;
-                }
-                case BLACKSMITH_PUSHKIN: {
-                    if ((memoState >= 9) && (memoState <= 12)) {
-                        if (!hasAtLeastOneQuestItem(
-                                        player, PENITENTS_MANACLES1, PENITENTS_MANACLES, MANACLES_OF_PENITENT)
-                                && hasQuestItems(player, MANUAL_OF_MANACLES)) {
-                            if ((getQuestItemsCount(player, BLACKSMITHS_FRAME) > 0)
-                                    && (getQuestItemsCount(player, STEEL) >= 5)
-                                    && (getQuestItemsCount(player, ADAMANTITE_NUGGET) >= 2)
-                                    && (getQuestItemsCount(player, SILVER_NUGGET) >= 10)
-                                    && (getQuestItemsCount(player, COKES) >= 10)) {
-                                takeItems(player, SILVER_NUGGET, 10);
-                                takeItems(player, ADAMANTITE_NUGGET, 2);
-                                takeItems(player, COKES, 10);
-                                takeItems(player, STEEL, 5);
-                                takeItems(player, BLACKSMITHS_FRAME, 1);
-                                giveItems(player, PENITENTS_MANACLES1, 1);
-                                takeItems(player, MANUAL_OF_MANACLES, 1);
-                                qs.setCond(15, true);
-                                htmltext = "30300-01.html";
-                            } else {
-                                htmltext = "30300-02.html";
-                            }
-                        } else if (hasAtLeastOneQuestItem(
-                                player, PENITENTS_MANACLES1, PENITENTS_MANACLES, MANACLES_OF_PENITENT)) {
-                            htmltext = "30300-03.html";
-                        }
-                    }
-                    break;
-                }
-                case PIOTUR: {
-                    if (memoState == 2) {
-                        qs.setMemoState(6);
-                        qs.setCond(7, true);
-                        htmltext = "30597-01.html";
-                    } else if (memoState == 6) {
-                        if (getQuestItemsCount(player, TUREK_WAR_HOUNDS_TAIL) < 10) {
-                            htmltext = "30597-02.html";
-                        } else {
-                            takeItems(player, TUREK_WAR_HOUNDS_TAIL, -1);
-                            qs.setMemoState(10);
-                            qs.setCond(11, true);
-                            htmltext = "30597-03.html";
-                        }
-                    } else if (memoState == 10) {
-                        htmltext = "30597-04.html";
-                    }
-                    break;
-                }
-                case ELDER_CASIAN: {
-                    if (memoState == 3) {
-                        qs.setMemoState(7);
-                        qs.setCond(8, true);
-                        htmltext = "30612-01.html";
-                    } else if (memoState == 7) {
-                        if (!hasQuestItems(player, TYRANT_KINGPINS_HEART)) {
-                            htmltext = "30612-02.html";
-                        } else {
-                            takeItems(player, TYRANT_KINGPINS_HEART, -1);
-                            qs.setMemoState(11);
-                            qs.setCond(12, true);
-                            htmltext = "30612-03.html";
-                        }
-                    } else if (memoState == 11) {
-                        htmltext = "30612-04.html";
-                    }
-                    break;
-                }
-                case KATARI: {
-                    if (memoState == 1) {
-                        qs.setMemoState(5);
-                        qs.setCond(6, true);
-                        htmltext = "30668-01.html";
-                    } else if (memoState == 5) {
-                        if (getQuestItemsCount(player, RATMAN_SCAVENGERS_SKULL) < 10) {
-                            htmltext = "30668-02.html";
-                        } else {
-                            takeItems(player, RATMAN_SCAVENGERS_SKULL, -1);
-                            qs.setMemoState(9);
-                            qs.setCond(10, true);
-                            htmltext = "30668-03.html";
-                        }
-                    } else if (memoState == 9) {
-                        htmltext = "30668-04.html";
-                    }
-                    break;
-                }
-                case MAGISTER_JOAN: {
-                    if (memoState == 4) {
-                        qs.setMemoState(8);
-                        qs.setCond(9, true);
-                        htmltext = "30718-01.html";
-                    } else if (memoState == 8) {
-                        if (getQuestItemsCount(player, TRISALIM_TARANTULAS_VENOM_SAC) < 3) {
-                            htmltext = "30718-02.html";
-                        } else {
-                            takeItems(player, TRISALIM_TARANTULAS_VENOM_SAC, -1);
-                            qs.setMemoState(12);
-                            qs.setCond(13, true);
-                            htmltext = "30718-03.html";
-                        }
-                    } else if (memoState == 12) {
-                        htmltext = "30718-04.html";
-                    }
-                    break;
-                }
-            }
+    private static boolean hasGrown(Item manacles, QuestProgress progress) {
+        return manacles.getEnchantLevel() > progress.get(LEVEL);
+    }
+
+    private void talkToPushkin(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, FORGED_MANACLES)
+                || items.has(player, MANACLES_OF_THE_SIN_EATER)
+                || items.has(player, MANACLES_OF_PENITENT)) {
+            talk.open("30300-03.html");
+        } else if (!items.has(player, MANUAL_OF_MANACLES)) {
+            talk.openNothingHere();
+        } else if (items.take(player, MATERIALS)) {
+            items.takeAll(player, MANUAL_OF_MANACLES);
+            items.give(player, FORGED_MANACLES, 1);
+            talk.progress().advanceTo(BRING_THE_MANACLES);
+            talk.open("30300-01.html");
+        } else {
+            talk.open("30300-02.html");
+        }
+    }
+
+    private void putInManacles(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, MANACLES_OF_THE_SIN_EATER)) {
+            click.openNothingHere();
+            return;
+        }
+        final boolean hasForged = items.take(player, FORGED_MANACLES, 1);
+        final boolean hasOld = items.take(player, MANACLES_OF_PENITENT, 1);
+        if (!hasForged && !hasOld) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        click.progress().set(LEVEL, player.getLevel());
+        items.give(player, MANACLES_OF_THE_SIN_EATER, 1);
+        click.progress().advanceQuietlyTo(RAISE_THE_SIN_EATER);
+        click.open("30981-11.html");
+    }
+
+    private void release(QuestClick click) {
+        final Player player = click.player();
+        final Item manacles = items.find(player, MANACLES_OF_THE_SIN_EATER);
+        if ((manacles == null) || !hasGrown(manacles, click.progress())) {
+            click.openNothingHere();
+            return;
+        }
+        if (player.hasSummon()) {
+            click.open("30981-15t.html");
+            return;
+        }
+
+        // What the player has learned meanwhile does not count for the sin eater.
+        final int gained =
+                manacles.getEnchantLevel() - Math.max(click.progress().get(LEVEL), player.getLevel());
+        final int mostForgiven = Math.max(1, gained);
+        final int forgiven = ClockBridge.random().nextInt(mostForgiven) + 1;
+        final int murders = Kills.murders(player);
+        items.take(player, manacles);
+        items.give(player, MANACLES_OF_PENITENT, 1);
+        if (murders <= forgiven) {
+            Kills.setMurders(player, 0);
+            click.progress().finishRepeatable();
+            click.open("30981-15.html");
+        } else {
+            Kills.setMurders(player, murders - forgiven);
+            click.open("30981-16.html");
+        }
+    }
+
+    private void quit(QuestClick click) {
+        // From an older page: the sin eater would lose its manacles.
+        if (items.has(click.player(), MANACLES_OF_THE_SIN_EATER)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().finishRepeatable();
+        click.open("30981-18.html");
     }
 }

@@ -51,6 +51,7 @@ import app.l2nx.highfive.scripts.quests.Q00138_TempleChampionPart2.Q00138_Temple
 import app.l2nx.highfive.scripts.quests.Q00151_CureForFever.Q00151_CureForFever;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
 import app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness.Q00166_MassOfDarkness;
+import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
 import app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt.Q00192_SevenSignsSeriesOfDoubt;
 import app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage.Q00193_SevenSignsDyingMessage;
@@ -72,11 +73,18 @@ import app.l2nx.highfive.scripts.quests.Q00232_TestOfTheLord.Q00232_TestOfTheLor
 import app.l2nx.highfive.scripts.quests.Q00234_FatesWhisper.Q00234_FatesWhisper;
 import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_PossessorOfAPreciousSoul3;
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
+import app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion;
+import app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter;
+import app.l2nx.highfive.scripts.quests.Q00336_CoinsOfMagic.Q00336_CoinsOfMagic;
+import app.l2nx.highfive.scripts.quests.Q00337_AudienceWithTheLandDragon.Q00337_AudienceWithTheLandDragon;
 import app.l2nx.highfive.scripts.quests.Q00345_MethodToRaiseTheDead.Q00345_MethodToRaiseTheDead;
+import app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogantSearch;
 import app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin.Q00362_BardsMandolin;
 import app.l2nx.highfive.scripts.quests.Q00407_PathOfTheElvenScout.Q00407_PathOfTheElvenScout;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00417_PathOfTheScavenger.Q00417_PathOfTheScavenger;
+import app.l2nx.highfive.scripts.quests.Q00420_LittleWing.Q00420_LittleWing;
+import app.l2nx.highfive.scripts.quests.Q00422_RepentYourSins.Q00422_RepentYourSins;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
 import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughtsFight;
@@ -165,6 +173,15 @@ class LostItemsTest {
         final Script secondEvil = new Q00126_TheNameOfEvil2(new Quests(), bag);
         final Script secretMission = new Q10288_SecretMission(new Quests(), bag, mock(Movements.class));
         final Script letters = new Q00001_LettersOfLove(new Quests(), bag);
+        final Script arrogantSearch = new Q00348_AnArrogantSearch(
+                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script audience = new Q00337_AudienceWithTheLandDragon(
+                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class));
+        final Script littleWing = new Q00420_LittleWing(new Quests(), bag, mock(Speech.class));
+        final Script wishingPotion = new Q00334_TheWishingPotion(
+                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script songOfTheHunter = new Q00335_TheSongOfTheHunter(
+                new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
         final Script berserker = new Q00064_CertifiedBerserker(
                 new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
         final Script solidarity = new Q00101_SwordOfSolidarity(new Quests(), bag);
@@ -411,6 +428,74 @@ class LostItemsTest {
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
+                Arguments.of(arrogantSearch, 5, 30864, 4288),
+                Arguments.of(arrogantSearch, 5, 30864, 4289),
+                Arguments.of(arrogantSearch, 5, 30864, 4290),
+                Arguments.of(arrogantSearch, 24, 30864, 4294),
+                Arguments.of(arrogantSearch, 25, 30864, 4294),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 4, 30232, 3815),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 8, 30232, 3815),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 9, 30232, 3814),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 10, 30232, 3814),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 11, 30232, 3813),
+                Arguments.of(audience, 1, 30753, 3852),
+                Arguments.of(audience, 2, 30753, 3852),
+                Arguments.of(audience, 3, 30753, 3890),
+                Arguments.of(wishingPotion, 1, 30738, 3678),
+                Arguments.of(wishingPotion, 2, 30738, 3678),
+                Arguments.of(wishingPotion, 3, 30738, 3680),
+                Arguments.of(wishingPotion, 3, 30738, 3681),
+                Arguments.of(wishingPotion, 4, 30738, 3680),
+                Arguments.of(wishingPotion, 4, 30738, 3681),
+                Arguments.of(wishingPotion, 5, 30738, 3682),
+                Arguments.of(songOfTheHunter, 1, 30744, 3695),
+                Arguments.of(songOfTheHunter, 2, 30744, 3692),
+                Arguments.of(songOfTheHunter, 3, 30744, 3693),
+                Arguments.of(littleWing, 2, 30610, 3818),
+                Arguments.of(littleWing, 6, 30748, 3822),
+                Arguments.of(littleWing, 6, 30749, 3824),
+                Arguments.of(littleWing, 6, 30750, 3826),
+                Arguments.of(littleWing, 6, 30751, 3828),
+                Arguments.of(littleWing, 6, 30752, 3830),
+                Arguments.of(littleWing, 7, 30748, 3823),
+                Arguments.of(littleWing, 7, 30749, 3825),
+                Arguments.of(littleWing, 7, 30750, 3827),
+                Arguments.of(littleWing, 7, 30751, 3829),
+                Arguments.of(littleWing, 7, 30752, 3831),
+                Arguments.of(new Q00422_RepentYourSins(new Quests(), bag), 15, 30300, 4330),
+                Arguments.of(
+                        new Q00171_ActsOfEvil(
+                                new Quests(),
+                                bag,
+                                mock(Spawns.class),
+                                ScriptPlay.timers(),
+                                mock(Speech.class),
+                                mock(NpcAi.class)),
+                        3,
+                        30420,
+                        4240),
+                Arguments.of(
+                        new Q00171_ActsOfEvil(
+                                new Quests(),
+                                bag,
+                                mock(Spawns.class),
+                                ScriptPlay.timers(),
+                                mock(Speech.class),
+                                mock(NpcAi.class)),
+                        9,
+                        30437,
+                        4247),
+                Arguments.of(
+                        new Q00171_ActsOfEvil(
+                                new Quests(),
+                                bag,
+                                mock(Spawns.class),
+                                ScriptPlay.timers(),
+                                mock(Speech.class),
+                                mock(NpcAi.class)),
+                        9,
+                        30437,
+                        4248),
                 Arguments.of(
                         new Q00134_TempleMissionary(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers()),
                         5,

@@ -32,6 +32,8 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.DialogAction.TalkToScript;
 import app.l2nx.highfive.html.DialogLinks;
+import app.l2nx.highfive.item.SoulCrystal;
+import app.l2nx.highfive.item.SoulCrystals;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
@@ -283,6 +285,19 @@ abstract class ScriptScenes extends HighFiveServerTest {
             });
 
             assertThat(commands.getLast()).isEqualTo(commands.getFirst());
+        }
+    }
+
+    @Nested
+    class SoulCrystalsForScripts {
+        @Test
+        void soulCrystals_shouldBeThoseOfTheDatapack() {
+            final SoulCrystals crystals = new SoulCrystals();
+
+            assertThat(crystals.all()).contains(new SoulCrystal(0, 4629, 4630));
+            assertThat(crystals.monstersWithASoul()).contains(20_583, 29_006);
+            assertThat(crystals.soulsOf(20_583).keySet()).contains(0);
+            assertThat(crystals.soulsOf(1)).isEmpty();
         }
     }
 
