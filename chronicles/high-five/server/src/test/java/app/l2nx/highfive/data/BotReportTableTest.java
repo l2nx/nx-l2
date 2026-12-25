@@ -10,8 +10,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.punishment.BotReportSettings;
 import app.l2nx.highfive.repository.social.BotReportRepository;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -38,21 +40,17 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.BOT_REPORTS")
 class BotReportTableTest {
     private final BotReportTable table = new BotReportTable(mock(BotReportRepository.class));
     private final Player bot = player(1, "10.0.0.1");
     private final Player otherBot = player(2, "10.0.0.2");
 
-    private final boolean enabled = GeneralConfig.BOTREPORT_ENABLE;
-    private final String[] resetHour = GeneralConfig.BOTREPORT_RESETPOINT_HOUR;
-    private final long delay = GeneralConfig.BOTREPORT_REPORT_DELAY;
+    private final ChangedSetting<BotReportSettings> settings =
+            ChangedSetting.of(GameSettings.BOT_REPORTS, "points-at=00:00");
 
     @BeforeEach
     void load() {
-        GeneralConfig.BOTREPORT_ENABLE = true;
-        GeneralConfig.BOTREPORT_RESETPOINT_HOUR = new String[] {"00", "00"};
-        GeneralConfig.BOTREPORT_REPORT_DELAY = Duration.ofMinutes(30).toMillis();
         try (MockedStatic<SkillData> skills = mockStatic(SkillData.class)) {
             skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
             WorldLoopExtension.runInPass(table::load);
@@ -61,9 +59,7 @@ class BotReportTableTest {
 
     @AfterEach
     void restore() {
-        GeneralConfig.BOTREPORT_ENABLE = enabled;
-        GeneralConfig.BOTREPORT_RESETPOINT_HOUR = resetHour;
-        GeneralConfig.BOTREPORT_REPORT_DELAY = delay;
+        settings.close();
     }
 
     @Nested

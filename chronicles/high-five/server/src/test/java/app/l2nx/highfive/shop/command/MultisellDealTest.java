@@ -113,7 +113,6 @@ import org.springframework.transaction.TransactionStatus;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("CommunityBoardConfig")
-@ResourceLock("GeneralConfig")
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")

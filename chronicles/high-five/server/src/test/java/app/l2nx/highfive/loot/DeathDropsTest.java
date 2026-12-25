@@ -67,7 +67,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.PVP")
 @ResourceLock("GameSettings.RATES")
 @ResourceLock("GameSettings.LOOT")

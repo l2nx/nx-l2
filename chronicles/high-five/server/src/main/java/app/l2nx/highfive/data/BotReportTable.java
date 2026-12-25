@@ -31,7 +31,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -46,12 +46,14 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.punishment.BotReportSettings;
 import app.l2nx.highfive.repository.UpsertPartWriter;
 import app.l2nx.highfive.repository.social.BotReportRepository;
 import app.l2nx.highfive.repository.social.model.BotReport;
 import app.l2nx.network.channel.guard.SourceAddress;
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -103,7 +105,7 @@ public class BotReportTable implements CharacterRowHolder {
 
     public void load() {
         WorldPartition.assertOwner();
-        if (GeneralConfig.BOTREPORT_ENABLE) {
+        if (GameSettings.BOT_REPORTS.get().enabled()) {
             ipRegistry = new HashMap<>();
             charRegistry = new HashMap<>();
             reports = new HashMap<>();
@@ -147,12 +149,11 @@ public class BotReportTable implements CharacterRowHolder {
     private List<BotReport> loadReportedCharData() {
         long lastResetTime = 0;
         try {
-            final int hour = Integer.parseInt(GeneralConfig.BOTREPORT_RESETPOINT_HOUR[0]);
-            final int minute = Integer.parseInt(GeneralConfig.BOTREPORT_RESETPOINT_HOUR[1]);
+            final LocalTime pointsAt = GameSettings.BOT_REPORTS.get().pointsAt();
             final long currentTime = ClockBridge.wallMillis();
             final Calendar calendar = ClockBridge.calendar();
-            calendar.set(Calendar.HOUR_OF_DAY, hour);
-            calendar.set(Calendar.MINUTE, minute);
+            calendar.set(Calendar.HOUR_OF_DAY, pointsAt.getHour());
+            calendar.set(Calendar.MINUTE, pointsAt.getMinute());
             if (currentTime < calendar.getTimeInMillis()) {
                 calendar.set(Calendar.DAY_OF_YEAR, calendar.get(Calendar.DAY_OF_YEAR) - 1);
             }
@@ -304,6 +305,7 @@ public class BotReportTable implements CharacterRowHolder {
                             .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_THE_TARGET_HAS_ALREADY_BEEN_REPORTED_BY_EITHER_YOUR_CLAN_OR_ALLIANCE_OR_HAS_ALREADY_BEEN_REPORTED_FROM_YOUR_CURRENT_IP);
             return false;
         }
+        final BotReportSettings settings = GameSettings.BOT_REPORTS.get();
 
         if (rcd != null) {
             if (rcd.alredyReportedBy(reporterId)) {
@@ -311,8 +313,7 @@ public class BotReportTable implements CharacterRowHolder {
                 return false;
             }
 
-            if (!GeneralConfig.BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS
-                    && rcd.reportedBySameClan(reporter.getClan())) {
+            if (!settings.ownClan() && rcd.reportedBySameClan(reporter.getClan())) {
                 reporter.tell(
                         MessageKey
                                 .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_THE_TARGET_HAS_ALREADY_BEEN_REPORTED_BY_EITHER_YOUR_CLAN_OR_ALLIANCE_OR_HAS_ALREADY_BEEN_REPORTED_FROM_YOUR_CURRENT_IP);
@@ -327,11 +328,11 @@ public class BotReportTable implements CharacterRowHolder {
             }
 
             final long reuse = (ClockBridge.wallMillis() - rcdRep.getLastReporTime());
-            if (reuse < GeneralConfig.BOTREPORT_REPORT_DELAY) {
+            if (reuse < settings.pause().toMillis()) {
                 final MessageShownBuilder sm = MessageShown.builder(
                         MessageKey
                                 .YOU_CAN_MAKE_ANOTHER_REPORT_IN_S1_MINUTE_S_YOU_HAVE_S2_POINTS_REMAINING_ON_THIS_ACCOUNT);
-                sm.number(Math.ceilDiv(GeneralConfig.BOTREPORT_REPORT_DELAY - reuse, 60_000));
+                sm.number(Math.ceilDiv(settings.pause().toMillis() - reuse, 60_000));
                 sm.number(rcdRep.getPointsLeft());
                 reporter.tell(sm.build());
                 return false;
@@ -433,12 +434,11 @@ public class BotReportTable implements CharacterRowHolder {
 
     private void scheduleResetPointTask() {
         try {
-            final int hour = Integer.parseInt(GeneralConfig.BOTREPORT_RESETPOINT_HOUR[0]);
-            final int minute = Integer.parseInt(GeneralConfig.BOTREPORT_RESETPOINT_HOUR[1]);
+            final LocalTime pointsAt = GameSettings.BOT_REPORTS.get().pointsAt();
             final long currentTime = ClockBridge.wallMillis();
             final Calendar calendar = ClockBridge.calendar();
-            calendar.set(Calendar.HOUR_OF_DAY, hour);
-            calendar.set(Calendar.MINUTE, minute);
+            calendar.set(Calendar.HOUR_OF_DAY, pointsAt.getHour());
+            calendar.set(Calendar.MINUTE, pointsAt.getMinute());
             if (calendar.getTimeInMillis() < currentTime) {
                 calendar.add(Calendar.DAY_OF_YEAR, 1);
             }
@@ -469,7 +469,9 @@ public class BotReportTable implements CharacterRowHolder {
      */
     private static <K> boolean timeHasPassed(Map<K, Long> map, K key) {
         final Long time = map.get(key);
-        return (time == null) || ((ClockBridge.wallMillis() - time.longValue()) > GeneralConfig.BOTREPORT_REPORT_DELAY);
+        return (time == null)
+                || ((ClockBridge.wallMillis() - time.longValue())
+                        > GameSettings.BOT_REPORTS.get().pause().toMillis());
     }
 
     /**

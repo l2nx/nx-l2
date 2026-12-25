@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.teleport;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycle;
@@ -209,7 +209,7 @@ public class Bookmarks implements PlayerLifecycle {
     }
 
     private static boolean payForSaving(Player player) {
-        final int itemId = GeneralConfig.BOOKMARK_CONSUME_ITEM_ID;
+        final int itemId = GameSettings.TELEPORT.get().bookmarkItem();
         if (itemId <= 0) {
             return true;
         }

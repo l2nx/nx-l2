@@ -42,7 +42,6 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.SILENCE")
 @ResourceLock("GameSettings.JAIL")
 class WhispersTest {

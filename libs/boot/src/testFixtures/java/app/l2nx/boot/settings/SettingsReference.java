@@ -232,7 +232,7 @@ public final class SettingsReference {
                     : code(Stream.of(many).map(String::valueOf).collect(Collectors.joining(", ")));
         }
         final String written = value == null ? "" : value.toString().replaceAll("^\\[(.*)]$", "$1");
-        return written.isEmpty() ? "none" : code(written);
+        return written.isEmpty() ? "none" : code(written.replace("\n", "\\n"));
     }
 
     /** A list stands in the file with a number for each of its parts, and what they consist of. */

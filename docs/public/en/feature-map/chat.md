@@ -108,7 +108,7 @@ Sub-features: in-game chat ban command · moderation config · punishment handle
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ChatAdmin.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/ChatModerationSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/GeneralConfig.java` (`BAN_CHAT_CHANNELS`)
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ChatAdmin.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/ChatModerationSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/ChatBans.java`
 - `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/ChatAdmin.java`, `mobius-il:java/org/l2jmobius/gameserver/config/custom/ChatModerationConfig.java`; Mobius Essence: `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/ChatAdmin.java`
 
 Packets

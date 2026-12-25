@@ -89,7 +89,6 @@ import org.mockito.MockedStatic;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.CLAN")
 @ResourceLock("PremiumSystemConfig")
 @ResourceLock(WorldLoopExtension.LOCK)

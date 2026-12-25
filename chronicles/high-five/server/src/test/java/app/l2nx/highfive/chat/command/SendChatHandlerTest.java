@@ -53,7 +53,6 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.JAIL")
 class SendChatHandlerTest {
     private final Player player = mock(Player.class);

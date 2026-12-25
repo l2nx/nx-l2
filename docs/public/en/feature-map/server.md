@@ -54,7 +54,7 @@ In nx-l2 all dialog pages are read at boot: after an edit of a page on a running
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ConfigLoader,ConfigReader,GeneralConfig,ServerConfig}.java`, `nx-l2:libs/network/src/main/java/app/l2nx/network/config/NetworkProperties.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{GameSettings,DevelopmentSettings}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ConfigLoader,ConfigReader,GameSettings,ServerConfig}.java`, `nx-l2:libs/network/src/main/java/app/l2nx/network/config/NetworkProperties.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{GameSettings,DevelopmentSettings}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/`, `mobius-il:dist/game/config/`
 
 Packets: none.

@@ -86,7 +86,6 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.LOOT")
 @ResourceLock("GameSettings.ITEM")
 class GroundItemsTest {

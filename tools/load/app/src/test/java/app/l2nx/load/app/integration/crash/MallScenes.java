@@ -33,7 +33,7 @@ final class MallScenes {
     private boolean takesCoins;
 
     static void configure(LocalServers servers) throws IOException {
-        servers.configureGame("General.ini", Map.of("EnablePrimeShop", "True"));
+        servers.setGame("l2nx.shop.mall.enabled", true);
         servers.configureGame(
                 "Custom/CommunityBoard.ini",
                 Map.of(
@@ -64,7 +64,7 @@ final class MallScenes {
 
     /** No server is running. From the next one on the item mall takes coins instead of the points of the account. */
     void takeCoins(LocalServers servers) throws IOException {
-        servers.configureGame("General.ini", Map.of("PrimeShopItemId", String.valueOf(MallLaws.COIN)));
+        servers.setGame("l2nx.shop.mall.paid-with", MallLaws.COIN);
         takesCoins = true;
     }
 

@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Warpgate;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
@@ -109,7 +109,7 @@ public final class Warpgate implements Script {
 
     private boolean mayEnter(Player player) {
         return !player.isFlying()
-                && (GeneralConfig.HELLBOUND_WITHOUT_QUEST
+                && (GameSettings.HELLBOUND.get().withoutQuest()
                         || quests.of(player, Q00130_PathToHellbound.class).isCompleted()
                         || quests.of(player, Q00133_ThatsBloodyHot.class).isCompleted());
     }

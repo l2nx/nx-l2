@@ -11,10 +11,12 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class MovedSettingsTest {
@@ -50,6 +52,24 @@ class MovedSettingsTest {
         assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
                 .contains("Trial.ini differs from what we shipped:")
                 .contains("    l2nx.trial.port: 8888");
+    }
+
+    /** The old file writes a line break as {@code \n}, and so does the table. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "'Letter = Dear all,\\n\\nthe owner', ''",
+        "'Letter = Dear \"all\",\\nhim', 'l2nx.trial.letter: \"Dear \\\"all\\\",\\nhim\"'"
+    })
+    void check_shouldReadATextOfSeveralLines(String line, String expected) throws IOException {
+        Files.writeString(folder.resolve("Trial.ini"), line + "\n");
+
+        final MovedFileException actual =
+                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of()));
+
+        assertThat(actual.getFiles().values())
+                .singleElement()
+                .asList()
+                .containsExactlyElementsOf(expected.isEmpty() ? List.of() : List.of(expected));
     }
 
     @Test

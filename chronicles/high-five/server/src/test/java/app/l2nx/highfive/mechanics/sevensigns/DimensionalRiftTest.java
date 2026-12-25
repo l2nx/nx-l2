@@ -15,9 +15,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyTestObjects;
+import app.l2nx.highfive.sevensigns.RiftSettings;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,7 +57,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.RIFT")
 class DimensionalRiftTest {
     private static final byte TYPE = 1;
     private static final byte ROOM = 1;
@@ -68,22 +70,10 @@ class DimensionalRiftTest {
 
     private MockedStatic<DimensionalRiftManager> managers;
     private DimensionalRift entered;
-    private int jumpMin;
-    private int jumpMax;
-    private int maxJumps;
-    private int spawnDelay;
+    private final ChangedSetting<RiftSettings> settings = ChangedSetting.of(GameSettings.RIFT);
 
     @BeforeEach
     void stubRooms() {
-        jumpMin = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN;
-        jumpMax = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX;
-        maxJumps = GeneralConfig.RIFT_MAX_JUMPS;
-        spawnDelay = GeneralConfig.RIFT_SPAWN_DELAY;
-        GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = JUMP_MIN_SECONDS;
-        GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = JUMP_MAX_SECONDS;
-        GeneralConfig.RIFT_MAX_JUMPS = 4;
-        GeneralConfig.RIFT_SPAWN_DELAY = 10_000;
-
         final DimensionalRiftManager manager = mock(DimensionalRiftManager.class);
         when(manager.getRoom(TYPE, ROOM)).thenReturn(room);
         managers = mockStatic(DimensionalRiftManager.class);
@@ -97,10 +87,7 @@ class DimensionalRiftTest {
             WorldLoopExtension.runInPass(entered::killRift);
         }
         managers.close();
-        GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = jumpMin;
-        GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = jumpMax;
-        GeneralConfig.RIFT_MAX_JUMPS = maxJumps;
-        GeneralConfig.RIFT_SPAWN_DELAY = spawnDelay;
+        settings.close();
     }
 
     @Nested
@@ -169,8 +156,6 @@ class DimensionalRiftTest {
         private static final int WAITING_ROOM = 0;
         private static final int BOSS_ROOM = 6;
 
-        private final int minParty = GeneralConfig.RIFT_MIN_PARTY_SIZE;
-        private final float bossTime = GeneralConfig.RIFT_BOSS_ROOM_TIME_MUTIPLY;
         private final Map<Integer, DimensionalRiftRoom> rooms = new TreeMap<>();
         private final List<Player> members = new ArrayList<>();
         /** Where each member has been teleported to, by the number of the room. */
@@ -181,9 +166,7 @@ class DimensionalRiftTest {
         @BeforeEach
         void gather() {
             final DimensionalRiftManager manager = DimensionalRiftManager.getInstance();
-            GeneralConfig.RIFT_MIN_PARTY_SIZE = 5;
-            GeneralConfig.RIFT_BOSS_ROOM_TIME_MUTIPLY = 1.5f;
-            GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = JUMP_MIN_SECONDS;
+            settings.to("min-party=5", "longest-stay=" + JUMP_MIN_SECONDS + "s");
             scripts = mockStatic(ScriptManager.class);
             scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             for (int number = 1; number <= BOSS_ROOM; number++) {
@@ -213,8 +196,6 @@ class DimensionalRiftTest {
         @AfterEach
         void leave() {
             scripts.close();
-            GeneralConfig.RIFT_MIN_PARTY_SIZE = minParty;
-            GeneralConfig.RIFT_BOSS_ROOM_TIME_MUTIPLY = bossTime;
         }
 
         private static DimensionalRiftRoom roomNumber(int number) {
@@ -420,7 +401,6 @@ class DimensionalRiftTest {
     /** The party itself decides in which order it lets its members go. */
     @Nested
     class WithARealParty {
-        private final int minParty = GeneralConfig.RIFT_MIN_PARTY_SIZE;
         private final Player leader = member(268_210_001, "Leader");
         private final Player second = member(268_210_002, "Second");
         private final Player third = member(268_210_003, "Third");
@@ -437,7 +417,6 @@ class DimensionalRiftTest {
 
         @BeforeEach
         void allowTwo() {
-            GeneralConfig.RIFT_MIN_PARTY_SIZE = 2;
             scripts = mockStatic(ScriptManager.class);
             scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             final DimensionalRiftManager manager = DimensionalRiftManager.getInstance();
@@ -447,7 +426,6 @@ class DimensionalRiftTest {
         @AfterEach
         void restoreTheLeast() {
             scripts.close();
-            GeneralConfig.RIFT_MIN_PARTY_SIZE = minParty;
         }
 
         private void leavesTheGame(Player gone, Player... members) {
