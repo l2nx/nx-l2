@@ -83,6 +83,15 @@ public class Items {
         return player.getInventory().getItemByItemId(itemId) != null;
     }
 
+    /**
+     * For what an item tells of itself, as its enchant level.
+     *
+     * @return the first of several, {@code null} when the player has none
+     */
+    public Item find(Player player, int itemId) {
+        return player.getInventory().getItemByItemId(itemId);
+    }
+
     public boolean hasAll(Player player, int... itemIds) {
         for (int itemId : itemIds) {
             if (!has(player, itemId)) {
