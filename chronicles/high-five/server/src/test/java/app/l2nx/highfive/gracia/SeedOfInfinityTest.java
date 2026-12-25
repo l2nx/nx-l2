@@ -12,8 +12,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
@@ -24,7 +25,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -50,7 +50,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GraciaSeedsConfig")
+@ResourceLock("GameSettings.GRACIA")
 class SeedOfInfinityTest {
     private static final long NOW = 1_800_000_000_000L;
     private static final long OPEN_DURATION = 24L * 60 * 60 * 1000;
@@ -58,6 +58,7 @@ class SeedOfInfinityTest {
     private final SeedOfInfinity seed = new SeedOfInfinity();
     private final RecordedLogs logs = RecordedLogs.of(SeedOfInfinity.class);
 
+    private final ChangedSetting<GraciaSettings> settings = ChangedSetting.of(GameSettings.GRACIA, new String[0]);
     private MockedStatic<ClockBridge> clock;
     private MockedStatic<DoorData> doors;
     private MockedStatic<ZoneManager> zones;
@@ -67,8 +68,6 @@ class SeedOfInfinityTest {
         GraciaSeedsFixture.startAnew();
         clock = mockStatic(ClockBridge.class);
         itIs(NOW);
-        GraciaSeedsConfig.SOI_CYCLE_DAY = DayOfWeek.MONDAY;
-        GraciaSeedsConfig.SOI_CYCLE_HOUR = 12;
         final DoorData doorData = mock(DoorData.class);
         final Door door = mock(Door.class);
         when(door.getTemplate()).thenReturn(mock(DoorTemplate.class));
@@ -94,6 +93,7 @@ class SeedOfInfinityTest {
         zones.close();
         doors.close();
         clock.close();
+        settings.close();
     }
 
     @Nested
@@ -141,9 +141,7 @@ class SeedOfInfinityTest {
         @ParameterizedTest(name = "stage {0}: {2}")
         @MethodSource("counters")
         void counter_shouldEndTheStage_withTheLastOneNeeded(int stage, int next, Runnable counted) {
-            GraciaSeedsConfig.SOI_COHEMENES_KILL_COUNT = 3;
-            GraciaSeedsConfig.SOI_EKIMUS_KILL_COUNT = 3;
-            GraciaSeedsConfig.SOI_EROSION_DEFENCE_COUNT = 3;
+            settings.to("infinity.cohemenes-kills=3", "infinity.ekimus-kills=3", "infinity.erosion-defences=3");
 
             final List<Integer> stages = WorldLoopExtension.callInPass(() -> {
                 seed.begin(stage);
@@ -161,9 +159,7 @@ class SeedOfInfinityTest {
         @ParameterizedTest(name = "stage {0}: {2}")
         @MethodSource("counters")
         void counter_shouldStandStill_inAnotherStage(int stage, int next, Runnable counted) {
-            GraciaSeedsConfig.SOI_COHEMENES_KILL_COUNT = 1;
-            GraciaSeedsConfig.SOI_EKIMUS_KILL_COUNT = 1;
-            GraciaSeedsConfig.SOI_EROSION_DEFENCE_COUNT = 1;
+            settings.to("infinity.cohemenes-kills=1", "infinity.ekimus-kills=1", "infinity.erosion-defences=1");
 
             final int actual = WorldLoopExtension.callInPass(() -> {
                 seed.begin(next);
@@ -246,7 +242,6 @@ class SeedOfInfinityTest {
 
         @Test
         void cycle_shouldKeepWhatIsCounted_inTheFirstStage() {
-            GraciaSeedsConfig.SOI_COHEMENES_KILL_COUNT = 10;
             WorldLoopExtension.runInPass(() -> {
                 seed.resume();
                 seed.countCohemenes();

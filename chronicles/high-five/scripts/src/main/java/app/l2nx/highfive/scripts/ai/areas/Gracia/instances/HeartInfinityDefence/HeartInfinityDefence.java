@@ -32,7 +32,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -45,6 +45,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -329,8 +330,10 @@ public class HeartInfinityDefence extends Script {
             return false;
         }
 
-        if ((party.getCommandChannel().getMemberCount() < GraciaSeedsConfig.HEART_DEFENCE_MIN_PLAYERS)
-                || (party.getCommandChannel().getMemberCount() > GraciaSeedsConfig.HEART_DEFENCE_MAX_PLAYERS)) {
+        if ((party.getCommandChannel().getMemberCount()
+                        < GameSettings.GRACIA.get().heartDefence().minPlayers())
+                || (party.getCommandChannel().getMemberCount()
+                        > GameSettings.GRACIA.get().heartDefence().maxPlayers())) {
             EntryRefusals.tell(
                     player,
                     party.getCommandChannel(),
@@ -542,9 +545,9 @@ public class HeartInfinityDefence extends Script {
         final Npc wagon = addSpawn(SOULWAGON, getRandomEntry(SOULWAGON_SPAWN), world.getInstanceId());
         world.marches.send(wagon.asAttackable(), BEFORE_EKIMUS);
         world.wagonSpawnTask = world.timers();
+        final GraciaSettings.HeartDefence devourers = GameSettings.GRACIA.get().heartDefence();
         world.wagonSpawnTask.after(
-                Duration.ofSeconds(GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_INTERVAL
-                        + (world.tumorsKilled * GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_DELAY)),
+                devourers.devourerInterval().plus(devourers.devourerDelay().multipliedBy(world.tumorsKilled)),
                 () -> callWagon(world));
     }
 
@@ -694,7 +697,7 @@ public class HeartInfinityDefence extends Script {
 
     protected void notifyWagonArrived(Npc npc, HIDWorld world) {
         world.coffinsCreated++;
-        if (world.coffinsCreated == GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_LIMIT) {
+        if (world.coffinsCreated == GameSettings.GRACIA.get().heartDefence().devourerLimit()) {
             end(world, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
         } else {
             world.preawakenedEchmus.say(ChatType.SHOUT, NpcStringId.BRING_MORE_MORE_SOULS);
@@ -702,7 +705,7 @@ public class HeartInfinityDefence extends Script {
                     NpcStringId
                             .THE_SOUL_COFFIN_HAS_AWAKENED_EKIMUS_IF_S1_MORE_SOUL_COFFIN_S_ARE_CREATED_THE_DEFENSE_OF_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
                     Duration.ofSeconds(8),
-                    Integer.toString(GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_LIMIT - world.coffinsCreated));
+                    Integer.toString(GameSettings.GRACIA.get().heartDefence().devourerLimit() - world.coffinsCreated));
             world.tell(message);
         }
     }

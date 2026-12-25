@@ -31,7 +31,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -304,9 +304,10 @@ public class HallOfErosionDefence extends Script {
             return false;
         }
 
-        if ((party.getCommandChannel().getMemberCount() < GraciaSeedsConfig.EROSION_DEFENCE_MIN_PLAYERS)
+        if ((party.getCommandChannel().getMemberCount()
+                        < GameSettings.GRACIA.get().erosionDefence().minPlayers())
                 || (party.getCommandChannel().getMemberCount()
-                        > GraciaSeedsConfig.EROSION_DEFENCE_MAX_PLAYERS)) // 18 27
+                        > GameSettings.GRACIA.get().erosionDefence().maxPlayers())) // 18 27
         {
             EntryRefusals.tell(
                     player,
@@ -500,13 +501,11 @@ public class HallOfErosionDefence extends Script {
                 .filter(npc -> !npc.isDead() && npc.isSpawned() && !world.marches.includes(npc))
                 .sorted(Comparator.comparingDouble(tumor::calculateDistance2D))
                 .takeWhile(npc -> npc.isInsideRadius2D(tumor, ROOM_OF_A_TUMOR))
-                .limit(GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD)
+                .limit(GameSettings.GRACIA.get().erosionDefence().undead())
                 .toList()
                 .forEach(npc -> world.marches.send(npc, seed, tumor, route));
         world.timers()
-                .after(
-                        Duration.ofSeconds(GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD_INTERVAL),
-                        () -> callUndead(world, tumor));
+                .after(GameSettings.GRACIA.get().erosionDefence().undeadInterval(), () -> callUndead(world, tumor));
     }
 
     protected void stopDeadTumors(HEDWorld world) {
