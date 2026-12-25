@@ -137,12 +137,14 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PlayerWarehouse;
 import app.l2nx.highfive.item.PremiumItems;
+import app.l2nx.highfive.item.WarehouseSettings;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -252,6 +254,7 @@ import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.teleport.ReturnPlace;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.PrivateStoreSlotsSettings;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.vehicle.Passengers;
@@ -2362,37 +2365,28 @@ public class Player extends Playable {
 
     public int getInventoryLimit() {
         WorldPartition.assertOwner();
-        int ivlim;
-        if (isGM()) {
-            ivlim = PlayerConfig.INVENTORY_MAXIMUM_GM;
-        } else {
-            ivlim = getRace() == Race.DWARF
-                    ? PlayerConfig.INVENTORY_MAXIMUM_DWARF
-                    : PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF;
-        }
-
-        return ivlim += (int) calcStat(Stat.INV_LIM, 0, null, null);
+        final InventorySettings.Slots slots = GameSettings.INVENTORY.get().slots();
+        final int ofRace = getRace() == Race.DWARF ? slots.dwarf() : slots.others();
+        return (isGM() ? slots.gameMaster() : ofRace) + (int) calcStat(Stat.INV_LIM, 0, null, null);
     }
 
     public int getWareHouseLimit() {
         WorldPartition.assertOwner();
-        return (getRace() == Race.DWARF ? PlayerConfig.WAREHOUSE_SLOTS_DWARF : PlayerConfig.WAREHOUSE_SLOTS_NO_DWARF)
-                + (int) calcStat(Stat.WH_LIM, 0, null, null);
+        final WarehouseSettings.Slots slots = GameSettings.WAREHOUSE.get().slots();
+        return (getRace() == Race.DWARF ? slots.dwarf() : slots.others()) + (int) calcStat(Stat.WH_LIM, 0, null, null);
     }
 
     public int getPrivateSellStoreLimit() {
         WorldPartition.assertOwner();
-        return (getRace() == Race.DWARF
-                        ? PlayerConfig.MAX_PVTSTORESELL_SLOTS_DWARF
-                        : PlayerConfig.MAX_PVTSTORESELL_SLOTS_OTHER)
+        final PrivateStoreSlotsSettings slots = GameSettings.PRIVATE_STORE_SLOTS.get();
+        return (getRace() == Race.DWARF ? slots.dwarfSells() : slots.othersSell())
                 + (int) calcStat(Stat.P_SELL_LIM, 0, null, null);
     }
 
     public int getPrivateBuyStoreLimit() {
         WorldPartition.assertOwner();
-        return (getRace() == Race.DWARF
-                        ? PlayerConfig.MAX_PVTSTOREBUY_SLOTS_DWARF
-                        : PlayerConfig.MAX_PVTSTOREBUY_SLOTS_OTHER)
+        final PrivateStoreSlotsSettings slots = GameSettings.PRIVATE_STORE_SLOTS.get();
+        return (getRace() == Race.DWARF ? slots.dwarfBuys() : slots.othersBuy())
                 + (int) calcStat(Stat.P_BUY_LIM, 0, null, null);
     }
 
@@ -2630,7 +2624,7 @@ public class Player extends Playable {
 
     public int getQuestInventoryLimit() {
         WorldPartition.assertOwner();
-        return PlayerConfig.INVENTORY_MAXIMUM_QUEST_ITEMS;
+        return GameSettings.INVENTORY.get().slots().questItems();
     }
 
     public boolean isInventoryUnder90(boolean includeQuestInv) {

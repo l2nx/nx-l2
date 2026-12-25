@@ -23,7 +23,7 @@
 package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -64,6 +64,7 @@ public class ClanWarehouse extends Warehouse {
     @Override
     public boolean validateCapacity(long slots) {
         WorldPartition.assertOwner();
-        return (liveItems().size() + slots) <= PlayerConfig.WAREHOUSE_SLOTS_CLAN;
+        return (liveItems().size() + slots)
+                <= GameSettings.WAREHOUSE.get().slots().clan();
     }
 }

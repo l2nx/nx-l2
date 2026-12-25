@@ -7,7 +7,9 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
@@ -17,24 +19,19 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.INVENTORY")
 class ShopDecodersTest {
-    private final int maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
-
-    @BeforeEach
-    void limitTheItems() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = 2;
-    }
+    private final ChangedSetting<InventorySettings> slots =
+            ChangedSetting.of(GameSettings.INVENTORY, "slots.dwarf=2", "slots.others=2", "slots.game-master=2");
 
     @AfterEach
     void restore() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
+        slots.close();
     }
 
     @Test

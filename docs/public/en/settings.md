@@ -660,6 +660,17 @@ What a clan has of its fortress, and how long.
 | `max-supply-level` | `6`     | each tribute raises the supplies by one level; there are chests for 21                                                                     |
 | `held-for`         | `7d`    | after which the rebels take the fortress back, 0 for never; an end instead of never holds from the next owner or start on                  |
 
+## l2nx.freight
+
+`//reload config` changes these while the server runs.
+
+The freight: things a player sends to another character of the account.
+
+| Setting | Default | Meaning                                     |
+| ------- | ------- | ------------------------------------------- |
+| `slots` | `200`   | the most things that wait for one character |
+| `price` | `1000`  | Adena for each thing sent                   |
+
 ## l2nx.game.accounts
 
 `//reload config` changes these while the server runs.
@@ -927,6 +938,23 @@ The island of Hellbound.
 | Setting         | Default | Meaning                                                         |
 | --------------- | ------- | --------------------------------------------------------------- |
 | `without-quest` | `false` | whether players may go there who have not done the quest for it |
+
+## l2nx.inventory
+
+`//reload config` changes these while the server runs.
+
+What a player carries.
+
+### slots
+
+Skills add to them.
+
+| Setting             | Default | Meaning                          |
+| ------------------- | ------- | -------------------------------- |
+| `slots.dwarf`       | `100`   | of a dwarf                       |
+| `slots.others`      | `80`    | of every other race              |
+| `slots.game-master` | `250`   | of a game master of any race     |
+| `slots.quest-items` | `100`   | for quest items, which lie apart |
 
 ## l2nx.item
 
@@ -2335,6 +2363,19 @@ How far a new private store stands from what is there already, or the towns fill
 | `from-player` | `50`    | to another player who sits in a store |
 | `from-npc`    | `100`   | to an NPC                             |
 
+## l2nx.trade.private-store-slots
+
+`//reload config` changes these while the server runs.
+
+How many kinds of things a private store deals in. Skills add to them.
+
+| Setting       | Default | Meaning                             |
+| ------------- | ------- | ----------------------------------- |
+| `dwarf-sells` | `4`     | the most a dwarf offers             |
+| `others-sell` | `3`     | the most every other race offers    |
+| `dwarf-buys`  | `5`     | the most a dwarf looks for          |
+| `others-buy`  | `4`     | the most every other race looks for |
+
 ## l2nx.tutorial
 
 Read at the start.
@@ -2374,12 +2415,22 @@ Ships.
 
 `//reload config` changes these while the server runs.
 
-What a warehouse keeper asks first of who wants something back: which kind of items to show.
+Warehouses. A keeper can first ask who wants something back which kind of items to show.
 
-| Setting         | Default | Meaning                       |
-| --------------- | ------- | ----------------------------- |
-| `sorts-private` | `false` | for the warehouse of a player |
-| `sorts-clan`    | `false` | for that of a clan            |
+| Setting         | Default | Meaning                                       |
+| --------------- | ------- | --------------------------------------------- |
+| `sorts-private` | `false` | whether it asks for the warehouse of a player |
+| `sorts-clan`    | `false` | whether it asks for that of a clan            |
+
+### slots
+
+Skills add to those of a player.
+
+| Setting        | Default | Meaning             |
+| -------------- | ------- | ------------------- |
+| `slots.dwarf`  | `120`   | of a dwarf          |
+| `slots.others` | `100`   | of every other race |
+| `slots.clan`   | `200`   | of a clan           |
 
 ## l2nx.welcome-message
 

@@ -23,7 +23,7 @@
 package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
@@ -71,7 +71,7 @@ public class PlayerFreight extends ItemContainer {
     public boolean validateCapacity(long slots) {
         WorldPartition.assertOwner();
         return (liveItems().size() + slots)
-                <= (PlayerConfig.ALT_FREIGHT_SLOTS + (int) owner.calcStat(Stat.FREIGHT_LIM, 0, null, null));
+                <= (GameSettings.FREIGHT.get().slots() + (int) owner.calcStat(Stat.FREIGHT_LIM, 0, null, null));
     }
 
     @Override

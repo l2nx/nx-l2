@@ -42,7 +42,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -133,8 +132,6 @@ class WarehouseTest {
     private final List<ViewEvent> shown = new ArrayList<>();
     private final List<Item> items = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
-    private int slotsOfClan;
-    private int slotsOfFreight;
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
     private final ChangedSetting<ClanSettings> clanSettings =
             ChangedSetting.of(GameSettings.CLAN, "members-take-from-warehouse=false");
@@ -147,10 +144,6 @@ class WarehouseTest {
 
     @BeforeEach
     void aLeaderAtTheKeeper() throws ReflectiveOperationException {
-        slotsOfClan = PlayerConfig.WAREHOUSE_SLOTS_CLAN;
-        slotsOfFreight = PlayerConfig.ALT_FREIGHT_SLOTS;
-        PlayerConfig.WAREHOUSE_SLOTS_CLAN = 100;
-        PlayerConfig.ALT_FREIGHT_SLOTS = 100;
         new IdManager(registry);
         new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         final ItemData data = mock(ItemData.class);
@@ -205,8 +198,6 @@ class WarehouseTest {
     void tearDown() {
         WorldLoopExtension.runInPass(() -> items.forEach(LiveItems::remove));
         statics.forEach(MockedStatic::close);
-        PlayerConfig.WAREHOUSE_SLOTS_CLAN = slotsOfClan;
-        PlayerConfig.ALT_FREIGHT_SLOTS = slotsOfFreight;
         maxAdena.close();
         clanSettings.close();
         karma.close();
