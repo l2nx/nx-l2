@@ -203,7 +203,7 @@ public final class Q00129_PailakaDevilsLegacy implements Script {
     /** @param stage of the sword that needs this scroll */
     private void dropScroll(QuestKill kill, int scroll, int stage) {
         final Player player = kill.player();
-        if ((smith.stageOf(player, kill.progress(), LEGACY) == stage) && !items.has(player, scroll)) {
+        if ((smith.stageOf(player, kill.progress(), LEGACY) == stage)) {
             items.giveQuestItem(player, scroll, 1);
         }
     }

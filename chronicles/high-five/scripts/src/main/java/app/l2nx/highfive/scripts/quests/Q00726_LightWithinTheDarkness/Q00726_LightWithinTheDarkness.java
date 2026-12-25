@@ -276,7 +276,6 @@ public final class Q00726_LightWithinTheDarkness implements Script {
         for (Player fighter : dungeons.fightersBeside(guide)) {
             final QuestProgress progress = quests.of(fighter, getClass());
             if (progress.isAtStep(RESCUE_THE_INVESTIGATORS)
-                    && !fighter.isDead()
                     && fighter.isInsideRadius3D(guide, REACH_OF_THE_GUIDE)) {
                 progress.advanceTo(INVESTIGATORS_ARE_SAFE);
             }
