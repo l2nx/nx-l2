@@ -75,7 +75,7 @@ public final class EventRecorder {
 
     public static List<String> record(ApplicationContext context, Characters characters, String script) {
         final EventRecorder recorder = new EventRecorder(context, characters, script);
-        final Object event = ScriptManager.getInstance().getScript(script);
+        final Object event = eventOf(context, script);
         final boolean dated = event instanceof LongTimeEvent;
         if (dated) {
             // All dates of the datapack are past.
@@ -89,6 +89,33 @@ public final class EventRecorder {
             }
         }
         return recorder.out;
+    }
+
+    /** A converted script keeps it in what it does at the start of the server. */
+    private static Object eventOf(ApplicationContext context, String script) {
+        final Object old = ScriptManager.getInstance().getScript(script);
+        if (old instanceof LongTimeEvent) {
+            return old;
+        }
+        final java.util.Map<?, ?> all = (java.util.Map<?, ?>) ReflectionTestUtils.getField(
+                context.getBean(app.l2nx.highfive.script.Scripts.class), "registrations");
+        final Object registration = all.get(script);
+        if (registration != null) {
+            for (Object start : (List<?>) ReflectionTestUtils.getField(registration, "starts")) {
+                for (java.lang.reflect.Field field : start.getClass().getDeclaredFields()) {
+                    field.setAccessible(true);
+                    try {
+                        if (field.get(start) instanceof LongTimeEvent event) {
+                            return event;
+                        }
+                    } catch (IllegalAccessException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+            }
+        }
+        System.out.println("REC|" + script + "|NO DATES " + old);
+        return old;
     }
 
     private void play() {
