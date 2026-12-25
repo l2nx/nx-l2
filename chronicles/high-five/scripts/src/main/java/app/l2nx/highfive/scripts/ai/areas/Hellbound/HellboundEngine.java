@@ -33,6 +33,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.hellbound.HellboundLevelChanged;
+import app.l2nx.highfive.hellbound.HellboundSpawns;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.script.OldScriptEvents;
