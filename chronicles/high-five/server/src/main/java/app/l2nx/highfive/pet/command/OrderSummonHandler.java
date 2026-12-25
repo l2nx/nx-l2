@@ -133,6 +133,7 @@ class OrderSummonHandler implements ContextCommandHandler<Player, OrderSummon> {
         if (player.getTarget() == null) {
             refuse(player, MessageKey.SELECT_TARGET);
         } else if (!isBusy(summon) && summon.canAttack(force) && canReach(summon, player.getTarget())) {
+            player.onActionRequest();
             summon.doSummonAttack(player.getTarget());
         } else {
             // It has said why, but not always.
@@ -219,6 +220,8 @@ class OrderSummonHandler implements ContextCommandHandler<Player, OrderSummon> {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
+        // As with a skill of its own.
+        player.onActionRequest();
         summon.setTarget(target);
         if (!summon.useMagic(skill, command.force(), command.standStill())) {
             player.tell(ActionCancelled.INSTANCE);

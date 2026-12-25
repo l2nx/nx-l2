@@ -86,6 +86,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
@@ -192,6 +193,18 @@ class OrderSummonHandlerTest {
         order(number);
 
         verifyRefused(MessageKey.SELECT_TARGET);
+    }
+
+    /** Else nothing hurts the owner after its arrival while the servitor fights for it. */
+    @ParameterizedTest(name = "{0}: {1} times")
+    @CsvSource({ATTACK + ", 1", MOVE + ", 0", STOP + ", 0"})
+    void handle_shouldEndTheProtectionOfTheOwner_whoLetsItFight(int number, int times) {
+        when(target.getLocation()).thenReturn(new Location(1, 2, 3));
+        when(servitor.canAttack(false)).thenReturn(true);
+
+        order(number);
+
+        verify(player, times(times)).onActionRequest();
     }
 
     /** The attack does not always say why. */
@@ -430,11 +443,13 @@ class OrderSummonHandlerTest {
             when(ofServitors.getAvailableLevel(servitor, 4079)).thenReturn(3);
             order(SIEGE_HAMMER);
             verifyRefused(MessageKey.INVALID_TARGET);
+            verify(player, never()).onActionRequest();
 
             when(target.isDoor()).thenReturn(true);
             order(SIEGE_HAMMER);
             verify(skills).getSkill(4079, 3);
             verify(servitor).useMagic(skill, false, false);
+            verify(player).onActionRequest();
         }
 
         @Test
