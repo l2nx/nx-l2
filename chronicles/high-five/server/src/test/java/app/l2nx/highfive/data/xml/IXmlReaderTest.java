@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -26,10 +27,20 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.w3c.dom.Document;
-import org.xml.sax.SAXParseException;
 
 @ResourceLock("io.micrometer.core.instrument.Metrics.globalRegistry")
 class IXmlReaderTest {
+    @TempDir
+    private static Path schemas;
+
+    @BeforeAll
+    static void writeTheSchema() throws IOException {
+        Files.writeString(schemas.resolve("list.xsd"), """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="list"><xs:complexType>\
+                <xs:attribute name="name" type="xs:string"/></xs:complexType></xs:element></xs:schema>\
+                """);
+    }
+
     private static final int THREADS = 4;
 
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
@@ -42,6 +53,11 @@ class IXmlReaderTest {
     @AfterEach
     void tearDown() {
         Metrics.removeRegistry(registry);
+    }
+
+    private static String list(String name, String more) {
+        return "<list xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\""
+                + schemas.resolve("list.xsd").toUri() + "\" name=\"" + name + "\" " + more + "/>";
     }
 
     @Nested
@@ -107,7 +123,7 @@ class IXmlReaderTest {
         void parseFile_shouldResolveAnEntityOfALocalFile(@TempDir Path directory) throws IOException {
             Files.writeString(directory.resolve("local.dtd"), "<!ENTITY marker \"local\">");
             final Path file = directory.resolve("list.xml");
-            Files.writeString(file, "<!DOCTYPE list SYSTEM \"local.dtd\"><list name=\"&marker;\"/>");
+            Files.writeString(file, "<!DOCTYPE list SYSTEM \"local.dtd\">" + list("&marker;", ""));
             final RecordingReader reader = new RecordingReader();
 
             reader.parseFile(file.toFile());
@@ -116,48 +132,36 @@ class IXmlReaderTest {
         }
 
         @Test
-        void parseFile_shouldTellOfAnAttributeTheSchemaDoesNotKnow_andLoadTheRest(@TempDir Path directory)
+        void parseFile_shouldRefuseWhatTheSchemaDoesNotKnow_withTheFileAndTheLine(@TempDir Path directory)
                 throws IOException {
-            Files.writeString(directory.resolve("list.xsd"), """
-                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="list"><xs:complexType>\
-                <xs:attribute name="name" type="xs:string"/></xs:complexType></xs:element></xs:schema>\
-                """);
-            final Path file = directory.resolve("list.xml");
-            Files.writeString(file, """
-                <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                    xsi:noNamespaceSchemaLocation="list.xsd" name="known" attackable="false"/>\
-                """);
-            final List<String> names = new ArrayList<>();
-            final List<String> errors = new ArrayList<>();
-            final IXmlReader reader = new IXmlReader() {
-                @Override
-                public void load() {}
+            final Path file =
+                    Files.writeString(directory.resolve("list.xml"), "\n" + list("known", "attackable=\"false\""));
+            final RecordingReader reader = new RecordingReader();
 
+            assertThatThrownBy(() -> reader.parseFile(file.toFile()))
+                    .hasMessageContaining("list.xml, line 2")
+                    .hasMessageContaining("'attackable'");
+            assertThat(reader.names).isEmpty();
+        }
+
+        @Test
+        void parseFile_shouldNameTheFile_whenTheReaderCannotUseIt(@TempDir Path directory) throws IOException {
+            final Path file = Files.writeString(directory.resolve("list.xml"), list("one", ""));
+            final RecordingReader reader = new RecordingReader() {
                 @Override
                 public void parseDocument(Document document, File read) {
-                    names.add(document.getDocumentElement().getAttribute("name"));
-                }
-
-                @Override
-                public void onSchemaError(File read, SAXParseException error) {
-                    errors.add(read.getName() + ":" + error.getLineNumber() + " " + error.getMessage());
+                    throw new IllegalStateException("there is no NPC one");
                 }
             };
 
-            reader.parseFile(file.toFile());
-
-            assertThat(names).containsExactly("known");
-            assertThat(errors)
-                    .singleElement()
-                    .asString()
-                    .startsWith("list.xml:2 ")
-                    .contains("'attackable'");
+            assertThatThrownBy(() -> reader.parseFile(file.toFile()))
+                    .hasMessageContaining("list.xml, there is no NPC one");
         }
 
         // The JDK built-in catalog maps this system id to a bundled DTD: a parse that still went through it would read
         // the file, and that catalog is the shared state concurrent parses race on.
         @Test
-        void parseFile_shouldSkipTheFile_whenItReferencesAnEntityOfTheJdkCatalog(@TempDir Path directory)
+        void parseFile_shouldRefuseTheFile_whenItReferencesAnEntityOfTheJdkCatalog(@TempDir Path directory)
                 throws IOException {
             final Path file = directory.resolve("list.xml");
             Files.writeString(file, """
@@ -166,9 +170,9 @@ class IXmlReaderTest {
                 """);
             final RecordingReader reader = new RecordingReader();
 
-            reader.parseFile(file.toFile());
-
-            assertThat(reader.names).isEmpty();
+            assertThatThrownBy(() -> reader.parseFile(file.toFile()))
+                    .hasMessageContaining("list.xml")
+                    .hasMessageContaining("only local files");
         }
     }
 
@@ -181,7 +185,7 @@ class IXmlReaderTest {
             final List<String> expected = new ArrayList<>();
             for (int i = 0; i < 12; i++) {
                 final String name = "file" + i;
-                Files.writeString(directory.resolve(name + ".xml"), "<list name=\"" + name + "\"/>");
+                Files.writeString(directory.resolve(name + ".xml"), list(name, ""));
             }
             final File[] listed = directory.toFile().listFiles();
             for (File file : listed) {
@@ -193,6 +197,14 @@ class IXmlReaderTest {
 
             assertThat(reader.names).containsExactlyElementsOf(expected);
             assertThat(reader.threads).containsOnly(Thread.currentThread());
+        }
+
+        @Test
+        void parseDirectory_shouldRefuse_whenThereIsNone(@TempDir Path directory) {
+            final File missing = directory.resolve("spawns").toFile();
+
+            assertThatThrownBy(() -> new RecordingReader().parseDirectory(missing))
+                    .hasMessageContaining("spawns");
         }
 
         @Test
@@ -209,17 +221,12 @@ class IXmlReaderTest {
         }
     }
 
-    private static final class RecordingReader implements IXmlReader {
+    private static class RecordingReader implements IXmlReader {
         private final List<String> names = new ArrayList<>();
         private final List<Thread> threads = new ArrayList<>();
 
         @Override
         public void load() {}
-
-        @Override
-        public boolean isValidating() {
-            return false;
-        }
 
         @Override
         public void parseDocument(Document document, File file) {

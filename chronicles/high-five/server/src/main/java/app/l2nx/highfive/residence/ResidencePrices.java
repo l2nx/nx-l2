@@ -17,7 +17,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
-import org.xml.sax.SAXParseException;
 
 /** What it costs to rent a function of a residence, and to improve a castle. Read at the start only. */
 @Slf4j
@@ -26,17 +25,6 @@ public final class ResidencePrices implements IXmlReader {
     private final Map<CastlePart, Map<Integer, Integer>> upgrades = new EnumMap<>(CastlePart.class);
 
     ResidencePrices() {}
-
-    /** What a clan has to pay is not guessed: a mistake in the file stops the start. */
-    @Override
-    public boolean refusesBadFiles() {
-        return true;
-    }
-
-    @Override
-    public void onSchemaError(File file, SAXParseException error) {
-        throw new IllegalArgumentException("line " + error.getLineNumber() + ": " + error.getMessage(), error);
-    }
 
     @Override
     public void load() {

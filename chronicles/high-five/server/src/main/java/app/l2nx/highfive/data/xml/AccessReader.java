@@ -30,14 +30,11 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 import org.w3c.dom.Document;
 
-@RequiredArgsConstructor
 class AccessReader implements IXmlReader {
     private final Map<Integer, AccessLevel> levels = new HashMap<>();
     private final Map<String, AccessRight> commands = new LinkedHashMap<>();
-    private final boolean refusesBadFiles;
 
     /** Without levels and commands there is no game master: neither the start nor a reload goes on. */
     AccessRights read() {
@@ -52,11 +49,6 @@ class AccessReader implements IXmlReader {
     public void load() {
         parseDatapackFile("config/AccessLevels.xml");
         parseDatapackFile("config/AdminCommands.xml");
-    }
-
-    @Override
-    public boolean refusesBadFiles() {
-        return refusesBadFiles;
     }
 
     @Override

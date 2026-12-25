@@ -162,11 +162,6 @@ public class ClassMaster extends Script implements IXmlReader {
     }
 
     @Override
-    public boolean isValidating() {
-        return false;
-    }
-
-    @Override
     public void parseDocument(Document document, File file) {
         NamedNodeMap attrs;
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {

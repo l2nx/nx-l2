@@ -47,12 +47,9 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -66,7 +63,7 @@ public class SpawnData implements IXmlReader {
 
     private Map<Integer, String> spawnTemplates = Map.of(0, "None");
     private Map<Integer, String> loadingSpawnTemplates;
-    private Set<String> parsedFiles;
+    private int fileCount;
     private int spawnCount = 0;
 
     protected SpawnData() {
@@ -76,13 +73,11 @@ public class SpawnData implements IXmlReader {
     @Override
     public void load() {
         if (!GameSettings.DEVELOPMENT.get().withoutSpawns()) {
-            parsedFiles = new HashSet<>();
             loadingSpawnTemplates = new HashMap<>(spawnTemplates);
             NpcPersonalAIData.getInstance().startLoading();
 
             log.info("Initializing spawns...");
             parseDatapackDirectory("data/spawns", true);
-            checkMissingFiles(new File(".", "data/spawns"));
             spawnTemplates = Collections.unmodifiableMap(loadingSpawnTemplates);
             loadingSpawnTemplates = null;
             NpcPersonalAIData.getInstance().publish();
@@ -96,29 +91,8 @@ public class SpawnData implements IXmlReader {
                         SpawnGroupTable.getInstance().getGroups().size());
             }
 
-            log.info("{} spawn files parsed.", parsedFiles.size());
-            parsedFiles = null;
+            log.info("{} spawn files parsed.", fileCount);
             log.info("{} spawns have been initialized!", spawnCount);
-        }
-    }
-
-    /**
-     * Reports datapack files that were silently omitted by XML validation errors.
-     * @param directory the directory to verify recursively
-     */
-    private void checkMissingFiles(File directory) {
-        final File[] files = directory.listFiles();
-        if (files == null) {
-            return;
-        }
-
-        for (File file : files) {
-            if (file.isDirectory()) {
-                checkMissingFiles(file);
-            } else if (file.getName().toLowerCase(Locale.ROOT).endsWith(".xml")
-                    && !parsedFiles.contains(file.getAbsolutePath())) {
-                log.error("{} was not parsed!", file.getPath());
-            }
         }
     }
 
@@ -152,7 +126,7 @@ public class SpawnData implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
-        parsedFiles.add(file.getAbsolutePath());
+        fileCount++;
 
         NamedNodeMap attrs;
         for (Node list = document.getFirstChild(); list != null; list = list.getNextSibling()) {

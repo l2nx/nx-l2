@@ -30,7 +30,6 @@ import java.util.List;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
-import org.xml.sax.SAXParseException;
 
 /**
  * Who lives on the island at which of its levels, from the datapack. An island without its inhabitants is no island: a mistake in the file
@@ -59,16 +58,6 @@ class HellboundSpawns implements IXmlReader {
     @Override
     public void load() {
         parseDatapackFile("data/HellboundSpawns.xml");
-    }
-
-    @Override
-    public boolean refusesBadFiles() {
-        return true;
-    }
-
-    @Override
-    public void onSchemaError(File file, SAXParseException error) {
-        throw new IllegalArgumentException("line " + error.getLineNumber() + ": " + error.getMessage(), error);
     }
 
     @Override
