@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -210,7 +211,7 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
 
     @Override
     public boolean summoned() {
-        return npc.isShowSummonAnimation();
+        return SummonAnimation.isShown(npc);
     }
 
     /** A trap too stands still, but it is shown as what may be fought. */

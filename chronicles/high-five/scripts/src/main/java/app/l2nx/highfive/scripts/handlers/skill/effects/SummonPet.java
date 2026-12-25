@@ -25,6 +25,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.holders.PetItemHolder;
@@ -100,7 +101,7 @@ public class SummonPet extends AbstractEffect {
             return;
         }
 
-        pet.setShowSummonAnimation(true);
+        SummonAnimation.show(pet);
         if (!pet.isRespawned()) {
             Health.fill(pet);
             pet.getStat().setExp(pet.getExpForThisLevel());
