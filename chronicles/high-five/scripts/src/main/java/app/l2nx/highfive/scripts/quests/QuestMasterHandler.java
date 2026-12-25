@@ -32,9 +32,6 @@ import app.l2nx.highfive.scripts.quests.Dummy.Q00206_DwarfTutorial;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00207_NewbieWeaponCoupon;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00208_NewbieAccessoryCoupon;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00209_KamaelTutorial;
-import app.l2nx.highfive.scripts.quests.Q00128_PailakaSongOfIceAndFire.Q00128_PailakaSongOfIceAndFire;
-import app.l2nx.highfive.scripts.quests.Q00129_PailakaDevilsLegacy.Q00129_PailakaDevilsLegacy;
-import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
@@ -72,9 +69,6 @@ public class QuestMasterHandler {
 
     private static final Class<?>[] QUESTS = {
         Q00057_NewbieShots.class,
-        Q00128_PailakaSongOfIceAndFire.class,
-        Q00129_PailakaDevilsLegacy.class,
-        Q00144_PailakaInjuredDragon.class,
         Q00147_PathtoBecominganEliteMercenary.class,
         Q00148_PathtoBecominganExaltedMercenary.class,
         Q00176_StepsForHonor.class,
