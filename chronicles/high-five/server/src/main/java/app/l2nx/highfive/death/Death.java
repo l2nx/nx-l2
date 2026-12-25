@@ -27,7 +27,6 @@ import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
@@ -157,7 +156,7 @@ public final class Death {
         if (!inArena && !inSiege && (player != null)) {
             moveReputation(dead, killer, player);
         }
-        if (PlayerConfig.PLAYER_DELEVEL
+        if (GameSettings.DEATH.get().costsXp()
                 && !dead.isLucky()
                 && (inSiege || !inArena)
                 && !Nevit.isBlessed(dead)

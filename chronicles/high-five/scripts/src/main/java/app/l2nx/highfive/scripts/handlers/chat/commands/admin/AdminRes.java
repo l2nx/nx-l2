@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.combat.LostExp;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -134,7 +134,8 @@ public class AdminRes implements IAdminCommandHandler {
         }
 
         if (obj instanceof Door door) {
-            door.rebuild((int) (door.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP));
+            door.rebuild((int)
+                    (door.getMaxHp() * GameSettings.RESPAWN.get().restored().hp() / 100));
             return;
         }
 

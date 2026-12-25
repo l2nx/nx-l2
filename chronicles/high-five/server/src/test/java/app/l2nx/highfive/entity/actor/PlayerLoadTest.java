@@ -532,21 +532,13 @@ class PlayerLoadTest {
     class ModifySubClass {
         @Test
         void modifySubClass_shouldReplaceTheSubclassInTheRows_withoutAWrite() {
-            final byte maxSubclass = PlayerConfig.MAX_SUBCLASS;
-            PlayerConfig.MAX_SUBCLASS = 3;
-            final List<CharacterSubclass> actual;
-            try {
-                actual = inWorld(() -> {
-                    final Player player = Player.load(stored(null));
-                    clearInvocations(stores.get(PlayerPersistenceManager.class));
-                    assertThat(Subclasses.add(player, PlayerClass.KNIGHT.getId()))
-                            .isTrue();
-                    Subclasses.replace(player, 1, PlayerClass.WARRIOR.getId());
-                    return PlayerClasses.rows(player);
-                });
-            } finally {
-                PlayerConfig.MAX_SUBCLASS = maxSubclass;
-            }
+            final List<CharacterSubclass> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                clearInvocations(stores.get(PlayerPersistenceManager.class));
+                assertThat(Subclasses.add(player, PlayerClass.KNIGHT.getId())).isTrue();
+                Subclasses.replace(player, 1, PlayerClass.WARRIOR.getId());
+                return PlayerClasses.rows(player);
+            });
 
             assertThat(actual)
                     .extracting(CharacterSubclass::id, CharacterSubclass::classId)

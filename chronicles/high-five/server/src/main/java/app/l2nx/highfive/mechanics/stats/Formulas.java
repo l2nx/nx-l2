@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.stats;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.combat.HitInterrupts;
 import app.l2nx.highfive.config.GameSettings;
@@ -395,7 +396,7 @@ public class Formulas {
         final double attributeMod = calcAttributeBonus(attacker, target, skill);
 
         final double weaponMod =
-                PlayerConfig.RANDOMIZE_PHYSICAL_SKILL_DAMAGE ? attacker.getRandomDamageMultiplier() : 1.0;
+                GameSettings.COMBAT.get().randomDamage().physicalSkills() ? attacker.getRandomDamageMultiplier() : 1.0;
 
         final double penaltyMod = penaltyOfDamage(attacker.controller(), target, HigherMonsterSettings::skillDamage);
 
@@ -454,7 +455,7 @@ public class Formulas {
         final double attributeMod = calcAttributeBonus(attacker, target, skill);
 
         final double weaponMod =
-                PlayerConfig.RANDOMIZE_PHYSICAL_SKILL_DAMAGE ? attacker.getRandomDamageMultiplier() : 1.0;
+                GameSettings.COMBAT.get().randomDamage().physicalSkills() ? attacker.getRandomDamageMultiplier() : 1.0;
 
         final double penaltyMod = penaltyOfDamage(attacker.controller(), target, HigherMonsterSettings::skillDamage);
 
@@ -484,7 +485,8 @@ public class Formulas {
             defence *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
                     target.controller().getPlayerClass().getId()];
         }
-        final boolean shieldTakesFromDamage = GameSettings.COMBAT.get().shieldTakesFromDamage();
+        final CombatSettings settings = GameSettings.COMBAT.get();
+        final boolean shieldTakesFromDamage = settings.shieldTakesFromDamage();
 
         switch (shld) {
             case SHIELD_DEFENSE_SUCCEED: {
@@ -534,8 +536,8 @@ public class Formulas {
 
         damage *= calcAttackTraitBonus(attacker, target);
 
-        if (((skill == null) && PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE)
-                || ((skill != null) && PlayerConfig.RANDOMIZE_PHYSICAL_SKILL_DAMAGE)) {
+        if (((skill == null) && settings.randomDamage().blows())
+                || ((skill != null) && settings.randomDamage().physicalSkills())) {
             damage *= attacker.getRandomDamageMultiplier();
         }
 
@@ -635,8 +637,9 @@ public class Formulas {
         mAtk *= bss ? 4 : sps ? 2 : 1;
 
         double damage = ((91 * Math.sqrt(mAtk)) / mDef) * skill.getPower(attacker, target, isPvP, isPvE);
+        final CombatSettings settings = GameSettings.COMBAT.get();
 
-        if (GameSettings.COMBAT.get().magicCanFail() && !calcMagicSuccess(attacker, target, skill)) {
+        if (settings.magicCanFail() && !calcMagicSuccess(attacker, target, skill)) {
             if (attacker.isPlayer()) {
                 if (calcMagicSuccess(attacker, target, skill) && ((target.getLevel() - attacker.getLevel()) <= 9)) {
                     if (skill.hasEffectType(EffectType.HP_DRAIN)) {
@@ -675,7 +678,7 @@ public class Formulas {
             }
         }
 
-        if (PlayerConfig.RANDOMIZE_MAGICAL_SKILL_DAMAGE) {
+        if (settings.randomDamage().spells()) {
             damage *= attacker.getRandomDamageMultiplier();
         }
 

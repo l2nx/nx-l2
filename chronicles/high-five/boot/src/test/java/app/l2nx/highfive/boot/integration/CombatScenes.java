@@ -23,12 +23,12 @@ import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.VoyageScenes;
 import app.l2nx.highfive.boot.integration.recording.VoyageSpeeds;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
+import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
@@ -1963,16 +1963,14 @@ abstract class CombatScenes extends HighFiveServerTest {
         @Test
         void physicalDamage_shouldRollTheWeaponOnce_andNotAtAllWhenTheOptionIsOff() {
             final double[] actual = onLoop(() -> {
-                final boolean before = PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE;
-                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
+                try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0);
+                        ChangedSetting<CombatSettings> settings =
+                                ChangedSetting.of(GameSettings.COMBAT, "random-damage.blows=false")) {
                     scenario.apply("equip:2");
-                    PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE = false;
                     final double still = spread(scenario);
-                    PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE = true;
+                    settings.to("random-damage.blows=true");
                     final double random = scenario.owner.calcStat(Stat.RANDOM_DAMAGE, 0) / 100;
                     return new double[] {still, spread(scenario), (1 + random) / (1 - random)};
-                } finally {
-                    PlayerConfig.RANDOMIZE_AUTO_ATTACK_DAMAGE = before;
                 }
             });
 

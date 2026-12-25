@@ -23,6 +23,7 @@ import org.springframework.validation.annotation.Validated;
  * @param transformationsWithoutQuest whether transformations are taught without the quest
  * @param certificateReset adena for taking back the skills of the certificates of a subclass
  * @param transferReset adena for taking back the skills healers have transferred
+ * @param lostWithTheLevel whether a player who has lost levels also loses the levels of skills it is too low for
  */
 @Validated
 @ConfigurationProperties("l2nx.skill.learning")
@@ -36,4 +37,5 @@ public record SkillLearningSettings(
         @DefaultValue("false") boolean anyClass,
         @DefaultValue("false") boolean transformationsWithoutQuest,
         @DefaultValue("10000000") @PositiveOrZero long certificateReset,
-        @DefaultValue("10000000") @PositiveOrZero long transferReset) {}
+        @DefaultValue("10000000") @PositiveOrZero long transferReset,
+        @DefaultValue("true") boolean lostWithTheLevel) {}

@@ -12,7 +12,10 @@ import org.springframework.validation.annotation.Validated;
  * What becomes of a player that has died.
  *
  * @param disconnectsAfterAnHour of lying there
+ * @param costsXp whether a death costs experience, and a level when too little is left
  */
 @Validated
 @ConfigurationProperties("l2nx.death")
-public record DeathSettings(@DefaultValue("false") boolean disconnectsAfterAnHour) {}
+public record DeathSettings(
+        @DefaultValue("false") boolean disconnectsAfterAnHour,
+        @DefaultValue("true") boolean costsXp) {}

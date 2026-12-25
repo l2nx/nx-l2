@@ -43,7 +43,6 @@ import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FenceData;
@@ -133,6 +132,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.Seats;
+import app.l2nx.highfive.movement.TalkPauseSettings;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.LoginWarmUp;
@@ -2064,9 +2064,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
         @Test
         void click_shouldBeRefusedForAWhile_afterAWordWithAnNpc_whenTheServerWantsIt() {
-            final int asSet = PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME;
-            try {
-                PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME = 2_000;
+            try (ChangedSetting<TalkPauseSettings> _ = ChangedSetting.of(GameSettings.TALK_PAUSE, "lasts=2s")) {
                 played(fight -> {
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
@@ -2085,8 +2083,6 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     click(fight, 400);
                     assertThat(moves(fight)).isTrue();
                 });
-            } finally {
-                PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME = asSet;
             }
         }
     }

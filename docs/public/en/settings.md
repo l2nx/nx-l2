@@ -404,6 +404,25 @@ How blows and spells are reckoned.
 | `drowning`                     | `true`  | whether players run out of breath under water                                                                                                    |
 | `debuffs-resisted`             | `true`  | whether what the target has against a debuff makes it shorter, down to half of its time, or it always lasts as long as the data of the skill say |
 
+### random-damage
+
+What does a little more or less damage each time, as the weapon says, or always the same.
+
+| Setting                         | Default | Meaning         |
+| ------------------------------- | ------- | --------------- |
+| `random-damage.blows`           | `true`  | without a skill |
+| `random-damage.physical-skills` | `true`  | by weapon       |
+| `random-damage.spells`          | `true`  | magic           |
+
+### landing-chance
+
+The limits for debuffs and other effects on an enemy, of skills whose data say none.
+
+| Setting                | Default | Meaning    |
+| ---------------------- | ------- | ---------- |
+| `landing-chance.least` | `10`    | in percent |
+| `landing-chance.most`  | `90`    | in percent |
+
 ## l2nx.combat.higher-monsters
 
 `//reload config` changes these while the server runs.
@@ -471,9 +490,20 @@ Zariche and Akamanah.
 
 What becomes of a player that has died.
 
-| Setting                     | Default | Meaning        |
-| --------------------------- | ------- | -------------- |
-| `disconnects-after-an-hour` | `false` | of lying there |
+| Setting                     | Default | Meaning                                                               |
+| --------------------------- | ------- | --------------------------------------------------------------------- |
+| `disconnects-after-an-hour` | `false` | of lying there                                                        |
+| `costs-xp`                  | `true`  | whether a death costs experience, and a level when too little is left |
+
+## l2nx.death-penalty
+
+`//reload config` changes these while the server runs.
+
+The Death Penalty, which weakens a player until it is taken away.
+
+| Setting  | Default | Meaning                                                                                            |
+| -------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `chance` | `20`    | in percent, that a death by a monster, or by a player while the dead one has karma, makes it worse |
 
 ## l2nx.development
 
@@ -1200,6 +1230,16 @@ Walking by the keys.
 | --------- | ------- | --------------------------------------- |
 | `enabled` | `true`  | whether a player may, or only by clicks |
 
+## l2nx.movement.talk-pause
+
+`//reload config` changes these while the server runs.
+
+A player who has just spoken to an NPC stands for a while.
+
+| Setting | Default | Meaning                                       |
+| ------- | ------- | --------------------------------------------- |
+| `lasts` | `0s`    | so long, 0 for no pause; game masters walk on |
+
 ## l2nx.network
 
 Read at the start.
@@ -1924,6 +1964,16 @@ Where a player comes back to.
 | ------------------ | ------- | ------------------------------------------------------------------- |
 | `anywhere-in-town` | `true`  | at one of the points of the town by chance, not always at the first |
 
+### restored
+
+In percent of the most it can have, 0 for nothing.
+
+| Setting       | Default | Meaning                                                |
+| ------------- | ------- | ------------------------------------------------------ |
+| `restored.cp` | `0`     | combat points                                          |
+| `restored.hp` | `65`    | the same share a door has when a game master raises it |
+| `restored.mp` | `0`     | mana                                                   |
+
 ## l2nx.rift
 
 `//reload config` changes these while the server runs.
@@ -2146,6 +2196,7 @@ How a player comes to its skills.
 | `transformations-without-quest` | `false`    | whether transformations are taught without the quest                                                                                             |
 | `certificate-reset`             | `10000000` | adena for taking back the skills of the certificates of a subclass                                                                               |
 | `transfer-reset`                | `10000000` | adena for taking back the skills healers have transferred                                                                                        |
+| `lost-with-the-level`           | `true`     | whether a player who has lost levels also loses the levels of skills it is too low for                                                           |
 
 ## l2nx.skill.times
 
@@ -2178,6 +2229,9 @@ Other classes a character may have beside its first.
 | ----------------- | ------- | -------------------------------------------------------------------------------------------- |
 | `without-quests`  | `false` | whether one is added without the quests                                                      |
 | `at-every-master` | `false` | whether every village master changes to every class, not only to those of its race and guild |
+| `most`            | `3`     | of them for one character                                                                    |
+| `first-level`     | `40`    | a new one begins at                                                                          |
+| `last-level`      | `80`    | one can reach                                                                                |
 
 ## l2nx.teleport
 
