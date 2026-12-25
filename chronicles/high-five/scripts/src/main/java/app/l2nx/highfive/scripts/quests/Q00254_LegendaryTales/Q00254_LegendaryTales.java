@@ -22,221 +22,150 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00254_LegendaryTales;
 
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import lombok.Getter;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Legendary Tales (254)
  * @author nonom
  */
-public class Q00254_LegendaryTales extends Quest {
+@RequiredArgsConstructor
+public final class Q00254_LegendaryTales implements Script {
     // NPC
     private static final int GILMORE = 30754;
 
-    // Monsters
-    private enum Bosses {
-        EMERALD_HORN(25718),
-        DUST_RIDER(25719),
-        BLEEDING_FLY(25720),
-        BLACK_DAGGER(25721),
-        SHADOW_SUMMONER(25722),
-        SPIKE_SLASHER(25723),
-        MUSCLE_BOMBER(25724);
-
-        @Getter
-        private final int id;
-
-        @Getter
-        private final int mask;
-
-        private Bosses(int bossId) {
-            id = bossId;
-            mask = 1 << ordinal();
-        }
-
-        public static Bosses valueOf(int npcId) {
-            for (Bosses val : values()) {
-                if (val.getId() == npcId) {
-                    return val;
-                }
-            }
-            return null;
-        }
-    }
-
-    // @formatter:off
-    private static final int[] MONSTERS = {
-        Bosses.EMERALD_HORN.getId(), Bosses.DUST_RIDER.getId(), Bosses.BLEEDING_FLY.getId(),
-        Bosses.BLACK_DAGGER.getId(), Bosses.SHADOW_SUMMONER.getId(), Bosses.SPIKE_SLASHER.getId(),
-        Bosses.MUSCLE_BOMBER.getId()
-    };
-    // @formatter:on
-
     // Items
     private static final int LARGE_DRAGON_SKULL = 17249;
+    private static final int[] VESPER_WEAPONS = {
+        13467, // Vesper Thrower
+        13466, // Vesper Singer
+        13465, // Vesper Caster
+        13464, // Vesper Retributer
+        13463, // Vesper Avenger
+        13457, // Vesper Cutter
+        13458, // Vesper Slasher
+        13459, // Vesper Buster
+        13460, // Vesper Sharper
+        13461, // Vesper Fighter
+        13462 // Vesper Stormer
+    };
 
     // Misc
     private static final int MIN_LEVEL = 80;
 
-    public Q00254_LegendaryTales() {
-        super(254);
-        addStartNpc(GILMORE);
-        addTalkId(GILMORE);
-        addKillId(MONSTERS);
-        registerQuestItems(LARGE_DRAGON_SKULL);
+    private static final int DEFEAT_THE_DRAGONS = 1;
+    private static final int RETURN_TO_GILMORE = 2;
+
+    /** The {@link Dragon#mark} of each one that fell. */
+    private static final QuestCounter SLAIN_DRAGONS = QuestCounter.named("slainDragons");
+
+    private static final int SKULLS = Dragon.values().length;
+
+    private final Quests quests;
+    private final Items items;
+
+    @RequiredArgsConstructor
+    private enum Dragon {
+        EMERALD_HORN(25718, "30754-22.html", "30754-16.html"),
+        DUST_RIDER(25719, "30754-23.html", "30754-17.html"),
+        BLEEDING_FLY(25720, "30754-24.html", "30754-18.html"),
+        BLACK_DAGGER_WING(25721, "30754-25.html", "30754-19.html"),
+        SHADOW_SUMMONER(25722, "30754-26.html", "30754-16.html"),
+        SPIKE_SLASHER(25723, "30754-27.html", "30754-17.html"),
+        MUSCLE_BOMBER(25724, "30754-28.html", "30754-18.html");
+
+        private final int npcId;
+        private final String skullFound;
+        private final String skullMissing;
+
+        private int mark() {
+            return 1 << ordinal();
+        }
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 254).items(LARGE_DRAGON_SKULL);
+
+        quest.start(GILMORE)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30754-00.htm")
+                .offer("30754-01.htm")
+                .pages("30754-02.html", "30754-03.html", "30754-04.htm")
+                .accept("30754-05.html");
+        quest.talk(GILMORE)
+                .atStep(DEFEAT_THE_DRAGONS)
+                .run(talk ->
+                        talk.open(items.has(talk.player(), LARGE_DRAGON_SKULL) ? "30754-14.htm" : "30754-06.html"));
+        quest.talk(GILMORE)
+                .atStep(RETURN_TO_GILMORE)
+                .run(talk -> talk.open(hasAllSkulls(talk.player()) ? "30754-07.html" : "30754-12.htm"));
+        quest.talkAfterwards(GILMORE).open("30754-29.html");
+
+        quest.link(GILMORE, "30754-15.html", "30754-20.html", "30754-21.html")
+                .atAnyStep()
+                .open();
+        quest.link(GILMORE, "30754-08.html").atStep(RETURN_TO_GILMORE).open();
+        for (int weapon : VESPER_WEAPONS) {
+            quest.link(GILMORE, Integer.toString(weapon))
+                    .atStep(RETURN_TO_GILMORE)
+                    .run(click -> reward(click, weapon));
         }
 
-        String htmltext = getNoQuestMsg(player);
-
-        switch (event) {
-            case "30754-02.html":
-            case "30754-03.html":
-            case "30754-04.htm":
-            case "30754-08.html":
-            case "30754-15.html":
-            case "30754-20.html":
-            case "30754-21.html": {
-                htmltext = event;
-                break;
-            }
-            case "30754-05.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "25718": // Emerald Horn
-            {
-                htmltext = checkMask(qs, Bosses.EMERALD_HORN) ? "30754-22.html" : "30754-16.html";
-                break;
-            }
-            case "25719": // Dust Rider
-            {
-                htmltext = checkMask(qs, Bosses.DUST_RIDER) ? "30754-23.html" : "30754-17.html";
-                break;
-            }
-            case "25720": // Bleeding Fly
-            {
-                htmltext = checkMask(qs, Bosses.BLEEDING_FLY) ? "30754-24.html" : "30754-18.html";
-                break;
-            }
-            case "25721": // Black Dagger Wing
-            {
-                htmltext = checkMask(qs, Bosses.BLACK_DAGGER) ? "30754-25.html" : "30754-19.html";
-                break;
-            }
-            case "25722": // Shadow Summoner
-            {
-                htmltext = checkMask(qs, Bosses.SHADOW_SUMMONER) ? "30754-26.html" : "30754-16.html";
-                break;
-            }
-            case "25723": // Spike Slasher
-            {
-                htmltext = checkMask(qs, Bosses.SPIKE_SLASHER) ? "30754-27.html" : "30754-17.html";
-                break;
-            }
-            case "25724": // Muscle Bomber
-            {
-                htmltext = checkMask(qs, Bosses.MUSCLE_BOMBER) ? "30754-28.html" : "30754-18.html";
-                break;
-            }
-            case "13467": // Vesper Thrower
-            case "13466": // Vesper Singer
-            case "13465": // Vesper Caster
-            case "13464": // Vesper Retributer
-            case "13463": // Vesper Avenger
-            case "13457": // Vesper Cutter
-            case "13458": // Vesper Slasher
-            case "13459": // Vesper Buster
-            case "13460": // Vesper Sharper
-            case "13461": // Vesper Fighter
-            case "13462": // Vesper Stormer
-            {
-                if (qs.isCond(2) && (getQuestItemsCount(player, LARGE_DRAGON_SKULL) >= 7)) {
-                    htmltext = "30754-09.html";
-                    rewardItems(player, Integer.parseInt(event), 1);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
+        for (Dragon dragon : Dragon.values()) {
+            quest.link(GILMORE, Integer.toString(dragon.npcId))
+                    .atAnyStep()
+                    .run(click ->
+                            click.open(hasSlain(click.progress(), dragon) ? dragon.skullFound : dragon.skullMissing));
+            // Also at the next step: who has lost a skull since then takes another one.
+            quest.kill(dragon.npcId)
+                    .atStep(DEFEAT_THE_DRAGONS, RETURN_TO_GILMORE)
+                    .byEveryMember()
+                    .run(kill -> takeTheSkull(kill, dragon));
         }
-
-        return htmltext;
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() < MIN_LEVEL) ? "30754-00.htm" : "30754-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                final long count = getQuestItemsCount(player, LARGE_DRAGON_SKULL);
-                if (qs.isCond(1)) {
-                    htmltext = (count > 0) ? "30754-14.htm" : "30754-06.html";
-                } else if (qs.isCond(2)) {
-                    htmltext = (count < 7) ? "30754-12.htm" : "30754-07.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "30754-29.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    private boolean hasAllSkulls(Player player) {
+        return items.count(player, LARGE_DRAGON_SKULL) >= SKULLS;
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
-        if (player.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                player.getParty().collectMembers(members);
-                for (Player partyMember : members) {
-                    actionForEachPlayer(partyMember, npc, false);
-                }
-            }
+    private static boolean hasSlain(QuestProgress progress, Dragon dragon) {
+        return (progress.get(SLAIN_DRAGONS) & dragon.mark()) != 0;
+    }
+
+    /** A skull for each kind of dragon; all look the same, so any dragon makes up for a lost one. */
+    private void takeTheSkull(QuestKill kill, Dragon dragon) {
+        final int slain = kill.progress().get(SLAIN_DRAGONS) | dragon.mark();
+        final int kinds = Integer.bitCount(slain);
+        kill.progress().set(SLAIN_DRAGONS, slain);
+        if (items.count(kill.player(), LARGE_DRAGON_SKULL) >= kinds) {
+            return;
+        }
+
+        items.give(kill.player(), LARGE_DRAGON_SKULL, 1);
+        if (kill.progress().isAtStep(DEFEAT_THE_DRAGONS) && (kinds == SKULLS)) {
+            kill.progress().advanceTo(RETURN_TO_GILMORE);
         } else {
-            actionForEachPlayer(player, npc, false);
+            quests.playFound(kill.player());
         }
     }
 
-    @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = player.getQuestState(Q00254_LegendaryTales.class.getSimpleName());
-        if ((qs != null) && qs.isCond(1)) {
-            final int raids = qs.getInt("raids");
-            final Bosses boss = Bosses.valueOf(npc.getId());
-            if (!checkMask(qs, boss)) {
-                qs.set("raids", raids | boss.getMask());
-                giveItems(player, LARGE_DRAGON_SKULL, 1);
-                if (getQuestItemsCount(player, LARGE_DRAGON_SKULL) < 7) {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                } else {
-                    qs.setCond(2, true);
-                }
-            }
+    private void reward(QuestClick click, int weapon) {
+        if (!hasAllSkulls(click.player())) {
+            click.openNothingHere();
+            return;
         }
-    }
 
-    private static boolean checkMask(QuestState qs, Bosses boss) {
-        final int pos = boss.getMask();
-        return (qs.getInt("raids") & pos) == pos;
+        items.reward(click.player(), weapon, 1);
+        click.progress().finish();
+        click.open("30754-09.html");
     }
 }
