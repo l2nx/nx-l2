@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.run;
 
+import app.l2nx.load.bot.KnownNearest;
 import app.l2nx.load.bot.LoadBot;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotIdentity;
@@ -97,6 +98,7 @@ public final class LoadRun {
         final GeneratorLagMonitor lag = new GeneratorLagMonitor(timeline.levels());
         final CountDownLatch stopped = new CountDownLatch(bots);
         final List<LoadBot> loadBots = new ArrayList<>(bots);
+        final KnownNearest knownNearest = settings.knownNearest() ? new KnownNearest(bots) : null;
         final EventLoopGroup group = loops.open(settings.eventLoopThreads(), protocol.ioHandlerFactory());
         final List<GeneratorLagProbe> probes = new ArrayList<>();
         for (EventExecutor loop : group) {
@@ -130,6 +132,7 @@ public final class LoadRun {
                         latencies,
                         settings.intentTimeout(),
                         settings.lifecycleTimeout(),
+                        knownNearest,
                         stopped::countDown);
                 loadBots.add(bot);
                 bot.start();
@@ -208,7 +211,8 @@ public final class LoadRun {
                 timeline,
                 opened,
                 levelWindows,
-                levelServers);
+                levelServers,
+                knownNearest);
         log.info("Load run {} done: {} {}", summary.runId(), summary.validity(), summary.invalidReasons());
         return summary;
     }
@@ -272,7 +276,8 @@ public final class LoadRun {
             RunTimeline timeline,
             boolean opened,
             List<ServerWindow> levelWindows,
-            List<ServerStats> levelServers) {
+            List<ServerStats> levelServers,
+            KnownNearest knownNearest) {
         final Map<IntentKind, IntentStats> intents = latencies.stats();
         final long sent = intents.values().stream().mapToLong(IntentStats::sent).sum();
         final long timeouts =
@@ -338,6 +343,7 @@ public final class LoadRun {
                         (int) loadBots.stream().filter(LoadBot::logoutConfirmed).count())
                 .inboundFrames(latencies.frameStats())
                 .serverLists(latencies.serverListStats())
+                .knownNearest(knownNearest == null ? null : knownNearest.stats())
                 .serverStartedAt(serverStartedAt)
                 .serverWindow(serverWindow)
                 .server(server)

@@ -42,6 +42,7 @@ import org.springframework.validation.annotation.Validated;
  * @param maxGeneratorLagP99 a run with more generator lag is invalid
  * @param serverCommit commit of the server under load, {@code null} when not given
  * @param cpuAffinity CPU affinity of the processes as the start script set it, {@code null} when not given
+ * @param knownNearest the report says whether clients had been shown those who stood nearest to them
  */
 @Builder(toBuilder = true)
 @Validated
@@ -62,6 +63,7 @@ public record LoadProperties(
         @NotNull Path outputDir,
         String serverCommit,
         String cpuAffinity,
+        boolean knownNearest,
         @NotNull @Valid Accounts accounts,
         @NotNull @Valid LoginStorm loginStorm,
         @NotNull @Valid Town town,

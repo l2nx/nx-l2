@@ -10,6 +10,7 @@ import app.l2nx.load.gate.model.CriterionResult;
 import app.l2nx.load.gate.model.GateVerdict;
 import app.l2nx.load.report.model.Capacity;
 import app.l2nx.load.report.model.FrameStats;
+import app.l2nx.load.report.model.KnownNearestStats;
 import app.l2nx.load.report.model.LevelStats;
 import app.l2nx.load.report.model.RunEnvironment;
 import app.l2nx.load.report.model.RunSummary;
@@ -176,6 +177,7 @@ public final class ReportWriter {
                 summary.notAtFinalStateShare() * 100);
         appendInboundFrames(out, summary.inboundFrames());
         appendServerLists(out, summary.serverLists());
+        appendKnownNearest(out, summary.knownNearest());
         out.append('\n');
         line(
                 out,
@@ -283,6 +285,23 @@ public final class ReportWriter {
                     lists.p50Millis(),
                     lists.p99Millis(),
                     lists.maxMillis());
+        }
+    }
+
+    private static void appendKnownNearest(StringBuilder out, Map<Integer, KnownNearestStats> known) {
+        if (known != null) {
+            known.forEach((size, stats) -> line(
+                    out,
+                    "the %d nearest known to a client in %.2f%% of %d questions, gaps %d, p50 %.1f s, p99 %.1f s,"
+                            + " max %.1f s, open at the end %d",
+                    size,
+                    stats.knownShare() * 100,
+                    stats.asked(),
+                    stats.gaps(),
+                    stats.p50Seconds(),
+                    stats.p99Seconds(),
+                    stats.maxSeconds(),
+                    stats.openGaps()));
         }
     }
 
