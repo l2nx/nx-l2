@@ -20,7 +20,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.script.Lives;
@@ -175,24 +174,20 @@ class DrChaosTest {
         bosses.status = BossStatus.IN_FIGHT;
         play.start();
         assertThat(bosses.places).containsExactly(stored);
-        final Attackable golem = bosses.came.getFirst();
-        final Spawn spawn = mock(Spawn.class);
-        when(golem.getSpawn()).thenReturn(spawn);
-        return golem;
+        return bosses.came.getFirst();
     }
 
     @Test
     void golem_shouldBeFetched_whenItIsLuredTooFar() {
         final Attackable golem = golemAfterARestart();
-        when(golem.calculateDistance2D(any())).thenReturn(10_000.0);
         play.pass(Duration.ofSeconds(10));
-        verify(movements, never()).teleport(any(), any());
+        verify(movements).fetchHome(golem, 10_000);
+        verify(ai, never()).forgetHate(any());
 
-        when(golem.calculateDistance2D(any())).thenReturn(10_001.0);
+        when(movements.fetchHome(golem, 10_000)).thenReturn(true);
         play.pass(Duration.ofSeconds(10));
 
         verify(ai).forgetHate(golem);
-        verify(movements).teleport(eq(golem), any());
     }
 
     @Test

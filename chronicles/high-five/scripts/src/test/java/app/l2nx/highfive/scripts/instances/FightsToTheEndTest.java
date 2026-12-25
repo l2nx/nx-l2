@@ -20,8 +20,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -35,7 +33,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.ai.areas.StakatoNest.StakatoNest;
-import app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros;
 import app.l2nx.highfive.scripts.instances.DarkCloudMansion.DarkCloudMansion;
 import app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.IceQueensCastleBattle;
 import app.l2nx.highfive.scripts.instances.PailakaInjuredDragon.PailakaInjuredDragon;
@@ -43,7 +40,6 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -125,25 +121,6 @@ class FightsToTheEndTest {
 
         assertThat(statusAfterEach.subList(0, 5)).containsOnly(6);
         assertThat(statusAfterEach.get(5)).isNotEqualTo(6);
-    }
-
-    @Test
-    void ugoros_shouldSendAwayEverybodyInHisRoom_afterHisDeath() {
-        final SeerUgoros ugoros = script(SeerUgoros.class);
-        final Player backAfterALogin = mock(Player.class);
-        final MockedStatic<World> world = mockStatic(World.class);
-        statics.add(world);
-        world.when(() -> World.forEachVisibleObjectInRange(eq(npc), eq(Player.class), anyInt(), any()))
-                .thenAnswer(call -> {
-                    call.<Consumer<Player>>getArgument(3).accept(backAfterALogin);
-                    return null;
-                });
-        final List<Object> places = new ArrayList<>();
-        doAnswer(call -> places.add(call.getArgument(0))).when(backAfterALogin).teleToLocation(any(Location.class));
-
-        WorldLoopExtension.runInPass(() -> ugoros.onEvent("ugoros_expel", npc, null));
-
-        assertThat(places).hasSize(1);
     }
 
     @Test

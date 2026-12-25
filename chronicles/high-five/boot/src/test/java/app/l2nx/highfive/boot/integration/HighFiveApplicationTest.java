@@ -5582,6 +5582,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int PASS = 15_496;
         private static final int HIGH_GRADE_SCALE = 15_497;
         private static final int MIDDLE_GRADE_SCALE = 15_498;
+        private static final String SCRIPT = "SeerUgoros";
         private static final String QUEST = "Q00288_HandleWithCare";
         private static final Location HIS_ROOM = new Location(96_804, 85_604, -3_720);
         private static final Location AT_THE_DOOR = new Location(94_763, 83_562, -3_425);
@@ -5592,13 +5593,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void guest_shouldBringBackAScale_andTheNextOneFindHimAgain(boolean strikesTheWeed) {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
-                    // His timers of before run on the loop of the server, which waits, and keep new ones from starting.
-                    final Quest script = ScriptManager.getInstance().getScript("SeerUgoros");
-                    script.cancelQuestTimers("ugoros_respawn");
-                    script.cancelQuestTimers("ugoros_shout");
-                    script.onEvent(seer() == null ? "ugoros_respawn" : "ugoros_shout", null, null);
-                    // The server may have brought him before, and he walks about by its clock.
-                    seer().teleToLocation(HIS_ROOM);
+                    beginAnew();
                     for (String name : List.of("hero", "next")) {
                         final Player guest = fight.player(name, PlayerClass.WARLORD, 82, 0);
                         guest.setInvul(true);
@@ -5614,9 +5609,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.require("without a pass nobody gets in", () -> !isInHisRoom(hero(fight)));
                     fight.act(() -> {
                         fight.give(hero(fight), PASS, 1);
-                        assertThat(ask(hero(fight), "teleportInside"))
-                                .as("what Batracos answers")
-                                .isNull();
+                        ask(hero(fight), "teleportInside");
                     });
                     fight.require("with one he does", () -> isInHisRoom(hero(fight)));
                     fight.require("and the pass is gone", () -> count(hero(fight), PASS) == 0);
@@ -5637,11 +5630,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     }
                     fight.require("he goes for the abyss weed", this::hasGoneForTheWeed);
                     if (strikesTheWeed) {
-                        fight.act(() -> ((Creature) seer().getTarget()).reduceCurrentHp(1, hero(fight), null));
+                        fight.act(() -> hunted().reduceCurrentHp(1, hero(fight), null));
                         // Not longer: he goes for the next weed at once, and may eat that one.
                         fight.play(Duration.ofMillis(200));
                     } else {
-                        fight.act(() -> ((Creature) seer().getTarget()).doDie(seer()));
+                        fight.act(() -> hunted().doDie(seer()));
                         fight.play(Duration.ofSeconds(4));
                         fight.require("it makes him stronger", () -> seer().getCurrentHp() > health[0]);
                     }
@@ -5668,17 +5661,38 @@ class HighFiveApplicationTest extends BootSmokeTest {
             }));
         }
 
+        private void beginAnew() {
+            final Quest old = ScriptManager.getInstance().getScript(SCRIPT);
+            if (old == null) {
+                // The server may have brought him before, and he walks about by its clock.
+                World.getVisibleObjects().stream()
+                        .filter(object -> (object instanceof Npc npc) && (npc.getId() == UGOROS))
+                        .toList()
+                        .forEach(object -> ((Npc) object).deleteMe());
+                ReflectionTestUtils.invokeMethod(newScript(SCRIPT), "come");
+                return;
+            }
+            // His timers of before run on the loop of the server, which waits, and keep new ones from starting.
+            old.cancelQuestTimers("ugoros_respawn");
+            old.cancelQuestTimers("ugoros_shout");
+            old.onEvent(seer() == null ? "ugoros_respawn" : "ugoros_shout", null, null);
+            seer().teleToLocation(HIS_ROOM);
+        }
+
         private static void bring(Player player, Location place) {
             player.teleToLocation(place, 0, 0);
             player.onTeleported();
         }
 
-        /** @return the page, {@code null} when he lets the player in */
-        private static String ask(Player player, String event) {
-            final String page =
-                    ScriptManager.getInstance().getScript("SeerUgoros").onEvent(event, World.getNpc(BATRACOS), player);
+        private void ask(Player player, String event) {
+            final Npc batracos = World.getNpc(BATRACOS);
+            final Quest old = ScriptManager.getInstance().getScript(SCRIPT);
+            if (old == null) {
+                context.getBean(Scripts.class).click(SCRIPT, event, player, batracos);
+            } else {
+                old.onEvent(event, batracos, player);
+            }
             player.onTeleported();
-            return page;
         }
 
         private static Player next(RecordedFight fight) {
@@ -5691,8 +5705,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return (seer == null) || seer.isDead() ? null : seer;
         }
 
+        private static Creature hunted() {
+            return seer().asAttackable().getMostHated();
+        }
+
         private boolean hasGoneForTheWeed() {
-            return (seer().getTarget() instanceof Npc weed) && (weed.getId() == ABYSS_WEED) && !weed.isDead();
+            return (hunted() instanceof Npc weed) && (weed.getId() == ABYSS_WEED) && !weed.isDead();
         }
 
         private static boolean isInHisRoom(Player player) {

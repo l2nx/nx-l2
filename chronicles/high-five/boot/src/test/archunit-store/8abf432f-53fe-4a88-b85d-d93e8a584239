@@ -76,10 +76,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.loc> is se
 Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.massymore> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.targets> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.venom> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Anais.Anais.current> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Anais.Anais.divineBurners> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Anais.Anais.nextTarget> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Anais.Anais.pot> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.boss> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.fight> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.waiting> is set after the start
@@ -101,14 +97,6 @@ Field <app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth.whirpool> is set after 
 Field <app.l2nx.highfive.scripts.ai.bosses.Sailren.Sailren.killCount> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Sailren.Sailren.lastAttackTime> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Sailren.Sailren.raidStatus> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.attacker> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.killedOneWeed> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.state> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.thinkTask> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.ugoros> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.weed> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.weedAttack> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.weedKilledByPlayer> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.currentTarget> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.lastAttackTime> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.valakas> is set after the start

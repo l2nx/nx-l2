@@ -49,10 +49,8 @@ import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
 import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
-import app.l2nx.highfive.scripts.ai.bosses.Anais.Anais;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha;
-import app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
 import app.l2nx.highfive.scripts.ai.others.SinWardens;
 import app.l2nx.highfive.scripts.events.CharacterBirthday.CharacterBirthday;
@@ -168,26 +166,6 @@ class ReadyForTheNextTest {
     }
 
     @Test
-    void ugoros_shouldReceiveTheNext_whenHisGuestHasLeftTheGame() {
-        final SeerUgoros script = script(SeerUgoros.class);
-        final Npc batracos = spawn(32740);
-        final Player guest = player(1);
-        final Player next = player(2);
-        WorldLoopExtension.runInPass(() -> {
-            script.onEvent("ugoros_respawn", null, null);
-            script.onEvent("teleportInside", batracos, guest);
-        });
-        final String during = WorldLoopExtension.callInPass(() -> script.onEvent("teleportInside", batracos, next));
-
-        when(guest.isOnline()).thenReturn(false);
-        WorldLoopExtension.runInPass(() -> script.onEvent("ugoros_shout", null, null));
-        WorldLoopExtension.runInPass(() -> script.onEvent("teleportInside", batracos, next));
-
-        assertThat(during).contains("hard to find");
-        verify(next).teleToLocation(any(Location.class));
-    }
-
-    @Test
     void foundry_shouldBeginToWork_whenHellboundGrowsLater() {
         ServerValuesFixture.startEmpty();
         final AnomicFoundry script = script(AnomicFoundry.class);
@@ -200,30 +178,6 @@ class ReadyForTheNextTest {
 
         assertThat(before).isEmpty();
         assertThat(spawned).isNotEmpty();
-    }
-
-    @Test
-    void anais_shouldLightTheFirstBurnerInEachFight() {
-        final Anais script = script(Anais.class);
-        set(script, "divineBurners", new ArrayList<>());
-        final List<Npc> burners = new ArrayList<>();
-        final Npc anais = spawn(25701);
-        WorldLoopExtension.runInPass(() -> {
-            for (int i = 0; i < 4; i++) {
-                burners.add(spawn(18915));
-                script.onSpawn(burners.getLast());
-            }
-            script.onSpawn(anais);
-            script.onAttack(anais, player(1), 1, false);
-            // Its timer lights the next one and counts on.
-            script.onEvent("CHECK", anais, null);
-            Mockito.clearInvocations(burners.getFirst());
-
-            script.onSpawn(anais);
-            script.onAttack(anais, player(1), 1, false);
-        });
-
-        verify(burners.getFirst()).setDisplayEffect(1);
     }
 
     @Test
