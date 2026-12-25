@@ -68,6 +68,11 @@ public final class RecordingListener implements SessionListener {
     }
 
     @Override
+    public void refused(IntentKind kind) {
+        record("refused " + kind);
+    }
+
+    @Override
     public void failed(Throwable cause) {
         failures.add(cause);
         record("failed");
