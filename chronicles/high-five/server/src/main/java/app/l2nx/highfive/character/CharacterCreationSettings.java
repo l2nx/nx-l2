@@ -9,7 +9,11 @@ import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** @param races that a new character may be of */
+/**
+ * New characters.
+ *
+ * @param races that a new character may be of
+ */
 @ConfigurationProperties("l2nx.character.creation")
 public record CharacterCreationSettings(
         @DefaultValue({"human", "elf", "dark-elf", "orc", "dwarf", "kamael"})

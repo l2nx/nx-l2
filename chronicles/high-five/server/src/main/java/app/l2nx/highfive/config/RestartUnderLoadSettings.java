@@ -13,10 +13,13 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * @param cpu of the whole machine
- * @param memory of this process
- * @param waitForEvents no restart during a siege, nor while a player fights a raid boss, in the Olympiad, at an event or
- *     in an instance
+ * A restart in ten minutes when too much of the machine is in use.
+ *
+ * @param enabled whether there is one
+ * @param cpu look at the processor of the whole machine
+ * @param memory look at the memory of the server
+ * @param waitForEvents no restart during a siege, nor while a player fights a raid boss, in the Olympiad, at an event
+ *     or in an instance
  * @param percentage in use, above which the server restarts
  * @param interval between two looks
  */

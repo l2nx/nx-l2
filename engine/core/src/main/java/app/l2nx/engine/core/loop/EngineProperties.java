@@ -11,15 +11,19 @@ import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * @param passMin minimum distance from a pass to the next one run for queued input, which joins that pass; a due
- *     timer or periodic system runs on time and takes the queued input along
+ * The world loop, on which the game runs.
+ *
+ * @param passMin minimum distance from a pass to the next one run for queued input, which joins that pass; a due timer
+ *     or periodic system runs on time and takes the queued input along
  * @param passBudget a pass longer than this is counted and logged with its phase breakdown
  * @param triggerDepth generations of same-pass work drained in the side-effect phase
  * @param packetsPerPass items one ready input source gives per pass
  * @param deadlineBudget timers fired in one pass may take this long together; the rest waits for the next pass, so a
  *     backlog of timers cannot hold back client input
- * @param inputBudget input run in one pass may take this long together, at least one item runs; the rest waits for the next pass
- * @param blockedPassWarning a pass running longer than this gets the loop thread's stack logged, once per multiple of this duration
+ * @param inputBudget input run in one pass may take this long together, at least one item runs; the rest waits for the
+ *     next pass
+ * @param blockedPassWarning a pass running longer than this gets the loop thread's stack logged, once per multiple of
+ *     this duration
  * @param blockedPassExit a pass running longer than this exits the process; {@code null} keeps a blocked loop running
  */
 @Builder(toBuilder = true)

@@ -16,8 +16,12 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
+ * A restart by the clock of the server.
+ *
+ * @param enabled whether there is one
  * @param announced whether a player is told the next one when they enter
  * @param countdown players see it before the restart
+ * @param times of the day, in quotes: {@code "08:00, 20:00"}
  * @param days empty for every day
  */
 @Validated

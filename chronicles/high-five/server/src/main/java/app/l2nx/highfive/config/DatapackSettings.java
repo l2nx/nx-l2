@@ -9,7 +9,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
-/** @param parseInParallel a shorter start for more load on the processor */
+/**
+ * The data files of the game.
+ *
+ * @param folder the one that holds {@code data}
+ * @param parseInParallel a shorter start for more load on the processor
+ */
 @Validated
 @ConfigurationProperties("l2nx.game.datapack")
 public record DatapackSettings(

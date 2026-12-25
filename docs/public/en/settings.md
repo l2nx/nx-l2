@@ -1,0 +1,813 @@
+---
+title: Settings of the game server
+description: Every setting of the nx-l2 game server under l2nx, its default and what it does.
+---
+
+All settings of the game server that stand in `config/application.yaml`; where else one can be set, and what a mistake
+does, is told in [operations](/core/operations/#configuration). Whoever sets nothing gets the defaults. The rules of the
+game that are not here yet are in the `.ini` files of `config/`.
+
+Each group has the beginning of the names as its title: `client.port` under `l2nx.game` is `l2nx.game.client.port`. A
+time has its unit, such as `500ms`, `30s`, `5m`, `6h` or `7d`. A list is written with commas or as a list of YAML.
+
+## l2nx.ai
+
+Read at the start.
+
+What monsters do by themselves.
+
+| Setting         | Default | Meaning                                            |
+| --------------- | ------- | -------------------------------------------------- |
+| `think-cadence` | `1s`    | how often each of them thinks, a multiple of 50 ms |
+
+## l2nx.character.creation
+
+`//reload config` changes these while the server runs.
+
+New characters.
+
+| Setting | Default                                    | Meaning                        |
+| ------- | ------------------------------------------ | ------------------------------ |
+| `races` | `human, elf, dark-elf, orc, dwarf, kamael` | that a new character may be of |
+
+## l2nx.chat.moderation
+
+`//reload config` changes these while the server runs.
+
+Chat bans by voiced commands.
+
+| Setting    | Default | Meaning                                                            |
+| ---------- | ------- | ------------------------------------------------------------------ |
+| `commands` | `true`  | `.banchat` and `.unbanchat`, for those whose access level has them |
+
+## l2nx.clan-hall-siege
+
+`//reload config` changes these while the server runs.
+
+The battle for a clan hall that is won and not bought.
+
+| Setting          | Default | Meaning                            |
+| ---------------- | ------- | ---------------------------------- |
+| `min-clan-level` | `4`     | for a clan that wants to take part |
+| `max-attackers`  | `500`   | clans that may register            |
+| `flags-per-clan` | `1`     | headquarters a clan may put up     |
+
+### fame
+
+For who stands in the battle.
+
+| Setting         | Default | Meaning                        |
+| --------------- | ------- | ------------------------------ |
+| `fame.enabled`  | `false` | whether there is any           |
+| `fame.amount`   | `0`     | each time                      |
+| `fame.interval` | `0s`    | between two times, 0 for never |
+
+## l2nx.development
+
+`//reload config` changes these while the server runs.
+
+For whoever works on the server, never for one with players.
+
+| Setting          | Default | Meaning                                                  |
+| ---------------- | ------- | -------------------------------------------------------- |
+| `log-load-times` | `false` | how long each part of the start has taken                |
+| `without-quests` | `false` | no script is loaded, the sieges of clan halls among them |
+| `without-spawns` | `false` | no NPC appears                                           |
+| `log-quests`     | `false` | each quest as it is loaded                               |
+| `log-scripts`    | `false` | each script as it is loaded                              |
+
+## l2nx.engine
+
+Read at the start.
+
+The world loop, on which the game runs.
+
+| Setting                | Default | Meaning                                                                                                                                                                |
+| ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pass-min`             | `5ms`   | minimum distance from a pass to the next one run for queued input, which joins that pass; a due timer or periodic system runs on time and takes the queued input along |
+| `pass-budget`          | `50ms`  | a pass longer than this is counted and logged with its phase breakdown                                                                                                 |
+| `trigger-depth`        | `8`     | generations of same-pass work drained in the side-effect phase                                                                                                         |
+| `packets-per-pass`     | `16`    | items one ready input source gives per pass                                                                                                                            |
+| `deadline-budget`      | `25ms`  | timers fired in one pass may take this long together; the rest waits for the next pass, so a backlog of timers cannot hold back client input                           |
+| `input-budget`         | `10ms`  | input run in one pass may take this long together, at least one item runs; the rest waits for the next pass                                                            |
+| `blocked-pass-warning` | `2s`    | a pass running longer than this gets the loop thread's stack logged, once per multiple of this duration                                                                |
+| `blocked-pass-exit`    | none    | a pass running longer than this exits the process; `null` keeps a blocked loop running                                                                                 |
+
+## l2nx.flood-protection
+
+`//reload config` changes these while the server runs.
+
+How long a client waits at least before it does the same again, 0 for no limit. What comes sooner is refused; game masters are not held back. Counted in ticks of 100 ms, a part of one as a whole.
+
+| Setting            | Default   | Meaning                                                         |
+| ------------------ | --------- | --------------------------------------------------------------- |
+| `roll-dice`        | `4200ms`  | a throw of the dice                                             |
+| `summon-by-item`   | `1600ms`  | a pet or a mount called by an item                              |
+| `hero-voice`       | `10000ms` | a line of a hero to everybody                                   |
+| `global-chat`      | `500ms`   | the shout and trade chat when it reaches everybody online       |
+| `subclass`         | `2000ms`  | a change of the subclass                                        |
+| `drop-item`        | `1000ms`  | an item laid on the ground                                      |
+| `follow-link`      | `300ms`   | a link of a dialog or of the community board                    |
+| `multisell`        | `1000ms`  | a list of a multisell                                           |
+| `transaction`      | `1000ms`  | whatever else moves items or adena                              |
+| `craft`            | `300ms`   | an item made by a recipe                                        |
+| `character-select` | `3000ms`  | a character that enters the game                                |
+| `item-auction`     | `900ms`   | a look at the item auction                                      |
+| `player-action`    | `100ms`   | a click on an object, an attack, a skill to learn or to enchant |
+
+## l2nx.game.accounts
+
+`//reload config` changes these while the server runs.
+
+| Setting          | Default | Meaning                                   |
+| ---------------- | ------- | ----------------------------------------- |
+| `max-characters` | `7`     | 0 for no limit; High Five shows 7 at most |
+
+## l2nx.game.client
+
+Read at the start.
+
+Where players connect.
+
+| Setting | Default   | Meaning                                                                                    |
+| ------- | --------- | ------------------------------------------------------------------------------------------ |
+| `host`  | `0.0.0.0` | an address, no name: a name would need DNS at the start. High Five connects over IPv4 only |
+| `port`  | `7777`    | 0 lets the system pick a free one; the login server is told the one that is open           |
+
+## l2nx.game.datapack
+
+Read at the start.
+
+The data files of the game.
+
+| Setting             | Default | Meaning                                        |
+| ------------------- | ------- | ---------------------------------------------- |
+| `folder`            | `.`     | the one that holds `data`                      |
+| `parse-in-parallel` | `false` | a shorter start for more load on the processor |
+
+## l2nx.game.hardware-id
+
+`//reload config` changes these while the server runs.
+
+What a client says about the computer it runs on. Only a modified client sends it.
+
+| Setting       | Default | Meaning                                                                 |
+| ------------- | ------- | ----------------------------------------------------------------------- |
+| `enabled`     | `false` | whether anybody is asked for it                                         |
+| `required`    | `false` | who sends none has to leave                                             |
+| `max-players` | `0`     | of one computer, 0 for no limit; a limit makes the hardware id required |
+| `fresh`       | `false` | it has to come at every entry, one from an earlier entry does not count |
+| `check-delay` | `5s`    | after the entry, the time the client has to send it                     |
+
+## l2nx.game.listing
+
+`//reload config` changes these while the server runs.
+
+How the server list of the client shows this server. A game master changes it in play by command.
+
+| Setting       | Default | Meaning                                                                                                                    |
+| ------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `types`       | `free`  | the labels of the server, several at once if needed (`normal`, `relax`, `test`, `no-label`, `restricted`, `event`, `free`) |
+| `age`         | `0`     | 15 or 18; any other value shows as none                                                                                    |
+| `brackets`    | `false` | whether [] stands before the name                                                                                          |
+| `max-players` | `2000`  | in the game at once                                                                                                        |
+
+## l2nx.game.names
+
+`//reload config` changes these while the server runs.
+
+What a name must look like, besides the letters and digits the server allows anyway.
+
+| Setting     | Default | Meaning                                                                 |
+| ----------- | ------- | ----------------------------------------------------------------------- |
+| `character` | `.*`    | a regular expression, `"[A-Z][a-z]*"` for a capital first and no digits |
+| `pet`       | `.*`    | the same for a pet                                                      |
+| `clan`      | `.*`    | the same for a clan and its subunits                                    |
+
+## l2nx.game.registration
+
+Read at the start.
+
+What this server asks the login server for the first time; afterwards it keeps the id it was given.
+
+| Setting           | Default | Meaning                                              |
+| ----------------- | ------- | ---------------------------------------------------- |
+| `server-id`       | `1`     | also decides the name in the server list: 1 is Bartz |
+| `accept-other-id` | `true`  | whether another id will do when this one is taken    |
+
+## l2nx.game.restart.scheduled
+
+Read at the start.
+
+A restart by the clock of the server.
+
+| Setting     | Default     | Meaning                                                                                            |
+| ----------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `enabled`   | `false`     | whether there is one                                                                               |
+| `announced` | `false`     | whether a player is told the next one when they enter                                              |
+| `countdown` | `10m`       | players see it before the restart                                                                  |
+| `times`     | `08:00`     | of the day, in quotes: `"08:00, 20:00"`                                                            |
+| `days`      | `wednesday` | empty for every day (`monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday`) |
+
+## l2nx.game.restart.under-load
+
+Read at the start.
+
+A restart in ten minutes when too much of the machine is in use.
+
+| Setting           | Default | Meaning                                                                                                          |
+| ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `enabled`         | `false` | whether there is one                                                                                             |
+| `cpu`             | `true`  | look at the processor of the whole machine                                                                       |
+| `memory`          | `false` | look at the memory of the server                                                                                 |
+| `wait-for-events` | `true`  | no restart during a siege, nor while a player fights a raid boss, in the Olympiad, at an event or in an instance |
+| `percentage`      | `95`    | in use, above which the server restarts                                                                          |
+| `interval`        | `1m`    | between two looks                                                                                                |
+
+## l2nx.geo
+
+Read at the start.
+
+The ground the world stands on. Read once, when the world loads.
+
+| Setting                | Default                             | Meaning                                                                                          |
+| ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `folder`               | `./data/geodata/`                   | of the geodata, below the datapack                                                               |
+| `pathfinding`          | `true`                              | whether a way around an obstacle is searched                                                     |
+| `search-areas`         | `100, 128, 192, 256, 320, 384, 500` | sides of the squares a way is searched in, in cells; one that needs a larger square is not found |
+| `straightening-passes` | `3`                                 | at most so many over a way that is found                                                         |
+
+### weights
+
+What a step costs. The search takes the cheapest way.
+
+| Setting              | Default | Meaning                   |
+| -------------------- | ------- | ------------------------- |
+| `weights.open`       | `0.5`   | on open ground            |
+| `weights.near-wall`  | `2`     | next to a wall            |
+| `weights.obstructed` | `3`     | onto an obstacle          |
+| `weights.diagonal`   | `0.707` | diagonally on open ground |
+
+## l2nx.geo.editor
+
+`//reload config` changes these while the server runs.
+
+The editor of the geodata for game masters.
+
+| Setting  | Default    | Meaning                                                                      |
+| -------- | ---------- | ---------------------------------------------------------------------------- |
+| `folder` | `./saves/` | where the commands of a game master save changed geodata, below the datapack |
+
+## l2nx.gracia
+
+`//reload config` changes these while the server runs.
+
+The three seeds of Gracia; the players are those of a command channel.
+
+### destruction
+
+The Seed of Destruction.
+
+| Setting                   | Default | Meaning                     |
+| ------------------------- | ------- | --------------------------- |
+| `destruction.tiat-kills`  | `10`    | open the seed               |
+| `destruction.open-for`    | `12h`   | how long it stays open then |
+| `destruction.min-level`   | `75`    | of a player who enters      |
+| `destruction.min-players` | `36`    | who enter together          |
+| `destruction.max-players` | `45`    | who enter together          |
+
+### infinity
+
+The Seed of Infinity.
+
+| Setting                     | Default  | Meaning                                                                                                                                                        |
+| --------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `infinity.cohemenes-kills`  | `10`     | end stage 1                                                                                                                                                    |
+| `infinity.ekimus-kills`     | `5`      | end stage 2, and the seed is open for a day, which is stage 3                                                                                                  |
+| `infinity.erosion-defences` | `10`     | that are won end stage 4                                                                                                                                       |
+| `infinity.cycle-day`        | `monday` | stage 1 begins again, whatever the stage was; what has been counted in it stays (`monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday`) |
+| `infinity.cycle-hour`       | `12`     | of that day, by the clock of the server                                                                                                                        |
+
+### erosion-attack
+
+The Hall of Erosion, to take it.
+
+| Setting                      | Default | Meaning            |
+| ---------------------------- | ------- | ------------------ |
+| `erosion-attack.min-players` | `18`    | who enter together |
+| `erosion-attack.max-players` | `27`    | who enter together |
+
+### erosion-defence
+
+The Hall of Erosion, to hold it. How many of the undead go on retail is not known. One of them kills a seed in 15 to 19 seconds, and one dead seed loses the run.
+
+| Setting                           | Default | Meaning                                                                                 |
+| --------------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `erosion-defence.min-players`     | `18`    | who enter together                                                                      |
+| `erosion-defence.max-players`     | `27`    | who enter together                                                                      |
+| `erosion-defence.undead`          | `1`     | so many of them near a tumor that revives go to the nearest Unstable Seed of Generation |
+| `erosion-defence.undead-interval` | `60s`   | as many go again after it, while the tumor lives                                        |
+
+### heart-attack
+
+The Heart of Infinity, to take it.
+
+| Setting                    | Default | Meaning            |
+| -------------------------- | ------- | ------------------ |
+| `heart-attack.min-players` | `18`    | who enter together |
+| `heart-attack.max-players` | `27`    | who enter together |
+
+### heart-defence
+
+The Heart of Infinity, to hold it.
+
+| Setting                           | Default | Meaning                                        |
+| --------------------------------- | ------- | ---------------------------------------------- |
+| `heart-defence.min-players`       | `18`    | who enter together                             |
+| `heart-defence.max-players`       | `27`    | who enter together                             |
+| `heart-defence.devourer-interval` | `60s`   | between two Soul Devourers that go to Ekimus   |
+| `heart-defence.devourer-delay`    | `10s`   | is added to it for each tumor that is dead     |
+| `heart-defence.devourer-limit`    | `20`    | the run is lost with this one that reaches him |
+
+## l2nx.gslink
+
+Read at the start.
+
+GS-link settings both servers share; address, TLS and keepalive are Spring Boot's `spring.grpc.*`.
+
+| Setting  | Default | Meaning                                                                                                                  |
+| -------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `secret` | none    | shared by both servers, 32 characters or more, without which they do not start; sent as `authorization: Bearer <secret>` |
+
+### reconnect-delay
+
+Delay before the game server opens a new stream after one ended: `initial`, doubling up to `max`.
+
+| Setting                   | Default | Meaning              |
+| ------------------------- | ------- | -------------------- |
+| `reconnect-delay.initial` | `1s`    | before the first try |
+| `reconnect-delay.max`     | `30s`   | before any later one |
+
+## l2nx.languages
+
+`//reload config` changes these while the server runs.
+
+The languages a player may read the server in; their texts are in `data/lang`.
+
+| Setting    | Default | Meaning                                                                                       |
+| ---------- | ------- | --------------------------------------------------------------------------------------------- |
+| `fallback` | `en`    | for a player who has not chosen; every protocol offers it                                     |
+| `command`  | `true`  | `.lang`, by which a player changes the language; the question at the first entry needs it too |
+
+### offered
+
+For each client protocol, in the order a player sees them. The letters of all four were seen in an English client of 267 on a Windows with Russian; one without Cyrillic was not tried.
+
+| Setting        | Default          | Meaning                     |
+| -------------- | ---------------- | --------------------------- |
+| `offered.p267` | `ru, en, uk, es` | to a client of High Five    |
+| `offered.p557` | `ru, en, uk, es` | to a client of protocol 557 |
+
+## l2nx.mail
+
+Read at the start.
+
+The postbox rules; the defaults are the retail values.
+
+| Setting           | Default | Meaning                                                                   |
+| ----------------- | ------- | ------------------------------------------------------------------------- |
+| `enabled`         | `true`  | whether there is a postbox                                                |
+| `max-attachments` | `8`     | items one letter may carry                                                |
+| `mailbox-limit`   | `240`   | letters in the inbox and in the sent box, each                            |
+| `expiry`          | `360h`  | how long a letter stays                                                   |
+| `cod-expiry`      | `12h`   | the same for a letter whose receiver has to pay                           |
+| `send-interval`   | `10s`   | minimum time between two sends of a character; zero sends without a pause |
+| `expiry-poll`     | `1m`    | how often expired letters are looked for                                  |
+
+### attachments
+
+Items that travel with a letter.
+
+| Setting                       | Default | Meaning                                                                 |
+| ----------------------------- | ------- | ----------------------------------------------------------------------- |
+| `attachments.enabled`         | `true`  | whether any may                                                         |
+| `attachments.peace-zone-only` | `true`  | attachment actions (send, receive, return, cancel) only in a peace zone |
+| `attachments.deny-in-combat`  | `false` | whether somebody in a fight cannot send or take them                    |
+| `attachments.deny-when-dead`  | `false` | whether somebody dead cannot send or take them                          |
+
+### fee
+
+What the sender pays, in adena.
+
+| Setting              | Default | Meaning        |
+| -------------------- | ------- | -------------- |
+| `fee.base`           | `100`   | for the letter |
+| `fee.per-attachment` | `1000`  | for each item  |
+
+## l2nx.movement
+
+Read at the start.
+
+How often the position of who walks is worked out.
+
+| Setting          | Default | Meaning               |
+| ---------------- | ------- | --------------------- |
+| `player-cadence` | `50ms`  | of a player           |
+| `npc-cadence`    | `100ms` | of any other creature |
+
+## l2nx.network
+
+Read at the start.
+
+The connections of the clients of a server.
+
+| Setting                    | Default | Meaning                                                                                                             |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `transport`                | `auto`  | how the server talks to the system; `auto` is epoll on Linux and NIO elsewhere (`auto`, `epoll`, `nio`, `io-uring`) |
+| `worker-threads`           | `0`     | 0 takes half of the available processors, at most 8                                                                 |
+| `max-frame`                | `16KB`  | the largest packet a client may send                                                                                |
+| `ping-interval`            | `30s`   | game server, once the account is accepted: a client that is silent so long gets a ping                              |
+| `ping-misses`              | `3`     | game server: so many pings in a row without an answer close the connection                                          |
+| `handshake-timeout`        | `10s`   | from the connection to the protocol version, on the login server to `AuthGameGuard`                                 |
+| `auth-timeout`             | `60s`   | from the connection to an account that is accepted                                                                  |
+| `inbound-queue-limit`      | `256`   | game server: packets of one client that may wait; with more the server reads no further until half have run         |
+| `packets-per-drain`        | `16`    | game server: packets of one client that run before it is the turn of the next                                       |
+| `max-concurrent-drains`    | `32`    | game server: clients whose packets run at the same time                                                             |
+| `write-buffer-low`         | `32KB`  | a slow client counts as recovered when less than this waits for it                                                  |
+| `write-buffer-high`        | `128KB` | a client counts as slow when more than this waits for it                                                            |
+| `outbound-limit`           | `1MB`   | unsent bytes that close the connection                                                                              |
+| `flush-interval`           | `25ms`  | average time between two flushes of one connection under load                                                       |
+| `slow-client-timeout`      | `10s`   | a client that stays slow so long is disconnected                                                                    |
+| `connections-per-ip`       | `10`    | open at once from one IPv4 address or one IPv6 /64                                                                  |
+| `accept-per-ip-per-second` | `5`     | new ones in a second from one IPv4 address or one IPv6 /64                                                          |
+| `max-connections`          | `10000` | open at once in all                                                                                                 |
+| `shutdown-quiet-period`    | `2s`    | at a stop: silence before the network threads end                                                                   |
+| `shutdown-timeout`         | `15s`   | at a stop: the most that each step of the network may take                                                          |
+
+### decode-error-limit
+
+Game server: packets that cannot be read or that fail, more of which close the connection.
+
+| Setting                     | Default | Meaning              |
+| --------------------------- | ------- | -------------------- |
+| `decode-error-limit.count`  | `10`    | so many are forgiven |
+| `decode-error-limit.window` | `60s`   | within this time     |
+
+### rate-limit
+
+What one client may send. The server stops reading from who sends more, until it has caught up.
+
+| Setting                          | Default | Meaning                                                                                          |
+| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `rate-limit.paused-before-close` | `30s`   | how long a connection may stand paused for its rate within a minute; longer closes it as a flood |
+
+### rate-limit.packets
+
+A frame costs one packet. `per-second` is at most one per nanosecond, the fastest refill Bucket4j accepts.
+
+| Setting                         | Default | Meaning                |
+| ------------------------------- | ------- | ---------------------- |
+| `rate-limit.packets.burst`      | `200`   | at once                |
+| `rate-limit.packets.per-second` | `100`   | in a second, over time |
+
+### rate-limit.bytes
+
+A frame costs its length, the length header included.
+
+| Setting                       | Default | Meaning                       |
+| ----------------------------- | ------- | ----------------------------- |
+| `rate-limit.bytes.burst`      | `256KB` | at once, at least `max-frame` |
+| `rate-limit.bytes.per-second` | `64KB`  | in a second, over time        |
+
+## l2nx.olympiad
+
+`//reload config` changes these while the server runs.
+
+The Grand Olympiad. The defaults are those of the official game.
+
+| Setting                 | Default | Meaning                                                |
+| ----------------------- | ------- | ------------------------------------------------------ |
+| `enabled`               | `true`  | whether it is held                                     |
+| `monthly-winners-shown` | `true`  | the tables show the last month, else how it stands now |
+
+### schedule
+
+When matches are held.
+
+| Setting               | Default | Meaning                                                     |
+| --------------------- | ------- | ----------------------------------------------------------- |
+| `schedule.start`      | `18:00` | of the matches of a day, by the clock of the server         |
+| `schedule.length`     | `6h`    | of the matches of a day; ten minutes and its multiples      |
+| `schedule.validation` | `24h`   | after the end of a period, before the next one begins       |
+| `schedule.week`       | `7d`    | after it nobles get their weekly points and may fight again |
+
+### own-period
+
+Another length than from one first day of a month to the next.
+
+| Setting              | Default                                                          | Meaning                                                                                                  |
+| -------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `own-period.enabled` | `false`                                                          | whether the rest of this group counts                                                                    |
+| `own-period.unit`    | `month`                                                          | of the length (`day`, `week`, `month`)                                                                   |
+| `own-period.count`   | `1`                                                              | so many units; at least 7 when the unit is a day                                                         |
+| `own-period.days`    | `monday, tuesday, wednesday, thursday, friday, saturday, sunday` | on which matches are held (`monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday`) |
+
+### participants
+
+How many have to register before a match can be drawn.
+
+| Setting                    | Default | Meaning                                                                    |
+| -------------------------- | ------- | -------------------------------------------------------------------------- |
+| `participants.classed`     | `11`    | for a match within a class                                                 |
+| `participants.non-classed` | `11`    | for a match between classes                                                |
+| `participants.teams`       | `6`     | of three                                                                   |
+| `participants.shown-up-to` | `100`   | who asks reads "fewer" or "more than" this number, 0 for the number itself |
+
+### match
+
+One match.
+
+| Setting                            | Default | Meaning                                             |
+| ---------------------------------- | ------- | --------------------------------------------------- |
+| `match.buffs`                      | `5`     | a noble may take before it                          |
+| `match.teleport-after`             | `120s`  | it is announced to those who fight                  |
+| `match.length`                     | `5m`    | after which nobody has won                          |
+| `match.announced`                  | `true`  | by the managers of the Olympiad in the towns        |
+| `match.logged`                     | `false` | with its outcome                                    |
+| `match.forbidden-items`            | none    | ids; who wears one has it in the bag then           |
+| `match.blessed-spiritshots-barred` | `false` | whether they do not work                            |
+| `match.enchant-limit`              | `-1`    | items count as enchanted no higher, -1 for no limit |
+
+### points
+
+The points of a noble.
+
+| Setting                      | Default | Meaning                                                    |
+| ---------------------------- | ------- | ---------------------------------------------------------- |
+| `points.start`               | `10`    | of who becomes a noble                                     |
+| `points.weekly`              | `10`    | added each week                                            |
+| `points.max-per-match`       | `10`    | won or lost                                                |
+| `points.divider-classed`     | `5`     | the loser pays the points of the weaker side divided by it |
+| `points.divider-non-classed` | `5`     | the same in matches between classes                        |
+
+### weekly-matches
+
+How many a noble may fight in a week.
+
+| Setting                      | Default | Meaning                |
+| ---------------------------- | ------- | ---------------------- |
+| `weekly-matches.total`       | `70`    | of all kinds           |
+| `weekly-matches.non-classed` | `60`    | between classes        |
+| `weekly-matches.classed`     | `30`    | within a class         |
+| `weekly-matches.teams`       | `10`    | of three against three |
+
+### rewards
+
+What the winner of a match gets, an item and its amount.
+
+| Setting               | Default    | Meaning           |
+| --------------------- | ---------- | ----------------- |
+| `rewards.classed`     | `13722x50` | within a class    |
+| `rewards.non-classed` | `13722x40` | between classes   |
+| `rewards.teams`       | `13722x85` | each of the three |
+
+### passes
+
+What a noble gets for a period, by the place among those of the same class.
+
+| Setting              | Default | Meaning                       |
+| -------------------- | ------- | ----------------------------- |
+| `passes.item`        | `13722` | its id                        |
+| `passes.min-matches` | `15`    | who fought fewer gets nothing |
+| `passes.per-point`   | `1000`  | so many of the item           |
+| `passes.hero`        | `200`   | points of a hero on top       |
+| `passes.rank1`       | `100`   | points of the best percent    |
+| `passes.rank2`       | `75`    | points up to a tenth          |
+| `passes.rank3`       | `55`    | points up to a quarter        |
+| `passes.rank4`       | `40`    | points up to a half           |
+| `passes.rank5`       | `30`    | points of the others          |
+
+## l2nx.password
+
+Read at the start.
+
+The hashing of passwords, which takes a processor core for its time.
+
+| Setting                 | Default | Meaning                                                                |
+| ----------------------- | ------- | ---------------------------------------------------------------------- |
+| `max-concurrent-hashes` | `2`     | hashes made at once, 0 for half of the available processors, at most 4 |
+| `max-queued-hashes`     | `256`   | hashes that may wait for a thread; one more is refused at once         |
+
+## l2nx.persistence
+
+Read at the start.
+
+How what happens in the game gets into the database.
+
+| Setting                    | Default | Meaning                                                                                                             |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `write-behind-interval`    | `30s`   | the window of each aggregate: a crash loses at most this much of its progress                                       |
+| `linked-share`             | `5ms`   | how long the loop works on linked saves before it goes on with the game; with zero it takes one aggregate at a time |
+| `last-saves-stall-timeout` | `60s`   | at a stop: the server gives up when no save has succeeded for so long                                               |
+| `last-saves-timeout`       | `140s`  | at a stop: the server gives up after so long in all                                                                 |
+
+## l2nx.players-per-address
+
+`//reload config` changes these while the server runs.
+
+How many players may come from one address, 0 for no limit.
+
+| Setting                 | Default     | Meaning                                                         |
+| ----------------------- | ----------- | --------------------------------------------------------------- |
+| `in-game`               | `0`         | in the game                                                     |
+| `olympiad`              | `0`         | registered for the Olympiad                                     |
+| `event`                 | `0`         | registered for one event                                        |
+| `offline-play`          | `0`         | hunting on without their players                                |
+| `offline-play-premium`  | `0`         | instead of `offline-play` for a premium player                  |
+| `count-offline-traders` | `false`     | whether a store that goes on without its player keeps the place |
+| `allowlist`             | `127.0.0.1` | addresses that may have more                                    |
+
+## l2nx.pvp
+
+`//reload config` changes these while the server runs.
+
+Fights between players.
+
+| Setting           | Default | Meaning                                                         |
+| ----------------- | ------- | --------------------------------------------------------------- |
+| `murderer-counts` | `false` | whether a victory over a player with karma counts as one in PvP |
+
+### flag
+
+The purple name of who attacks a player.
+
+| Setting               | Default | Meaning                                                                 |
+| --------------------- | ------- | ----------------------------------------------------------------------- |
+| `flag.after-innocent` | `2m`    | how long it lasts after a hit on a player without a flag                |
+| `flag.after-flagged`  | `1m`    | how long it lasts after a hit on a player with one                      |
+| `flag.at-raids`       | `false` | an attack on a raid boss gives it too                                   |
+| `flag.at-champions`   | `false` | an attack on a champion gives it too                                    |
+| `flag.by-servitor`    | `false` | the same for the owner of a servitor or a pet that attacks one of these |
+
+### drop
+
+What a player loses at death.
+
+| Setting                | Default                                                                                                                                                            | Meaning                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `drop.min-murders`     | `6`                                                                                                                                                                | a player with karma and fewer of them loses nothing |
+| `drop.game-masters`    | `false`                                                                                                                                                            | whether they lose something too                     |
+| `drop.never-items`     | `57, 1147, 425, 1146, 461, 10, 2368, 7, 6, 2370, 2369, 6842, 6611, 6612, 6613, 6614, 6615, 6616, 6617, 6618, 6619, 6620, 6621, 7694, 8181, 5575, 9388, 9389, 9390` | ids of items that stay; adena stays anyway          |
+| `drop.never-pet-items` | `2375, 3500, 3501, 3502, 4422, 4423, 4424, 4425, 6648, 6649, 6650`                                                                                                 | ids of items of pets that stay                      |
+
+### anti-feed
+
+A kill that looks arranged gives neither points nor reputation.
+
+| Setting                     | Default | Meaning                                                       |
+| --------------------------- | ------- | ------------------------------------------------------------- |
+| `anti-feed.enabled`         | `false` | whether kills are looked at                                   |
+| `anti-feed.same-address`    | `true`  | killer and killed come from one address                       |
+| `anti-feed.unknown-address` | `true`  | as from one address, when one of them has lost the connection |
+| `anti-feed.interval`        | `2m`    | the killed died before in this time, 0 for no such check      |
+
+## l2nx.raid-boss
+
+`//reload config` changes these while the server runs.
+
+The grand bosses: when each of them comes back and what it asks of who enters.
+
+### antharas
+
+| Setting                   | Default | Meaning                                                                  |
+| ------------------------- | ------- | ------------------------------------------------------------------------ |
+| `antharas.gathering`      | `20m`   | between the first one who enters and the boss, for the others to come in |
+| `antharas.respawn`        | `120h`  | after its death                                                          |
+| `antharas.respawn-spread` | `24h`   | so much earlier or later at most, by chance                              |
+| `antharas.greets-heroes`  | `true`  | says something else when a hero is among those who came                  |
+
+### valakas
+
+| Setting                  | Default | Meaning                                                                  |
+| ------------------------ | ------- | ------------------------------------------------------------------------ |
+| `valakas.gathering`      | `30m`   | between the first one who enters and the boss, for the others to come in |
+| `valakas.respawn`        | `120h`  | after its death                                                          |
+| `valakas.respawn-spread` | `24h`   | so much earlier or later at most, by chance                              |
+| `valakas.greets-heroes`  | `true`  | says something else when a hero is among those who came                  |
+
+### baium
+
+| Setting                | Default | Meaning                                                 |
+| ---------------------- | ------- | ------------------------------------------------------- |
+| `baium.respawn`        | `120h`  | after its death                                         |
+| `baium.respawn-spread` | `3h`    | so much earlier or later at most, by chance             |
+| `baium.greets-heroes`  | `true`  | says something else when a hero is among those who came |
+
+### core
+
+| Setting               | Default | Meaning                                     |
+| --------------------- | ------- | ------------------------------------------- |
+| `core.respawn`        | `30h`   | after its death                             |
+| `core.respawn-spread` | `2h`    | so much earlier or later at most, by chance |
+
+### orfen
+
+| Setting                | Default | Meaning                                     |
+| ---------------------- | ------- | ------------------------------------------- |
+| `orfen.respawn`        | `48h`   | after its death                             |
+| `orfen.respawn-spread` | `2h`    | so much earlier or later at most, by chance |
+
+### queen-ant
+
+| Setting                    | Default | Meaning                                     |
+| -------------------------- | ------- | ------------------------------------------- |
+| `queen-ant.respawn`        | `24h`   | after its death                             |
+| `queen-ant.respawn-spread` | `2h`    | so much earlier or later at most, by chance |
+
+### beleth
+
+| Setting                 | Default | Meaning                                     |
+| ----------------------- | ------- | ------------------------------------------- |
+| `beleth.respawn`        | `120h`  | after its death                             |
+| `beleth.respawn-spread` | `24h`   | so much earlier or later at most, by chance |
+| `beleth.min-players`    | `36`    | of the command channel that wants to enter  |
+
+## l2nx.raid-boss.support
+
+`//reload config` changes these while the server runs.
+
+What players and their servitors may do for a raid boss.
+
+| Setting         | Default | Meaning                       |
+| --------------- | ------- | ----------------------------- |
+| `heals-refused` | `false` | their heals do not work on it |
+| `buffs-refused` | `false` | their buffs do not work on it |
+
+## l2nx.replication
+
+Read at the start.
+
+How often the clients are told what they see.
+
+| Setting               | Default | Meaning                                                                                          |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `interval`            | `50ms`  | shortest time between two sends of what one creature shows to a few: HP, own state, effect icons |
+| `movement-interval`   | `100ms` | the same for what the viewers of a player see of its movement                                    |
+| `appearance-interval` | `100ms` | the same for what every viewer sees, the largest packet                                          |
+| `pass-budget`         | `10ms`  | sends of one pass may take this long together; the rest waits for the next pass                  |
+
+## l2nx.replication.crowd
+
+Read at the start.
+
+What a client is shown of a player that very many clients see.
+
+| Setting        | Default | Meaning                                                                                   |
+| -------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `near-viewers` | `400`   | so many of the nearest viewers see a player whole; with no more viewers than that, all do |
+| `near-refresh` | `2s`    | longest time until they are chosen again                                                  |
+
+## l2nx.replication.view
+
+Read at the start.
+
+How fast clients are shown a crowd that is new to them.
+
+| Setting        | Default | Meaning                                                                                                                   |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `fill-rate`    | `36MB`  | bytes in a second for all clients together                                                                                |
+| `unsent-limit` | `512KB` | a client that has not taken so much of what it was sent is passed over; more than `l2nx.network.outbound-limit` closes it |
+
+## l2nx.trade.private-store-distance
+
+`//reload config` changes these while the server runs.
+
+How far a new private store stands from what is there already, or the towns fill up.
+
+| Setting       | Default | Meaning                               |
+| ------------- | ------- | ------------------------------------- |
+| `from-player` | `50`    | to another player who sits in a store |
+| `from-npc`    | `100`   | to an NPC                             |
+
+## l2nx.underground-coliseum
+
+`//reload config` changes these while the server runs.
+
+The battles of parties in the Underground Coliseum.
+
+| Setting              | Default                                           | Meaning                                                                                                                                |
+| -------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`              | `FREQ=WEEKLY;BYDAY=FR,SA,SU;BYHOUR=21;BYMINUTE=0` | of the battles, as an RFC 5545 rule in the time zone of the server. It names its day and minute itself; COUNT and INTERVAL do not work |
+| `length`             | `2h`                                              | of the battles after a start                                                                                                           |
+| `announced`          | `false`                                           | whether everybody is told when they begin and end                                                                                      |
+| `party-size`         | `7`                                               | members a party needs at least                                                                                                         |
+| `resurrection-delay` | `10s`                                             | after a death in the arena                                                                                                             |
+
+## Others
+
+Read at the start.
+
+| Setting                       | Default | Meaning                                                                   |
+| ----------------------------- | ------- | ------------------------------------------------------------------------- |
+| `l2nx.database.schema`        | `game`  | The schema the server keeps its tables in.                                |
+| `l2nx.game.handle-quarantine` | `5m`    | How long the object id of something that is gone is not given to another. |

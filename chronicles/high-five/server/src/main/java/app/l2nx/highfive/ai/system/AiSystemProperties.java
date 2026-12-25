@@ -9,6 +9,11 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
+/**
+ * What monsters do by themselves.
+ *
+ * @param thinkCadence how often each of them thinks, a multiple of 50 ms
+ */
 @ConfigurationProperties("l2nx.ai")
 public record AiSystemProperties(@DefaultValue("1s") Duration thinkCadence) {
     public AiSystemProperties {

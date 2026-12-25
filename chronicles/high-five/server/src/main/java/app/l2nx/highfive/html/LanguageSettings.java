@@ -28,8 +28,11 @@ public record LanguageSettings(
     }
 
     /**
-     * For each client protocol, in the order a player sees them. The letters of all four were seen in an English client of
-     * 267 on a Windows with Russian; one without Cyrillic was not tried.
+     * For each client protocol, in the order a player sees them. The letters of all four were seen in an English
+     * client of 267 on a Windows with Russian; one without Cyrillic was not tried.
+     *
+     * @param p267 to a client of High Five
+     * @param p557 to a client of protocol 557
      */
     public record Offered(
             @DefaultValue({"ru", "en", "uk", "es"}) List<Language> p267,
