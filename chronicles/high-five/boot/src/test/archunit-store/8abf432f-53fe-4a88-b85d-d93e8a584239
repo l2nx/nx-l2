@@ -27,9 +27,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.Ai
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.foundAtcGludio> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.foundAtcGracia> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.ship> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.DemonPrince.DemonPrince.ATTACK_STATE> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Keltas.Keltas.spawnedKeltas> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Keltas.Keltas.spawnedMonsters> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Ranku.MY_TRACKING_SET> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry.atkIndex> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry.respawnTime> is set after the start

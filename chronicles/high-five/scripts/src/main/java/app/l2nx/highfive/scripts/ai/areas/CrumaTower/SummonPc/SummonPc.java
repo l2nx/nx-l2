@@ -19,78 +19,73 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.CrumaTower.SummonPc;
 
-import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Summon Pc AI.<br>
- * Summon the player to the NPC on attack.
+ * Two monsters of Cruma Tower that call whoever strikes them from afar to themselves.
+ *
  * @author Zoey76
  */
-public class SummonPc extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class SummonPc implements Script {
     private static final int PORTA = 20213;
     private static final int PERUM = 20221;
-
-    // Skill
     private static final SkillHolder SUMMON_PC = new SkillHolder(4161, 1);
+    private static final int FAR = 300;
+    private static final int NEAR = 100;
 
-    private SummonPc() {
-        addAttackId(PORTA, PERUM);
-        addSpellFinishedId(PORTA, PERUM);
+    private final Casting casting;
+    private final Movements movements;
+    private final NpcAi ai;
+
+    private final ScriptState<Call> calls = ScriptState.of(Call.class, Call::new);
+
+    private static final class Call {
+        private boolean underWay;
     }
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final int chance = getRandom(100);
-        final boolean attacked = npc.getVariables().getBoolean("attacked", false);
-        if ((npc.calculateDistance3D(attacker) > 300) && !attacked) {
-            if (chance < 50) {
-                if ((SUMMON_PC.getSkill().getMpConsume() < npc.getCurrentMp())
-                        && (SUMMON_PC.getSkill().getHpConsume() < npc.getCurrentHp())
-                        && !npc.isSkillDisabled(SUMMON_PC.getSkill())) {
-                    npc.setTarget(attacker);
-                    npc.doCast(SUMMON_PC.getSkill());
-                }
+    public void register(ScriptRegistration on) {
+        on.npc(PORTA, PERUM).attack(this::struck).castFinished(this::bring);
+    }
 
-                if ((SUMMON_PC.getSkill().getMpConsume() < npc.getCurrentMp())
-                        && (SUMMON_PC.getSkill().getHpConsume() < npc.getCurrentHp())
-                        && !npc.isSkillDisabled(SUMMON_PC.getSkill())) {
-                    npc.setTarget(attacker);
-                    npc.doCast(SUMMON_PC.getSkill());
-                    npc.getVariables().set("attacked", true);
-                }
-            }
-        } else if ((npc.calculateDistance3D(attacker) > 100) && !attacked) {
-            final Attackable monster = npc.asAttackable();
-            if (monster.getMostHated() != null) {
-                if ((((monster.getMostHated() == attacker) && (chance < 50)) || (chance < 10)) //
-                        && ((SUMMON_PC.getSkill().getMpConsume() < npc.getCurrentMp())
-                                && (SUMMON_PC.getSkill().getHpConsume() < npc.getCurrentHp())
-                                && !npc.isSkillDisabled(SUMMON_PC.getSkill()))) {
-                    npc.setTarget(attacker);
-                    npc.doCast(SUMMON_PC.getSkill());
-                    npc.getVariables().set("attacked", true);
-                }
-            }
+    private void struck(Attack attack) {
+        final Npc npc = attack.npc();
+        final Call call = calls.of(npc);
+        final int roll = ClockBridge.random().nextInt(100);
+        if (!call.underWay && (roll < chance(npc, attack.player())) && casting.canCast(npc, SUMMON_PC)) {
+            call.underWay = true;
+            casting.cast(npc, attack.player(), SUMMON_PC);
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if ((skill.getId() == SUMMON_PC.getSkillId())
-                && !npc.isDead()
-                && npc.getVariables().getBoolean("attacked", false)) {
-            player.teleToLocation(npc);
-            npc.getVariables().set("attacked", false);
+    private int chance(Npc npc, Player attacker) {
+        final double distance = npc.calculateDistance3D(attacker);
+        if (distance <= NEAR) {
+            return 0;
         }
+        return (distance > FAR) || (ai.enemyOf(npc) == attacker) ? 50 : 10;
     }
 
-    public static void main(String[] args) {
-        new SummonPc();
+    private void bring(Cast cast) {
+        final Call call = calls.of(cast.npc());
+        if (call.underWay
+                && (cast.skill().getId() == SUMMON_PC.getSkillId())
+                && !cast.npc().isDead()) {
+            call.underWay = false;
+            movements.teleport(cast.target(), cast.npc().getLocation());
+        }
     }
 }
