@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.Setting;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.repository.siege.CastleSiegeRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeRuinRepository;
 import app.l2nx.highfive.siege.MercTicketManager;
 import app.l2nx.highfive.siege.SiegeManager;
+import app.l2nx.highfive.siege.SiegeSettings;
 import app.l2nx.highfive.siege.repository.CastleSiegeClanRepository;
 import app.l2nx.highfive.siege.repository.CastleTrapUpgradeRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -70,8 +72,14 @@ class CastleSiegeAggregateWriteTest extends RepositoryTest {
             DATA.repository(CastleSiegeHeadquartersRepository.class);
     private final Siege siege = mock(Siege.class);
     private final Castle castle = mock(Castle.class);
-    private final SiegeManager manager =
-            new SiegeManager(siegeClanRows, trapUpgradeRows, courseRows, ruinRows, headquartersRows, DATA.template());
+    private final SiegeManager manager = new SiegeManager(
+            siegeClanRows,
+            trapUpgradeRows,
+            courseRows,
+            ruinRows,
+            headquartersRows,
+            DATA.template(),
+            Setting.of(SiegeSettings.class).get());
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
@@ -187,7 +195,13 @@ class CastleSiegeAggregateWriteTest extends RepositoryTest {
                     .params(CASTLE_ID, attackerId)
                     .update();
             final SiegeManager restarted = new SiegeManager(
-                    siegeClanRows, trapUpgradeRows, courseRows, ruinRows, headquartersRows, DATA.template());
+                    siegeClanRows,
+                    trapUpgradeRows,
+                    courseRows,
+                    ruinRows,
+                    headquartersRows,
+                    DATA.template(),
+                    Setting.of(SiegeSettings.class).get());
             WorldLoopExtension.installWriteBehind(new AggregateWriter(
                     JDBC_TEMPLATE,
                     new DataSourceTransactionManager(DATA_SOURCE),

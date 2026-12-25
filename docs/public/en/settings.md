@@ -938,6 +938,23 @@ How fast clients are shown a crowd that is new to them.
 | `fill-rate`    | `36MB`  | bytes in a second for all clients together; raise it on a line faster than one gigabit                                    |
 | `unsent-limit` | `512KB` | a client that has not taken so much of what it was sent is passed over; more than `l2nx.network.outbound-limit` closes it |
 
+## l2nx.siege
+
+Read at the start.
+
+The siege of a castle. Its day and hour stand in `config/SiegeSchedule.xml`, the towers of a castle and the most mercenaries it may hire in `data/Castles.xml`.
+
+| Setting              | Default | Meaning                                                                                 |
+| -------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `weeks-between`      | `2`     | from one siege of a castle to the next                                                  |
+| `length`             | `2h`    | after which the castle stays with who holds it                                          |
+| `min-clan-level`     | `5`     | for a clan that registers; the message of the client names level 5 whatever stands here |
+| `max-attackers`      | `500`   | clans that may register                                                                 |
+| `max-defenders`      | `500`   | clans that may register, those who wait for the consent of the owner included           |
+| `flags-per-clan`     | `1`     | headquarters an attacker may put up                                                     |
+| `resurrection-delay` | `0s`    | of a fallen attacker, before it goes to the place it has chosen                         |
+| `blood-alliances`    | `1`     | what the clan gets that has kept its castle                                             |
+
 ## l2nx.trade.private-store-distance
 
 `//reload config` changes these while the server runs.

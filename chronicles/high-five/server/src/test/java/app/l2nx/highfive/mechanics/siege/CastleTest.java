@@ -97,8 +97,13 @@ class CastleTest {
     void bindSingletons() {
         final SkillTreeData skillTree = mock(SkillTreeData.class);
         when(skillTree.getAvailableResidentialSkills(anyInt())).thenReturn(List.of());
-        when(castleData.getCastle(CASTLE_ID)).thenReturn(new CastleTemplate(CASTLE_ID, "Giran", List.of()));
-        when(castleData.getCastle(OTHER_CASTLE_ID)).thenReturn(new CastleTemplate(OTHER_CASTLE_ID, "Oren", List.of()));
+        when(castleData.getCastle(CASTLE_ID))
+                .thenReturn(CastleTemplate.builder().id(CASTLE_ID).name("Giran").build());
+        when(castleData.getCastle(OTHER_CASTLE_ID))
+                .thenReturn(CastleTemplate.builder()
+                        .id(OTHER_CASTLE_ID)
+                        .name("Oren")
+                        .build());
         new IdManager(registry);
 
         bind(SkillTreeData.class, SkillTreeData::getInstance, skillTree);
@@ -264,7 +269,9 @@ class CastleTest {
         @ParameterizedTest(name = "{0} shares with {1}")
         @CsvSource({"Giran, aden", "Goddard, rune"})
         void depositTax_shouldShareWithTheCastleAbove(String name, String above) {
-            when(castleData.getCastle(CASTLE_ID)).thenReturn(new CastleTemplate(CASTLE_ID, name, List.of()));
+            when(castleData.getCastle(CASTLE_ID))
+                    .thenReturn(
+                            CastleTemplate.builder().id(CASTLE_ID).name(name).build());
             final Castle taxing = mock(Castle.class);
             when(taxing.getTaxRate()).thenReturn(0.2);
             when(taxing.getOwnerId()).thenReturn(ownerClan);
