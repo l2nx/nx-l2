@@ -31,6 +31,7 @@ import java.util.stream.IntStream;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
+import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Group;
 import net.jqwik.api.Property;
@@ -69,6 +70,25 @@ class WriteBehindMovesTest {
             assertThat(bank.leaving).as("still waiting for their last save").isEmpty();
             assertThat(bank.inFlight.aggregates()).isEmpty();
             assertThat(bank.writeBehind.unsavedAge()).isZero();
+        }
+
+        @Example
+        void stop_shouldEnd_whenAGroupWithNothingToWriteEndsBeforeItIsWaitedFor() {
+            final Bank bank = new Bank(Duration.ZERO);
+            bank.move(1, 5, 1);
+            bank.move(1, 5, 1);
+            bank.mail(0, 2, 1);
+            bank.move(3, 1, 2);
+            bank.move(5, 3, 2);
+            bank.write(0, Answer.COMMITTED);
+            bank.write(0, Answer.COMMITTED);
+            bank.write(0, Answer.COMMITTED);
+
+            bank.stop();
+            bank.settle();
+
+            assertThat(bank.stored).isEqualTo(bank.memory);
+            assertThat(bank.stopped).isTrue();
         }
 
         @Provide
