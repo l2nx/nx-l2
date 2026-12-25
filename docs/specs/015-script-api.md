@@ -109,7 +109,8 @@ service of its module, so `script` knows none of them and a boss does not depend
 - **D7. State is typed and has an owner.** Five owners, and no sixth:
   - the character: a number outside a quest is a `CharacterValue`, such as the time of the next purchase, a constant of
     the script: `CharacterValue.named("PriestOfBlessing", "voiceAgainAt")`. A quest has `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
-    QuestCounter.named("kills")`). The 20 places that keep a string (chosen numbers, a list) turn it into counters;
+    QuestCounter.named("kills")`). The 20 places that keep a string (chosen numbers, a list) turn it into counters. The one character or item a quest means
+    is a `QuestSubject`, kept by the id that outlives a restart;
   - an NPC life or a player in the world: `ScriptState<Duel> duels = ScriptState.of(Duel.class, Duel::new)`, read with
     `duels.of(npc)`; it is gone when that life or stay ends. Replaces `scriptValue`, `NpcVariables` and maps keyed by
     objects;

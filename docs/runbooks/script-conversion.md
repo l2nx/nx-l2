@@ -88,6 +88,7 @@ those scripts, GPLv3 when one of them has it, and adds the L2NX line ([spec 001]
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
 | other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
+| `remembers("confidantId", id)`, an object id kept in a variable | `QuestSubject`, `progress().remember(...)` and `isAbout(...)`, with the id that outlives a restart |
 | all who get the credit in one list, one of them drawn for the better share | `.byEveryMember().runTogether(kills -> ...)` |
 | `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`, with `checkPartyMember` as its condition; for the killer `.byKiller()`, for all `.byEveryMember()`, with the command channel (`executeForEachPlayer(.., true, true)`) `.byEveryRaidMember()`, and `.byRaidOnly(reach)` where a player without a party gets nothing |
 | `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
