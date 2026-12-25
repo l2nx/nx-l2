@@ -16,7 +16,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -52,7 +51,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -88,7 +86,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -124,7 +121,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -160,7 +156,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -196,7 +191,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -232,7 +226,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -268,7 +261,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -304,7 +296,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -341,7 +332,6 @@
 			</speed>
 			<hitTime>340</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -378,7 +368,6 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -415,7 +404,6 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -452,7 +440,6 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -489,7 +476,6 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -525,7 +511,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -561,7 +546,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -597,7 +581,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -634,7 +617,6 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -671,7 +653,6 @@
 			</speed>
 			<hitTime>690</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -708,7 +689,6 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -745,7 +725,6 @@
 			</speed>
 			<hitTime>710</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -782,7 +761,6 @@
 			</speed>
 			<hitTime>340</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -819,7 +797,6 @@
 			</speed>
 			<hitTime>610</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -856,7 +833,6 @@
 			</speed>
 			<hitTime>480</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -897,7 +873,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -938,7 +913,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -979,7 +953,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1020,7 +993,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1061,7 +1033,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1098,7 +1069,6 @@
 			</speed>
 			<hitTime>300</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1139,7 +1109,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1183,7 +1152,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1224,7 +1192,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1260,7 +1227,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1296,7 +1262,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status canMove="false" passableDoor="true" />
+		<status canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -1333,7 +1299,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status canMove="false" passableDoor="true" />
+		<status canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -1374,7 +1340,7 @@
 			</speed>
 			<hitTime>350</hitTime>
 		</stats>
-		<status canMove="false" passableDoor="true" />
+		<status canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1414,7 +1380,7 @@
 			</speed>
 			<hitTime>650</hitTime>
 		</stats>
-		<status canMove="false" passableDoor="true" />
+		<status canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1454,7 +1420,7 @@
 			</speed>
 			<hitTime>590</hitTime>
 		</stats>
-		<status canMove="false" passableDoor="true" />
+		<status canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1495,7 +1461,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1536,7 +1501,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1577,7 +1541,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1618,7 +1581,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1657,7 +1619,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1694,7 +1655,6 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1731,7 +1691,6 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1768,7 +1727,6 @@
 			</speed>
 			<hitTime>460</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1805,7 +1763,6 @@
 			</speed>
 			<hitTime>430</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1842,7 +1799,6 @@
 			</speed>
 			<hitTime>430</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1878,7 +1834,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1914,7 +1869,6 @@
 				<run ground="40" />
 			</speed>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1951,7 +1905,6 @@
 			</speed>
 			<hitTime>580</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1988,7 +1941,6 @@
 			</speed>
 			<hitTime>450</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -2025,7 +1977,6 @@
 			</speed>
 			<hitTime>840</hitTime>
 		</stats>
-		<status passableDoor="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
