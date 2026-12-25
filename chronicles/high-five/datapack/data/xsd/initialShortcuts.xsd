@@ -11,7 +11,7 @@
 									<xs:sequence>
 										<xs:element name="slot" maxOccurs="12" minOccurs="1">
 											<xs:complexType>
-												<xs:attribute type="xs:byte" name="slotId" use="required" />
+												<xs:attribute type="xs:int" name="slotId" use="required" />
 												<xs:attribute name="shortcutType" use="required">
 													<xs:simpleType>
 														<xs:restriction base="xs:string">
@@ -24,8 +24,8 @@
 														</xs:restriction>
 													</xs:simpleType>
 												</xs:attribute>
-												<xs:attribute type="xs:short" name="shortcutId" use="required" />
-												<xs:attribute type="xs:byte" name="shortcutLevel" use="optional" />
+												<xs:attribute type="xs:int" name="shortcutId" use="required" />
+												<xs:attribute type="xs:int" name="shortcutLevel" use="optional" />
 											</xs:complexType>
 										</xs:element>
 									</xs:sequence>
@@ -88,7 +88,7 @@
 									<xs:attribute type="xs:nonNegativeInteger" name="macroId" use="required" />
 									<xs:attribute name="icon" use="required">
 										<xs:simpleType>
-											<xs:restriction base="xs:byte">
+											<xs:restriction base="xs:int">
 												<xs:minInclusive value="0" />
 												<xs:maxInclusive value="6" />
 											</xs:restriction>

@@ -3,7 +3,7 @@
 	<xs:element name="list">
 		<xs:complexType>
 			<xs:sequence maxOccurs="1" minOccurs="1">
-				<xs:element name="fishingMonster" maxOccurs="8" minOccurs="1">
+				<xs:element name="fishingMonster" maxOccurs="unbounded" minOccurs="1">
 					<xs:complexType>
 						<xs:attribute name="fishingMonsterId" use="required">
 							<xs:simpleType>

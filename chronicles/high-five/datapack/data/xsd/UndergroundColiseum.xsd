@@ -9,10 +9,10 @@
 								<xs:complexType>
 									<xs:simpleContent>
 										<xs:extension base="xs:string">
-											<xs:attribute type="xs:short" name="id" use="optional" />
+											<xs:attribute type="xs:int" name="id" use="optional" />
 											<xs:attribute type="xs:int" name="x" use="optional" />
 											<xs:attribute type="xs:int" name="y" use="optional" />
-											<xs:attribute type="xs:short" name="z" use="optional" />
+											<xs:attribute type="xs:int" name="z" use="optional" />
 										</xs:extension>
 									</xs:simpleContent>
 								</xs:complexType>
@@ -24,7 +24,7 @@
 											<xs:attribute type="xs:string" name="doors" use="optional" />
 											<xs:attribute type="xs:int" name="x" use="optional" />
 											<xs:attribute type="xs:int" name="y" use="optional" />
-											<xs:attribute type="xs:short" name="z" use="optional" />
+											<xs:attribute type="xs:int" name="z" use="optional" />
 										</xs:extension>
 									</xs:simpleContent>
 								</xs:complexType>
@@ -36,8 +36,8 @@
 											<xs:complexType>
 												<xs:simpleContent>
 													<xs:extension base="xs:string">
-														<xs:attribute type="xs:short" name="id" use="optional" />
-														<xs:attribute type="xs:byte" name="amount" use="optional" />
+														<xs:attribute type="xs:int" name="id" use="optional" />
+														<xs:attribute type="xs:int" name="amount" use="optional" />
 														<xs:attribute type="xs:string" name="useModifers" use="optional" />
 													</xs:extension>
 												</xs:simpleContent>
@@ -47,10 +47,10 @@
 								</xs:complexType>
 							</xs:element>
 						</xs:sequence>
-						<xs:attribute type="xs:byte" name="id" use="optional" />
-						<xs:attribute type="xs:byte" name="minLvl" use="optional" />
-						<xs:attribute type="xs:short" name="maxLvl" use="optional" />
-						<xs:attribute type="xs:short" name="curator" use="optional" />
+						<xs:attribute type="xs:int" name="id" use="optional" />
+						<xs:attribute type="xs:int" name="minLvl" use="optional" />
+						<xs:attribute type="xs:int" name="maxLvl" use="optional" />
+						<xs:attribute type="xs:int" name="curator" use="optional" />
 					</xs:complexType>
 				</xs:element>
 			</xs:sequence>
