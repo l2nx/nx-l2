@@ -40,7 +40,6 @@ import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.AccountSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
 import app.l2nx.highfive.data.xml.InitialEquipmentData;
 import app.l2nx.highfive.data.xml.InitialShortcutData;
@@ -216,12 +215,9 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         ItemTransfers.give(ItemProcessType.REWARD, newChar, Inventory.ADENA_ID, beginning.adena(), null);
 
         final PlayerTemplate template = newChar.getTemplate();
-        if (StartingLocationConfig.CUSTOM_STARTING_LOC) {
-            final Location createLoc = new Location(
-                    StartingLocationConfig.CUSTOM_STARTING_LOC_X,
-                    StartingLocationConfig.CUSTOM_STARTING_LOC_Y,
-                    StartingLocationConfig.CUSTOM_STARTING_LOC_Z);
-            newChar.setXYZInvisible(createLoc.getX(), createLoc.getY(), createLoc.getZ());
+        final CharacterCreationSettings.Place place = beginning.place();
+        if (place.enabled()) {
+            newChar.setXYZInvisible(place.x(), place.y(), place.z());
         } else if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
             newChar.setXYZInvisible(
                     FactionSystemConfig.FACTION_STARTING_LOCATION.getX(),

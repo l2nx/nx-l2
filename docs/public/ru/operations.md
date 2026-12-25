@@ -75,8 +75,8 @@ Rate (`l2nx.rates`) может быть дробным. У `quest.item-drop` (п
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Личная лавка или мастерская работает после выхода игрока                | `Custom/OfflineTrade.ini`: `OfflineTradeEnable`, `OfflineCraftEnable` |
 | Монстры появляются в случайном месте рядом со своим                     | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                |
-| `.expoff` и `.expon`: игрок на время перестаёт получать опыт            | `Custom/ExperienceCommand.ini`: `EnableExperienceCommand`             |
-| `/time` показывает и время сервера                                      | `Custom/ServerTime.ini`: `DisplayServerTime`                          |
+| `.expoff` и `.expon`: игрок на время перестаёт получать опыт            | `l2nx.chat.commands`: `experience`                                    |
+| `/time` показывает и время сервера                                      | `l2nx.chat.commands`: `server-time`                                   |
 | Nevit's Blessing не ограничен временем охоты                            | `Player.ini`: `NevitIgnoreAdventTime`                                 |
 | Песни и танцы сохраняются при выходе игрока                             | `Player.ini`: `AltStoreDances`                                        |
 | Баффы clan hall не тратят MP                                            | `l2nx.clan-hall`: `magic-costs-no-mp`                                 |

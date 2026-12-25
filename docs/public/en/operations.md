@@ -75,8 +75,8 @@ restart:
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | A private store or workshop goes on after its player has left         | `Custom/OfflineTrade.ini`: `OfflineTradeEnable`, `OfflineCraftEnable`   |
 | Monsters appear at a random place near their own                      | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                  |
-| `.expoff` and `.expon`: a player gains no experience for a while      | `Custom/ExperienceCommand.ini`: `EnableExperienceCommand`               |
-| `/time` also shows the time of the server                             | `Custom/ServerTime.ini`: `DisplayServerTime`                            |
+| `.expoff` and `.expon`: a player gains no experience for a while      | `l2nx.chat.commands`: `experience`                                      |
+| `/time` also shows the time of the server                             | `l2nx.chat.commands`: `server-time`                                     |
 | Nevit's Blessing is not limited by hunting time                       | `Player.ini`: `NevitIgnoreAdventTime`                                   |
 | Songs and dances are kept when a player leaves                        | `Player.ini`: `AltStoreDances`                                          |
 | The buffs of a clan hall cost no MP                                   | `l2nx.clan-hall`: `magic-costs-no-mp`                                   |

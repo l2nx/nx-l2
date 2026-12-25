@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -210,7 +209,7 @@ public class FortManager extends Merchant {
                     if (val.equalsIgnoreCase("deposit")) {
                         Warehouses.showDeposit(player, WarehouseKind.CLAN);
                     } else if (val.equalsIgnoreCase("withdraw")) {
-                        if (WarehouseSortingConfig.ENABLE_WAREHOUSESORTING_CLAN) {
+                        if (GameSettings.WAREHOUSE.get().sortsClan()) {
                             final String htmFile = "data/html/mods/WhSortedC.htm";
                             final String htmContent = HtmCache.getInstance().getHtm(player, htmFile);
                             if (htmContent != null) {

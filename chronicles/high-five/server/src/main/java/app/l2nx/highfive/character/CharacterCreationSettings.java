@@ -20,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
  * @param adena it begins with
  * @param level it begins at
  * @param sp skill points it begins with
+ * @param place where it appears, instead of the village of its race
  */
 @Validated
 @ConfigurationProperties("l2nx.character.creation")
@@ -29,4 +30,19 @@ public record CharacterCreationSettings(
 
         @DefaultValue("0") @PositiveOrZero long adena,
         @DefaultValue("1") @Min(1) @Max(Byte.MAX_VALUE) int level,
-        @DefaultValue("0") @PositiveOrZero int sp) {}
+        @DefaultValue("0") @PositiveOrZero int sp,
+        @DefaultValue Place place) {
+    /**
+     * One place for all of them, in the coordinates of the world. As shipped it is Giran.
+     *
+     * @param enabled whether new characters appear there
+     * @param x to the east
+     * @param y to the south
+     * @param z height
+     */
+    public record Place(
+            @DefaultValue("false") boolean enabled,
+            @DefaultValue("83020") int x,
+            @DefaultValue("147880") int y,
+            @DefaultValue("-3469") int z) {}
+}
