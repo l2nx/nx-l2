@@ -55,12 +55,11 @@ class TribeSupportTest {
 
         try (ScriptPlay play = new ScriptPlay(campOf(gatekeeper))) {
             play.click(play.player(), gatekeeper, "TELEPORT");
-        }
-
-        if (list == null) {
-            verify(lists, never()).open(any(), any(), any());
-        } else {
-            verify(lists).open(argThat(npc -> npc.getId() == gatekeeper), any(), eq(list));
+            if (list == null) {
+                verify(lists, never()).open(any(), any(), any());
+            } else {
+                verify(lists).open(argThat(npc -> npc.getId() == gatekeeper), any(), eq(list));
+            }
         }
     }
 
