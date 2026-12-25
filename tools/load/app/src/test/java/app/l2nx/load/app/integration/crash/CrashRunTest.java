@@ -333,6 +333,10 @@ class CrashRunTest {
     private static final Pattern LOST_CONNECTION =
             Pattern.compile(".*Application exception overridden by rollback exception.*");
 
+    /** Said once, whatever connection was lost: the server asks for the database before it saves again. */
+    private static final Pattern DATABASE_AWAY =
+            Pattern.compile(".*The database does not answer\\. The game goes on.*");
+
     /** Spring's own line about the same save. */
     private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
 
@@ -379,6 +383,9 @@ class CrashRunTest {
     private SiegeScenes siege;
     private WarScenes territories;
     private FortScenes fortress;
+    /** When the last one who came back turned to the game server, the first time if it came more than once. */
+    private long cameBackAt;
+
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -2359,7 +2366,7 @@ class CrashRunTest {
             EventLoop loop, List<CrashBot> bots, String owner, Journal journal, Duties duties, Round round)
             throws Exception {
         final long startedAt = System.nanoTime();
-        final CrashBot bot = join(loop, owner);
+        final CrashBot bot = joinAgainAndAgain(loop, owner);
         final Duration login = Duration.ofNanos(System.nanoTime() - startedAt);
         log.info("{} is back after {}", owner, login);
         if (round.lateCommits()) {
@@ -2367,6 +2374,24 @@ class CrashRunTest {
         }
         playAgain(loop, bots, bot, journal, duties, round);
         return bot;
+    }
+
+    /** The server waits ten seconds for the last save of a character and then ends the connection: a player comes again. */
+    private CrashBot joinAgainAndAgain(EventLoop loop, String name) throws Exception {
+        cameBackAt = 0;
+        while (true) {
+            final CrashBot bot = newBot(loop, name);
+            final CompletableFuture<?> entry = bot.enter(protocol(servers.loginPort(), servers.serverId()));
+            CompletableFuture.anyOf(entry, bot.stopped().handle((_, _) -> null))
+                    .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            if (cameBackAt == 0) {
+                cameBackAt = bot.gameEnteredAt();
+            }
+            if (entry.isDone()) {
+                return bot;
+            }
+            log.info("{} was not let in and comes again", name);
+        }
     }
 
     private static void playAgain(
@@ -2443,7 +2468,7 @@ class CrashRunTest {
 
         await(leaving.account() + " has left", () -> leaving.stopped().isDone());
         final CrashBot back = comeBack(loop, bots, leaving.account(), journal, duties, round);
-        assertThat(Duration.ofNanos(back.gameEnteredAt() - notYetLate))
+        assertThat(Duration.ofNanos(cameBackAt - notYetLate))
                 .as("from the late exchange to the login of %s, which has to come before it commits", back.account())
                 .isBetween(Duration.ZERO, LateCommits.EXCHANGE_COMMIT);
         assertItemLaws(connection);
@@ -4126,7 +4151,7 @@ class CrashRunTest {
         assertThat(errors.get(true)).as("late commits in %s", phase).isNotEmpty();
         assertThat(errors.get(false))
                 .as("errors of the game server in %s", phase)
-                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION)
+                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION, DATABASE_AWAY)
                         .anyMatch(expected -> expected.matcher(line).matches()));
         assertThat(failedWithTheirConnectionIntact(errors.get(false)))
                 .as("mails that failed with their connection intact in %s", phase)
