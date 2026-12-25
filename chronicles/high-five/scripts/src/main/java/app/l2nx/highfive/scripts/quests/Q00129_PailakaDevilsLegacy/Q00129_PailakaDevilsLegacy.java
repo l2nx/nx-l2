@@ -204,6 +204,10 @@ public class Q00129_PailakaDevilsLegacy extends Quest {
                 break;
             }
             case ADVENTURER2: {
+                if (!qs.isStarted()) {
+                    break;
+                }
+
                 if (player.hasSummon()) {
                     htmltext = "32511-02.htm";
                 } else {
