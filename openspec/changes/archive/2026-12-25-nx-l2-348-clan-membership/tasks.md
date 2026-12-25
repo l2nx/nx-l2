@@ -5,7 +5,7 @@
 - [x] 1.3 `ClanWindows`: one event for all changes of a pass.
 - [x] 1.4 `ClanDepartures`: clan and character in one commit.
 - [x] 1.5 Benchmark of a hundred changes in a clan of 220 members.
-- [ ] 1.6 Bots of both clients: invite, refuse, join, leave, expel somebody in the game and somebody away.
+- [x] 1.6 Bots of both clients: invite, refuse, join, leave, expel somebody in the game and somebody away.
 
 ## 2. Dissolving
 
