@@ -4,6 +4,10 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.withSettings;
+
+import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
@@ -24,7 +28,7 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-/** A client without a session or a network: it keeps the pages, messages and sounds it gets and drops everything else. */
+/** A client without a network: it keeps the pages, messages and sounds it gets and drops everything else. */
 final class RecordingClient extends GameClient {
     private final List<HtmlDialogShown> pages = new ArrayList<>();
     private final SortedMap<String, Integer> messages = new TreeMap<>();
@@ -48,6 +52,8 @@ final class RecordingClient extends GameClient {
 
     RecordingClient() {
         super(withoutNetwork());
+        // The server holds the session of whoever it sends away.
+        connection().bind(mock(Session.class, withSettings().stubOnly()), this);
     }
 
     private static String textOf(NpcLine line) {
