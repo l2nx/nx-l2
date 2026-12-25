@@ -32,6 +32,8 @@
 19. **Which changes of items are logged is one choice and a list,** `l2nx.audit.items` (none, valuable, all) and `l2nx.audit.listed-items`. Of the three switches of the old file two worked without the first one, against their description, and two at once meant both kinds. The list beside the choice can say all of that.
 20. **Rights for everybody are set by the profile `load-seed` as a property,** no longer by a class that switched them on after the start.
 21. **A server that goes down is a state of its own in the server list.** When the shutdown is called off, the list shows again what stood there before, by the settings or by a command. Before, the command had to write into the setting for that.
+22. **Everybody may report bots again from noon on,** `l2nx.bot-reports.points-at: 12:00`. The client tells a player without points that they come back every day at noon (`YOU_HAVE_USED_ALL_AVAILABLE_POINTS_POINTS_ARE_RESET_EVERYDAY_AT_NOON`), and we cannot change its text. The shipped file said midnight.
+    > 🤖 Machine decision, 2026-12-25: the word of the client goes before that of the file, which was no source. Not validated by a human.
 
 ## Proof
 
