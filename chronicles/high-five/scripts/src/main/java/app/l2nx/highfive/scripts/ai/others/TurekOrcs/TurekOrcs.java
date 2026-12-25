@@ -156,6 +156,10 @@ public final class TurekOrcs implements Script {
     }
 
     private void help(Heard<Warning> heard) {
+        // Its mind rests while it runs: turned back halfway, it would stand there and let itself be struck.
+        if (courages.of(heard.npc()).mood == Mood.FLEEING) {
+            return;
+        }
         final Player enemy = World.getPlayer(heard.event().enemyHandle);
         if ((enemy != null) && !enemy.isDead() && (ai.intentionOf(heard.npc()) != Intention.ATTACK)) {
             courages.of(heard.npc()).mood = Mood.LEAVING;

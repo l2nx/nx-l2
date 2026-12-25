@@ -63,6 +63,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -76,7 +77,14 @@ public final class ScriptPlay implements AutoCloseable {
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final ScriptGuard guard = new ScriptGuard(meters);
     private final WorldFacts facts = new WorldFacts(guard);
-    private final Scripts scripts = new Scripts(guard, ScriptEventsFixture.events(), facts);
+    private final Map<Class<?>, Map<Integer, Consumer<Heard<?>>>> ears = new HashMap<>();
+    private final ScriptEvents events = new ScriptEvents(() -> ScriptEventsFixture.STEP_OF_THE_NPCS) {
+        @Override
+        void listen(Class<? extends ScriptEvent> type, int npcId, Consumer<Heard<?>> listener) {
+            ears.computeIfAbsent(type, _ -> new HashMap<>()).put(npcId, listener);
+        }
+    };
+    private final Scripts scripts = new Scripts(guard, events, facts);
     private final Map<Integer, NpcTemplate> templates = new HashMap<>();
     private final Map<Integer, ItemTemplate> itemTemplates = new HashMap<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
@@ -305,6 +313,11 @@ public final class ScriptPlay implements AutoCloseable {
     /** The NPC has stopped, wherever it was sent. */
     public void finishMove(Npc npc) {
         fire(npc, new OnNpcMoveFinished(npc));
+    }
+
+    /** The NPC hears what another one has told. */
+    public void hear(Npc npc, Npc sender, ScriptEvent event) {
+        play(() -> ears.get(event.getClass()).get(npc.getId()).accept(new Heard<>(npc, sender.getObjectId(), event)));
     }
 
     /** Nobody gets the credit. */

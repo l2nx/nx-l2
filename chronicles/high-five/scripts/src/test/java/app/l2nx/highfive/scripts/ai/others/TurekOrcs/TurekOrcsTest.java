@@ -10,15 +10,18 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ScriptEvent;
 import app.l2nx.highfive.script.ScriptEvents;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.ai.NpcAi;
@@ -29,6 +32,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -91,6 +96,37 @@ class TurekOrcsTest {
             }
 
             verify(movements, never()).runTo(any(), any());
+        }
+    }
+
+    @Test
+    void orc_shouldRunOn_whenAnotherOneCallsForHelp() {
+        try (ScriptPlay play = play()) {
+            final Player enemy = play.player();
+            when(enemy.getMaxHp()).thenReturn(1_000);
+            when(enemy.getCurrentHp()).thenReturn(1_000.0);
+            final Attackable caller = orc(play);
+            final Attackable running = orc(play);
+            for (int blow = 0; blow < ENOUGH_BLOWS; blow++) {
+                play.attack(enemy, caller, false);
+                play.attack(enemy, running, false);
+            }
+            verify(ai).pause(running);
+            when(caller.getX()).thenReturn(REFUGE);
+            when(caller.getY()).thenReturn(REFUGE);
+            play.finishMove(caller);
+            final ArgumentCaptor<ScriptEvent> warning = ArgumentCaptor.forClass(ScriptEvent.class);
+            verify(events).send(eq(caller), anyInt(), warning.capture());
+
+            final Attackable calm = orc(play);
+            try (MockedStatic<World> world = mockStatic(World.class)) {
+                world.when(() -> World.getPlayer(anyInt())).thenReturn(enemy);
+                play.hear(calm, caller, warning.getValue());
+                play.hear(running, caller, warning.getValue());
+            }
+
+            verify(ai).attack(eq(calm), eq(enemy), anyInt());
+            verify(ai, never()).attack(eq(running), any(), anyInt());
         }
     }
 
