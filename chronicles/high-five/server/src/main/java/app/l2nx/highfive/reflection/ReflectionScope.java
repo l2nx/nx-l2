@@ -20,6 +20,7 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.TimerScope;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -143,7 +144,28 @@ public final class ReflectionScope<R> {
      */
     public EntryOutcome enterTogether(
             Player leader, List<Player> group, Location place, Predicate<Player> mayBegin, EntryRule... rules) {
-        return ReflectionEntry.enterTogether(leader, group, templateId, place, mayBegin, rules);
+        return enterTogether(leader, group, _ -> place, mayBegin, rules);
+    }
+
+    /**
+     * As {@link #enterTogether(Player, List, Location, Predicate, EntryRule...)}, for a dungeon that lets those who come back in where the
+     * others are by now.
+     *
+     * @param place asked of the state of the reflection they go into, a fresh one for a new group
+     */
+    public EntryOutcome enterTogether(
+            Player leader,
+            List<Player> group,
+            Function<R, Location> place,
+            Predicate<Player> mayBegin,
+            EntryRule... rules) {
+        return ReflectionEntry.enterTogether(
+                leader,
+                group,
+                templateId,
+                run -> place.apply(states.of(InstanceManager.getInstance().lifeOf(run.getInstanceId()))),
+                mayBegin,
+                rules);
     }
 
     /** Where those come out who are put out of it, instead of the exit of the template. */
