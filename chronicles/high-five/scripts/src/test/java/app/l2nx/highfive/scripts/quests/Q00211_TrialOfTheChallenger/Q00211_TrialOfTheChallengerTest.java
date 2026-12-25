@@ -154,12 +154,12 @@ class Q00211_TrialOfTheChallengerTest {
         final Map<Integer, Long> boots = Map.of(1940, 1L);
         return List.of(
                 Arguments.of(99, materials),
-                Arguments.of(91, materials),
-                Arguments.of(90, beads),
-                Arguments.of(71, beads),
-                Arguments.of(70, tunic),
-                Arguments.of(41, tunic),
-                Arguments.of(40, boots),
+                Arguments.of(90, materials),
+                Arguments.of(89, beads),
+                Arguments.of(70, beads),
+                Arguments.of(69, tunic),
+                Arguments.of(40, tunic),
+                Arguments.of(39, boots),
                 Arguments.of(0, boots));
     }
 

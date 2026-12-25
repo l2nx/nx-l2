@@ -84,9 +84,9 @@ public final class Q00296_TarantulasSpiderSilk implements Script {
 
     private void search(QuestKill kill) {
         final int roll = ClockBridge.random().nextInt(100);
-        if (roll > 95) {
+        if (roll >= 95) {
             items.collect(kill.player(), kill.npc(), TARANTULA_SPINNERETTE, 1, NO_LIMIT);
-        } else if (roll > 45) {
+        } else if (roll >= 45) {
             items.collect(kill.player(), kill.npc(), TARANTULA_SPIDER_SILK, 1, NO_LIMIT);
         }
     }

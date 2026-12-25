@@ -120,7 +120,7 @@ class Q00281_HeadForTheHillsTest {
 
     @ParameterizedTest(name = "the rolls {0} and {1}")
     @CsvSource({
-        "360, 0, 115",
+        "359, 0, 115",
         "0, 1, 876",
         "0, 2, 907",
         "0, 3, 22",
@@ -129,7 +129,7 @@ class Q00281_HeadForTheHillsTest {
         "0, 6, 29",
         "0, 7, 463",
         "0, 8, 1103",
-        "361, 0, 736"
+        "360, 0, 736"
     })
     void fiftyClaws_shouldBuyOneItem(int roll, int piece, int item) {
         play.startQuest(player, NAME, 1);

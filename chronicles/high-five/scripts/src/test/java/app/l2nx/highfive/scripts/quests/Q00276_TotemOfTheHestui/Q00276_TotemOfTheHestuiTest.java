@@ -123,15 +123,15 @@ class Q00276_TotemOfTheHestuiTest {
     @ParameterizedTest(name = "{0} parasites, a roll of {1}: a totem {2}")
     @CsvSource({
         "38, 0, false",
-        "39, 2, true",
-        "39, 3, false",
-        "49, 10, true",
-        "49, 11, false",
-        "59, 15, true",
-        "59, 16, false",
-        "69, 20, true",
-        "69, 21, false",
-        "78, 21, false",
+        "39, 1, true",
+        "39, 2, false",
+        "49, 9, true",
+        "49, 10, false",
+        "59, 14, true",
+        "59, 15, false",
+        "69, 19, true",
+        "69, 20, false",
+        "78, 20, false",
         "79, 99, true"
     })
     void bear_shouldCallTheTotem_byTheParasitesHeld(int held, int roll, boolean totem) {

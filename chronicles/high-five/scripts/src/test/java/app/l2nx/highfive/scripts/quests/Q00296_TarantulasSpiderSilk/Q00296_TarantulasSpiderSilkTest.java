@@ -93,12 +93,12 @@ class Q00296_TarantulasSpiderSilkTest {
 
     @ParameterizedTest(name = "the tarantula {0} with a roll of {1}")
     @CsvSource({
-        "20394, 96, 1494",
-        "20403, 96, 1494",
-        "20508, 96, 1494",
-        "20394, 95, 1493",
-        "20403, 46, 1493",
-        "20508, 46, 1493"
+        "20394, 95, 1494",
+        "20403, 95, 1494",
+        "20508, 95, 1494",
+        "20394, 94, 1493",
+        "20403, 45, 1493",
+        "20508, 45, 1493"
     })
     void tarantula_shouldGiveSilkOrASpinnerette_byTheRoll(int tarantula, int roll, int item) {
         play.startQuest(player, NAME, 1);
@@ -112,7 +112,7 @@ class Q00296_TarantulasSpiderSilkTest {
     void tarantula_shouldGiveNothing_withALowRoll() {
         play.startQuest(player, NAME, 1);
 
-        killWithARoll(100, 45, TARANTULA);
+        killWithARoll(100, 44, TARANTULA);
 
         assertThat(bag.content()).isEmpty();
     }
