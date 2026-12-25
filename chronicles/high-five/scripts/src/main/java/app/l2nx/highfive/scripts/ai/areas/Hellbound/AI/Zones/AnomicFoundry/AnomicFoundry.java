@@ -87,7 +87,7 @@ public final class AnomicFoundry implements Script {
     private static final int CHANCE_TO_CALL = 2_000;
 
     private static final int CHANCE_TO_SLOW = 8_000;
-    private static final int EARSHOT = 1_000;
+    private static final int EARSHOT = 200;
     private static final int SIGHT = 500;
     private static final int RUNS_AWAY = 800;
 

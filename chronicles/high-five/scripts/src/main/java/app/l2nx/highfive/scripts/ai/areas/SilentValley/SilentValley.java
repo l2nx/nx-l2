@@ -67,7 +67,7 @@ public final class SilentValley implements Script {
     private static final int EARSHOT = 2_000;
     private static final Duration UNTIL_THE_CHEST = Duration.ofSeconds(10);
     private static final Duration LIFE_OF_THE_CHEST = Duration.ofMinutes(5);
-    private static final Duration GUARDS_AFTER_THE_CHEST = Duration.ofMinutes(1);
+    private static final Duration GUARDS_AFTER_THE_CHEST = Duration.ofMinutes(2);
 
     private final Casting casting;
     private final Death death;

@@ -62,7 +62,7 @@ public final class CastleAmbassador implements Script {
 
     private static final Duration TIME_TO_ANSWER = Duration.ofHours(1);
     private static final Duration FAREWELL = Duration.ofSeconds(3);
-    private static final int EARSHOT = 1_000;
+    private static final int EARSHOT = 100;
 
     private static final String OFFER_TO_A_TERRITORY = "ambassador.html";
     private static final String OFFER_TO_A_BORDER = "ambassador-01.html";

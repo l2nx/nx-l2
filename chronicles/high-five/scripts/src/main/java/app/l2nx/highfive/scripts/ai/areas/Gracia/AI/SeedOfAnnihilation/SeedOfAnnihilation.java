@@ -57,7 +57,7 @@ public final class SeedOfAnnihilation implements Script {
 
     private static final Map<Integer, Location> WAY_BEHIND_A_GATE = Map.of(
             60002, new Location(-213175, 182648, -10992),
-            60003, new Location(-181217, 186711, -10528),
+            60003, new Location(-181317, 186711, -10528),
             60004, new Location(-180211, 182984, -15152),
             60005, new Location(-179275, 186802, -10720));
 

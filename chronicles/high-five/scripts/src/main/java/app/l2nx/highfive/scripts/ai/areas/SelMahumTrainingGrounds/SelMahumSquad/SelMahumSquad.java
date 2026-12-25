@@ -94,7 +94,7 @@ public final class SelMahumSquad implements Script {
     private static final int FARTHEST_SEAT = 200;
 
     private static final Duration COOKING = Duration.ofSeconds(2);
-    private static final Duration SITTING_DOWN = Duration.ofSeconds(3);
+    private static final Duration SITTING_DOWN = Duration.ofSeconds(9);
     private static final Duration REST = Duration.ofMinutes(5);
     private static final Duration BEFORE_THE_WAY_HOME = Duration.ofSeconds(3);
 
