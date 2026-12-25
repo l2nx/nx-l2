@@ -96,7 +96,8 @@ class FortAggregateWriteTest extends RepositoryTest {
         doCallRealMethod().when(owner).saveWithResidence(any());
         when(clans.getClan(registry.handleOf(ownerId))).thenReturn(owner);
         bind(ClanTable.class, ClanTable::getInstance, clans);
-        final FortTemplate template = new FortTemplate(fortId, FORT_NAME, 0, List.of(), List.of());
+        final FortTemplate template =
+                FortTemplate.builder().id(fortId).name(FORT_NAME).build();
         when(forts.getForts()).thenReturn(List.of(template));
         when(forts.getFort(fortId)).thenReturn(template);
         bind(FortData.class, FortData::getInstance, forts);
@@ -224,7 +225,8 @@ class FortAggregateWriteTest extends RepositoryTest {
         void setOwner_shouldSaveTheFortTheClanLostBeforeWithTheOneItTakes() {
             bind(FortSiegeManager.class, FortSiegeManager::getInstance, mock(FortSiegeManager.class));
             final int otherId = FORT_IDS.incrementAndGet();
-            final FortTemplate template = new FortTemplate(otherId, FORT_NAME, 0, List.of(), List.of());
+            final FortTemplate template =
+                    FortTemplate.builder().id(otherId).name(FORT_NAME).build();
             when(forts.getForts()).thenReturn(List.of(template));
             when(forts.getFort(otherId)).thenReturn(template);
             WorldLoopExtension.runInPass(manager::loadInstances);

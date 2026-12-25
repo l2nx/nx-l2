@@ -73,7 +73,8 @@ class FortTest {
         skillTreeData.when(SkillTreeData::getInstance).thenReturn(skillTree);
 
         final FortData forts = mock(FortData.class);
-        when(forts.getFort(FORT_ID)).thenReturn(new FortTemplate(FORT_ID, FORT_NAME, 0, List.of(), List.of()));
+        when(forts.getFort(FORT_ID))
+                .thenReturn(FortTemplate.builder().id(FORT_ID).name(FORT_NAME).build());
         fortData = mockStatic(FortData.class);
         fortData.when(FortData::getInstance).thenReturn(forts);
 

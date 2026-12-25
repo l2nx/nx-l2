@@ -15,7 +15,9 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
+import app.l2nx.highfive.data.holders.FortTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeAggregate;
@@ -86,6 +88,10 @@ class FortSiegeAggregateWriteTest extends RepositoryTest {
         final FortManager forts = mock(FortManager.class);
         when(forts.getForts()).thenReturn(List.of(fort));
         bind(FortManager.class, FortManager::getInstance, forts);
+        final FortData places = mock(FortData.class);
+        when(places.getFort(fortId))
+                .thenReturn(FortTemplate.builder().id(fortId).name("Testfort").build());
+        bind(FortData.class, FortData::getInstance, places);
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
                 new DataSourceTransactionManager(DATA_SOURCE),
