@@ -20,8 +20,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -34,6 +35,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.BossStatus;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.bosses.StagedBosses;
@@ -55,6 +57,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.RAID_BOSS")
 class QueenAntTest {
     private static final int QUEEN = 29_001;
     private static final int LARVA = 29_002;
@@ -76,8 +79,8 @@ class QueenAntTest {
     private final BossZone nest = mock(BossZone.class);
     private final Npc nurse = mock(Npc.class);
     private final Npc courtGuard = mock(Npc.class);
-    private final int interval = GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL;
-    private final int random = GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM;
+    private final ChangedSetting<RaidBossSettings> settings =
+            ChangedSetting.of(GameSettings.RAID_BOSS, "queen-ant.respawn=24h", "queen-ant.respawn-spread=2h");
     private MockedStatic<ZoneManager> zones;
     private MockedStatic<World> world;
     private MockedStatic<SkillData> skills;
@@ -86,8 +89,6 @@ class QueenAntTest {
 
     @BeforeEach
     void setUp() {
-        GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL = 24;
-        GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM = 2;
         final ZoneManager manager = mock(ZoneManager.class);
         when(manager.getZoneById(anyInt(), eq(BossZone.class))).thenReturn(nest);
         zones = mockStatic(ZoneManager.class);
@@ -124,8 +125,7 @@ class QueenAntTest {
 
     @AfterEach
     void close() {
-        GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL = interval;
-        GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM = random;
+        settings.close();
         play.close();
         world.close();
         skills.close();
