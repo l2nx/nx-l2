@@ -477,4 +477,3 @@ harness does, the method, the criteria, the measured numbers with the machine th
 
 - [#71](https://github.com/l2nx/nx-l2/issues/71) Load from recorded sessions
   ([execution.md §9](003-engine-core/execution.md#9-replay)), with object ids remapped on the fly.
-- [#72](https://github.com/l2nx/nx-l2/issues/72) A real castle siege as a scenario.
