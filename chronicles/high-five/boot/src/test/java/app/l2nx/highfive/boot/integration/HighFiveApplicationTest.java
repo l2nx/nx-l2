@@ -9420,6 +9420,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
 
             Files.write(Path.of(System.getProperty("java.io.tmpdir"), "targets-golden.txt"), actual);
+            for (int i = 0; i < actual.size(); i++) System.out.println("GOLD|" + i + "|" + actual.get(i));
             assertThat(actual)
                     .isEqualTo(Files.readAllLines(Path.of(getClass()
                             .getResource("/targets-golden.txt")
