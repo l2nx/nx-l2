@@ -245,17 +245,13 @@ final class ScriptRules {
             "NoblessMaster",
             "OrcChange1",
             "OrcChange2",
-            "Rafforty",
             "RainbowSpringsChateau",
-            "Rignos",
             "SSQDisciplesNecropolisPast",
             "SavingSanta",
             "SeerUgoros",
-            "SeparatedSoul",
             "Servitors",
             "Seyo",
             "TerritoryManagers",
-            "ToIVortex",
             "VarkaKetra");
 
     static Set<String> scriptsThatTakeAndGive(JavaClasses classes) {

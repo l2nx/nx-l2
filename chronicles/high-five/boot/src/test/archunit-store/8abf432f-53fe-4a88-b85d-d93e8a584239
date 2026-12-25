@@ -64,7 +64,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.ImperialTomb.FourSepulchers.FourSepulc
 Field <app.l2nx.highfive.scripts.ai.areas.IsleOfPrayer.DarkWaterDragon.ID_MAP> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.IsleOfPrayer.DarkWaterDragon.MY_TRACKING_SET> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.IsleOfPrayer.DarkWaterDragon.SECOND_SPAWN> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AltarGatekeeper.AltarGatekeeper.lastShoutAt> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.balconyKills> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.boss> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.camera> is set after the start
