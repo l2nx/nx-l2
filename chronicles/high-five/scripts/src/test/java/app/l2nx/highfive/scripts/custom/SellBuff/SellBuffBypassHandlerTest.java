@@ -35,7 +35,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.SellBuffsConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -49,6 +48,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.trade.BuffSaleSettings;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.util.LocationUtil;
@@ -69,7 +69,7 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("SellBuffsConfig")
+@ResourceLock("GameSettings.BUFF_SALE")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
 class SellBuffBypassHandlerTest {
@@ -87,12 +87,14 @@ class SellBuffBypassHandlerTest {
     private final Skill skill = mock(Skill.class);
     private final SellBuffsManager manager = mock(SellBuffsManager.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
-    private boolean enabled;
-    private long minPrice;
-    private long maxPrice;
-    private int maxBuffs;
-    private int paymentId;
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
+    private final ChangedSetting<BuffSaleSettings> sale = ChangedSetting.of(
+            GameSettings.BUFF_SALE,
+            "enabled=true",
+            "min-price=100",
+            "max-price=1000",
+            "max-buffs=15",
+            "payment-item=" + PAYMENT_ID);
 
     @BeforeEach
     void sellerOffersABuff() {
@@ -112,17 +114,6 @@ class SellBuffBypassHandlerTest {
                 .thenReturn(true);
         final MockedStatic<SellBuffsManager> instance = track(mockStatic(SellBuffsManager.class));
         instance.when(SellBuffsManager::getInstance).thenReturn(manager);
-
-        enabled = SellBuffsConfig.SELLBUFF_ENABLED;
-        minPrice = SellBuffsConfig.SELLBUFF_MIN_PRICE;
-        maxPrice = SellBuffsConfig.SELLBUFF_MAX_PRICE;
-        maxBuffs = SellBuffsConfig.SELLBUFF_MAX_BUFFS;
-        paymentId = SellBuffsConfig.SELLBUFF_PAYMENT_ID;
-        SellBuffsConfig.SELLBUFF_ENABLED = true;
-        SellBuffsConfig.SELLBUFF_MIN_PRICE = 100;
-        SellBuffsConfig.SELLBUFF_MAX_PRICE = 1_000;
-        SellBuffsConfig.SELLBUFF_MAX_BUFFS = 15;
-        SellBuffsConfig.SELLBUFF_PAYMENT_ID = PAYMENT_ID;
     }
 
     @AfterEach
@@ -130,11 +121,7 @@ class SellBuffBypassHandlerTest {
         statics.forEach(MockedStatic::close);
         items.close();
         maxAdena.close();
-        SellBuffsConfig.SELLBUFF_ENABLED = enabled;
-        SellBuffsConfig.SELLBUFF_MIN_PRICE = minPrice;
-        SellBuffsConfig.SELLBUFF_MAX_PRICE = maxPrice;
-        SellBuffsConfig.SELLBUFF_MAX_BUFFS = maxBuffs;
-        SellBuffsConfig.SELLBUFF_PAYMENT_ID = paymentId;
+        sale.close();
     }
 
     @Nested

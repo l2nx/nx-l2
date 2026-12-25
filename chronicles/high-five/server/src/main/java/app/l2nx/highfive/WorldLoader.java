@@ -39,7 +39,6 @@ import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.data.BotReportTable;
@@ -380,7 +379,7 @@ public class WorldLoader {
                 "AutoSpawnHandler: Loaded {} handlers in total.",
                 AutoSpawnHandler.getInstance().size());
 
-        if (WeddingConfig.ALLOW_WEDDING) {
+        if (GameSettings.COUPLE.get().enabled()) {
             CoupleManager.getInstance().load();
         }
 

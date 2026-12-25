@@ -29,9 +29,9 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -50,11 +50,15 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.punishment.CaptchaSettings;
 import app.l2nx.highfive.util.DDSConverter;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.time.Duration;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
@@ -68,7 +72,7 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class CaptchaManager {
 
-    private static final int MAX_JAIL_TIME = 24 * 60; // minutes
+    private static final Duration LONGEST_JAIL = Duration.ofDays(1);
     private static final int WINDOW_DELAY = 3;
     private static final int NO_CLAN = 0;
 
@@ -96,7 +100,7 @@ public class CaptchaManager {
     }
 
     protected CaptchaManager() {
-        if (CaptchaConfig.ENABLE_CAPTCHA) {
+        if (GameSettings.CAPTCHA.get().enabled()) {
             images = Captcha.getInstance().createImageList();
             log.info("Enabled.");
         }
@@ -112,7 +116,7 @@ public class CaptchaManager {
 
     public void updateCounter(Creature player, Creature monster) {
         WorldPartition.assertOwner();
-        if (!CaptchaConfig.ENABLE_CAPTCHA) {
+        if (!GameSettings.CAPTCHA.get().enabled()) {
             return;
         }
 
@@ -133,12 +137,12 @@ public class CaptchaManager {
                 kills,
                 killer,
                 ClockBridge.gameMillis(),
-                CaptchaConfig.KILL_COUNTER_RESET ? CaptchaConfig.KILL_COUNTER_RESET_TIME : DAY);
+                GameSettings.CAPTCHA.get().killsForgottenAfter().toMillis());
 
-        final int next = CaptchaConfig.KILL_COUNTER_RANDOMIZATION > 0
-                ? ClockBridge.random().nextInt(CaptchaConfig.KILL_COUNTER_RANDOMIZATION)
+        final int next = GameSettings.CAPTCHA.get().killsSpread() > 0
+                ? ClockBridge.random().nextInt(GameSettings.CAPTCHA.get().killsSpread())
                 : 0;
-        if ((CaptchaConfig.KILL_COUNTER + next) < count) {
+        if ((GameSettings.CAPTCHA.get().kills() + next) < count) {
             validationTasks(killer);
             kills.remove(killer.getObjectId());
         }
@@ -244,9 +248,11 @@ public class CaptchaManager {
 
         validation.put(player.getObjectId(), data);
 
-        final Future<?> newTask = WorldPartition.loop()
-                .schedule(new ReportCheckTask(player), CaptchaConfig.VALIDATION_TIME * 1000, TimeUnit.MILLISECONDS);
-        WorldPartition.loop().schedule(new countdown(player, CaptchaConfig.VALIDATION_TIME), 0, TimeUnit.MILLISECONDS);
+        final int seconds =
+                Math.toIntExact(GameSettings.CAPTCHA.get().answerWithin().toSeconds());
+        final Future<?> newTask =
+                WorldPartition.loop().schedule(new ReportCheckTask(player), seconds, TimeUnit.SECONDS);
+        WorldPartition.loop().schedule(new countdown(player, seconds), 0, TimeUnit.MILLISECONDS);
         beginValidation.put(player.getObjectId(), newTask);
     }
 
@@ -288,8 +294,8 @@ public class CaptchaManager {
     protected void banPunishment(Player player) {
         endCheck(player);
 
-        switch (CaptchaConfig.PUNISHMENT) {
-            case 0: {
+        switch (GameSettings.CAPTCHA.get().punishment()) {
+            case TOWN: {
                 player.stopMove(null);
                 player.teleToLocation(TeleportWhereType.TOWN);
                 punishmentWindow(player);
@@ -299,7 +305,7 @@ public class CaptchaManager {
                 log.warn("{}[TELEPORT] Wrong Captcha maybe boting?", player);
                 break;
             }
-            case 1: {
+            case KICK: {
                 if (player.isOnline()) {
                     Disconnection.of(player).dropWith(WorldLeft.INSTANCE);
                     tellTheGameMasters(player.getName() + " has been kicked.");
@@ -308,7 +314,7 @@ public class CaptchaManager {
                 }
                 break;
             }
-            case 2: {
+            case JAIL: {
                 applyJailPunishment(player);
                 QuestSound soundForJail = QuestSound.ETCSOUND_ELROKI_SONG_FULL;
                 player.tell(soundForJail.getEvent());
@@ -316,7 +322,7 @@ public class CaptchaManager {
                 log.warn("{}[JAIL] Wrong Captcha maybe boting?", player);
                 break;
             }
-            case 3: {
+            case BAN: {
                 changeAccessLevel(player);
                 tellTheGameMasters(player.getName() + " has been banned.");
                 log.warn("{}[BAN] Wrong Captcha maybe boting?", player);
@@ -334,28 +340,20 @@ public class CaptchaManager {
     private void applyJailPunishment(Player player) {
         if (player.isOnline()) {
             final long currentTime = ClockBridge.wallMillis();
-            int jailTime;
-
-            if (CaptchaConfig.DOUBLE_JAIL_TIME) {
+            final CaptchaSettings.Jail jail = GameSettings.CAPTCHA.get().jail();
+            Duration length = jail.length();
+            if (jail.doubles()) {
                 // The first of a day takes the plain time, each further one twice as long as the one before.
                 final int former = countOne(jails, player, currentTime, DAY) - 1;
-                jailTime = former == 0
-                        ? CaptchaConfig.JAIL_TIME
-                        : (int) Math.min((long) CaptchaConfig.JAIL_TIME << former, MAX_JAIL_TIME);
+                if (former > 0) {
+                    length = Collections.min(List.of(length.multipliedBy(1L << former), LONGEST_JAIL));
+                }
 
                 WorldPartition.loop()
                         .schedule(() -> player.tell(ServerText.CAPTCHA_JAIL_WARNING), 2000, TimeUnit.MILLISECONDS);
-            } else {
-                jailTime = CaptchaConfig.JAIL_TIME;
             }
 
-            final long punishmentTime;
-            if (jailTime == 0) {
-                punishmentTime = 0;
-            } else {
-                punishmentTime = currentTime + TimeUnit.MINUTES.toMillis(jailTime);
-            }
-
+            final long punishmentTime = length.isZero() ? 0 : currentTime + length.toMillis();
             final PunishmentTask punishmentTask = new PunishmentTask(
                     player.getObjectId(),
                     PunishmentAffect.CHARACTER,
@@ -400,11 +398,11 @@ public class CaptchaManager {
             int retries = retryCounts.getOrDefault(player.getObjectId(), 0) + 1;
             retryCounts.put(player.getObjectId(), retries);
 
-            if (retries >= CaptchaConfig.CAPTCHA_ATTEMPTS) {
+            if (retries >= GameSettings.CAPTCHA.get().attempts()) {
                 banPunishment(player);
             } else {
                 player.tell(ServerTextShown.builder(ServerText.CAPTCHA_WRONG_CODE)
-                        .number(CaptchaConfig.CAPTCHA_ATTEMPTS - retries)
+                        .number(GameSettings.CAPTCHA.get().attempts() - retries)
                         .build());
                 validationWindow(player);
 

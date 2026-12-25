@@ -16,9 +16,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.custom.WeddingConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.couple.Couple;
 import app.l2nx.highfive.couple.CoupleManager;
+import app.l2nx.highfive.couple.CoupleSettings;
 import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
@@ -42,14 +44,15 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("WeddingConfig")
+@ResourceLock("GameSettings.COUPLE")
 @ResourceLock(WorldLoopExtension.LOCK)
 class WeddingTest {
     private final Wedding dialog = mock(Wedding.class, CALLS_REAL_METHODS);
     private final HeldItems items = new HeldItems();
     private final Player bride = player("Bride");
     private final Player groom = player("Groom");
-    private final int price = WeddingConfig.WEDDING_PRICE;
+    private final ChangedSetting<CoupleSettings> settings =
+            ChangedSetting.of(GameSettings.COUPLE, "price=0", "formal-wear=false");
     private final Couple couple = mock(Couple.class);
 
     private Player player(String name) {
@@ -75,7 +78,7 @@ class WeddingTest {
 
     @AfterEach
     void tearDown() {
-        WeddingConfig.WEDDING_PRICE = price;
+        settings.close();
         items.close();
     }
 
@@ -154,7 +157,7 @@ class WeddingTest {
         }
 
         private void hold(long ofTheBride, long ofTheGroom) {
-            WeddingConfig.WEDDING_PRICE = 500;
+            settings.to("price=500", "formal-wear=false");
             final EtcItem adena = items.adena();
             WorldLoopExtension.runInPass(() -> {
                 items.hold(bride.getInventory(), adena, ofTheBride);

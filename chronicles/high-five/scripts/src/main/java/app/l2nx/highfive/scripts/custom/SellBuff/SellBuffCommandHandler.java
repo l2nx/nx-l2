@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.custom.SellBuff;
 
-import app.l2nx.highfive.config.custom.SellBuffsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
@@ -36,7 +36,7 @@ public class SellBuffCommandHandler extends Script implements IVoicedCommandHand
     };
 
     private SellBuffCommandHandler() {
-        if (SellBuffsConfig.SELLBUFF_ENABLED) {
+        if (GameSettings.BUFF_SALE.get().enabled()) {
             addHandler(VoicedCommandHandler.getInstance(), this);
         }
     }

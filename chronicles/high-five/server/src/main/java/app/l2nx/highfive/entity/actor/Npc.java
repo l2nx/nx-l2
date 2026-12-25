@@ -38,7 +38,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.DynamicExpRateData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -1082,11 +1081,14 @@ public class Npc extends Creature {
 
                     KillRewards.give(player, this, true);
 
-                    if (PvpAnnounceConfig.ANNOUNCE_PK_PVP && !player.isGM()) {
-                        final String msg = PvpAnnounceConfig.ANNOUNCE_PK_MSG
+                    if (GameSettings.PVP.get().announcements().enabled() && !player.isGM()) {
+                        final String msg = GameSettings.PVP
+                                .get()
+                                .announcements()
+                                .murder()
                                 .replace("$killer", player.getName())
                                 .replace("$target", getName());
-                        if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
+                        if (GameSettings.PVP.get().announcements().asSystemMessage()) {
                             final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_3);
                             sm.text(msg);
                             World.broadcastToAllOnlinePlayers(sm.build());
@@ -1101,11 +1103,14 @@ public class Npc extends Creature {
 
                 KillRewards.give(player, this, false);
 
-                if (PvpAnnounceConfig.ANNOUNCE_PK_PVP && !player.isGM()) {
-                    final String msg = PvpAnnounceConfig.ANNOUNCE_PVP_MSG
+                if (GameSettings.PVP.get().announcements().enabled() && !player.isGM()) {
+                    final String msg = GameSettings.PVP
+                            .get()
+                            .announcements()
+                            .victory()
                             .replace("$killer", player.getName())
                             .replace("$target", getName());
-                    if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
+                    if (GameSettings.PVP.get().announcements().asSystemMessage()) {
                         final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_3);
                         sm.text(msg);
                         World.broadcastToAllOnlinePlayers(sm.build());

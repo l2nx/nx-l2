@@ -39,8 +39,6 @@ import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.BossAnnouncementsConfig;
-import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.CategoryData;
@@ -436,24 +434,18 @@ public abstract non-sealed class Creature extends Damageable {
 
         revalidateZone(true);
 
-        if (this instanceof GrandBoss) {
-            if (BossAnnouncementsConfig.GRANDBOSS_SPAWN_ANNOUNCEMENTS
-                    && (!isInInstance() || BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS)
-                    && !isMinion()
-                    && !isRaidMinion()) {
-                if (!BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId())) {
-                    announceToEverybody(ServerText.BOSS_APPEARED);
-                }
-            }
-        } else if (isRaid()
-                && BossAnnouncementsConfig.RAIDBOSS_SPAWN_ANNOUNCEMENTS
-                && (!isInInstance() || BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS)
-                && !isMinion()
-                && !isRaidMinion()) {
-            if (!BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId())) {
-                announceToEverybody(ServerText.BOSS_APPEARED);
-            }
+        if (isBossOfItsOwn()
+                && GameSettings.RAID_BOSS
+                        .get()
+                        .announcements()
+                        .tellOfSpawn(getId(), this instanceof GrandBoss, isInInstance())) {
+            announceToEverybody(ServerText.BOSS_APPEARED);
         }
+    }
+
+    /** No minion of another one. */
+    private boolean isBossOfItsOwn() {
+        return (isRaid() || (this instanceof GrandBoss)) && !isMinion() && !isRaidMinion();
     }
 
     private void announceToEverybody(TextKey key) {
@@ -876,7 +868,7 @@ public abstract non-sealed class Creature extends Damageable {
     /** The steps of a death; a subclass adds its own around those of its parent. */
     protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
-        if (CaptchaConfig.ENABLE_CAPTCHA) {
+        if (GameSettings.CAPTCHA.get().enabled()) {
             CaptchaManager.getInstance().updateCounter(killer, this);
         }
 
@@ -972,23 +964,12 @@ public abstract non-sealed class Creature extends Damageable {
             getSkillChannelized().abortChannelization();
         }
 
-        if (this instanceof GrandBoss) {
-            if (BossAnnouncementsConfig.GRANDBOSS_DEFEAT_ANNOUNCEMENTS
-                    && (!isInInstance() || BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS)
-                    && !isMinion()
-                    && !isRaidMinion()) {
-                if (!BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId())) {
-                    announceToEverybody(ServerText.BOSS_DEFEATED);
-                }
-            }
-        } else if (isRaid()
-                && BossAnnouncementsConfig.RAIDBOSS_DEFEAT_ANNOUNCEMENTS
-                && (!isInInstance() || BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS)
-                && !isMinion()
-                && !isRaidMinion()) {
-            if (!BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId())) {
-                announceToEverybody(ServerText.BOSS_DEFEATED);
-            }
+        if (isBossOfItsOwn()
+                && GameSettings.RAID_BOSS
+                        .get()
+                        .announcements()
+                        .tellOfDeath(getId(), this instanceof GrandBoss, isInInstance())) {
+            announceToEverybody(ServerText.BOSS_DEFEATED);
         }
 
         return true;

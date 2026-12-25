@@ -9,22 +9,27 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clan.view.CrestShown;
-import app.l2nx.highfive.config.custom.CaptchaConfig;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.mechanics.captcha.ImageData;
+import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.BackgroundTasksExtension;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.punishment.CaptchaSettings;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
@@ -32,6 +37,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -41,6 +47,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -49,10 +56,17 @@ import org.mockito.MockedStatic;
 @ExtendWith({WorldLoopExtension.class, BackgroundTasksExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CAPTCHA")
 @ResourceLock(BackgroundTasksExtension.LOCK)
 class CaptchaManagerTest {
     private final Map<Integer, ImageData> current = Map.of(0, new ImageData());
     private final CaptchaManager manager = new CaptchaManager(current);
+    private final ChangedSetting<CaptchaSettings> settings = ChangedSetting.of(GameSettings.CAPTCHA);
+
+    @AfterEach
+    void restore() {
+        settings.close();
+    }
 
     private static void rebuildInBackgroundAndApply() {
         BackgroundTasksExtension.runPending();
@@ -102,17 +116,10 @@ class CaptchaManagerTest {
 
     @Nested
     class ValidationTasks {
-        private final int seconds = CaptchaConfig.VALIDATION_TIME;
-
-        @AfterEach
-        void restore() {
-            CaptchaConfig.VALIDATION_TIME = seconds;
-        }
 
         /** Whoever does not see the picture cannot answer, and is punished for it. */
         @Test
         void validationTasks_shouldShowThePicture_inEveryClient() {
-            CaptchaConfig.VALIDATION_TIME = 60;
             final ImageData image = current.get(0);
             image.captchaID = 19_001;
             image.captchaText = "ABCDE";
@@ -131,25 +138,10 @@ class CaptchaManagerTest {
 
     @Nested
     class UpdateCounter {
-        private final boolean enabled = CaptchaConfig.ENABLE_CAPTCHA;
-        private final int most = CaptchaConfig.KILL_COUNTER;
-        private final boolean resets = CaptchaConfig.KILL_COUNTER_RESET;
-        private final int resetTime = CaptchaConfig.KILL_COUNTER_RESET_TIME;
 
         @BeforeEach
         void aMinute() {
-            CaptchaConfig.ENABLE_CAPTCHA = true;
-            CaptchaConfig.KILL_COUNTER = 100;
-            CaptchaConfig.KILL_COUNTER_RESET = true;
-            CaptchaConfig.KILL_COUNTER_RESET_TIME = 60_000;
-        }
-
-        @AfterEach
-        void restore() {
-            CaptchaConfig.ENABLE_CAPTCHA = enabled;
-            CaptchaConfig.KILL_COUNTER = most;
-            CaptchaConfig.KILL_COUNTER_RESET = resets;
-            CaptchaConfig.KILL_COUNTER_RESET_TIME = resetTime;
+            settings.to("enabled=true", "kills-forgotten-after=1m");
         }
 
         @Test
@@ -181,28 +173,56 @@ class CaptchaManagerTest {
         private final Player player = mock(Player.class);
         private final Int2ObjectMap<CaptchaManager.PlayerData> pending = field("validation");
         private final Future<?> punishment = mock(Future.class);
-        private final int attempts = CaptchaConfig.CAPTCHA_ATTEMPTS;
 
         @BeforeEach
         void askThePlayer() {
-            CaptchaConfig.CAPTCHA_ATTEMPTS = 3;
+            settings.to("attempts=3");
             final CaptchaManager.PlayerData data = manager.new PlayerData();
             data.captchaText = "aB12";
             pending.put(player.getObjectId(), data);
+            beginValidation();
+        }
+
+        @ParameterizedTest(name = "{0} of jail, doubled {1}")
+        @CsvSource({"2m, false, 2, 2, 2", "2m, true, 2, 4, 8", "20h, true, 1200, 1440, 1440", "0s, true, 0, 0, 0"})
+        void banPunishment_shouldJailForLongerEachTime(
+                String length, boolean doubles, int first, int second, int third) {
+            settings.to("punishment=jail", "jail.length=" + length, "jail.doubles=" + doubles);
+            when(player.isOnline()).thenReturn(true);
+            final PunishmentManager punishments = mock(PunishmentManager.class);
+            final GmListTable nobody = mock(GmListTable.class);
+
+            final List<Long> minutes = WorldLoopExtension.callInPass(() -> {
+                try (MockedStatic<PunishmentManager> managers = mockStatic(PunishmentManager.class);
+                        MockedStatic<GmListTable> tables = mockStatic(GmListTable.class)) {
+                    managers.when(PunishmentManager::getInstance).thenReturn(punishments);
+                    tables.when(GmListTable::getInstance).thenReturn(nobody);
+                    for (int time = 0; time < 3; time++) {
+                        beginValidation();
+                        manager.banPunishment(player);
+                    }
+                }
+                final long now = ClockBridge.wallMillis();
+                final ArgumentCaptor<PunishmentTask> tasks = ArgumentCaptor.forClass(PunishmentTask.class);
+                verify(punishments, times(3)).startPunishment(tasks.capture());
+                return tasks.getAllValues().stream()
+                        .map(PunishmentTask::getExpirationTime)
+                        .map(end -> end == 0 ? 0 : TimeUnit.MILLISECONDS.toMinutes(end - now))
+                        .toList();
+            });
+
+            assertThat(minutes).containsExactly((long) first, (long) second, (long) third);
+        }
+
+        private void beginValidation() {
             CaptchaManagerTest.this
                     .<Int2ObjectMap<Future<?>>>field("beginValidation")
                     .put(player.getObjectId(), punishment);
         }
 
-        @AfterEach
-        void restore() {
-            CaptchaConfig.CAPTCHA_ATTEMPTS = attempts;
-        }
-
         @Test
         void banPunishment_shouldTellTheGameMastersWithOneMessage() {
-            final int former = CaptchaConfig.PUNISHMENT;
-            CaptchaConfig.PUNISHMENT = 2;
+            settings.to("punishment=jail");
             final Player gameMaster = mock(Player.class);
             final ClientPort port = mock(ClientPort.class);
             when(gameMaster.getPort()).thenReturn(port);
@@ -213,8 +233,6 @@ class CaptchaManagerTest {
                 try (MockedStatic<GmListTable> tables = mockStatic(GmListTable.class)) {
                     tables.when(GmListTable::getInstance).thenReturn(gameMasters);
                     manager.banPunishment(player);
-                } finally {
-                    CaptchaConfig.PUNISHMENT = former;
                 }
             });
 

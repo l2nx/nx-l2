@@ -937,3 +937,48 @@ Custom/StartingLocation.ini | CustomStartingLocation | l2nx.character.creation.p
 Custom/StartingLocation.ini | CustomStartingLocX | l2nx.character.creation.place.x | 83020
 Custom/StartingLocation.ini | CustomStartingLocY | l2nx.character.creation.place.y | 147880
 Custom/StartingLocation.ini | CustomStartingLocZ | l2nx.character.creation.place.z | -3469
+Custom/PvpAnnounce.ini | AnnouncePkPvP | l2nx.pvp.announcements.enabled | False
+Custom/PvpAnnounce.ini | AnnouncePkPvPNormalMessage | l2nx.pvp.announcements.as-system-message | True
+Custom/PvpAnnounce.ini | AnnouncePkMsg | l2nx.pvp.announcements.murder | $killer has slaughtered $target
+Custom/PvpAnnounce.ini | AnnouncePvpMsg | l2nx.pvp.announcements.victory | $killer has defeated $target
+Custom/BossAnnouncements.ini | RaidBossSpawnAnnouncements | l2nx.raid-boss.announcements.raid-boss.spawn | False
+Custom/BossAnnouncements.ini | RaidBossDefeatAnnouncements | l2nx.raid-boss.announcements.raid-boss.death | False
+Custom/BossAnnouncements.ini | RaidBossInstanceAnnouncements | l2nx.raid-boss.announcements.raid-boss.in-instances | False
+Custom/BossAnnouncements.ini | GrandBossSpawnAnnouncements | l2nx.raid-boss.announcements.grand-boss.spawn | False
+Custom/BossAnnouncements.ini | GrandBossDefeatAnnouncements | l2nx.raid-boss.announcements.grand-boss.death | False
+Custom/BossAnnouncements.ini | GrandBossInstanceAnnouncements | l2nx.raid-boss.announcements.grand-boss.in-instances | False
+Custom/BossAnnouncements.ini | RaidbossExcludedFromSpawnAnnouncements | l2nx.raid-boss.announcements.silent-spawns | 
+Custom/BossAnnouncements.ini | RaidbossExcludedFromDefeatAnnouncements | l2nx.raid-boss.announcements.silent-deaths | 
+Custom/SchemeBuffer.ini | BufferMaxSchemesPerChar | l2nx.scheme-buffer.max-schemes | 4
+Custom/SchemeBuffer.ini | BufferItemId | l2nx.scheme-buffer.payment-item | 57
+Custom/SchemeBuffer.ini | BufferStaticCostPerBuff | l2nx.scheme-buffer.price-per-buff | -1 | 0
+Custom/SellBuffs.ini | SellBuffEnable | l2nx.trade.buff-sale.enabled | False
+Custom/SellBuffs.ini | MpCostMultipler | l2nx.trade.buff-sale.mp-multiplier | 1
+Custom/SellBuffs.ini | PaymentID | l2nx.trade.buff-sale.payment-item | 57
+Custom/SellBuffs.ini | MinimumPrice | l2nx.trade.buff-sale.min-price | 100000
+Custom/SellBuffs.ini | MaximumPrice | l2nx.trade.buff-sale.max-price | 100000000
+Custom/SellBuffs.ini | MaxBuffs | l2nx.trade.buff-sale.max-buffs | 20
+Custom/Transmog.ini | TransmogEnabled | l2nx.item.transmog.enabled | False
+Custom/Transmog.ini | TransmogShareAccount | l2nx.item.transmog.shared-in-account | False
+Custom/Transmog.ini | TransmogApplyCost | l2nx.item.transmog.give-price | 0
+Custom/Transmog.ini | TransmogRemoveCost | l2nx.item.transmog.remove-price | 0
+Custom/Transmog.ini | TransmogBannedItemIds | l2nx.item.transmog.never-items | 
+Custom/Wedding.ini | AllowWedding | l2nx.couple.enabled | False
+Custom/Wedding.ini | WeddingPrice | l2nx.couple.price | 250000000
+Custom/Wedding.ini | WeddingPunishInfidelity | l2nx.couple.punishes-infidelity | True
+Custom/Wedding.ini | WeddingTeleport | l2nx.couple.teleport.enabled | True
+Custom/Wedding.ini | WeddingTeleportPrice | l2nx.couple.teleport.price | 50000
+Custom/Wedding.ini | WeddingTeleportDuration | l2nx.couple.teleport.cast-time | 60 | 1m
+Custom/Wedding.ini | WeddingAllowSameSex | l2nx.couple.same-sex | False
+Custom/Wedding.ini | WeddingFormalWear | l2nx.couple.formal-wear | True
+Custom/Wedding.ini | WeddingDivorceCosts | l2nx.couple.divorce-percent | 20
+Custom/Captcha.ini | EnableCaptcha | l2nx.captcha.enabled | False
+Custom/Captcha.ini | KillCounter | l2nx.captcha.kills | 100
+Custom/Captcha.ini | KillCounterRandomization | l2nx.captcha.kills-spread | 50
+Custom/Captcha.ini | KillCounterReset | (no switch any more, write the time of KillCounterResetTime under l2nx.captcha.kills-forgotten-after if this was True) | False
+Custom/Captcha.ini | KillCounterResetTime | (counts only with KillCounterReset, l2nx.captcha.kills-forgotten-after: 20m) | 20
+Custom/Captcha.ini | ValidationTime | l2nx.captcha.answer-within | 60 | 1m
+Custom/Captcha.ini | CaptchaAttempts | l2nx.captcha.attempts | 2
+Custom/Captcha.ini | Punishment | l2nx.captcha.punishment | 0 | town
+Custom/Captcha.ini | JailTime | l2nx.captcha.jail.length | 2 | 2m
+Custom/Captcha.ini | DoubleJailTime | l2nx.captcha.jail.doubles | False

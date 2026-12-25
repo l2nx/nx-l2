@@ -20,7 +20,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.custom.SellBuffsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -79,7 +79,7 @@ public class SellBuffsManager implements IXmlReader {
 
     @Override
     public void load() {
-        if (SellBuffsConfig.SELLBUFF_ENABLED) {
+        if (GameSettings.BUFF_SALE.get().enabled()) {
             loadingAllowedBuffs = new IntOpenHashSet();
             parseDatapackFile("data/SellBuffData.xml");
             allowedBuffs = IntSets.unmodifiable(loadingAllowedBuffs);
@@ -209,7 +209,8 @@ public class SellBuffsManager implements IXmlReader {
                 continue;
             }
 
-            final ItemTemplate item = ItemData.getInstance().getTemplate(SellBuffsConfig.SELLBUFF_PAYMENT_ID);
+            final ItemTemplate item = ItemData.getInstance()
+                    .getTemplate(GameSettings.BUFF_SALE.get().paymentItem());
 
             sb.append("<tr>");
             sb.append("<td fixwidth=\"20\"></td>");
@@ -222,7 +223,7 @@ public class SellBuffsManager implements IXmlReader {
                     + ((skill.getLevel() > 100) ? SkillData.getInstance().getMaxLevel(skill.getId()) : skill.getLevel())
                     + "</td>");
             sb.append("<td align=center> <font color=\"1E90FF\">"
-                    + (skill.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER) + "</font></td>");
+                    + (skill.getMpConsume() * GameSettings.BUFF_SALE.get().mpMultiplier()) + "</font></td>");
             sb.append("<td align=center> " + FormatUtil.formatAdena(offer.price()) + " <font color=\"LEVEL\"> "
                     + (item != null ? item.getName() : "") + "</font> </td>");
             sb.append("<td align=center fixwidth=\"50\"><button value=\"Buy Buff\" action=\"bypass -h sellbuffbuyskill "

@@ -27,7 +27,7 @@
 package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.custom.TransmogConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -173,7 +173,7 @@ public abstract class Inventory extends ItemContainer {
     private int paperdollItemId(int slot) {
         final Item item = paperdoll[slot];
         if (item != null) {
-            if (TransmogConfig.ENABLE_TRANSMOG) {
+            if (GameSettings.TRANSMOG.get().enabled()) {
                 final int transmogId = item.getTransmogId();
                 if (transmogId > 0) {
                     return transmogId;
@@ -201,7 +201,7 @@ public abstract class Inventory extends ItemContainer {
         WorldPartition.assertOwner();
         final Item item = paperdoll[slot];
         if (item != null) {
-            if (TransmogConfig.ENABLE_TRANSMOG) {
+            if (GameSettings.TRANSMOG.get().enabled()) {
                 final int transmogId = item.getTransmogId();
                 if (transmogId > 0) {
                     return transmogId;

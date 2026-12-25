@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.pvp;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Duration;
@@ -21,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
  * @param antiFeed against kills that are arranged
  * @param murdererCounts whether a victory over a player with karma counts as one in PvP
  * @param peaceZones whom towns and other zones of peace protect; holds for who comes in from now on
+ * @param announcements of what players kill each other
  */
 @Validated
 @ConfigurationProperties("l2nx.pvp")
@@ -29,7 +31,8 @@ public record PvpSettings(
         @DefaultValue Drop drop,
         @DefaultValue AntiFeed antiFeed,
         @DefaultValue("false") boolean murdererCounts,
-        @DefaultValue("everybody") @NotNull PeaceZones peaceZones) {
+        @DefaultValue("everybody") @NotNull PeaceZones peaceZones,
+        @DefaultValue Announcements announcements) {
     public enum PeaceZones {
         EVERYBODY,
         /** Not who takes part in a siege, as long as it lasts. */
@@ -88,4 +91,22 @@ public record PvpSettings(
             @DefaultValue("true") boolean sameAddress,
             @DefaultValue("true") boolean unknownAddress,
             @DefaultValue("2m") @NotNull @DurationMin Duration interval) {}
+
+    /**
+     * Everybody in the game is told who has killed whom, but nothing about game masters who kill.
+     *
+     * @param enabled whether it is done
+     * @param asSystemMessage as a line of the system, else as an announcement
+     * @param murder what is said when the dead had no purple name; $killer and $target stand for the names
+     * @param victory what is said when the dead had one
+     */
+    public record Announcements(
+            @DefaultValue("false") boolean enabled,
+            @DefaultValue("true") boolean asSystemMessage,
+
+            @DefaultValue("$killer has slaughtered $target") @NotBlank
+            String murder,
+
+            @DefaultValue("$killer has defeated $target") @NotBlank
+            String victory) {}
 }
