@@ -86,7 +86,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 abstract class RaidScenes extends HighFiveServerTest {
     /** Baium is woken twice: left alone he turns to stone again, and slain he is one another week. */
     @Nested
-    @Order(3)
+    @Order(567)
     class AwakeningsOfBaium {
         private static final int BAIUM = 29_020;
         private static final int STONE = 29_025;
@@ -230,7 +230,7 @@ abstract class RaidScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(2)
+    @Order(465)
     class DeathOfABoss {
         private static final int BAIUM = 29_020;
         private static final int STONE_OF_BAIUM = 29_025;
@@ -391,7 +391,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** #675: whoever struck the last blow was thrown out of the lair, away from the drop and the cubes. */
     @Nested
-    @Order(3)
+    @Order(524)
     class DeathOfValakas {
         private static final int VALAKAS = 29_028;
         private static final int CUBE = 31_759;
@@ -456,7 +456,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** Anais lights a furnace at each quarter of his health, and a ward of the grail comes out of it. */
     @Nested
-    @Order(3)
+    @Order(284)
     class FightsWithAnais {
         private static final int ANAIS = 25_701;
         private static final int FURNACE = 18_915;
@@ -526,7 +526,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** Doctor Chaos: his golem goes when nobody fights it, and slain it keeps him away for days. */
     @Nested
-    @Order(3)
+    @Order(46)
     class RagesOfDoctorChaos {
         private static final int DOCTOR = 32_033;
         private static final int GOLEM = 25_512;
@@ -630,7 +630,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** The points of a kill are those of the datapack. */
     @Nested
-    @Order(3)
+    @Order(38)
     class RaidPoints {
         private static final int GREYCLAW_KUTUS = 25_001;
         private static final Pattern NPC = Pattern.compile("<npc id=\"(\\d+)\".*?</npc>", Pattern.DOTALL);
@@ -726,7 +726,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** Two raids: the first one wins, the second one leaves him alone. */
     @Nested
-    @Order(3)
+    @Order(382)
     class RaidsOfBeleth {
         private static final int BELETH = 29_118;
         private static final int FALSE_BELETH = 29_119;
@@ -857,7 +857,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** Antharas: a raid that only waits is put out, and one that slays him leaves its nest to the next one. */
     @Nested
-    @Order(3)
+    @Order(486)
     class RaidsOnAntharas {
         private static final int ANTHARAS = 29_068;
         private static final Set<Integer> MINIONS = Set.of(29_069, 29_190);
@@ -1004,7 +1004,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** Core and Orfen, each slain once, and the next one that begins from its beginning. */
     @Nested
-    @Order(3)
+    @Order(336)
     class RaidsOnCoreAndOrfen {
         private static final int CORE = 29_006;
         private static final int CUBE = 899_099;
@@ -1174,7 +1174,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** Sailren: a raid that leaves its beasts alone is put out, and the one that slays them all meets it. */
     @Nested
-    @Order(3)
+    @Order(399)
     class RaidsOnSailren {
         private static final int STATUE = 32_109;
         private static final int VELOCIRAPTOR = 22_218;
@@ -1371,7 +1371,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** The warden, the run and its raids are those of the server; only the fortress belongs to a clan of the scene. */
     @Nested
-    @Order(3)
+    @Order(443)
     class RaidsUnderAFortress {
         private static final int WARDEN = 35_666;
         private static final int SHANTY_FORTRESS = 101;
@@ -1482,7 +1482,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** Queen Shyeed: while she lives her nest is strong, and whoever slays her takes that strength until she returns. */
     @Nested
-    @Order(3)
+    @Order(548)
     class ReignOfQueenShyeed {
         private static final int SHYEED = 25_671;
         private static final int REPLETE_POWER = 6_171;
@@ -1551,7 +1551,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
     /** #676: the cube left the player inside the instance. The whole run is played, from the alarm to that cube. */
     @Nested
-    @Order(3)
+    @Order(178)
     class RunOfTheLastImperialTomb {
         private static final int GUIDE = 32_011;
         private static final int CUBE = 29_061;

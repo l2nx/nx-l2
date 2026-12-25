@@ -345,7 +345,7 @@ class HighFiveApplicationTest extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(2)
+    @Order(265)
     class Management {
         @Test
         void health_shouldBeDown_whenNoLoginServerAnswersTheGsLink() throws Exception {
@@ -418,42 +418,42 @@ class HighFiveApplicationTest extends HighFiveServerTest {
 
     /** What scripts, their stored values and the files of the server do on a started one. */
     @Nested
-    @Order(3)
+    @Order(511)
     class ScriptGroup extends ScriptScenes {}
 
     /** Bosses and what their deaths leave. */
     @Nested
-    @Order(3)
+    @Order(295)
     class RaidGroup extends RaidScenes {}
 
     /** The seeds of Gracia and the halls that lead to them. */
     @Nested
-    @Order(3)
+    @Order(520)
     class GraciaGroup extends GraciaScenes {}
 
     /** Runs through an instance of its own. */
     @Nested
-    @Order(3)
+    @Order(522)
     class ReflectionGroup extends ReflectionScenes {}
 
     /** Castles, fortresses and clan halls that change hands. */
     @Nested
-    @Order(3)
+    @Order(537)
     class SiegeGroup extends SiegeScenes {}
 
     /** Blows, casts, buffs and what they are reckoned from. */
     @Nested
-    @Order(3)
+    @Order(861)
     class CombatGroup extends CombatScenes {}
 
     /** What happens to one player: an entry, a death, a ride. */
     @Nested
-    @Order(3)
+    @Order(825)
     class PlayerGroup extends PlayerScenes {}
 
     /** Zones, regions, doors and who is in them. */
     @Nested
-    @Order(3)
+    @Order(372)
     class WorldGroup extends WorldScenes {}
 
     /** After every scene: what the loop loads in play it reads from the disk while the world stands still. */

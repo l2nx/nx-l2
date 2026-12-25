@@ -61,7 +61,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 abstract class WorldScenes extends HighFiveServerTest {
     /** The next scene has a loop of its own, on which nothing of this one can end. */
     @Nested
-    @Order(3)
+    @Order(742)
     class AfterAScene {
         private static final int SYMBOL_MAKER_OF_GIRAN = 31_049;
         private static final int INCREASE_RAGE_MIGHT = 4_317;
@@ -93,7 +93,7 @@ abstract class WorldScenes extends HighFiveServerTest {
 
     /** Ninety seconds after the last player has left, a monster stops thinking, but the world goes on for it. */
     @Nested
-    @Order(3)
+    @Order(766)
     class AsleepRegion {
         private static final int GREYCLAW_KUTUS = 25_001;
         private static final int KNORIKS = 22_857;
@@ -187,6 +187,7 @@ abstract class WorldScenes extends HighFiveServerTest {
 
     /** Nobody looks different for the sake of a border, so a click would go by the answer from before. */
     @Nested
+    @Order(553)
     class BorderOfAZone {
         private static final int KAT = 14_111;
 
@@ -359,7 +360,7 @@ abstract class WorldScenes extends HighFiveServerTest {
 
     /** Whom a leader brings by the data comes back by the data, on a started server with its real files. */
     @Nested
-    @Order(3)
+    @Order(482)
     class MinionBornAgain {
         private static final int PASSAGEWAY_CAPTAIN = 22_370;
         private static final int PASSAGEWAY_GUARD = 22_371;
@@ -615,7 +616,7 @@ abstract class WorldScenes extends HighFiveServerTest {
 
     /** Each of these zones ends 45 units before a line of the zone grid, or nearer. */
     @Nested
-    @Order(3)
+    @Order(680)
     class ZoneThatEndsAtAGridLine {
         private static final int ADEN = 5;
 
