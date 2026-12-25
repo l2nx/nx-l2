@@ -10,6 +10,8 @@ dependencies {
     implementation(libs.spring.modulith.api)
     implementation(libs.bucket4j.core)
     implementation(libs.caffeine)
+    annotationProcessor(platform(libs.spring.boot.dependencies))
+    annotationProcessor(libs.spring.boot.configuration.processor)
 
     testImplementation(testFixtures(project(":engine:core")))
     testImplementation(testFixtures(project(":libs:database")))

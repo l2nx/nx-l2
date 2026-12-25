@@ -17,6 +17,8 @@ dependencies {
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.uuid.creator)
+    annotationProcessor(platform(libs.spring.boot.dependencies))
+    annotationProcessor(libs.spring.boot.configuration.processor)
 
     testImplementation(libs.jqwik)
     testImplementation(libs.spring.boot.starter.test)
