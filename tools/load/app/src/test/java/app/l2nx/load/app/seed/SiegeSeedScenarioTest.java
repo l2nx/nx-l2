@@ -38,7 +38,7 @@ class SiegeSeedScenarioTest {
     /** More than the longest seed of so few takes. */
     private static final int STEPS = 500;
 
-    private final SiegeSeedScenario scenario = new SiegeSeedScenario(new SiegeArmy("giran", 5, 10, BOTS), "load");
+    private final SiegeSeedScenario scenario = new SiegeSeedScenario(new SiegeArmy("giran", 5, 10, true, BOTS), "load");
     private final List<Recruit> recruits =
             IntStream.range(0, BOTS).mapToObj(Recruit::new).toList();
 
@@ -77,6 +77,20 @@ class SiegeSeedScenarioTest {
                             .filter(recruit -> recruit.commands.contains("create_item 2131 300"))
                             .map(recruit -> recruit.index))
                     .containsExactly(13, 17);
+        }
+
+        @Test
+        void seed_shouldBuffTheSoldiers_andGiveTheirClansTheirSkills() {
+            play(BOTS);
+
+            assertThat(recruits.subList(1, BOTS))
+                    .allSatisfy(soldier ->
+                            assertThat(soldier.commands).contains("setnoble", "add_skill 1405 2", "buff 1323"));
+            assertThat(recruits.getFirst().commands).noneMatch(command -> command.startsWith("buff "));
+            assertThat(recruits.stream()
+                            .filter(recruit -> recruit.commands.contains("give_clan_skills"))
+                            .toList())
+                    .isEqualTo(leaders());
         }
 
         @Test

@@ -130,11 +130,17 @@ services:
       - |
         chown l2nx:l2nx state
         ln -sf ../state/hexid.txt config/hexid.txt
+        if [ "$$L2NX_LOAD_LONG_BUFFS" = true ]; then
+          sed -Ei 's/^(EnableModifySkillDuration|AltStoreDances) = False/\1 = True/' config/Player.ini
+          [ "$$(grep -cE '^(EnableModifySkillDuration|AltStoreDances) = True' config/Player.ini)" = 2 ] || exit 1
+        fi
         exec setpriv --reuid=l2nx --regid=l2nx --clear-groups bin/game-server
     environment:
       SPRING_PROFILES_ACTIVE: ${L2NX_LOAD_SPRING_PROFILES:-load}
       SPRING_DATASOURCE_URL: jdbc:postgresql://load-db:5432/l2nx_load
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?copy .env.example to .env}
+      # Buffs, songs and dances last an hour and a logout keeps the songs: l2nx.load.siege.buffed needs both.
+      L2NX_LOAD_LONG_BUFFS: ${L2NX_LOAD_LONG_BUFFS:-false}
       # On unless a run measures: the ownership check of every single-writer method (WorldPartition.assertOwner).
       GAME_SERVER_OPTS: ${L2NX_LOAD_GAME_SERVER_OPTS--ea}
       L2NX_GSLINK_SECRET: ${L2NX_GSLINK_SECRET:-load-harness-only-secret-never-for-production}

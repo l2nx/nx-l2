@@ -50,6 +50,8 @@ l2nx:
       fight-percent: 50
       walk-percent: 20
       heal-percent: 10
+      # Buffs, songs and dances, in the seed too; the servers of both need L2NX_LOAD_LONG_BUFFS=true.
+      buffed: false
       # Then the gates open, if blows have not broken the outer one before.
       gates-stand: 3m
       # Set, the measured window begins with the first blow at an enemy, at the latest so long after the warm-up.

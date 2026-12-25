@@ -17,14 +17,14 @@ class SiegeArmyTest {
     private static final int BOTS = 1_000;
 
     private final SiegePlaces places = SiegePlaces.of("giran");
-    private final SiegeArmy army = new SiegeArmy("giran", 5, 10, BOTS);
+    private final SiegeArmy army = new SiegeArmy("giran", 5, 10, false, BOTS);
 
     @Nested
     class Clans {
         @ParameterizedTest(name = "{0} load bots")
         @CsvSource({"20, 4, 5", "241, 40, 6", "1000, 40, 25", "2600, 40, 65"})
         void clans_shouldBeFull_orSmallEnoughForTwoAlliances(int bots, int size, int clans) {
-            final SiegeArmy actual = new SiegeArmy("giran", 5, 10, bots);
+            final SiegeArmy actual = new SiegeArmy("giran", 5, 10, false, bots);
 
             assertThat(actual.leaderOf(0)).as("after the marshal").isEqualTo(1);
             assertThat(actual.endOf(0)).isEqualTo(1 + size);
