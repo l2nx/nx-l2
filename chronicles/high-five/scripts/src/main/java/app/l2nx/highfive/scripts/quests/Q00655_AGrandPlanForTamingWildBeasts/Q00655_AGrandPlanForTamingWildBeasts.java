@@ -22,71 +22,88 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CHSiegeManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.util.LocationUtil;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author LordWinter
  */
-public class Q00655_AGrandPlanForTamingWildBeasts extends Quest {
+@RequiredArgsConstructor
+public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
     private static final int MESSENGER = 35627;
 
-    private static final int STONE = 8084;
+    private static final int CRYSTAL_OF_PURITY = 8084;
     private static final int TRAINER_LICENSE = 8293;
 
-    private static final SiegableHall BEAST_STRONGHOLD =
-            CHSiegeManager.getInstance().getSiegableHall(63);
+    // Steps
+    private static final int RAISE_BEASTS = 1;
+    private static final int SHOW_THE_CRYSTALS = 2;
 
-    public Q00655_AGrandPlanForTamingWildBeasts() {
-        super(655);
+    // Misc
+    private static final int BEAST_STRONGHOLD = 63;
+    private static final int MOST_CLANS = 5;
+    private static final int CRYSTALS = 10;
 
-        addStartNpc(MESSENGER);
-        addTalkId(MESSENGER);
-    }
+    private final Quests quests;
+    private final Items items;
+    private final HallSieges sieges;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext = getNoQuestMsg(player);
-        final QuestState st = getQuestState(player, true);
-        if (st == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 655);
 
-        switch (st.getState()) {
-            case State.CREATED: {
-                if (BEAST_STRONGHOLD.getSiege().getAttackerCount() >= 5) {
-                    htmltext = "35627-00.htm";
-                } else {
-                    htmltext = "35627-01.htm";
-                    st.startQuest();
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (getQuestItemsCount(player, STONE) < 10) {
-                    htmltext = "35627-02.htm";
-                } else {
-                    takeItems(player, STONE, 10);
-                    giveItems(player, TRAINER_LICENSE, 1);
-                    st.exitQuest(true, true);
-                    htmltext = "35627-03.htm";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.start(MESSENGER)
+                .requires(_ -> hasRoomForAnotherClan(), "35627-00.htm")
+                .startAtOnce("35627-01.htm");
+        quest.talk(MESSENGER).atStep(RAISE_BEASTS, SHOW_THE_CRYSTALS).run(this::talk);
     }
 
+    private boolean hasRoomForAnotherClan() {
+        return sieges.hall(BEAST_STRONGHOLD).getSiege().getAttackerCount() < MOST_CLANS;
+    }
+
+    private void talk(QuestTalk talk) {
+        switch (items.exchange(
+                talk.player(), Items.item(CRYSTAL_OF_PURITY, CRYSTALS), Items.item(TRAINER_LICENSE, 1))) {
+            case DONE -> {
+                talk.progress().finishRepeatable();
+                talk.open("35627-03.htm");
+            }
+            case NOT_ENOUGH -> talk.open("35627-02.htm");
+            case REFUSED -> {}
+        }
+    }
+
+    /** For the scripts of the Beast Farm, which call it when a beast is tamed and have no instance of this one. */
     public static void checkCrystalofPurity(Player player) {
-        final QuestState st = player.getQuestState(Q00655_AGrandPlanForTamingWildBeasts.class.getSimpleName());
-        if ((st != null) && st.isCond(1) && (getQuestItemsCount(player, STONE) < 10)) {
-            collectItems(player, STONE, 1);
+        giveCrystals(player, new Quests(), new Items());
+    }
+
+    /** Whoever of the clan tames the beast, those on the quest who stand near have proved themselves. */
+    static void giveCrystals(Player tamer, Quests quests, Items items) {
+        for (Player member : ClanMemberships.inTheGameWith(tamer)) {
+            final QuestProgress progress = quests.of(member, Q00655_AGrandPlanForTamingWildBeasts.class);
+            if (!progress.isAtStep(RAISE_BEASTS, SHOW_THE_CRYSTALS)
+                    || (items.count(member, CRYSTAL_OF_PURITY) >= CRYSTALS)
+                    || !LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), tamer, member, true)) {
+                continue;
+            }
+
+            items.collect(member, CRYSTAL_OF_PURITY, 1);
+            if (progress.isAtStep(RAISE_BEASTS) && (items.count(member, CRYSTAL_OF_PURITY) >= CRYSTALS)) {
+                progress.advanceTo(SHOW_THE_CRYSTALS);
+            }
         }
     }
 }

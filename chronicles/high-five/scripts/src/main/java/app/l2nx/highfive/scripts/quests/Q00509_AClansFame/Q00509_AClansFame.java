@@ -19,168 +19,64 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00509_AClansFame;
 
-import app.l2nx.highfive.clan.ClanWindows;
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.clanhunt.RaidHunt;
+import app.l2nx.highfive.scripts.quests.clanhunt.RaidHuntCourse;
+import app.l2nx.highfive.scripts.quests.clanhunt.RaidTarget;
 import java.util.List;
-import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A Clan's Fame (509)
  * @author Adry_85
  */
-public class Q00509_AClansFame extends Quest {
-    // NPC
+@RequiredArgsConstructor
+public final class Q00509_AClansFame implements Script {
     private static final int VALDIS = 31331;
+    private static final int MIN_CLAN_LEVEL = 6;
 
-    private static final Map<Integer, List<Integer>> REWARD_POINTS = new HashMap<>();
+    // Daimon, Hestia, the Plague Golem and Falston
+    private static final List<RaidTarget> TARGETS = List.of(
+            RaidTarget.builder()
+                    .boss(25290)
+                    .lair(new Location(186304, -43744, -3193))
+                    .trophy(8489)
+                    .reputation(1378)
+                    .build(),
+            RaidTarget.builder()
+                    .boss(25293)
+                    .lair(new Location(134672, -115600, -1216))
+                    .trophy(8490)
+                    .reputation(1378)
+                    .build(),
+            RaidTarget.builder()
+                    .boss(25523)
+                    .lair(new Location(170000, -60000, -3500))
+                    .trophy(8491)
+                    .reputation(1070)
+                    .build(),
+            RaidTarget.builder()
+                    .boss(25322)
+                    .lair(new Location(93296, -75104, -1824))
+                    .trophy(8492)
+                    .reputation(782)
+                    .build());
 
-    static {
-        REWARD_POINTS.put(1, Arrays.asList(25290, 8489, 1378)); // Daimon The White-Eyed
-        REWARD_POINTS.put(2, Arrays.asList(25293, 8490, 1378)); // Hestia, Guardian Deity Of The Hot Springs
-        REWARD_POINTS.put(3, Arrays.asList(25523, 8491, 1070)); // Plague Golem
-        REWARD_POINTS.put(4, Arrays.asList(25322, 8492, 782)); // Demon's Agent Falston
-    }
-
-    private static final int[] RAID_BOSS = {25290, 25293, 25523, 25322};
-
-    public Q00509_AClansFame() {
-        super(509);
-        addStartNpc(VALDIS);
-        addTalkId(VALDIS);
-        addKillId(RAID_BOSS);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        switch (event) {
-            case "31331-0.html": {
-                qs.startQuest();
-                break;
-            }
-            case "31331-1.html": {
-                qs.set("raid", "1");
-                Radar.flag(player, 186304, -43744, -3193);
-                break;
-            }
-            case "31331-2.html": {
-                qs.set("raid", "2");
-                Radar.flag(player, 134672, -115600, -1216);
-                break;
-            }
-            case "31331-3.html": {
-                qs.set("raid", "3");
-                Radar.flag(player, 170000, -60000, -3500);
-                break;
-            }
-            case "31331-4.html": {
-                qs.set("raid", "4");
-                Radar.flag(player, 93296, -75104, -1824);
-                break;
-            }
-            case "31331-5.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final RaidHuntCourse course;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Clan clan = player.getClan();
-        if (clan == null) {
-            return;
-        }
-
-        QuestState qs = null;
-        if (player.isClanLeader()) {
-            qs = player.getQuestState(getName());
-        } else {
-            final Player pleader = clan.getLeaderPlayer();
-            if ((pleader != null)
-                    && player.isInsideRadius3D(pleader, GameSettings.PARTY.get().range())) {
-                qs = pleader.getQuestState(getName());
-            }
-        }
-
-        if ((qs != null) && qs.isStarted()) {
-            final int raid = qs.getInt("raid");
-            if (REWARD_POINTS.containsKey(raid)
-                    && (npc.getId() == REWARD_POINTS.get(raid).get(0))
-                    && !hasQuestItems(player, REWARD_POINTS.get(raid).get(1))) {
-                rewardItems(player, REWARD_POINTS.get(raid).get(1), 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final Clan clan = player.getClan();
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = ((clan == null) || !player.isClanLeader() || (clan.getLevel() < 6))
-                        ? "31331-0a.htm"
-                        : "31331-0b.htm";
-                break;
-            }
-            case State.STARTED: {
-                if ((clan == null) || !player.isClanLeader()) {
-                    qs.exitQuest(true);
-                    return "31331-6.html";
-                }
-
-                final int raid = qs.getInt("raid");
-                final List<Integer> rewardPoints = REWARD_POINTS.get(raid);
-                if (rewardPoints != null) {
-                    if (hasQuestItems(player, rewardPoints.get(1))) {
-                        htmltext = "31331-" + raid + "b.html";
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_FANFARE_1);
-                        final int rep = rewardPoints.get(2);
-                        WorldPartition.writeBehind().move(() -> {
-                            takeItems(player, rewardPoints.get(1), -1);
-                            clan.addReputationScore(rep);
-                        });
-                        player.tell(MessageShown.builder(
-                                        MessageKey
-                                                .YOU_HAVE_SUCCESSFULLY_COMPLETED_A_CLAN_QUEST_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                                .number(rep)
-                                .build());
-                        ClanWindows.tellChanged(clan);
-                    } else {
-                        htmltext = "31331-" + raid + "a.html";
-                    }
-                } else {
-                    htmltext = "31331-0.html";
-                }
-                break;
-            }
-            default: {
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                RaidHunt.builder()
+                        .questId(509)
+                        .npc(VALDIS)
+                        .minClanLevel(MIN_CLAN_LEVEL)
+                        .targets(TARGETS)
+                        .quitPage("31331-5.html")
+                        .deposedPage("31331-6.html")
+                        .build());
     }
 }
