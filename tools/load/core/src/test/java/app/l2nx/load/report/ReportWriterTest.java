@@ -235,7 +235,7 @@ class ReportWriterTest {
                     .contains("MoveBackwardToLocation mean 0.100 ms")
                     .containsPattern(
                             "app\\.l2nx\\.highfive\\.movement\\.command\\.MoveTo\\s+1000\\s+0\\.040\\s+1\\.200\\s+2\\.500")
-                    .contains("report version 5");
+                    .contains("report version 6");
         }
 
         @Test

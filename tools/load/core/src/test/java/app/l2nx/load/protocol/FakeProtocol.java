@@ -50,6 +50,7 @@ public final class FakeProtocol implements ClientProtocol {
     private final Set<Integer> rejections = new HashSet<>();
     private int answered = 1;
     private int answeredOf = 1;
+    private IntentKind refused;
     private int weightPenalty;
     private IntPredicate failOnEnter = index -> false;
     private IntPredicate dropOnEnter = index -> false;
@@ -88,6 +89,12 @@ public final class FakeProtocol implements ClientProtocol {
     public FakeProtocol answerOnly(int share, int of) {
         answered = share;
         answeredOf = of;
+        return this;
+    }
+
+    /** At once, and before any answer. */
+    public FakeProtocol refuse(IntentKind kind) {
+        refused = kind;
         return this;
     }
 
@@ -226,6 +233,9 @@ public final class FakeProtocol implements ClientProtocol {
                     answerLifecycle(kind, () -> acknowledge(kind, LoadBotState.CLOSING, LoadBotState.STOPPED));
                 default -> {
                     final int ordinal = scenarioIntents++;
+                    if (kind == refused) {
+                        respond(() -> listener.refused(kind));
+                    }
                     if (!unacknowledged.contains(kind) && ordinal % answeredOf < answered) {
                         answerLater(kind, ordinal);
                     }

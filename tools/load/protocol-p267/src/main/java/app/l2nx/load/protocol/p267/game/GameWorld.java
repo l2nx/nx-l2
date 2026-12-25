@@ -79,8 +79,9 @@ import java.util.function.LongSupplier;
  * Only the opcodes of {@link #frame} are decoded; broadcasts about other objects are dropped by the object id at their
  * head before any record is built.
  *
- * <p>{@code ActionFailed} is ignored: the server sends it after every click and every refusal, so it cannot be tied to
- * an intent. A refused request expires as a timeout.
+ * <p>{@code ActionFailed} names no order: the server sends it after every click and every refusal. It is taken for the refusal of
+ * the last order, unless that began with a click or has been answered. So the end of an earlier hit may pass for the refusal of a
+ * walk that got no answer, and a refused attack expires as a timeout.
  */
 final class GameWorld {
     /** An {@code CAction} inside one flood protector tick of the last is dropped without an answer; a tick is 100 ms. */
@@ -147,6 +148,9 @@ final class GameWorld {
     private int clickingTarget;
     /** To be used on the target once it is selected; {@code null} when the click is an attack. */
     private UseSkill skillOnTarget;
+
+    /** The last order, while an {@code ActionFailed} would be its refusal; {@code null} for none. */
+    private IntentKind refusable;
 
     private int raiseQuestion;
     private ScheduledFuture<?> secondClick;
@@ -291,6 +295,7 @@ final class GameWorld {
                     listener.acknowledged(IntentKind.ACCEPT_INVITATION, Union.ALLIANCE);
                 }
             }
+            case ACTION_FAIL -> refused();
             case MY_TARGET_SELECTED ->
                 targetSelected(SMyTargetSelected.read(body).objectId());
             default -> {}
@@ -302,7 +307,10 @@ final class GameWorld {
         switch (opcode) {
             case Inventory.ITEM_LIST -> inventory.list(body);
             case Inventory.INVENTORY_UPDATE ->
-                inventory.update(body).forEach(template -> listener.acknowledged(IntentKind.USE_ITEM, template));
+                inventory.update(body).forEach(template -> {
+                    answered(IntentKind.USE_ITEM);
+                    listener.acknowledged(IntentKind.USE_ITEM, template);
+                });
             // The charges come first.
             case ETC_STATUS_UPDATE ->
                 listener.observed(
@@ -325,6 +333,19 @@ final class GameWorld {
             case JOIN_PLEDGE -> listener.acknowledged(IntentKind.ACCEPT_INVITATION, Union.CLAN);
             case PLEDGE_SHOW_MEMBER_LIST_ALL -> listener.observed(new ClanShown());
             default -> {}
+        }
+    }
+
+    private void refused() {
+        if (refusable != null) {
+            listener.refused(refusable);
+            refusable = null;
+        }
+    }
+
+    private void answered(IntentKind kind) {
+        if (refusable == kind) {
+            refusable = null;
         }
     }
 
@@ -428,6 +449,7 @@ final class GameWorld {
                     + " in the inventory: does the database" + " have the kit of this scenario?"));
             return;
         }
+        refusable = IntentKind.USE_ITEM;
         out.accept(frame -> frame.writeByte(USE_ITEM).writeIntLE(objectId).writeIntLE(0));
     }
 
@@ -439,6 +461,7 @@ final class GameWorld {
         }
         moves.addLast(destination);
         final Position origin = own.current(clock.getAsLong());
+        refusable = IntentKind.MOVE_TO;
         out.accept(CMoveToLocation.builder()
                 .targetX(destination.x())
                 .targetY(destination.y())
@@ -473,11 +496,13 @@ final class GameWorld {
     }
 
     private void cast(int skillId) {
+        refusable = IntentKind.USE_SKILL;
         out.accept(CMagicSkillUse.builder().skillId(skillId).build()::encode);
     }
 
     private void click(int target) {
         final Position origin = own.current(clock.getAsLong());
+        refusable = null;
         out.accept(CAction.builder()
                 .objectId(target)
                 .originX(origin.x())
@@ -580,6 +605,7 @@ final class GameWorld {
      * matched by x and y, and an echo that matches none takes the oldest destination waiting.
      */
     private void acknowledgeMove(Position echoed) {
+        answered(IntentKind.MOVE_TO);
         for (Iterator<Position> waiting = moves.iterator(); waiting.hasNext(); ) {
             final Position destination = waiting.next();
             if (destination.x() == echoed.x() && destination.y() == echoed.y()) {
@@ -642,16 +668,23 @@ final class GameWorld {
         own.stop(position(packet.x(), packet.y(), packet.z()));
         ownMoved();
         listener.observed(new CastStarted(Duration.ofMillis(packet.hitTime())));
+        answered(IntentKind.USE_SKILL);
         listener.acknowledged(IntentKind.USE_SKILL, packet.skillId());
     }
 
     private void revive(IntentKind kind, int point) {
         revival = kind;
+        refusable = kind;
         out.accept(new CRestartPoint(point)::encode);
     }
 
     private void died(int objectId) {
         if (objectId == selfObjectId) {
+            // Who may not go where it asked to is shown its death again.
+            if (refusable == revival) {
+                refused();
+            }
+            refusable = null;
             clearTarget();
             moves.clear();
         } else if (objectId == selectedTarget) {
@@ -669,6 +702,7 @@ final class GameWorld {
     private void revived(int objectId) {
         listener.observed(new Revived(objectId));
         if (objectId == selfObjectId) {
+            answered(revival);
             listener.acknowledged(revival);
         }
     }
