@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.quest.PartyDraw;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
@@ -400,12 +399,12 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
     }
 
     /** Whoever of the clan has killed it, the leader near by gets the credit. */
-    private static Consumer<Kill> forTheLeader(Predicate<Player> needsIt, BiConsumer<Kill, Player> handler) {
+    private Consumer<Kill> forTheLeader(Predicate<Player> needsIt, BiConsumer<Kill, Player> handler) {
         return kill -> {
             final Player leader = leaderOf(kill.player());
             if ((leader != null)
                     && leader.isOnline()
-                    && PartyDraw.isInReach(leader, kill.player(), kill.npc())
+                    && ((leader == kill.player()) || quests.isNear(leader, kill.npc()))
                     && needsIt.test(leader)) {
                 handler.accept(kill, leader);
             }
