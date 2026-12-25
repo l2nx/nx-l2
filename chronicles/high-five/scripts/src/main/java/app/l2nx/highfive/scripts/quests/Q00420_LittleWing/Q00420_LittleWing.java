@@ -22,24 +22,32 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00420_LittleWing;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Little Wing (420)
  * @author Mobius
  */
-public class Q00420_LittleWing extends Quest {
+@RequiredArgsConstructor
+public final class Q00420_LittleWing implements Script {
     // NPCs
     private static final int MARIA = 30608;
     private static final int CRONOS = 30610;
@@ -109,647 +117,562 @@ public class Q00420_LittleWing extends Quest {
     private static final int DRAGONFLUTE_OF_TWILIGHT = 3502;
     private static final int HATCHLING_ARMOR = 3912;
     private static final int HATCHLING_FOOD = 4038;
-    private static final List<Integer> EGGS =
-            Arrays.asList(EXARION_EGG, SUZET_EGG, KALIBRAN_EGG, SHAMHAI_EGG, ZWOV_EGG);
-
-    // Drake Drops
-    private static final Map<Integer, Integer> EGG_DROPS = new HashMap<>();
-
-    static {
-        EGG_DROPS.put(DEAD_SEEKER, SHAMHAI_EGG);
-        EGG_DROPS.put(MARSH_SPIDER, ZWOV_EGG);
-        EGG_DROPS.put(BREKA_OVERLORD, SUZET_EGG);
-        EGG_DROPS.put(ROAD_SCAVENGER, KALIBRAN_EGG);
-        EGG_DROPS.put(LETO_WARRIOR, EXARION_EGG);
-    }
 
     // Misc
     private static final int MIN_LEVEL = 35;
+    private static final double CHANCE_OF_A_SKIN = 0.3;
+    private static final double CHANCE_OF_AN_EGG = 0.5;
+    private static final int STOLEN_EGGS = 20;
+    private static final int PERCENT_TO_BREAK_THE_STONE = 30;
+    private static final int PERCENT_OF_ARMOR = 5;
 
-    public Q00420_LittleWing() {
-        super(420);
-        addStartNpc(COOPER);
-        addTalkId(MARIA, CRONOS, BYRON, MIMYU, EXARION, ZWOV, KALIBRAN, SUZET, SHAMHAI, COOPER);
-        addAttackId(DELUXE_STONE_BREAKERS);
-        addKillId(TOAD_LORD, DEAD_SEEKER, MARSH_SPIDER, BREKA_OVERLORD, ROAD_SCAVENGER, LETO_WARRIOR);
-        registerQuestItems(
-                FAIRY_DUST,
-                FAIRY_STONE,
-                DELUXE_FAIRY_STONE,
-                FAIRY_STONE_LIST,
-                DELUXE_STONE_LIST,
-                TOAD_SKIN,
-                MONKSHOOD_JUICE,
-                EXARION_SCALE,
-                EXARION_EGG,
-                ZWOV_SCALE,
-                ZWOV_EGG,
-                KALIBRAN_SCALE,
-                KALIBRAN_EGG,
-                SUZET_SCALE,
-                SUZET_EGG,
-                SHAMHAI_SCALE,
-                SHAMHAI_EGG);
-    }
+    // Steps, the last one of which the journal of the client does not name.
+    private static final int ASK_CRONOS = 1;
+    private static final int MAKE_A_STONE = 2;
+    private static final int ASK_BYRON = 3;
+    private static final int FIND_A_FAIRY = 4;
+    private static final int FIND_A_DRAKE = 5;
+    private static final int FIND_THE_EGGS = 6;
+    private static final int HATCH_THE_EGG = 7;
+    private static final int DECIDE_ON_THE_DUST = 8;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    /** The kind of the {@link Recipe} the player has chosen last. */
+    private static final QuestCounter STONE = QuestCounter.named("stone");
+    /** The kind of the stone that was lost, 0 for who makes the first one. */
+    private static final QuestCounter STONE_BEFORE = QuestCounter.named("stoneBefore");
+    /** The monster that has the eggs of the drake the player helps. */
+    private static final QuestCounter THIEF = QuestCounter.named("thief");
 
-        switch (event) {
-            case "30610-02.html":
-            case "30610-03.html":
-            case "30610-04.html":
-            case "30711-02.html":
-            case "30747-05.html":
-            case "30747-06.html":
-            case "30751-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "30829-02.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30610-05.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    qs.set("old_stone", 0);
-                    qs.set("fairy_stone", 1);
-                    giveItems(player, FAIRY_STONE_LIST, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30610-06.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    qs.set("old_stone", 0);
-                    qs.set("fairy_stone", 2);
-                    giveItems(player, DELUXE_STONE_LIST, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30610-12.html": {
-                if (qs.isCond(5)) {
-                    qs.setCond(2, true);
-                    qs.set("old_stone", qs.getInt("fairy_stone"));
-                    qs.set("fairy_stone", 1);
-                    giveItems(player, FAIRY_STONE_LIST, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30610-13.html": {
-                if (qs.isCond(5)) {
-                    qs.setCond(2, true);
-                    qs.set("old_stone", qs.getInt("fairy_stone"));
-                    qs.set("fairy_stone", 2);
-                    giveItems(player, DELUXE_STONE_LIST, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30608-03.html": {
-                if (qs.isCond(2)) {
-                    if ((qs.getInt("fairy_stone") == 1)
-                            && (getQuestItemsCount(player, COAL) >= 10)
-                            && (getQuestItemsCount(player, CHARCOAL) >= 10)
-                            && (getQuestItemsCount(player, GEMSTONE_D) >= 1)
-                            && (getQuestItemsCount(player, SILVER_NUGGET) >= 3)
-                            && (getQuestItemsCount(player, TOAD_SKIN) >= 10)) {
-                        takeItems(player, FAIRY_STONE_LIST, -1);
-                        takeItems(player, COAL, 10);
-                        takeItems(player, CHARCOAL, 10);
-                        takeItems(player, GEMSTONE_D, 1);
-                        takeItems(player, SILVER_NUGGET, 3);
-                        takeItems(player, TOAD_SKIN, -1);
-                        giveItems(player, FAIRY_STONE, 1);
-                    }
+    private static final Recipe ORDINARY = Recipe.builder()
+            .kind(1)
+            .list(FAIRY_STONE_LIST)
+            .skins(10)
+            .others(List.of(
+                    Items.item(COAL, 10),
+                    Items.item(CHARCOAL, 10),
+                    Items.item(GEMSTONE_D, 1),
+                    Items.item(SILVER_NUGGET, 3)))
+            .stone(FAIRY_STONE)
+            .readyPage("30608-02.html")
+            .build();
+    private static final Recipe DELUXE = Recipe.builder()
+            .kind(2)
+            .list(DELUXE_STONE_LIST)
+            .skins(20)
+            .others(List.of(
+                    Items.item(COAL, 10),
+                    Items.item(CHARCOAL, 10),
+                    Items.item(GEMSTONE_C, 1),
+                    Items.item(STONE_OF_PURITY, 1),
+                    Items.item(SILVER_NUGGET, 5)))
+            .stone(DELUXE_FAIRY_STONE)
+            .readyPage("30608-04.html")
+            .build();
 
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30608-05.html": {
-                if (qs.isCond(2)) {
-                    if ((qs.getInt("fairy_stone") == 2)
-                            && (getQuestItemsCount(player, COAL) >= 10)
-                            && (getQuestItemsCount(player, CHARCOAL) >= 10)
-                            && (getQuestItemsCount(player, GEMSTONE_C) >= 1)
-                            && (getQuestItemsCount(player, STONE_OF_PURITY) >= 1)
-                            && (getQuestItemsCount(player, SILVER_NUGGET) >= 5)
-                            && (getQuestItemsCount(player, TOAD_SKIN) >= 20)) {
-                        takeItems(player, DELUXE_STONE_LIST, -1);
-                        takeItems(player, COAL, 10);
-                        takeItems(player, CHARCOAL, 10);
-                        takeItems(player, GEMSTONE_C, 1);
-                        takeItems(player, STONE_OF_PURITY, 1);
-                        takeItems(player, SILVER_NUGGET, 5);
-                        takeItems(player, TOAD_SKIN, -1);
-                        giveItems(player, DELUXE_FAIRY_STONE, 1);
-                    }
+    private static final List<Drake> DRAKES = List.of(
+            Drake.builder()
+                    .npc(EXARION)
+                    .scale(EXARION_SCALE)
+                    .egg(EXARION_EGG)
+                    .thief(LETO_WARRIOR)
+                    .percentMoreForWind(0)
+                    .askingPage("30748-01.html")
+                    .sendingPage("30748-02.html")
+                    .waitingPage("30748-03.html")
+                    .thankingPage("30748-04.html")
+                    .partingPage("30748-05.html")
+                    .build(),
+            Drake.builder()
+                    .npc(SUZET)
+                    .scale(SUZET_SCALE)
+                    .egg(SUZET_EGG)
+                    .thief(BREKA_OVERLORD)
+                    .percentMoreForWind(5)
+                    .askingPage("30751-01.html")
+                    .sendingPage("30751-03.html")
+                    .waitingPage("30751-04.html")
+                    .thankingPage("30751-05.html")
+                    .partingPage("30751-06.html")
+                    .build(),
+            Drake.builder()
+                    .npc(KALIBRAN)
+                    .scale(KALIBRAN_SCALE)
+                    .egg(KALIBRAN_EGG)
+                    .thief(ROAD_SCAVENGER)
+                    .percentMoreForWind(10)
+                    .askingPage("30750-01.html")
+                    .sendingPage("30750-02.html")
+                    .waitingPage("30750-03.html")
+                    .thankingPage("30750-05.html")
+                    .partingPage("30750-06.html")
+                    .build(),
+            Drake.builder()
+                    .npc(SHAMHAI)
+                    .scale(SHAMHAI_SCALE)
+                    .egg(SHAMHAI_EGG)
+                    .thief(DEAD_SEEKER)
+                    .percentMoreForWind(15)
+                    .askingPage("30752-01.html")
+                    .sendingPage("30752-02.html")
+                    .waitingPage("30752-03.html")
+                    .thankingPage("30752-04.html")
+                    .partingPage("30752-05.html")
+                    .build(),
+            Drake.builder()
+                    .npc(ZWOV)
+                    .scale(ZWOV_SCALE)
+                    .egg(ZWOV_EGG)
+                    .thief(MARSH_SPIDER)
+                    .percentMoreForWind(20)
+                    .askingPage("30749-01.html")
+                    .sendingPage("30749-02.html")
+                    .waitingPage("30749-03.html")
+                    .thankingPage("30749-04.html")
+                    .partingPage("30749-05.html")
+                    .build());
 
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30711-03.html": {
-                if (qs.isCond(3)) {
-                    qs.setCond(4, true);
-                    if (qs.getInt("fairy_stone") == 2) {
-                        htmltext = "30711-04.html";
-                    } else {
-                        htmltext = event;
-                    }
-                }
-                break;
-            }
-            case "30747-02.html":
-            case "30747-04.html": {
-                if (qs.isCond(4)
-                        && ((getQuestItemsCount(player, FAIRY_STONE) + getQuestItemsCount(player, DELUXE_FAIRY_STONE))
-                                > 0)) {
-                    takeItems(player, -1, FAIRY_STONE, DELUXE_FAIRY_STONE);
-                    if (qs.getInt("fairy_stone") == 2) {
-                        giveItems(player, FAIRY_DUST, 1);
-                    }
+    private final Quests quests;
+    private final Items items;
+    private final Speech speech;
 
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30747-07.html":
-            case "30747-08.html": {
-                if (qs.isCond(5) && (getQuestItemsCount(player, MONKSHOOD_JUICE) == 0)) {
-                    giveItems(player, MONKSHOOD_JUICE, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30747-12.html": {
-                if (qs.isCond(7)) {
-                    if ((qs.getInt("fairy_stone") == 1) || (getQuestItemsCount(player, FAIRY_DUST) == 0)) {
-                        giveReward(player);
-                        qs.exitQuest(true, true);
-                        htmltext = "30747-16.html";
-                    } else {
-                        qs.setCond(8, false);
-                        htmltext = event;
-                    }
-                } else if (qs.isCond(8)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30747-13.html": {
-                if (qs.isCond(8)) {
-                    giveReward(player);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30747-15.html": {
-                if (qs.isCond(8) && (getQuestItemsCount(player, FAIRY_DUST) > 1)) {
-                    if (getRandom(100) < 5) {
-                        giveItems(player, HATCHLING_ARMOR, 1);
-                        htmltext = "30747-14.html";
-                    } else {
-                        giveItems(player, HATCHLING_FOOD, 20);
-                        htmltext = event;
-                    }
-
-                    giveReward(player);
-                    takeItems(player, FAIRY_DUST, -1);
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-            case "30748-02.html": {
-                if (qs.isCond(5)) {
-                    takeItems(player, MONKSHOOD_JUICE, -1);
-                    giveItems(player, EXARION_SCALE, 1);
-                    qs.setCond(6, true);
-                    qs.set("drake_hunt", LETO_WARRIOR);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30749-02.html": {
-                if (qs.isCond(5)) {
-                    takeItems(player, MONKSHOOD_JUICE, -1);
-                    giveItems(player, ZWOV_SCALE, 1);
-                    qs.setCond(6, true);
-                    qs.set("drake_hunt", MARSH_SPIDER);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30750-02.html": {
-                if (qs.isCond(5)) {
-                    takeItems(player, MONKSHOOD_JUICE, -1);
-                    giveItems(player, KALIBRAN_SCALE, 1);
-                    qs.setCond(6, true);
-                    qs.set("drake_hunt", ROAD_SCAVENGER);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30750-05.html": {
-                if (qs.isCond(6) && (getQuestItemsCount(player, KALIBRAN_EGG) >= 20)) {
-                    takeItems(player, -1, KALIBRAN_SCALE, KALIBRAN_EGG);
-                    giveItems(player, KALIBRAN_EGG, 1);
-                    qs.setCond(7, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30751-03.html": {
-                if (qs.isCond(5)) {
-                    takeItems(player, MONKSHOOD_JUICE, -1);
-                    giveItems(player, SUZET_SCALE, 1);
-                    qs.setCond(6, true);
-                    qs.set("drake_hunt", BREKA_OVERLORD);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30752-02.html": {
-                if (qs.isCond(5)) {
-                    takeItems(player, MONKSHOOD_JUICE, -1);
-                    giveItems(player, SHAMHAI_SCALE, 1);
-                    qs.setCond(6, true);
-                    qs.set("drake_hunt", DEAD_SEEKER);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final QuestState qs = getQuestState(attacker, false);
-        if ((qs != null) && (getQuestItemsCount(attacker, DELUXE_FAIRY_STONE) > 0) && (getRandom(100) < 30)) {
-            takeItems(attacker, DELUXE_FAIRY_STONE, -1);
-            playSound(attacker, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_STONE_THE_ELVEN_STONE_BROKE);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (npc.getId() == COOPER) {
-                    htmltext = (talker.getLevel() >= MIN_LEVEL) ? "30829-01.htm" : "30829-03.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case COOPER: {
-                        htmltext = "30829-04.html";
-                        break;
-                    }
-                    case CRONOS: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30610-01.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "30610-07.html";
-                                break;
-                            }
-                            case 3: {
-                                if (qs.getInt("old_stone") > 0) {
-                                    htmltext = "30610-14.html";
-                                } else {
-                                    htmltext = "30610-08.html";
-                                }
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "30610-09.html";
-                                break;
-                            }
-                            case 5: {
-                                if ((getQuestItemsCount(talker, FAIRY_STONE) == 0)
-                                        && (getQuestItemsCount(talker, DELUXE_FAIRY_STONE) == 0)) {
-                                    htmltext = "30610-10.html";
-                                } else {
-                                    htmltext = "30610-11.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case MARIA: {
-                        switch (qs.getCond()) {
-                            case 2: {
-                                if ((qs.getInt("fairy_stone") == 1)
-                                        && (getQuestItemsCount(talker, COAL) >= 10)
-                                        && (getQuestItemsCount(talker, CHARCOAL) >= 10)
-                                        && (getQuestItemsCount(talker, GEMSTONE_D) >= 1)
-                                        && (getQuestItemsCount(talker, SILVER_NUGGET) >= 3)
-                                        && (getQuestItemsCount(talker, TOAD_SKIN) >= 10)) {
-                                    htmltext = "30608-02.html";
-                                } else if ((qs.getInt("fairy_stone") == 2)
-                                        && (getQuestItemsCount(talker, COAL) >= 10)
-                                        && (getQuestItemsCount(talker, CHARCOAL) >= 10)
-                                        && (getQuestItemsCount(talker, GEMSTONE_C) >= 1)
-                                        && (getQuestItemsCount(talker, STONE_OF_PURITY) >= 1)
-                                        && (getQuestItemsCount(talker, SILVER_NUGGET) >= 5)
-                                        && (getQuestItemsCount(talker, TOAD_SKIN) >= 20)) {
-                                    htmltext = "30608-04.html";
-                                } else {
-                                    htmltext = "30608-01.html";
-                                }
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "30608-06.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case BYRON: {
-                        switch (qs.getCond()) {
-                            case 2: {
-                                htmltext = "30711-10.html";
-                                break;
-                            }
-                            case 3: {
-                                if (qs.getInt("old_stone") == 0) {
-                                    htmltext = "30711-01.html";
-                                } else if (qs.getInt("old_stone") == 1) {
-                                    qs.setCond(5, true);
-                                    htmltext = "30711-05.html";
-                                } else {
-                                    qs.setCond(4, true);
-                                    htmltext = "30711-06.html";
-                                }
-                                break;
-                            }
-                            case 4: {
-                                if ((getQuestItemsCount(talker, FAIRY_STONE) == 0)
-                                        && (getQuestItemsCount(talker, DELUXE_FAIRY_STONE) == 0)) {
-                                    htmltext = "30711-09.html";
-                                } else if (getQuestItemsCount(talker, FAIRY_STONE) == 0) {
-                                    htmltext = "30711-08.html";
-                                } else {
-                                    htmltext = "30711-07.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case MIMYU: {
-                        switch (qs.getCond()) {
-                            case 4: {
-                                if (getQuestItemsCount(talker, FAIRY_STONE) > 0) {
-                                    htmltext = "30747-01.html";
-                                } else if (getQuestItemsCount(talker, DELUXE_FAIRY_STONE) > 0) {
-                                    htmltext = "30747-03.html";
-                                }
-                                break;
-                            }
-                            case 5: {
-                                if (getQuestItemsCount(talker, MONKSHOOD_JUICE) > 0) {
-                                    htmltext = "30747-09.html";
-                                } else if (qs.getInt("fairy_stone") == 1) {
-                                    htmltext = "30747-05.html";
-                                } else {
-                                    htmltext = "30747-06.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if ((getQuestItemsCount(talker, EXARION_EGG) >= 20)
-                                        || (getQuestItemsCount(talker, ZWOV_EGG) >= 20)
-                                        || (getQuestItemsCount(talker, KALIBRAN_EGG) >= 20)
-                                        || (getQuestItemsCount(talker, SUZET_EGG) >= 20)
-                                        || (getQuestItemsCount(talker, SHAMHAI_EGG) >= 20)) {
-                                    htmltext = "30747-10.html";
-                                } else {
-                                    htmltext = "30747-09.html";
-                                }
-                                break;
-                            }
-                            case 7: {
-                                htmltext = "30747-11.html";
-                                break;
-                            }
-                            case 8: {
-                                htmltext = "30747-12.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case EXARION: {
-                        switch (qs.getCond()) {
-                            case 5: {
-                                if (getQuestItemsCount(talker, MONKSHOOD_JUICE) > 0) {
-                                    htmltext = "30748-01.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if (getQuestItemsCount(talker, EXARION_EGG) >= 20) {
-                                    takeItems(talker, -1, EXARION_SCALE, EXARION_EGG);
-                                    giveItems(talker, EXARION_EGG, 1);
-                                    qs.setCond(7, true);
-                                    htmltext = "30748-04.html";
-                                } else {
-                                    htmltext = "30748-03.html";
-                                }
-                                break;
-                            }
-                            case 7: {
-                                htmltext = "30748-05.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case ZWOV: {
-                        switch (qs.getCond()) {
-                            case 5: {
-                                if (getQuestItemsCount(talker, MONKSHOOD_JUICE) > 0) {
-                                    htmltext = "30749-01.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if (getQuestItemsCount(talker, ZWOV_EGG) >= 20) {
-                                    takeItems(talker, -1, ZWOV_SCALE, ZWOV_EGG);
-                                    giveItems(talker, ZWOV_EGG, 1);
-                                    qs.setCond(7, true);
-                                    htmltext = "30749-04.html";
-                                } else {
-                                    htmltext = "30749-03.html";
-                                }
-                                break;
-                            }
-                            case 7: {
-                                htmltext = "30749-05.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case KALIBRAN: {
-                        switch (qs.getCond()) {
-                            case 5: {
-                                if (getQuestItemsCount(talker, MONKSHOOD_JUICE) > 0) {
-                                    htmltext = "30750-01.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if (getQuestItemsCount(talker, KALIBRAN_EGG) >= 20) {
-                                    htmltext = "30750-04.html";
-                                } else {
-                                    htmltext = "30750-03.html";
-                                }
-                                break;
-                            }
-                            case 7: {
-                                htmltext = "30750-06.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case SUZET: {
-                        switch (qs.getCond()) {
-                            case 5: {
-                                if (getQuestItemsCount(talker, MONKSHOOD_JUICE) > 0) {
-                                    htmltext = "30751-01.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if (getQuestItemsCount(talker, SUZET_EGG) >= 20) {
-                                    takeItems(talker, -1, SUZET_SCALE, SUZET_EGG);
-                                    giveItems(talker, SUZET_EGG, 1);
-                                    qs.setCond(7, true);
-                                    htmltext = "30751-05.html";
-                                } else {
-                                    htmltext = "30751-04.html";
-                                }
-                                break;
-                            }
-                            case 7: {
-                                htmltext = "30751-06.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case SHAMHAI: {
-                        switch (qs.getCond()) {
-                            case 5: {
-                                if (getQuestItemsCount(talker, MONKSHOOD_JUICE) > 0) {
-                                    htmltext = "30752-01.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if (getQuestItemsCount(talker, SHAMHAI_EGG) >= 20) {
-                                    takeItems(talker, -1, SHAMHAI_SCALE, SHAMHAI_EGG);
-                                    giveItems(talker, SHAMHAI_EGG, 1);
-                                    qs.setCond(7, true);
-                                    htmltext = "30752-04.html";
-                                } else {
-                                    htmltext = "30752-03.html";
-                                }
-                                break;
-                            }
-                            case 7: {
-                                htmltext = "30752-05.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(talker);
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            if (qs.isCond(2) && (npc.getId() == TOAD_LORD)) {
-                if (qs.getInt("fairy_stone") == 1) {
-                    giveItemRandomly(qs.getPlayer(), npc, TOAD_SKIN, 1, 10, 0.3, true);
-                } else {
-                    giveItemRandomly(qs.getPlayer(), npc, TOAD_SKIN, 1, 20, 0.3, true);
-                }
-            } else if (qs.isCond(6) && (npc.getId() == qs.getInt("drake_hunt"))) {
-                giveItemRandomly(qs.getPlayer(), npc, EGG_DROPS.get(npc.getId()), 1, 20, 0.5, true);
-            }
-        }
-    }
+    /** @param others what Maria needs beside the skins of toad lords */
+    @Builder(toBuilder = true)
+    private record Recipe(int kind, int list, int skins, List<ItemHolder> others, int stone, String readyPage) {}
 
     /**
-     * Gives the reward to the player.
-     * @param player the player
+     * A drake or wyvern whose eggs were stolen.
+     *
+     * @param percentMoreForWind how much likelier its egg brings the flute of wind, at the cost of that of twilight
      */
-    private void giveReward(Player player) {
-        final int random = getRandom(100);
-        for (int i : EGGS) {
-            if (hasQuestItems(player, i)) {
-                final int mul = EGGS.indexOf(i) * 5;
-                if (hasQuestItems(player, FAIRY_DUST)) {
-                    if (random < (45 + mul)) {
-                        giveItems(player, DRAGONFLUTE_OF_WIND, 1);
-                    } else if (random < (75 + mul)) {
-                        giveItems(player, DRAGONFLUTE_OF_STAR, 1);
-                    } else {
-                        giveItems(player, DRAGONFLUTE_OF_TWILIGHT, 1);
-                    }
-                } else if (random < (50 + mul)) {
-                    giveItems(player, DRAGONFLUTE_OF_WIND, 1);
-                } else if (random < (85 + mul)) {
-                    giveItems(player, DRAGONFLUTE_OF_STAR, 1);
-                } else {
-                    giveItems(player, DRAGONFLUTE_OF_TWILIGHT, 1);
-                }
+    @Builder(toBuilder = true)
+    private record Drake(
+            int npc,
+            int scale,
+            int egg,
+            int thief,
+            int percentMoreForWind,
+            String askingPage,
+            String sendingPage,
+            String waitingPage,
+            String thankingPage,
+            String partingPage) {}
 
-                takeItems(player, i, -1);
-                break;
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 420)
+                .items(
+                        FAIRY_DUST,
+                        FAIRY_STONE,
+                        DELUXE_FAIRY_STONE,
+                        FAIRY_STONE_LIST,
+                        DELUXE_STONE_LIST,
+                        TOAD_SKIN,
+                        MONKSHOOD_JUICE,
+                        EXARION_SCALE,
+                        EXARION_EGG,
+                        ZWOV_SCALE,
+                        ZWOV_EGG,
+                        KALIBRAN_SCALE,
+                        KALIBRAN_EGG,
+                        SUZET_SCALE,
+                        SUZET_EGG,
+                        SHAMHAI_SCALE,
+                        SHAMHAI_EGG);
+
+        quest.start(COOPER)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30829-03.html")
+                .offer("30829-01.htm")
+                .accept("30829-02.htm");
+        quest.talk(COOPER).atAnyStep().open("30829-04.html");
+
+        registerCronos(quest);
+        registerMaria(quest);
+        registerByron(quest);
+        registerMimyu(quest);
+        DRAKES.forEach(drake -> registerDrake(quest, drake));
+        quest.link(SUZET, "30751-02.html").atStep(FIND_A_DRAKE).open();
+
+        quest.kill(TOAD_LORD)
+                .atStep(MAKE_A_STONE)
+                .byRandomMember(member -> items.count(member, TOAD_SKIN)
+                        < recipeOf(quests.of(member, getClass())).skins())
+                .run(kill -> items.collect(
+                        kill.player(),
+                        kill.npc(),
+                        TOAD_SKIN,
+                        1,
+                        recipeOf(kill.progress()).skins(),
+                        CHANCE_OF_A_SKIN));
+        on.npc(DELUXE_STONE_BREAKERS).attack(this::endangerTheStone);
+    }
+
+    private void registerCronos(QuestRegistration quest) {
+        quest.talk(CRONOS).atStep(ASK_CRONOS).open("30610-01.html");
+        quest.link(CRONOS, "30610-02.html", "30610-03.html", "30610-04.html")
+                .atStep(ASK_CRONOS)
+                .open();
+        quest.link(CRONOS, "30610-05.html").atStep(ASK_CRONOS).run(click -> {
+            choose(click, ORDINARY);
+            click.open("30610-05.html");
+        });
+        quest.link(CRONOS, "30610-06.html").atStep(ASK_CRONOS).run(click -> {
+            choose(click, DELUXE);
+            click.open("30610-06.html");
+        });
+
+        quest.talk(CRONOS).atStep(MAKE_A_STONE).open("30610-07.html");
+        giveTheListAgain(quest, ORDINARY);
+        giveTheListAgain(quest, DELUXE);
+
+        quest.talk(CRONOS).atStep(ASK_BYRON, FIND_A_FAIRY).run(this::showCronosTheStone);
+        quest.link(CRONOS, "30610-12.html")
+                .atStep(ASK_BYRON, FIND_A_FAIRY)
+                .run(click -> chooseAgain(click, ORDINARY, "30610-12.html"));
+        quest.link(CRONOS, "30610-13.html")
+                .atStep(ASK_BYRON, FIND_A_FAIRY)
+                .run(click -> chooseAgain(click, DELUXE, "30610-13.html"));
+
+        quest.talk(CRONOS).atStep(FIND_A_DRAKE).open("30610-11.html");
+    }
+
+    private void giveTheListAgain(QuestRegistration quest, Recipe recipe) {
+        quest.giveAgain(items, CRONOS, recipe.list(), progress -> recipeOf(progress) == recipe, MAKE_A_STONE);
+    }
+
+    private void registerMaria(QuestRegistration quest) {
+        quest.talk(MARIA).atStep(MAKE_A_STONE).run(talk -> {
+            final Recipe recipe = recipeOf(talk.progress());
+            talk.open(hasAllFor(talk.player(), recipe) ? recipe.readyPage() : "30608-01.html");
+        });
+        quest.link(MARIA, "30608-03.html")
+                .atStep(MAKE_A_STONE)
+                .run(click -> makeTheStone(click, ORDINARY, "30608-03.html"));
+        quest.link(MARIA, "30608-05.html")
+                .atStep(MAKE_A_STONE)
+                .run(click -> makeTheStone(click, DELUXE, "30608-05.html"));
+        quest.talk(MARIA).atStep(ASK_BYRON).open("30608-06.html");
+    }
+
+    private void registerByron(QuestRegistration quest) {
+        quest.talk(BYRON).atStep(MAKE_A_STONE).open("30711-10.html");
+        quest.talk(BYRON).atStep(ASK_BYRON, FIND_A_FAIRY).run(this::showByronTheStone);
+        quest.link(BYRON, "30711-02.html").atStep(ASK_BYRON).run(click -> {
+            if (hasAStone(click.player())) {
+                click.open("30711-02.html");
+            } else {
+                click.openNothingHere();
             }
+        });
+        quest.link(BYRON, "30711-03.html").atStep(ASK_BYRON).run(click -> {
+            if (!hasAStone(click.player())) {
+                click.openNothingHere();
+                return;
+            }
+
+            click.progress().advanceTo(FIND_A_FAIRY);
+            click.open(items.has(click.player(), DELUXE_FAIRY_STONE) ? "30711-04.html" : "30711-03.html");
+        });
+    }
+
+    private void registerMimyu(QuestRegistration quest) {
+        quest.talk(MIMYU).atStep(FIND_A_FAIRY).run(talk -> {
+            if (items.has(talk.player(), FAIRY_STONE)) {
+                talk.open("30747-01.html");
+            } else if (items.has(talk.player(), DELUXE_FAIRY_STONE)) {
+                talk.open("30747-03.html");
+            } else {
+                talk.openNothingHere();
+            }
+        });
+        quest.link(MIMYU, "30747-02.html").atStep(FIND_A_FAIRY).run(click -> {
+            if (giveTheStoneAway(click, FAIRY_STONE)) {
+                click.open("30747-02.html");
+            }
+        });
+        quest.link(MIMYU, "30747-04.html").atStep(FIND_A_FAIRY).run(click -> {
+            if (giveTheStoneAway(click, DELUXE_FAIRY_STONE)) {
+                items.give(click.player(), FAIRY_DUST, 1);
+                click.open("30747-04.html");
+            }
+        });
+
+        quest.talk(MIMYU).atStep(FIND_A_DRAKE).run(talk -> {
+            if (items.has(talk.player(), MONKSHOOD_JUICE)) {
+                talk.open("30747-09.html");
+            } else {
+                talk.open(recipeOf(talk.progress()) == ORDINARY ? "30747-05.html" : "30747-06.html");
+            }
+        });
+        quest.link(MIMYU, "30747-05.html", "30747-06.html").atStep(FIND_A_DRAKE).open();
+        quest.link(MIMYU, "30747-07.html").atStep(FIND_A_DRAKE).run(click -> handOverTheJuice(click, "30747-07.html"));
+        quest.link(MIMYU, "30747-08.html").atStep(FIND_A_DRAKE).run(click -> handOverTheJuice(click, "30747-08.html"));
+
+        quest.talk(MIMYU)
+                .atStep(FIND_THE_EGGS)
+                .run(talk -> talk.open(
+                        DRAKES.stream().anyMatch(drake -> hasAllEggs(talk.player(), drake))
+                                ? "30747-10.html"
+                                : "30747-09.html"));
+        quest.talk(MIMYU)
+                .atStep(HATCH_THE_EGG)
+                .run(talk -> talk.open(motherOfTheEgg(talk.player()).isPresent() ? "30747-11.html" : "30747-09.html"));
+        quest.talk(MIMYU)
+                .atStep(DECIDE_ON_THE_DUST)
+                .run(talk -> talk.open(motherOfTheEgg(talk.player()).isPresent() ? "30747-12.html" : "30747-09.html"));
+        quest.link(MIMYU, "30747-12.html")
+                .atStep(HATCH_THE_EGG, DECIDE_ON_THE_DUST)
+                .run(this::giveTheEgg);
+        quest.link(MIMYU, "30747-13.html").atStep(DECIDE_ON_THE_DUST).run(this::keepTheDust);
+        quest.link(MIMYU, "30747-15.html").atStep(DECIDE_ON_THE_DUST).run(this::giveTheDust);
+    }
+
+    private void registerDrake(QuestRegistration quest, Drake drake) {
+        quest.talk(drake.npc()).atStep(FIND_A_DRAKE).run(talk -> {
+            if (items.has(talk.player(), MONKSHOOD_JUICE)) {
+                talk.open(drake.askingPage());
+            } else {
+                talk.openNothingHere();
+            }
+        });
+        quest.link(drake.npc(), drake.sendingPage()).atStep(FIND_A_DRAKE).run(click -> promiseToHelp(click, drake));
+
+        quest.kill(drake.thief())
+                .atStep(FIND_THE_EGGS)
+                .byRandomMember(member ->
+                        (quests.of(member, getClass()).get(THIEF) == drake.thief()) && !hasAllEggs(member, drake))
+                .run(kill -> items.collect(kill.player(), kill.npc(), drake.egg(), 1, STOLEN_EGGS, CHANCE_OF_AN_EGG));
+
+        quest.talk(drake.npc()).atStep(FIND_THE_EGGS).run(talk -> askForTheEggs(talk, drake));
+        if (drake.npc() == KALIBRAN) {
+            quest.link(KALIBRAN, drake.thankingPage()).atStep(FIND_THE_EGGS).run(click -> {
+                if (hasAllEggs(click.player(), drake)) {
+                    returnTheEggs(click.player(), click.progress(), drake);
+                    click.open(drake.thankingPage());
+                } else {
+                    click.openNothingHere();
+                }
+            });
         }
+        quest.talk(drake.npc()).atStep(HATCH_THE_EGG, DECIDE_ON_THE_DUST).run(talk -> {
+            rememberIfUnknown(talk.progress(), drake);
+            talk.open(drake.partingPage());
+        });
+
+        quest.giveAgain(items, drake.npc(), drake.scale(), progress -> isHelped(progress, drake), FIND_THE_EGGS);
+        quest.giveAgain(
+                items,
+                drake.npc(),
+                drake.egg(),
+                progress -> isHelped(progress, drake),
+                HATCH_THE_EGG,
+                DECIDE_ON_THE_DUST);
+    }
+
+    private static Recipe recipeOf(QuestProgress progress) {
+        return progress.get(STONE) == DELUXE.kind() ? DELUXE : ORDINARY;
+    }
+
+    private void choose(QuestClick click, Recipe recipe) {
+        click.progress().set(STONE, recipe.kind());
+        items.give(click.player(), recipe.list(), 1);
+        click.progress().advanceTo(MAKE_A_STONE);
+    }
+
+    private void showCronosTheStone(QuestTalk talk) {
+        if (!hasAStone(talk.player())) {
+            talk.open("30610-10.html");
+        } else if (talk.progress().isAtStep(FIND_A_FAIRY)) {
+            talk.open("30610-09.html");
+        } else {
+            talk.open(talk.progress().get(STONE_BEFORE) == 0 ? "30610-08.html" : "30610-14.html");
+        }
+    }
+
+    private void chooseAgain(QuestClick click, Recipe recipe, String page) {
+        if (hasAStone(click.player())) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().set(STONE_BEFORE, recipeOf(click.progress()).kind());
+        choose(click, recipe);
+        click.open(page);
+    }
+
+    private boolean hasAllFor(Player player, Recipe recipe) {
+        return (items.count(player, TOAD_SKIN) >= recipe.skins())
+                && recipe.others().stream().allMatch(other -> items.count(player, other.getId()) >= other.getCount());
+    }
+
+    private void makeTheStone(QuestClick click, Recipe recipe, String page) {
+        final Player player = click.player();
+        if (recipeOf(click.progress()) != recipe) {
+            click.openNothingHere();
+        } else if ((items.count(player, TOAD_SKIN) >= recipe.skins()) && items.take(player, recipe.others())) {
+            items.takeAll(player, TOAD_SKIN, recipe.list());
+            items.give(player, recipe.stone(), 1);
+            click.progress().advanceTo(ASK_BYRON);
+            click.open(page);
+        } else {
+            click.open("30608-01.html");
+        }
+    }
+
+    private boolean hasAStone(Player player) {
+        return items.has(player, FAIRY_STONE) || items.has(player, DELUXE_FAIRY_STONE);
+    }
+
+    private void showByronTheStone(QuestTalk talk) {
+        final boolean isDeluxe = items.has(talk.player(), DELUXE_FAIRY_STONE);
+        if (!hasAStone(talk.player())) {
+            talk.open("30711-09.html");
+        } else if (talk.progress().isAtStep(FIND_A_FAIRY)) {
+            talk.open(isDeluxe ? "30711-08.html" : "30711-07.html");
+        } else if (talk.progress().get(STONE_BEFORE) == 0) {
+            talk.open("30711-01.html");
+        } else {
+            talk.progress().advanceTo(FIND_A_FAIRY);
+            talk.open(isDeluxe ? "30711-06.html" : "30711-05.html");
+        }
+    }
+
+    private void endangerTheStone(Attack attack) {
+        final Player player = attack.player();
+        if (quests.of(player, getClass()).isStarted()
+                && items.has(player, DELUXE_FAIRY_STONE)
+                && (ClockBridge.random().nextInt(100) < PERCENT_TO_BREAK_THE_STONE)) {
+            items.takeAll(player, DELUXE_FAIRY_STONE);
+            quests.playMilestone(player);
+            speech.say(attack.npc(), NpcStringId.THE_STONE_THE_ELVEN_STONE_BROKE);
+        }
+    }
+
+    private boolean giveTheStoneAway(QuestClick click, int stone) {
+        if (!items.take(click.player(), stone, 1)) {
+            click.openNothingHere();
+            return false;
+        }
+
+        click.progress().advanceTo(FIND_A_DRAKE);
+        return true;
+    }
+
+    private void handOverTheJuice(QuestClick click, String page) {
+        if (items.has(click.player(), MONKSHOOD_JUICE)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), MONKSHOOD_JUICE, 1);
+        click.open(page);
+    }
+
+    private void promiseToHelp(QuestClick click, Drake drake) {
+        if (!items.take(click.player(), MONKSHOOD_JUICE, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), drake.scale(), 1);
+        click.progress().set(THIEF, drake.thief());
+        click.progress().advanceTo(FIND_THE_EGGS);
+        click.open(drake.sendingPage());
+    }
+
+    /** Also the first drake asked by a player of whom it is not written down. */
+    private static boolean isHelped(QuestProgress progress, Drake drake) {
+        return (progress.get(THIEF) == 0) || (progress.get(THIEF) == drake.thief());
+    }
+
+    private static void rememberIfUnknown(QuestProgress progress, Drake drake) {
+        if (progress.get(THIEF) == 0) {
+            progress.set(THIEF, drake.thief());
+        }
+    }
+
+    private boolean hasAllEggs(Player player, Drake drake) {
+        return items.count(player, drake.egg()) >= STOLEN_EGGS;
+    }
+
+    private void askForTheEggs(QuestTalk talk, Drake drake) {
+        rememberIfUnknown(talk.progress(), drake);
+        if (!hasAllEggs(talk.player(), drake)) {
+            talk.open(drake.waitingPage());
+        } else if (drake.npc() == KALIBRAN) {
+            talk.open("30750-04.html");
+        } else {
+            returnTheEggs(talk.player(), talk.progress(), drake);
+            talk.open(drake.thankingPage());
+        }
+    }
+
+    /** All but the one that was promised. */
+    private void returnTheEggs(Player player, QuestProgress progress, Drake drake) {
+        items.takeAll(player, drake.scale(), drake.egg());
+        items.give(player, drake.egg(), 1);
+        progress.advanceTo(HATCH_THE_EGG);
+    }
+
+    private Optional<Drake> motherOfTheEgg(Player player) {
+        return DRAKES.stream().filter(drake -> items.has(player, drake.egg())).findFirst();
+    }
+
+    private void giveTheEgg(QuestClick click) {
+        final Optional<Drake> mother = motherOfTheEgg(click.player());
+        if (mother.isEmpty()) {
+            click.openNothingHere();
+        } else if (click.progress().isAtStep(DECIDE_ON_THE_DUST)) {
+            click.open("30747-12.html");
+        } else if ((recipeOf(click.progress()) == DELUXE) && items.has(click.player(), FAIRY_DUST)) {
+            click.progress().advanceQuietlyTo(DECIDE_ON_THE_DUST);
+            click.open("30747-12.html");
+        } else {
+            hatch(click, mother.get(), false);
+            click.open("30747-16.html");
+        }
+    }
+
+    private void keepTheDust(QuestClick click) {
+        final Optional<Drake> mother = motherOfTheEgg(click.player());
+        if (mother.isEmpty()) {
+            click.openNothingHere();
+            return;
+        }
+
+        hatch(click, mother.get(), items.has(click.player(), FAIRY_DUST));
+        click.open("30747-13.html");
+    }
+
+    private void giveTheDust(QuestClick click) {
+        final Player player = click.player();
+        final Optional<Drake> mother = motherOfTheEgg(player);
+        if (mother.isEmpty() || !items.take(player, FAIRY_DUST, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        final boolean isArmor = ClockBridge.random().nextInt(100) < PERCENT_OF_ARMOR;
+        if (isArmor) {
+            items.give(player, HATCHLING_ARMOR, 1);
+        } else {
+            items.give(player, HATCHLING_FOOD, 20);
+        }
+        hatch(click, mother.get(), true);
+        click.open(isArmor ? "30747-14.html" : "30747-15.html");
+    }
+
+    /** @param withDust better flutes for who has brought the dust as far as this, whether Mimyu gets it or not */
+    private void hatch(QuestClick click, Drake mother, boolean withDust) {
+        final int draw = ClockBridge.random().nextInt(100) - mother.percentMoreForWind();
+        final int flute;
+        if (draw < (withDust ? 45 : 50)) {
+            flute = DRAGONFLUTE_OF_WIND;
+        } else if (draw < (withDust ? 75 : 85)) {
+            flute = DRAGONFLUTE_OF_STAR;
+        } else {
+            flute = DRAGONFLUTE_OF_TWILIGHT;
+        }
+        items.give(click.player(), flute, 1);
+        click.progress().finishRepeatable();
     }
 }
