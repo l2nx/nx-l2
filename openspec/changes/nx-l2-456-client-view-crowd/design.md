@@ -93,6 +93,20 @@ Rules for the code of the sending, from the review of the first part `[C]`:
   11 µs and 14 ms `[C]`. The bits use the player numbers of decision 12, 3 MB more, and are kept only for players in a crowd.
 - **Filling the grid** with 10,000 players costs 0.27 ms `[M]`, twice a second.
 
+## Measured with 1,000
+
+`load-siege`, 1,000 load bots, protocol 267, commit e785f44d9b, 2026-12-25, one run a side with the same seed, inside the walls `[M]`:
+
+|                                       | With the rules | Without   |
+| ------------------------------------- | -------------- | --------- |
+| Traffic                               | 16.1 MB/s      | 18.4 MB/s |
+| Cores of the event loops, all threads | 1.87           | 1.78      |
+| World loop busy                       | 16.9%          | 11.8%     |
+| Longest pass                          | 16.8 ms        | 9.0 ms    |
+
+**With 1,000 the rules save 12% of the traffic and cost the world loop 5% of its time, and the event loops gain nothing.** 5.4% of the choices changed nobody, each of the others changed 22 viewers.
+Half of the long passes came in one second in which the whole machine was slow. The numbers for 2,500 above are still calculated ([#822](https://github.com/l2nx/nx-l2/issues/822)).
+
 ## Risks
 
 - **A viewer keeps an appearance for ever** if it is not told on becoming near. Test: random walks, changes and selections; at the end every near viewer has the current appearance.

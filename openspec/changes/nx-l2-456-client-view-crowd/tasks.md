@@ -20,8 +20,8 @@
 
 ## 3. Proof
 
-- [ ] 3.1 `load-siege` with 1,000 players, with and without the rules: MB/s, cores of the event loops, share of the loop, longest pass. The same with 2,500 is part of the run of [#330](https://github.com/l2nx/nx-l2/issues/330).
-- [ ] 3.2 The numbers of the design replaced by the measured ones.
+- [x] 3.1 `load-siege` with 1,000 players, with and without the rules: MB/s, cores of the event loops, share of the loop, longest pass. The same with 2,500 is part of the run of [#330](https://github.com/l2nx/nx-l2/issues/330).
+- [ ] 3.2 The numbers of the design for 2,500 replaced by the measured ones, after that run. Those for 1,000 are in the design.
 - [ ] 3.3 When a client knows the 100 and the 400 nearest, measured with 1,000 players at the start of a siege.
 
 ## 4. Docs
