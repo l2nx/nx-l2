@@ -19,25 +19,24 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NaiaLock;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Naia Lock AI.<br>
- * Removes minions after master's death.
+ * The lock of the Tower of Naia: its guards vanish with it.
+ *
  * @author GKR
  */
-public class NaiaLock extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class NaiaLock implements Script {
     private static final int LOCK = 18491;
 
-    public NaiaLock() {
-        addKillId(LOCK);
-    }
+    private final Spawns spawns;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.asMonster().getMinionList().onMasterDie(true);
+    public void register(ScriptRegistration on) {
+        on.npc(LOCK).kill(kill -> spawns.dismissMinions(kill.npc()));
     }
 }

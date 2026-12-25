@@ -19,45 +19,55 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.FrozenLabyrinth;
 
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Frozen Labyrinth AI.
+ * Two beasts of the Frozen Labyrinth that fall apart into six spirits when a skill of a warrior hits them.
+ *
  * @author malyelfik
  */
-public class FrozenLabyrinth extends Script {
-    // Monsters
+@RequiredArgsConstructor
+public final class FrozenLabyrinth implements Script {
     private static final int PRONGHORN_SPIRIT = 22087;
     private static final int PRONGHORN = 22088;
     private static final int LOST_BUFFALO = 22093;
     private static final int FROST_BUFFALO = 22094;
+    private static final int STEP = 20;
 
-    private FrozenLabyrinth() {
-        addAttackId(PRONGHORN, FROST_BUFFALO);
-    }
+    private final NpcAi ai;
+    private final Spawns spawns;
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        if (npc.isScriptValue(0) && (skill != null) && !skill.isMagic()) {
-            final int spawnId = (npc.getId() == PRONGHORN) ? PRONGHORN_SPIRIT : LOST_BUFFALO;
-            int diff = 0;
-            for (int i = 0; i < 6; i++) {
-                final int x = diff < 60 ? npc.getX() + diff : npc.getX();
-                final int y = diff >= 60 ? npc.getY() + (diff - 40) : npc.getY();
-                final Npc monster = addSpawn(spawnId, x, y, npc.getZ(), npc.getHeading(), false, 0);
-                addAttackDesire(monster, attacker);
-                diff += 20;
-            }
-
-            npc.setScriptValue(1);
-            npc.deleteMe();
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(PRONGHORN).attack(attack -> fallApart(attack, PRONGHORN_SPIRIT));
+        on.npc(FROST_BUFFALO).attack(attack -> fallApart(attack, LOST_BUFFALO));
     }
 
-    public static void main(String[] args) {
-        new FrozenLabyrinth();
+    private void fallApart(Attack attack, int spirit) {
+        final Npc beast = attack.npc();
+        if (beast.isDecayed() || (attack.skill() == null) || attack.skill().isMagic()) {
+            return;
+        }
+        for (int i = 0; i < 3; i++) {
+            bring(spirit, attack, i * STEP, 0);
+        }
+        for (int i = 1; i <= 3; i++) {
+            bring(spirit, attack, 0, i * STEP);
+        }
+        spawns.despawn(beast);
+    }
+
+    private void bring(int spirit, Attack attack, int alongX, int alongY) {
+        final Npc beast = attack.npc();
+        final Location place =
+                new Location(beast.getX() + alongX, beast.getY() + alongY, beast.getZ(), beast.getHeading());
+        ai.attack(spawns.spawn(spirit, place, beast.getInstanceId()), attack.player());
     }
 }
