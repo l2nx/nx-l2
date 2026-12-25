@@ -98,13 +98,13 @@ public class Q00169_OffspringOfNightmares extends Quest {
 
                             newbieGuideQs.setState(State.COMPLETED);
                         }
-                    }
 
-                    giveItems(player, BONE_GAITERS, 1);
-                    addExpAndSp(player, 17475, 818);
-                    giveAdena(player, 17030 + (10 * getQuestItemsCount(player, CRACKED_SKULL)), true);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
+                        giveItems(player, BONE_GAITERS, 1);
+                        addExpAndSp(player, 17475, 818);
+                        giveAdena(player, 17030 + (10 * getQuestItemsCount(player, CRACKED_SKULL)), true);
+                        qs.exitQuest(false, true);
+                        htmltext = event;
+                    }
                     break;
                 }
             }
