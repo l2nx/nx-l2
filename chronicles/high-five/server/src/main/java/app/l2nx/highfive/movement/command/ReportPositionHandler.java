@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.Flights;
+import app.l2nx.highfive.movement.KeyboardMovement;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
@@ -93,7 +94,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             Transformations.end(player);
         }
 
-        if ((command.steps() != null) && player.isCursorKeyMovement() && !Flights.isInFlight(player)) {
+        if ((command.steps() != null) && KeyboardMovement.isOn(player) && !Flights.isInFlight(player)) {
             for (GeoPoint step : command.steps().inOrder()) {
                 follow(player, step);
             }
@@ -109,7 +110,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             // The client is still on its way to where a skill has put the player.
             Flights.landSoon(player);
             keepLastPlace(player, before, reported);
-        } else if (player.isCursorKeyMovement()) {
+        } else if (KeyboardMovement.isOn(player)) {
             if (follow(player, reported)) {
                 Replication.emitPlaceToViewers(player, PositionCorrected.of(player));
                 // The ground gives a player its height, the water does not: see ReportedPlaces.refuse.

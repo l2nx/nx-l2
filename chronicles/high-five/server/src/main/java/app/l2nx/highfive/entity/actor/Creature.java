@@ -110,6 +110,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.movement.KeyboardMovement;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Route;
@@ -200,8 +201,6 @@ public abstract non-sealed class Creature extends Damageable {
     private SkillChannelized channelized = null;
 
     protected MoveData move;
-
-    private boolean cursorKeyMovement = false;
 
     private WorldObject target;
     /** In game ticks. */
@@ -368,16 +367,6 @@ public abstract non-sealed class Creature extends Damageable {
         return effectList;
     }
 
-    public boolean isCursorKeyMovement() {
-        WorldPartition.assertOwner();
-        return cursorKeyMovement;
-    }
-
-    public void setCursorKeyMovement(boolean cursorKeyMovement) {
-        WorldPartition.assertOwner();
-        this.cursorKeyMovement = cursorKeyMovement;
-    }
-
     public WorldObject getTarget() {
         WorldPartition.assertOwner();
         return target;
@@ -515,7 +504,10 @@ public abstract non-sealed class Creature extends Damageable {
 
         // Once per second, unless forced.
         final int gameTicks = GameTime.ticks();
-        if (!force && !cursorKeyMovement && (move.moveTimestamp > 0) && ((gameTicks - move.lastBroadcastTime) < 10)) {
+        if (!force
+                && !KeyboardMovement.isOn(this)
+                && (move.moveTimestamp > 0)
+                && ((gameTicks - move.lastBroadcastTime) < 10)) {
             return;
         }
 
@@ -1599,10 +1591,10 @@ public abstract non-sealed class Creature extends Damageable {
             final double partAhead = Math.max(part, Routes.partAhead(this, dx, dy));
             final double xAhead = move.xAccurate + (dx * partAhead);
             final double yAhead = move.yAccurate + (dy * partAhead);
-            if (cursorKeyMovement || move.askingAtEveryStep || (swims && !attacks)) {
+            if (KeyboardMovement.isOn(this) || move.askingAtEveryStep || (swims && !attacks)) {
                 if (!Routes.canStep(asPlayer(), move.xAccurate, move.yAccurate, xAhead, yAhead, zGoal)) {
                     move.onGeodataPathIndex = -1;
-                    if (cursorKeyMovement) {
+                    if (KeyboardMovement.isOn(this)) {
                         // Stop at the current position, not lastServerPosition: snapping back while the client renders
                         // the player at the wall causes a growing WASD desync.
                         stopMove(getLocation());
@@ -1844,7 +1836,7 @@ public abstract non-sealed class Creature extends Damageable {
             distance = Math.sqrt((dx * dx) + (dy * dy));
         }
 
-        if ((this instanceof Player player) && (offset == 0) && !cursorKeyMovement && Routes.swims(player)) {
+        if ((this instanceof Player player) && (offset == 0) && !KeyboardMovement.isOn(this) && Routes.swims(player)) {
             // The client is told of no place its steps do not lead to.
             final GeoPoint reached = Routes.swim(player, x, y, z);
             if ((reached.x() != x) || (reached.y() != y)) {
@@ -1910,7 +1902,7 @@ public abstract non-sealed class Creature extends Damageable {
         final boolean sleepless = (this instanceof Attackable walker) && walker.isSleepless();
         move.disregardingGeodata = (region == null) || !(region.areNeighborsActive() || sleepless);
         move.onGeodataPathIndex = -1;
-        if (!move.disregardingGeodata && !flying && !isInWater && !cursorKeyMovement) {
+        if (!move.disregardingGeodata && !flying && !isInWater && !KeyboardMovement.isOn(this)) {
             // The deck and the way between it and the shore are not in the geodata. How far that may lead, see below.
             final boolean isInVehicle = (this instanceof Player player)
                     && Vehicle.isAboard(player)
@@ -2004,7 +1996,7 @@ public abstract non-sealed class Creature extends Damageable {
                 }
 
                 if (isPlayable()
-                        && !cursorKeyMovement
+                        && !KeyboardMovement.isOn(this)
                         && move.geoPath.isEmpty() //
                         && !isInVehicle
                         && (distance < 3000)) {
@@ -2043,7 +2035,7 @@ public abstract non-sealed class Creature extends Damageable {
         move.askingAtEveryStep = (this instanceof Player player)
                 && !Vehicle.isAboard(player)
                 && !flying
-                && (cursorKeyMovement || isInWater || (distance >= 3000));
+                && (KeyboardMovement.isOn(this) || isInWater || (distance >= 3000));
 
         if ((flying || isInWater) && !verticalMovementOnly) {
             distance = Math.sqrt((distance * distance) + (dz * dz));
