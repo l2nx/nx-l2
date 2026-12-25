@@ -110,6 +110,7 @@ abstract class SeededScenarios {
         assertThat(actual.reachedFinalState()).as("all in the game").isEqualTo(BOTS);
         assertThat(actual.stoppedShare()).as("stopped").isZero();
         assertThat(actual.timeoutShare()).as("timeouts").isLessThan(MAX_TIMEOUT_SHARE);
+        assertThat(actual.rejectedShare()).as("rejected").isLessThan(MAX_TIMEOUT_SHARE);
         assertThat(actual.intents().get(IntentKind.ATTACK).acknowledged())
                 .as("hits")
                 .isPositive();
