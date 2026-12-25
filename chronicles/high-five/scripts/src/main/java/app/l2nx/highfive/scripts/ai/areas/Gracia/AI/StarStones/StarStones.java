@@ -19,82 +19,61 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.StarStones;
 
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import java.util.List;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Star Stones AI.
+ * The star stones of Gracia: what a gatherer gets depends on the color, whether it gets anything on its skill.
+ *
  * @author Gigiikun
  */
-public class StarStones extends Script {
-    // @formatter:off
-    private static final int[] MOBS = {18684, 18685, 18686, 18687, 18688, 18689, 18690, 18691, 18692};
-    // @formatter:on
+@RequiredArgsConstructor
+public final class StarStones implements Script {
+    private static final int STAR_STONE_GATHERING = 932;
+    private static final int RED_STAR_STONE = 14009;
+    private static final int BLUE_STAR_STONE = 14010;
+    private static final int GREEN_STAR_STONE = 14011;
+    private static final int CHANCE_OF_TWO = 33;
 
-    private static final int COLLECTION_RATE = 1;
-
-    public StarStones() {
-        addSkillSeeId(MOBS);
-    }
+    private final Items items;
+    private final Spawns spawns;
 
     @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (skill.getId() == 932) {
-            int itemId = 0;
+    public void register(ScriptRegistration on) {
+        on.npc(18684, 18685, 18686).skillSeen(seen -> gather(seen, RED_STAR_STONE));
+        on.npc(18687, 18688, 18689).skillSeen(seen -> gather(seen, BLUE_STAR_STONE));
+        on.npc(18690, 18691, 18692).skillSeen(seen -> gather(seen, GREEN_STAR_STONE));
+    }
 
-            switch (npc.getId()) {
-                case 18684:
-                case 18685:
-                case 18686: {
-                    // give Red item
-                    itemId = 14009;
-                    break;
-                }
-                case 18687:
-                case 18688:
-                case 18689: {
-                    // give Blue item
-                    itemId = 14010;
-                    break;
-                }
-                case 18690:
-                case 18691:
-                case 18692: {
-                    // give Green item
-                    itemId = 14011;
-                    break;
-                }
-                default: {
-                    // unknown npc!
-                    return;
-                }
-            }
-
-            if (getRandom(100) < 33) {
-                caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
-                Items.grant(
-                        ItemProcessType.REWARD,
-                        caster,
-                        itemId,
-                        getRandom(COLLECTION_RATE + 1, 2 * COLLECTION_RATE),
-                        null);
-            } else if (((skill.getLevel() == 1) && (getRandom(100) < 15))
-                    || ((skill.getLevel() == 2) && (getRandom(100) < 50))
-                    || ((skill.getLevel() == 3) && (getRandom(100) < 75))) {
-                caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
-                Items.grant(ItemProcessType.REWARD, caster, itemId, getRandom(1, COLLECTION_RATE), null);
-            } else {
-                caster.tell(MessageKey.THE_COLLECTION_HAS_FAILED);
-            }
-
-            npc.deleteMe();
+    private void gather(SkillSeen seen, int stone) {
+        if ((seen.skill().getId() != STAR_STONE_GATHERING) || !seen.targets().contains(seen.npc())) {
+            return;
         }
+        final int gathered = howMany(seen.skill().getLevel());
+        seen.caster()
+                .tell(gathered > 0 ? MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED : MessageKey.THE_COLLECTION_HAS_FAILED);
+        if (gathered > 0) {
+            items.give(seen.caster(), stone, gathered);
+        }
+        spawns.despawn(seen.npc());
+    }
+
+    private static int howMany(int level) {
+        if (ClockBridge.random().nextInt(100) < CHANCE_OF_TWO) {
+            return 2;
+        }
+        final int chanceOfOne = switch (level) {
+            case 1 -> 15;
+            case 2 -> 50;
+            case 3 -> 75;
+            default -> 0;
+        };
+        return ClockBridge.random().nextInt(100) < chanceOfOne ? 1 : 0;
     }
 }
