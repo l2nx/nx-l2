@@ -44,6 +44,7 @@ import app.l2nx.highfive.item.view.InventoryTotals;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
+import app.l2nx.highfive.mechanics.options.SkillTriggers;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -619,7 +620,7 @@ public class PlayerInventory extends Inventory {
 
     private void give(EquipmentBonus bonus, List<Item> putOn, boolean anew) {
         super.give(bonus);
-        owner.setTriggerSkills(bonus.triggers());
+        SkillTriggers.set(owner, bonus.triggers());
         PlayerInventoryHooks.current()
                 .skills()
                 .give(

@@ -46,7 +46,6 @@ import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -70,7 +69,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.enums.ItemSkillType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -94,7 +92,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttac
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
-import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
@@ -203,8 +200,6 @@ public abstract non-sealed class Creature extends Damageable {
     protected final Location lastZoneValidateLocation = new Location(getX(), getY(), getZ());
 
     private Team team = Team.NONE;
-
-    private final Int2ObjectOpenHashMap<OptionSkillHolder> triggerSkills = new Int2ObjectOpenHashMap<>(1);
 
     private final Int2ObjectOpenHashMap<InvulSkillHolder> invulAgainstSkills = new Int2ObjectOpenHashMap<>(1);
 
@@ -2754,47 +2749,6 @@ public abstract non-sealed class Creature extends Damageable {
     public boolean isAffectedByAbnormalType(AbnormalType type) {
         WorldPartition.assertOwner();
         return effectList.isAffectedByAbnormalType(type);
-    }
-
-    public void setTriggerSkills(List<OptionSkillHolder> holders) {
-        WorldPartition.assertOwner();
-        triggerSkills.clear();
-        holders.forEach(holder -> triggerSkills.put(holder.skill().getId(), holder));
-    }
-
-    /** The skills of options of the equipment that answer a hit of the weapon. */
-    public void castTriggersOfAHit(Damageable target, boolean critical) {
-        WorldPartition.assertOwner();
-        if (triggerSkills.isEmpty()) {
-            return;
-        }
-        final ItemSkillType type =
-                critical ? ItemSkillType.ON_NORMAL_ATTACK_CRITICAL_HIT : ItemSkillType.ON_PHYSICAL_HIT;
-        // A trigger cast can equip or unequip an item and so change the triggers.
-        try (ScratchBuffers.Snapshot<OptionSkillHolder> triggers = ScratchBuffers.snapshot(triggerSkills.values())) {
-            for (OptionSkillHolder holder : triggers) {
-                if ((holder.skillType() == type) && (ClockBridge.random().nextInt(100) < holder.chance())) {
-                    makeTriggerCast(holder.skill(), target);
-                }
-            }
-        }
-    }
-
-    /** The skills of options of the equipment that answer a skill. */
-    public void castTriggersOfASkill(Skill skill, Damageable target) {
-        WorldPartition.assertOwner();
-        if (triggerSkills.isEmpty()) {
-            return;
-        }
-        try (ScratchBuffers.Snapshot<OptionSkillHolder> triggers = ScratchBuffers.snapshot(triggerSkills.values())) {
-            for (OptionSkillHolder holder : triggers) {
-                if (((skill.isMagic() && (holder.skillType() == ItemSkillType.ON_MAGIC_SKILL_CAST))
-                                || (skill.isPhysical() && (holder.skillType() == ItemSkillType.ON_PHYSICAL_HIT)))
-                        && (ClockBridge.random().nextInt(100) < holder.chance())) {
-                    makeTriggerCast(holder.skill(), target);
-                }
-            }
-        }
     }
 
     public void makeTriggerCast(Skill skill, Damageable target, boolean ignoreTargetType) {
