@@ -94,18 +94,21 @@ public class DailyResetManager {
     private final BackgroundQueries queries;
     private final PlayerPersistenceManager persistence;
     private final ServerPeriods periods;
+    private final CharacterBirthdayManager birthdays;
 
     public DailyResetManager(
             CharacterSkillSaveRepository skillSaveRepository,
             Recommendations recommendations,
             BackgroundQueries queries,
             PlayerPersistenceManager persistence,
-            ServerPeriods periods) {
+            ServerPeriods periods,
+            CharacterBirthdayManager birthdays) {
         this.skillSaveRepository = skillSaveRepository;
         this.recommendations = recommendations;
         this.queries = queries;
         this.persistence = persistence;
         this.periods = periods;
+        this.birthdays = birthdays;
         instance = this;
     }
 
@@ -195,6 +198,7 @@ public class DailyResetManager {
             recommendations.resetStored(characterId, reset.day());
         });
 
+        birthdays.sendGifts(ClockBridge.wallClock().instant());
         if (EventDispatcher.getInstance().hasListener(EventType.ON_DAILY_RESET)) {
             EventDispatcher.getInstance().notifyEvent(new OnDailyReset());
         }

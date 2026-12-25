@@ -217,7 +217,6 @@ final class ScriptRules {
     static final Set<String> TAKE_AND_GIVE_BY_THEMSELVES = Set.of(
             "CastleChamberlain",
             "Chamber",
-            "CharacterBirthday",
             "ClassMaster",
             "CrystalCaverns",
             "Dorian",
