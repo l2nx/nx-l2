@@ -27,7 +27,8 @@ import app.l2nx.engine.geo.classic.geodata.Direction;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.engine.geo.classic.geodata.Tile;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.GeoEngineConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -548,7 +549,13 @@ public class AdminGeodata implements IAdminCommandHandler {
     }
 
     private static void save(Player activeChar, List<TileSaves.Place> tiles) {
-        TileSaves.save(Geo.geodata(), tiles, GeoEngineConfig.GEOEDIT_PATH, activeChar::sendSysMessage);
+        TileSaves.save(
+                Geo.geodata(),
+                tiles,
+                ServerConfig.DATAPACK_ROOT
+                        .toPath()
+                        .resolve(GameSettings.GEO_EDITOR.get().folder()),
+                activeChar::sendSysMessage);
     }
 
     private int getPlayerDirection(Player activeChar) {

@@ -4,10 +4,11 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.boot.settings.Setting;
 import app.l2nx.engine.geo.classic.ClassicGeoEngine;
 import app.l2nx.engine.geo.classic.geodata.Direction;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
-import app.l2nx.highfive.config.GeoEngineConfig;
+import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.geo.DoorsAndFences;
 import app.l2nx.highfive.geo.Geo;
 import java.awt.Rectangle;
@@ -66,7 +67,12 @@ public record Ground(int x, int y, int height, List<Rectangle> walls, int slope)
     }
 
     private static void bind(Geodata geodata) {
-        Geo.bind(new ClassicGeoEngine(geodata, new DoorsAndFences(), GeoEngineConfig.CLASSIC_GEO_SETTINGS), geodata);
+        Geo.bind(
+                new ClassicGeoEngine(
+                        geodata,
+                        new DoorsAndFences(),
+                        Setting.of(GeoSettings.class).get().ofTheEngine()),
+                geodata);
     }
 
     private byte[] cells() {

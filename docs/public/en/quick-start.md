@@ -69,5 +69,5 @@ The build rewrites everything in these directories that comes from the sources, 
 
 ## Geodata
 
-Geodata is not shipped. Put the files into `data/geodata` of the game server directory; the format and the path are
-set in `config/GeoEngine.ini`.
+Geodata is not shipped. Put the files into `data/geodata` of the game server directory; another folder is
+set by `l2nx.geo.folder` in `config/application.yaml`.
