@@ -712,6 +712,10 @@ login), a converted quest is represented by an empty one of its number and name;
    > 🤖 Machine decision, 2026-12-25: every match that was fought counts for Olympiad Starter and Veteran (551, 552), a tie and a match
    > of teams too; for Undefeated (553) a tie leaves the wins as they are and a defeat begins them anew ([#869](https://github.com/l2nx/nx-l2/issues/869)). Not validated by a human.
 
+   > 🤖 Machine decision, 2026-12-25: in the dungeons of the fortresses and castles (511, 726, 727) everybody who was let in and is
+   > inside at the end has won, whoever kills the last monster, and the party is asked only when it enters for the first time. The
+   > level for Hope within the Darkness (727) stays 80: one of its pages says 75, another 80 ([#877](https://github.com/l2nx/nx-l2/issues/877)). Not validated by a human.
+
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 

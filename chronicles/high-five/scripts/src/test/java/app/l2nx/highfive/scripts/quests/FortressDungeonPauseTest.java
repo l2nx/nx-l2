@@ -5,39 +5,33 @@
 package app.l2nx.highfive.scripts.quests;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
-import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot.Q00511_AwlUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness.Q00726_LightWithinTheDarkness;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.scripts.quests.warden.DungeonStage;
+import app.l2nx.highfive.scripts.quests.warden.FortressWardens;
+import app.l2nx.highfive.scripts.quests.warden.Investigators;
+import app.l2nx.highfive.scripts.quests.warden.StubbornResistance;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Stream;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -45,125 +39,129 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.junit.jupiter.params.provider.EnumSource;
 
-/** Two quests lead into dungeons under a fortress. A script begins anew with the server, what is stored stays. */
+/** Two quests lead into dungeons under a fortress. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class FortressDungeonPauseTest {
     private static final int WARDEN = 35666;
     private static final int WARDEN_OF_ANOTHER_FORTRESS = 35698;
-    private static final int FORTRESS = 101;
-    private static final int INDEPENDENT = 1;
 
     // A loop per test: a run leaves its timers scheduled.
     @RegisterExtension
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
 
-    private final List<Integer> runs = new ArrayList<>();
-    private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private DungeonStage stage;
+    private ScriptPlay play;
+
+    @RequiredArgsConstructor
+    enum Dungeons {
+        AWL_UNDER_FOOT("Q00511_AwlUnderFoot", "enter", "FortressWarden-07.htm", 22),
+        LIGHT_WITHIN_THE_DARKNESS("Q00726_LightWithinTheDarkness", "Enter", "FortWarden-09.htm", 89);
+
+        private final String quest;
+        private final String link;
+        private final String refusal;
+        private final int firstTemplate;
+    }
 
     @BeforeEach
-    void stubTheWorld() {
-        ServerValuesFixture.startEmpty();
-
-        final InstanceManager instances = mock(InstanceManager.class);
-        when(instances.createDynamicInstance(anyInt())).thenAnswer(call -> {
-            runs.add(call.getArgument(0));
-            return mock(Instance.class);
-        });
-        when(instances.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
-        final MockedStatic<InstanceManager> managerOfInstances = mockStatic(InstanceManager.class);
-        managerOfInstances.when(InstanceManager::getInstance).thenReturn(instances);
-        statics.add(managerOfInstances);
-
-        final MockedStatic<LocationUtil> places = mockStatic(LocationUtil.class);
-        places.when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
-                .thenReturn(true);
-        statics.add(places);
-        statics.add(mockStatic(Quest.class));
+    void setUp() {
+        stage = new DungeonStage();
     }
 
     @AfterEach
-    void closeStatics() {
-        statics.forEach(MockedStatic::close);
-    }
-
-    static Stream<Arguments> quests() {
-        return Stream.of(
-                Arguments.of(Q00511_AwlUnderFoot.class, "FortressWarden-07.htm"),
-                Arguments.of(Q00726_LightWithinTheDarkness.class, "FortWarden-09.htm"));
+    void tearDown() {
+        stage.close();
     }
 
     @ParameterizedTest
-    @MethodSource("quests")
-    void enter_shouldBeRefusedToEveryParty_untilFourHoursAfterTheLastRunBegan(
-            Class<? extends Quest> type, String refusal) {
-        enter(type, WARDEN);
-        LOOP.passAfter(Duration.ofHours(4).minusMinutes(1));
+    @EnumSource
+    void enter_shouldBeRefusedToEveryParty_untilFourHoursAfterTheLastRunBegan(Dungeons dungeons) {
+        load(dungeons);
+        enter(dungeons, WARDEN);
+        stage.pass(Duration.ofHours(4).minusMinutes(1));
 
-        final String tooEarly = enter(type, WARDEN);
-        final int runsUntilThen = runs.size();
-        LOOP.passAfter(Duration.ofMinutes(1));
-        enter(type, WARDEN);
+        final Player tooEarly = enter(dungeons, WARDEN);
+        assertThat(play.pagesOf(tooEarly)).containsExactly(dungeons.refusal);
+        assertThat(stage.templatesOfTheRuns()).hasSize(1);
 
-        assertThat(tooEarly).isEqualTo(refusal);
-        assertThat(runsUntilThen).isEqualTo(1);
-        assertThat(runs).hasSize(2);
+        stage.pass(Duration.ofMinutes(1));
+        enter(dungeons, WARDEN);
+
+        assertThat(stage.templatesOfTheRuns()).hasSize(2);
     }
 
     @ParameterizedTest
-    @MethodSource("quests")
-    void enter_shouldNotCloseTheDungeonOfAnotherFortress(Class<? extends Quest> type) {
-        enter(type, WARDEN);
+    @EnumSource
+    void enter_shouldNotCloseTheDungeonOfAnotherFortress(Dungeons dungeons) {
+        load(dungeons);
+        enter(dungeons, WARDEN);
 
-        enter(type, WARDEN_OF_ANOTHER_FORTRESS);
+        enter(dungeons, WARDEN_OF_ANOTHER_FORTRESS);
 
-        assertThat(runs).hasSize(2).doesNotHaveDuplicates();
+        assertThat(stage.templatesOfTheRuns()).hasSize(2).doesNotHaveDuplicates();
     }
 
+    /** One it does not know of would fail at the entrance. */
     @ParameterizedTest
-    @MethodSource("quests")
-    @SuppressWarnings("unchecked")
-    void pause_shouldBeKnownForEveryDungeon(Class<? extends Quest> type) {
-        final Map<Integer, Integer> dungeons = (Map<Integer, Integer>) ReflectionTestUtils.getField(type, "DUNGEONS");
+    @EnumSource
+    void pause_shouldBeKnownForEveryDungeon(Dungeons dungeons) {
+        load(dungeons);
 
-        assertThat(dungeons).hasSize(21);
-        WorldLoopExtension.runInPass(() -> dungeons.values()
-                .forEach(dungeon ->
-                        assertThat(FortressDungeonPause.isOn(dungeon)).isFalse()));
+        FortressWardens.ALL.forEach(warden -> enter(dungeons, warden));
+
+        final List<Integer> all = IntStream.range(0, 21)
+                .mapToObj(number -> dungeons.firstTemplate + number)
+                .toList();
+        assertThat(stage.templatesOfTheRuns()).containsExactlyElementsOf(all);
     }
 
-    /** Every time a script the server has just loaded, and a party that has never been there. */
-    private String enter(Class<? extends Quest> type, int wardenId) {
-        final Quest script = mock(type, CALLS_REAL_METHODS);
-        doReturn("page").when(script).getHtm(any(), anyString());
-        final Fort fort = mock(Fort.class);
-        when(fort.getResidenceId()).thenReturn(FORTRESS);
-        when(fort.getFortState()).thenReturn(INDEPENDENT);
-        final Npc warden = mock(Npc.class);
-        when(warden.getId()).thenReturn(wardenId);
-        when(warden.getFort()).thenReturn(fort);
+    private void load(Dungeons dungeons) {
+        play = stage.play(scriptOf(dungeons));
+    }
 
-        final Clan clan = mock(Clan.class);
-        when(clan.getFortId()).thenReturn(FORTRESS);
-        when(clan.getName()).thenReturn("Knights");
-        final QuestState progress = mock(QuestState.class);
-        when(progress.getCond()).thenReturn(1);
-        final Party party = mock(Party.class);
-        final Player leader = mock(Player.class);
-        when(leader.getClan()).thenReturn(clan);
-        when(leader.getParty()).thenReturn(party);
-        when(leader.getLevel()).thenReturn(80);
-        when(leader.isInsideRadius3D(any(Player.class), anyInt())).thenReturn(true);
-        when(leader.getQuestState(any())).thenReturn(progress);
-        when(party.getLeader()).thenReturn(leader);
-        doAnswer(call -> call.<Collection<Player>>getArgument(0).add(leader))
-                .when(party)
-                .collectMembers(any());
-        return WorldLoopExtension.callInPass(() -> script.onEvent("enter", warden, leader));
+    private Script scriptOf(Dungeons dungeons) {
+        final Parties parties = new Parties();
+        final Casting casting = mock(Casting.class);
+        final FortressWardens wardens = new FortressWardens(parties);
+        if (dungeons == Dungeons.AWL_UNDER_FOOT) {
+            return new Q00511_AwlUnderFoot(
+                    new Reflections(),
+                    new Quests(),
+                    new Bag(),
+                    parties,
+                    stage.spawns(),
+                    wardens,
+                    new StubbornResistance(parties, casting));
+        }
+        final Investigators investigators = new Investigators(
+                ScriptPlay.timers(),
+                stage.spawns(),
+                mock(Speech.class),
+                mock(NpcAi.class),
+                casting,
+                mock(Death.class),
+                mock(Neighbours.class));
+        return new Q00726_LightWithinTheDarkness(
+                new Reflections(),
+                new Quests(),
+                new Bag(),
+                parties,
+                stage.spawns(),
+                mock(Scenes.class, RETURNS_DEEP_STUBS),
+                wardens,
+                investigators);
+    }
+
+    /** Every time a party that has never been there. */
+    private Player enter(Dungeons dungeons, int wardenId) {
+        final Player leader =
+                stage.player("Leader of " + stage.templatesOfTheRuns().size() + " at " + wardenId);
+        play.startQuest(leader, dungeons.quest, 1);
+        stage.party(leader);
+        play.click(leader, stage.warden(wardenId), dungeons.link);
+        return leader;
     }
 }
