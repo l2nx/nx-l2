@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Player;
 import org.junit.jupiter.api.Test;
 
 class NpcAiTest {
@@ -25,6 +26,15 @@ class NpcAiTest {
         ai.forgetHate(npc);
 
         verify(npc).clearAggroList();
+    }
+
+    @Test
+    void enemyOf_shouldBeWhomTheNpcHatesMost() {
+        final Player enemy = mock(Player.class);
+        when(npc.asAttackable()).thenReturn(npc);
+        when(npc.getMostHated()).thenReturn(enemy);
+
+        assertThat(ai.enemyOf(npc)).isSameAs(enemy);
     }
 
     @Test
