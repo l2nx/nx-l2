@@ -31,7 +31,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -342,7 +342,8 @@ public class Baium extends Script {
                 }
 
                 for (Player insidePlayer : rimZone().getPlayersInside()) {
-                    if (Ranks.isHero(insidePlayer) && GrandBossConfig.BAIUM_RECOGNIZE_HERO) {
+                    if (Ranks.isHero(insidePlayer)
+                            && GameSettings.RAID_BOSS.get().baium().greetsHeroes()) {
                         rimZone()
                                 .tell(ScreenLineShown.of(
                                         NpcStringId
@@ -593,8 +594,10 @@ public class Baium extends Script {
         addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
         rimZone().tell(new SoundPlayed("BS01_D"));
 
-        final long baseIntervalMillis = GrandBossConfig.BAIUM_SPAWN_INTERVAL * 3600000L;
-        final long randomRangeMillis = GrandBossConfig.BAIUM_SPAWN_RANDOM * 3600000L;
+        final long baseIntervalMillis =
+                GameSettings.RAID_BOSS.get().baium().respawn().toMillis();
+        final long randomRangeMillis =
+                GameSettings.RAID_BOSS.get().baium().respawnSpread().toMillis();
         final long respawnDelayMillis = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
         GrandBossManager.getInstance()
                 .recordDeath(

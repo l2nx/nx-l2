@@ -28,7 +28,7 @@ package app.l2nx.highfive.scripts.ai.bosses.Antharas;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -305,7 +305,7 @@ public final class Antharas implements Script, BossFight {
 
     private void waitForTheRaid() {
         waiting = timers.with(boss);
-        waiting.after(Duration.ofMinutes(GrandBossConfig.ANTHARAS_WAIT_TIME), this::begin);
+        waiting.after(GameSettings.RAID_BOSS.get().antharas().gathering(), this::begin);
     }
 
     private void begin() {
@@ -342,7 +342,7 @@ public final class Antharas implements Script, BossFight {
     private void startMoving() {
         ai.resume(boss);
         ai.letWander(boss, true);
-        if (GrandBossConfig.ANTHARAS_RECOGNIZE_HERO) {
+        if (GameSettings.RAID_BOSS.get().antharas().greetsHeroes()) {
             World.forFirstVisibleObjectInRange(
                     boss,
                     Player.class,
@@ -632,9 +632,9 @@ public final class Antharas implements Script, BossFight {
 
     private static Instant nextReturn() {
         final long spread =
-                Duration.ofHours(GrandBossConfig.ANTHARAS_SPAWN_RANDOM).toMillis();
+                GameSettings.RAID_BOSS.get().antharas().respawnSpread().toMillis();
         return Instant.ofEpochMilli(ClockBridge.wallMillis())
-                .plus(Duration.ofHours(GrandBossConfig.ANTHARAS_SPAWN_INTERVAL))
+                .plus(GameSettings.RAID_BOSS.get().antharas().respawn())
                 .plusMillis(random().nextLong(-spread, spread + 1));
     }
 

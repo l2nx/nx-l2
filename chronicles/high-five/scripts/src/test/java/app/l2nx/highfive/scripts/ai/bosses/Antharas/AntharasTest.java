@@ -18,8 +18,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBosses;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.script.Scene;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -81,6 +83,8 @@ class AntharasTest {
     private Runnable comeBack;
     private MockedStatic<ZoneManager> zones;
     private MockedStatic<World> world;
+    private final ChangedSetting<RaidBossSettings> settings = ChangedSetting.of(
+            GameSettings.RAID_BOSS, "antharas.gathering=30m", "antharas.respawn=264h", "antharas.respawn-spread=72h");
     private Antharas script;
     private ScriptPlay play;
     private Attackable boss;
@@ -89,9 +93,6 @@ class AntharasTest {
 
     @BeforeEach
     void setUp() {
-        GrandBossConfig.ANTHARAS_WAIT_TIME = 30;
-        GrandBossConfig.ANTHARAS_SPAWN_INTERVAL = 264;
-        GrandBossConfig.ANTHARAS_SPAWN_RANDOM = 72;
         final ZoneManager manager = mock(ZoneManager.class);
         when(manager.getZoneById(anyInt(), eq(NoRestartZone.class))).thenReturn(nest);
         zones = mockStatic(ZoneManager.class);
@@ -142,6 +143,7 @@ class AntharasTest {
         play.close();
         world.close();
         zones.close();
+        settings.close();
     }
 
     @ParameterizedTest(name = "{0}, {1} inside, leader {2}, stone {3}")

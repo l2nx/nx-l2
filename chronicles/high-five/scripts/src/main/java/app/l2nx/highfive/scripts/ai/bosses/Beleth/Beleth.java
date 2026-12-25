@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.ai.bosses.Beleth;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.door.Doors;
@@ -693,8 +693,10 @@ public class Beleth extends Script {
         }
 
         cancelQuestTimer("CHECK_ATTACK", null, null);
-        final long baseIntervalMillis = GrandBossConfig.BELETH_SPAWN_INTERVAL * 3600000;
-        final long randomRangeMillis = GrandBossConfig.BELETH_SPAWN_RANDOM * 3600000;
+        final long baseIntervalMillis =
+                GameSettings.RAID_BOSS.get().beleth().respawn().toMillis();
+        final long randomRangeMillis =
+                GameSettings.RAID_BOSS.get().beleth().respawnSpread().toMillis();
         final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
         bosses.recordDeath(REAL_BELETH, DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnTime));
         startQuestTimer("BELETH_UNLOCK", respawnTime, null, null);
