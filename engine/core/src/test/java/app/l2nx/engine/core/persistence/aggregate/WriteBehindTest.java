@@ -181,7 +181,7 @@ class WriteBehindTest {
             registerChanged(SECOND);
             tickAt(2_000);
             assertThat(tried).isOne();
-            assertThat(writeBehind.isDatabaseAway()).isTrue();
+            assertThat(writer.isDatabaseAway()).isTrue();
 
             for (int second = 3; second <= 60; second++) {
                 tickAt(second * 1_000);
@@ -202,7 +202,7 @@ class WriteBehindTest {
 
             bringItBack();
             tickAt(12_000);
-            assertThat(writeBehind.isDatabaseAway()).isFalse();
+            assertThat(writer.isDatabaseAway()).isFalse();
             assertThat(written).isEmpty();
 
             tickAt(32_000);

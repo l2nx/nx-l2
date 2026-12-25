@@ -167,7 +167,7 @@ public final class WriteBehind implements AggregateHolds {
         }
         final UUID aggregateId = registration.aggregate.id();
         final long now = loop.gameNow();
-        if (isDatabaseAway()) {
+        if (writer.isDatabaseAway()) {
             // Everybody keeps the own window, so they are not all saved in the pass that knows of its return.
             registration.due = TimerQueue.nextFixedRateDeadline(registration.due, intervalMillis, now);
             arm(registration, registration.due);
@@ -311,7 +311,7 @@ public final class WriteBehind implements AggregateHolds {
     // A linked aggregate is refused: the value transaction would commit its end of a move without the other one.
     @Override
     public void hold(Set<UUID> aggregateIds, Runnable held, Runnable refused) {
-        if (isDatabaseAway() || aggregateIds.stream().anyMatch(id -> isLinked(id) || inFlight.isInFlight(id))) {
+        if (writer.isDatabaseAway() || aggregateIds.stream().anyMatch(id -> isLinked(id) || inFlight.isInFlight(id))) {
             refused.run();
             return;
         }
@@ -458,14 +458,9 @@ public final class WriteBehind implements AggregateHolds {
         return unsaved;
     }
 
-    /** Whether a save has lost its connection or got none. Nothing is saved until the database answers a question again. */
-    public boolean isDatabaseAway() {
-        return writer.isDatabaseAway();
-    }
-
     // Only a save that was tried finds out, and its outcome comes by here.
     private void askIfAway(SaveOutcome outcome) {
-        if (outcome instanceof SaveOutcome.Failed && !asking && isDatabaseAway()) {
+        if (outcome instanceof SaveOutcome.Failed && !asking && writer.isDatabaseAway()) {
             asking = true;
             ask();
         }
@@ -584,7 +579,7 @@ public final class WriteBehind implements AggregateHolds {
                 request(group);
                 return;
             }
-            if (isDatabaseAway()) {
+            if (writer.isDatabaseAway()) {
                 onOutcome.accept(new SaveOutcome.Failed(new AggregateWriter.DatabaseAwayException()));
                 return;
             }
@@ -648,7 +643,7 @@ public final class WriteBehind implements AggregateHolds {
         if (group.timer && !lastSaves) {
             return;
         }
-        if (isDatabaseAway()) {
+        if (writer.isDatabaseAway()) {
             requestIn(group, QUESTION_PAUSE.toMillis());
             return;
         }

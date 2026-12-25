@@ -242,7 +242,7 @@ public final class AggregateWriter {
     }
 
     /** Since a save has lost its connection or got none. Until {@link #askForTheDatabase} has an answer no save is tried. */
-    boolean isDatabaseAway() {
+    public boolean isDatabaseAway() {
         return awaySinceNanos != null;
     }
 

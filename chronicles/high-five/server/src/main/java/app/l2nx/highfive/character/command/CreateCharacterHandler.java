@@ -32,6 +32,7 @@ import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterNames;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CreateFailure;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
@@ -93,6 +94,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
 
     private final CharacterService characters;
     private final CharacterLoader loader;
+    private final LobbyQueries lobby;
 
     @Override
     public ContextResolver<GameClient> context() {
@@ -198,6 +200,11 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
             }
         }
 
+        if (lobby.isDatabaseAway()) {
+            client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+            return;
+        }
+
         final Player newChar = Player.create(
                 template, client.getAccountId(), name, new PlayerAppearance(face, hairColor, hairStyle, female));
         final CharacterEntity row;
@@ -213,9 +220,9 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
             return;
         }
         // Held until the insert answers, so the next command sees the character or its refusal.
-        client.session().hold();
+        lobby.await(client);
         PlayerPersistenceManager.getInstance()
-                .insertCharacter(row, ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, refusal -> {
+                .insertCharacter(client, lobby, row, ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, refusal -> {
                     // Released first: the slot refresh holds the session again.
                     client.session().release();
                     if (refusal.isPresent()) {
