@@ -77,6 +77,8 @@ public final class AggregateWriter {
     /** When the database stopped answering, null while it does. */
     private volatile Long awaySinceNanos;
 
+    private volatile Throwable awayBecause;
+
     private final MeterProvider<Counter> refused;
     private final RefusedRows refusedRows;
 
@@ -222,23 +224,29 @@ public final class AggregateWriter {
         }
     }
 
-    /** The save was not tried, so its rows are as they were; the last failure stays the one before it. */
+    /** The save was not tried, so its rows are as they were. */
     abstract static sealed class NotTriedException extends RuntimeException {
-        private NotTriedException(String reason) {
-            super(reason);
+        private NotTriedException(String message, Throwable cause) {
+            super(message, cause);
         }
     }
 
     static final class WriterClosedException extends NotTriedException {
         private WriterClosedException() {
-            super("The server stops and waits for no more saves");
+            super("The server stops and waits for no more saves", null);
         }
     }
 
     static final class DatabaseAwayException extends NotTriedException {
-        DatabaseAwayException() {
-            super("The database does not answer");
+        /** @param reason how the save ended that has found out */
+        private DatabaseAwayException(Throwable reason) {
+            super("The database does not answer", reason);
         }
+    }
+
+    /** Of a save that is not tried while the database is away. */
+    DatabaseAwayException databaseAway() {
+        return new DatabaseAwayException(awayBecause);
     }
 
     /** Since a save has lost its connection or got none. Until {@link #askForTheDatabase} has an answer no save is tried. */
@@ -269,6 +277,7 @@ public final class AggregateWriter {
     // Of all threads that wait for an answer the first one says so.
     private synchronized void databaseWentAway(Throwable failure) {
         if (awaySinceNanos == null) {
+            awayBecause = failure;
             awaySinceNanos = System.nanoTime();
             log.error("The database does not answer. The game goes on, and nothing is saved until it does", failure);
         }
@@ -303,7 +312,7 @@ public final class AggregateWriter {
             return Written.failed(new WriterClosedException());
         }
         if (isDatabaseAway()) {
-            return Written.failed(new DatabaseAwayException());
+            return Written.failed(databaseAway());
         }
         final Written written;
         try {
