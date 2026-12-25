@@ -70,7 +70,6 @@ Class <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom> is assign
 Class <app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SelMahumSquad.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.SilentValley.SilentValley> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SilentValley.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.StakatoNest.StakatoNest> is assignable to app.l2nx.highfive.mechanics.script.Quest in (StakatoNest.java:0)
-Class <app.l2nx.highfive.scripts.ai.bosses.Baium.Baium> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Baium.java:0)
 Class <app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Beleth.java:0)
 Class <app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb> is assignable to app.l2nx.highfive.mechanics.script.Quest in (LastImperialTomb.java:0)
 Class <app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha> is assignable to app.l2nx.highfive.mechanics.script.Quest in (ScarletVanHalisha.java:0)

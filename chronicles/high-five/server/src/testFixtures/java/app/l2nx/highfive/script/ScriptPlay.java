@@ -20,6 +20,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
@@ -200,6 +202,16 @@ public final class ScriptPlay implements AutoCloseable {
 
     public void attack(Player attacker, Attackable npc, boolean bySummon) {
         fire(npc, new OnAttackableAttack(attacker, npc, 1, null, bySummon));
+    }
+
+    /** @param skill {@code null} for a blow with the weapon */
+    public void attack(Player attacker, Attackable npc, int damage, Skill skill) {
+        fire(npc, new OnAttackableAttack(attacker, npc, damage, skill, false));
+    }
+
+    /** Somebody comes into the view of the NPC. */
+    public void see(Npc npc, Creature seen) {
+        fire(npc, new OnCreatureSee(npc, seen));
     }
 
     /** The player, or the summon, comes into the aggression range of the NPC. */

@@ -83,6 +83,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Bosses and what their deaths leave. */
 abstract class RaidScenes extends HighFiveServerTest {
@@ -90,6 +91,7 @@ abstract class RaidScenes extends HighFiveServerTest {
     @Nested
     @Order(3)
     class AwakeningsOfBaium {
+        private static final String SCRIPT = "Baium";
         private static final int BAIUM = 29_020;
         private static final int STONE = 29_025;
         private static final int ARCHANGEL = 29_021;
@@ -118,11 +120,13 @@ abstract class RaidScenes extends HighFiveServerTest {
                     }
                 });
                 try {
-                    fight.act(() -> assertThat(enter(fight, "hero")).isEqualTo("31862-01.html"));
+                    fight.act(() -> enter(fight, "hero"));
+                    fight.require(
+                            "nobody gets in for nothing", () -> !hero(fight).isInsideRadius2D(ON_THE_ROOF, 300));
                     wake(fight);
                     fight.act(() -> {
                         fight.give(fight.creature("late"), BLOODED_FABRIC, 1);
-                        assertThat(enter(fight, "late")).as("during the fight").isEqualTo("31862-02.html");
+                        enter(fight, "late");
                     });
                     fight.require("who is late keeps the fabric", () -> count(fight, "late") == 1);
 
@@ -142,10 +146,11 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.play(Duration.ofSeconds(8));
                     fight.require("he is slain", () -> status() == DEAD);
                     fight.act(() -> {
-                        assertThat(enter(fight, "late")).as("after his death").isEqualTo("31862-03.html");
-                        script().onEvent("EXIT", World.getNpc(CUBE), fight.creature("mate"));
+                        enter(fight, "late");
+                        click("EXIT", World.getNpc(CUBE), fight.creature("mate"));
                         arrive(fight);
                     });
+                    fight.require("nobody comes after his death", () -> count(fight, "late") == 1);
                     fight.require("a cube leads out", () -> !isInside(fight, "mate"));
                     fight.require("who wants to go", () -> isInside(fight, "hero"));
                     fight.play(Duration.ofMinutes(15));
@@ -160,7 +165,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                             .respawn()
                             .plus(GameSettings.RAID_BOSS.get().baium().respawnSpread()));
                     fight.require("until his time has come", () -> (status() == ASLEEP) && (standing(STONE) == 1));
-                    fight.act(() -> assertThat(enter(fight, "late")).isNull());
+                    fight.act(() -> enter(fight, "late"));
                     fight.require("for who has kept the fabric", () -> isInside(fight, "late"));
                 } finally {
                     fight.act(() -> {
@@ -171,40 +176,95 @@ abstract class RaidScenes extends HighFiveServerTest {
             }));
         }
 
-        /** Whatever another scene has left on the roof. */
-        private static void putToSleep() {
-            script().cancelAllQuestTimers();
-            script().onEvent("CLEAR_ZONE", null, null);
-            script().onEvent("CLEAR_STATUS", null, null);
+        @Test
+        void angels_shouldStrikeBaium_whenNobodyElseIsNear() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    putToSleep();
+                    for (String name : RAID) {
+                        final Player player = fight.player(name, PlayerClass.WARLORD, 80, 0);
+                        player.setInvul(true);
+                        player.teleToLocation(World.getNpc(VORTEX).getLocation(), 0, 0);
+                        player.onTeleported();
+                    }
+                });
+                try {
+                    wake(fight);
+                    fight.act(() -> {
+                        RAID.forEach(name -> {
+                            final Player player = fight.creature(name);
+                            player.teleToLocation(World.getNpc(VORTEX).getLocation(), 0, 0);
+                            player.onTeleported();
+                        });
+                        Health.fillHpMp(World.getNpc(BAIUM));
+                    });
+                    // He recovers fast, so the end of the time would not tell.
+                    final boolean[] wounded = new boolean[1];
+                    for (int second = 0; (second < 40) && !wounded[0]; second++) {
+                        fight.play(Duration.ofSeconds(1));
+                        fight.act(() -> wounded[0] = World.getNpc(BAIUM).getCurrentHp()
+                                < World.getNpc(BAIUM).getMaxHp());
+                    }
+                    fight.require("they have gone to him and struck", () -> wounded[0]);
+                } finally {
+                    fight.act(() -> {
+                        putToSleep();
+                        RAID.forEach(name -> forget(fight.creature(name)));
+                    });
+                }
+            }));
         }
 
-        private static void wake(RecordedFight fight) {
+        /** Whatever another scene has left on the roof. */
+        private void putToSleep() {
+            final Quest old = ScriptManager.getInstance().getScript(SCRIPT);
+            if (old == null) {
+                GrandBossManager.getInstance().getFight(BAIUM).respawn();
+                ReflectionTestUtils.invokeMethod(newScript(SCRIPT), "giveUp");
+                return;
+            }
+            old.cancelAllQuestTimers();
+            old.onEvent("CLEAR_ZONE", null, null);
+            old.onEvent("CLEAR_STATUS", null, null);
+        }
+
+        private void click(String event, Npc npc, Player player) {
+            final Quest old = ScriptManager.getInstance().getScript(SCRIPT);
+            if (old == null) {
+                context.getBean(Scripts.class).click(SCRIPT, event, player, npc);
+            } else {
+                old.onEvent(event, npc, player);
+            }
+        }
+
+        private void wake(RecordedFight fight) {
             fight.act(() -> RAID.forEach(name -> {
                 fight.give(fight.creature(name), BLOODED_FABRIC, 1);
-                assertThat(enter(fight, name)).isNull();
+                enter(fight, name);
             }));
             fight.require(
                     "the raid is on the roof",
                     () -> RAID.stream()
                             .allMatch(name -> fight.<Player>creature(name).isInsideRadius2D(ON_THE_ROOF, 300)));
             fight.require("for a fabric each", () -> RAID.stream().allMatch(name -> count(fight, name) == 0));
-            fight.act(() -> script().onEvent("WAKE_UP", World.getNpc(STONE), hero(fight)));
+            fight.act(() -> click("WAKE_UP", World.getNpc(STONE), hero(fight)));
             fight.require(
-                    "he wakes up", () -> (status() == FIGHTING) && (standing(BAIUM) == 1) && (standing(STONE) == 0));
+                    "he wakes up", () -> (status() != ASLEEP) && (standing(BAIUM) == 1) && (standing(STONE) == 0));
             fight.play(Duration.ofSeconds(17));
             fight.act(() -> arrive(fight));
             fight.require("who woke him is taken before him", () -> hero(fight).isInsideRadius2D(BEFORE_BAIUM, 300));
             fight.play(AWAKENING.minusSeconds(17));
             fight.require("five angels come", () -> standing(ARCHANGEL) == 5);
             fight.play(Duration.ofSeconds(5));
-            fight.require("and he fights", () -> World.getNpc(BAIUM).isInCombat());
+            fight.require(
+                    "and he fights",
+                    () -> (status() == FIGHTING) && World.getNpc(BAIUM).isInCombat());
         }
 
-        private static String enter(RecordedFight fight, String name) {
+        private void enter(RecordedFight fight, String name) {
             final Player player = fight.creature(name);
-            final String page = script().onEvent("ENTER", World.getNpc(VORTEX), player);
+            click("ENTER", World.getNpc(VORTEX), player);
             player.onTeleported();
-            return page;
         }
 
         private static void arrive(RecordedFight fight) {
@@ -227,10 +287,6 @@ abstract class RaidScenes extends HighFiveServerTest {
 
         private static int status() {
             return GrandBossManager.getInstance().getStatus(BAIUM);
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("Baium");
         }
     }
 

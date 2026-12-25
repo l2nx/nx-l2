@@ -26,816 +26,499 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.Baium;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
-import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.Id;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.variables.NpcVariables;
-import app.l2nx.highfive.message.view.EarthquakeFelt;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.mount.Mounts;
-import app.l2nx.highfive.raidboss.GrandBossManager;
+import app.l2nx.highfive.raidboss.BossFight;
+import app.l2nx.highfive.raidboss.BossStatus;
+import app.l2nx.highfive.raidboss.GrandBosses;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.rank.Ranks;
-import app.l2nx.highfive.util.MathUtil;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Scene;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Sight;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.ai.bosses.Threat;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.time.Instant;
-import lombok.extern.slf4j.Slf4j;
+import java.util.List;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Baium grand boss AI implementation for the tower rooftop encounter.<br>
- * Provides a complete controller for access flow, cinematic sequence, combat logic and cleanup.
- * <ul>
- * <li>Restores persistent Baium state and reconstructs on-going fights from {@link GrandBossManager}.</li>
- * <li>Coordinates angelic vortex entry, fabric consumption and teleportation to the rooftop arena.</li>
- * <li>Runs the wake-up sequence including earthquakes, social actions and Baium's punitive gift.</li>
- * <li>Spawns and manages archangel minions using a three-slot custom aggro model.</li>
- * <li>Applies inactivity timeouts, self-heal checks, respawn scheduling and full zone clearing.</li>
- * </ul>
+ * The emperor Baium sits as a statue on the roof of his tower. Whoever wakes him is the first he strikes; then five archangels come,
+ * who fight the raid and him alike. Left alone he turns to stone again.
+ *
  * @author BazookaRpm
  */
-@Slf4j
-public class Baium extends Script {
+@RequiredArgsConstructor
+public final class Baium implements Script, BossFight {
+    private static final int BAIUM = 29020;
+    private static final int STATUE = 29025;
+    private static final int VORTEX = 31862;
+    private static final int ARCHANGEL = 29021;
+    private static final int TELEPORT_CUBE = 31842;
+    private static final int BLOODED_FABRIC = 4295;
 
-    // NPC definitions.
-    private static final int BAIUM_NPC_ID = 29020; // GranbossBaium Npc
-    private static final int BAIUM_STONE_NPC_ID = 29025; // GranbossBaium Stone Npc
-    private static final int ANGELIC_VORTEX_NPC_ID = 31862; // Vortex Teleport Npc
-    private static final int ARCHANGEL_NPC_ID = 29021; // Archangel Minion Npc
-    private static final int TELEPORT_CUBE_NPC_ID = 31842; // Teleport Cube Exit
+    private static final SkillHolder ORDINARY_ATTACK = new SkillHolder(4127, 1);
+    private static final SkillHolder WIND_OF_FORCE = new SkillHolder(4128, 1);
+    private static final SkillHolder EARTHQUAKE = new SkillHolder(4129, 1);
+    private static final SkillHolder THUNDERBOLT = new SkillHolder(4130, 1);
+    private static final SkillHolder STUN = new SkillHolder(4131, 1);
+    private static final SkillHolder SPEAR = new SkillHolder(4132, 1);
+    private static final SkillHolder HEAL_OF_AN_ANGEL = new SkillHolder(4133, 1);
+    private static final SkillHolder HEAL_OF_BAIUM = new SkillHolder(4135, 1);
+    private static final SkillHolder GIFT = new SkillHolder(4136, 1);
+    private static final SkillHolder HINDER_STRIDER = new SkillHolder(4258, 1);
 
-    // Item definitions.
-    private static final int BLOODED_FABRIC_ITEM_ID = 4295;
+    private static final int ROOF = 70051;
+    private static final Location PLACE = new Location(116033, 17447, 10107, 40188);
+    private static final Location BEFORE_HIM = new Location(115910, 17337, 10105);
+    private static final Location ENTRANCE = new Location(114077, 15882, 10078);
+    private static final Location CUBE_PLACE = new Location(115017, 15549, 10090);
+    private static final List<Location> OUTSIDE = List.of(
+            new Location(108784, 16000, -4928), new Location(113824, 10448, -5164), new Location(115488, 22096, -5168));
+    private static final int OUTSIDE_SPREAD = 100;
+    private static final List<Location> PLACES_OF_ANGELS = List.of(
+            new Location(115792, 16608, 10136, 0),
+            new Location(115168, 17200, 10136, 0),
+            new Location(115780, 15564, 10136, 13620),
+            new Location(114880, 16236, 10136, 5400),
+            new Location(114239, 17168, 10136, -1992));
 
-    // Skill templates.
-    private static final SkillHolder SKILL_BAIUM_ATTACK = new SkillHolder(4127, 1); // Baium: General Attack.
-    private static final SkillHolder SKILL_ENERGY_WAVE = new SkillHolder(4128, 1); // Wind Of Force.
-    private static final SkillHolder SKILL_EARTHQUAKE = new SkillHolder(4129, 1); // Earthquake.
-    private static final SkillHolder SKILL_THUNDERBOLT = new SkillHolder(4130, 1); // Striking of Thunderbolt.
-    private static final SkillHolder SKILL_GROUP_HOLD = new SkillHolder(4131, 1); // Stun.
-    private static final SkillHolder SKILL_SPEAR_ATTACK = new SkillHolder(4132, 1); // Spear: Pound the Ground.
-    private static final SkillHolder SKILL_ANGEL_HEAL = new SkillHolder(4133, 1); // Angel Heal.
-    private static final SkillHolder SKILL_HEAL_OF_BAIUM = new SkillHolder(4135, 1); // Baium Heal.
-    private static final SkillHolder SKILL_BAIUM_PRESENT = new SkillHolder(4136, 1); // Baium's Gift.
-    private static final SkillHolder SKILL_ANTI_STRIDER = new SkillHolder(4258, 1); // Hinder Strider.
+    private static final int WAKER_WITHIN = 16_000;
+    private static final int ANOTHER_WITHIN = 2_000;
 
-    // Zone configuration and rooftop area.
-    private static final int BAIUM_RIM_ZONE_ID = 70051;
+    private static final Duration PATIENCE = Duration.ofMinutes(30);
+    private static final Duration HEALS_HIMSELF_AFTER = Duration.ofMinutes(5);
+    private static final double HEALS_HIMSELF_BELOW = 0.75;
+    private static final Duration CHECK_PERIOD = Duration.ofMinutes(1);
+    private static final Duration ANGELS_LOOK_AROUND = Duration.ofSeconds(5);
+    private static final int SIGHT_OF_AN_ANGEL = 1_000;
+    private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(15);
 
-    // Status flags for Baium lifecycle.
-    private static final int STATUS_ALIVE = 0;
-    private static final int STATUS_WAITING = 1;
-    private static final int STATUS_IN_FIGHT = 2;
-    private static final int STATUS_DEAD = 3;
+    private static final int THREAT_AT_SIGHT = 10_000;
+    private static final int CHANCE_OF_A_SKILL = 10;
 
-    // Time configuration in milliseconds.
-    private static final int CHECK_ATTACK_INTERVAL_MILLIS = 60000;
-    private static final int INACTIVITY_LIMIT_MILLIS = 1800000;
-    private static final int TELEPORT_CUBE_LIFETIME_MILLIS = 900000;
-    private static final int SELECT_TARGET_INTERVAL_MILLIS = 5000;
+    /** From the weakest; the skills are tried in their order. */
+    private static final List<Phase> PHASES = List.of(
+            new Phase(0.25, 10_000, List.of(THUNDERBOLT, STUN, WIND_OF_FORCE, EARTHQUAKE)),
+            new Phase(0.5, 6_000, List.of(THUNDERBOLT, STUN, WIND_OF_FORCE, EARTHQUAKE)),
+            new Phase(0.75, 3_000, List.of(STUN, WIND_OF_FORCE, EARTHQUAKE)),
+            new Phase(Double.POSITIVE_INFINITY, 2_000, List.of(WIND_OF_FORCE, EARTHQUAKE)));
 
-    // Distance configuration.
-    private static final int PLAYER_PORT_RADIUS = 16000;
+    private static final int THREAT_KEPT_BEFORE_OTHERS = 1_000;
 
-    // Location constants for teleport and spawn points.
-    private static final Location LOCATION_BAIUM_GIFT = new Location(115910, 17337, 10105);
-    private static final Location LOCATION_BAIUM_SPAWN = new Location(116033, 17447, 10107, 40188);
-    private static final Location LOCATION_TELEPORT_CUBE = new Location(115017, 15549, 10090);
-    private static final Location LOCATION_TELEPORT_IN = new Location(114077, 15882, 10078);
-    private static final Location[] TELEPORT_OUT_LOCATIONS = {
-        new Location(108784, 16000, -4928), new Location(113824, 10448, -5164), new Location(115488, 22096, -5168)
-    };
-    private static final Location[] ARCHANGEL_SPAWN_LOCATIONS = {
-        new Location(115792, 16608, 10136, 0),
-        new Location(115168, 17200, 10136, 0),
-        new Location(115780, 15564, 10136, 13620),
-        new Location(114880, 16236, 10136, 5400),
-        new Location(114239, 17168, 10136, -1992)
-    };
+    private final GrandBosses bosses;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Scenes scenes;
+    private final Speech speech;
+    private final Items items;
 
-    // String identifiers for internal scripted events.
-    private static final String EVENT_HTML_VORTEX_READY = "31862-04.html";
-    private static final String EVENT_ENTER = "ENTER";
-    private static final String EVENT_EXIT = "EXIT";
-    private static final String EVENT_WAKE_UP = "WAKE_UP";
-    private static final String EVENT_WAKEUP_ACTION = "WAKEUP_ACTION";
-    private static final String EVENT_MANAGE_EARTHQUAKE = "MANAGE_EARTHQUAKE";
-    private static final String EVENT_SOCIAL_ACTION = "SOCIAL_ACTION";
-    private static final String EVENT_PLAYER_PORT = "PLAYER_PORT";
-    private static final String EVENT_PLAYER_KILL = "PLAYER_KILL";
-    private static final String EVENT_SPAWN_ARCHANGELS = "SPAWN_ARCHANGEL";
-    private static final String EVENT_SELECT_TARGET = "SELECT_TARGET";
-    private static final String EVENT_CHECK_ATTACK = "CHECK_ATTACK";
-    private static final String EVENT_CLEAR_STATUS = "CLEAR_STATUS";
-    private static final String EVENT_CLEAR_ZONE = "CLEAR_ZONE";
-    private static final String EVENT_RESPAWN_BAIUM = "RESPAWN_BAIUM";
-    private static final String EVENT_ABORT_FIGHT = "ABORT_FIGHT";
-    private static final String EVENT_DESPAWN_MINIONS = "DESPAWN_MINIONS";
-    private static final String EVENT_MANAGE_SKILLS = "MANAGE_SKILLS";
-
-    private static final String WAKER = "WAKER";
-
-    // Runtime state for Baium encounter.
-    private GrandBoss baiumInstance;
-    private static long lastAttackTime;
-
-    private static NoRestartZone rimZone() {
-        return ZoneManager.getInstance().getZoneById(BAIUM_RIM_ZONE_ID, NoRestartZone.class);
-    }
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
     /**
-     * Initializes Baium AI, registers handlers and restores state from boss manager.<br>
-     * Reconstructs Baium on-going fights and schedules respawn timers when dead.
+     * @param upTo the part of his health up to which it lasts
+     * @param threatKeptBeforeHealers how easily a healer in sight draws him off
      */
-    private Baium() {
-        addFirstTalkId(ANGELIC_VORTEX_NPC_ID);
-        addTalkId(ANGELIC_VORTEX_NPC_ID, TELEPORT_CUBE_NPC_ID, BAIUM_STONE_NPC_ID);
-        addStartNpc(ANGELIC_VORTEX_NPC_ID, TELEPORT_CUBE_NPC_ID, BAIUM_STONE_NPC_ID);
-        addAttackId(BAIUM_NPC_ID, ARCHANGEL_NPC_ID);
-        addSpellFinishedId(BAIUM_NPC_ID);
-        addCreatureSeeId(BAIUM_NPC_ID);
+    private record Phase(double upTo, int threatKeptBeforeHealers, List<SkillHolder> skills) {}
+
+    /** From his awakening to his death. */
+    private static final class Fight {
+        private final Threat threat = new Threat();
+        private long lastHit;
+        /** Whom he strikes first; 0 after a restart. */
+        private int waker;
     }
 
     @Override
-    public void onActivate() {
-        final GrandBossManager bossManager = GrandBossManager.getInstance();
-        final StatSet bossInfo = bossManager.getStatSet(BAIUM_NPC_ID);
+    public void register(ScriptRegistration on) {
+        on.npc(VORTEX).firstTalk("31862.html").pages("31862-04.html").link("ENTER", this::enter);
+        on.npc(TELEPORT_CUBE).link("EXIT", click -> putOut(click.player()));
+        on.npc(STATUE).link("WAKE_UP", this::wake);
+        on.npc(BAIUM)
+                .attack(this::struck)
+                .sees(this::notice)
+                .castFinished(this::castFinished)
+                .died(this::died);
+        on.npc(ARCHANGEL).attack(this::angelStruck);
+        on.whenLoaded(this::restore);
+        bosses.operate(BAIUM, this);
+    }
 
-        final double storedHp = bossInfo.getDouble("currentHP");
-        final double storedMp = bossInfo.getDouble("currentMP");
-        final int storedX = bossInfo.getInt("loc_x");
-        final int storedY = bossInfo.getInt("loc_y");
-        final int storedZ = bossInfo.getInt("loc_z");
-        final int storedHeading = bossInfo.getInt("heading");
-        final long storedRespawnTime = bossInfo.getLong("respawn_time");
-
-        final int currentStatus = getStatus();
-        switch (currentStatus) {
-            case STATUS_WAITING: {
-                setStatus(STATUS_ALIVE);
-                break;
+    private void restore() {
+        switch (bosses.status(BAIUM)) {
+            // Nobody has struck him before a restart in the middle of his awakening.
+            case ALIVE, WAITING -> turnToStone();
+            case IN_FIGHT -> {
+                final Npc baium = bosses.restore(BAIUM, bosses.storedPlace(BAIUM));
+                fight(baium);
             }
-            case STATUS_ALIVE: {
-                addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
-                break;
-            }
-            case STATUS_IN_FIGHT: {
-                final GrandBoss restoredBaium =
-                        (GrandBoss) addSpawn(BAIUM_NPC_ID, storedX, storedY, storedZ, storedHeading, false, 0);
-                baiumInstance = restoredBaium;
-                Health.setHp(baiumInstance, storedHp);
-                Health.setMp(baiumInstance, storedMp);
-                lastAttackTime = ClockBridge.gameMillis();
-                addBoss(baiumInstance);
+            case DEAD -> bosses.returnAt(BAIUM, bosses.storedReturn(BAIUM), this::turnToStone);
+        }
+    }
 
-                for (Location archangelLocation : ARCHANGEL_SPAWN_LOCATIONS) {
-                    final Npc archangelNpc = addSpawn(ARCHANGEL_NPC_ID, archangelLocation, false, 0, true);
-                    startQuestTimer(EVENT_SELECT_TARGET, SELECT_TARGET_INTERVAL_MILLIS, archangelNpc, null);
-                }
+    private void turnToStone() {
+        bosses.setStatus(BAIUM, BossStatus.ALIVE);
+        spawns.spawn(STATUE, PLACE);
+    }
 
-                startQuestTimer(EVENT_CHECK_ATTACK, CHECK_ATTACK_INTERVAL_MILLIS, baiumInstance, null);
-                break;
-            }
-            case STATUS_DEAD: {
-                final long remainingDelay = storedRespawnTime - ClockBridge.wallMillis();
-                if (remainingDelay > 0) {
-                    startQuestTimer(EVENT_CLEAR_STATUS, remainingDelay, null, null);
+    private void enter(Click click) {
+        switch (bosses.status(BAIUM)) {
+            case DEAD -> click.open("31862-03.html");
+            case WAITING, IN_FIGHT -> click.open("31862-02.html");
+            case ALIVE -> {
+                if (items.take(click.player(), BLOODED_FABRIC, 1)) {
+                    movements.teleport(click.player(), ENTRANCE);
                 } else {
-                    notifyEvent(EVENT_CLEAR_STATUS, null, null);
+                    click.open("31862-01.html");
                 }
-                break;
             }
         }
     }
 
-    /**
-     * Central dispatcher for all Baium script events and scheduled timers.<br>
-     * Handles HTML interactions, cinematic sequence, minion behavior, inactivity checks and GM control hooks.
-     * @param event The event name.
-     * @param npc The NPC reference.
-     * @param player The player reference.
-     * @return The HTML file name or parent result.
-     */
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            // Static HTML.
-            case EVENT_HTML_VORTEX_READY: {
-                return EVENT_HTML_VORTEX_READY;
-            }
-            // Player entry and exit handling.
-            case EVENT_ENTER: {
-                String htmlResponse = null;
-                final int baiumStatus = getStatus();
-
-                if (baiumStatus == STATUS_DEAD) {
-                    htmlResponse = "31862-03.html";
-                } else if (baiumStatus == STATUS_IN_FIGHT) {
-                    htmlResponse = "31862-02.html";
-                } else if (!hasQuestItems(player, BLOODED_FABRIC_ITEM_ID)) {
-                    htmlResponse = "31862-01.html";
-                } else {
-                    takeItems(player, BLOODED_FABRIC_ITEM_ID, 1);
-                    player.teleToLocation(LOCATION_TELEPORT_IN);
-                }
-                return htmlResponse;
-            }
-            case EVENT_EXIT: {
-                final Location exitDestination = getRandomEntry(TELEPORT_OUT_LOCATIONS);
-                final int randomOffsetX = getRandom(100);
-                final int randomOffsetY = getRandom(100);
-                player.teleToLocation(
-                        exitDestination.getX() + randomOffsetX,
-                        exitDestination.getY() + randomOffsetY,
-                        exitDestination.getZ());
-                break;
-            }
-            // Wake-up flow, cinematic and initial actions.
-            case EVENT_WAKE_UP: {
-                if (getStatus() == STATUS_ALIVE) {
-                    setStatus(STATUS_IN_FIGHT);
-
-                    baiumInstance = (GrandBoss) addSpawn(BAIUM_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
-                    baiumInstance.disableCoreAI(true);
-                    baiumInstance.setRandomWalking(false);
-
-                    addBoss(baiumInstance);
-                    lastAttackTime = ClockBridge.gameMillis();
-
-                    startQuestTimer(EVENT_WAKEUP_ACTION, 50, baiumInstance, null);
-                    startQuestTimer(EVENT_MANAGE_EARTHQUAKE, 2000, baiumInstance, null);
-                    baiumInstance.getVariables().set(WAKER, player.getObjectId());
-                    startQuestTimer(EVENT_SOCIAL_ACTION, 10000, baiumInstance, null);
-                    startQuestTimer(EVENT_CHECK_ATTACK, CHECK_ATTACK_INTERVAL_MILLIS, baiumInstance, null);
-
-                    npc.deleteMe();
-                }
-                break;
-            }
-            case EVENT_WAKEUP_ACTION: {
-                if ((npc != null) && (baiumInstance != null) && !baiumInstance.isDead()) {
-                    rimZone().tell(GestureShown.of(baiumInstance, 2));
-                }
-                break;
-            }
-            case EVENT_MANAGE_EARTHQUAKE: {
-                if (npc != null) {
-                    rimZone().tell(EarthquakeFelt.at(npc, 40, Duration.ofSeconds(10)));
-                    rimZone().tell(new SoundPlayed("BS02_A"));
-                }
-                break;
-            }
-            case EVENT_SOCIAL_ACTION: {
-                if (npc != null) {
-                    rimZone().tell(GestureShown.of(npc, 3));
-                    startQuestTimer(EVENT_PLAYER_PORT, 6000, npc, null);
-                }
-                break;
-            }
-            case EVENT_PLAYER_PORT: {
-                if (npc != null) {
-                    final Player waker = wakerOf(npc);
-                    if ((waker != null) && waker.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
-                        waker.teleToLocation(LOCATION_BAIUM_GIFT);
-                    } else {
-                        final Player randomPlayer = getRandomPlayer(npc);
-                        if (randomPlayer != null) {
-                            randomPlayer.teleToLocation(LOCATION_BAIUM_GIFT);
-                            npc.getVariables().set(WAKER, randomPlayer.getObjectId());
-                        }
-                    }
-                    startQuestTimer(EVENT_PLAYER_KILL, 3000, npc, null);
-                }
-                break;
-            }
-            case EVENT_PLAYER_KILL: {
-                final Player waker = npc == null ? null : wakerOf(npc);
-                if ((waker != null) && waker.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
-                    rimZone().tell(GestureShown.of(npc, 1));
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_WAKE_ME_NOW_YOU_SHALL_DIE, waker.getName());
-                    npc.setTarget(waker);
-                    npc.doCast(SKILL_BAIUM_PRESENT.getSkill());
-                }
-
-                for (Player insidePlayer : rimZone().getPlayersInside()) {
-                    if (Ranks.isHero(insidePlayer)
-                            && GameSettings.RAID_BOSS.get().baium().greetsHeroes()) {
-                        rimZone()
-                                .tell(ScreenLineShown.of(
-                                        NpcStringId
-                                                .NOT_EVEN_THE_GODS_THEMSELVES_COULD_TOUCH_ME_BUT_YOU_S1_YOU_DARE_CHALLENGE_ME_IGNORANT_MORTAL,
-                                        Duration.ofSeconds(4),
-                                        insidePlayer.getName()));
-                        break;
-                    }
-                }
-
-                startQuestTimer(EVENT_SPAWN_ARCHANGELS, 8000, npc, null);
-                break;
-            }
-            // Archangel minion management.
-            case EVENT_SPAWN_ARCHANGELS: {
-                if ((baiumInstance == null) || baiumInstance.isDead() || (getStatus() != STATUS_IN_FIGHT)) {
-                    break;
-                }
-
-                baiumInstance.disableCoreAI(false);
-                baiumInstance.setRandomWalking(true);
-
-                for (Location archangelLocation : ARCHANGEL_SPAWN_LOCATIONS) {
-                    final Npc archangelNpc = addSpawn(ARCHANGEL_NPC_ID, archangelLocation, false, 0, true);
-                    startQuestTimer(EVENT_SELECT_TARGET, SELECT_TARGET_INTERVAL_MILLIS, archangelNpc, null);
-                }
-
-                final Player waker = wakerOf(npc);
-                if ((waker != null) && !waker.isDead()) {
-                    addAttackDesire(npc, waker);
-                } else {
-                    final Player randomTarget = getRandomPlayer(npc);
-                    if (randomTarget != null) {
-                        addAttackDesire(npc, randomTarget);
-                    }
-                }
-                break;
-            }
-            case EVENT_SELECT_TARGET: {
-                if (npc != null) {
-                    if ((baiumInstance == null) || baiumInstance.isDead()) {
-                        npc.asAttackable().deleteMe();
-                        break;
-                    }
-
-                    final Attackable archangel = npc.asAttackable();
-                    final Creature currentMostHated = archangel.getMostHated();
-
-                    if ((currentMostHated != null)
-                            && currentMostHated.isPlayer()
-                            && rimZone().isInsideZone(currentMostHated)) {
-                        if (archangel.getTarget() != currentMostHated) {
-                            archangel.clearAggroList();
-                        }
-
-                        addAttackDesire(archangel, currentMostHated);
-                    } else {
-                        final Playable candidate = World.getFirstVisibleObjectInRange(
-                                archangel, Playable.class, 1000, c -> rimZone().isInsideZone(c) && !c.isDead());
-                        if (candidate != null) {
-                            if (archangel.getTarget() != candidate) {
-                                archangel.clearAggroList();
-                            }
-
-                            addAttackDesire(archangel, candidate);
-                        } else {
-                            if (archangel.isInsideRadius3D(baiumInstance, 40)) {
-                                if (archangel.getTarget() != baiumInstance) {
-                                    archangel.clearAggroList();
-                                }
-
-                                addAttackDesire(archangel, baiumInstance);
-                            } else {
-                                archangel.getAI().setIntentionFollow(baiumInstance);
-                            }
-                        }
-                    }
-
-                    startQuestTimer(EVENT_SELECT_TARGET, SELECT_TARGET_INTERVAL_MILLIS, npc, null);
-                }
-                break;
-            }
-            // Inactivity handling, self-heal checks and status reset.
-            case EVENT_CHECK_ATTACK: {
-                if ((npc != null) && ((lastAttackTime + INACTIVITY_LIMIT_MILLIS) < ClockBridge.gameMillis())) {
-                    cancelQuestTimers(EVENT_SELECT_TARGET);
-                    notifyEvent(EVENT_CLEAR_ZONE, null, null);
-                    addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
-                    setStatus(STATUS_ALIVE);
-                } else if (npc != null) {
-                    final long healCheckTime = lastAttackTime + 300000;
-                    final double healThresholdHp = npc.getMaxHp() * 0.75;
-
-                    if ((healCheckTime < ClockBridge.gameMillis()) && (npc.getCurrentHp() < healThresholdHp)) {
-                        npc.setTarget(npc);
-                        npc.doCast(SKILL_HEAL_OF_BAIUM.getSkill());
-                    }
-
-                    startQuestTimer(EVENT_CHECK_ATTACK, CHECK_ATTACK_INTERVAL_MILLIS, npc, null);
-                }
-                break;
-            }
-            case EVENT_CLEAR_STATUS: {
-                setStatus(STATUS_ALIVE);
-                addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
-                break;
-            }
-            case EVENT_CLEAR_ZONE: {
-                for (Creature creature : rimZone().getCharactersInside()) {
-                    if (creature == null) {
-                        continue;
-                    }
-
-                    if (creature.isNpc()) {
-                        creature.deleteMe();
-                    } else if (creature.isPlayer()) {
-                        notifyEvent(EVENT_EXIT, null, creature.asPlayer());
-                    }
-                }
-                break;
-            }
-            // GM control utilities for Baium.
-            case EVENT_RESPAWN_BAIUM: {
-                if (getStatus() == STATUS_DEAD) {
-                    setRespawn(0);
-                    cancelQuestTimer(EVENT_CLEAR_STATUS, null, null);
-                    cancelQuestTimers(EVENT_CLEAR_ZONE);
-
-                    notifyEvent(EVENT_CLEAR_STATUS, null, null);
-                } else if (player != null) {
-                    player.sendMessage(getClass().getSimpleName() + ": You cannot respawn Baium while Baium is alive!");
-                }
-                break;
-            }
-            case EVENT_ABORT_FIGHT: {
-                if (getStatus() == STATUS_IN_FIGHT) {
-                    baiumInstance = null;
-                    notifyEvent(EVENT_CLEAR_ZONE, null, null);
-                    notifyEvent(EVENT_CLEAR_STATUS, null, null);
-
-                    if (player != null) {
-                        player.sendMessage(getClass().getSimpleName() + ": Aborting fight!");
-                    }
-                } else if (player != null) {
-                    player.sendMessage(getClass().getSimpleName() + ": You cannot abort attack right now!");
-                }
-
-                cancelQuestTimers(EVENT_CHECK_ATTACK);
-                cancelQuestTimers(EVENT_SELECT_TARGET);
-                break;
-            }
-            case EVENT_DESPAWN_MINIONS: {
-                if (getStatus() == STATUS_IN_FIGHT) {
-                    for (Creature creature : rimZone().getCharactersInside()) {
-                        if ((creature != null) && creature.isNpc() && (creature.getId() == ARCHANGEL_NPC_ID)) {
-                            creature.deleteMe();
-                        }
-                    }
-
-                    if (player != null) {
-                        player.sendMessage(getClass().getSimpleName() + ": All archangels has been deleted!");
-                    }
-                } else if (player != null) {
-                    player.sendMessage(getClass().getSimpleName() + ": You cannot despawn archangels right now!");
-                }
-                break;
-            }
-            // Periodic Baium skill management.
-            case EVENT_MANAGE_SKILLS: {
-                if (npc != null) {
-                    manageSkills(npc);
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    private void putOut(Player player) {
+        final Location place = OUTSIDE.get(ClockBridge.random().nextInt(OUTSIDE.size()));
+        movements.teleport(
+                player,
+                new Location(
+                        place.getX() + ClockBridge.random().nextInt(OUTSIDE_SPREAD),
+                        place.getY() + ClockBridge.random().nextInt(OUTSIDE_SPREAD),
+                        place.getZ()));
     }
 
-    /**
-     * Handles attacks against Baium and archangels.<br>
-     * Updates internal aggro tables, triggers counter-skills based on HP thresholds and refreshes activity time.
-     * @param npc The attacked NPC.
-     * @param attacker The attacker.
-     * @param damage The dealt damage.
-     * @param isSummon Flag indicating summon attack.
-     * @param skill The used skill, may be {@code null}.
-     */
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        lastAttackTime = ClockBridge.gameMillis();
-        final int npcId = npc.getId();
-
-        if (npcId == BAIUM_NPC_ID) {
-            if ((Mounts.typeOf(attacker) == MountType.STRIDER)
-                    && !attacker.isAffectedBySkill(SKILL_ANTI_STRIDER.getSkillId())
-                    && !npc.isSkillDisabled(SKILL_ANTI_STRIDER.getSkill())) {
-                npc.setTarget(attacker);
-                npc.doCast(SKILL_ANTI_STRIDER.getSkill());
-            }
-
-            final double healthRatio = npc.getCurrentHp() / npc.getMaxHp();
-
-            if (skill == null) {
-                refreshAiParams(attacker, npc, damage * 1000);
-            } else if (healthRatio < 0.25) {
-                refreshAiParams(attacker, npc, (damage / 3) * 100);
-            } else if (healthRatio < 0.5) {
-                refreshAiParams(attacker, npc, damage * 20);
-            } else if (healthRatio < 0.75) {
-                refreshAiParams(attacker, npc, damage * 10);
-            } else {
-                refreshAiParams(attacker, npc, (damage / 3) * 20);
-            }
-
-            manageSkills(npc);
-        } else if (npcId == ARCHANGEL_NPC_ID) {
-            final Attackable archangel = npc.asAttackable();
-            final Creature mostHated = archangel.getMostHated();
-
-            if ((getRandom(100) < 10) && archangel.checkDoCastConditions(SKILL_SPEAR_ATTACK.getSkill())) {
-                if ((mostHated != null)
-                        && (npc.calculateDistance3D(mostHated) < 1000)
-                        && rimZone().isCharacterInZone(mostHated)) {
-                    archangel.setTarget(mostHated);
-                    archangel.doCast(SKILL_SPEAR_ATTACK.getSkill());
-                } else if (rimZone().isCharacterInZone(attacker)) {
-                    archangel.setTarget(attacker);
-                    archangel.doCast(SKILL_SPEAR_ATTACK.getSkill());
-                }
-            }
-
-            final double archangelHpRatio = npc.getCurrentHp() / npc.getMaxHp();
-            if ((getRandom(100) < 5)
-                    && (archangelHpRatio < 0.5)
-                    && archangel.checkDoCastConditions(SKILL_ANGEL_HEAL.getSkill())) {
-                npc.setTarget(npc);
-                npc.doCast(SKILL_ANGEL_HEAL.getSkill());
-            }
-        }
-    }
-
-    /** Whoever killed him and wherever they stand: an archangel is no player, and a poison works from afar. */
-    @RegisterEvent(EventType.ON_CREATURE_DEATH)
-    @RegisterType(ListenerRegisterType.NPC)
-    @Id(BAIUM_NPC_ID)
-    public void onDeathOfBaium(OnCreatureDeath event) {
-        addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
-        rimZone().tell(new SoundPlayed("BS01_D"));
-        final RaidBossSettings.Baium baium = GameSettings.RAID_BOSS.get().baium();
-
-        final long baseIntervalMillis = baium.respawn().toMillis();
-        final long randomRangeMillis = baium.respawnSpread().toMillis();
-        final long respawnDelayMillis = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-        GrandBossManager.getInstance()
-                .recordDeath(
-                        BAIUM_NPC_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnDelayMillis));
-        startQuestTimer(EVENT_CLEAR_STATUS, respawnDelayMillis, null, null);
-        startQuestTimer(EVENT_CLEAR_ZONE, TELEPORT_CUBE_LIFETIME_MILLIS, null, null);
-        cancelQuestTimers(EVENT_CHECK_ATTACK);
-        cancelQuestTimers(EVENT_SELECT_TARGET);
-    }
-
-    /** Null when they have left the world: the wake-up goes on without them. */
-    private static Player wakerOf(Npc baium) {
-        return World.getPlayer(baium.getVariables().getInt(WAKER, 0));
-    }
-
-    /**
-     * Handles visible creatures around Baium and updates custom aggro slots.<br>
-     * Prioritizes healer-type classes and scales custom aggro weights using Baium current HP ratio.
-     * @param npc The Baium NPC.
-     * @param creature The seen creature.
-     */
-    @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        if (!rimZone().isInsideZone(creature) || (creature.isNpc() && (creature.getId() == BAIUM_STONE_NPC_ID))) {
+    private void wake(Click click) {
+        if (bosses.status(BAIUM) != BossStatus.ALIVE) {
             return;
         }
+        bosses.setStatus(BAIUM, BossStatus.WAITING);
+        spawns.despawn(click.npc());
+        final Npc baium = bosses.spawn(BAIUM, PLACE);
+        ai.pause(baium);
+        ai.letWander(baium, false);
+        fights.of(baium).waker = click.player().getObjectId();
 
-        final double healthRatio = npc.getCurrentHp() / npc.getMaxHp();
+        final TimerScope awakening = timers.with(baium);
+        awakening.after(Duration.ofMillis(50), () -> scene().gesture(baium, 2));
+        awakening.after(Duration.ofSeconds(2), () -> {
+            scene().earthquake(baium.getLocation(), 40, Duration.ofSeconds(10));
+            scene().sound("BS02_A");
+        });
+        awakening.after(Duration.ofSeconds(10), () -> scene().gesture(baium, 3));
+        awakening.after(Duration.ofSeconds(16), () -> bringHisFirstVictim(baium));
+        awakening.after(Duration.ofSeconds(19), () -> strikeHisFirstVictim(baium));
+        awakening.after(Duration.ofSeconds(27), () -> rise(baium));
+    }
 
-        if (creature.isInCategory(CategoryType.CLERIC_GROUP)) {
-            if (healthRatio < 0.25) {
-                refreshAiParams(creature, npc, 10000);
-            } else if (healthRatio < 0.5) {
-                refreshAiParams(creature, npc, 10000, 6000);
-            } else if (healthRatio < 0.75) {
-                refreshAiParams(creature, npc, 10000, 3000);
-            } else {
-                refreshAiParams(creature, npc, 10000, 2000);
-            }
+    private void bringHisFirstVictim(Npc baium) {
+        final Player waker = wakerNear(baium);
+        if (waker != null) {
+            movements.teleport(waker, BEFORE_HIM);
         } else {
-            refreshAiParams(creature, npc, 10000, 1000);
-        }
-
-        manageSkills(npc);
-    }
-
-    /**
-     * Handles spell completion for Baium and schedules skill management.<br>
-     * Also relocates Baium back to the rooftop arena if pulled or dragged outside the configured zone.
-     * @param npc The caster NPC.
-     * @param player The casting player.
-     * @param skill The finished skill.
-     */
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if (npc != null) {
-            startQuestTimer(EVENT_MANAGE_SKILLS, 1000, npc, null);
-        }
-
-        if ((npc != null)
-                && (baiumInstance != null)
-                && !baiumInstance.isDead()
-                && !rimZone().isCharacterInZone(npc)) {
-            baiumInstance.teleToLocation(LOCATION_BAIUM_SPAWN);
+            forAnybodyNear(baium, another -> {
+                fights.of(baium).waker = another.getObjectId();
+                movements.teleport(another, BEFORE_HIM);
+            });
         }
     }
 
-    /**
-     * Updates Baium aggro using incoming damage as base value for both damage and aggro weight.<br>
-     * @param attacker The attacker.
-     * @param npc The Baium NPC.
-     * @param damage The damage value.
-     */
-    private void refreshAiParams(Creature attacker, Npc npc, int damage) {
-        refreshAiParams(attacker, npc, damage, damage);
+    /** @return {@code null} for one who has left */
+    private Player wakerNear(Npc baium) {
+        final Player waker = World.getPlayer(fights.of(baium).waker);
+        return (waker != null) && waker.isInsideRadius3D(baium, WAKER_WITHIN) ? waker : null;
     }
 
-    /**
-     * Updates Baium aggro table using separate damage and aggro scores.<br>
-     * Maintains three tracked attackers and replaces the one with minimal weight.
-     * @param attacker The attacker.
-     * @param npc The Baium NPC.
-     * @param damage The damage value.
-     * @param aggro The aggro value.
-     */
-    private void refreshAiParams(Creature attacker, Npc npc, int damage, int aggro) {
-        final int newAggroValue = damage + getRandom(3000);
-        final int aggroThreshold = aggro + 1000;
-        final NpcVariables variables = npc.getVariables();
+    private void forAnybodyNear(Npc baium, Consumer<Player> what) {
+        World.forFirstVisibleObjectInRange(
+                baium, Player.class, ANOTHER_WITHIN, player -> isOnTheRoof(player) && !player.isDead(), what);
+    }
 
-        for (int slotIndex = 0; slotIndex < 3; slotIndex++) {
-            if (attacker == variables.getObject("c_quest" + slotIndex, Creature.class)) {
-                if (variables.getInt("i_quest" + slotIndex) < aggroThreshold) {
-                    variables.set("i_quest" + slotIndex, newAggroValue);
-                }
-                return;
-            }
+    private void strikeHisFirstVictim(Npc baium) {
+        final Player waker = wakerNear(baium);
+        if (waker != null) {
+            scene().gesture(baium, 1);
+            speech.say(baium, NpcStringId.HOW_DARE_YOU_WAKE_ME_NOW_YOU_SHALL_DIE, waker.getName());
+            casting.cast(baium, waker, GIFT);
         }
-
-        final int minIndex = MathUtil.getIndexOfMinValue(
-                variables.getInt("i_quest0"), variables.getInt("i_quest1"), variables.getInt("i_quest2"));
-        variables.set("i_quest" + minIndex, newAggroValue);
-        variables.set("c_quest" + minIndex, attacker);
+        if (GameSettings.RAID_BOSS.get().baium().greetsHeroes()) {
+            roof().getPlayersInside().stream()
+                    .filter(Ranks::isHero)
+                    .findFirst()
+                    .ifPresent(hero -> scene().screenLine(
+                                    NpcStringId
+                                            .NOT_EVEN_THE_GODS_THEMSELVES_COULD_TOUCH_ME_BUT_YOU_S1_YOU_DARE_CHALLENGE_ME_IGNORANT_MORTAL,
+                                    Duration.ofSeconds(4),
+                                    hero.getName()));
+        }
     }
 
-    /**
-     * Gets current Baium status from boss manager.<br>
-     * @return The status flag.
-     */
-    private int getStatus() {
-        return GrandBossManager.getInstance().getStatus(BAIUM_NPC_ID);
-    }
-
-    /**
-     * Registers Baium instance in the grand boss manager.<br>
-     * @param grandBoss The Baium instance.
-     */
-    private void addBoss(GrandBoss grandBoss) {
-        GrandBossManager.getInstance().addBoss(grandBoss);
-    }
-
-    /**
-     * Updates Baium status in boss manager.<br>
-     * @param status The new status.
-     */
-    private void setStatus(int status) {
-        GrandBossManager.getInstance().setStatus(BAIUM_NPC_ID, status);
-    }
-
-    /**
-     * Stores Baium respawn time in boss manager.<br>
-     * @param respawnDelayMillis The respawn delay.
-     */
-    private void setRespawn(long respawnDelayMillis) {
-        GrandBossManager.getInstance()
-                .getStatSet(BAIUM_NPC_ID)
-                .set("respawn_time", ClockBridge.wallMillis() + respawnDelayMillis);
-    }
-
-    /**
-     * Selects and casts Baium skills based on HP ratio and aggro slots.<br>
-     * Uses a three-slot table to select the primary target.
-     * @param npc The Baium NPC.
-     */
-    private void manageSkills(Npc npc) {
-        if (npc.isCastingNow() || npc.isCoreAIDisabled() || !npc.isInCombat()) {
+    private void rise(Npc baium) {
+        if (baium.isDead()) {
             return;
         }
-
-        final NpcVariables variables = npc.getVariables();
-        for (int slotIndex = 0; slotIndex < 3; slotIndex++) {
-            final Creature attacker = variables.getObject("c_quest" + slotIndex, Creature.class);
-            if ((attacker == null) || (npc.calculateDistance3D(attacker) > 9000) || attacker.isDead()) {
-                variables.set("i_quest" + slotIndex, 0);
-            }
-        }
-
-        final int maxIndex = MathUtil.getIndexOfMaxValue(
-                variables.getInt("i_quest0"), variables.getInt("i_quest1"), variables.getInt("i_quest2"));
-        final Creature primaryTarget = variables.getObject("c_quest" + maxIndex, Creature.class);
-        final int currentAggro = variables.getInt("i_quest" + maxIndex);
-
-        if ((currentAggro > 0) && (getRandom(100) < 70)) {
-            variables.set("i_quest" + maxIndex, 500);
-        }
-
-        SkillHolder skillToCast = null;
-        if ((primaryTarget != null) && !primaryTarget.isDead()) {
-            final double healthRatio = npc.getCurrentHp() / npc.getMaxHp();
-
-            if (healthRatio > 0.75) {
-                if (getRandom(100) < 10) {
-                    skillToCast = SKILL_ENERGY_WAVE;
-                } else if (getRandom(100) < 10) {
-                    skillToCast = SKILL_EARTHQUAKE;
-                } else {
-                    skillToCast = SKILL_BAIUM_ATTACK;
-                }
-            } else if (healthRatio > 0.5) {
-                if (getRandom(100) < 10) {
-                    skillToCast = SKILL_GROUP_HOLD;
-                } else if (getRandom(100) < 10) {
-                    skillToCast = SKILL_ENERGY_WAVE;
-                } else if (getRandom(100) < 10) {
-                    skillToCast = SKILL_EARTHQUAKE;
-                } else {
-                    skillToCast = SKILL_BAIUM_ATTACK;
-                }
-            } else if (healthRatio > 0.25) {
-                if (getRandom(100) < 10) {
-                    skillToCast = SKILL_THUNDERBOLT;
-                } else if (getRandom(100) < 10) {
-                    skillToCast = SKILL_GROUP_HOLD;
-                } else if (getRandom(100) < 10) {
-                    skillToCast = SKILL_ENERGY_WAVE;
-                } else if (getRandom(100) < 10) {
-                    skillToCast = SKILL_EARTHQUAKE;
-                } else {
-                    skillToCast = SKILL_BAIUM_ATTACK;
-                }
-            } else if (getRandom(100) < 10) {
-                skillToCast = SKILL_THUNDERBOLT;
-            } else if (getRandom(100) < 10) {
-                skillToCast = SKILL_GROUP_HOLD;
-            } else if (getRandom(100) < 10) {
-                skillToCast = SKILL_ENERGY_WAVE;
-            } else if (getRandom(100) < 10) {
-                skillToCast = SKILL_EARTHQUAKE;
-            } else {
-                skillToCast = SKILL_BAIUM_ATTACK;
-            }
-        }
-
-        if ((skillToCast != null) && npc.checkDoCastConditions(skillToCast.getSkill())) {
-            npc.setTarget(primaryTarget);
-            npc.doCast(skillToCast.getSkill());
+        bosses.setStatus(BAIUM, BossStatus.IN_FIGHT);
+        ai.resume(baium);
+        ai.letWander(baium, true);
+        fight(baium);
+        final Player waker = World.getPlayer(fights.of(baium).waker);
+        if ((waker != null) && !waker.isDead()) {
+            ai.attack(baium, waker);
+        } else {
+            forAnybodyNear(baium, another -> ai.attack(baium, another));
         }
     }
 
-    /**
-     * Gets a random valid player inside the Baium zone around given NPC.<br>
-     * @param npc The Baium NPC reference.
-     * @return The chosen player or {@code null}.
-     */
-    private Player getRandomPlayer(Npc npc) {
-        return World.getFirstVisibleObjectInRange(
-                npc,
-                Player.class,
-                2000,
-                candidate -> (candidate != null) && rimZone().isInsideZone(candidate) && !candidate.isDead());
+    private void fight(Npc baium) {
+        fights.of(baium).lastHit = ClockBridge.gameMillis();
+        timers.with(baium).every(CHECK_PERIOD, () -> checkActivity(baium));
+        for (Location place : PLACES_OF_ANGELS) {
+            final Npc angel = spawns.spawn(ARCHANGEL, place, 0, false, true);
+            timers.with(angel, baium).every(ANGELS_LOOK_AROUND, () -> lead(angel, baium));
+        }
+    }
+
+    private void checkActivity(Npc baium) {
+        if (baium.isDead()) {
+            return;
+        }
+        final long quiet = ClockBridge.gameMillis() - fights.of(baium).lastHit;
+        if (quiet > PATIENCE.toMillis()) {
+            giveUp();
+        } else if ((quiet > HEALS_HIMSELF_AFTER.toMillis())
+                && (baium.getCurrentHp() < (baium.getMaxHp() * HEALS_HIMSELF_BELOW))) {
+            casting.cast(baium, baium, HEAL_OF_BAIUM);
+        }
+    }
+
+    private void giveUp() {
+        // The fight may have led him off the roof.
+        final Npc baium = spawns.find(BAIUM);
+        if (baium != null) {
+            spawns.despawn(baium);
+        }
+        clearTheRoof();
+        turnToStone();
+    }
+
+    private void clearTheRoof() {
+        for (Creature inside : roof().getCharactersInside()) {
+            if (inside instanceof Player player) {
+                putOut(player);
+            } else if (inside instanceof Npc npc) {
+                spawns.despawn(npc);
+            }
+        }
+    }
+
+    /** Players first; with none of them near an angel turns on Baium. */
+    private void lead(Npc angel, Npc baium) {
+        if (angel.isDead() || baium.isDead()) {
+            return;
+        }
+        if ((ai.enemyOf(angel) instanceof Player enemy) && isOnTheRoof(enemy)) {
+            ai.attack(angel, enemy);
+            return;
+        }
+        final Creature[] near = {baium};
+        World.forFirstVisibleObjectInRange(
+                angel,
+                Playable.class,
+                SIGHT_OF_AN_ANGEL,
+                playable -> isOnTheRoof(playable) && !playable.isDead(),
+                playable -> near[0] = playable);
+        if (ai.enemyOf(angel) != near[0]) {
+            ai.forgetHate(angel);
+        }
+        ai.attack(angel, near[0]);
+    }
+
+    private void struck(Attack hit) {
+        final Npc baium = hit.npc();
+        if (baium.isDead()) {
+            return;
+        }
+        final Fight fight = fights.of(baium);
+        fight.lastHit = ClockBridge.gameMillis();
+        final Player attacker = hit.player();
+        if ((Mounts.typeOf(attacker) == MountType.STRIDER)
+                && !attacker.isAffectedBySkill(HINDER_STRIDER.getSkillId())
+                && casting.canCast(baium, HINDER_STRIDER)) {
+            casting.cast(baium, attacker, HINDER_STRIDER);
+        }
+        fight.threat.struck(hit);
+        chooseSkill(baium);
+    }
+
+    private void angelStruck(Attack hit) {
+        final Npc angel = hit.npc();
+        if (angel.isDead()) {
+            return;
+        }
+        final Npc baium = spawns.find(BAIUM);
+        if (baium != null) {
+            fights.of(baium).lastHit = ClockBridge.gameMillis();
+        }
+
+        if ((ClockBridge.random().nextInt(100) < 10) && casting.canCast(angel, SPEAR)) {
+            final Creature enemy = ai.enemyOf(angel);
+            if ((enemy != null) && (angel.calculateDistance3D(enemy) < SIGHT_OF_AN_ANGEL) && isOnTheRoof(enemy)) {
+                casting.cast(angel, enemy, SPEAR);
+            } else if (isOnTheRoof(hit.player())) {
+                casting.cast(angel, hit.player(), SPEAR);
+            }
+        }
+        if ((ClockBridge.random().nextInt(100) < 5)
+                && (healthOf(angel) < 0.5)
+                && casting.canCast(angel, HEAL_OF_AN_ANGEL)) {
+            casting.cast(angel, angel, HEAL_OF_AN_ANGEL);
+        }
+    }
+
+    /** His angels too: they are no friends of his. */
+    private void notice(Sight sight) {
+        final Npc baium = sight.npc();
+        final Creature seen = sight.seen();
+        if (!isOnTheRoof(seen) || (seen.getId() == STATUE)) {
+            return;
+        }
+        final int kept = seen.isInCategory(CategoryType.CLERIC_GROUP)
+                ? phaseOf(baium).threatKeptBeforeHealers()
+                : THREAT_KEPT_BEFORE_OTHERS;
+        fights.of(baium).threat.add(seen, THREAT_AT_SIGHT, kept);
+        chooseSkill(baium);
+    }
+
+    private void castFinished(Cast cast) {
+        final Npc baium = cast.npc();
+        timers.with(baium).after(Duration.ofSeconds(1), () -> chooseSkill(baium));
+        if (!baium.isDead() && !isOnTheRoof(baium)) {
+            movements.teleport(baium, PLACE);
+        }
+    }
+
+    private void chooseSkill(Npc baium) {
+        if (baium.isDead() || baium.isCastingNow() || baium.isCoreAIDisabled() || !baium.isInCombat()) {
+            return;
+        }
+        final Creature target = fights.of(baium).threat.strongest(baium);
+        if (target == null) {
+            return;
+        }
+        final SkillHolder skill = phaseOf(baium).skills().stream()
+                .filter(_ -> ClockBridge.random().nextInt(100) < CHANCE_OF_A_SKILL)
+                .findFirst()
+                .orElse(ORDINARY_ATTACK);
+        if (casting.canCast(baium, skill)) {
+            casting.cast(baium, target, skill);
+        }
+    }
+
+    private static Phase phaseOf(Npc baium) {
+        final double health = healthOf(baium);
+        return PHASES.stream()
+                .filter(phase -> health <= phase.upTo())
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static double healthOf(Npc npc) {
+        return npc.getCurrentHp() / npc.getMaxHp();
+    }
+
+    private void died(Npc baium) {
+        scene().sound("BS01_D");
+        final RaidBossSettings.Baium settings = GameSettings.RAID_BOSS.get().baium();
+        final long spread = settings.respawnSpread().toMillis();
+        final Instant back = Instant.ofEpochMilli(ClockBridge.wallMillis())
+                .plus(settings.respawn())
+                .plusMillis(ClockBridge.random().nextLong(-spread, spread + 1));
+        bosses.died(BAIUM, back, this::turnToStone);
+
+        final Npc cube = spawns.spawn(TELEPORT_CUBE, CUBE_PLACE);
+        timers.with(cube).after(TIME_TO_LEAVE, () -> {
+            // A game master may have called him back, and the players inside are his next raid.
+            if (bosses.status(BAIUM) == BossStatus.DEAD) {
+                clearTheRoof();
+            }
+            spawns.despawn(cube);
+        });
     }
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
+    public boolean skipWaiting() {
+        return false;
     }
 
-    public static void main(String[] args) {
-        new Baium();
+    @Override
+    public boolean respawn() {
+        if (bosses.status(BAIUM) != BossStatus.DEAD) {
+            return false;
+        }
+        bosses.returnNow(BAIUM);
+        return true;
+    }
+
+    @Override
+    public boolean removeMinions() {
+        if (bosses.status(BAIUM) != BossStatus.IN_FIGHT) {
+            return false;
+        }
+        for (Creature inside : roof().getCharactersInside()) {
+            if ((inside instanceof Npc npc) && (npc.getId() == ARCHANGEL)) {
+                spawns.despawn(npc);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean abort() {
+        final BossStatus status = bosses.status(BAIUM);
+        if ((status != BossStatus.WAITING) && (status != BossStatus.IN_FIGHT)) {
+            return false;
+        }
+        giveUp();
+        return true;
+    }
+
+    private static boolean isOnTheRoof(Creature creature) {
+        return roof().isInsideZone(creature);
+    }
+
+    private static NoRestartZone roof() {
+        return ZoneManager.getInstance().getZoneById(ROOF, NoRestartZone.class);
+    }
+
+    private Scene scene() {
+        return scenes.in(roof());
     }
 }

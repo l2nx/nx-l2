@@ -59,6 +59,7 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.ai.bosses.Threat;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.casting.Casting;
@@ -444,26 +445,8 @@ public final class Antharas implements Script, BossFight {
                 && casting.canCast(boss, HINDER_STRIDER)) {
             ai.cast(boss, attacker, HINDER_STRIDER, SKILL_HATE);
         }
-        fight.threat.add(attacker, threatOf(hit));
+        fight.threat.struck(hit);
         chooseSkill();
-    }
-
-    /** Whoever strikes with a weapon stands close and draws far more than a caster. */
-    private int threatOf(Attack hit) {
-        final int damage = hit.damage();
-        if (hit.skill() == null) {
-            return damage * 1_000;
-        }
-
-        final double health = healthOf(boss);
-        if (health < 0.25) {
-            return (damage / 3) * 100;
-        } else if (health < 0.5) {
-            return damage * 20;
-        } else if (health < 0.75) {
-            return damage * 10;
-        }
-        return (damage / 3) * 20;
     }
 
     private void castFinished(Cast cast) {
@@ -483,7 +466,7 @@ public final class Antharas implements Script, BossFight {
             return;
         }
 
-        final Player target = fight.threat.strongest(boss);
+        final Creature target = fight.threat.strongest(boss);
         if (target == null) {
             return;
         }

@@ -32,13 +32,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.raidboss.BossFight;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBossManager;
-import app.l2nx.highfive.scripts.ai.bosses.Baium.Baium;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -97,7 +94,7 @@ public class AdminGrandBoss implements IAdminCommandHandler {
                     if (grandBossId == ANTHARAS) {
                         tell(
                                 activeChar,
-                                antharas().skipWaiting(),
+                                fightOf(ANTHARAS).skipWaiting(),
                                 "Antharas: Skipping waiting time ...",
                                 "Antharas: You can't skip waiting time right now!");
                         manageHtml(activeChar, grandBossId);
@@ -117,14 +114,18 @@ public class AdminGrandBoss implements IAdminCommandHandler {
                         case ANTHARAS: {
                             tell(
                                     activeChar,
-                                    antharas().respawn(),
+                                    fightOf(ANTHARAS).respawn(),
                                     "Antharas: Antharas has been respawned.",
                                     "Antharas: You can't respawn antharas while antharas is alive!");
                             manageHtml(activeChar, grandBossId);
                             break;
                         }
                         case BAIUM: {
-                            baiumAi().notifyEvent("RESPAWN_BAIUM", null, activeChar);
+                            tell(
+                                    activeChar,
+                                    fightOf(BAIUM).respawn(),
+                                    "Baium: Baium has been respawned.",
+                                    "Baium: You can't respawn Baium while Baium is alive!");
                             manageHtml(activeChar, grandBossId);
                             break;
                         }
@@ -145,13 +146,17 @@ public class AdminGrandBoss implements IAdminCommandHandler {
                         case ANTHARAS: {
                             tell(
                                     activeChar,
-                                    antharas().removeMinions(),
+                                    fightOf(ANTHARAS).removeMinions(),
                                     "Antharas: All minions have been deleted!",
                                     "Antharas: You can't despawn minions right now!");
                             break;
                         }
                         case BAIUM: {
-                            baiumAi().notifyEvent("DESPAWN_MINIONS", null, activeChar);
+                            tell(
+                                    activeChar,
+                                    fightOf(BAIUM).removeMinions(),
+                                    "Baium: All archangels have been deleted!",
+                                    "Baium: You can't despawn archangels right now!");
                             break;
                         }
                         default: {
@@ -172,14 +177,18 @@ public class AdminGrandBoss implements IAdminCommandHandler {
                             case ANTHARAS: {
                                 tell(
                                         activeChar,
-                                        antharas().abort(),
+                                        fightOf(ANTHARAS).abort(),
                                         "Antharas: Fight has been aborted!",
                                         "Antharas: You can't abort fight right now!");
                                 manageHtml(activeChar, grandBossId);
                                 break;
                             }
                             case BAIUM: {
-                                baiumAi().notifyEvent("ABORT_FIGHT", null, activeChar);
+                                tell(
+                                        activeChar,
+                                        fightOf(BAIUM).abort(),
+                                        "Baium: Fight has been aborted!",
+                                        "Baium: You can't abort fight right now!");
                                 manageHtml(activeChar, grandBossId);
                                 break;
                             }
@@ -282,16 +291,12 @@ public class AdminGrandBoss implements IAdminCommandHandler {
         };
     }
 
-    private static BossFight antharas() {
-        return GrandBossManager.getInstance().getFight(ANTHARAS);
+    private static BossFight fightOf(int bossId) {
+        return GrandBossManager.getInstance().getFight(bossId);
     }
 
     private static void tell(Player activeChar, boolean done, String success, String refusal) {
         activeChar.sendSysMessage(done ? success : refusal);
-    }
-
-    private Quest baiumAi() {
-        return ScriptManager.getInstance().getScript(Baium.class.getSimpleName());
     }
 
     @Override
