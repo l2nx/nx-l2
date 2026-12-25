@@ -128,7 +128,7 @@ public class Lindvior extends Script {
         } else if (dayOfWeek <= RESET_DAY_2) {
             date.add(Calendar.DAY_OF_WEEK, RESET_DAY_2 - dayOfWeek);
         } else {
-            date.add(Calendar.DAY_OF_WEEK, 1 + RESET_DAY_1);
+            date.add(Calendar.DAY_OF_WEEK, RESET_DAY_1);
         }
 
         return date.getTimeInMillis() - ClockBridge.wallMillis();
