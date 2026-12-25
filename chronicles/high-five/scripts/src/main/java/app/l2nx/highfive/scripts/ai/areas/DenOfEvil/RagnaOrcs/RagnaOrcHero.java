@@ -17,32 +17,32 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.scripts.ai.areas.DenOfEvil;
+package app.l2nx.highfive.scripts.ai.areas.DenOfEvil.RagnaOrcs;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
 import app.l2nx.highfive.mechanics.script.Script;
 
 /**
- * Ragna Orc Seer AI.
+ * Ragna Orc Hero AI.
  * @author Zealar, Mobius
  */
-public class RagnaOrcSeer extends Script {
-    private static final int RAGNA_ORC_SEER = 22697;
+public class RagnaOrcHero extends Script {
+    private static final int RAGNA_ORC_HERO = 22693;
 
-    private RagnaOrcSeer() {
-        addSpawnId(RAGNA_ORC_SEER);
+    private RagnaOrcHero() {
+        addSpawnId(RAGNA_ORC_HERO);
     }
 
     @Override
     public void onSpawn(Npc npc) {
         for (MinionHolder minionHolder :
-                npc.getTemplate().getParameters().getMinionList("Privates" + getRandom(1, 2))) {
+                npc.getTemplate().getParameters().getMinionList(getRandom(100) < 70 ? "Privates1" : "Privates2")) {
             addMinion(npc.asMonster(), minionHolder.getId());
         }
     }
 
     public static void main(String[] args) {
-        new RagnaOrcSeer();
+        new RagnaOrcHero();
     }
 }
