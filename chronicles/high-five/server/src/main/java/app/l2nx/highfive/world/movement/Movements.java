@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.script.Lives;
@@ -67,6 +68,11 @@ public class Movements {
         final int x = (int) (npc.getX() + (distance * Math.cos(away)));
         final int y = (int) (npc.getY() + (distance * Math.sin(away)));
         runTo(npc, Geo.reachable(npc, x, y, npc.getZ()));
+    }
+
+    /** Every player in the zone. In portions: a whole siege may stand there. */
+    public void sendAway(BossZone zone, Location place) {
+        zone.movePlayersTo(place);
     }
 
     /** It turns, fights and casts, but does not leave its place until {@link #letGo} or its next life. */
