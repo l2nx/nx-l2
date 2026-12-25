@@ -42,6 +42,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Map;
@@ -237,7 +238,7 @@ class DeathDropsTest {
                 death("a player, a murderer", DeathDropsTest::murderer, true, 2),
                 death(
                         "a player, karma but few murders",
-                        t -> when(t.dead.getKarma()).thenReturn(100),
+                        t -> WorldLoopExtension.runInPass(() -> Karma.set(t.dead, 100)),
                         true,
                         0),
                 death(
@@ -259,7 +260,7 @@ class DeathDropsTest {
     }
 
     private void murderer() {
-        when(dead.getKarma()).thenReturn(1_000);
+        WorldLoopExtension.runInPass(() -> Karma.set(dead, 1_000));
         WorldLoopExtension.runInPass(() -> Kills.setMurders(dead, 5));
     }
 

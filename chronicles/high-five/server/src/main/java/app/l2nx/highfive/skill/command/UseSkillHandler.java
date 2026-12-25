@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.CastPoint;
@@ -135,7 +136,7 @@ class UseSkillHandler implements ContextCommandHandler<Player, UseSkill> {
 
         // If alternate rule Karma punishment is set to true, forbid teleport to player with Karma.
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT
-                && (player.getKarma() > 0)
+                && (Karma.of(player) > 0)
                 && skill.hasEffectType(EffectType.TELEPORT)) {
             player.tell(ActionCancelled.INSTANCE);
             return false;

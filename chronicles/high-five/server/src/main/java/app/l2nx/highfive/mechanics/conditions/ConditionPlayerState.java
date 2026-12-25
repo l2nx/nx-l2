@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.pvp.Karma;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -86,7 +87,7 @@ public class ConditionPlayerState extends Condition {
             }
             case CHAOTIC: {
                 if (player != null) {
-                    return ((player.getKarma() > 0) == required);
+                    return ((Karma.of(player) > 0) == required);
                 }
 
                 return !required;

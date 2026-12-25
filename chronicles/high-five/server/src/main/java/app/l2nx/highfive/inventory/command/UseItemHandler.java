@@ -57,6 +57,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -142,7 +143,7 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
             player.tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return false;
         }
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT && (player.getKarma() > 0) && isTeleporting(template)) {
+        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT && (Karma.of(player) > 0) && isTeleporting(template)) {
             tellUnsuitable(player, item);
             return false;
         }

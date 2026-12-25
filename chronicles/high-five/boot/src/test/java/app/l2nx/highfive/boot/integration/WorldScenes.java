@@ -33,6 +33,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -299,7 +300,7 @@ abstract class WorldScenes extends HighFiveServerTest {
                 fight.act(() -> summon.setInsideZone(ZoneId.PEACE, true));
                 fight.play(Duration.ofSeconds(1));
 
-                fight.act(() -> pair.hero.setKarma(1_000));
+                fight.act(() -> Karma.set(pair.hero, 1_000));
                 fight.play(Duration.ofSeconds(1));
 
                 fight.act(() -> {

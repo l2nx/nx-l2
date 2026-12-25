@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.Seats;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -244,7 +245,7 @@ public final class DamageCases {
                 player.getStatus().startHpMpRegeneration();
             }
             player.doRevive();
-            player.setKarma(0);
+            Karma.set(player, 0);
             PvpFlag.end(player);
             Seats.leave(player);
             PrivateStores.close(player);

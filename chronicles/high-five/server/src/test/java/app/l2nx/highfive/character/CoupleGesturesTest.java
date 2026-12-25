@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.RequestingPlayers;
@@ -134,7 +135,7 @@ class CoupleGesturesTest {
 
     @Test
     void ask_shouldTellTheAskingPlayer_whatKeepsThePartner() {
-        when(bob.getKarma()).thenReturn(1);
+        WorldLoopExtension.runInPass(() -> Karma.set(bob, 1));
 
         asks();
 

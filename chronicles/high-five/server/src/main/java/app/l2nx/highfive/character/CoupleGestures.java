@@ -35,6 +35,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
@@ -169,7 +170,7 @@ public final class CoupleGestures {
         if (Angling.isFishing(player)) {
             return MessageKey.C1_IS_FISHING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
-        if (player.getKarma() > 0) {
+        if (Karma.of(player) > 0) {
             return MessageKey.C1_IS_IN_A_CHAOTIC_STATE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
         if (OlympiadMatches.isInArena(player)) {

@@ -17,6 +17,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
+import app.l2nx.highfive.pvp.Karma;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -62,7 +63,6 @@ class AdminValueArchitectureTest {
             "setExp",
             "setGamePoints",
             "setHero",
-            "setKarma",
             "setLevel",
             "setNoble",
             "setOwner",
@@ -71,6 +71,7 @@ class AdminValueArchitectureTest {
 
     /** Of the classes that hold a value for a player and are asked for it as well. */
     private static final Map<String, Set<String>> SETTERS_OF_HOLDERS = Map.of(
+            Karma.class.getName(), Set.of("set"),
             PremiumManager.class.getName(), Set.of("addPremiumTime", "removePremiumStatus"),
             PcCafePoints.class.getName(), Set.of("set"));
 

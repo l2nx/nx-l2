@@ -34,6 +34,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.trade.PrivateStores;
 
@@ -70,7 +71,7 @@ public final class BoardAccess {
             return ServerText.BOARD_NOT_NOW;
         }
 
-        if (CommunityBoardConfig.COMMUNITYBOARD_KARMA_DISABLED && (player.getKarma() > 0)) {
+        if (CommunityBoardConfig.COMMUNITYBOARD_KARMA_DISABLED && (Karma.of(player) > 0)) {
             return ServerText.BOARD_NOT_WITH_KARMA;
         }
 

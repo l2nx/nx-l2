@@ -32,6 +32,7 @@ import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 
@@ -129,5 +130,9 @@ public record Relations(int bits) {
     /** The PvP flag as the client is told, 0 for none. */
     public static int flagOf(Playable shown) {
         return PvpFlag.of(shown);
+    }
+
+    public static int karmaOf(Playable shown) {
+        return Karma.of(shown);
     }
 }

@@ -39,6 +39,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -464,7 +465,7 @@ public class SellBuffsManager implements IXmlReader {
         } else if (EventPlayers.isRegistered(player)) {
             player.tell(ServerText.CANNOT_SELL_BUFFS_IN_EVENT);
             return false;
-        } else if (CursedHolders.isHolder(player) || (player.getKarma() > 0)) {
+        } else if (CursedHolders.isHolder(player) || (Karma.of(player) > 0)) {
             player.tell(ServerText.CANNOT_SELL_BUFFS_WHILE_CHAOTIC);
             return false;
         } else if (Duels.isInDuel(player)) {
