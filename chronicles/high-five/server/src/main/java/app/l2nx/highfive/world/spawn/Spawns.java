@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
@@ -101,6 +102,14 @@ public class Spawns {
         final RandomGenerator random = ClockBridge.random();
         final int steps = random.nextInt(LEAST_OFFSET, MOST_OFFSET + 1);
         return random.nextBoolean() ? -steps : steps;
+    }
+
+    /** @param group of minions, as the parameters of the leader in the datapack name it */
+    public void spawnMinions(Npc leader, String group) {
+        leader.getTemplate()
+                .getParameters()
+                .getMinionList(group)
+                .forEach(minion -> MinionList.spawnMinion(leader.asMonster(), minion.getId()));
     }
 
     /** Where it appears from now on; it stays where it stands. */
