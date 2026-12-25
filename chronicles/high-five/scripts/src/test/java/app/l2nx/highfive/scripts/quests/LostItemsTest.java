@@ -78,6 +78,8 @@ import app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin.Q00362_BardsMandoli
 import app.l2nx.highfive.scripts.quests.Q00407_PathOfTheElvenScout.Q00407_PathOfTheElvenScout;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00417_PathOfTheScavenger.Q00417_PathOfTheScavenger;
+import app.l2nx.highfive.scripts.quests.Q00420_LittleWing.Q00420_LittleWing;
+import app.l2nx.highfive.scripts.quests.Q00422_RepentYourSins.Q00422_RepentYourSins;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
 import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughtsFight;
@@ -166,6 +168,7 @@ class LostItemsTest {
         final Script secondEvil = new Q00126_TheNameOfEvil2(new Quests(), bag);
         final Script secretMission = new Q10288_SecretMission(new Quests(), bag, mock(Movements.class));
         final Script letters = new Q00001_LettersOfLove(new Quests(), bag);
+        final Script littleWing = new Q00420_LittleWing(new Quests(), bag, mock(Speech.class));
         final Script berserker = new Q00064_CertifiedBerserker(
                 new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
         final Script solidarity = new Q00101_SwordOfSolidarity(new Quests(), bag);
@@ -412,6 +415,18 @@ class LostItemsTest {
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
+                Arguments.of(littleWing, 2, 30610, 3818),
+                Arguments.of(littleWing, 6, 30748, 3822),
+                Arguments.of(littleWing, 6, 30749, 3824),
+                Arguments.of(littleWing, 6, 30750, 3826),
+                Arguments.of(littleWing, 6, 30751, 3828),
+                Arguments.of(littleWing, 6, 30752, 3830),
+                Arguments.of(littleWing, 7, 30748, 3823),
+                Arguments.of(littleWing, 7, 30749, 3825),
+                Arguments.of(littleWing, 7, 30750, 3827),
+                Arguments.of(littleWing, 7, 30751, 3829),
+                Arguments.of(littleWing, 7, 30752, 3831),
+                Arguments.of(new Q00422_RepentYourSins(new Quests(), bag), 15, 30300, 4330),
                 Arguments.of(
                         new Q00171_ActsOfEvil(
                                 new Quests(),

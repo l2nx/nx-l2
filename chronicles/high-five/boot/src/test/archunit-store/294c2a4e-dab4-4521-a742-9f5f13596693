@@ -186,8 +186,6 @@ Class <app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogan
 Class <app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00350_EnhanceYourWeapon.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_WarehouseKeepersPastime> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00384_WarehouseKeepersPastime.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00386_StolenDignity.Q00386_StolenDignity> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00386_StolenDignity.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00421_LittleWingsBigAdventure.Q00421_LittleWingsBigAdventure> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00421_LittleWingsBigAdventure.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00422_RepentYourSins.Q00422_RepentYourSins> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00422_RepentYourSins.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00454_CompletelyLost.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00456_DontKnowDontCare.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00458_PerfectForm.java:0)

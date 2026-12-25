@@ -47,8 +47,6 @@ import app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogan
 import app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon;
 import app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_WarehouseKeepersPastime;
 import app.l2nx.highfive.scripts.quests.Q00386_StolenDignity.Q00386_StolenDignity;
-import app.l2nx.highfive.scripts.quests.Q00421_LittleWingsBigAdventure.Q00421_LittleWingsBigAdventure;
-import app.l2nx.highfive.scripts.quests.Q00422_RepentYourSins.Q00422_RepentYourSins;
 import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
 import app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare;
 import app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm;
@@ -124,8 +122,6 @@ public class QuestMasterHandler {
         Q00350_EnhanceYourWeapon.class,
         Q00384_WarehouseKeepersPastime.class,
         Q00386_StolenDignity.class,
-        Q00421_LittleWingsBigAdventure.class,
-        Q00422_RepentYourSins.class,
         Q00454_CompletelyLost.class,
         Q00456_DontKnowDontCare.class,
         Q00458_PerfectForm.class,
