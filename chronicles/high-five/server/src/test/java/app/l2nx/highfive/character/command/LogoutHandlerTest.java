@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.RefusalLog;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.logging.RecordedLogs;
@@ -82,14 +83,16 @@ class LogoutHandlerTest {
     void handle_shouldRefuse_whenTheCharacterIsStillEntering() {
         when(player.hasEnteredWorld()).thenReturn(false);
 
-        try (RecordedLogs logs = RecordedLogs.of(RefusalLog.class)) {
+        // At once, whatever waits: the entry asked for right behind it would overtake the request.
+        try (RecordedLogs logs = RecordedLogs.of(RefusalLog.class);
+                BusyMassWork _ = new BusyMassWork()) {
             handle();
 
             assertThat(logs.events())
                     .singleElement()
                     .satisfies(line -> assertThat(line.getFormattedMessage()).contains("STILL_ENTERS"));
+            verify(port).emit(ActionCancelled.INSTANCE);
         }
-        verify(port).emit(ActionCancelled.INSTANCE);
         verifyNoInteractions(characters, disconnection);
     }
 
