@@ -19,194 +19,35 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.KetraOrcOutpust.KetraOrcSupport;
 
-import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.data.xml.TeleporterData;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.teleporter.TeleportHolder;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import java.util.HashMap;
-import java.util.Map;
-import lombok.Getter;
-import org.apache.commons.lang3.StringUtils;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.ai.areas.TribeSupport.TribeSupport;
+import app.l2nx.highfive.scripts.ai.areas.TribeSupport.TribeSupport.Tribe;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Ketra Orc Support AI.<br>
- * Original Jython script by Emperorc and Kerberos.
- * @authors Nyaran
+ * The camp of the Ketra Orcs; a buff costs horns of a buffalo.
+ *
+ * @author Nyaran
  */
-public class KetraOrcSupport extends Script {
-    private static class BuffsData {
-        private final int skill;
+@RequiredArgsConstructor
+public final class KetraOrcSupport implements Script {
+    private static final Tribe TRIBE = Tribe.builder()
+            .hierarch(31370)
+            .messenger(31371)
+            .soulGuide(31372)
+            .grocer(31373)
+            .warehouseKeeper(31374)
+            .trader(31375)
+            .gatekeeper(31376)
+            .firstMark(7211)
+            .payment(7186)
+            .build();
 
-        @Getter
-        private final int cost;
-
-        public BuffsData(int skill, int cost) {
-            this.skill = skill;
-            this.cost = cost;
-        }
-
-        public Skill getSkill() {
-            return SkillData.getInstance().getSkill(skill, 1);
-        }
-    }
-
-    // NPCs
-    private static final int KADUN = 31370; // Hierarch
-    private static final int WAHKAN = 31371; // Messenger
-    private static final int ASEFA = 31372; // Soul Guide
-    private static final int ATAN = 31373; // Grocer
-    private static final int JAFF = 31374; // Warehouse Keeper
-    private static final int JUMARA = 31375; // Trader
-    private static final int KURFA = 31376; // Gate Keeper
-
-    // Items
-    private static final int HORN = 7186;
-    private static final int[] KETRA_MARKS = {
-        7211, // Mark of Ketra's Alliance - Level 1
-        7212, // Mark of Ketra's Alliance - Level 2
-        7213, // Mark of Ketra's Alliance - Level 3
-        7214, // Mark of Ketra's Alliance - Level 4
-        7215, // Mark of Ketra's Alliance - Level 5
-    };
-
-    // Misc
-    private static final Map<Integer, BuffsData> BUFF = new HashMap<>();
-
-    static {
-        BUFF.put(1, new BuffsData(4359, 2)); // Focus: Requires 2 Buffalo Horns
-        BUFF.put(2, new BuffsData(4360, 2)); // Death Whisper: Requires 2 Buffalo Horns
-        BUFF.put(3, new BuffsData(4345, 3)); // Might: Requires 3 Buffalo Horns
-        BUFF.put(4, new BuffsData(4355, 3)); // Acumen: Requires 3 Buffalo Horns
-        BUFF.put(5, new BuffsData(4352, 3)); // Berserker: Requires 3 Buffalo Horns
-        BUFF.put(6, new BuffsData(4354, 3)); // Vampiric Rage: Requires 3 Buffalo Horns
-        BUFF.put(7, new BuffsData(4356, 6)); // Empower: Requires 6 Buffalo Horns
-        BUFF.put(8, new BuffsData(4357, 6)); // Haste: Requires 6 Buffalo Horns
-    }
-
-    private KetraOrcSupport() {
-        addFirstTalkId(KADUN, WAHKAN, ASEFA, ATAN, JAFF, JUMARA, KURFA);
-        addTalkId(ASEFA, KURFA, JAFF);
-        addStartNpc(KURFA, JAFF);
-    }
-
-    private int getAllianceLevel(Player player) {
-        for (int i = 0; i < KETRA_MARKS.length; i++) {
-            if (hasQuestItems(player, KETRA_MARKS[i])) {
-                return i + 1;
-            }
-        }
-
-        return 0;
-    }
+    private final TribeSupport support;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        if (StringUtils.isNumeric(event) && BUFF.containsKey(Integer.parseInt(event))) {
-            final BuffsData buff = BUFF.get(Integer.parseInt(event));
-            if (getQuestItemsCount(player, HORN) >= buff.getCost()) {
-                takeItems(player, HORN, buff.getCost());
-                npc.setTarget(player);
-                npc.doCast(buff.getSkill());
-                Health.fillHpMp(npc);
-            } else {
-                htmltext = "31372-02.html";
-            }
-        } else if (event.equals("TELEPORT")) {
-            final String listName = "list" + getAllianceLevel(player);
-            final TeleportHolder holder = TeleporterData.getInstance().getHolder(npc.getId(), listName);
-            if (holder != null) {
-                holder.showTeleportList(player, npc);
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmltext = getNoQuestMsg(player);
-        final int allianceLevel = getAllianceLevel(player);
-        switch (npc.getId()) {
-            case KADUN: {
-                htmltext = (allianceLevel > 0) ? "31370-friend.html" : "31370-no.html";
-                break;
-            }
-            case WAHKAN: {
-                htmltext = (allianceLevel > 0) ? "31371-friend.html" : "31371-no.html";
-                break;
-            }
-            case ASEFA: {
-                htmltext =
-                        (allianceLevel > 0) ? (allianceLevel < 3) ? "31372-01.html" : "31372-04.html" : "31372-03.html";
-                break;
-            }
-            case ATAN: {
-                htmltext = (allianceLevel > 0) ? "31373-friend.html" : "31373-no.html";
-                break;
-            }
-            case JAFF: {
-                htmltext = (allianceLevel > 0)
-                        ? (allianceLevel == 1) ? "31374-01.html" : "31374-02.html"
-                        : "31374-no.html";
-                break;
-            }
-            case JUMARA: {
-                switch (allianceLevel) {
-                    case 1:
-                    case 2: {
-                        htmltext = "31375-01.html";
-                        break;
-                    }
-                    case 3:
-                    case 4: {
-                        htmltext = "31375-02.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "31375-03.html";
-                        break;
-                    }
-                    default: {
-                        htmltext = "31375-no.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case KURFA: {
-                switch (allianceLevel) {
-                    case 1:
-                    case 2:
-                    case 3: {
-                        htmltext = "31376-01.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "31376-02.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "31376-03.html";
-                        break;
-                    }
-                    default: {
-                        htmltext = "31376-no.html";
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    public static void main(String[] args) {
-        new KetraOrcSupport();
+    public void register(ScriptRegistration on) {
+        support.register(on, TRIBE);
     }
 }

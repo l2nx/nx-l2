@@ -19,57 +19,45 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.BeastFarm.Tunatun;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Beast Herder Tunatun AI.
+ * Tunatun, the herder of the beast farm, gives a whip to whoever may tame a beast.
+ *
  * @author Adry_85
  */
-public class Tunatun extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class Tunatun implements Script {
     private static final int TUNATUN = 31537;
-
-    // Item
     private static final int BEAST_HANDLERS_WHIP = 15473;
-
-    // Misc
     private static final int MIN_LEVEL = 82;
 
-    private Tunatun() {
-        addStartNpc(TUNATUN);
-        addFirstTalkId(TUNATUN);
-        addTalkId(TUNATUN);
-    }
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ("Whip".equals(event)) {
-            if (hasQuestItems(player, BEAST_HANDLERS_WHIP)) {
-                return "31537-01.html";
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(TUNATUN)
+                .firstTalk("31537.html")
+                .pages("31537-04.html", "31537-05.html", "31537-06.html")
+                .link("Whip", this::giveAWhip);
+    }
 
-            final QuestState qs = player.getQuestState(Q00020_BringUpWithLove.class.getSimpleName());
-            if ((qs == null) && (player.getLevel() < MIN_LEVEL)) {
-                return "31537-02.html";
-            } else if ((qs != null) || (player.getLevel() >= MIN_LEVEL)) {
-                giveItems(player, BEAST_HANDLERS_WHIP, 1);
-                return "31537-03.html";
-            }
+    private void giveAWhip(Click click) {
+        final Player player = click.player();
+        if (items.has(player, BEAST_HANDLERS_WHIP)) {
+            click.open("31537-01.html");
+        } else if ((player.getLevel() < MIN_LEVEL)
+                && (player.getQuestState(Q00020_BringUpWithLove.class.getSimpleName()) == null)) {
+            click.open("31537-02.html");
+        } else {
+            items.give(player, BEAST_HANDLERS_WHIP, 1);
+            click.open("31537-03.html");
         }
-
-        return event;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new Tunatun();
     }
 }
