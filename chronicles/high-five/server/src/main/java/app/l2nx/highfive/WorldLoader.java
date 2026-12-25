@@ -32,7 +32,6 @@ import app.l2nx.highfive.clan.CrestTable;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -381,7 +380,7 @@ public class WorldLoader {
             CoupleManager.getInstance().load();
         }
 
-        if (GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
+        if (GameSettings.FISHING.get().championship().enabled()) {
             FishingChampionshipManager.getInstance().load();
         }
 

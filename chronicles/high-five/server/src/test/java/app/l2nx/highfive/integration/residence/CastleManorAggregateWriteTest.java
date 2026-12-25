@@ -16,7 +16,6 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
@@ -49,7 +48,6 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 /** Every table of a castle's manor: what memory holds after a change is what the database holds after a save. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.RATES")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -66,13 +64,10 @@ class CastleManorAggregateWriteTest extends RepositoryTest {
     private final CastleManorManager manor = new CastleManorManager(productionRows, procurementRows, DATA.template());
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
-    private boolean allowManor;
     private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
 
     @BeforeEach
     void storeManor() {
-        allowManor = GeneralConfig.ALLOW_MANOR;
-        GeneralConfig.ALLOW_MANOR = true;
         final Castle castle = mock(Castle.class);
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
         final CastleManager castles = mock(CastleManager.class);
@@ -107,7 +102,6 @@ class CastleManorAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
-        GeneralConfig.ALLOW_MANOR = allowManor;
         rateSettings.close();
     }
 

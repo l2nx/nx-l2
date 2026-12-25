@@ -37,13 +37,14 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.minigame.LotterySettings;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
@@ -132,11 +133,12 @@ public class LotteryManager {
     public void load() {
         WorldPartition.assertOwner();
         id = 1;
-        prize = GeneralConfig.ALT_LOTTERY_PRIZE;
+        final LotterySettings settings = GameSettings.LOTTERY.get();
+        prize = settings.firstPrize();
         sellableTickets = false;
         started = false;
         endDate = ClockBridge.wallMillis();
-        if (!GeneralConfig.ALLOW_LOTTERY) {
+        if (!settings.enabled()) {
             return;
         }
 
@@ -345,21 +347,22 @@ public class LotteryManager {
                 count4++;
             }
         }
+        final LotterySettings settings = GameSettings.LOTTERY.get();
 
-        final long prize4 = count4 * GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
+        final long prize4 = count4 * settings.prizeOfFewer();
         long prize1 = 0;
         long prize2 = 0;
         long prize3 = 0;
         if (count1 > 0) {
-            prize1 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE) / count1);
+            prize1 = (long) (((prize - prize4) * settings.shareOfFive()) / count1);
         }
 
         if (count2 > 0) {
-            prize2 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE) / count2);
+            prize2 = (long) (((prize - prize4) * settings.shareOfFour()) / count2);
         }
 
         if (count3 > 0) {
-            prize3 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE) / count3);
+            prize3 = (long) (((prize - prize4) * settings.shareOfThree()) / count3);
         }
 
         // Each of the first three is for one winner, the fourth for all together.
@@ -488,7 +491,7 @@ public class LotteryManager {
                 }
                 default: {
                     res[0] = 4;
-                    res[1] = GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
+                    res[1] = GameSettings.LOTTERY.get().prizeOfFewer();
                 }
             }
         }

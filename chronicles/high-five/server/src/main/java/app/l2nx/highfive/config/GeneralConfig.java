@@ -34,26 +34,6 @@ public class GeneralConfig {
 
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
-    public static boolean ALLOW_LOTTERY;
-    public static boolean ALLOW_MANOR;
-    public static int ALT_MANOR_REFRESH_TIME;
-    public static int ALT_MANOR_REFRESH_MIN;
-    public static int ALT_MANOR_APPROVE_TIME;
-    public static int ALT_MANOR_APPROVE_MIN;
-    public static int ALT_MANOR_MAINTENANCE_MIN;
-    public static long ALT_LOTTERY_PRIZE;
-    public static long ALT_LOTTERY_TICKET_PRICE;
-    public static float ALT_LOTTERY_5_NUMBER_RATE;
-    public static float ALT_LOTTERY_4_NUMBER_RATE;
-    public static float ALT_LOTTERY_3_NUMBER_RATE;
-    public static long ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
-    public static boolean ALT_FISH_CHAMPIONSHIP_ENABLED;
-    public static int ALT_FISH_CHAMPIONSHIP_REWARD_ITEM;
-    public static int ALT_FISH_CHAMPIONSHIP_REWARD_1;
-    public static int ALT_FISH_CHAMPIONSHIP_REWARD_2;
-    public static int ALT_FISH_CHAMPIONSHIP_REWARD_3;
-    public static int ALT_FISH_CHAMPIONSHIP_REWARD_4;
-    public static int ALT_FISH_CHAMPIONSHIP_REWARD_5;
     public static boolean ALT_ITEM_AUCTION_ENABLED;
     public static int ALT_ITEM_AUCTION_EXPIRED_AFTER;
     public static long ALT_ITEM_AUCTION_TIME_EXTENDS_ON_BID;
@@ -96,26 +76,6 @@ public class GeneralConfig {
 
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
-        ALLOW_LOTTERY = config.getBoolean("AllowLottery", true);
-        ALLOW_MANOR = config.getBoolean("AllowManor", true);
-        ALT_MANOR_REFRESH_TIME = config.getInt("AltManorRefreshTime", 20);
-        ALT_MANOR_REFRESH_MIN = config.getInt("AltManorRefreshMin", 0);
-        ALT_MANOR_APPROVE_TIME = config.getInt("AltManorApproveTime", 4);
-        ALT_MANOR_APPROVE_MIN = config.getInt("AltManorApproveMin", 30);
-        ALT_MANOR_MAINTENANCE_MIN = config.getInt("AltManorMaintenanceMin", 6);
-        ALT_LOTTERY_PRIZE = config.getLong("AltLotteryPrize", 50000);
-        ALT_LOTTERY_TICKET_PRICE = config.getLong("AltLotteryTicketPrice", 2000);
-        ALT_LOTTERY_5_NUMBER_RATE = config.getFloat("AltLottery5NumberRate", 0.6f);
-        ALT_LOTTERY_4_NUMBER_RATE = config.getFloat("AltLottery4NumberRate", 0.2f);
-        ALT_LOTTERY_3_NUMBER_RATE = config.getFloat("AltLottery3NumberRate", 0.2f);
-        ALT_LOTTERY_2_AND_1_NUMBER_PRIZE = config.getLong("AltLottery2and1NumberPrize", 200);
-        ALT_FISH_CHAMPIONSHIP_ENABLED = config.getBoolean("AltFishChampionshipEnabled", true);
-        ALT_FISH_CHAMPIONSHIP_REWARD_ITEM = config.getInt("AltFishChampionshipRewardItemId", 57);
-        ALT_FISH_CHAMPIONSHIP_REWARD_1 = config.getInt("AltFishChampionshipReward1", 800000);
-        ALT_FISH_CHAMPIONSHIP_REWARD_2 = config.getInt("AltFishChampionshipReward2", 500000);
-        ALT_FISH_CHAMPIONSHIP_REWARD_3 = config.getInt("AltFishChampionshipReward3", 300000);
-        ALT_FISH_CHAMPIONSHIP_REWARD_4 = config.getInt("AltFishChampionshipReward4", 200000);
-        ALT_FISH_CHAMPIONSHIP_REWARD_5 = config.getInt("AltFishChampionshipReward5", 100000);
         ALT_ITEM_AUCTION_ENABLED = config.getBoolean("AltItemAuctionEnabled", true);
         ALT_ITEM_AUCTION_EXPIRED_AFTER = config.getInt("AltItemAuctionExpiredAfter", 14);
         ALT_ITEM_AUCTION_TIME_EXTENDS_ON_BID = config.getInt("AltItemAuctionTimeExtendsOnBid", 0) * 1000;

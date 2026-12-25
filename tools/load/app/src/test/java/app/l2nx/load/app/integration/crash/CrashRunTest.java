@@ -465,7 +465,7 @@ class CrashRunTest {
         servers.setGame("l2nx.loot.ground.lifetime", "0s");
         servers.setGame("l2nx.loot.ground.most-per-character", 0);
         servers.setGame("l2nx.loot.ground.most-per-region", 0);
-        servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
+        LordScenes.setTheHoursOfTheManor(servers);
         MallScenes.configure(servers);
         DeletionScenes.configure(servers);
         SupplyScenes.configure(servers);

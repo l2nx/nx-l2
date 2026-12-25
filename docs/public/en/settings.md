@@ -331,6 +331,16 @@ Fishing.
 | --------- | ------- | ------------------------------------------------- |
 | `enabled` | `true`  | whether players can fish; game masters always can |
 
+### championship
+
+The five who have the biggest fish of the week win a prize.
+
+| Setting                   | Default                                  | Meaning                                             |
+| ------------------------- | ---------------------------------------- | --------------------------------------------------- |
+| `championship.enabled`    | `true`                                   | whether it is held; one that begins needs a restart |
+| `championship.prize-item` | `57`                                     | the id of the item they win, 57 for Adena           |
+| `championship.prizes`     | `800000, 500000, 300000, 200000, 100000` | how many of it, for the first to the fifth place    |
+
 ## l2nx.flood-protection
 
 `//reload config` changes these while the server runs.
@@ -738,6 +748,22 @@ What lies there. A lifetime of 0 is for ever.
 | `ground.most-per-region`    | `250`   | things of players in a square of 2048; nobody can lay more down there then, 0 for no limit                                   |
 | `ground.monster-loot-saved` | `false` | whether what a monster leaves is there again after a restart, if it has lain for 30 seconds; what players lay down always is |
 
+## l2nx.lottery
+
+`//reload config` changes these while the server runs.
+
+The lottery.
+
+| Setting          | Default | Meaning                                                                     |
+| ---------------- | ------- | --------------------------------------------------------------------------- |
+| `enabled`        | `true`  | whether it is held; one that begins needs a restart                         |
+| `first-prize`    | `50000` | Adena in the pot when nothing is left from the time before                  |
+| `ticket-price`   | `2000`  | in Adena                                                                    |
+| `share-of-five`  | `0.6`   | of the pot, for all together who have five right numbers; 0.6 is 60 percent |
+| `share-of-four`  | `0.2`   | the same for four right numbers                                             |
+| `share-of-three` | `0.2`   | the same for three right numbers. The three shares together are 1 at most   |
+| `prize-of-fewer` | `200`   | in Adena, for each ticket with one or two right numbers                     |
+
 ## l2nx.mail
 
 Read at the start.
@@ -773,6 +799,19 @@ What the sender pays, in adena.
 | -------------------- | ------- | -------------- |
 | `fee.base`           | `100`   | for the letter |
 | `fee.per-attachment` | `1000`  | for each item  |
+
+## l2nx.manor
+
+`//reload config` changes these while the server runs.
+
+The manor: lords have crops grown and buy them. New times hold from the next change on.
+
+| Setting       | Default | Meaning                                                                       |
+| ------------- | ------- | ----------------------------------------------------------------------------- |
+| `enabled`     | `true`  | whether there is one; one that begins needs a restart                         |
+| `changes-at`  | `20:00` | so late in the day the plans of the lords for the next period come into force |
+| `maintenance` | `6m`    | so long after that nobody can deal with the manor                             |
+| `approved-at` | `04:30` | so late in the day the plans for the next period are fixed                    |
 
 ## l2nx.monster
 

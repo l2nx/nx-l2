@@ -6,6 +6,7 @@ package app.l2nx.load.app.integration.crash;
 
 import app.l2nx.load.app.integration.crash.model.HeldCastle;
 import app.l2nx.load.app.integration.crash.model.HeldHarvest;
+import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.protocol.p267.P267Protocol;
 import io.netty.channel.EventLoop;
 import java.io.IOException;
@@ -63,11 +64,12 @@ final class LordScenes {
     private GrowerClient grower;
 
     /** The manor changes its period at an hour far from the run, whenever it is. */
-    static Map<String, String> hoursOfTheManor() {
+    static void setTheHoursOfTheManor(LocalServers servers) {
         final int hour = LocalTime.now().getHour();
-        return Map.of(
-                "AltManorRefreshTime", String.valueOf((hour + 12) % 24),
-                "AltManorApproveTime", String.valueOf((hour + 11) % 24));
+        servers.setGame(
+                "l2nx.manor.changes-at", LocalTime.of((hour + 12) % 24, 0).toString());
+        servers.setGame(
+                "l2nx.manor.approved-at", LocalTime.of((hour + 11) % 24, 30).toString());
     }
 
     /** Another warehouse keeper of the castle, beside the chamberlain. */

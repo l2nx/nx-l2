@@ -10,16 +10,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.fishing.FishingChampionshipAggregate;
 import app.l2nx.highfive.fishing.FishingChampionshipManager;
+import app.l2nx.highfive.fishing.FishingSettings;
 import app.l2nx.highfive.fishing.repository.FishingChampionshipRepository;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.IdManager;
@@ -56,7 +58,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.FISHING")
 class FishingChampionshipAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final UUID CHAMPIONSHIP_ID = AggregateIds.named(FishingChampionshipAggregate.TYPE);
@@ -70,14 +72,15 @@ class FishingChampionshipAggregateWriteTest extends RepositoryTest {
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
-    private boolean championshipEnabled;
     private int entrant;
     private int winner;
 
+    /** The row is what counts here; a prize would need a bag to go into. */
+    private final ChangedSetting<FishingSettings> settings =
+            ChangedSetting.of(GameSettings.FISHING, "championship.prizes=0,0,0,0,0");
+
     @BeforeEach
     void storeEntries() {
-        championshipEnabled = GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED;
-        GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED = true;
         new IdManager(registry);
         final CharInfoTable names = mock(CharInfoTable.class);
         when(names.getNameById(anyInt())).thenAnswer(call -> "fisher" + call.getArgument(0));
@@ -108,8 +111,8 @@ class FishingChampionshipAggregateWriteTest extends RepositoryTest {
 
     @AfterEach
     void restore() {
+        settings.close();
         bridges.forEach(MockedStatic::close);
-        GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED = championshipEnabled;
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {

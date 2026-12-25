@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
@@ -20,7 +21,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.games.LotteryAggregate;
 import app.l2nx.highfive.managers.games.LotteryManager;
@@ -63,7 +64,7 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.LOTTERY")
 class LotteryAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final UUID LOTTERY_ID = AggregateIds.named(LotteryAggregate.TYPE);
@@ -81,13 +82,10 @@ class LotteryAggregateWriteTest extends RepositoryTest {
     private final List<Runnable> retries = new ArrayList<>();
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
-    private boolean lotteryAllowed;
     private LotteryManager manager;
 
     @BeforeEach
     void storeLotteries(ManualGameClock clock) {
-        lotteryAllowed = GeneralConfig.ALLOW_LOTTERY;
-        GeneralConfig.ALLOW_LOTTERY = true;
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
                 new DataSourceTransactionManager(DATA_SOURCE),
@@ -108,9 +106,7 @@ class LotteryAggregateWriteTest extends RepositoryTest {
     }
 
     @AfterEach
-    void restoreConfig() {
-        GeneralConfig.ALLOW_LOTTERY = lotteryAllowed;
-    }
+    void restoreConfig() {}
 
     private LotteryManager load() {
         final LotteryManager loaded = new LotteryManager(
@@ -134,27 +130,22 @@ class LotteryAggregateWriteTest extends RepositoryTest {
     class Draw {
         private static final int NUMBERS = 20;
 
-        private final float five = GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE;
-        private final float four = GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE;
-        private final float three = GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE;
-        private final long fewer = GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
+        private final ChangedSetting<?> lottery = ChangedSetting.of(GameSettings.LOTTERY);
 
         @AfterEach
         void restoreThePrizes() {
-            GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE = five;
-            GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE = four;
-            GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE = three;
-            GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE = fewer;
+            lottery.close();
         }
 
         /** Every ticket there can be, so whatever is drawn has the same winners: 1, 75, 1,050 and 11,375. */
         @ParameterizedTest(name = "shares {0}, {1} and {2}, {3} for fewer")
         @CsvSource({"0.6, 0.2, 0.2, 200", "0.5, 0.25, 0.125, 200", "0, 0, 1, 0", "0, 0, 0, 200"})
-        void finish_shouldLeaveInThePot_whatTheWinnersDoNotGet(float five, float four, float three, long fewer) {
-            GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE = five;
-            GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE = four;
-            GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE = three;
-            GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE = fewer;
+        void finish_shouldLeaveInThePot_whatTheWinnersDoNotGet(double five, double four, double three, long fewer) {
+            lottery.to(
+                    "share-of-five=" + five,
+                    "share-of-four=" + four,
+                    "share-of-three=" + three,
+                    "prize-of-fewer=" + fewer);
             final List<LotteryTicket> tickets = everyTicket();
             doReturn(tickets).when(itemRows).findLotteryTickets(anyInt(), anyInt());
             final int draw = WorldLoopExtension.callInPass(manager::getId);
