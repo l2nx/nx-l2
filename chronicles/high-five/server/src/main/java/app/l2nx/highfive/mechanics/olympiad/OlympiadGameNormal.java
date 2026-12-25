@@ -454,9 +454,10 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
                 stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
 
-                // Notify to scripts
-                if (EventDispatcher.getInstance()
-                        .hasListener(EventType.ON_OLYMPIAD_MATCH_RESULT, Olympiad.getInstance())) {
+                // A match with a winner has been told above.
+                if (tie
+                        && EventDispatcher.getInstance()
+                                .hasListener(EventType.ON_OLYMPIAD_MATCH_RESULT, Olympiad.getInstance())) {
                     EventDispatcher.getInstance()
                             .notifyEventAsync(
                                     OnOlympiadMatchResult.builder()
