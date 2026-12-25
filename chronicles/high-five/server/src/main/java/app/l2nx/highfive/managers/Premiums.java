@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.managers;
 
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
@@ -43,7 +43,7 @@ public final class Premiums {
     private record Own(Instant endsAt) {}
 
     public static boolean isOn(Player player) {
-        return PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && (RUNNING.get(player) != null);
+        return GameSettings.PREMIUM.get().enabled() && (RUNNING.get(player) != null);
     }
 
     static void begin(Player player) {

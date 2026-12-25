@@ -1143,3 +1143,27 @@ Custom/ChampionMonsters.ini | ChampionRewardLowerLvlItemChance | l2nx.monster.ch
 Custom/ChampionMonsters.ini | ChampionRewardHigherLvlItemChance | l2nx.monster.champions.rewards.items-from-higher | 100
 Custom/ChampionMonsters.ini | ChampionEnableVitality | l2nx.monster.champions.rewards.vitality | False
 Custom/ChampionMonsters.ini | ChampionEnableInInstances | l2nx.monster.champions.in-instances | False
+Custom/PremiumSystem.ini | EnablePremiumSystem | l2nx.premium.enabled | False
+Custom/PremiumSystem.ini | AccountWidePremium | l2nx.premium.account-wide | True
+Custom/PremiumSystem.ini | PcCafeEnabled | l2nx.pc-cafe.enabled | False
+Custom/PremiumSystem.ini | PcCafeRetailLike | l2nx.pc-cafe.earned-by | True | time
+Custom/PremiumSystem.ini | PcCafeRewardTime | l2nx.pc-cafe.time.every | 300000 | 5m
+Custom/PremiumSystem.ini | PcCafeOnlyPremium | l2nx.pc-cafe.only-premium | True
+Custom/PremiumSystem.ini | MaxPcCafePoints | l2nx.pc-cafe.most-points | 200000
+Custom/PremiumSystem.ini | AcquisitionPointsRetailLikePoints | l2nx.pc-cafe.time.points | 10
+Custom/PremiumSystem.ini | AcquisitionPointsRate | l2nx.pc-cafe.experience.rate | 1.0 | 1
+Custom/PremiumSystem.ini | AcquisitionPointsRandom | l2nx.pc-cafe.random | False
+Custom/PremiumSystem.ini | DoublingAcquisitionPoints | l2nx.pc-cafe.double-chance | True | 1
+Custom/PremiumSystem.ini | DoublingAcquisitionPointsChance | l2nx.pc-cafe.double-chance | 1
+Custom/PremiumSystem.ini | RewardLowExpKills | l2nx.pc-cafe.experience.least-chance | True | 50
+Custom/PremiumSystem.ini | RewardLowExpKillsChance | l2nx.pc-cafe.experience.least-chance | 50
+Custom/PremiumSystem.ini | PremiumRateXp | l2nx.premium.rates.xp | 2
+Custom/PremiumSystem.ini | PremiumRateSp | l2nx.premium.rates.sp | 2
+Custom/PremiumSystem.ini | PremiumRateDropChance | l2nx.premium.rates.drop.chance | 1
+Custom/PremiumSystem.ini | PremiumRateDropAmount | l2nx.premium.rates.drop.amount | 2
+Custom/PremiumSystem.ini | PremiumRateSpoilChance | l2nx.premium.rates.spoil.chance | 1
+Custom/PremiumSystem.ini | PremiumRateSpoilAmount | l2nx.premium.rates.spoil.amount | 2
+Custom/PremiumSystem.ini | PremiumRateQuestXp | l2nx.premium.rates.quest.xp | 1
+Custom/PremiumSystem.ini | PremiumRateQuestSp | l2nx.premium.rates.quest.sp | 1
+Custom/PremiumSystem.ini | PremiumRateDropChanceByItemId | l2nx.premium.rates.drop.chance-by-item | 57,2;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1;10170,1;10314,1 | 57x2, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1
+Custom/PremiumSystem.ini | PremiumRateDropAmountByItemId | l2nx.premium.rates.drop.amount-by-item | 57,2;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1;10170,1;10314,1 | 57x2, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1

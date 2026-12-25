@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.view.PcCafePointsShown;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -79,10 +79,10 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
 
                 switch (action) {
                     case "set": {
-                        if (value > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+                        if (value > GameSettings.PC_CAFE.get().mostPoints()) {
                             showMenuHtml(activeChar);
                             activeChar.sendSysMessage("You cannot set more than "
-                                    + PremiumSystemConfig.PC_CAFE_MAX_POINTS + " PC points!");
+                                    + GameSettings.PC_CAFE.get().mostPoints() + " PC points!");
                             return false;
                         }
 
@@ -95,7 +95,8 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                         break;
                     }
                     case "increase": {
-                        if (PcCafePoints.of(target) == PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+                        if (PcCafePoints.of(target)
+                                == GameSettings.PC_CAFE.get().mostPoints()) {
                             showMenuHtml(activeChar);
                             activeChar.sendMessage(target.getName() + " already have max count of PC points!");
                             return false;

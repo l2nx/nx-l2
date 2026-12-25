@@ -23,7 +23,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.BankingConfig;
 import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.config.custom.PasswordChangeConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.ActionShiftHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
@@ -513,7 +512,7 @@ public class MasterHandler {
                     ? Offline.class
                     : null,
             GameSettings.PLAYER_COMMANDS.get().online() ? Online.class : null,
-            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED ? Premium.class : null,
+            GameSettings.PREMIUM.get().enabled() ? Premium.class : null,
             GameSettings.AUTO_POTIONS.get().enabled() ? AutoPotion.class : null,
         },
         {

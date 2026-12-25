@@ -30,7 +30,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -44,11 +43,11 @@ public class Premium implements IVoicedCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar, String target) {
-        if (command.startsWith("premium") && PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED) {
+        if (command.startsWith("premium") && GameSettings.PREMIUM.get().enabled()) {
             final long endDate = PremiumManager.getInstance().getPremiumExpiration(activeChar);
             final HtmlDialog msg = new HtmlDialog(5);
             final StringBuilder html = new StringBuilder();
-            final String entityType = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM ? "Account" : "Player";
+            final String entityType = GameSettings.PREMIUM.get().accountWide() ? "Account" : "Player";
             final RatesSettings.Drop drop = GameSettings.RATES.get().drop();
             if (endDate == 0) {
                 html.append("<html><body><title>");
@@ -70,27 +69,31 @@ public class Premium implements IVoicedCommandHandler {
                         + drop.amount().spoil() + "<br><br></font></td></tr><br>");
                 html.append("<tr><td><center>Premium Info & Rules<br></td></tr>");
                 html.append("<tr><td>Rate XP: <font color=\"LEVEL\"> x"
-                        + (Rates.xp() * PremiumSystemConfig.PREMIUM_RATE_XP) + "<br1></font></td></tr>");
+                        + (Rates.xp() * GameSettings.PREMIUM_RATES.get().xp()) + "<br1></font></td></tr>");
                 html.append("<tr><td>Rate SP: <font color=\"LEVEL\"> x"
-                        + (Rates.sp() * PremiumSystemConfig.PREMIUM_RATE_SP) + "<br1></font></td></tr>");
+                        + (Rates.sp() * GameSettings.PREMIUM_RATES.get().sp()) + "<br1></font></td></tr>");
                 html.append("<tr><td>Drop Chance: <font color=\"LEVEL\"> x"
-                        + (drop.chance().monster() * PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE)
+                        + (drop.chance().monster()
+                                * GameSettings.PREMIUM_RATES.get().drop().chance())
                         + "<br1></font></td></tr>");
                 html.append("<tr><td>Drop Amount: <font color=\"LEVEL\"> x"
-                        + (drop.amount().monster() * PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT)
+                        + (drop.amount().monster()
+                                * GameSettings.PREMIUM_RATES.get().drop().amount())
                         + "<br1></font></td></tr>");
                 html.append("<tr><td>Spoil Chance: <font color=\"LEVEL\"> x"
-                        + (Rates.spoilChance() * PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE)
+                        + (Rates.spoilChance()
+                                * GameSettings.PREMIUM_RATES.get().spoil().chance())
                         + "<br1></font></td></tr>");
                 html.append("<tr><td>Spoil Amount: <font color=\"LEVEL\"> x"
-                        + (drop.amount().spoil() * PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT)
+                        + (drop.amount().spoil()
+                                * GameSettings.PREMIUM_RATES.get().spoil().amount())
                         + "<br1></font></td></tr>");
                 html.append(
                         "<tr><td> <font color=\"70FFCA\">1. Premium benefits CAN NOT BE TRANSFERED.<br1></font></td></tr>");
                 html.append(
                         "<tr><td> <font color=\"70FFCA\">2. Premium does not effect party members.<br1></font></td></tr>");
                 html.append(
-                        PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM
+                        GameSettings.PREMIUM.get().accountWide()
                                 ? "<tr><td> <font color=\"70FFCA\">3. Premium benefits effect ALL characters in same account.</font></td></tr>"
                                 : "<tr><td> <font color=\"70FFCA\">3. Premium benefits effect one character in your account.</font></td></tr>");
             } else {
@@ -102,20 +105,24 @@ public class Premium implements IVoicedCommandHandler {
                 html.append(entityType);
                 html.append(" Status: <font color=\"LEVEL\">Premium<br></font></td></tr>");
                 html.append("<tr><td>Rate XP: <font color=\"LEVEL\">x"
-                        + (Rates.xp() * PremiumSystemConfig.PREMIUM_RATE_XP) + " <br1></font></td></tr>");
+                        + (Rates.xp() * GameSettings.PREMIUM_RATES.get().xp()) + " <br1></font></td></tr>");
                 html.append("<tr><td>Rate SP: <font color=\"LEVEL\">x"
-                        + (Rates.sp() * PremiumSystemConfig.PREMIUM_RATE_SP) + "  <br1></font></td></tr>");
+                        + (Rates.sp() * GameSettings.PREMIUM_RATES.get().sp()) + "  <br1></font></td></tr>");
                 html.append("<tr><td>Drop Chance: <font color=\"LEVEL\">x"
-                        + (drop.chance().monster() * PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE)
+                        + (drop.chance().monster()
+                                * GameSettings.PREMIUM_RATES.get().drop().chance())
                         + " <br1></font></td></tr>");
                 html.append("<tr><td>Drop Amount: <font color=\"LEVEL\">x"
-                        + (drop.amount().monster() * PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT)
+                        + (drop.amount().monster()
+                                * GameSettings.PREMIUM_RATES.get().drop().amount())
                         + " <br1></font></td></tr>");
                 html.append("<tr><td>Spoil Chance: <font color=\"LEVEL\">x"
-                        + (Rates.spoilChance() * PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE)
+                        + (Rates.spoilChance()
+                                * GameSettings.PREMIUM_RATES.get().spoil().chance())
                         + " <br1></font></td></tr>");
                 html.append("<tr><td>Spoil Amount: <font color=\"LEVEL\">x"
-                        + (drop.amount().spoil() * PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT)
+                        + (drop.amount().spoil()
+                                * GameSettings.PREMIUM_RATES.get().spoil().amount())
                         + " <br1></font></td></tr>");
                 html.append("<tr><td>Expires: <font color=\"00A5FF\">"
                         + DATE_FORMAT.format(Instant.ofEpochMilli(endDate)
@@ -131,7 +138,7 @@ public class Premium implements IVoicedCommandHandler {
                 html.append(
                         "<tr><td><font color=\"70FFCA\">2. Premium does not effect party members.<br1></font></td></tr>");
                 html.append(
-                        PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM
+                        GameSettings.PREMIUM.get().accountWide()
                                 ? "<tr><td><font color=\"70FFCA\">3. Premium account effects ALL characters in same account.<br><br><br></font></td></tr>"
                                 : "<tr><td><font color=\"70FFCA\">3. Premium account effect one character in your account.<br><br><br></font></td></tr>");
                 html.append("<tr><td><center>Thank you for supporting our server.</td></tr>");

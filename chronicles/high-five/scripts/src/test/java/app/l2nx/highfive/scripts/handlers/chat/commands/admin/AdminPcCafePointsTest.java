@@ -12,8 +12,10 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.PcCafeSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -28,20 +30,20 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PC_CAFE")
 class AdminPcCafePointsTest {
     private final Player admin = mock(Player.class);
 
-    private final int most = PremiumSystemConfig.PC_CAFE_MAX_POINTS;
+    private final ChangedSetting<PcCafeSettings> cafe = ChangedSetting.of(GameSettings.PC_CAFE, "most-points=100");
 
     @BeforeEach
     void theAdminHasPoints() {
-        PremiumSystemConfig.PC_CAFE_MAX_POINTS = 100;
         WorldLoopExtension.runInPass(() -> PcCafePoints.set(admin, 10));
     }
 
     @AfterEach
     void restoreConfig() {
-        PremiumSystemConfig.PC_CAFE_MAX_POINTS = most;
+        cafe.close();
     }
 
     @Nested

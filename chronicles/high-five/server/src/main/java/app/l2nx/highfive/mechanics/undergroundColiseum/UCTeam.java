@@ -32,7 +32,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
@@ -336,8 +335,9 @@ public class UCTeam {
                             if (reward.id() == -100) {
                                 long amount =
                                         reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
-                                if ((PcCafePoints.of(member) + amount) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-                                    amount = PremiumSystemConfig.PC_CAFE_MAX_POINTS - PcCafePoints.of(member);
+                                if ((PcCafePoints.of(member) + amount)
+                                        > GameSettings.PC_CAFE.get().mostPoints()) {
+                                    amount = GameSettings.PC_CAFE.get().mostPoints() - PcCafePoints.of(member);
                                 }
 
                                 final MessageShownBuilder sm =

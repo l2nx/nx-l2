@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.managers;
 
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 
@@ -42,7 +42,7 @@ public final class PcCafePoints {
 
     /** Never below none nor above the most a character may have. */
     public static void set(Player player, int count) {
-        final int points = Math.clamp(count, 0, PremiumSystemConfig.PC_CAFE_MAX_POINTS);
+        final int points = Math.clamp(count, 0, GameSettings.PC_CAFE.get().mostPoints());
         if (points == 0) {
             COLLECTED.detach(player);
         } else {

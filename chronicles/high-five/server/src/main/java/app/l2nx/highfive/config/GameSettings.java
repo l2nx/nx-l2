@@ -339,6 +339,12 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<ChampionSettings> CHAMPION = Setting.of(ChampionSettings.class);
 
+    public static final Setting<PremiumSettings> PREMIUM = Setting.of(PremiumSettings.class);
+
+    public static final Setting<PremiumRatesSettings> PREMIUM_RATES = Setting.of(PremiumRatesSettings.class);
+
+    public static final Setting<PcCafeSettings> PC_CAFE = Setting.of(PcCafeSettings.class);
+
     static final List<Setting<?>> RELOADABLE = List.of(
             DEVELOPMENT,
             GEO_EDITOR,
@@ -431,7 +437,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             SUMMON,
             VITALITY,
             NEVIT,
-            CHAMPION);
+            CHAMPION,
+            PREMIUM_RATES,
+            PC_CAFE);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -456,7 +464,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             AUTO_POTIONS,
             OFFLINE_PLAY,
             OFFLINE_TRADE,
-            LEVEL);
+            LEVEL,
+            PREMIUM);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

@@ -7,6 +7,7 @@ package app.l2nx.highfive.integration.premium;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -14,7 +15,8 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.PremiumSettings;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.AccountPremiumAggregate;
 import app.l2nx.highfive.managers.IdManager;
@@ -50,6 +52,7 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PREMIUM")
 class AccountPremiumAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
@@ -61,7 +64,8 @@ class AccountPremiumAggregateWriteTest extends RepositoryTest {
             DATA.template(),
             new BackgroundQueries(executor::add, mock(TaskScheduler.class)),
             mock(PlayerPersistenceManager.class));
-    private final boolean accountWide = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM;
+    private final ChangedSetting<PremiumSettings> premium =
+            ChangedSetting.of(GameSettings.PREMIUM, "account-wide=true");
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
     private int premiumHolder;
@@ -69,7 +73,6 @@ class AccountPremiumAggregateWriteTest extends RepositoryTest {
 
     @BeforeEach
     void storePremium() {
-        PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = true;
         new IdManager(registry);
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
@@ -88,7 +91,7 @@ class AccountPremiumAggregateWriteTest extends RepositoryTest {
 
     @AfterEach
     void restore() {
-        PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = accountWide;
+        premium.close();
         WorldLoopExtension.runInPass(
                 () -> Containers.Players().removeListenerIf(listener -> listener.getOwner() == manager));
     }

@@ -26,7 +26,6 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -428,9 +427,9 @@ public class NpcViewMod implements IBypassHandler {
                 rateAmount = drop.amount().spoil();
 
                 // also check premium rates if available
-                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                    rateChance *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE;
-                    rateAmount *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT;
+                if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                    rateChance *= GameSettings.PREMIUM_RATES.get().spoil().chance();
+                    rateAmount *= GameSettings.PREMIUM_RATES.get().spoil().amount();
                 }
 
                 // bonus spoil rate effect
@@ -460,25 +459,25 @@ public class NpcViewMod implements IBypassHandler {
                 }
 
                 // also check premium rates if available
-                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
-                    if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(dropItem.getItemId()) != null) {
-                        rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(dropItem.getItemId());
+                if (GameSettings.PREMIUM.get().enabled() && Premiums.isOn(player)) {
+                    if (GameSettings.PREMIUM_RATES.get().drop().chanceOf(dropItem.getItemId()) != null) {
+                        rateChance *= GameSettings.PREMIUM_RATES.get().drop().chanceOf(dropItem.getItemId());
                     } else if (item.hasExImmediateEffect()) {
                         // TODO: Premium herb chance? :)
                     } else if (npc.isRaid()) {
                         // TODO: Premium raid chance? :)
                     } else {
-                        rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE;
+                        rateChance *= GameSettings.PREMIUM_RATES.get().drop().chance();
                     }
 
-                    if (PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(dropItem.getItemId()) != null) {
-                        rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(dropItem.getItemId());
+                    if (GameSettings.PREMIUM_RATES.get().drop().amountOf(dropItem.getItemId()) != null) {
+                        rateAmount *= GameSettings.PREMIUM_RATES.get().drop().amountOf(dropItem.getItemId());
                     } else if (item.hasExImmediateEffect()) {
                         // TODO: Premium herb amount? :)
                     } else if (npc.isRaid()) {
                         // TODO: Premium raid amount? :)
                     } else {
-                        rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT;
+                        rateAmount *= GameSettings.PREMIUM_RATES.get().drop().amount();
                     }
                 }
 

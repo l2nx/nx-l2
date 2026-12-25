@@ -22,7 +22,7 @@ import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.PremiumSettings;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -107,6 +107,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.TRANSMOG")
 @ResourceLock("GameSettings.OFFLINE_TRADE")
+@ResourceLock("GameSettings.PREMIUM")
 class CharacterPartsTest {
     private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
     private static final UUID OTHER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000002");
@@ -246,18 +247,13 @@ class CharacterPartsTest {
         // Their rows reference item rows, which other writers still insert and delete.
         @Test
         void aggregate_shouldListThePartsReferencingItems_last() {
-            final boolean premium = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
-            final boolean accountWide = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM;
-            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
-            PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = false;
             final List<String> actual;
-            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.TRANSMOG, "enabled=true")) {
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.TRANSMOG, "enabled=true");
+                    ChangedSetting<?> _ =
+                            ChangedSetting.of(GameSettings.PREMIUM, "enabled=true", "account-wide=false")) {
                 actual = parts.aggregate(stored().build(), player).parts().stream()
                         .map(AggregatePart::table)
                         .toList();
-            } finally {
-                PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premium;
-                PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = accountWide;
             }
 
             assertThat(actual)
@@ -314,19 +310,16 @@ class CharacterPartsTest {
 
     @Nested
     class Premiums {
-        private final boolean enabled = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
-        private final boolean accountWide = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM;
+        private final ChangedSetting<PremiumSettings> premium =
+                ChangedSetting.of(GameSettings.PREMIUM, "enabled=true", "account-wide=false");
 
         @AfterEach
         void restoreConfig() {
-            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = enabled;
-            PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = accountWide;
+            premium.close();
         }
 
         @Test
         void changes_shouldDeleteTheRow_whenThePremiumOfTheCharacterEnded() {
-            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
-            PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = false;
             final StoredCharacter stored = stored().worldEntry(StoredCharacter.WorldEntry.builder()
                             .premiumEndsAt(REENTER_AT)
                             .transmogItemIds(List.of())
@@ -341,8 +334,7 @@ class CharacterPartsTest {
 
         @Test
         void aggregate_shouldHaveNoPremiumPart_whenThePremiumIsAccountWide() {
-            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
-            PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = true;
+            premium.to("enabled=true", "account-wide=true");
 
             assertThat(parts.aggregate(stored().build(), player).parts())
                     .extracting(AggregatePart::table)

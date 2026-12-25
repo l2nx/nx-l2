@@ -27,7 +27,7 @@ import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.RestartPoints;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -584,8 +584,8 @@ public class KrateiArena {
                                     long amount = reward.allowMidifier() ? count : reward.amount();
                                     if (reward.id() == -100) {
                                         if ((PcCafePoints.of(pl.getPlayer()) + amount)
-                                                > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-                                            amount = PremiumSystemConfig.PC_CAFE_MAX_POINTS
+                                                > GameSettings.PC_CAFE.get().mostPoints()) {
+                                            amount = GameSettings.PC_CAFE.get().mostPoints()
                                                     - PcCafePoints.of(pl.getPlayer());
                                         }
 

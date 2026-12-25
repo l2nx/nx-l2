@@ -28,7 +28,7 @@ import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.PremiumSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -90,7 +90,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock("GameSettings.CLAN")
-@ResourceLock("PremiumSystemConfig")
+@ResourceLock("GameSettings.PREMIUM")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ADMIN")
 class AdminValueLinesTest {
@@ -108,7 +108,7 @@ class AdminValueLinesTest {
     private final ClanTable clans = mock(ClanTable.class);
     private final RecordedLogs logs = RecordedLogs.of("gmvalues");
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
-    private boolean premium;
+    private ChangedSetting<PremiumSettings> premium;
     private ChangedSetting<ClanSettings> clanSettings;
 
     @BeforeEach
@@ -136,14 +136,13 @@ class AdminValueLinesTest {
         });
         when(admin.getName()).thenReturn("Gm");
         when(admin.getTarget()).thenReturn(leader);
-        premium = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
-        PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
+        premium = ChangedSetting.of(GameSettings.PREMIUM, "enabled=true", "account-wide=false");
         clanSettings = ChangedSetting.of(GameSettings.CLAN, "takes-circlets-back=true");
     }
 
     @AfterEach
     void unbind() {
-        PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premium;
+        premium.close();
         clanSettings.close();
         bridges.forEach(MockedStatic::close);
         logs.close();
