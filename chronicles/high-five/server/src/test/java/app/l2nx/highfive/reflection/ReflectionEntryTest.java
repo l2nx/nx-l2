@@ -215,6 +215,36 @@ class ReflectionEntryTest {
         }
 
         @Test
+        void gameMaster_shouldBeKeptOutByNoResetAndNoRule() {
+            when(second.isGM()).thenReturn(true);
+            reentries.when(() -> Reentries.lockedNow(second)).thenReturn(List.of(WANTED));
+
+            assertThat(enter((_, member) -> member == second ? new Refusal() : null))
+                    .isEqualTo(EntryOutcome.NEW);
+        }
+
+        @Test
+        void gameMaster_shouldStayOutside_whileInAnotherRunWithSomebody() {
+            when(second.isGM()).thenReturn(true);
+            belongsTo(second, OF_BEFORE, 1);
+
+            assertThat(enter()).isEqualTo(EntryOutcome.REFUSED);
+
+            isTold(MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE));
+            nobodyEntered();
+        }
+
+        @Test
+        void groupOfAGameMaster_shouldStayOutside_untilTheResetOfAPlayer() {
+            when(player.isGM()).thenReturn(true);
+            reentries.when(() -> Reentries.lockedNow(second)).thenReturn(List.of(WANTED));
+
+            assertThat(enter()).isEqualTo(EntryOutcome.REFUSED);
+
+            nobodyEntered();
+        }
+
+        @Test
         void group_shouldHearOfTheFirstMemberOnly_whoDoesNotMeetARule() {
             when(player.getLevel()).thenReturn(80);
             when(second.getLevel()).thenReturn(74);
