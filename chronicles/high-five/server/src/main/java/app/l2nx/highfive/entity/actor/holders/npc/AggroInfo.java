@@ -40,6 +40,7 @@ public class AggroInfo {
     private long damage;
 
     private long hate;
+    private boolean ordered;
 
     public AggroInfo(Creature aggressor) {
         attacker = aggressor;
@@ -94,29 +95,45 @@ public class AggroInfo {
 
     public void stopHate() {
         WorldPartition.assertOwner();
+        forget();
+    }
+
+    private void forget() {
         hate = 0;
+        ordered = false;
+    }
+
+    /** @param ordered whether the script of the NPC has named this one */
+    public void setOrdered(boolean ordered) {
+        WorldPartition.assertOwner();
+        this.ordered = ordered;
+    }
+
+    public boolean isOrdered() {
+        WorldPartition.assertOwner();
+        return ordered;
     }
 
     public long checkHate(Creature owner) {
         WorldPartition.assertOwner();
         final Creature attacker = this.attacker;
         if ((attacker == null) || (owner == null)) {
-            hate = 0;
+            forget();
             return 0;
         }
 
         if (attacker.isAlikeDead()) {
-            hate = 0;
+            forget();
             return 0;
         }
 
         if (!attacker.isSpawned()) {
-            hate = 0;
+            forget();
             return 0;
         }
 
         if (!owner.isInSurroundingRegion(attacker)) {
-            hate = 0;
+            forget();
         }
 
         return hate;

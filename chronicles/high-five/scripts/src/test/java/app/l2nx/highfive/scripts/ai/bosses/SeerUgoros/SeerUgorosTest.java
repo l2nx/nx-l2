@@ -109,7 +109,15 @@ class SeerUgorosTest {
         when(spawns.spawn(eq(SEER), any())).thenAnswer(_ -> appear(SEER, seers));
         when(spawns.spawn(eq(BATRACOS), any())).thenAnswer(_ -> appear(BATRACOS, gatekeepers));
         when(spawns.find(SEER)).thenAnswer(_ -> seers.isEmpty() ? null : seers.getLast());
-        doAnswer(call -> victims.add(call.getArgument(1))).when(ai).attack(any(), any(), anyInt());
+        when(weed.getObjectId()).thenReturn(ABYSS_WEED);
+        world.when(() -> World.findObject(ABYSS_WEED)).thenReturn(weed);
+        doAnswer(call -> {
+                    victims.add(call.getArgument(1));
+                    when(ai.enemyOf(call.getArgument(0))).thenReturn(call.getArgument(1));
+                    return null;
+                })
+                .when(ai)
+                .attack(any(), any(), anyInt());
         play.start();
     }
 
@@ -244,6 +252,19 @@ class SeerUgorosTest {
         final int before = victims.size();
         play.pass(Duration.ofMinutes(1));
         assertThat(victims).as("he waits until it is gone").hasSize(before);
+    }
+
+    @Test
+    void seer_shouldTurnToHisGuest_andLeaveTheWeed_whenHeCannotGetToIt() {
+        final Attackable seer = receive();
+        waitUntilHeGoesForTheWeed();
+
+        when(ai.enemyOf(seer)).thenReturn(null);
+        play.pass(Duration.ofSeconds(3));
+        assertThat(victims.getLast()).isSameAs(guest);
+        play.pass(Duration.ofMinutes(1));
+
+        assertThat(victims.stream().filter(victim -> victim == weed)).hasSize(1);
     }
 
     @Test

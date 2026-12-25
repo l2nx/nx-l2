@@ -16,6 +16,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -181,6 +183,73 @@ class AttackableTest {
             });
 
             assertThat(actual).containsExactlyElementsOf(expected);
+        }
+    }
+
+    @Nested
+    class Orders {
+        private final List<Boolean> actual = new ArrayList<>();
+
+        /** @param change what happens to the NPC and its target, which it hates again afterwards */
+        private void order(BiConsumer<TestAttackable, TestAttackable> change) {
+            WorldLoopExtension.runInPass(() -> {
+                final TestAttackable attackable = new TestAttackable();
+                final TestAttackable target = new TestAttackable();
+                target.setSpawned(true);
+                attackable.attackByOrder(target, 10);
+                actual.add(attackable.isOrderedAt(target));
+                change.accept(attackable, target);
+                attackable.addDamageHate(target, 0, 10);
+                actual.add(attackable.isOrderedAt(target));
+            });
+        }
+
+        @Test
+        void order_shouldLast_whileTheTargetIsHated() {
+            order((attackable, target) -> attackable.addDamageHate(new TestAttackable(), 10, 1_000));
+
+            assertThat(actual).containsExactly(true, true);
+        }
+
+        @Test
+        void order_shouldEnd_withTheHate() {
+            order(TestAttackable::stopHating);
+
+            assertThat(actual).containsExactly(true, false);
+        }
+
+        /** So it does at a new spawn, when it gives up, and when it leaves the instance. */
+        @Test
+        void order_shouldEnd_whenEverybodyIsForgotten() {
+            order((attackable, target) -> attackable.clearAggroList());
+
+            assertThat(actual).containsExactly(true, false);
+        }
+
+        @Test
+        void order_shouldEnd_whenTheTargetHasGone() {
+            order((attackable, target) -> {
+                target.setSpawned(false);
+                attackable.getMostHated();
+                target.setSpawned(true);
+            });
+
+            assertThat(actual).containsExactly(true, false);
+        }
+
+        @Test
+        void order_shouldEnd_withTheNextOne() {
+            order((attackable, target) -> attackable.attackByOrder(new TestAttackable(), 10));
+
+            assertThat(actual).containsExactly(true, false);
+        }
+
+        @Test
+        void order_shouldNotHold_whenTheTargetIsInAnotherInstance() {
+            order((attackable, target) ->
+                    ((Location) ReflectionTestUtils.getField(target, "location")).setInstanceId(7));
+
+            assertThat(actual).containsExactly(true, false);
         }
     }
 

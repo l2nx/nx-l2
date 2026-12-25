@@ -949,6 +949,24 @@ public class Attackable extends Npc {
         }
     }
 
+    /** Its script has named the target: it goes for this one alone also when it would not fight it by itself. */
+    public void attackByOrder(Creature target, long hate) {
+        WorldPartition.assertOwner();
+        aggroList.values().forEach(info -> info.setOrdered(false));
+        addDamageHate(target, 0, hate);
+        final AggroInfo info = aggroList.get(target);
+        if (info != null) {
+            info.setOrdered(true);
+        }
+    }
+
+    /** Until it forgets the target, for whatever reason, or gets another order. */
+    public boolean isOrderedAt(Creature target) {
+        WorldPartition.assertOwner();
+        final AggroInfo info = aggroList.get(target);
+        return (info != null) && info.isOrdered() && (target.getInstanceId() == getInstanceId());
+    }
+
     /**
      * A character that has left the game and come back is a new object equal to the old one. The entry names the one that is
      * in the game, also when an effect of the old one still bites. The damage goes on.

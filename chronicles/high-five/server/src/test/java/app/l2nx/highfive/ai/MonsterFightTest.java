@@ -311,6 +311,10 @@ class MonsterFightTest {
                         s -> s.enemyAt(800).rooted().otherAttackerAt(FightScene.REACH + 1),
                         ""),
                 scene(
+                        "an enemy it may not fight, by order of its script",
+                        s -> s.enemyAt(700).untouchable().ordered(),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
                         "an enemy it may not fight and another attacker within its reach",
                         s -> s.enemyAt(700).untouchable().otherAttackerAt(50),
                         "attack other, turn to other"),
@@ -324,6 +328,29 @@ class MonsterFightTest {
     @MethodSource("scenes")
     void thinkAttack_shouldGiveTheOrdersOfToday(String name, Consumer<FightScene> setting, String expected) {
         assertThat(ordersOf(mock(Monster.class), setting, false)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("standing")
+    void thinkAttack_shouldGiveUpAnOrder_whenItCannotGetThere(
+            String name, Consumer<FightScene> setting, String expected) {
+        assertThat(ordersOf(mock(Monster.class), setting, 6)).endsWith(expected);
+    }
+
+    static Stream<Arguments> standing() {
+        final String walk = "walk to enemy up to " + FightScene.REACH;
+        return Stream.of(
+                scene("it stands", s -> s.enemyAt(700).untouchable().ordered(), walk + ", forget enemy"),
+                scene(
+                        "behind a wall",
+                        s -> s.enemyAt(700).untouchable().ordered().hidden(),
+                        "walk to 700,0,0, forget enemy"),
+                scene(
+                        "on its way",
+                        s -> s.enemyAt(700).untouchable().ordered().moving(),
+                        "walk to enemy up to " + (2 * FightScene.REACH)),
+                scene("it strikes", s -> s.enemyAt(50).untouchable().ordered().striking(), "attack enemy"),
+                scene("one it would fight anyway", s -> s.enemyAt(700).ordered(), walk));
     }
 
     static Stream<Arguments> raids() {
@@ -357,7 +384,20 @@ class MonsterFightTest {
                 .isEqualTo("calm down, forget everybody, walk" + (instance ? "" : ", back to the spawn by teleport"));
     }
 
+    private static String ordersOf(Monster monster, Consumer<FightScene> setting, int turns) {
+        return ordersOf(monster, setting, scene -> {
+            final RecordingAI ai = new RecordingAI(monster, scene);
+            for (int turn = 0; turn < turns; turn++) {
+                ai.thinkAttack();
+            }
+        });
+    }
+
     private static String ordersOf(Monster monster, Consumer<FightScene> setting, boolean outOfPatience) {
+        return ordersOf(monster, setting, scene -> think(scene, monster, outOfPatience));
+    }
+
+    private static String ordersOf(Monster monster, Consumer<FightScene> setting, Consumer<FightScene> turn) {
         when(monster.isMonster()).thenReturn(true);
         when(monster.asMonster()).thenReturn(monster);
         final FightScene scene = new FightScene(monster);
@@ -369,7 +409,7 @@ class MonsterFightTest {
         NpcConfig.AGGRO_DISTANCE_CHECK_RANGE = 1_500;
         NpcConfig.RAID_CHAOS_TIME = 0;
         try {
-            return String.join(", ", scene.play(s -> think(s, monster, outOfPatience)));
+            return String.join(", ", scene.play(turn));
         } finally {
             NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED = checksDistance;
             NpcConfig.AGGRO_DISTANCE_CHECK_RANGE = range;

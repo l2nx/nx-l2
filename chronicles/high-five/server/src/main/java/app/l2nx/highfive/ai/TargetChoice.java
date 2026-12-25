@@ -64,9 +64,13 @@ final class TargetChoice {
 
     private static final int HELP_HEIGHT = 600;
 
+    private static final int TURNS_IT_STANDS = 5;
+
     private final Attackable npc;
     /** Turns of a fight since a raid has last changed its enemy. */
     private int patience;
+    /** Turns in a row in which it has neither walked nor struck, though it was ordered to. */
+    private int turnsStood;
 
     /**
      * Guards and faction guards search everyone: what a player owns (traps, effect points) is an npc, not a
@@ -174,7 +178,20 @@ final class TargetChoice {
                                                 + npc.getTemplate().getCollisionRadius()
                                                 + target.getTemplate().getCollisionRadius())
                                 && Geo.canSee(npc, target)))
-                && Hostility.attacksOnClick(npc, target);
+                && (Hostility.attacksOnClick(npc, target) || npc.isOrderedAt(target));
+    }
+
+    /** Its script has sent it to one it would not fight by itself, and it does not get there. Asked once a turn. */
+    boolean cannotFollowTheOrder(Creature target) {
+        if (npc.isMoving()
+                || npc.isAttackingNow()
+                || !npc.isOrderedAt(target)
+                || Hostility.attacksOnClick(npc, target)) {
+            turnsStood = 0;
+            return false;
+        }
+        turnsStood++;
+        return turnsStood > TURNS_IT_STANDS;
     }
 
     /** Its clan comes when it has been hit, all but those who fight already or have just appeared. */

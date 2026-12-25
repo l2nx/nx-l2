@@ -519,6 +519,11 @@ public class AttackableAI extends CreatureAI {
             return;
         }
 
+        if (targetChoice.cannotFollowTheOrder(mostHate)) {
+            npc.stopHating(mostHate);
+            return;
+        }
+
         // Actor should be able to see target.
         if (!Geo.canSee(actor, mostHate)) {
             if (actor.calculateDistance3D(mostHate) < 6000) {

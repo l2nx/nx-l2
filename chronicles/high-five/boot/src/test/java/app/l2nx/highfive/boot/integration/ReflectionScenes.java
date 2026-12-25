@@ -6,10 +6,13 @@ package app.l2nx.highfive.boot.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -19,7 +22,9 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.groups.Party;
@@ -39,6 +44,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.script.Scripts;
+import java.awt.Point;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -491,7 +497,10 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int PASS = 15_496;
         private static final int HIGH_GRADE_SCALE = 15_497;
         private static final int MIDDLE_GRADE_SCALE = 15_498;
+        private static final List<Point> WEED_PLACES =
+                List.of(new Point(95_991, 84_950), new Point(96_084, 85_690), new Point(96_828, 86_134));
         private static final String SCRIPT = "SeerUgoros";
+        private final List<Fence> fences = new ArrayList<>();
         private static final String QUEST = "Q00288_HandleWithCare";
         private static final Location HIS_ROOM = new Location(96_804, 85_604, -3_720);
         private static final Location AT_THE_DOOR = new Location(94_763, 83_562, -3_425);
@@ -568,6 +577,82 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.act(() -> List.of(hero(fight), next(fight)).forEach(HighFiveServerTest::forget));
                 }
             }));
+        }
+
+        @Test
+        void seer_shouldRunToTheWeedAndEatIt_whenNobodyKeepsHimFromIt() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                try {
+                    receive(fight, false);
+                    final Creature[] weed = new Creature[1];
+                    fight.act(() -> weed[0] = hunted());
+                    // It grows again after some seconds.
+                    final boolean[] eaten = new boolean[1];
+                    for (int step = 0; (step < 120) && !eaten[0]; step++) {
+                        fight.play(Duration.ofMillis(250));
+                        fight.act(() -> eaten[0] = weed[0].isDead());
+                    }
+                    fight.require("he has got to it", () -> eaten[0]);
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require("and it has healed him", () -> seer().getCurrentHp() > (seer().getMaxHp() * 0.6));
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        @Test
+        void seer_shouldFightHisGuest_whenHeCannotGetToAnyWeed() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                try {
+                    receive(fight, true);
+                    // Each of the three takes him some seconds.
+                    fight.play(Duration.ofSeconds(60));
+                    fight.require("he has got to none", () -> seer().getCurrentHp() < (seer().getMaxHp() * 0.6));
+                    for (int look = 0; look < 5; look++) {
+                        fight.play(Duration.ofSeconds(4));
+                        fight.require("he fights his guest", () -> hunted() == hero(fight));
+                        fight.require("beside whom he stands", () -> seer().isInsideRadius2D(hero(fight), 150));
+                    }
+                } finally {
+                    fight.act(() -> {
+                        fences.forEach(fence -> {
+                            FenceData.getInstance().removeFence(fence);
+                            fence.decayMe();
+                        });
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        /** Until he goes for a weed, with half of his health. */
+        private void receive(RecordedFight fight, boolean weedsAreFenced) {
+            fight.act(() -> {
+                beginAnew();
+                final Player guest = fight.player("hero", PlayerClass.WARLORD, 82, 0);
+                guest.setInvul(true);
+                bring(guest, AT_THE_DOOR);
+            });
+            fight.playOn(new Ground(HIS_ROOM.getX(), HIS_ROOM.getY(), HIS_ROOM.getZ(), List.of()));
+            fight.act(() -> {
+                if (weedsAreFenced) {
+                    WEED_PLACES.forEach(place -> fences.add(FenceData.getInstance()
+                            .spawnFence(place.x, place.y, HIS_ROOM.getZ(), 600, 600, 1, 0, FenceState.CLOSED)));
+                }
+                fight.give(hero(fight), PASS, 1);
+                ask(hero(fight), "teleportInside");
+                // Not beside a weed.
+                bring(hero(fight), HIS_ROOM);
+                Health.setHp(seer(), seer().getMaxHp() / 2.0);
+            });
+            final boolean[] gone = new boolean[1];
+            for (int step = 0; (step < 240) && !gone[0]; step++) {
+                fight.play(Duration.ofMillis(250));
+                fight.act(() -> gone[0] = hasGoneForTheWeed());
+            }
+            fight.require("he goes for the abyss weed", this::hasGoneForTheWeed);
+            fight.require("which is not beside him", () -> !seer().isInsideRadius2D(hunted(), 200));
         }
 
         private void beginAnew() {

@@ -123,8 +123,19 @@ final class FightScene {
         return this;
     }
 
+    /** Its script has sent it to the enemy. */
+    FightScene ordered() {
+        traits.add(m -> when(m.isOrderedAt(enemy)).thenReturn(true));
+        return this;
+    }
+
     FightScene moving() {
         traits.add(m -> when(m.isMoving()).thenReturn(true));
+        return this;
+    }
+
+    FightScene striking() {
+        traits.add(m -> when(m.isAttackingNow()).thenReturn(true));
         return this;
     }
 

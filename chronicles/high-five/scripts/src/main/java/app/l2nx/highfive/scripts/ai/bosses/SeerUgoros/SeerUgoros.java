@@ -57,7 +57,8 @@ import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -124,6 +125,8 @@ public final class SeerUgoros implements Script {
         private int guest;
         /** The one he is going for, 0 for none. */
         private int weed;
+        /** Weeds he could not get to. */
+        private final Set<Integer> outOfReach = new HashSet<>();
 
         private boolean hasEaten;
         private TimerScope thoughts;
@@ -230,15 +233,31 @@ public final class SeerUgoros implements Script {
             return;
         }
         if (reception.weed != 0) {
-            return;
+            if (!hasGivenUp(seer, reception.weed)) {
+                return;
+            }
+            reception.outOfReach.add(reception.weed);
+            reception.weed = 0;
         }
-        final List<Npc> weeds =
-                ClockBridge.random().nextInt(100) < WEED_CHANCE ? neighbours.of(seer, ROOM, ABYSS_WEED) : List.of();
-        if (weeds.isEmpty()) {
+        final Npc weed = ClockBridge.random().nextInt(100) < WEED_CHANCE ? weedFor(seer, reception) : null;
+        if (weed == null) {
             attack(seer, guest);
         } else {
-            goFor(seer, reception, weeds.getFirst());
+            goFor(seer, reception, weed);
         }
+    }
+
+    /** Something stands in his way to it. */
+    private boolean hasGivenUp(Npc seer, int weedHandle) {
+        return (World.findObject(weedHandle) instanceof Npc weed) && !weed.isDead() && (ai.enemyOf(seer) != weed);
+    }
+
+    /** @return {@code null} for none */
+    private Npc weedFor(Npc seer, Reception reception) {
+        return neighbours.of(seer, ROOM, ABYSS_WEED).stream()
+                .filter(weed -> !reception.outOfReach.contains(weed.getObjectId()))
+                .findFirst()
+                .orElse(null);
     }
 
     private void goFor(Npc seer, Reception reception, Npc weed) {

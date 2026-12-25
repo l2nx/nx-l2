@@ -29,6 +29,20 @@ class NpcAiTest {
     }
 
     @Test
+    void attack_shouldBeAnOrder_whichNoOwnChoiceOfTheNpcWouldAllow() {
+        final Player enemy = mock(Player.class);
+        final CreatureAI own = mock(CreatureAI.class);
+        when(npc.asAttackable()).thenReturn(npc);
+        when(npc.isAttackable()).thenReturn(true);
+        when(npc.getAI()).thenReturn(own);
+
+        ai.attack(npc, enemy, 7);
+
+        verify(npc).attackByOrder(enemy, 7);
+        verify(own).setIntentionAttack(enemy);
+    }
+
+    @Test
     void enemyOf_shouldBeWhomTheNpcHatesMost() {
         final Player enemy = mock(Player.class);
         when(npc.asAttackable()).thenReturn(npc);

@@ -38,9 +38,16 @@ public class NpcAi {
         attack(npc, target, DETERMINED);
     }
 
-    /** @param hate how much damage by others it takes to draw the NPC off */
+    /**
+     * Also one the NPC would not fight by itself, as a monster another monster. When it cannot get there it gives up, and fights those
+     * who strike it.
+     *
+     * @param hate how much damage by others it takes to draw the NPC off
+     */
     public void attack(Npc npc, Creature target, int hate) {
-        hate(npc, target, hate);
+        if (npc.isAttackable()) {
+            npc.asAttackable().attackByOrder(target, hate);
+        }
         npc.setRunning();
         npc.getAI().setIntentionAttack(target);
     }
