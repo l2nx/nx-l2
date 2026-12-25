@@ -395,6 +395,7 @@ class Q00503_PursuitOfClanAmbitionTest {
         play.kill(member, DRAKE);
         assertThat(bag.content()).isEmpty();
         when(clan.getLeaderPlayer()).thenReturn(leader);
+        when(leader.isDead()).thenReturn(true);
         play.kill(member, DRAKE);
 
         assertThat(bag.content()).isEqualTo(Map.of(MIST_EGG, 1L, DRAKE_EGG, 1L));

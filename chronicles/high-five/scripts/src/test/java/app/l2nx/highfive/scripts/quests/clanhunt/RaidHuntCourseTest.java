@@ -185,6 +185,16 @@ class RaidHuntCourseTest {
     }
 
     @Test
+    void trophy_shouldGoToTheLeader_whoHasFallenInTheFight() {
+        choose();
+        when(leader.isDead()).thenReturn(true);
+
+        play.kill(member, boss);
+
+        verify(bag).giveQuestItem(leader, trophy, 1);
+    }
+
+    @Test
     void trophy_shouldNotFall_whenTheLeaderIsNotInTheGame_orTheKillerHasNoClan() {
         choose();
         when(clan.getLeaderPlayer()).thenReturn(null);

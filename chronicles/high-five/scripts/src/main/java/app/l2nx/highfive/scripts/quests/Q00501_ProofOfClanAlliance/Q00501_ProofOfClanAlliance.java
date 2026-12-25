@@ -245,7 +245,7 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         quest.talk(KALIS).atStep(MEET_THE_WITCH).open("30759-01.html");
         quest.link(KALIS, "30759-02.html").atStep(MEET_THE_WITCH).open();
         quest.link(KALIS, "30759-03.html").atStep(MEET_THE_WITCH).run(click -> {
-            click.progress().set(CALL_FOR_SACRIFICE, ClockBridge.random().nextInt(1, Integer.MAX_VALUE));
+            callForSacrifices(click.progress());
             click.progress().advanceTo(PROVE_LOYALTY);
             click.open("30759-03.html");
         });
@@ -370,6 +370,10 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         return hasAnswered(visitor, progress.get(CALL_FOR_SACRIFICE)) ? "30757-01b.html" : null;
     }
 
+    private static void callForSacrifices(QuestProgress progress) {
+        progress.set(CALL_FOR_SACRIFICE, ClockBridge.random().nextInt(1, Integer.MAX_VALUE));
+    }
+
     private static boolean hasAnswered(Player member, int call) {
         return (call != 0) && (ANSWERED_CALL.of(member) == call);
     }
@@ -383,7 +387,12 @@ public final class Q00501_ProofOfClanAlliance implements Script {
             return;
         }
 
-        final int call = progressOfTheLeader(member).get(CALL_FOR_SACRIFICE);
+        final QuestProgress progress = progressOfTheLeader(member);
+        if (progress.get(CALL_FOR_SACRIFICE) == 0) {
+            // The leader was sent for them before the calls had numbers.
+            callForSacrifices(progress);
+        }
+        final int call = progress.get(CALL_FOR_SACRIFICE);
         if (ClockBridge.random().nextInt(10) < 4) {
             giveTheSymbol(member, call);
             click.open("30757-04.html");

@@ -41,6 +41,7 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.quests.clanhunt.ClanHunts;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
@@ -399,13 +400,10 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
     }
 
     /** Whoever of the clan has killed it, the leader near by gets the credit. */
-    private Consumer<Kill> forTheLeader(Predicate<Player> needsIt, BiConsumer<Kill, Player> handler) {
+    private static Consumer<Kill> forTheLeader(Predicate<Player> needsIt, BiConsumer<Kill, Player> handler) {
         return kill -> {
             final Player leader = leaderOf(kill.player());
-            if ((leader != null)
-                    && leader.isOnline()
-                    && ((leader == kill.player()) || quests.isNear(leader, kill.npc()))
-                    && needsIt.test(leader)) {
+            if ((leader != null) && leader.isOnline() && ClanHunts.isBeside(leader, kill) && needsIt.test(leader)) {
                 handler.accept(kill, leader);
             }
         };

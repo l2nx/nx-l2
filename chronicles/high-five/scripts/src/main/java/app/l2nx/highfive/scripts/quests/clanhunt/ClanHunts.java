@@ -21,12 +21,14 @@
 package app.l2nx.highfive.scripts.quests.clanhunt;
 
 import app.l2nx.highfive.clan.ClanReputation;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.util.LocationUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -57,7 +59,13 @@ public class ClanHunts {
             return killer;
         }
         final Player leader = killer.getClan() == null ? null : killer.getClan().getLeaderPlayer();
-        return quests.isNear(leader, kill.npc()) ? leader : null;
+        return (leader != null) && isBeside(leader, kill) ? leader : null;
+    }
+
+    /** The pages ask the leader only to stand there, so one who has fallen in the fight counts too. */
+    public static boolean isBeside(Player leader, Kill kill) {
+        return (leader == kill.player())
+                || LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), kill.npc(), leader, true);
     }
 
     /** Takes all trophies of this kind for {@code points}. */

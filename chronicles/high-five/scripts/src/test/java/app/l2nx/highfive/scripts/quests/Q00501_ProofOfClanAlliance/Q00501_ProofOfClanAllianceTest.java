@@ -282,6 +282,18 @@ class Q00501_ProofOfClanAllianceTest {
     }
 
     @Test
+    void offering_shouldBeMadeOnce_alsoForALeaderFromBeforeTheCallsHadNumbers() {
+        play.startQuest(leader, NAME, 2);
+        when(random.nextInt(10)).thenReturn(BELIEVED);
+
+        play.click(member, STATUE, "30757-04.html");
+        play.click(member, STATUE, "30757-04.html");
+
+        assertThat(play.pagesOf(member)).containsExactly("30757-04.html", "30757-01b.html");
+        assertThat(bag.content()).isEqualTo(Map.of(SYMBOL, 1L));
+    }
+
+    @Test
     void secondTry_shouldAskTheSameMemberAgain() {
         callForSacrifice();
         when(random.nextInt(10)).thenReturn(BELIEVED);
