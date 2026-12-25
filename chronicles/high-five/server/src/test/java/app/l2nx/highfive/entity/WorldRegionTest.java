@@ -8,6 +8,7 @@ import static app.l2nx.highfive.entity.WorldObjectTest.objectWithId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
@@ -101,12 +102,15 @@ class WorldRegionTest {
 
                 assertThat(List.copyOf(region.visibleObjectsView(Monster.class)))
                         .isEqualTo(List.of(monster));
+                assertThat(List.copyOf(region.visibleObjectsView(Creature.class)))
+                        .isEqualTo(List.of(monster));
                 assertThat(List.copyOf(region.visibleObjectsView(WorldObject.class)))
                         .hasSize(2);
 
                 region.removeVisibleObject(monster);
 
                 assertThat(region.visibleObjectsView(Monster.class)).isEmpty();
+                assertThat(region.visibleObjectsView(Creature.class)).isEmpty();
             });
         }
 

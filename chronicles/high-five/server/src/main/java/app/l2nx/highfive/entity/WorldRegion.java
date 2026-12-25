@@ -30,6 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -53,6 +54,7 @@ import java.util.function.Predicate;
 public class WorldRegion {
     private final ObjectArraySet<WorldObject> visibleObjects = new ObjectArraySet<>();
     // Each also in visibleObjects: a search for one kind walks no other. An Npc is also a trap or an effect point.
+    private final ObjectArraySet<Creature> creatures = new ObjectArraySet<>();
     private final ObjectArraySet<Playable> playables = new ObjectArraySet<>();
     private final ObjectArraySet<Npc> npcs = new ObjectArraySet<>();
     private final ObjectArraySet<Decoy> decoys = new ObjectArraySet<>();
@@ -254,6 +256,9 @@ public class WorldRegion {
         }
 
         visibleObjects.add(object);
+        if (object instanceof Creature creature) {
+            creatures.add(creature);
+        }
         if (object instanceof Playable playable) {
             playables.add(playable);
         } else if (object instanceof Npc npc) {
@@ -288,6 +293,9 @@ public class WorldRegion {
         }
 
         visibleObjects.remove(object);
+        if (object instanceof Creature creature) {
+            creatures.remove(creature);
+        }
         if (object instanceof Playable playable) {
             playables.remove(playable);
         } else if (object instanceof Npc npc) {
@@ -328,6 +336,9 @@ public class WorldRegion {
         }
         if (Npc.class.isAssignableFrom(clazz)) {
             return npcs;
+        }
+        if (clazz == Creature.class) {
+            return creatures;
         }
 
         return clazz == Decoy.class ? decoys : visibleObjects;

@@ -7,11 +7,15 @@ package app.l2nx.highfive.entity;
 import static app.l2nx.highfive.entity.WorldObjectTest.objectWithId;
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -138,6 +142,32 @@ class WorldTest {
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(HANDLE);
             return player;
+        }
+    }
+
+    @Nested
+    class RemoveVisibleObject {
+        @Test
+        void removeVisibleObject_shouldTakeAThingFromWhoeverAimsAtIt_andAskNoOtherThing() {
+            final WorldObject taken = objectWithId(131);
+            final WorldObject lying = mock(WorldObject.class);
+            final Creature aiming = mock(Creature.class);
+            when(aiming.isCreature()).thenReturn(true);
+            when(aiming.asCreature()).thenReturn(aiming);
+            when(aiming.isSpawned()).thenReturn(true);
+            when(aiming.getTarget()).thenReturn(taken);
+
+            inTwoRegions((centre, neighbour) -> {
+                centre.addVisibleObject(taken);
+                centre.addVisibleObject(lying);
+                neighbour.addVisibleObject(aiming);
+                clearInvocations(lying);
+
+                World.removeVisibleObject(taken, centre);
+
+                verify(aiming).setTarget(null);
+                verifyNoInteractions(lying);
+            });
         }
     }
 
