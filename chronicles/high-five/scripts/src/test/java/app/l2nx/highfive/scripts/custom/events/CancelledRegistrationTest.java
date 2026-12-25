@@ -12,7 +12,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.character.PlayersPerAddressSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -22,6 +24,7 @@ import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF;
 import app.l2nx.highfive.scripts.custom.events.Deathmatch.Deathmatch;
 import app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,9 +41,10 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("DualboxCheckConfig")
+@ResourceLock("GameSettings.PLAYERS_PER_ADDRESS")
 class CancelledRegistrationTest {
-    private final int perAddress = DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP;
+    private final ChangedSetting<PlayersPerAddressSettings> perAddress = ChangedSetting.of(
+            GameSettings.PLAYERS_PER_ADDRESS, new PlayersPerAddressSettings(0, 0, 1, 0, 0, false, List.of()));
     private final AntiFeedManager addresses = mock(AntiFeedManager.class);
     private final Player player = mock(Player.class);
     private MockedStatic<AntiFeedManager> managers;
@@ -48,7 +52,6 @@ class CancelledRegistrationTest {
 
     @BeforeEach
     void oneForEachAddress() {
-        DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP = 1;
         managers = mockStatic(AntiFeedManager.class);
         managers.when(AntiFeedManager::getInstance).thenReturn(addresses);
         final ZoneManager everyZone = mock(ZoneManager.class, RETURNS_DEEP_STUBS);
@@ -61,7 +64,7 @@ class CancelledRegistrationTest {
     void restore() {
         zones.close();
         managers.close();
-        DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP = perAddress;
+        perAddress.close();
     }
 
     @ParameterizedTest

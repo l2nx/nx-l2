@@ -32,13 +32,13 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.OfflinePlays;
+import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -63,6 +63,7 @@ import app.l2nx.highfive.util.PacketLimit;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -82,6 +83,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
 
     private final IdentityRegistry registry;
     private final CharacterLoader loader;
+    private final Supplier<PlayersPerAddressSettings> addresses;
 
     @Override
     public ContextResolver<GameClient> context() {
@@ -219,19 +221,19 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
 
         // Last: whoever is refused takes no place.
         if (info.accessLevel() < 100) {
-            if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP > 0)
+            if ((addresses.get().inGame() > 0)
                     && !AntiFeedManager.getInstance()
                             .tryAddClient(
                                     AntiFeedManager.GAME_ID,
                                     client,
-                                    DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP)) {
+                                    addresses.get().inGame())) {
                 showHtml(
                         client,
                         IP_RESTRICTION,
                         Map.of(
                                 "%max%",
                                 String.valueOf(AntiFeedManager.getInstance()
-                                        .getLimit(client, DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP))));
+                                        .getLimit(client, addresses.get().inGame()))));
                 return false;
             }
         }

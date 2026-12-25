@@ -42,7 +42,7 @@ class MovedSettingsTest {
                 .containsExactly(
                         "l2nx.trial.port: 8888",
                         "l2nx.trial.words: '[a-z]''s'",
-                        "l2nx.trial.sizes: 5x6 (written today like: 1, 3)");
+                        "l2nx.trial.sizes: 5x6 (was Sizes, written today like: 1, 3)");
         assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
                 .contains("Trial.ini differs from what we shipped:")
                 .contains("    l2nx.trial.port: 8888");

@@ -28,6 +28,7 @@ package app.l2nx.highfive.character.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterNames;
 import app.l2nx.highfive.character.CharacterService;
@@ -38,7 +39,6 @@ import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.AccountSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
@@ -94,7 +94,8 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
 
     private final CharacterService characters;
     private final CharacterLoader loader;
-    private final Supplier<AccountSettings> settings;
+    private final Supplier<AccountSettings> accounts;
+    private final Supplier<CharacterCreationSettings> creation;
 
     @Override
     public ContextResolver<GameClient> context() {
@@ -155,49 +156,9 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
             return;
         }
 
-        switch (template.getRace()) {
-            case HUMAN: {
-                if (!AllowedPlayerRacesConfig.ALLOW_HUMAN) {
-                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                    return;
-                }
-                break;
-            }
-            case ELF: {
-                if (!AllowedPlayerRacesConfig.ALLOW_ELF) {
-                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                    return;
-                }
-                break;
-            }
-            case DARK_ELF: {
-                if (!AllowedPlayerRacesConfig.ALLOW_DARKELF) {
-                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                    return;
-                }
-                break;
-            }
-            case ORC: {
-                if (!AllowedPlayerRacesConfig.ALLOW_ORC) {
-                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                    return;
-                }
-                break;
-            }
-            case DWARF: {
-                if (!AllowedPlayerRacesConfig.ALLOW_DWARF) {
-                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                    return;
-                }
-                break;
-            }
-            case KAMAEL: {
-                if (!AllowedPlayerRacesConfig.ALLOW_KAMAEL) {
-                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                    return;
-                }
-                break;
-            }
+        if (!creation.get().races().contains(template.getRace())) {
+            client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+            return;
         }
 
         final Player newChar = Player.create(
@@ -217,7 +178,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         // Held until the insert answers, so the next command sees the character or its refusal.
         client.session().hold();
         PlayerPersistenceManager.getInstance()
-                .insertCharacter(row, settings.get().maxCharacters(), refusal -> {
+                .insertCharacter(row, accounts.get().maxCharacters(), refusal -> {
                     // Released first: the slot refresh holds the session again.
                     client.session().release();
                     if (refusal.isPresent()) {
