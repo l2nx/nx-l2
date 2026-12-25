@@ -85,13 +85,11 @@ class ConfigReloadTest {
     @Test
     void swap_shouldLeaveWhatOnlyARestartChanges() throws Exception {
         ServerConfig.HEX_ID = new byte[] {1, 2};
-        ServerConfig.PORT_GAME = 40_000;
         final ConfigFiles files = reload.read();
 
         reload.swap(files);
 
         assertThat(ServerConfig.HEX_ID).containsExactly(1, 2);
-        assertThat(ServerConfig.PORT_GAME).isEqualTo(40_000);
         assertThat(ServerConfig.GAME_SERVER_HOSTS).isSameAs(hosts());
     }
 
@@ -103,7 +101,6 @@ class ConfigReloadTest {
         "Player.ini, AutoLootItemIds, '57,adena'",
         "Player.ini, EnchantBlackList, '7816,none'",
         "Olympiad.ini, OlympiadClassedReward, 13722",
-        "Server.ini, CnameTemplate, '['",
         "Custom/Wedding.ini, AllowWedding, maybe"
     })
     void swap_shouldNameTheSettingAndPutEverythingBack_whenAValueIsBad(String name, String key, String value)

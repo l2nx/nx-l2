@@ -33,6 +33,7 @@ import app.l2nx.gslink.v1.GsLinkGrpc;
 import app.l2nx.gslink.v1.GsLinkProto;
 import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
+import app.l2nx.highfive.config.RegistrationSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
@@ -109,6 +110,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     private final GsLinkGrpc.GsLinkStub stub;
     private final BackOff reconnectDelay;
     private final Duration shutdownTimeout;
+    private final RegistrationSettings registration;
     private final TaskScheduler scheduler;
     private final ObjectProvider<CommandDispatcher> commands;
     private final ObjectProvider<LoginService> login;
@@ -152,7 +154,6 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     private boolean registered;
 
     // Set by start() before the first stream opens, read-only afterwards.
-    private boolean acceptAlternate;
     private byte[] hexId;
     private int gamePort;
     private List<String> subnets;
@@ -163,6 +164,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
             ManagedChannel gsLinkChannel,
             GsLinkProperties properties,
             NetworkProperties network,
+            RegistrationSettings registration,
             TaskScheduler taskScheduler,
             ObjectProvider<CommandDispatcher> commands,
             ObjectProvider<LoginService> login) {
@@ -170,6 +172,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         stub = GsLinkGrpc.newStub(gsLinkChannel);
         reconnectDelay = properties.reconnectDelay().backOff();
         shutdownTimeout = network.shutdownTimeout();
+        this.registration = registration;
         scheduler = taskScheduler;
         this.commands = commands;
         this.login = login;
@@ -495,11 +498,10 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     }
 
     private void load() {
-        acceptAlternate = ServerConfig.ACCEPT_ALTERNATE_ID;
         subnets = ServerConfig.GAME_SERVER_SUBNETS;
         hosts = ServerConfig.GAME_SERVER_HOSTS;
         if (ServerConfig.HEX_ID == null) {
-            desiredServerId = ServerConfig.REQUEST_ID;
+            desiredServerId = registration.serverId();
             hexId = generateHexBytes(HEX_ID_SIZE);
         } else {
             desiredServerId = ServerConfig.SERVER_ID;
@@ -511,7 +513,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         final LoginService service = login.getObject();
         final GsLinkProto.Register.Builder register = GsLinkProto.Register.newBuilder()
                 .setServerId(desiredServerId)
-                .setAcceptAlternativeId(acceptAlternate)
+                .setAcceptAlternativeId(registration.acceptOtherId())
                 .setHexId(ByteString.copyFrom(hexId))
                 .setChronicle(CHRONICLE)
                 .setPort(gamePort)

@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.session.SessionFactory;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameClientSettings;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
@@ -40,11 +40,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.mockito.InOrder;
 
-// The port comes from the static ServerConfig, which a concurrent world load would overwrite.
-@Isolated
 class GameServerTest {
     private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(3);
     private static final int CONNECT_TIMEOUT_MS = 2_000;
@@ -59,6 +56,10 @@ class GameServerTest {
             .build();
 
     private GameServer server(NetworkEventLoops eventLoops) {
+        return server(eventLoops, LOOPBACK);
+    }
+
+    private GameServer server(NetworkEventLoops eventLoops, String host) {
         return new GameServer(
                 link,
                 loginService,
@@ -67,7 +68,8 @@ class GameServerTest {
                 new NetworkMetrics(registry),
                 sessionFactory,
                 mock(GameProtocolRegistry.class),
-                new BannedAddresses());
+                new BannedAddresses(),
+                new GameClientSettings(host, 0));
     }
 
     @Nested
@@ -84,22 +86,14 @@ class GameServerTest {
     @Nested
     class Port {
         private NetworkEventLoops eventLoops;
-        private int previousPort;
-        private String previousHostname;
 
         @BeforeEach
         void bindTheLoops() {
             eventLoops = new NetworkEventLoops(properties, TransportResolver.nativeAvailability());
-            previousPort = ServerConfig.PORT_GAME;
-            previousHostname = ServerConfig.GAMESERVER_HOSTNAME;
-            ServerConfig.PORT_GAME = 0;
-            ServerConfig.GAMESERVER_HOSTNAME = LOOPBACK;
         }
 
         @AfterEach
         void closeTheLoops() {
-            ServerConfig.PORT_GAME = previousPort;
-            ServerConfig.GAMESERVER_HOSTNAME = previousHostname;
             eventLoops.close();
         }
 
@@ -116,8 +110,7 @@ class GameServerTest {
 
         @Test
         void openPort_shouldRefuseAHostnameThatIsNoAddress() {
-            ServerConfig.GAMESERVER_HOSTNAME = "*";
-            final GameServer server = server(eventLoops);
+            final GameServer server = server(eventLoops, "*");
 
             assertThatIllegalArgumentException().isThrownBy(server::openPort);
         }

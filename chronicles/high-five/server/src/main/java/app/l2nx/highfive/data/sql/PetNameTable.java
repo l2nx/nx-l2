@@ -27,12 +27,13 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.NameSettings;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.util.Names;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -41,10 +42,12 @@ public class PetNameTable {
 
     private final PetRepository petRepository;
     private final BackgroundQueries queries;
+    private final Supplier<NameSettings> settings;
 
-    public PetNameTable(PetRepository petRepository, BackgroundQueries queries) {
+    public PetNameTable(PetRepository petRepository, BackgroundQueries queries, Supplier<NameSettings> settings) {
         this.petRepository = petRepository;
         this.queries = queries;
+        this.settings = settings;
         instance = this;
     }
 
@@ -64,7 +67,7 @@ public class PetNameTable {
             return false;
         }
 
-        return ServerConfig.PET_NAME_TEMPLATE_PATTERN.matcher(name).matches();
+        return settings.get().pet().matcher(name).matches();
     }
 
     // TODO: callers receive the bean through their constructor (#41).

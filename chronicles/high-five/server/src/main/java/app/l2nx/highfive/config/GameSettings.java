@@ -22,22 +22,44 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<GeoEditorSettings> GEO_EDITOR = Setting.of(GeoEditorSettings.class);
 
-    static final List<Setting<?>> RELOADABLE = List.of(DEVELOPMENT, GEO_EDITOR);
+    public static final Setting<ListingSettings> LISTING = Setting.of(ListingSettings.class);
 
-    /** Beans take these through their constructor. Here they are only checked, before anything is started with them. */
-    static final List<Setting<?>> OF_THE_START = List.of(Setting.of(GeoSettings.class));
+    public static final Setting<NameSettings> NAMES = Setting.of(NameSettings.class);
+
+    public static final Setting<AccountSettings> ACCOUNTS = Setting.of(AccountSettings.class);
+
+    public static final Setting<HardwareIdSettings> HARDWARE_ID = Setting.of(HardwareIdSettings.class);
+
+    public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
+
+    public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
+            Setting.of(ScheduledRestartSettings.class);
+
+    public static final Setting<RestartUnderLoadSettings> RESTART_UNDER_LOAD =
+            Setting.of(RestartUnderLoadSettings.class);
+
+    static final List<Setting<?>> RELOADABLE = List.of(DEVELOPMENT, GEO_EDITOR, LISTING, NAMES, ACCOUNTS, HARDWARE_ID);
+
+    /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
+    static final List<Setting<?>> OF_THE_START = List.of(
+            DATAPACK,
+            SCHEDULED_RESTART,
+            RESTART_UNDER_LOAD,
+            Setting.of(GeoSettings.class),
+            Setting.of(GameClientSettings.class),
+            Setting.of(RegistrationSettings.class));
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";
 
-    // Asked by the background part of a reload.
-    private static volatile ConfigurableEnvironment environment = new StandardEnvironment();
+    // Set before the start makes its first thread; the background part of a reload asks it.
+    private static ConfigurableEnvironment environment = new StandardEnvironment();
 
     @Override
     public void initialize(ConfigurableApplicationContext context) {
         MovedSettings.read(context.getClassLoader(), MOVED).check(FOLDER);
         environment = context.getEnvironment();
-        settings(OF_THE_START).read(environment);
+        settings(OF_THE_START).read(environment).putInPlace().run();
         settings(RELOADABLE).read(environment).putInPlace().run();
     }
 

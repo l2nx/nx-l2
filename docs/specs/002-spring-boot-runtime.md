@@ -154,8 +154,10 @@ and `systemctl stop` are not restarted.
   they replace `l2nx.login.network.*`, the connection limits of `l2nx.login.flood-protection` and the game server's
   `Network.ini`. The GS-link uses Spring Boot's `spring.grpc.*` properties and `l2nx.gslink.*`; they replace the
   game-server endpoint of `l2nx.login.*` and `LoginHost` / `LoginPort` of `Server.ini`.
-- **Stays in `.ini`:** every other game setting, including thread pool sizes and the client ports, until
-  [#17](https://github.com/l2nx/nx-l2/issues/17).
+- **The host of the game server is `application.yaml`** ([#17](https://github.com/l2nx/nx-l2/issues/17)): `l2nx.game.*`,
+  `l2nx.geo.*` and `l2nx.development.*` replace `Server.ini`, `GeoEngine.ini` and `Development.ini`. Each group is a record
+  (`GameSettings`); one that a reload changes reaches a bean as a `Supplier`. An old file in `config/` stops the start.
+- **Stays in `.ini`:** the rules of the game, until they move the same way.
 - **What this server adds to the official game is off out of the box** ([#784](https://github.com/l2nx/nx-l2/issues/784)),
   the default in the code included. On are four things (keys: [operations](../public/en/operations.md)):
   - the way back into an instance after a lost connection, the distance between private stores, and the four languages

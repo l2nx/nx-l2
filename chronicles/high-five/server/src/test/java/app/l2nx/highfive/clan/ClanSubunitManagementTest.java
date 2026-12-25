@@ -36,7 +36,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.NameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
@@ -59,6 +60,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -72,7 +74,7 @@ class ClanSubunitManagementTest {
     private final ClanMember bobsMembership = member(BOB);
     private final ClanMember leadersMembership = member(LEADER);
     private final ClanSubunits subunits = new ClanSubunits();
-    private final Pattern namesBefore = ServerConfig.CLAN_NAME_TEMPLATE_PATTERN;
+    private final NameSettings namesBefore = GameSettings.NAMES.get();
     private final int guardCostBefore = FeatureConfig.ROYAL_GUARD_COST;
     private final int knightCostBefore = FeatureConfig.KNIGHT_UNIT_COST;
     private final int reinforcementCostBefore = FeatureConfig.KNIGHT_REINFORCE_COST;
@@ -87,7 +89,10 @@ class ClanSubunitManagementTest {
     /** It can afford any subunit. */
     @BeforeEach
     void leaderOfAGrownClan() {
-        ServerConfig.CLAN_NAME_TEMPLATE_PATTERN = Pattern.compile("[A-Za-z]+");
+        ReflectionTestUtils.setField(
+                GameSettings.NAMES,
+                "value",
+                new NameSettings(namesBefore.character(), namesBefore.pet(), Pattern.compile("[A-Za-z]+")));
         FeatureConfig.ROYAL_GUARD_COST = 5_000;
         FeatureConfig.KNIGHT_UNIT_COST = 10_000;
         FeatureConfig.KNIGHT_REINFORCE_COST = 5_000;
@@ -110,7 +115,7 @@ class ClanSubunitManagementTest {
     @AfterEach
     void restore() {
         table.close();
-        ServerConfig.CLAN_NAME_TEMPLATE_PATTERN = namesBefore;
+        ReflectionTestUtils.setField(GameSettings.NAMES, "value", namesBefore);
         FeatureConfig.ROYAL_GUARD_COST = guardCostBefore;
         FeatureConfig.KNIGHT_UNIT_COST = knightCostBefore;
         FeatureConfig.KNIGHT_REINFORCE_COST = reinforcementCostBefore;
