@@ -71,7 +71,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemSkillType;
-import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -149,7 +148,6 @@ import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.movement.TeleportStarted;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.time.Duration;
 import java.util.Collection;
@@ -229,8 +227,6 @@ public abstract non-sealed class Creature extends Damageable {
     private WorldObject target;
     /** In game ticks. */
     private CreatureAI ai = null;
-
-    private final ObjectArrayList<GroundItem> fakePlayerDrops = new ObjectArrayList<>();
 
     public Creature(CreatureTemplate template) {
         this(IdManager.getInstance().getNextId(), template);
@@ -451,26 +447,6 @@ public abstract non-sealed class Creature extends Damageable {
     public int getBowAttackEndTime() {
         WorldPartition.assertOwner();
         return Attacks.reloadedAtTick(this);
-    }
-
-    public void addFakePlayerDrop(GroundItem drop) {
-        WorldPartition.assertOwner();
-        fakePlayerDrops.add(drop);
-    }
-
-    public GroundItem getLastFakePlayerDrop() {
-        WorldPartition.assertOwner();
-        return fakePlayerDrops.isEmpty() ? null : fakePlayerDrops.getLast();
-    }
-
-    public void removeLastFakePlayerDrop() {
-        WorldPartition.assertOwner();
-        fakePlayerDrops.removeLast();
-    }
-
-    public void clearFakePlayerDrops() {
-        WorldPartition.assertOwner();
-        fakePlayerDrops.clear();
     }
 
     public Inventory getInventory() {
