@@ -19,51 +19,58 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.IsleOfPrayer;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import java.time.Duration;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Eva's Gift Box AI.
+ * Only who comes with the Kiss of Eva finds something in her gift box.
+ *
  * @author St3eT
  */
-public class EvasGiftBox extends Script {
-    // NPC
-    private static final int BOX = 32342; // Eva's Gift Box
+@RequiredArgsConstructor
+public final class EvasGiftBox implements Script {
+    private static final int BOX = 32342;
+    private static final int KISS_OF_EVA = 1073;
+    private static final int RED_CORAL = 9692;
+    private static final int CORAL_CHANCE = 33;
+    private static final int CRYSTAL_FRAGMENT = 9693;
 
-    // Skill
-    private static final int BUFF = 1073; // Kiss of Eva
-
-    // Items
-    private static final ItemHolder CORAL = new ItemHolder(9692, 1); // Red Coral
-    private static final ItemHolder CRYSTAL = new ItemHolder(9693, 1); // Crystal Fragment
-
-    private EvasGiftBox() {
-        addKillId(BOX);
-        addSpawnId(BOX);
-    }
+    private final Casting casting;
+    private final Death death;
+    private final Drops drops;
+    private final NpcAi ai;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (killer.isAffectedBySkill(BUFF)) {
-            if (getRandomBoolean()) {
-                npc.dropItem(killer, CRYSTAL);
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(BOX).spawn(this::stand).kill(this::open);
+    }
 
-            if (getRandom(100) < 33) {
-                npc.dropItem(killer, CORAL);
-            }
+    private void stand(Npc box) {
+        ai.letWander(box, false);
+        // The kiss counts that the player has at the moment they break it.
+        death.tellOfTheKillAfter(box, Duration.ZERO);
+    }
+
+    private void open(Kill kill) {
+        if (casting.levelOn(kill.player(), KISS_OF_EVA) == 0) {
+            return;
         }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.setRandomWalking(false);
-        npc.asAttackable().setOnKillDelay(0);
-    }
-
-    public static void main(String[] args) {
-        new EvasGiftBox();
+        final RandomGenerator random = ClockBridge.random();
+        if (random.nextBoolean()) {
+            drops.drop(kill.npc(), kill.player(), CRYSTAL_FRAGMENT, 1);
+        }
+        if (random.nextInt(100) < CORAL_CHANCE) {
+            drops.drop(kill.npc(), kill.player(), RED_CORAL, 1);
+        }
     }
 }

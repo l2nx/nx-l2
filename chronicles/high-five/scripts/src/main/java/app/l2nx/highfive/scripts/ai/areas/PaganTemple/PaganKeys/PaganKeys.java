@@ -22,73 +22,43 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PaganTemple.PaganKeys;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Custom script to remove custom key drop from NPC XMLs.<br>
- * Used to access more conveniently Pagan Temple.
- * @author Mobius
- */
-public class PaganKeys extends Script {
-    // Items
+/** Three of the monsters in the Pagan Temple carry the keys to its doors. */
+@RequiredArgsConstructor
+public final class PaganKeys implements Script {
     private static final int ANTEROOM_KEY = 8273;
     private static final int CHAPEL_KEY = 8274;
     private static final int KEY_OF_DARKNESS = 8275;
+    private static final int CHANCE = 10;
 
-    // NPCs
-    private static final int ZOMBIE_WORKER = 22140;
-    private static final int TRIOLS_LAYPERSON = 22142;
-    private static final int TRIOLS_PRIEST = 22168;
+    private static final Map<Integer, Integer> KEYS =
+            Map.of(22140, ANTEROOM_KEY, 22142, CHAPEL_KEY, 22168, KEY_OF_DARKNESS);
 
-    // Misc
-    private static final int ANTEROOM_KEY_CHANCE = 10;
-    private static final int CHAPEL_KEY_CHANCE = 10;
-    private static final int KEY_OF_DARKNESS_CHANCE = 10;
-
-    private PaganKeys() {
-        addKillId(ZOMBIE_WORKER, TRIOLS_LAYPERSON, TRIOLS_PRIEST);
-    }
+    private final Drops drops;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case ZOMBIE_WORKER: {
-                if (getRandom(100) < ANTEROOM_KEY_CHANCE) {
-                    if (GameSettings.LOOT.get().auto().monsters()) {
-                        giveItems(killer, ANTEROOM_KEY, 1);
-                    } else {
-                        npc.dropItem(killer, ANTEROOM_KEY, 1);
-                    }
-                }
-                break;
-            }
-            case TRIOLS_LAYPERSON: {
-                if (getRandom(100) < CHAPEL_KEY_CHANCE) {
-                    if (GameSettings.LOOT.get().auto().monsters()) {
-                        giveItems(killer, CHAPEL_KEY, 1);
-                    } else {
-                        npc.dropItem(killer, CHAPEL_KEY, 1);
-                    }
-                }
-                break;
-            }
-            case TRIOLS_PRIEST: {
-                if (getRandom(100) < KEY_OF_DARKNESS_CHANCE) {
-                    if (GameSettings.LOOT.get().auto().monsters()) {
-                        giveItems(killer, KEY_OF_DARKNESS, 1);
-                    } else {
-                        npc.dropItem(killer, KEY_OF_DARKNESS, 1);
-                    }
-                }
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        KEYS.forEach((monsterId, keyId) -> on.npc(monsterId).kill(kill -> leave(kill, keyId)));
     }
 
-    public static void main(String[] args) {
-        new PaganKeys();
+    private void leave(Kill kill, int keyId) {
+        if (ClockBridge.random().nextInt(100) >= CHANCE) {
+            return;
+        }
+        if (GameSettings.LOOT.get().auto().monsters()) {
+            items.give(kill.player(), keyId, 1);
+        } else {
+            drops.drop(kill.npc(), kill.player(), keyId, 1);
+        }
     }
 }

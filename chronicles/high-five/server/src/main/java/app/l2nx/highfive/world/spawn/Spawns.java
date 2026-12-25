@@ -156,8 +156,8 @@ public class Spawns {
     }
 
     /** One more, whether the data give the leader any or not. */
-    public void spawnMinion(Npc leader, int minionId) {
-        MinionList.spawnMinion(monster(leader, leader.asMonster()), minionId);
+    public Npc spawnMinion(Npc leader, int minionId) {
+        return MinionList.spawnMinion(monster(leader, leader.asMonster()), minionId);
     }
 
     // The type of an NPC is free text in the datapack, so the NPC a script names may be no monster.

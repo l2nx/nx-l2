@@ -31,6 +31,13 @@ public class Neighbours {
                 .toList();
     }
 
+    /** Those of {@link #of} that no wall hides from the NPC. */
+    public List<Npc> inSightOf(Npc npc, int radius, int... npcIds) {
+        return of(npc, radius, npcIds).stream()
+                .filter(other -> Geo.canSee(npc, other))
+                .toList();
+    }
+
     /**
      * Everybody of the kind in the same reflection, also the dead, without the NPC itself. The action may change who is there: one who
      * is gone or out of the radius when their turn comes is passed over.

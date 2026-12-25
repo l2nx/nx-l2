@@ -61,6 +61,12 @@ public class NpcAi {
         npc.disableCoreAI(false);
     }
 
+    /** The blow and the skill it is at come to nothing. */
+    public void breakOff(Npc npc) {
+        npc.abortAttack();
+        npc.abortCast();
+    }
+
     /** It attacks nobody for what was done to it before. Who has done it still gets the share when it dies. */
     public void forgetHate(Npc npc) {
         npc.asAttackable().stopHatingEverybody();

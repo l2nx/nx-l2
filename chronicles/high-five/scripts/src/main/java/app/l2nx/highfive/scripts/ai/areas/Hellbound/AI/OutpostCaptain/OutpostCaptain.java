@@ -19,61 +19,41 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.OutpostCaptain;
 
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
-import app.l2nx.highfive.entity.actor.Door;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.ai.NpcAi;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Outpost Captain's AI.
+ * The outpost of the enceinte is shut while its captain lives; his death opens it and takes the island on.
+ *
  * @author DS
  */
-public class OutpostCaptain extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
+@RequiredArgsConstructor
+public final class OutpostCaptain implements Script {
     private static final int CAPTAIN = 18466;
-    private static final int[] DEFENDERS = {
-        22357, // Enceinte Defender
-        22358, // Enceinte Defender
-    };
+    private static final int[] DEFENDERS = {22357, 22358};
+    private static final int GATE = 20250001;
+    private static final int LEVEL_OF_THE_OUTPOST = 8;
 
-    public OutpostCaptain() {
-        addKillId(CAPTAIN);
-        addSpawnId(CAPTAIN);
-        addSpawnId(DEFENDERS);
-    }
+    private final Hellbound hellbound;
+    private final NpcAi ai;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Door door = DoorData.getInstance().getDoor(20250001);
-        if (door != null) {
-            Doors.open(door);
-        }
-
-        if (HELLBOUND.level() == 8) {
-            HELLBOUND.setLevel(9);
-        }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.setRandomWalking(false);
-
-        if (npc.getId() == CAPTAIN) {
-            final int hellboundLevel = HELLBOUND.level();
-            if ((hellboundLevel < 7) || (hellboundLevel > 8)) {
-                npc.deleteMe();
-                npc.getSpawn().stopRespawn();
-            } else {
-                final Door door = DoorData.getInstance().getDoor(20250001);
-                if (door != null) {
-                    Doors.close(door);
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(DEFENDERS).spawn(defender -> ai.letWander(defender, false));
+        on.npc(CAPTAIN)
+                .spawn(captain -> {
+                    ai.letWander(captain, false);
+                    Doors.close(Doors.get(GATE));
+                })
+                .kill(_ -> {
+                    Doors.open(Doors.get(GATE));
+                    if (hellbound.level() == LEVEL_OF_THE_OUTPOST) {
+                        hellbound.setLevel(LEVEL_OF_THE_OUTPOST + 1);
+                    }
+                });
     }
 }

@@ -19,79 +19,88 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Ranku;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import java.util.HashSet;
-import java.util.Set;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Ranku's AI.
+ * Ranku strangles his scapegoats while he is attacked; where one falls to a player he brings something worse.
+ *
  * @author GKR
  */
-public class Ranku extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class Ranku implements Script {
     private static final int RANKU = 25542;
-    private static final int MINION = 32305;
-    private static final int MINION_2 = 25543;
+    private static final int SCAPEGOAT = 32305;
+    private static final int WHAT_COMES_OF_IT = 25543;
+    private static final Duration BETWEEN_TWO_GRIPS = Duration.ofSeconds(1);
+    private static final int PART_OF_LIFE = 100;
+    private static final int SIGHT = 2_000;
 
-    // Misc
-    private static final Set<Integer> MY_TRACKING_SET = new HashSet<>();
+    private final Death death;
+    private final Movements movements;
+    private final Neighbours neighbours;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
-    public Ranku() {
-        addAttackId(RANKU);
-        addKillId(RANKU, MINION);
+    private final ScriptState<Throat> throats = ScriptState.of(Throat.class, Throat::new);
+
+    private static final class Throat {
+        private boolean isHeld;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("checkup") && (npc.getId() == RANKU) && !npc.isDead()) {
-            for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
-                if ((minion != null) && !minion.isDead() && MY_TRACKING_SET.contains(minion.getObjectId())) {
-                    final Player killer = getRandomEntry(World.getVisibleObjects(minion, Player.class));
-                    minion.reduceCurrentHp(minion.getMaxHp() / 100, killer, null);
-                }
-            }
-
-            startQuestTimer("checkup", 1000, npc, null);
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(RANKU).attack(this::strangle);
+        on.npc(SCAPEGOAT).kill(this::bringWorse);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        if (npc.getId() == RANKU) {
-            for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
-                if ((minion != null) && !minion.isDead() && !MY_TRACKING_SET.contains(minion.getObjectId())) {
-                    minion.say(ChatType.NPC_GENERAL, NpcStringId.DON_T_KILL_ME_PLEASE_SOMETHING_S_STRANGLING_ME);
-                    startQuestTimer("checkup", 1000, npc, null);
-                    MY_TRACKING_SET.add(minion.getObjectId());
-                }
+    private void strangle(Attack attack) {
+        final Npc ranku = attack.npc();
+        for (Npc minion : spawns.minionsOf(ranku)) {
+            final Throat throat = throats.of(minion);
+            if (!minion.isDead() && !throat.isHeld) {
+                throat.isHeld = true;
+                speech.say(minion, NpcStringId.DON_T_KILL_ME_PLEASE_SOMETHING_S_STRANGLING_ME);
+                timers.with(minion, ranku).every(BETWEEN_TWO_GRIPS, () -> tighten(ranku, minion));
             }
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.getId() == MINION) {
-            MY_TRACKING_SET.remove(npc.getObjectId());
+    /** Somebody who watches gets the credit. */
+    private void tighten(Npc ranku, Npc minion) {
+        if (!ranku.isDead() && !minion.isDead()) {
+            final List<Player> watchers = new ArrayList<>();
+            neighbours.forEach(minion, SIGHT, Player.class, watchers::add);
+            final Player one = watchers.isEmpty()
+                    ? null
+                    : watchers.get(ClockBridge.random().nextInt(watchers.size()));
+            death.wound(minion, minion.getMaxHp() / PART_OF_LIFE, one);
+        }
+    }
 
-            final Monster master = npc.asMonster().getLeader();
-            if ((master != null) && !master.isDead()) {
-                final Monster minion2 = MinionList.spawnMinion(master, MINION_2);
-                minion2.teleToLocation(npc.getLocation());
-            }
-        } else if (npc.getId() == RANKU) {
-            for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
-                MY_TRACKING_SET.remove(minion.getObjectId());
-            }
+    private void bringWorse(Kill kill) {
+        final Npc ranku = spawns.leaderOf(kill.npc());
+        if ((ranku != null) && !ranku.isDead()) {
+            movements.teleport(
+                    spawns.spawnMinion(ranku, WHAT_COMES_OF_IT), kill.npc().getLocation());
         }
     }
 }

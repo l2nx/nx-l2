@@ -20,47 +20,47 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Typhoon;
 
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.RaidBoss;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * Around Typhoon it storms all the time, and once more for whoever comes near.
+ *
  * @author GKR
  */
-public class Typhoon extends Script {
+@RequiredArgsConstructor
+public final class Typhoon implements Script {
     private static final int TYPHOON = 25539;
+    private static final SkillHolder GUST = new SkillHolder(5434, 1);
+    private static final Duration BETWEEN_GUSTS = Duration.ofSeconds(5);
 
-    private static final SkillHolder STORM = new SkillHolder(5434, 1); // Gust
-
-    public Typhoon() {
-        addAggroRangeEnterId(TYPHOON);
-        addSpawnId(TYPHOON);
-
-        final RaidBoss boss = RaidBossSpawnManager.getInstance().getBoss(TYPHOON);
-        if (boss != null) {
-            onSpawn(boss);
-        }
-    }
+    private final Casting casting;
+    private final Spawns spawns;
+    private final Timers timers;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("CAST") && (npc != null) && !npc.isDead()) {
-            npc.doSimultaneousCast(STORM.getSkill());
-            startQuestTimer("CAST", 5000, npc, null);
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(TYPHOON).spawn(this::storm).aggroRange(approach -> casting.castBeside(approach.npc(), GUST));
+        // A raid boss stands there before the scripts are loaded.
+        on.whenLoaded(() -> {
+            final Npc typhoon = spawns.find(TYPHOON);
+            if (typhoon != null) {
+                storm(typhoon);
+            }
+        });
     }
 
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        npc.doSimultaneousCast(STORM.getSkill());
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("CAST", 5000, npc, null);
+    private void storm(Npc typhoon) {
+        timers.with(typhoon).every(BETWEEN_GUSTS, () -> {
+            if (!typhoon.isDead()) {
+                casting.castBeside(typhoon, GUST);
+            }
+        });
     }
 }

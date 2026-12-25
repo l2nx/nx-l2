@@ -37,6 +37,11 @@ public class Casting {
         npc.doCast(skill.getSkill());
     }
 
+    /** Beside whatever else it is casting. The skill picks its targets itself. */
+    public void castBeside(Npc npc, SkillHolder skill) {
+        npc.doSimultaneousCast(skill.getSkill());
+    }
+
     /** The NPC does not cast it for so long, or until {@link #makeReady}. */
     public void holdBack(Npc npc, SkillHolder skill, Duration time) {
         Cooldowns.holdBack(npc, skill.getSkill(), time.toMillis());
