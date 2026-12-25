@@ -95,3 +95,17 @@ FloodProtector.ini | FloodProtectorManufactureInterval | l2nx.flood-protection.c
 FloodProtector.ini | FloodProtectorCharacterSelectInterval | l2nx.flood-protection.character-select | 30 | 3000ms
 FloodProtector.ini | FloodProtectorItemAuctionInterval | l2nx.flood-protection.item-auction | 9 | 900ms
 FloodProtector.ini | FloodProtectorPlayerActionInterval | l2nx.flood-protection.player-action | 1 | 100ms
+PVP.ini | CanGMDropEquipment | l2nx.pvp.drop.game-masters | False
+PVP.ini | ListOfPetItems | l2nx.pvp.drop.never-pet-items | 2375,3500,3501,3502,4422,4423,4424,4425,6648,6649,6650
+PVP.ini | ListOfNonDroppableItems | l2nx.pvp.drop.never-items | 57,1147,425,1146,461,10,2368,7,6,2370,2369,6842,6611,6612,6613,6614,6615,6616,6617,6618,6619,6620,6621,7694,8181,5575,7694,9388,9389,9390
+PVP.ini | MinimumPKRequiredToDrop | l2nx.pvp.drop.min-murders | 6
+PVP.ini | AntiFeedEnable | l2nx.pvp.anti-feed.enabled | False
+PVP.ini | AntiFeedDualbox | l2nx.pvp.anti-feed.same-address | True
+PVP.ini | AntiFeedDisconnectedAsDualbox | l2nx.pvp.anti-feed.unknown-address | True
+PVP.ini | AntiFeedInterval | l2nx.pvp.anti-feed.interval | 120 | 120s
+PVP.ini | AwardPKKillPVPPoint | l2nx.pvp.murderer-counts | False
+PVP.ini | PvPVsNormalTime | l2nx.pvp.flag.after-innocent | 120000 | 120s
+PVP.ini | PvPVsPvPTime | l2nx.pvp.flag.after-flagged | 60000 | 60s
+PVP.ini | FlagPlayerOnRaidAttack | l2nx.pvp.flag.at-raids | false
+PVP.ini | FlagPlayerOnChampionAttack | l2nx.pvp.flag.at-champions | false
+PVP.ini | FlagPlayerOnSummonPetRaidChampionAttack | l2nx.pvp.flag.by-servitor | false

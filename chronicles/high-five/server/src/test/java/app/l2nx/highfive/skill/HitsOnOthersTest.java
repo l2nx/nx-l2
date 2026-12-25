@@ -17,12 +17,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -42,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.pvp.PvpSettings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -65,7 +67,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GrandBossConfig")
 @ResourceLock("NpcConfig")
-@ResourceLock("PvpConfig")
+@ResourceLock("GameSettings.PVP")
 class HitsOnOthersTest {
     private static final int BOSS_LEVEL = 71;
     private static final int LURE = 51;
@@ -74,9 +76,7 @@ class HitsOnOthersTest {
 
     private final boolean healOfABossBarred = GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS;
     private final boolean curseOff = NpcConfig.RAID_DISABLE_CURSE;
-    private final boolean flagAtRaid = PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK;
-    private final boolean flagAtChampion = PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK;
-    private final boolean flagForSummon = PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK;
+    private final ChangedSetting<PvpSettings> pvp = ChangedSetting.of(GameSettings.PVP, new String[0]);
 
     private final Player caster = player(1);
     private final Servitor servitor = creature(mock(Servitor.class));
@@ -93,9 +93,6 @@ class HitsOnOthersTest {
     @BeforeEach
     void setUp() {
         NpcConfig.RAID_DISABLE_CURSE = false;
-        PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK = false;
-        PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK = false;
-        PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK = false;
         when(servitor.isSummon()).thenReturn(true);
         when(servitor.isPlayable()).thenReturn(true);
         when(servitor.asSummon()).thenReturn(servitor);
@@ -121,9 +118,7 @@ class HitsOnOthersTest {
         exchange(CommonSkill.RAID_CURSE2, curseOfBlowsBefore);
         GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS = healOfABossBarred;
         NpcConfig.RAID_DISABLE_CURSE = curseOff;
-        PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK = flagAtRaid;
-        PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK = flagAtChampion;
-        PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK = flagForSummon;
+        pvp.close();
     }
 
     @Nested
@@ -300,8 +295,7 @@ class HitsOnOthersTest {
         @CsvSource({"true, true, false, 1", "true, false, true, 0", "false, false, true, 1", "false, true, false, 0"})
         void hit_shouldFlagAtARaidOrAChampion_whenTheServerSaysSo(
                 boolean raid, boolean raids, boolean champions, int times) {
-            PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK = raids;
-            PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK = champions;
+            pvp.to("flag.at-raids=" + raids, "flag.at-champions=" + champions);
             when(monster.isChampion()).thenReturn(true);
 
             hit(caster, strike(), raid ? boss : monster);
@@ -312,8 +306,7 @@ class HitsOnOthersTest {
         @ParameterizedTest(name = "the setting for servitors: {0}")
         @ValueSource(booleans = {true, false})
         void hit_shouldFlagTheOwnerOfAServitorAtARaid_onlyWhenTheServerSaysSo(boolean set) {
-            PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK = true;
-            PvpConfig.FLAG_PLAYER_ON_SUMMON_PET_RAID_CHAMPION_ATTACK = set;
+            pvp.to("flag.at-raids=true", "flag.by-servitor=" + set);
 
             hit(servitor, strike(), boss);
 

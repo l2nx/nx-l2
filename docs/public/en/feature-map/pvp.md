@@ -22,7 +22,7 @@ Sub-features: flag on attack · normal vs PvP timer · flag on raid/champion att
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/FlagPvPZone.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/Flag.java`, `nx-l2:chronicles/high-five/datapack/config/PVP.ini` (`PvPVsNormalTime`, `PvPVsPvPTime`, `FlagPlayerOn*`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/FlagPvPZone.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/Flag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpSettings.java` (`l2nx.pvp.flag`)
 - `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/PvpFlagTaskManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/PvpFlagTaskManager.java`
 
@@ -84,7 +84,7 @@ item restore.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/loot/DeathDrops.java`, `nx-l2:chronicles/high-five/datapack/config/PVP.ini` (`MinimumPKRequiredToDrop`, `ListOfNonDroppableItems`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/loot/DeathDrops.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpSettings.java` (`l2nx.pvp.drop`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/Player.java` (`onDieDropItem` ~l.5234)
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Player.java` (`addPenaltyItem` ~l.5949), `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/penaltyitemdrop/{ExRequestPenaltyItemList,ExRequestPenaltyItemRestore}.java`
 
@@ -172,7 +172,7 @@ Sub-features: dual-box check · disconnected-as-dual-box · repeat-kill interval
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/AntiFeedManager.java`, `nx-l2:chronicles/high-five/datapack/config/PVP.ini` (`AntiFeed*`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/AntiFeedManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpSettings.java` (`l2nx.pvp.anti-feed`)
 - `mobius-il:java/org/l2jmobius/gameserver/managers/AntiFeedManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/AntiFeedManager.java`
 
