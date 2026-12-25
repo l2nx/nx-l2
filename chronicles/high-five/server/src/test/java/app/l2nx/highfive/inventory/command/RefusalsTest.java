@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.mount.Riders;
@@ -79,6 +80,8 @@ class RefusalsTest {
     private final MockedStatic<Angling> angling = mockStatic(Angling.class);
     private final MockedStatic<Cooldowns> cooldowns = mockStatic(Cooldowns.class);
     private final MockedStatic<RefusalLog> refusalLog = mockStatic(RefusalLog.class);
+    // Lays nothing down, as when the item is gone at the last moment.
+    private final MockedStatic<GroundItems> ground = mockStatic(GroundItems.class);
     private final MockedStatic<CursedWeaponsManager> cursed = mockStatic(CursedWeaponsManager.class);
     private final MockedStatic<FortSiegeManager> fortSieges = mockStatic(FortSiegeManager.class);
     private final FortSiegeManager forts = mock(FortSiegeManager.class);
@@ -122,7 +125,7 @@ class RefusalsTest {
     @AfterEach
     void releaseStatics() {
         GeneralConfig.ALLOW_DISCARDITEM = discarding;
-        List.of(exchanges, stores, windows, angling, cooldowns, refusalLog, cursed, fortSieges)
+        List.of(exchanges, stores, windows, angling, cooldowns, refusalLog, ground, cursed, fortSieges)
                 .forEach(MockedStatic::close);
     }
 
