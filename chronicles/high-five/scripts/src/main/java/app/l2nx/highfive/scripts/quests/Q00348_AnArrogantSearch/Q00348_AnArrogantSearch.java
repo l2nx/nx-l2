@@ -529,7 +529,7 @@ public final class Q00348_AnArrogantSearch implements Script {
         Radar.mark(player, place.getX(), place.getY(), place.getZ());
     }
 
-    /** The step proves that the arks were opened. The relics can be traded, so they are not asked for. */
+    /** The step proves that the arks were opened, so the relics are only taken, not asked for. */
     private void bringTheRelics(QuestTalk talk) {
         Relic.ALL.forEach(relic -> items.takeAll(talk.player(), relic.itemId()));
         talk.progress().advanceTo(TIME_FOR_INVESTIGATION);

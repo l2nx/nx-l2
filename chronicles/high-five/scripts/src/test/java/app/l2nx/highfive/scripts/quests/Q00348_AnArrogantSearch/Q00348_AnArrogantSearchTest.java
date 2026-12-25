@@ -615,9 +615,8 @@ class Q00348_AnArrogantSearchTest {
         assertThat(play.pagesOf(player)).containsExactly("30864-21.html", "30864-23.html");
     }
 
-    /** They can come from another player. */
     @Test
-    void relics_shouldNotStandForTheArks() {
+    void hanellin_shouldAskWhetherTheArksWereOpened() {
         startedAt(5);
         bag.with(4397, 1).with(4398, 1).with(4399, 1);
 
