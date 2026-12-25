@@ -215,7 +215,7 @@ public class PetInventory extends Inventory {
             }
         }
         items.forEach(item -> item.setHolder(master.getItemHolding()));
-        master.setPetInvItems(!items.isEmpty());
+        KeptPetItems.holdControlItems(master, !items.isEmpty());
         giveWithoutControlItem(master);
     }
 
@@ -244,7 +244,7 @@ public class PetInventory extends Inventory {
             }
         } finally {
             KeptPetItems.keep(master, left);
-            master.setPetInvItems(!left.isEmpty());
+            KeptPetItems.holdControlItems(master, !left.isEmpty());
         }
     }
 

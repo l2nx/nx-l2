@@ -731,7 +731,7 @@ class PlayerLoadTest {
                 assertThat(player.getItemHolding().destroyed())
                         .as("the stack that joined another")
                         .containsExactly(petAdenaId);
-                assertThat(player.havePetInvItems()).isFalse();
+                assertThat(KeptPetItems.areControlItemsHeld(player)).isFalse();
                 assertThat(waiting(player)).isEmpty();
                 return null;
             });
@@ -747,7 +747,7 @@ class PlayerLoadTest {
                 final Player player = Player.load(withControlItem(stored));
 
                 assertThat(player.getInventory().getAdena()).isEqualTo(HELD_ADENA);
-                assertThat(player.havePetInvItems()).isTrue();
+                assertThat(KeptPetItems.areControlItemsHeld(player)).isTrue();
                 assertThat(waiting(player)).containsExactlyInAnyOrder(SWORD_ID, Inventory.ADENA_ID);
                 return null;
             });
@@ -769,7 +769,7 @@ class PlayerLoadTest {
 
                 assertThat(LiveItems.find(sword.getObjectId())).isNull();
                 assertThat(player.getItemHolding().destroyed()).containsExactly(swordId);
-                assertThat(player.havePetInvItems()).isTrue();
+                assertThat(KeptPetItems.areControlItemsHeld(player)).isTrue();
                 assertThat(waiting(player)).containsExactly(Inventory.ADENA_ID);
                 return null;
             });
@@ -802,7 +802,7 @@ class PlayerLoadTest {
 
                 assertThat(player.getInventory().getAdena()).isEqualTo(HELD_ADENA);
                 assertThat(player.getInventory().getItemByItemId(SWORD_ID)).isNotNull();
-                assertThat(player.havePetInvItems()).isTrue();
+                assertThat(KeptPetItems.areControlItemsHeld(player)).isTrue();
                 assertThat(waiting(player)).containsExactly(Inventory.ADENA_ID);
                 return null;
             });
