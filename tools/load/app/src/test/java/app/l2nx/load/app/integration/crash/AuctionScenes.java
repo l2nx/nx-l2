@@ -75,9 +75,15 @@ final class AuctionScenes {
     static void write(Path gameDistribution) throws IOException {
         // The server creates the next auction of each at this hour: far from the run, whenever it is.
         final int hour = (LocalTime.now().getHour() + 12) % 24;
-        final StringBuilder auctions = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<list>\n");
-        final StringBuilder spawns = new StringBuilder(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<list enabled=\"true\">\n<spawn name=\"crash_auctions\">\n");
+        final StringBuilder auctions = new StringBuilder("""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/ItemAuctions.xsd">
+            """);
+        final StringBuilder spawns = new StringBuilder("""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+            <spawn name="crash_auctions">
+            """);
         int x = 81_100;
         for (int auctioneer : AUCTIONEERS) {
             auctions.append("""

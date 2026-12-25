@@ -53,7 +53,7 @@ final class ClanScenes {
                 gameDistribution.resolve("data/spawns/Others/crash_clan.xml"),
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list enabled="true">
+                <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
                 <spawn name="crash_clan">
                 <npc id="%d" x="81060" y="149390" z="-3464" heading="0" respawnDelay="60" />
                 <npc id="%d" x="81085" y="149380" z="-3464" heading="0" respawnDelay="60" />

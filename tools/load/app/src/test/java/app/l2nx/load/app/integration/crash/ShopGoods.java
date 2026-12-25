@@ -51,7 +51,7 @@ final class ShopGoods {
     void write(Path gameDistribution) throws IOException {
         final StringBuilder list = new StringBuilder("""
             <?xml version="1.0" encoding="UTF-8"?>
-            <list>
+            <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/buylist.xsd">
                 <npcs><npc>%d</npc></npcs>
                 <item id="%d" />
                 <item id="%d" />

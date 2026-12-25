@@ -50,11 +50,11 @@ class BuyListDataTest {
     private final BuyListData buyLists =
             new BuyListData(mock(BuylistStockRepository.class), mock(JdbcAggregateOperations.class)) {
                 @Override
-                BuyListReader reader(boolean refusesBadFiles) {
-                    return new BuyListReader(refusesBadFiles) {
+                BuyListReader reader() {
+                    return new BuyListReader() {
                         @Override
-                        public boolean parseDatapackDirectory(String path, boolean recursive) {
-                            return parseDirectory(dir.toFile(), recursive, 1);
+                        public void parseDatapackDirectory(String path, boolean recursive) {
+                            parseDirectory(dir.toFile(), recursive, 1);
                         }
                     };
                 }
@@ -98,7 +98,6 @@ class BuyListDataTest {
 
     @Nested
     class Read {
-        /** At the start such a file is skipped, and its shop would be gone. */
         @ParameterizedTest(name = "{0}")
         @ValueSource(strings = {"<list><item", "<list><item id=\"arrow\" /></list>"})
         void read_shouldNameTheFile_whenOneOfThemIsBad(String content) throws IOException {

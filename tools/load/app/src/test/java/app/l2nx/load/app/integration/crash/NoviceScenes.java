@@ -36,7 +36,7 @@ final class NoviceScenes {
                 gameDistribution.resolve("data/spawns/Others/crash_novice.xml"),
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list enabled="true">
+                <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
                 <spawn name="crash_novice">
                 <npc id="%d" x="81360" y="149410" z="-3464" heading="0" respawnDelay="60" />
                 </spawn>

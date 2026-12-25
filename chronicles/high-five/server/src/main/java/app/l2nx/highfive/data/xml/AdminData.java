@@ -40,12 +40,12 @@ public class AdminData implements Reload<AccessRights> {
     private AccessRights rights;
 
     protected AdminData() {
-        swap(new AccessReader(false).read());
+        swap(read());
     }
 
     @Override
     public AccessRights read() {
-        return new AccessReader(true).read();
+        return new AccessReader().read();
     }
 
     @Override

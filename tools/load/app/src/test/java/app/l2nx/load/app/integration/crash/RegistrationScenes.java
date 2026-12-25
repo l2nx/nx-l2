@@ -67,7 +67,7 @@ final class RegistrationScenes {
                 gameDistribution.resolve("data/spawns/Others/crash_registration.xml"),
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list enabled="true">
+                <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
                 <spawn name="crash_registration">
                 <npc id="%d" x="121330" y="93215" z="-2736" heading="0" respawnDelay="60" />
                 </spawn>

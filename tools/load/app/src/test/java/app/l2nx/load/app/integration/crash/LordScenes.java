@@ -78,7 +78,7 @@ final class LordScenes {
                 gameDistribution.resolve("data/spawns/Others/crash_castle_keeper.xml"),
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list enabled="true">
+                <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
                 <spawn name="crash_castle_keeper">
                 <npc id="%d" x="22200" y="160920" z="-2666" heading="0" respawnDelay="60" />
                 </spawn>

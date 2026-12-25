@@ -37,20 +37,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 @Slf4j
-@RequiredArgsConstructor
 class BuyListReader implements IXmlReader {
     private static final Pattern XML_FILE_PATTERN = Pattern.compile("\\d+\\.xml");
 
     private final Map<Integer, BuyListHolder> lists = new HashMap<>();
     private final List<Product> limited = new ArrayList<>();
-    private final boolean refusesBadFiles;
 
     BuyLists read() {
         load();
@@ -64,11 +61,6 @@ class BuyListReader implements IXmlReader {
         if (GameSettings.DATAPACK.get().custom().shops() && new File("data/buylists/custom").isDirectory()) {
             parseDatapackDirectory("data/buylists/custom", false);
         }
-    }
-
-    @Override
-    public boolean refusesBadFiles() {
-        return refusesBadFiles;
     }
 
     @Override
