@@ -14,7 +14,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -28,7 +27,6 @@ import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import java.time.Instant;
 import java.util.Calendar;
-import java.util.List;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -39,7 +37,6 @@ import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("FeatureConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ChooseSiegeTimeHandlerTest {
@@ -63,22 +60,15 @@ class ChooseSiegeTimeHandlerTest {
     @ParameterizedTest(name = "{0}:00 of the siege day")
     @CsvSource({"16, 1", "20, 1", "4, 0", "17, 0"})
     void handle_shouldTakeOnlyAnHourTheWindowOffers(int hour, int taken) {
-        final List<Integer> offered = FeatureConfig.SIEGE_HOUR_LIST;
-        FeatureConfig.SIEGE_HOUR_LIST = List.of(16, 20);
-        try {
-            final long chosen =
-                    WorldLoopExtension.callInPass(() -> siegeDay(hour).getTimeInMillis());
-            final Castle castle = mock(Castle.class);
-            when(castle.getOwnerId()).thenReturn(CLAN);
-            when(castle.getSiegeDate()).thenReturn(WorldLoopExtension.callInPass(() -> siegeDay(18)));
-            when(castle.getSiege()).thenReturn(mock(Siege.class));
+        final long chosen = WorldLoopExtension.callInPass(() -> siegeDay(hour).getTimeInMillis());
+        final Castle castle = mock(Castle.class);
+        when(castle.getOwnerId()).thenReturn(CLAN);
+        when(castle.getSiegeDate()).thenReturn(WorldLoopExtension.callInPass(() -> siegeDay(18)));
+        when(castle.getSiege()).thenReturn(mock(Siege.class));
 
-            send(castle, true, chosen);
+        send(castle, true, chosen);
 
-            verify(castle, times(taken)).setSiegeDate(chosen);
-        } finally {
-            FeatureConfig.SIEGE_HOUR_LIST = offered;
-        }
+        verify(castle, times(taken)).setSiegeDate(chosen);
     }
 
     private static Calendar siegeDay(int hour) {

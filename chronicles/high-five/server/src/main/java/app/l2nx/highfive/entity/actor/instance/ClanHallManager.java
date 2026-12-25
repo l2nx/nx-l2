@@ -30,7 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -278,7 +278,8 @@ public class ClanHallManager extends Merchant {
                         } else {
                             final int mpCost = skill.getMpConsume() + skill.getMpInitialConsume();
 
-                            if ((getCurrentMp() >= mpCost) || FeatureConfig.CH_BUFF_FREE) {
+                            if ((getCurrentMp() >= mpCost)
+                                    || GameSettings.CLAN_HALL.get().magicCostsNoMp()) {
                                 doCast(skill);
                             } else {
                                 final HtmlDialog html = new HtmlDialog(getObjectId());

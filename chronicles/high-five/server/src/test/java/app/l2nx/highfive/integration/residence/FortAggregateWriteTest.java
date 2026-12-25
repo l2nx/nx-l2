@@ -17,7 +17,6 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.holders.FortTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -57,7 +56,6 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 /** Every table of a fort's aggregate: what memory holds after a change is what the database holds after a save. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("FeatureConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class FortAggregateWriteTest extends RepositoryTest {
@@ -75,19 +73,11 @@ class FortAggregateWriteTest extends RepositoryTest {
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
-    private final int[] fortConfig = new int[3];
     private int fortId;
     private Fort fort;
 
     @BeforeEach
     void storeFort() {
-        fortConfig[0] = FeatureConfig.FS_UPDATE_FRQ;
-        fortConfig[1] = FeatureConfig.FS_MAX_SUPPLY_LEVEL;
-        fortConfig[2] = FeatureConfig.FS_MAX_OWN_TIME;
-        // An owned fort schedules its periodic update from these.
-        FeatureConfig.FS_UPDATE_FRQ = 360;
-        FeatureConfig.FS_MAX_SUPPLY_LEVEL = 6;
-        FeatureConfig.FS_MAX_OWN_TIME = 168;
         new IdManager(registry);
         fortId = FORT_IDS.incrementAndGet();
         final UUID ownerId = insertClan();
@@ -142,9 +132,6 @@ class FortAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
-        FeatureConfig.FS_UPDATE_FRQ = fortConfig[0];
-        FeatureConfig.FS_MAX_SUPPLY_LEVEL = fortConfig[1];
-        FeatureConfig.FS_MAX_OWN_TIME = fortConfig[2];
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
