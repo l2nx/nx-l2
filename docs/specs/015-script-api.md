@@ -683,6 +683,21 @@ login), a converted quest is represented by an empty one of its number and name;
    > 🤖 Machine decision, 2026-12-25: the Ragna Orcs of Expulsion of Evil Spirits (311) give their amulet with the chance the
    > table of the quest names, 64 to 75 percent, instead of one minus it ([#857](https://github.com/l2nx/nx-l2/issues/857)). Not validated by a human.
 
+   > 🤖 Machine decision, 2026-12-25: Mimyu of Little Wing (420) takes one Fairy Dust for the food or the armor of the
+   > hatchling, as many as the quest gives, instead of two ([#862](https://github.com/l2nx/nx-l2/issues/862)). Not validated by a human.
+
+   > 🤖 Machine decision, 2026-12-25: Pano of Coins of Magic (336) gives a Blood Dragon to who has won the game for it, as
+   > the other collectors do, instead of a Silver Dragon ([#862](https://github.com/l2nx/nx-l2/issues/862)). Not validated by a human.
+
+   > 🤖 Machine decision, 2026-12-25: the requests 13H and 15A to 15C of The Song of the Hunter (335) come into the list
+   > with lines of our wording, as the datapack has none for them ([#862](https://github.com/l2nx/nx-l2/issues/862)). Not validated by a human.
+
+   > 🤖 Machine decision, 2026-12-25: who gives a request of The Song of the Hunter (335) up loses all Laurel Leaf Pins, as
+   > both pages of Tor say, not one ([#863](https://github.com/l2nx/nx-l2/issues/863)). Not validated by a human.
+
+   > 🤖 Machine decision, 2026-12-25: Hagger, Lorain and Page of Coins of Magic (336) exchange at 1:10, as their pages say
+   > and the other collectors do, not at 1:5 ([#863](https://github.com/l2nx/nx-l2/issues/863)). Not validated by a human.
+
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 
