@@ -45,7 +45,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.npc.DropType;
-import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.holders.npc.DamageDoneInfo;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
@@ -85,7 +84,6 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import java.time.Duration;
@@ -144,10 +142,6 @@ public class Attackable extends Npc {
     private CommandChannelTimer commandChannelTimer = null;
 
     private long commandChannelLastAttack = 0;
-
-    private boolean absorbed;
-
-    private final Int2ObjectOpenHashMap<AbsorberInfo> absorbersList = new Int2ObjectOpenHashMap<>();
 
     private boolean mustGiveExpSp;
 
@@ -292,16 +286,6 @@ public class Attackable extends Npc {
     public void setCommandChannelLastAttack(long commandChannelLastAttack) {
         WorldPartition.assertOwner();
         this.commandChannelLastAttack = commandChannelLastAttack;
-    }
-
-    public boolean isAbsorbed() {
-        WorldPartition.assertOwner();
-        return absorbed;
-    }
-
-    public AbsorberInfo getAbsorberInfo(int objectId) {
-        WorldPartition.assertOwner();
-        return absorbersList.get(objectId);
     }
 
     public long getSpawnTime() {
@@ -1348,30 +1332,6 @@ public class Attackable extends Npc {
         overhitAttacker = attacker;
     }
 
-    public void absorbSoul() {
-        WorldPartition.assertOwner();
-        absorbed = true;
-    }
-
-    public void addAbsorber(Player attacker) {
-        WorldPartition.assertOwner();
-        final AbsorberInfo ai = absorbersList.get(attacker.getObjectId());
-
-        if (ai == null) {
-            absorbersList.put(attacker.getObjectId(), new AbsorberInfo(attacker.getObjectId(), getCurrentHp()));
-        } else {
-            ai.setAbsorbedHp(getCurrentHp());
-        }
-
-        absorbSoul();
-    }
-
-    public void resetAbsorbList() {
-        WorldPartition.assertOwner();
-        absorbed = false;
-        absorbersList.clear();
-    }
-
     private double[] calculateExpAndSp(int charLevel, long damage, long totalDamage) {
         final int levelDiff = charLevel - getLevel();
         double xp = 0;
@@ -1464,7 +1424,6 @@ public class Attackable extends Npc {
         overhitEnabled(false);
 
         sweepItems = null;
-        resetAbsorbList();
 
         setWalking();
 
