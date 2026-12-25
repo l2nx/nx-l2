@@ -9,13 +9,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.protocol.p267.P267Protocol;
 import io.netty.channel.EventLoop;
-import java.io.IOException;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -42,8 +40,8 @@ final class DeletionScenes {
     private final Connection holding;
 
     /** Without days to think it over: the server deletes at once, and whom it did not get to when the list is shown next. */
-    static void configure(LocalServers servers) throws IOException {
-        servers.configureGame("Player.ini", Map.of("DeleteCharAfterDays", "0"));
+    static void configure(LocalServers servers) {
+        servers.setGame("l2nx.character.deletion.after", "0s");
     }
 
     /** No server is running. */

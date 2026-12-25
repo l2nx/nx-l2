@@ -51,7 +51,7 @@ public final class LocalServers implements AutoCloseable {
     private int serverId;
     private Duration longestStart = Duration.ZERO;
     private final List<String> gameJvmOptions = new ArrayList<>();
-    private final List<String> gameSettings = new ArrayList<>();
+    private final Map<String, Object> gameSettings = new LinkedHashMap<>();
     private Path gameClasses;
     /** What the test adds to the game server, each with the line by which that says it is in force. */
     private final Map<Class<?>, Pattern> additions = new LinkedHashMap<>();
@@ -147,9 +147,9 @@ public final class LocalServers implements AutoCloseable {
         Files.writeString(file, asked);
     }
 
-    /** Of {@code application.yaml}. Takes effect at the next start. */
+    /** Of {@code application.yaml}. Takes effect at the next start, in place of what was set before. */
     public void setGame(String name, Object value) {
-        gameSettings.add("--" + name + "=" + value);
+        gameSettings.put(name, value);
     }
 
     /** Takes effect at the next start. */
@@ -195,7 +195,7 @@ public final class LocalServers implements AutoCloseable {
                 "--l2nx.game.client.host=127.0.0.1",
                 "--l2nx.game.client.port=0",
                 "--spring.grpc.client.channel.login.target=static://127.0.0.1:" + gsLinkPort);
-        arguments.addAll(gameSettings);
+        gameSettings.forEach((name, value) -> arguments.add("--" + name + "=" + value));
         arguments.addAll(List.of(options));
         final long startedAt = System.nanoTime();
         game = ServerProcess.start(
