@@ -7,7 +7,6 @@ package app.l2nx.highfive.network.protocol;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.mail.view.MailBox;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
@@ -46,8 +45,6 @@ import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
-import net.jqwik.api.lifecycle.AfterContainer;
-import net.jqwik.api.lifecycle.BeforeContainer;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AssignableTypeFilter;
 
@@ -68,25 +65,11 @@ class InboundRoutesPropertyTest {
                     .map(route -> new InboundRoute(adapter, route)))
             .toList();
 
-    private static int previousMaxItems;
-
     private record InboundRoute(GameProtocolAdapter adapter, Route route) {
         @Override
         public String toString() {
             return "%s 0x%02x:%x %s".formatted(adapter.id(), route.opcode(), route.exOpcode(), route.kind());
         }
-    }
-
-    // An unread configuration leaves the limit 0, and the readers bounded by it then read no element.
-    @BeforeContainer
-    static void allowLists() {
-        previousMaxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
-        PlayerConfig.MAX_ITEM_IN_PACKET = MAX_ITEMS;
-    }
-
-    @AfterContainer
-    static void restoreTheLimit() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = previousMaxItems;
     }
 
     @Example

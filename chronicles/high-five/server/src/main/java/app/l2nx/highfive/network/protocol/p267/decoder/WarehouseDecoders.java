@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.command.DepositItems;
@@ -55,7 +55,7 @@ public final class WarehouseDecoders {
     static List<ItemAmount> items(String packet, ByteBuf in) {
         final int size = in.readIntLE();
         if ((size <= 0)
-                || (size > PlayerConfig.MAX_ITEM_IN_PACKET)
+                || (size > GameSettings.INVENTORY.get().slots().most())
                 || (((long) size * BYTES_PER_ITEM) != in.readableBytes())) {
             throw new PacketDecodeException(packet + " with " + size + " items");
         }

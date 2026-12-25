@@ -34,6 +34,8 @@ import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.hellbound.HellboundSettings;
 import app.l2nx.highfive.html.EntryNewsSettings;
 import app.l2nx.highfive.html.LanguageSettings;
+import app.l2nx.highfive.item.FreightSettings;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.TransmogSettings;
 import app.l2nx.highfive.item.WarehouseSettings;
@@ -87,6 +89,7 @@ import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.trade.BuffSaleSettings;
 import app.l2nx.highfive.trade.OfflineTradeSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
+import app.l2nx.highfive.trade.PrivateStoreSlotsSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
 import app.l2nx.highfive.vehicle.VehicleSettings;
 import jakarta.validation.Validation;
@@ -260,6 +263,15 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<TalkPauseSettings> TALK_PAUSE = Setting.of(TalkPauseSettings.class);
 
+    public static final Setting<InventorySettings> INVENTORY = Setting.of(InventorySettings.class);
+
+    public static final Setting<WarehouseSettings> WAREHOUSE = Setting.of(WarehouseSettings.class);
+
+    public static final Setting<FreightSettings> FREIGHT = Setting.of(FreightSettings.class);
+
+    public static final Setting<PrivateStoreSlotsSettings> PRIVATE_STORE_SLOTS =
+            Setting.of(PrivateStoreSlotsSettings.class);
+
     public static final Setting<DeathPenaltySettings> DEATH_PENALTY = Setting.of(DeathPenaltySettings.class);
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
@@ -274,8 +286,6 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
     public static final Setting<FortSiegeSettings> FORT_SIEGE = Setting.of(FortSiegeSettings.class);
 
     public static final Setting<PlayerCommandSettings> PLAYER_COMMANDS = Setting.of(PlayerCommandSettings.class);
-
-    public static final Setting<WarehouseSettings> WAREHOUSE = Setting.of(WarehouseSettings.class);
 
     public static final Setting<WelcomeSettings> WELCOME = Setting.of(WelcomeSettings.class);
 
@@ -375,6 +385,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             WELCOME,
             SCHEME_BUFFER,
             TALK_PAUSE,
+            INVENTORY,
+            FREIGHT,
+            PRIVATE_STORE_SLOTS,
             DEATH_PENALTY);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */

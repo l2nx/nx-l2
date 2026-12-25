@@ -1044,3 +1044,16 @@ Player.ini | NpcTalkBlockingTime | l2nx.movement.talk-pause.lasts | 0 | 0s
 Player.ini | RandomizeAutoAttackDamage | l2nx.combat.random-damage.blows | True
 Player.ini | RandomizePhysicalSkillDamage | l2nx.combat.random-damage.physical-skills | True
 Player.ini | RandomizeMagicalSkillDamage | l2nx.combat.random-damage.spells | True
+Player.ini | MaxPvtStoreSellSlotsDwarf | l2nx.trade.private-store-slots.dwarf-sells | 4
+Player.ini | MaxPvtStoreSellSlotsOther | l2nx.trade.private-store-slots.others-sell | 3
+Player.ini | MaxPvtStoreBuySlotsDwarf | l2nx.trade.private-store-slots.dwarf-buys | 5
+Player.ini | MaxPvtStoreBuySlotsOther | l2nx.trade.private-store-slots.others-buy | 4
+Player.ini | MaximumSlotsForNoDwarf | l2nx.inventory.slots.others | 80
+Player.ini | MaximumSlotsForDwarf | l2nx.inventory.slots.dwarf | 100
+Player.ini | MaximumSlotsForGMPlayer | l2nx.inventory.slots.game-master | 250
+Player.ini | MaximumSlotsForQuestItems | l2nx.inventory.slots.quest-items | 100
+Player.ini | MaximumWarehouseSlotsForDwarf | l2nx.warehouse.slots.dwarf | 120
+Player.ini | MaximumWarehouseSlotsForNoDwarf | l2nx.warehouse.slots.others | 100
+Player.ini | MaximumWarehouseSlotsForClan | l2nx.warehouse.slots.clan | 200
+Player.ini | MaximumFreightSlots | l2nx.freight.slots | 200
+Player.ini | FreightPrice | l2nx.freight.price | 1000

@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p557.decoder;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.trade.command.BuyFromStore;
@@ -106,7 +106,8 @@ public final class StoreDecoders {
     }
 
     private static void check(List<?> rows, int fewest) {
-        if ((rows.size() < fewest) || (rows.size() > PlayerConfig.MAX_ITEM_IN_PACKET)) {
+        if ((rows.size() < fewest)
+                || (rows.size() > GameSettings.INVENTORY.get().slots().most())) {
             throw new PacketDecodeException("A store list with " + rows.size() + " rows");
         }
     }

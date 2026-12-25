@@ -21,7 +21,6 @@
 package app.l2nx.highfive.freight;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -103,7 +102,7 @@ public final class Freights {
             player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
             return;
         }
-        final long fee = (long) items.size() * PlayerConfig.ALT_FREIGHT_PRICE;
+        final long fee = (long) items.size() * GameSettings.FREIGHT.get().price();
         if (adena < fee) {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;

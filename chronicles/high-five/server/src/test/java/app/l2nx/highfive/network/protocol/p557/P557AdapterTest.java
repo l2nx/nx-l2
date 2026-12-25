@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p557;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.command.CancelMail;
 import app.l2nx.engine.mail.command.DeleteReceivedMail;
@@ -40,7 +41,7 @@ import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.combat.RestartPoint;
 import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
 import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -60,6 +61,7 @@ import app.l2nx.highfive.inventory.command.ShowLinkedItem;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.MoveInput;
@@ -228,7 +230,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.INVENTORY")
 class P557AdapterTest {
     /** The mail of number 1 in {@link #connection}, whose box does not matter to a decoder. */
     private static final UUID MAIL = UUID.fromString("018f0000-0000-7000-8000-000000000001");
@@ -240,17 +242,17 @@ class P557AdapterTest {
     private final GameConnection connection = new GameConnection(
             channel, GameFrameCipher.server(), null, new NetworkMetrics(meters), NetworkProperties.defaults());
 
-    private final int maxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
+    private final ChangedSetting<InventorySettings> slots =
+            ChangedSetting.of(GameSettings.INVENTORY, "slots.dwarf=10", "slots.others=10", "slots.game-master=10");
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
         MailNumbers.of(connection).show(MailBox.RECEIVED, List.of(MAIL));
     }
 
     @AfterEach
     void tearDown() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
+        slots.close();
         channel.finishAndReleaseAll();
     }
 

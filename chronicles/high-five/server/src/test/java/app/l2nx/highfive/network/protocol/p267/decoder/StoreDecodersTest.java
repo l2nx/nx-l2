@@ -7,8 +7,10 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.trade.command.OpenBuyStore;
 import app.l2nx.highfive.trade.command.OpenSellStore;
 import app.l2nx.highfive.trade.command.WriteSign;
@@ -18,13 +20,12 @@ import io.netty.buffer.Unpooled;
 import java.util.HexFormat;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.INVENTORY")
 class StoreDecodersTest {
     private static final String SEPARATELY = "00000000";
     private static final String ONE_ROW = "01000000";
@@ -32,17 +33,12 @@ class StoreDecodersTest {
     private static final String FOUR = "0400000000000000";
     private static final String UNKNOWN = "00000000";
 
-    private int maxItems;
-
-    @BeforeEach
-    void allowThreeRows() {
-        maxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
-        PlayerConfig.MAX_ITEM_IN_PACKET = 3;
-    }
+    private final ChangedSetting<InventorySettings> slots =
+            ChangedSetting.of(GameSettings.INVENTORY, "slots.dwarf=3", "slots.others=3", "slots.game-master=3");
 
     @AfterEach
     void restoreConfig() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
+        slots.close();
     }
 
     @Test

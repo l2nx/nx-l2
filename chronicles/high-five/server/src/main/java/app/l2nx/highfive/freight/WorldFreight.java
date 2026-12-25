@@ -33,7 +33,7 @@ import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
 import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import app.l2nx.engine.core.persistence.value.item.ItemRowState;
 import app.l2nx.engine.core.persistence.value.item.ReservedItem;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -142,7 +142,7 @@ public class WorldFreight {
                 .fee(feeRow)
                 .feeAmount(fee)
                 .receiverStacks(targets == null ? null : targets.stacks())
-                .freightSlots(PlayerConfig.ALT_FREIGHT_SLOTS)
+                .freightSlots(GameSettings.FREIGHT.get().slots())
                 .build();
         final Claim claim = new Claim(sender, transaction, leaving, targets, onOutcome);
         submitter.submit(transaction, WorldPartition::offer, new ValueOutcomeHandler<>() {

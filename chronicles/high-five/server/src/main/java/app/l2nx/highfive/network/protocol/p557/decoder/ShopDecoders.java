@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p557.decoder;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
@@ -61,7 +61,8 @@ public final class ShopDecoders {
     }
 
     private static <T> List<T> checked(List<T> rows) {
-        if (rows.isEmpty() || (rows.size() > PlayerConfig.MAX_ITEM_IN_PACKET)) {
+        if (rows.isEmpty()
+                || (rows.size() > GameSettings.INVENTORY.get().slots().most())) {
             throw new PacketDecodeException("A shop deal with " + rows.size() + " rows");
         }
         return rows;
