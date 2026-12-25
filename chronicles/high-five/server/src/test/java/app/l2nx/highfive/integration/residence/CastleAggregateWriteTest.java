@@ -106,7 +106,8 @@ class CastleAggregateWriteTest extends RepositoryTest {
         when(clans.findPersistentId(anyInt())).thenReturn(Optional.empty());
         when(clans.findPersistentId(owner)).thenReturn(Optional.of(ownerId));
         bind(ClanTable.class, ClanTable::getInstance, clans);
-        final CastleTemplate template = new CastleTemplate(castleId, "Test", List.of());
+        final CastleTemplate template =
+                CastleTemplate.builder().id(castleId).name("Test").build();
         when(castleData.getCastles()).thenReturn(List.of(template));
         when(castleData.getCastle(castleId)).thenReturn(template);
         bind(CastleData.class, CastleData::getInstance, castleData);
@@ -281,7 +282,8 @@ class CastleAggregateWriteTest extends RepositoryTest {
 
         private Castle otherCastle() {
             final int otherId = CASTLE_IDS.incrementAndGet();
-            final CastleTemplate template = new CastleTemplate(otherId, "Other", List.of());
+            final CastleTemplate template =
+                    CastleTemplate.builder().id(otherId).name("Other").build();
             when(castleData.getCastles()).thenReturn(List.of(template));
             when(castleData.getCastle(otherId)).thenReturn(template);
             WorldLoopExtension.runInPass(manager::loadInstances);

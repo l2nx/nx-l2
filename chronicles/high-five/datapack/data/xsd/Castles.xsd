@@ -18,18 +18,50 @@
 		<!-- Seconds. -->
 		<xs:attribute name="respawnDelay" type="xs:nonNegativeInteger" use="required" />
 	</xs:complexType>
+	<xs:complexType name="tower">
+		<xs:attribute name="npcId" type="xs:positiveInteger" use="required" />
+		<xs:attribute name="x" type="xs:integer" use="required" />
+		<xs:attribute name="y" type="xs:integer" use="required" />
+		<xs:attribute name="z" type="xs:integer" use="required" />
+	</xs:complexType>
+	<xs:simpleType name="zones">
+		<xs:restriction>
+			<xs:simpleType>
+				<xs:list itemType="xs:positiveInteger" />
+			</xs:simpleType>
+			<xs:minLength value="1" />
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:complexType name="flameTower">
+		<xs:complexContent>
+			<xs:extension base="tower">
+				<!-- From 1 on, without a gap: the server keeps what the owner has improved by this number. -->
+				<xs:attribute name="number" type="xs:positiveInteger" use="required" />
+				<!-- The traps that go out with the tower. -->
+				<xs:attribute name="zones" type="zones" use="required" />
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
 	<xs:element name="list">
 		<xs:complexType>
 			<xs:sequence>
 				<xs:element name="castle" minOccurs="1" maxOccurs="unbounded">
 					<xs:complexType>
 						<xs:sequence>
+							<xs:element name="controlTower" type="tower" minOccurs="0" maxOccurs="unbounded" />
+							<xs:element name="flameTower" type="flameTower" minOccurs="0" maxOccurs="unbounded" />
 							<!-- Spawned while the castle has no owner; an owned castle spawns its hired mercenaries instead. -->
 							<xs:element name="siegeGuard" type="siegeGuard" minOccurs="0" maxOccurs="unbounded" />
 						</xs:sequence>
 						<xs:attribute name="id" type="xs:positiveInteger" use="required" />
 						<xs:attribute name="name" type="name" use="required" />
+						<!-- The most the owner may hire, 0 for none. -->
+						<xs:attribute name="maxMercenaries" type="xs:nonNegativeInteger" use="required" />
 					</xs:complexType>
+					<xs:unique name="uniqueFlameTower">
+						<xs:selector xpath="flameTower" />
+						<xs:field xpath="@number" />
+					</xs:unique>
 				</xs:element>
 			</xs:sequence>
 		</xs:complexType>

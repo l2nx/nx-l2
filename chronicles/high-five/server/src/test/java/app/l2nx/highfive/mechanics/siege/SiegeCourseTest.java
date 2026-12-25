@@ -460,7 +460,7 @@ class SiegeCourseTest {
             when(ids.handleOf(any()))
                     .thenAnswer(call -> (int) call.<UUID>getArgument(0).getLeastSignificantBits());
             bind(IdManager.class, IdManager::getInstance, ids);
-            when(sieges.getSiegeLength()).thenReturn(120);
+            when(sieges.getSiegeLength()).thenReturn(Duration.ofHours(2));
             when(fallen.getId()).thenReturn(DOOR);
             when(whole.getId()).thenReturn(DOOR + 1);
             when(castle.getDoors()).thenReturn(List.of(fallen, whole));

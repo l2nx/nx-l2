@@ -29,6 +29,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.data.xml.CastleData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Defender;
@@ -98,19 +99,6 @@ public class MercTicketManager {
         20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
                 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
                 20 // Schuttgart
-    };
-
-    // TODO: not retail like: clan level 5 - 30 ticks max, level 7+ - 50 max
-    private final int[] mercsMaxPerCastle = {
-        100, // Gludio
-        150, // Dion
-        200, // Giran
-        300, // Oren
-        400, // Aden
-        400, // Innadril
-        400, // Goddard
-        400, // Rune
-        400 // Schuttgart
     };
 
     private static final int[] ITEM_IDS = {
@@ -258,7 +246,7 @@ public class MercTicketManager {
             final int z = mercenary.z();
             final Castle castle = CastleManager.getInstance().getCastle(x, y, z);
             if (castle != null) {
-                if (mercPlaced[castle.getResidenceId() - 1] >= mercsMaxPerCastle[castle.getResidenceId() - 1]) {
+                if (mercPlaced[castle.getResidenceId() - 1] >= getMaxAllowedMerc(castle.getResidenceId())) {
                     continue;
                 }
 
@@ -355,7 +343,7 @@ public class MercTicketManager {
             return true;
         }
 
-        final int limit = mercsMaxPerCastle[castleId - 1];
+        final int limit = getMaxAllowedMerc(castleId);
         if (limit <= 0) {
             return true;
         }
@@ -372,12 +360,7 @@ public class MercTicketManager {
 
     public int getMaxAllowedMerc(int castleId) {
         WorldPartition.assertOwner();
-        return mercsMaxPerCastle[castleId - 1];
-    }
-
-    public void setMaxAllowedMerc(int castleId, int max) {
-        WorldPartition.assertOwner();
-        mercsMaxPerCastle[castleId - 1] = max;
+        return CastleData.getInstance().getCastle(castleId).maxMercenaries();
     }
 
     public boolean isTooCloseToAnotherTicket(int x, int y, int z) {
