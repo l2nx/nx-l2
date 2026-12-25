@@ -1447,6 +1447,7 @@ abstract class RaidScenes extends HighFiveServerTest {
         private static final int DUNGEON_LEADERS_MARK = 9_797;
         private static final List<String> KNIGHTS = List.of("leader", "fighter", "deserter", "latecomer");
         private static final int RAIDS = 3;
+        private static final Duration UNTIL_THE_OTHERS_FOLLOW = Duration.ofSeconds(2);
         private static final Duration UNTIL_THE_NEXT_RAID = Duration.ofMinutes(2);
         private static final Duration UNTIL_ITS_DEATH_IS_TOLD = Duration.ofSeconds(6);
 
@@ -1468,14 +1469,18 @@ abstract class RaidScenes extends HighFiveServerTest {
 
                     final Npc warden = new Npc(NpcData.getInstance().getTemplate(WARDEN));
                     warden.setXYZ(-53_422, 158_079, -2_055);
-                    assertThat(quest().onEvent("enter", warden, leader))
-                            .as("page of the warden")
-                            .contains("Knights");
-                    entering.forEach(Player::onTeleported);
+                    context.getBean(Scripts.class).click("Q00511_AwlUnderFoot", "enter", leader, warden);
+                    leader.onTeleported();
                     run[0] = leader.getInstanceId();
                 });
                 try {
-                    fight.require("the party is in a run", () -> run[0] > 0);
+                    fight.require("the leader is in a run", () -> run[0] > 0);
+                    fight.play(UNTIL_THE_OTHERS_FOLLOW);
+                    fight.act(() -> Stream.of("fighter", "deserter").forEach(name -> {
+                        final Player member = fight.creature(name);
+                        assertThat(member.getInstanceId()).as(name).isEqualTo(run[0]);
+                        member.onTeleported();
+                    }));
                     for (int raid = 1; raid <= RAIDS; raid++) {
                         fight.play(UNTIL_THE_NEXT_RAID.plusSeconds(1));
                         if (raid == RAIDS) {

@@ -129,9 +129,9 @@ class Q00456_DontKnowDontCareTest {
     }
 
     @Test
-    void boss_shouldLeaveNoCorpse_whenEverybodyWhoFoughtIsFarAway() {
+    void boss_shouldLeaveNoCorpse_whenEverybodyWhoFoughtIsFarFromIt() {
         distances
-                .when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
+                .when(() -> LocationUtil.checkIfInRange(anyInt(), any(Attackable.class), any(), anyBoolean()))
                 .thenReturn(false);
 
         killTheBoss(18, raider(1));

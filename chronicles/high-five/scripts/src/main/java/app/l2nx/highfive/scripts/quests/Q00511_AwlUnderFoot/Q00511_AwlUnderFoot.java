@@ -19,378 +19,219 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot;
 
-import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.RaidBoss;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.entity.actor.instance.Boss;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.quest.Refusal;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.FortressDungeonPause;
+import app.l2nx.highfive.scripts.quests.warden.DungeonRow;
+import app.l2nx.highfive.scripts.quests.warden.FortressWardens;
+import app.l2nx.highfive.scripts.quests.warden.StubbornResistance;
+import app.l2nx.highfive.scripts.quests.warden.WardenDungeons;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ArrayUtils;
+import java.util.stream.IntStream;
 
 /**
  * Awl Under Foot (511)
  * @author Gigiikun
  */
-@Slf4j
-public class Q00511_AwlUnderFoot extends Quest {
-    @SingleWriter
-    protected class FAUWorld extends InstanceWorld {}
+public final class Q00511_AwlUnderFoot implements Script {
+    // Items
+    private static final int DUNGEON_LEADERS_MARK = 9797;
+    private static final int KNIGHTS_EPAULETTE = 9912;
 
-    private class spawnRaid implements Runnable {
-        private final FAUWorld world;
+    /** Of each group one comes; only the last one has the mark. */
+    private static final List<List<Integer>> RAIDS =
+            List.of(List.of(25572, 25575, 25578), List.of(25579, 25582, 25585, 25588), List.of(25589, 25592, 25593));
 
-        public spawnRaid(FAUWorld world) {
-            this.world = world;
+    /** The raids and those who guard them. */
+    private static final int[] PRISONERS = IntStream.rangeClosed(25572, 25595).toArray();
+
+    private static final Location ENTRANCE = new Location(53322, 246380, -6580);
+    private static final Location PRISON = new Location(53319, 245814, -6576);
+
+    // Step
+    private static final int FORTRESS_DUNGEON = 1;
+
+    // Misc
+    private static final int FIRST_TEMPLATE = 22;
+    private static final int MIN_LEVEL = 60;
+    private static final int REACH_OF_THE_LEADER = 1_000;
+    private static final int MARKS = 140;
+    private static final int NO_LIMIT = 0;
+    private static final Duration UNTIL_THE_NEXT_RAID = Duration.ofMinutes(2);
+    private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(6);
+
+    private static final FortressWardens.Pages PAGES = FortressWardens.Pages.builder()
+            .stranger("FortressWarden-01.htm")
+            .undecided("FortressWarden-02a.htm")
+            .bound("FortressWarden-02b.htm")
+            .closed("FortressWarden-07.htm")
+            .alone("FortressWarden-03.htm")
+            .strangerInTheParty("FortressWarden-05.htm")
+            .build();
+
+    private final Quests quests;
+    private final Items items;
+    private final Parties parties;
+    private final Spawns spawns;
+    private final FortressWardens wardens;
+    private final StubbornResistance resistance;
+
+    private final WardenDungeons<Object> dungeons;
+
+    public Q00511_AwlUnderFoot(
+            Reflections reflections,
+            Quests quests,
+            Items items,
+            Parties parties,
+            Spawns spawns,
+            FortressWardens wardens,
+            StubbornResistance resistance) {
+        this.quests = quests;
+        this.items = items;
+        this.parties = parties;
+        this.spawns = spawns;
+        this.wardens = wardens;
+        this.resistance = resistance;
+        final DungeonRow row = DungeonRow.builder()
+                .wardens(FortressWardens.ALL)
+                .firstTemplate(FIRST_TEMPLATE)
+                .build();
+        // Nothing is remembered of a run: the raid that dies tells which one is next.
+        dungeons = new WardenDungeons<>(reflections, parties, row, Object.class, Object::new);
+    }
+
+    @Override
+    public void register(ScriptRegistration on) {
+        // The marks are no items of the quest: who gives it up keeps them, and they are paid when it is begun anew.
+        final QuestRegistration quest = quests.define(on, 511);
+
+        for (int warden : FortressWardens.ALL) {
+            quest.start(warden)
+                    .unless(this::refusalOf, PAGES.stranger(), PAGES.undecided(), PAGES.bound())
+                    .requires(player -> player.getLevel() >= MIN_LEVEL, "FortressWarden-00.htm")
+                    .offer("FortressWarden-09.htm")
+                    .acceptAndShowAgain("FortressWarden-10.htm");
+            quest.talk(warden).atStep(FORTRESS_DUNGEON).run(this::talk);
+            quest.link(warden, "FortressWarden-11.htm", "FortressWarden-12.htm", "FortressWarden-13.htm")
+                    .atStep(FORTRESS_DUNGEON)
+                    .open();
+            quest.link(warden, "FortressWarden-15.htm").atStep(FORTRESS_DUNGEON).run(click -> {
+                click.progress().finishRepeatable();
+                click.open("FortressWarden-15.htm");
+            });
+            // It stands on the warden's own page too, where everybody can follow it.
+            on.npc(warden).link("enter", this::enter);
         }
 
-        @Override
-        public void run() {
-            try {
-                int spawnId;
-                if (world.getStatus() == 0) {
-                    spawnId = getRandomEntry(RAIDS1);
-                } else if (world.getStatus() == 1) {
-                    spawnId = getRandomEntry(RAIDS2);
-                } else {
-                    spawnId = getRandomEntry(RAIDS3);
-                }
+        dungeons.npc(on, PRISONERS).attack(resistance::answer);
+        for (int group = 0; group < RAIDS.size(); group++) {
+            final int next = group + 1;
+            dungeons.npc(on, RAIDS.get(group).stream().mapToInt(id -> id).toArray())
+                    .kill(kill -> raidDied(kill.npc(), next));
+        }
+    }
 
-                final Npc raid = addSpawn(spawnId, 53319, 245814, -6576, 0, false, 0, false, world.getInstanceId());
-                if (raid instanceof RaidBoss) {
-                    ((RaidBoss) raid).setUseRaidCurse(false);
-                }
-            } catch (Exception e) {
-                log.warn("Fortress AwlUnderFoot Raid Spawn error", e);
+    private Refusal refusalOf(Player player, Npc warden) {
+        return wardens.refusalOf(player, warden, PAGES);
+    }
+
+    private void talk(QuestTalk talk) {
+        final Player player = talk.player();
+        final Refusal refusal = refusalOf(player, talk.npc());
+        if (refusal != null) {
+            talk.open(refusal.page(), refusal.values());
+            return;
+        }
+
+        final long marks = items.count(player, DUNGEON_LEADERS_MARK);
+        if (marks == 0) {
+            talk.open("FortressWarden-10.htm");
+        } else if (items.exchange(
+                        player, Items.item(DUNGEON_LEADERS_MARK, marks), Items.rewardItem(KNIGHTS_EPAULETTE, marks))
+                .isDone()) {
+            talk.open("FortressWarden-14.htm");
+        }
+    }
+
+    private void enter(Click click) {
+        final Player leader = click.player();
+        if (dungeons.enter(leader, click.npc(), ENTRANCE, _ -> mayBegin(click))) {
+            FortressDungeonPause.begin(dungeons.templateOf(click.npc()));
+            planRaid(leader, 0);
+            click.open("FortressWarden-08.htm", Map.of("clan", leader.getClan().getName()));
+        }
+    }
+
+    private boolean mayBegin(Click click) {
+        final Refusal refusal = refusalAtTheGate(click.player(), click.npc());
+        if (refusal != null) {
+            click.open(refusal.page(), refusal.values());
+        }
+        return refusal == null;
+    }
+
+    private Refusal refusalAtTheGate(Player player, Npc warden) {
+        final Refusal refusal = wardens.refusalAtTheGate(player, warden, dungeons.templateOf(warden), PAGES);
+        if (refusal != null) {
+            return refusal;
+        }
+
+        if (!parties.leadsParty(player)) {
+            return new Refusal(
+                    "FortressWarden-04.htm",
+                    Map.of("leader", player.getParty().getLeader().getName()));
+        }
+        for (Player member : parties.partyOf(player)) {
+            if (!quests.of(member, getClass()).isStarted()) {
+                return new Refusal("FortressWarden-05.htm", Map.of("player", member.getName()));
+            }
+            if (!LocationUtil.checkIfInRange(REACH_OF_THE_LEADER, player, member, true)) {
+                return new Refusal("FortressWarden-06.htm", Map.of("player", member.getName()));
             }
         }
-    }
-
-    private static final boolean DEBUG = false;
-
-    private static final long RAID_SPAWN_DELAY = 120000;
-
-    /** The template of the dungeon behind each warden. */
-    private static final Map<Integer, Integer> DUNGEONS = new HashMap<>(21);
-
-    static {
-        DUNGEONS.put(35666, 22);
-        DUNGEONS.put(35698, 23);
-        DUNGEONS.put(35735, 24);
-        DUNGEONS.put(35767, 25);
-        DUNGEONS.put(35804, 26);
-        DUNGEONS.put(35835, 27);
-        DUNGEONS.put(35867, 28);
-        DUNGEONS.put(35904, 29);
-        DUNGEONS.put(35936, 30);
-        DUNGEONS.put(35974, 31);
-        DUNGEONS.put(36011, 32);
-        DUNGEONS.put(36043, 33);
-        DUNGEONS.put(36081, 34);
-        DUNGEONS.put(36118, 35);
-        DUNGEONS.put(36149, 36);
-        DUNGEONS.put(36181, 37);
-        DUNGEONS.put(36219, 38);
-        DUNGEONS.put(36257, 39);
-        DUNGEONS.put(36294, 40);
-        DUNGEONS.put(36326, 41);
-        DUNGEONS.put(36364, 42);
-    }
-
-    // QUEST ITEMS
-    private static final int DL_MARK = 9797;
-
-    // REWARDS
-    private static final int KNIGHT_EPALUETTE = 9912;
-
-    // MONSTER TO KILL -- Only last 3 Raids (lvl ordered) give DL_MARK
-    protected static final int[] RAIDS1 = {25572, 25575, 25578};
-    protected static final int[] RAIDS2 = {25579, 25582, 25585, 25588};
-    protected static final int[] RAIDS3 = {25589, 25592, 25593};
-
-    // Skill
-    private static final SkillHolder RAID_CURSE = new SkillHolder(5456, 1);
-
-    public Q00511_AwlUnderFoot() {
-        super(511);
-
-        for (int i : DUNGEONS.keySet()) {
-            addStartNpc(i);
-            addTalkId(i);
-        }
-
-        addKillId(RAIDS1);
-        addKillId(RAIDS2);
-        addKillId(RAIDS3);
-
-        for (int i = 25572; i <= 25595; i++) {
-            addAttackId(i);
-        }
-    }
-
-    private String checkConditions(Player player) {
-        if (DEBUG) {
-            return null;
-        }
-
-        final Party party = player.getParty();
-        if (party == null) {
-            return "FortressWarden-03.htm";
-        }
-
-        if (party.getLeader() != player) {
-            return getHtm(player, "FortressWarden-04.htm")
-                    .replace("%leader%", party.getLeader().getName());
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                final QuestState qs = getQuestState(partyMember, false);
-                if ((qs == null) || (qs.getCond() < 1)) {
-                    return getHtm(player, "FortressWarden-05.htm").replace("%player%", partyMember.getName());
-                }
-
-                if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    return getHtm(player, "FortressWarden-06.htm").replace("%player%", partyMember.getName());
-                }
-            }
-        }
-
         return null;
     }
 
-    private String checkFortCondition(Player player, Npc npc, boolean isEnter) {
-        final Fort fortress = npc.getFort();
-        final Integer dungeon = DUNGEONS.get(npc.getId());
-        if ((player == null) || (fortress == null) || (dungeon == null)) {
-            return "FortressWarden-01.htm";
-        }
-
-        if ((player.getClan() == null) || (player.getClan().getFortId() != fortress.getResidenceId())) {
-            return "FortressWarden-01.htm";
-        } else if (fortress.getFortState() == 0) {
-            return "FortressWarden-02a.htm";
-        } else if (fortress.getFortState() == 2) {
-            return "FortressWarden-02b.htm";
-        } else if (isEnter && FortressDungeonPause.isOn(dungeon)) {
-            return "FortressWarden-07.htm";
-        }
-
-        final Party party = player.getParty();
-        if (party == null) {
-            return "FortressWarden-03.htm";
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                if ((partyMember.getClan() == null)
-                        || (partyMember.getClan().getFortId() == 0)
-                        || (partyMember.getClan().getFortId() != fortress.getResidenceId())) {
-                    return getHtm(player, "FortressWarden-05.htm").replace("%player%", partyMember.getName());
-                }
+    private void planRaid(WorldObject inside, int group) {
+        final int run = inside.getInstanceId();
+        dungeons.around(inside).timers(inside).after(UNTIL_THE_NEXT_RAID, () -> {
+            final List<Integer> raids = RAIDS.get(group);
+            final int raid = raids.get(ClockBridge.random().nextInt(raids.size()));
+            if (spawns.spawn(raid, PRISON, run) instanceof Boss boss) {
+                spawns.liftRaidCurse(boss);
             }
-        }
-
-        return null;
+        });
     }
 
-    protected String enterInstance(Player player, int[] coords, Integer dungeon, String retValue) {
-        // check for existing instances for this player
-        InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-
-        // existing instance
-        if (world != null) {
-            if (!(world instanceof FAUWorld)) {
-                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
-                return "";
-            }
-
-            teleportPlayer(player, coords, world.getInstanceId());
-            return "";
+    private void raidDied(Npc raid, int next) {
+        if (next < RAIDS.size()) {
+            planRaid(raid, next);
+            return;
         }
 
-        // New instance
-        if (retValue != null) {
-            return retValue;
-        }
-
-        final String ret = checkConditions(player);
-        if (ret != null) {
-            return ret;
-        }
-
-        final Party party = player.getParty();
-        world = new FAUWorld();
-        final Instance instance = InstanceManager.getInstance().createDynamicInstance(dungeon);
-        world.setInstance(instance);
-        instance.setExitLoc(new Location(player));
-        FortressDungeonPause.begin(dungeon);
-        InstanceManager.getInstance().addWorld(world);
-        final int instanceId = world.getInstanceId();
-        log.info(
-                "Fortress AwlUnderFoot started {} Instance: {} created by player: {}",
-                dungeon,
-                instanceId,
-                player.getName());
-        world.timers().after(Duration.ofMillis(RAID_SPAWN_DELAY), new spawnRaid((FAUWorld) world));
-
-        // teleport players
-        if (player.getParty() == null) {
-            teleportPlayer(player, coords, instanceId);
-            world.addAllowed(player);
-        } else {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player partyMember : members) {
-                    teleportPlayer(partyMember, coords, instanceId);
-                    world.addAllowed(partyMember);
-                    getQuestState(partyMember, true);
-                }
+        for (Player fighter : dungeons.fightersBeside(raid)) {
+            if (quests.of(fighter, getClass()).isAtStep(FORTRESS_DUNGEON)) {
+                items.collect(fighter, raid, DUNGEON_LEADERS_MARK, MARKS, NO_LIMIT);
             }
         }
-
-        return getHtm(player, "FortressWarden-08.htm")
-                .replace("%clan%", player.getClan().getName());
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        if (event.equalsIgnoreCase("enter")) {
-            final int[] tele = new int[3];
-            tele[0] = 53322;
-            tele[1] = 246380;
-            tele[2] = -6580;
-            return enterInstance(player, tele, DUNGEONS.get(npc.getId()), checkFortCondition(player, npc, true));
-        }
-
-        final QuestState qs = getQuestState(player, true);
-        if (event.equalsIgnoreCase("FortressWarden-10.htm")) {
-            if (qs.isCond(0)) {
-                qs.startQuest();
-            }
-        } else if (event.equalsIgnoreCase("FortressWarden-15.htm")) {
-            qs.exitQuest(true, true);
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
-        final Playable attacker = (isSummon ? player.getSummon() : player);
-        if ((attacker.getLevel() - npc.getLevel()) >= 9) {
-            if ((attacker.getBuffCount() > 0) || (attacker.getDanceCount() > 0)) {
-                npc.setTarget(attacker);
-                npc.doSimultaneousCast(RAID_CURSE.getSkill());
-            } else if (player.getParty() != null) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    player.getParty().collectMembers(members);
-                    for (Player pmember : members) {
-                        if ((pmember.getBuffCount() > 0) || (pmember.getDanceCount() > 0)) {
-                            npc.setTarget(pmember);
-                            npc.doSimultaneousCast(RAID_CURSE.getSkill());
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof FAUWorld) {
-            final FAUWorld world = (FAUWorld) tmpworld;
-            if (ArrayUtils.contains(RAIDS3, npc.getId())) {
-                final Party party = player.getParty();
-                if (party != null) {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player pl : members) {
-                            // Whoever was called into the party later has not fought here.
-                            if (world.isAllowed(pl) && (pl.getInstanceId() == world.getInstanceId())) {
-                                rewardPlayer(pl);
-                            }
-                        }
-                    }
-                } else {
-                    rewardPlayer(player);
-                }
-
-                final Instance instanceObj = InstanceManager.getInstance().getInstance(world.getInstanceId());
-                instanceObj.setDuration(360000);
-                instanceObj.removeNpcs();
-            } else {
-                world.incStatus();
-                world.timers().after(Duration.ofMillis(RAID_SPAWN_DELAY), new spawnRaid(world));
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final String ret = checkFortCondition(player, npc, false);
-        if (ret != null) {
-            return ret;
-        }
-
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs != null) {
-            final int npcId = npc.getId();
-            final int cond = qs.getCond();
-            if (DUNGEONS.containsKey(npcId) && (cond == 0)) {
-                if (player.getLevel() >= 60) {
-                    htmltext = "FortressWarden-09.htm";
-                } else {
-                    htmltext = "FortressWarden-00.htm";
-                    qs.exitQuest(true);
-                }
-            } else if (DUNGEONS.containsKey(npcId) && (cond > 0) && (qs.getState() == State.STARTED)) {
-                final long count = getQuestItemsCount(player, DL_MARK);
-                if ((cond == 1) && (count > 0)) {
-                    htmltext = "FortressWarden-14.htm";
-                    takeItems(player, DL_MARK, -1);
-                    rewardItems(player, KNIGHT_EPALUETTE, count);
-                } else if ((cond == 1) && (count == 0)) {
-                    htmltext = "FortressWarden-10.htm";
-                }
-            }
-        }
-
-        return htmltext;
-    }
-
-    private void rewardPlayer(Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(1)) {
-            collectItems(player, DL_MARK, 140);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    private void teleportPlayer(Player player, int[] coords, int instanceId) {
-        player.setInstanceId(instanceId);
-        player.teleToLocation(coords[0], coords[1], coords[2]);
+        dungeons.around(raid).endIn(raid, TIME_TO_LEAVE);
     }
 }
