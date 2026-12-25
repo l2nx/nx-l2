@@ -4,8 +4,11 @@
  */
 package app.l2nx.highfive.chat;
 
+import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 /** What NPCs say. */
@@ -18,6 +21,16 @@ public class Speech {
     /** In the chat channel of players, not in that of NPCs. */
     public void sayInGeneralChat(Npc npc, NpcStringId line) {
         npc.say(ChatType.GENERAL, line);
+    }
+
+    /** In the shout channel of players, not in that of NPCs. */
+    public void sayInShoutChat(Npc npc, NpcStringId line) {
+        npc.say(ChatType.SHOUT, line);
+    }
+
+    /** Across the screen of everybody in the game. */
+    public void showToEverybody(NpcStringId line, Duration time) {
+        World.broadcastToAllOnlinePlayers(ScreenLineShown.of(line, time));
     }
 
     /** Only this player hears it. */
