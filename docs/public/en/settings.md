@@ -1470,9 +1470,53 @@ Where a player comes back to.
 
 The contest of the Seven Signs.
 
-| Setting             | Default | Meaning                                                                       |
-| ------------------- | ------- | ----------------------------------------------------------------------------- |
-| `mammons-announced` | `false` | whether everybody is told where the merchant and the blacksmith of Mammon are |
+| Setting                    | Default   | Meaning                                                                                                                                                        |
+| -------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mammons-announced`        | `false`   | whether everybody is told where the merchant and the blacksmith of Mammon are                                                                                  |
+| `mammons-only-for-winners` | `true`    | whether these two deal only with the side that has won and holds their seal                                                                                    |
+| `catacombs-always-open`    | `false`   | whether everybody may enter them at any time, on a side or not                                                                                                 |
+| `necropolises-always-open` | `false`   | whether everybody may enter them at any time, on a side or not                                                                                                 |
+| `max-contribution`         | `1000000` | points one player may bring in seal stones in one period                                                                                                       |
+| `dusk-closed-to-lords`     | `true`    | whether a clan that holds a castle is refused by Dusk                                                                                                          |
+| `dawn-fee`                 | `50000`   | in Adena, for who joins Dawn after the second class transfer without a castle of the clan; a certificate is taken instead, if there is one. 0 asks for neither |
+
+### certificate
+
+With one of these a player joins Dawn without the fee. The lord of a castle, if on the side of Dawn, buys them from the chamberlain.
+
+| Setting                  | Default | Meaning                               |
+| ------------------------ | ------- | ------------------------------------- |
+| `certificate.item`       | `6388`  | id of it                              |
+| `certificate.price`      | `1000`  | in Adena, of one                      |
+| `certificate.bundle`     | `10`    | how many are sold at once             |
+| `certificate.per-castle` | `300`   | how many a castle sells in one period |
+
+### gates
+
+What the defence of the gates and walls of a castle is multiplied by, depending on who holds the Seal of Strife.
+
+| Setting               | Default | Meaning                                       |
+| --------------------- | ------- | --------------------------------------------- |
+| `gates.dawn-physical` | `1.1`   | against physical attacks, while Dawn holds it |
+| `gates.dawn-magic`    | `1.1`   | against magic, while Dawn holds it            |
+| `gates.dusk-physical` | `0.8`   | against physical attacks, while Dusk holds it |
+| `gates.dusk-magic`    | `0.8`   | against magic, while Dusk holds it            |
+
+### festival
+
+The Festival of Darkness, held again and again while the sides compete. The times count from its beginning. Changed times hold from the next period on.
+
+| Setting                      | Default | Meaning                                                                                             |
+| ---------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `festival.min-party`         | `5`     | players a party needs                                                                               |
+| `festival.first-after`       | `2m`    | from the start of the server or of the period until parties may sign up                             |
+| `festival.pause`             | `20m`   | from the end of one festival to the beginning of the next; parties may sign up in it after a minute |
+| `festival.length`            | `18m`   | of a festival                                                                                       |
+| `festival.monsters-at`       | `2m`    | when the monsters come                                                                              |
+| `festival.gathered-at`       | `5m`    | when those without a target go to the middle                                                        |
+| `festival.more-monsters-at`  | `9m`    | when the archers come                                                                               |
+| `festival.gathered-again-at` | `12m`   | when those without a target go to the middle once more                                              |
+| `festival.chests-at`         | `15m`   | when the chests come                                                                                |
 
 ## l2nx.siege
 

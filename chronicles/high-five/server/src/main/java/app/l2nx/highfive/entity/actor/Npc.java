@@ -35,7 +35,6 @@ import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.Rates;
@@ -876,7 +875,7 @@ public class Npc extends Creature {
             }
             case 31113: // Merchant of Mammon
             {
-                if (FeatureConfig.ALT_STRICT_SEVENSIGNS) {
+                if (GameSettings.SEVEN_SIGNS.get().mammonsOnlyForWinners()) {
                     switch (compWinner) {
                         case SevenSigns.CABAL_DAWN: {
                             if ((playerCabal != compWinner) || (playerCabal != sealAvariceOwner)) {
@@ -906,7 +905,7 @@ public class Npc extends Creature {
             }
             case 31126: // Blacksmith of Mammon
             {
-                if (FeatureConfig.ALT_STRICT_SEVENSIGNS) {
+                if (GameSettings.SEVEN_SIGNS.get().mammonsOnlyForWinners()) {
                     switch (compWinner) {
                         case SevenSigns.CABAL_DAWN: {
                             if ((playerCabal != compWinner) || (playerCabal != sealGnosisOwner)) {

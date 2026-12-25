@@ -19,10 +19,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ResourceLock("GameSettings.CLAN")
 @ResourceLock("GameSettings.CLAN_HALL_SIEGE")
 @ResourceLock("GameSettings.FORT_SIEGE")
+@ResourceLock("GameSettings.FORTRESS")
 @ResourceLock("GameSettings.GRACIA")
 @ResourceLock("GameSettings.OLYMPIAD")
 @ResourceLock("GameSettings.PVP")
 @ResourceLock("GameSettings.RAID_BOSS")
+@ResourceLock("GameSettings.SEVEN_SIGNS")
 @ResourceLock("GameSettings.UNDERGROUND_COLISEUM")
 class SettingsOnPagesTest {
     static Stream<String> names() {
@@ -38,12 +40,19 @@ class SettingsOnPagesTest {
                 .orElseThrow();
         final String inTheGroup = name.substring(group.prefix().length() + 1);
 
-        final String unit = name.endsWith("-after") ? group == GameSettings.CLAN ? "d" : "m" : "";
-
-        try (ChangedSetting<?> _ = ChangedSetting.of(group, inTheGroup + "=4321" + unit)) {
+        try (ChangedSetting<?> _ = ChangedSetting.of(group, inTheGroup + "=4321" + unitOf(name))) {
             assertThat(SettingsOnPages.fill("at least %" + name + "%, %objectId%"))
                     .isEqualTo("at least 4321, %objectId%");
         }
+    }
+
+    /** The one the page counts in, nothing for what is no time. */
+    private static String unitOf(String name) {
+        return switch (name) {
+            case "l2nx.fortress.tribute-every" -> "h";
+            case "l2nx.seven-signs.festival.length", "l2nx.seven-signs.festival.pause" -> "m";
+            default -> name.endsWith("-after") ? name.startsWith("l2nx.clan.") ? "d" : "m" : "";
+        };
     }
 
     @ParameterizedTest

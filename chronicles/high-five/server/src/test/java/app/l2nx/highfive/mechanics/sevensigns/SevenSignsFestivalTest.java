@@ -19,7 +19,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
@@ -75,16 +74,15 @@ import org.springframework.data.util.Streamable;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("FeatureConfig")
+@ResourceLock("GameSettings.SEVEN_SIGNS")
 @ResourceLock("SevenSignsFestival")
 class SevenSignsFestivalTest {
     private static final long MANAGER_START = 120_000;
     private static final long CYCLE = 2_280_000;
+    private static final long SIGNUP = 1_140_000;
     private static final long LENGTH = 1_080_000;
     private static final long FIRST_SPAWN = 120_000;
-    private static final long FIRST_SWARM = 300_000;
     private static final long SECOND_SPAWN = 540_000;
-    private static final long SECOND_SWARM = 720_000;
     private static final long CHEST_SPAWN = 900_000;
     private static final long STEP = 1000;
     private static final int RESTORED_CYCLE = 7;
@@ -94,7 +92,6 @@ class SevenSignsFestivalTest {
     private static final UUID SEVEN_SIGNS_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
     private static final UUID FESTIVAL_ID = AggregateIds.named(SevenSignsFestivalAggregate.TYPE);
 
-    private final long[] savedConfig = new long[8];
     private final SevenSignsFestivalScoreRepository scores = mock(SevenSignsFestivalScoreRepository.class);
     private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
     private final DataAccessStrategy updates = mock(DataAccessStrategy.class);
@@ -104,14 +101,11 @@ class SevenSignsFestivalTest {
     private MockedStatic<SpawnTable> spawnTables;
     private MockedConstruction<Spawn> spawns;
     private SevenSignsFestival festival;
-    private long signupDelay;
     private long now;
 
     @BeforeEach
     void startFestival() {
         items.template(Inventory.ANCIENT_ADENA_ID, "is_stackable", true);
-        saveConfig();
-        configure();
         when(signs.getMilliToPeriodChange()).thenReturn(Long.MAX_VALUE);
         sevenSigns = mockStatic(SevenSigns.class);
         sevenSigns.when(SevenSigns::getInstance).thenReturn(signs);
@@ -120,7 +114,6 @@ class SevenSignsFestivalTest {
         final FestivalMonster monster = mock(FestivalMonster.class, RETURNS_DEEP_STUBS);
         spawns = mockConstruction(
                 Spawn.class, (spawn, context) -> when(spawn.doSpawn()).thenReturn(monster));
-        signupDelay = signupDelay();
         // A linked save writes through it, so nothing stays linked for the next test.
         when(template.insertAll(any()))
                 .thenAnswer(
@@ -143,7 +136,6 @@ class SevenSignsFestivalTest {
         spawns.close();
         spawnTables.close();
         sevenSigns.close();
-        restoreConfig();
     }
 
     @Nested
@@ -500,7 +492,7 @@ class SevenSignsFestivalTest {
     class Cycle {
         @Test
         void cycle_shouldRunEveryStageOnItsTimer_whenParticipantsSignedUp() {
-            final long closeSignup = start() + MANAGER_START + signupDelay;
+            final long closeSignup = start() + MANAGER_START + SIGNUP;
             signUp();
 
             at(closeSignup - 1);
@@ -538,8 +530,8 @@ class SevenSignsFestivalTest {
 
         @Test
         void cycle_shouldWaitAnotherSignup_whenNobodySignedUp() {
-            final long closeSignup = start() + MANAGER_START + signupDelay;
-            final long retry = closeSignup + Math.max(0, CYCLE - signupTime());
+            final long closeSignup = start() + MANAGER_START + SIGNUP;
+            final long retry = closeSignup + CYCLE - SIGNUP;
 
             at(closeSignup + 1);
             signUp();
@@ -558,9 +550,9 @@ class SevenSignsFestivalTest {
             final long end = festivalOverlappingTheNextTick();
             signUp();
 
-            at(end + signupDelay - 1);
+            at(end + SIGNUP - 1);
             assertThat(initialized()).isFalse();
-            at(end + signupDelay);
+            at(end + SIGNUP);
             assertThat(initialized()).isTrue();
         }
 
@@ -570,7 +562,7 @@ class SevenSignsFestivalTest {
                     () -> festival.getFestivalManagerSchedule().cancel(false));
             signUp();
 
-            at(end + signupDelay);
+            at(end + SIGNUP);
 
             assertThat(initialized()).isFalse();
         }
@@ -582,8 +574,8 @@ class SevenSignsFestivalTest {
         // Nobody signs up in time, so the festival starts on the retry, which falls on the next tick: that tick
         // comes while the cycle runs. Returns when that festival ends.
         private long festivalOverlappingTheNextTick(Runnable whileRunning) {
-            final long closeSignup = start() + MANAGER_START + signupDelay;
-            final long retry = closeSignup + CYCLE - signupTime();
+            final long closeSignup = start() + MANAGER_START + SIGNUP;
+            final long retry = closeSignup + CYCLE - SIGNUP;
             final long end = retry + LENGTH;
             at(closeSignup + 1);
             signUp();
@@ -602,15 +594,6 @@ class SevenSignsFestivalTest {
 
     private boolean inProgress() {
         return WorldLoopExtension.callInPass(festival::isFestivalInProgress);
-    }
-
-    private static long signupTime() {
-        return WorldLoopExtension.callInPass(SevenSignsFestival::festivalSignupTime);
-    }
-
-    // A negative signup time runs the close at once.
-    private static long signupDelay() {
-        return Math.max(0, signupTime());
     }
 
     private long start() {
@@ -636,38 +619,5 @@ class SevenSignsFestivalTest {
 
     private void signUp() {
         WorldLoopExtension.runInPass(() -> festival.duskFestivalParticipants.put(0, new ArrayList<>()));
-    }
-
-    private static void configure() {
-        FeatureConfig.ALT_FESTIVAL_MANAGER_START = MANAGER_START;
-        FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH = CYCLE;
-        FeatureConfig.ALT_FESTIVAL_LENGTH = LENGTH;
-        FeatureConfig.ALT_FESTIVAL_FIRST_SPAWN = FIRST_SPAWN;
-        FeatureConfig.ALT_FESTIVAL_FIRST_SWARM = FIRST_SWARM;
-        FeatureConfig.ALT_FESTIVAL_SECOND_SPAWN = SECOND_SPAWN;
-        FeatureConfig.ALT_FESTIVAL_SECOND_SWARM = SECOND_SWARM;
-        FeatureConfig.ALT_FESTIVAL_CHEST_SPAWN = CHEST_SPAWN;
-    }
-
-    private void saveConfig() {
-        savedConfig[0] = FeatureConfig.ALT_FESTIVAL_MANAGER_START;
-        savedConfig[1] = FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH;
-        savedConfig[2] = FeatureConfig.ALT_FESTIVAL_LENGTH;
-        savedConfig[3] = FeatureConfig.ALT_FESTIVAL_FIRST_SPAWN;
-        savedConfig[4] = FeatureConfig.ALT_FESTIVAL_FIRST_SWARM;
-        savedConfig[5] = FeatureConfig.ALT_FESTIVAL_SECOND_SPAWN;
-        savedConfig[6] = FeatureConfig.ALT_FESTIVAL_SECOND_SWARM;
-        savedConfig[7] = FeatureConfig.ALT_FESTIVAL_CHEST_SPAWN;
-    }
-
-    private void restoreConfig() {
-        FeatureConfig.ALT_FESTIVAL_MANAGER_START = savedConfig[0];
-        FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH = savedConfig[1];
-        FeatureConfig.ALT_FESTIVAL_LENGTH = savedConfig[2];
-        FeatureConfig.ALT_FESTIVAL_FIRST_SPAWN = savedConfig[3];
-        FeatureConfig.ALT_FESTIVAL_FIRST_SWARM = savedConfig[4];
-        FeatureConfig.ALT_FESTIVAL_SECOND_SPAWN = savedConfig[5];
-        FeatureConfig.ALT_FESTIVAL_SECOND_SWARM = savedConfig[6];
-        FeatureConfig.ALT_FESTIVAL_CHEST_SPAWN = savedConfig[7];
     }
 }

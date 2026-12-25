@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.siege;
 
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
@@ -39,6 +39,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.sevensigns.SevenSignsSettings;
 
 /** What a siege makes of the doors and walls of a castle, a fort and a clan hall. */
 public final class Gates {
@@ -67,13 +68,13 @@ public final class Gates {
     }
 
     public static double pDefMultiplier() {
-        return ofSealOfStrife(
-                FeatureConfig.ALT_SIEGE_DAWN_GATES_PDEF_MULT, FeatureConfig.ALT_SIEGE_DUSK_GATES_PDEF_MULT);
+        final SevenSignsSettings.Gates gates = GameSettings.SEVEN_SIGNS.get().gates();
+        return ofSealOfStrife(gates.dawnPhysical(), gates.duskPhysical());
     }
 
     public static double mDefMultiplier() {
-        return ofSealOfStrife(
-                FeatureConfig.ALT_SIEGE_DAWN_GATES_MDEF_MULT, FeatureConfig.ALT_SIEGE_DUSK_GATES_MDEF_MULT);
+        final SevenSignsSettings.Gates gates = GameSettings.SEVEN_SIGNS.get().gates();
+        return ofSealOfStrife(gates.dawnMagic(), gates.duskMagic());
     }
 
     /** The gates depend on who holds the Seal of Strife. */

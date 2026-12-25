@@ -31,6 +31,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CastleData;
@@ -100,7 +101,7 @@ public class SiegeManager {
     private final CastleSiegeRuinRepository ruinRepository;
     private final CastleSiegeHeadquartersRepository headquartersRepository;
     private final JdbcAggregateOperations template;
-    private final SiegeSettings settings;
+    private final SiegeSettings settings = GameSettings.SIEGE.get();
 
     public SiegeManager(
             CastleSiegeClanRepository siegeClanRepository,
@@ -108,15 +109,13 @@ public class SiegeManager {
             CastleSiegeRepository courseRepository,
             CastleSiegeRuinRepository ruinRepository,
             CastleSiegeHeadquartersRepository headquartersRepository,
-            JdbcAggregateOperations template,
-            SiegeSettings settings) {
+            JdbcAggregateOperations template) {
         this.siegeClanRepository = siegeClanRepository;
         this.trapUpgradeRepository = trapUpgradeRepository;
         this.courseRepository = courseRepository;
         this.ruinRepository = ruinRepository;
         this.headquartersRepository = headquartersRepository;
         this.template = template;
-        this.settings = settings;
         instance = this;
     }
 

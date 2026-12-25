@@ -21,7 +21,6 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -190,10 +189,6 @@ public class FestivalGuide extends Npc {
         html.replace("%festivalType%", SevenSignsFestival.getFestivalName(festivalType));
         html.replace(
                 "%cycleMins%", String.valueOf(SevenSignsFestival.getInstance().getMinsToNextCycle()));
-        if (!isDescription && "2b".equals(value + suffix)) {
-            html.replace("%minFestivalPartyMembers%", String.valueOf(FeatureConfig.ALT_FESTIVAL_MIN_PLAYER));
-        }
-
         if (value == 5) {
             html.replace("%statsTable%", getStatsTable());
         }

@@ -73,7 +73,6 @@ import java.util.List;
 public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
-            new Settings(FeatureConfig.class, FeatureConfig::load),
             new Settings(GeneralConfig.class, GeneralConfig::load),
             new Settings(PlayerConfig.class, PlayerConfig::load),
             new Settings(AutoPlayConfig.class, AutoPlayConfig::load),

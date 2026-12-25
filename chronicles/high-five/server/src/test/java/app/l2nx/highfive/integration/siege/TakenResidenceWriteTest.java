@@ -60,6 +60,7 @@ import org.springframework.transaction.support.DefaultTransactionStatus;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("GameSettings.CLAN")
+@ResourceLock("GameSettings.FORTRESS")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class TakenResidenceWriteTest extends RepositoryTest {
