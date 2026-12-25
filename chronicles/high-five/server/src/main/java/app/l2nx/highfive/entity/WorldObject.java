@@ -98,6 +98,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     long components0;
     long components1;
     long components2;
+    long components3;
 
     public WorldObject(int objectId) {
         setInstanceType(InstanceType.WorldObject);
