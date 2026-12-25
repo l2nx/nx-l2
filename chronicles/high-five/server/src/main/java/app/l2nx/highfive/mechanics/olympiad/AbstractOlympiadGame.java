@@ -126,7 +126,7 @@ public abstract class AbstractOlympiadGame {
         if (tie) {
             match.winners(List.of())
                     .losers(List.of())
-                    .tied(Stream.concat(sideOne.stream(), sideTwo.stream()).toList());
+                    .tied(sideOne);
         } else {
             match.winners(winside == 1 ? sideOne : sideTwo)
                     .losers(winside == 1 ? sideTwo : sideOne)

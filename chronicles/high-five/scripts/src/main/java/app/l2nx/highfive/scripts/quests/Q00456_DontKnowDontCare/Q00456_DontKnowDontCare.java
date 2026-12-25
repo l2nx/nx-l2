@@ -175,7 +175,7 @@ public final class Q00456_DontKnowDontCare implements Script {
         final List<Player> channel = parties.raidOf(killer);
         final Set<Integer> fighters = channel.stream()
                 .filter(boss::isInAggroList)
-                .filter(member -> LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, boss, member, true))
+                .filter(member -> LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, killer, member, true))
                 .map(WorldObject::getObjectId)
                 .collect(Collectors.toSet());
         if ((channel.size() >= MIN_PLAYERS) && !fighters.isEmpty()) {

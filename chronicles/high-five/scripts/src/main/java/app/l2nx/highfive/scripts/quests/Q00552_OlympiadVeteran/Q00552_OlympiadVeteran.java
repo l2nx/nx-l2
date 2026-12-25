@@ -128,7 +128,7 @@ public final class Q00552_OlympiadVeteran implements Script {
 
     /** A certificate that is lost counts by its matches, one from before the matches were counted by itself. */
     private boolean isProven(Player player, QuestProgress progress, Kind kind) {
-        return items.has(player, kind.certificate) || (progress.get(kind.matches) >= MATCHES_OF_A_KIND);
+        return items.has(player, kind.certificate);
     }
 
     private List<ItemHolder> certificatesOf(Player player) {

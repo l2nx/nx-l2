@@ -134,7 +134,6 @@ public class OfferingCourse {
             progress.advanceTo(DEFEAT_THE_BOSS);
         }
         if (calls.isTaken()) {
-            progress.set(STILL_TO_LAY, 1);
             return "-03.html";
         }
         items.take(player, offering.offering(), 1);
