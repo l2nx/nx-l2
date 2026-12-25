@@ -27,7 +27,6 @@ import app.l2nx.highfive.config.ClassBalanceSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -41,7 +40,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.shape.Shapes;
 import java.util.Arrays;
-import java.util.Map;
 
 @SingleWriter
 public class CreatureStat {
@@ -251,18 +249,6 @@ public class CreatureStat {
         return (int) (val + .5);
     }
 
-    /** What the class of a playable attacker makes of the magical defence of everybody but a player, 1 without a skill. */
-    public static double defenceAgainst(Damageable attacker, Skill skill) {
-        WorldPartition.assertOwner();
-        if ((skill == null) || (attacker == null) || !attacker.isPlayable()) {
-            return 1;
-        }
-        final Map<PlayerClass, Float> ofTheClasses = skill.isMagic()
-                ? GameSettings.CLASS_BALANCE.get().pve().magic().defence()
-                : GameSettings.CLASS_BALANCE.get().pve().physicalSkill().defence();
-        return ClassBalanceSettings.factorOf(ofTheClasses, attacker.controller().getPlayerClass());
-    }
-
     public double getMDef(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         double defence = template().getBaseMDef();
@@ -270,8 +256,6 @@ public class CreatureStat {
         if (activeChar.isRaid()) {
             defence *= GameSettings.RAID_BOSS.get().strength().magicDefence() / 100;
         }
-
-        defence *= defenceAgainst(target, skill);
 
         return calc(Stat.MAGIC_DEFENCE, defence, target, skill);
     }
@@ -408,32 +392,6 @@ public class CreatureStat {
     public double getPDef(Damageable target) {
         WorldPartition.assertOwner();
         final RaidBossSettings.Strength strength = GameSettings.RAID_BOSS.get().strength();
-        if (activeChar.isPlayable() && (target != null)) {
-            if (target.isPlayable()) {
-                return ClassBalanceSettings.factorOf(
-                                GameSettings.CLASS_BALANCE.get().pvp().attack().defence(),
-                                activeChar.controller().getPlayerClass())
-                        * calc(
-                                Stat.POWER_DEFENCE,
-                                activeChar.isRaid()
-                                        ? template().getBasePDef() * (strength.physicalDefence() / 100)
-                                        : template().getBasePDef(),
-                                target,
-                                null);
-            }
-
-            return ClassBalanceSettings.factorOf(
-                            GameSettings.CLASS_BALANCE.get().pve().attack().defence(),
-                            activeChar.controller().getPlayerClass())
-                    * calc(
-                            Stat.POWER_DEFENCE,
-                            activeChar.isRaid()
-                                    ? template().getBasePDef() * (strength.physicalDefence() / 100)
-                                    : template().getBasePDef(),
-                            target,
-                            null);
-        }
-
         return calc(
                 Stat.POWER_DEFENCE,
                 activeChar.isRaid()

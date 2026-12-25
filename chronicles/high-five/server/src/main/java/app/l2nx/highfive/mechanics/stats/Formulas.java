@@ -27,6 +27,7 @@ import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.combat.HitInterrupts;
 import app.l2nx.highfive.config.ClassBalanceSettings;
+import app.l2nx.highfive.config.ClassBalanceSettings.Hits;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.HitConditionBonusData;
@@ -37,6 +38,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
@@ -74,6 +76,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.MathUtil;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 /**
@@ -336,6 +339,18 @@ public class Formulas {
         return (target instanceof Attackable monster) && !monster.isRaid() && !monster.isRaidMinion();
     }
 
+    /** What the class of a playable makes of its defence, 1 for all others. */
+    private static float defenceOfTheClass(
+            Creature attacker, Damageable target, Function<Hits, Map<PlayerClass, Float>> against) {
+        if (!target.isPlayable()) {
+            return 1;
+        }
+        final ClassBalanceSettings balance = GameSettings.CLASS_BALANCE.get();
+        final Hits hits = attacker.isPlayable() ? balance.pvp() : balance.pve();
+        return ClassBalanceSettings.factorOf(
+                against.apply(hits), target.controller().getPlayerClass());
+    }
+
     public static double calcBlowDamage(Creature attacker, Damageable target, Skill skill, byte shld, boolean ss) {
         double defence = target.getPDef(attacker);
 
@@ -368,9 +383,6 @@ public class Formulas {
                     attacker.controller().getPlayerClass());
 
             defence *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
-            defence *= ClassBalanceSettings.factorOf(
-                    GameSettings.CLASS_BALANCE.get().pvp().blow().defence(),
-                    target.controller().getPlayerClass());
         }
 
         if (isPvE) {
@@ -379,11 +391,7 @@ public class Formulas {
                     attacker.controller().getPlayerClass());
         }
 
-        if (attacker.isAttackable() && target.isPlayable()) {
-            defence *= ClassBalanceSettings.factorOf(
-                    GameSettings.CLASS_BALANCE.get().pve().blow().defence(),
-                    target.controller().getPlayerClass());
-        }
+        defence *= defenceOfTheClass(attacker, target, hits -> hits.blow().defence());
 
         final double baseMod = ((77 * (power + (attacker.getPAtk(target) * ssboost))) / defence);
 
@@ -441,10 +449,10 @@ public class Formulas {
                     attacker.controller().getPlayerClass());
 
             defence *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
-            defence *= ClassBalanceSettings.factorOf(
-                    GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().defence(),
-                    target.controller().getPlayerClass());
         }
+
+        defence *=
+                defenceOfTheClass(attacker, target, hits -> hits.physicalSkill().defence());
 
         final double baseMod = ((77 * (skill.getPower(isPvP, isPvE) + attacker.getPAtk(target))) / defence) * ssboost;
 
@@ -486,10 +494,10 @@ public class Formulas {
             defence *= (skill == null)
                     ? target.calcStat(Stat.PVP_PHYSICAL_DEF, 1, null, null)
                     : target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
-            defence *= ClassBalanceSettings.factorOf(
-                    GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().defence(),
-                    target.controller().getPlayerClass());
         }
+        defence *= defenceOfTheClass(
+                attacker, target, hits -> (skill == null ? hits.attack() : hits.physicalSkill()).defence());
+
         final CombatSettings settings = GameSettings.COMBAT.get();
         final boolean shieldTakesFromDamage = settings.shieldTakesFromDamage();
 
@@ -650,16 +658,12 @@ public class Formulas {
         if (isPvP) {
             if (skill.isMagic()) {
                 mDef *= target.calcStat(Stat.PVP_MAGICAL_DEF, 1, null, null);
-                mDef *= ClassBalanceSettings.factorOf(
-                        GameSettings.CLASS_BALANCE.get().pvp().magic().defence(),
-                        target.controller().getPlayerClass());
             } else {
                 mDef *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
-                mDef *= ClassBalanceSettings.factorOf(
-                        GameSettings.CLASS_BALANCE.get().pvp().physicalSkill().defence(),
-                        target.controller().getPlayerClass());
             }
         }
+        mDef *= defenceOfTheClass(
+                attacker, target, hits -> (skill.isMagic() ? hits.magic() : hits.physicalSkill()).defence());
 
         mAtk *= bss ? 4 : sps ? 2 : 1;
 

@@ -5,9 +5,12 @@
 package app.l2nx.highfive.mechanics.stats;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -15,14 +18,22 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.stat.CreatureStat;
+import app.l2nx.highfive.entity.actor.stat.NpcStat;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.type.ArmorType;
+import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import java.util.List;
 import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +44,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
+@ResourceLock("GameSettings.CLASS_BALANCE")
 @ResourceLock("GameSettings.COMBAT")
 @ResourceLock("GameSettings.HIGHER_MONSTERS")
 class FormulasTest {
@@ -146,6 +158,90 @@ class FormulasTest {
             assertThat(damage(minion, player(60))).containsOnly(1);
             assertThat(damage(monster(80), null)).containsOnly(1);
             assertThat(Formulas.penaltyOfResistance(player(60), monster(77))).isEqualTo(1);
+        }
+    }
+
+    /** What a setting of the class balance names is what it changes, and nothing else. */
+    @Nested
+    class DefenceOfAClass {
+        private static final List<String> SETTINGS = List.of(
+                "pvp.attack", "pvp.physical-skill", "pvp.magic", "pve.attack", "pve.physical-skill", "pve.magic");
+
+        private final Player victim = creature(Player.class);
+        private ChangedSetting<CombatSettings> spellsHit;
+
+        @BeforeEach
+        void noSpellFails() {
+            spellsHit = ChangedSetting.of(GameSettings.COMBAT, "magic-can-fail=false");
+            when(victim.isPlayable()).thenReturn(true);
+            when(victim.controller()).thenReturn(victim);
+            when(victim.getPlayerClass()).thenReturn(PlayerClass.ARCHMAGE);
+            when(victim.getPDef(any())).thenReturn(100.0);
+            when(victim.getMDef(any(), any())).thenReturn(100.0);
+        }
+
+        @AfterEach
+        void restore() {
+            spellsHit.close();
+        }
+
+        private static <T extends Creature> T creature(Class<T> kind) {
+            final T creature = mock(kind);
+            final CreatureStat stat = kind == Player.class ? mock(PlayerStat.class) : mock(NpcStat.class);
+            doReturn(stat).when(creature).getStat();
+            when(creature.calcStat(any(), anyDouble(), any(), any())).thenAnswer(call -> call.getArgument(1));
+            return creature;
+        }
+
+        private static Creature attacker(boolean player) {
+            final Creature attacker = player ? creature(Player.class) : creature(Attackable.class);
+            if (player) {
+                when(attacker.isPlayable()).thenReturn(true);
+                when(attacker.controller()).thenReturn((Player) attacker);
+                when(((Player) attacker).getPlayerClass()).thenReturn(PlayerClass.DUELIST);
+            }
+            when(attacker.getAttackType()).thenReturn(WeaponType.SWORD);
+            when(attacker.getRandomDamageMultiplier()).thenReturn(1.0);
+            when(attacker.getPAtk(any())).thenReturn(1_000.0);
+            when(attacker.getMAtk(any(), any())).thenReturn(1_000.0);
+            return attacker;
+        }
+
+        private double damage(Creature attacker, String hit) {
+            final Skill skill = mock(Skill.class);
+            when(skill.getPower(any(), any(), anyBoolean(), anyBoolean())).thenReturn(100.0);
+            when(skill.isMagic()).thenReturn(hit.equals("spell"));
+            return switch (hit) {
+                case "blow" -> Formulas.calcPhysDam(attacker, victim, null, (byte) 0, false, false);
+                case "skill" -> Formulas.calcPhysDam(attacker, victim, skill, (byte) 0, false, false);
+                default -> Formulas.calcMagicDam(attacker, victim, skill, (byte) 0, false, false, false);
+            };
+        }
+
+        @ParameterizedTest(name = "a {1}, from a player: {0}, only by {2}")
+        @CsvSource({
+            "true, blow, pvp.attack",
+            "true, skill, pvp.physical-skill",
+            "true, spell, pvp.magic",
+            "true, skill of magic attack, pvp.physical-skill",
+            "false, blow, pve.attack",
+            "false, skill, pve.physical-skill",
+            "false, spell, pve.magic",
+            "false, skill of magic attack, pve.physical-skill"
+        })
+        void damage_shouldBeHalf_whenTheClassHasTwiceTheDefenceAgainstIt(boolean player, String hit, String setting) {
+            final Creature attacker = attacker(player);
+            final double whole = damage(attacker, hit);
+            assertThat(whole).isPositive();
+
+            for (String each : SETTINGS) {
+                try (ChangedSetting<?> _ =
+                        ChangedSetting.of(GameSettings.CLASS_BALANCE, each + ".defence.archmage=2")) {
+                    assertThat(damage(attacker, hit))
+                            .as(each)
+                            .isCloseTo(each.equals(setting) ? whole / 2 : whole, within(0.001));
+                }
+            }
         }
     }
 
