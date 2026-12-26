@@ -24,6 +24,7 @@
 package app.l2nx.highfive.world.spawn;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Boss;
+import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.script.Monsters;
@@ -115,6 +117,20 @@ public class Spawns {
         final RandomGenerator random = ClockBridge.random();
         final int steps = random.nextInt(LEAST_OFFSET, MOST_OFFSET + 1);
         return random.nextBoolean() ? -steps : steps;
+    }
+
+    /**
+     * A trap of nobody, which stays until it is disarmed or goes off.
+     *
+     * @param reflection 0 for the open world
+     */
+    public Trap layTrap(int npcId, Location place, int reflection) {
+        final Trap trap = new Trap(NpcData.getInstance().getTemplate(npcId), reflection, -1);
+        Health.fillHpMp(trap);
+        trap.setInvul(true);
+        trap.setHeading(place.getHeading());
+        trap.spawnMe(place.getX(), place.getY(), place.getZ());
+        return trap;
     }
 
     /** @param group of minions, as the parameters of the leader in the datapack name it */

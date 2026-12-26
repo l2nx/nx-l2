@@ -26,7 +26,6 @@ package app.l2nx.highfive.mechanics.script;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -2892,13 +2891,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return
      */
     public Trap addTrap(int trapId, int x, int y, int z, int heading, int instanceId) {
-        final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(trapId);
-        final Trap trap = new Trap(npcTemplate, instanceId, -1);
-        Health.fillHpMp(trap);
-        trap.setInvul(true);
-        trap.setHeading(heading);
-        trap.spawnMe(x, y, z);
-        return trap;
+        return SPAWNS.layTrap(trapId, new Location(x, y, z, heading), instanceId);
     }
 
     /**

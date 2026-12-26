@@ -7,6 +7,7 @@ package app.l2nx.highfive.script;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.TrapAction;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -268,6 +270,15 @@ public final class NpcHooks {
                 EventType.ON_NPC_MOVE_ROUTE_FINISHED,
                 OnNpcMoveRouteFinished::npc,
                 (OnNpcMoveRouteFinished route) -> handler.accept(route.npc()));
+    }
+
+    /** The disarmed trap has left the world by then, but still names its reflection. */
+    public NpcHooks disarmed(Consumer<Npc> handler) {
+        return listen("disarmed trap", EventType.ON_TRAP_ACTION, OnTrapAction::trap, (OnTrapAction event) -> {
+            if (event.action() == TrapAction.TRAP_DISARMED) {
+                handler.accept(event.trap());
+            }
+        });
     }
 
     /** Another NPC near it has told this, see {@link ScriptEvents#send}. */

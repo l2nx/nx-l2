@@ -17,16 +17,36 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Trap;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.util.StatSet;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
 class SpawnsTest {
@@ -105,6 +125,45 @@ class SpawnsTest {
 
             minions.verify(() -> MinionList.spawnMinion(leader, 22_695));
             minions.verify(() -> MinionList.spawnMinion(leader, 22_696));
+        }
+    }
+
+    @Nested
+    @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+    @Execution(ExecutionMode.SAME_THREAD)
+    @ResourceLock(ClockBridgeExtension.LOCK)
+    @ResourceLock(WorldLoopExtension.LOCK)
+    class LayTrap {
+        private static final int TRAP = 18_378;
+
+        @Test
+        void layTrap_shouldLayATrapOfNobodyThatNothingHurtsOrEnds() {
+            new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
+            final NpcTemplate template = new NpcTemplate(new StatSet(Map.of("id", TRAP, "baseHpMax", 1_000)));
+            template.setSkills(Map.of());
+            template.setParameters(new StatSet());
+            final NpcData data = mock(NpcData.class);
+            when(data.getTemplate(TRAP)).thenReturn(template);
+
+            try (MockedStatic<NpcData> npcs = mockStatic(NpcData.class);
+                    MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class, RETURNS_DEEP_STUBS);
+                    MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class, RETURNS_DEEP_STUBS)) {
+                npcs.when(NpcData::getInstance).thenReturn(data);
+                WorldLoopExtension.runInPass(() -> {
+                    final int reflection = new InstanceManager(ScriptPlay.timers())
+                            .createDynamicInstance(0)
+                            .getId();
+
+                    final Trap trap = spawns.layTrap(TRAP, new Location(143_680, 142_608, -11_886, 500), reflection);
+
+                    assertThat(World.findObject(trap.getObjectId())).isSameAs(trap);
+                    assertThat(trap.getLocation()).isEqualTo(new Location(143_680, 142_608, -11_886, 500, reflection));
+                    assertThat(trap.getOwner()).isNull();
+                    assertThat(trap.hasLifeTime()).isFalse();
+                    assertThat(trap.isInvul()).isTrue();
+                    assertThat(trap.vitals().hp()).isEqualTo(trap.getMaxHp());
+                });
+            }
         }
     }
 
