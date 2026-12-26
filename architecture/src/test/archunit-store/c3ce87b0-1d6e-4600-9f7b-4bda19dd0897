@@ -1,0 +1,9 @@
+Class <app.l2nx.highfive.entity.actor.tasks.attackable.OnKillNotifyTask> is used by no other production type
+Class <app.l2nx.highfive.entity.actor.tasks.creature.UsePotionTask> is used by no other production type
+Class <app.l2nx.highfive.entity.item.holders.UniqueItemHolder> is used by no other production type
+Class <app.l2nx.highfive.mechanics.conditions.ConditionItemId> is used by no other production type
+Class <app.l2nx.highfive.mechanics.conditions.ConditionPlayerBaseStats> is used by no other production type
+Class <app.l2nx.highfive.mechanics.conditions.ConditionSlotItemType> is used by no other production type
+Class <app.l2nx.highfive.mechanics.conditions.ConditionTargetNone> is used by no other production type
+Class <app.l2nx.highfive.mechanics.skill.enums.EnchantSkillType> is used by no other production type
+Class <app.l2nx.highfive.scripts.handlers.chat.commands.voiced.CastleHandler> is used by no other production type

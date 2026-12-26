@@ -71,6 +71,33 @@ with the identifier the upstream header states (`MIT` or `GPL-3.0-or-later`).
 - **Java conventions** (Lombok allow-list, field naming, records, SLF4J logging) are
   [spec 007](docs/specs/007-java-conventions.md); `lombok.config` and an ArchUnit test enforce what they can.
 
+## Code quality
+
+A change leaves the code no worse than it was. What counts is the change: nobody has to repair old code in passing. The
+simplest solution that meets the requirement wins, and what the repository already has is used, not written again.
+
+| What does not pass                      | Limit                                          | Checked by                      |
+| --------------------------------------- | ---------------------------------------------- | ------------------------------- |
+| A production type nobody uses           | any new one; its use by a test alone is none   | `UsedTypeRules`                 |
+| `@Disabled` on a test                   | any new one: repair the test or delete it      | `TestCodeRules`                 |
+| `Thread.sleep`, `TimeUnit.sleep`        | any new one in test code: wait for a condition | `TestCodeRules`                 |
+| Layers, borders of a slice, names       | any new violation                              | ArchUnit tests of the server    |
+| A new method                            | cognitive complexity over 15                   | comparison with the old version |
+| An old method                           | gets over 15, or was and grows by more than 2  | comparison with the old version |
+| Copied code                             | from 10 new lines the repository already has   | comparison with the old version |
+| An empty `catch`                        | any new one without a comment that says why    | comparison with the old version |
+| A bug, a vulnerability, copies over 3 % | any new one                                    | SonarQube, before the merge     |
+
+- **The rules over the whole repository** are the tests of the project `:architecture`; `./gradlew build` and CI run them with
+  everything else, `./gradlew :architecture:test` runs them alone. A new module is covered without a line of its own.
+- **The comparison with the old version** is made by the maintainers before a change is merged; the build does not have it.
+- **A type the running system finds by itself** needs no consumer: a Spring bean, a class with a `main` method, a script,
+  an NPC or zone type the datapack names. `UsedTypeRules` lists these kinds, each with who finds it, and never a single type.
+- **Old violations are frozen** in `architecture/src/test/archunit-store`. A repaired one leaves the store by itself: commit
+  the store with the repair. It never grows, neither by hand nor by a refreeze.
+- **An exception** is written down with its reason, and the maintainer who leads the work accepts it, not the author of the
+  code. A type that an open change keeps for its next step is one: the id of the change stands beside it.
+
 ## Workflow
 
 - **Design first.** A feature gets a spec in `docs/specs/NNN-<feature>.md` before implementation; the index is in

@@ -46,11 +46,18 @@ dependencies {
     testRuntimeOnly(libs.findLibrary("junit-platform-launcher").get())
 }
 
-// Lombok is compile-time only and processes every source set, including testFixtures and jmh added by other plugins.
+// Every source set, so that testFixtures and jmh, added by other plugins, get Lombok too.
 val lombok = libs.findLibrary("lombok").get()
 sourceSets.configureEach {
     dependencies.add(compileOnlyConfigurationName, lombok)
     dependencies.add(annotationProcessorConfigurationName, lombok)
+}
+
+// The rules of :architecture read the test code of every module.
+val testClassesElements = configurations.consumable("testClassesElements")
+sourceSets.matching { it.name == "test" || it.name == "testFixtures" }.configureEach {
+    val classes = java.classesDirectory
+    testClassesElements.configure { outgoing.artifact(classes) }
 }
 
 // A benchmark that an API change has broken is found by the build, not when its number is wanted.
@@ -58,7 +65,6 @@ plugins.withId("me.champeau.jmh") {
     tasks.named("check") { dependsOn("jmhClasses") }
 }
 
-/** Hands Mockito to the test JVM as an agent, as its documentation asks for since Java 21. */
 class MockitoAgent(@get:Internal val testClasspath: FileCollection) : CommandLineArgumentProvider {
     override fun asArguments() = testClasspath
         .filter { it.name.startsWith("mockito-core-") }
@@ -75,8 +81,7 @@ class JqwikDatabase(@get:Internal val file: Provider<RegularFile>) : CommandLine
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-    // Without the agent Mockito attaches to its own JVM, which puts an .attach_pid file into the working directory for
-    // a moment: a task that copies this directory meanwhile (installDist, the datapack) fails.
+    // Self-attach drops a short-lived .attach_pid into the working directory, failing a task that copies it meanwhile.
     jvmArgumentProviders.add(MockitoAgent(files({ classpath })))
     jvmArgumentProviders.add(JqwikDatabase(layout.buildDirectory.file("jqwik-database")))
     systemProperty("junit.jupiter.execution.parallel.enabled", "true")

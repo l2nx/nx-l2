@@ -1,0 +1,5 @@
+#
+#Fri Dec 25 16:20:58 CET 2026
+every\ top-level\ production\ type\ is\ used\ by\ another\ one\ or\ found\ by\ the\ running\ system\ itself,\ because\ a\ type\ nobody\ uses\ is\ deleted,\ and\ its\ use\ by\ a\ test\ alone\ is\ none=c3ce87b0-1d6e-4600-9f7b-4bda19dd0897
+no\ classes\ should\ access\ target\ where\ Thread.sleep(..)\ or\ TimeUnit.sleep(..),\ because\ a\ slow\ machine\ needs\ longer\ and\ every\ other\ one\ waits\ for\ nothing\:\ wait\ for\ the\ condition\ with\ a\ time\ limit,\ move\ the\ clock\ in\ a\ test\ of\ game\ time=d1a29931-e9c4-451d-bb92-75b2b7b089d3
+no\ classes\ should\ be\ annotated\ with\ @Disabled\ and\ no\ methods\ should\ be\ annotated\ with\ @Disabled,\ because\ a\ test\ that\ is\ switched\ off\ checks\ nothing\:\ repair\ it\ or\ delete\ it=ed2756a3-15eb-4e30-aded-c074f95bfec5
