@@ -98,6 +98,8 @@ public class KrateisCubeManager extends Folk {
                     .isRegisterTime()) {
                 if (arena.addRegisterPlayer(player)) {
                     showChatWindow(player, "data/html/krateisCube/32503-03.htm");
+                } else if (KrateiCube.arenaOf(player) == null) {
+                    player.tell(MessageKey.YOU_CANNOT_REGISTER_BECAUSE_CAPACITY_HAS_BEEN_EXCEEDED);
                 } else {
                     showChatWindow(player, "data/html/krateisCube/32503-04.htm");
                 }

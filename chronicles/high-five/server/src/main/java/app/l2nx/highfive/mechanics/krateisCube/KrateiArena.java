@@ -137,11 +137,6 @@ public class KrateiArena {
         return maxLevel;
     }
 
-    public int getMaxPlayers() {
-        WorldPartition.assertOwner();
-        return maxPlayers;
-    }
-
     public KrateisMatchManager getManager() {
         WorldPartition.assertOwner();
         return manager;
@@ -232,9 +227,10 @@ public class KrateiArena {
         this.params = params;
     }
 
+    /** @return {@code false} if the player is in an arena already or the next match is full */
     public boolean addRegisterPlayer(Player player) {
         WorldPartition.assertOwner();
-        if (KrateiCube.arenaOf(player) != null) {
+        if ((KrateiCube.arenaOf(player) != null) || (registered.size() >= maxPlayers)) {
             return false;
         }
 

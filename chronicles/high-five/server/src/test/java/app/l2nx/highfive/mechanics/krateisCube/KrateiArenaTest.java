@@ -524,6 +524,36 @@ class KrateiArenaTest {
         }
 
         @Test
+        void addRegisterPlayer_shouldRefuseThePlayer_untilAPlaceIsFree() {
+            final Player registered = player();
+            final Player third = player();
+            final KrateiArena arena = arenaFor(2, registered, player());
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(arena.addRegisterPlayer(third)).isFalse();
+                assertThat(KrateiCube.arenaOf(third)).isNull();
+
+                arena.removePlayer(registered);
+
+                assertThat(arena.addRegisterPlayer(third)).isTrue();
+                assertThat(KrateiCube.arenaOf(third)).isSameAs(arena);
+            });
+        }
+
+        @Test
+        void addRegisterPlayer_shouldNotCountWhoPlaysTheRunningMatch() {
+            final KrateiArena arena = arenaFor(2, player(), player());
+
+            WorldLoopExtension.runInPass(() -> {
+                gather(arena);
+
+                assertThat(arena.addRegisterPlayer(player())).isTrue();
+                assertThat(arena.addRegisterPlayer(player())).isTrue();
+                assertThat(arena.addRegisterPlayer(player())).isFalse();
+            });
+        }
+
+        @Test
         void addRegisterPlayer_shouldKeepTheRegistrationForTheNextMatch_whenTheRunningOneEnds() {
             final Player playing = player();
             final Player next = player();
@@ -652,6 +682,10 @@ class KrateiArenaTest {
     }
 
     private static KrateiArena arenaWith(Player... players) {
+        return arenaFor(40, players);
+    }
+
+    private static KrateiArena arenaFor(int maxPlayers, Player... players) {
         final StatSet params = new StatSet();
         params.set("respawnTime", 10);
         params.set("doorRotationTime", 20);
@@ -662,7 +696,7 @@ class KrateiArenaTest {
         params.set("expModifier", (int) EXP);
         params.set("spModifier", (int) SP);
         return WorldLoopExtension.callInPass(() -> {
-            final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, 40);
+            final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, maxPlayers);
             arena.addParam(params);
             arena.addWaitLoc(WAITING);
             arena.addBattleLoc(BATTLE);
