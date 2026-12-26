@@ -54,6 +54,15 @@ class NornilsGardenTemplateTest {
                 .containsExactlyInAnyOrder(npcs.split(", "));
     }
 
+    @Test
+    void npcsFromTheBeginning_shouldNotStandTwiceInOnePlace() {
+        assertThat(shipped().npcs())
+                .filteredOn(npc -> npc.group().equals("general"))
+                .extracting(npc -> "%d %d %d %d".formatted(npc.npcId(), npc.x(), npc.y(), npc.z()))
+                .isNotEmpty()
+                .doesNotHaveDuplicates();
+    }
+
     private static InstanceTemplate shipped() {
         final InstanceTemplates templates = new InstanceTemplates();
         templates.parseFile(new File("data/instances/NornilsGarden.xml"));
