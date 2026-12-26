@@ -156,17 +156,22 @@ public class SeedOfInfinity {
                 DateFormatUtils.format(ClockBridge.wallMillis() + millis, "dd/MM/yyyy HH:mm:ss"));
         Doors.open(DoorData.getInstance().getDoor(GATE));
 
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            // Closed by a game master before, or opened again meanwhile.
-                            if ((stage() == OPEN) && !isOpen()) {
-                                close();
-                                begin(4);
-                            }
-                        },
-                        millis,
-                        TimeUnit.MILLISECONDS);
+        keepTheDay();
+    }
+
+    private void keepTheDay() {
+        if (stage() != OPEN) {
+            return;
+        }
+
+        final long left = openForMillis();
+        if (left > 0) {
+            // A timer can also find time left: the wall clock lags the loop's, or the seed was opened again.
+            WorldPartition.loop().schedule(this::keepTheDay, left, TimeUnit.MILLISECONDS);
+        } else {
+            close();
+            begin(4);
+        }
     }
 
     private void close() {

@@ -177,6 +177,19 @@ class SeedOfInfinityTest {
         }
 
         @Test
+        void close_shouldWaitForTheEndOfTheDay_whenItsTimerComesEarly() {
+            itIs(NOW + OPEN_DURATION - 5);
+            WorldLoopExtension.passAfter(Duration.ofMillis(OPEN_DURATION));
+            assertThat(WorldLoopExtension.callInPass(seed::isOpen)).isTrue();
+
+            itIs(NOW + OPEN_DURATION);
+            WorldLoopExtension.passAfter(Duration.ofMillis(5));
+
+            assertThat(WorldLoopExtension.callInPass(seed::stage)).isEqualTo(4);
+            verifySentAway(hunter, 1);
+        }
+
+        @Test
         void close_shouldSendAwayOnArrival_whoWasTeleportedWithinTheSeed() {
             when(hunter.isTeleporting()).thenReturn(true);
             WorldLoopExtension.runInPass(() -> {
