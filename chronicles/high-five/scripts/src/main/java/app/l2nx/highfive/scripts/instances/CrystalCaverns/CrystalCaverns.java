@@ -35,25 +35,20 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.actor.enums.creature.TrapAction;
-import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
@@ -82,7 +77,6 @@ import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -91,7 +85,6 @@ import java.util.Map;
 
 /**
  * Crystal Caverns instance zone.<br>
- * TODO: add the Darnel and Lahm door traps when the core supports NPC traps<br>
  * TODO: add the retail spawn of Coral Garden when retail data is available<br>
  * TODO: complete the Baylor raid when retail data is available<br>
  * Original sources: theone, L2JEmu, L2JOfficial, L2JFree Contributing authors: TGS, Lantoc, Janiii, Gigiikun, RosT Please maintain consistency between the Crystal Caverns scripts.
@@ -114,10 +107,6 @@ public class CrystalCaverns extends InstanceScript {
         private List<Npc> copys = new ArrayList<>();
         private Map<Npc, CrystalGolem> crystalGolems = new HashMap<>();
         private int correctGolems = 0;
-        private int[] roomsStatus = {0, 0, 0, 0}; // 0: not spawned, 1: spawned, 2: cleared
-        private Map<Door, Player> openedDoors = new HashMap<>();
-        private final Map<Integer, Map<Npc, Boolean>> roomMobs = new HashMap<>();
-        private List<Npc> keyKeepers = new ArrayList<>();
         private List<Npc> oracle = new ArrayList<>();
 
         // baylor variables
@@ -249,51 +238,6 @@ public class CrystalCaverns extends InstanceScript {
             correctGolems++;
         }
 
-        public int getRoomsStatus(int index) {
-            WorldPartition.assertOwner();
-            return roomsStatus[index];
-        }
-
-        public void setRoomsStatus(int index, int value) {
-            WorldPartition.assertOwner();
-            roomsStatus[index] = value;
-        }
-
-        public boolean areRoomsCleared() {
-            WorldPartition.assertOwner();
-            return Arrays.stream(roomsStatus).allMatch(status -> status == 2);
-        }
-
-        public void putOpenedDoors(Door key, Player value) {
-            WorldPartition.assertOwner();
-            openedDoors.put(key, value);
-        }
-
-        public Player getOpenedDoors(Door key) {
-            WorldPartition.assertOwner();
-            return openedDoors.get(key);
-        }
-
-        public void removeOpenedDoors(Door key) {
-            WorldPartition.assertOwner();
-            openedDoors.remove(key);
-        }
-
-        public List<Npc> getKeyKeepers() {
-            WorldPartition.assertOwner();
-            return Collections.unmodifiableList(new ArrayList<>(keyKeepers));
-        }
-
-        public void addKeyKeepers(Npc element) {
-            WorldPartition.assertOwner();
-            keyKeepers.add(element);
-        }
-
-        public boolean containsKeyKeepers(Npc element) {
-            WorldPartition.assertOwner();
-            return keyKeepers.contains(element);
-        }
-
         public List<Npc> getOracle() {
             WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(oracle));
@@ -421,26 +365,6 @@ public class CrystalCaverns extends InstanceScript {
             WorldPartition.assertOwner();
             this.alarm = alarm;
         }
-
-        public void putRoomMobs(int room, Map<Npc, Boolean> mobs) {
-            WorldPartition.assertOwner();
-            roomMobs.put(room, new HashMap<>(mobs));
-        }
-
-        public boolean isRoomMob(int room, Npc mob) {
-            WorldPartition.assertOwner();
-            return roomMobs.get(room).containsKey(mob);
-        }
-
-        public void setRoomMobDead(int room, Npc mob) {
-            WorldPartition.assertOwner();
-            roomMobs.get(room).put(mob, true);
-        }
-
-        public List<Boolean> getRoomMobStates(int room) {
-            WorldPartition.assertOwner();
-            return List.copyOf(roomMobs.get(room).values());
-        }
     }
 
     // Items
@@ -448,7 +372,6 @@ public class CrystalCaverns extends InstanceScript {
     private static final int BLACK_SEED_OF_EVIL_SHARD = 9598;
     private static final int CONTAMINATED_CRYSTAL = 9690;
     private static final int CRYSTAL_FRAGMENT = 9693;
-    private static final int SECRET_KEY = 9694;
     private static final int BLUE_CRYSTAL = 9695;
     private static final int RED_CRYSTAL = 9696;
     private static final int CLEAR_CRYSTAL = 9697;
@@ -459,25 +382,13 @@ public class CrystalCaverns extends InstanceScript {
     private static final int ORACLE_GUIDE_3 = 32280;
     private static final int ORACLE_GUIDE_4 = 32279;
     private static final int CRYSTALLINE_GOLEM = 32328;
-    private static final int[] DOOR_OPENING_TRAP = {18378, 143680, 142608, -11886, 0};
     private static final int GATEKEEPER_LOHAN = 22275;
     private static final int GATEKEEPER_PROVO = 22277;
-    private static final int TOURMALINE = 22292;
-    private static final int TEROD = 22301;
-    private static final int DOLPH = 22299;
-    private static final int WEYLIN = 22298;
-    private static final int GUARDIAN_OF_THE_SQUARE = 22303;
-    private static final int GUARDIAN_OF_THE_EMERALD = 22304;
-    private static final int GUARDIAN_OF_DARNEL = 22302;
     private static final int TEARS = 25534;
     private static final int TEARS_COPY = 25535;
     private static final int BAYLOR = 29099;
-    private static final int DARNEL = 25531;
     private static final int ALARM = 18474;
     private static final int[] CGMOBS = {22311, 22312, 22313, 22314, 22315, 22316, 22317};
-    private static final int[] MOBLIST = {
-        22279, 22280, 22281, 22282, 22283, 22285, 22286, 22287, 22288, 22289, 22293, 22294, 22295, 22296, 22297
-    };
 
     // Locations
     private static final Location START_LOC = new Location(143348, 148707, -11972);
@@ -488,7 +399,6 @@ public class CrystalCaverns extends InstanceScript {
     private static final int DOOR1 = 24220021;
     private static final int DOOR2 = 24220024;
     private static final int DOOR5 = 24220025;
-    private static final int[] ZONES = {20105, 20106, 20107};
     // @formatter:off
     private static final int[][] ALARMSPAWN = {
         {153572, 141277, -12738},
@@ -565,87 +475,6 @@ public class CrystalCaverns extends InstanceScript {
         {22285, 147738, 149210, -12132, 20971},
         {22285, 147769, 149757, -12132, 34980}
     };
-
-    // Emerald Square
-    private static int[][] EMERALD_SPAWNS = {
-        {22280, 144437, 143395, -11969, 34248},
-        {22281, 149241, 143735, -12230, 24575},
-        {22281, 147917, 146861, -12289, 60306},
-        {22281, 144406, 147782, -12133, 14349},
-        {22281, 144960, 146881, -12039, 23881},
-        {22281, 144985, 147679, -12135, 27594},
-        {22283, 147784, 143540, -12222, 2058},
-        {22283, 149091, 143491, -12230, 24836},
-        {22287, 144479, 147569, -12133, 20723},
-        {22287, 145158, 146986, -12058, 21970},
-        {22287, 145142, 147175, -12092, 24420},
-        {22287, 145110, 147133, -12088, 22465},
-        {22287, 144664, 146604, -12028, 14861},
-        {22287, 144596, 146600, -12028, 14461},
-        {22288, 143925, 146773, -12037, 10813},
-        {22288, 144415, 147070, -12069, 8568},
-        {22288, 143794, 145584, -12027, 14849},
-        {22288, 143429, 146166, -12030, 4078},
-        {22288, 144477, 147009, -12056, 8752},
-        {22289, 142577, 145319, -12029, 5403},
-        {22289, 143831, 146902, -12051, 9717},
-        {22289, 143714, 146705, -12028, 10044},
-        {22289, 143937, 147134, -12078, 7517},
-        {22293, 143356, 145287, -12027, 8126},
-        {22293, 143462, 144352, -12008, 25905},
-        {22293, 143745, 142529, -11882, 17102},
-        {22293, 144574, 144032, -12005, 34668},
-        {22295, 143992, 142419, -11884, 19697},
-        {22295, 144671, 143966, -12004, 32088},
-        {22295, 144440, 143269, -11957, 34169},
-        {22295, 142642, 146362, -12028, 281},
-        {22295, 143865, 142707, -11881, 21326},
-        {22295, 143573, 142530, -11879, 16141},
-        {22295, 143148, 146039, -12031, 65014},
-        {22295, 143001, 144853, -12014, 0},
-        {22296, 147505, 146580, -12260, 59041},
-        {22296, 149366, 146932, -12358, 39407},
-        {22296, 149284, 147029, -12352, 41120},
-        {22296, 149439, 143940, -12230, 23189},
-        {22296, 147698, 143995, -12220, 27028},
-        {22296, 141885, 144969, -12007, 2526},
-        {22296, 147843, 143763, -12220, 28386},
-        {22296, 144753, 143650, -11982, 35429},
-        {22296, 147613, 146760, -12271, 56296}
-    };
-
-    private static int[][] ROOM1_SPAWNS = {
-        {22288, 143114, 140027, -11888, 15025},
-        {22288, 142173, 140973, -11888, 55698},
-        {22289, 143210, 140577, -11888, 17164},
-        {22289, 142638, 140107, -11888, 6571},
-        {22297, 142547, 140938, -11888, 48556},
-        {22298, 142690, 140479, -11887, 7663}
-    };
-
-    private static int[][] ROOM2_SPAWNS = {
-        {22303, 146276, 141483, -11880, 34643},
-        {22287, 145707, 142161, -11880, 28799},
-        {22288, 146857, 142129, -11880, 33647},
-        {22288, 146869, 142000, -11880, 31215},
-        {22289, 146897, 140880, -11880, 19210}
-    };
-
-    private static int[][] ROOM3_SPAWNS = {
-        {22302, 145123, 143713, -12808, 65323},
-        {22294, 145188, 143331, -12808, 496},
-        {22294, 145181, 144104, -12808, 64415},
-        {22293, 144994, 143431, -12808, 65431},
-        {22293, 144976, 143915, -12808, 61461}
-    };
-
-    private static int[][] ROOM4_SPAWNS = {
-        {22304, 150563, 142240, -12108, 16454},
-        {22294, 150769, 142495, -12108, 16870},
-        {22281, 150783, 141995, -12108, 20033},
-        {22283, 150273, 141983, -12108, 16043},
-        {22294, 150276, 142492, -12108, 13540}
-    };
     // @formatter:on
     private static final int DRAGONSCALETIME = 3000;
     private static final int DRAGONCLAWTIME = 3000;
@@ -654,27 +483,11 @@ public class CrystalCaverns extends InstanceScript {
         addStartNpc(ORACLE_GUIDE_1, ORACLE_GUIDE_4);
         addTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_3, ORACLE_GUIDE_4);
         addFirstTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_2, ORACLE_GUIDE_4, CRYSTALLINE_GOLEM);
-        addKillId(
-                TEARS,
-                GATEKEEPER_LOHAN,
-                TEROD,
-                WEYLIN,
-                DOLPH,
-                DARNEL,
-                GUARDIAN_OF_THE_SQUARE,
-                GUARDIAN_OF_THE_EMERALD,
-                GUARDIAN_OF_DARNEL,
-                TOURMALINE,
-                BAYLOR,
-                ALARM);
+        addKillId(TEARS, BAYLOR, ALARM);
         addSkillSeeId(BAYLOR, 25534);
-        addTrapActionId(DOOR_OPENING_TRAP[0]);
         addSpellFinishedId(BAYLOR);
         addAttackId(TEARS);
-        addKillId(MOBLIST);
         addKillId(CGMOBS);
-        addEnterZoneId(ZONES);
-        addExitZoneId(ZONES);
     }
 
     @Override
@@ -905,66 +718,11 @@ public class CrystalCaverns extends InstanceScript {
     protected void runFirst(CCWorld world) {
         world.setStatus(2);
 
-        world.addKeyKeepers(
-                addSpawn(GATEKEEPER_LOHAN, 148206, 149486, -12140, 32308, false, 0, false, world.getInstanceId()));
-        world.addKeyKeepers(
-                addSpawn(GATEKEEPER_PROVO, 148203, 151093, -12140, 31100, false, 0, false, world.getInstanceId()));
+        addSpawn(GATEKEEPER_LOHAN, 148206, 149486, -12140, 32308, false, 0, false, world.getInstanceId());
+        addSpawn(GATEKEEPER_PROVO, 148203, 151093, -12140, 31100, false, 0, false, world.getInstanceId());
         for (int[] spawn : FIRST_SPAWNS) {
             addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
         }
-    }
-
-    protected void runEmeraldSquare(CCWorld world) {
-        world.setStatus(3);
-
-        final Map<Npc, Boolean> spawnList = new HashMap<>();
-        for (int[] spawn : EMERALD_SPAWNS) {
-            final Npc mob =
-                    addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
-            spawnList.put(mob, false);
-        }
-
-        world.putRoomMobs(0, spawnList);
-    }
-
-    protected void runEmeraldRooms(CCWorld world, int[][] spawnList, int room) {
-        final Map<Npc, Boolean> spawned = new HashMap<>();
-        for (int[] spawn : spawnList) {
-            final Npc mob =
-                    addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
-            spawned.put(mob, false);
-        }
-
-        if (room == 1) {
-            addSpawn(32359, 142110, 139896, -11888, 8033, false, 0, false, world.getInstanceId());
-        }
-
-        world.putRoomMobs(room, spawned);
-        world.setRoomsStatus(room - 1, 1);
-    }
-
-    protected void runDarnel(CCWorld world) {
-        world.setStatus(9);
-
-        addSpawn(DARNEL, 152759, 145949, -12588, 21592, false, 0, false, world.getInstanceId());
-
-        // TODO: missing traps
-        world.openDoor(24220005);
-        world.openDoor(24220006);
-    }
-
-    protected boolean checkKillProgress(int room, Npc mob, CCWorld world) {
-        if (world.isRoomMob(room, mob)) {
-            world.setRoomMobDead(room, mob);
-        }
-
-        for (boolean isDead : world.getRoomMobStates(room)) {
-            if (!isDead) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     @Override
@@ -1485,73 +1243,6 @@ public class CrystalCaverns extends InstanceScript {
                 InstanceManager.getInstance().getInstance(world.getInstanceId()).setDuration(300000);
                 addSpawn(32280, 144312, 154420, -11855, 0, false, 0, false, world.getInstanceId());
                 giveRewards(player, npc.getInstanceId(), CLEAR_CRYSTAL, false);
-            } else if ((world.getStatus() == 2) && world.containsKeyKeepers(npc)) {
-                npc.dropItem(player, 9698, 1);
-                runEmeraldSquare(world);
-
-                for (Npc gk : world.getKeyKeepers()) {
-                    if (gk != npc) {
-                        gk.decayMe();
-                    }
-                }
-            } else if (world.getStatus() == 3) {
-                if (checkKillProgress(0, npc, world)) {
-                    world.setStatus(4);
-                    addSpawn(TOURMALINE, 148202, 144791, -12235, 0, false, 0, false, world.getInstanceId());
-                } else {
-                    return;
-                }
-            } else if (world.getStatus() == 4) {
-                if (npc.getId() == TOURMALINE) {
-                    world.setStatus(5);
-                    addSpawn(TEROD, 147777, 146780, -12281, 0, false, 0, false, world.getInstanceId());
-                }
-            } else if (world.getStatus() == 5) {
-                if (npc.getId() == TEROD) {
-                    world.setStatus(6);
-                    addSpawn(TOURMALINE, 143694, 142659, -11882, 0, false, 0, false, world.getInstanceId());
-                }
-            } else if (world.getStatus() == 6) {
-                if (npc.getId() == TOURMALINE) {
-                    world.setStatus(7);
-                    addSpawn(DOLPH, 142054, 143288, -11825, 0, false, 0, false, world.getInstanceId());
-                }
-            } else if (world.getStatus() == 7) {
-                if (npc.getId() == DOLPH) {
-                    world.setStatus(8);
-
-                    // first door opener trap
-                    final Npc trap = addTrap(
-                            DOOR_OPENING_TRAP[0],
-                            DOOR_OPENING_TRAP[1],
-                            DOOR_OPENING_TRAP[2],
-                            DOOR_OPENING_TRAP[3],
-                            DOOR_OPENING_TRAP[4],
-                            world.getInstanceId());
-                    // Nobody sees the trap itself, so it has no viewers of its own.
-                    World.forEachVisibleObject(
-                            trap,
-                            Player.class,
-                            viewer -> trap.sayTo(
-                                    viewer,
-                                    ChatType.NPC_SHOUT,
-                                    NpcStringId
-                                            .YOU_HAVE_FINALLY_COME_HERE_BUT_YOU_WILL_NOT_BE_ABLE_TO_FIND_THE_SECRET_ROOM));
-                }
-            } else if (world.getStatus() == 8) {
-                for (int i = 0; i < 4; i++) {
-                    if ((world.getRoomsStatus(i) == 1) && checkKillProgress(i + 1, npc, world)) {
-                        world.setRoomsStatus(i, 2);
-                    }
-                }
-
-                if (world.areRoomsCleared()) {
-                    runDarnel(world);
-                }
-            } else if ((world.getStatus() == 9) && (npc.getId() == DARNEL)) {
-                InstanceManager.getInstance().getInstance(world.getInstanceId()).setDuration(300000);
-                addSpawn(32280, 152761, 145950, -12588, 0, false, 0, false, world.getInstanceId());
-                giveRewards(player, npc.getInstanceId(), BLUE_CRYSTAL, false);
             }
 
             if (npc.getId() == ALARM) {
@@ -1674,122 +1365,6 @@ public class CrystalCaverns extends InstanceScript {
         }
 
         return null;
-    }
-
-    @Override
-    public void onTrapAction(Trap trap, Creature trigger, TrapAction action) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(trap);
-        if (tmpworld instanceof CCWorld) {
-            final CCWorld world = (CCWorld) tmpworld;
-            switch (action) {
-                case TRAP_DISARMED: {
-                    if (trap.getId() == DOOR_OPENING_TRAP[0]) {
-                        world.openDoor(24220001);
-                        runEmeraldRooms(world, ROOM1_SPAWNS, 1);
-                    }
-                    break;
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if (creature.isPlayer()) {
-            final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(creature);
-            if (tmpworld instanceof CCWorld) {
-                final CCWorld world = (CCWorld) tmpworld;
-                if (world.getStatus() == 8) {
-                    int room;
-                    int[][] spawns;
-                    switch (zone.getId()) {
-                        case 20105: {
-                            spawns = ROOM2_SPAWNS;
-                            room = 2;
-                            break;
-                        }
-                        case 20106: {
-                            spawns = ROOM3_SPAWNS;
-                            room = 3;
-                            break;
-                        }
-                        case 20107: {
-                            spawns = ROOM4_SPAWNS;
-                            room = 4;
-                            break;
-                        }
-                        default: {
-                            return;
-                        }
-                    }
-
-                    for (Door door : InstanceManager.getInstance()
-                            .getInstance(world.getInstanceId())
-                            .getDoors()) {
-                        if (door.getId() == (room + 24220000)) {
-                            if (door.isOpen()) {
-                                return;
-                            }
-
-                            if (!hasQuestItems(creature.asPlayer(), SECRET_KEY)) {
-                                return;
-                            }
-
-                            if (world.getRoomsStatus(zone.getId() - 20104) == 0) {
-                                runEmeraldRooms(world, spawns, room);
-                            }
-
-                            Doors.open(door);
-                            takeItems(creature.asPlayer(), SECRET_KEY, 1);
-                            world.putOpenedDoors(door, creature.asPlayer());
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onExitZone(Creature creature, ZoneType zone) {
-        if (creature.isPlayer()) {
-            final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(creature);
-            if (tmpworld instanceof CCWorld) {
-                final CCWorld world = (CCWorld) tmpworld;
-                if (world.getStatus() == 8) {
-                    int doorId;
-                    switch (zone.getId()) {
-                        case 20105: {
-                            doorId = 24220002;
-                            break;
-                        }
-                        case 20106: {
-                            doorId = 24220003;
-                            break;
-                        }
-                        case 20107: {
-                            doorId = 24220004;
-                            break;
-                        }
-                        default: {
-                            return;
-                        }
-                    }
-
-                    for (Door door : InstanceManager.getInstance()
-                            .getInstance(world.getInstanceId())
-                            .getDoors()) {
-                        if (door.getId() == doorId) {
-                            if (door.isOpen() && (world.getOpenedDoors(door) == creature)) {
-                                Doors.close(door);
-                                world.removeOpenedDoors(door);
-                            }
-                            break;
-                        }
-                    }
-                }
-            }
-        }
     }
 
     public static void main(String[] args) {
