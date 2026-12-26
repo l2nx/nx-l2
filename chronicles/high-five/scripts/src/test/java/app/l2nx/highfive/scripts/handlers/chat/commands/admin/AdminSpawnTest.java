@@ -5,7 +5,6 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -27,6 +26,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnGroupTable;
 import app.l2nx.highfive.data.SpawnTable;
@@ -47,6 +47,8 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.logging.RecordedLogs;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -58,6 +60,9 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -67,6 +72,10 @@ import org.mockito.InOrder;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
 class AdminSpawnTest {
     private static final int GREMLIN = 20_001;
     private static final int GREY_WOLF = 20_002;
@@ -171,7 +180,8 @@ class AdminSpawnTest {
     }
 
     private void command(String command) {
-        assertThat(new AdminSpawn().onCommand(command, player)).isTrue();
+        assertThat(WorldLoopExtension.callInPass(() -> new AdminSpawn().onCommand(command, player)))
+                .isTrue();
     }
 
     private Spawn onlySpawn() {
@@ -195,6 +205,13 @@ class AdminSpawnTest {
         verifyNoInteractions(spawnTable);
     }
 
+    private void assertOnlyAnswer(MessageKey answer) {
+        verify(player).tell(answer);
+        verify(player, never()).sendMessage(anyString());
+        verify(player, never()).sendSysMessage(anyString());
+        pages.verifyNoInteractions();
+    }
+
     private void assertNothingSaid() {
         verify(player, never()).sendMessage(anyString());
         verify(player, never()).sendSysMessage(anyString());
@@ -214,21 +231,20 @@ class AdminSpawnTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"admin_show_spawns 1", "admin_show_npcs 1", "admin_list_pools 1"})
+    @ValueSource(
+            strings = {
+                "admin_show_spawns 1",
+                "admin_show_npcs 1",
+                "admin_list_pools 1",
+                "admin_spawn_misc 20001",
+                "admin_spawnmisc 20001",
+                "admin_spawn_debug_menu 20001"
+            })
     void commandWithoutArguments_shouldDoNothing_whenItGetsOne(String command) {
         command(command);
 
         assertNothingSaid();
         assertNothingSpawned();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"admin_spawn_misc 20001", "admin_spawnmisc 20001", "admin_spawn_debug_menu 20001"})
-    void commandWithoutArguments_shouldSpawnTheNpc_whenItGetsOne(String command) {
-        command(command);
-
-        assertThat(onlySpawn().getId()).isEqualTo(GREMLIN);
-        verify(player).sendSysMessage("Created Gremlin on 7");
     }
 
     @ParameterizedTest
@@ -353,6 +369,18 @@ class AdminSpawnTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"admin_spawn_index 40 1000, admin_show_spawns", "admin_npc_index N 1000, admin_show_npcs"})
+    void index_shouldOnlyLeadBack_whenItStartsPastTheEnd(String command, String back) {
+        final List<NpcTemplate> found = templatesFrom(101, 60);
+        when(npcs.getAllMonstersOfLevel(40)).thenReturn(found);
+        when(npcs.getAllNpcStartingWith("N")).thenReturn(found);
+
+        command(command);
+
+        assertThat(shownHtml()).contains("bypass -h " + back + "\"").doesNotContain("Next", "admin_spawn_monster");
+    }
+
+    @ParameterizedTest
     @CsvSource({
         "admin_spawn_index, spawns.htm",
         "admin_spawn_index x, spawns.htm",
@@ -459,8 +487,8 @@ class AdminSpawnTest {
         steps.verify(first).setAmount(1);
         steps.verify(first).setHeading(0);
         steps.verify(first).setRespawnDelay(60);
-        steps.verify(spawnTable).addSpawn(first);
         steps.verify(first).init();
+        steps.verify(spawnTable).addSpawn(first);
         steps.verify(first).stopRespawn();
         steps.verify(queen).setImmobilized(true);
         steps.verify(queen).disableCoreAI(true);
@@ -479,7 +507,25 @@ class AdminSpawnTest {
         command("admin_spawn_misc");
 
         assertThat(spawns.constructed()).hasSize(3);
+        verify(spawnTable, never()).addSpawn(spawns.constructed().getFirst());
         verify(spawns.constructed().get(1)).setXYZ(new Location(-128_470, -230_115, -15_536));
+    }
+
+    @Test
+    void spawnMisc_shouldBringEachNpcInItsTurn_whenAnotherCrowdHasTheTime() {
+        try (RecordedLogs logs = RecordedLogs.of(AdminSpawn.class);
+                BusyMassWork busy = new BusyMassWork()) {
+            command("admin_spawn_misc");
+
+            assertNothingSpawned();
+            verify(player).teleToLocation(new Location(-128_270, -230_115, -15_536));
+            assertThat(logs.events()).noneMatch(event -> event.getMessage().contains("spawned all NPCs"));
+
+            busy.end();
+
+            assertThat(spawns.constructed()).extracting(Spawn::getId).containsExactly(GREMLIN, GREY_WOLF);
+            assertThat(logs.events()).anyMatch(event -> event.getMessage().contains("spawned all NPCs"));
+        }
     }
 
     @Test
@@ -504,8 +550,8 @@ class AdminSpawnTest {
         steps.verify(spawn).setAmount(1);
         steps.verify(spawn).setHeading(heading);
         steps.verify(spawn).setRespawnDelay(60);
-        steps.verify(spawnTable).addSpawn(spawn);
         steps.verify(spawn).init();
+        steps.verify(spawnTable).addSpawn(spawn);
         steps.verify(npc).broadcastInfo();
         verify(spawn, never()).stopRespawn();
         verify(player).sendSysMessage("Created Gremlin on 7");
@@ -521,7 +567,12 @@ class AdminSpawnTest {
         "admin_spawn Gremlin 3 90, 20001, 3, 90",
         "admin_spawn Grey Wolf, 20002, 1, 60",
         "admin_spawn Grey Wolf 3 90, 20002, 3, 90",
-        "admin_spawn Grey_Wolf 3 90, 20002, 3, 90"
+        "admin_spawn Grey_Wolf 3 90, 20002, 3, 90",
+        "admin_spawn  Gremlin, 20001, 1, 60",
+        "admin_spawn  Grey Wolf 3 90, 20002, 3, 90",
+        "admin_spawn 20001 50, 20001, 50, 60",
+        "admin_spawn_monster 20001 50, 20001, 50, 60",
+        "admin_spawn_once 20001 50, 20001, 50, 60"
     })
     void spawn_shouldSpawnTheNpcOnTheGameMaster(String command, int npcId, int amount, int respawn) {
         command(command);
@@ -534,9 +585,8 @@ class AdminSpawnTest {
         steps.verify(spawn).setHeading(HEADING);
         steps.verify(spawn).setRespawnDelay(respawn);
         steps.verify(spawn).setInstanceId(0);
-        steps.verify(spawnTable).addSpawn(spawn);
         steps.verify(spawn).init();
-        verify(spawn, never()).stopRespawn();
+        steps.verify(spawnTable).addSpawn(spawn);
         verify(player).sendSysMessage("Created " + npcs.getTemplate(npcId).getName() + " on 7");
     }
 
@@ -550,6 +600,48 @@ class AdminSpawnTest {
 
         verify(onlySpawn()).setXYZ(target);
         verify(player).sendSysMessage("Created Gremlin on 8");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"admin_spawn 20001", "admin_spawn_monster 20001"})
+    void spawn_shouldGoOnRespawning(String command) {
+        command(command);
+
+        verify(onlySpawn(), never()).stopRespawn();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "admin_spawn 20001 51",
+                "admin_spawn 20001 0",
+                "admin_spawn 20001 99999999999",
+                "admin_spawn_monster 20001 51",
+                "admin_spawn_monster 20001 0",
+                "admin_spawn_once 20001 51",
+                "admin_spawn_once 20001 0",
+                "admin_circlespawn 20001 51 100",
+                "admin_circlespawn 20001 0 100",
+                "admin_circlespawn 20001 99999999999 100"
+            })
+    void spawn_shouldRefuseACountOutsideTheLimits(String command) {
+        command(command);
+
+        verify(player).sendSysMessage("The count must be from 1 to 50.");
+        verify(player, never()).sendMessage(anyString());
+        assertNothingSpawned();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"admin_spawnat 20001 1 2 3", "admin_spawn 20001", "admin_circlespawn 20001 3 100"})
+    void spawn_shouldSayThatThereIsNoTarget_whenTheNpcDoesNotCome(String command) {
+        spawnedNpcs.remove(npcs.getTemplate(GREMLIN));
+
+        command(command);
+
+        verify(onlySpawn()).init();
+        verifyNoInteractions(spawnTable);
+        assertOnlyAnswer(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
     }
 
     @ParameterizedTest
@@ -787,13 +879,7 @@ class AdminSpawnTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-        "admin_topspawncount, 5",
-        "admin_top_spawn_count, 5",
-        "admin_topspawncount 2, 2",
-        "admin_topspawncount x, 5",
-        "admin_topspawncount -2, 5"
-    })
+    @CsvSource({"admin_topspawncount, 5", "admin_top_spawn_count, 5", "admin_topspawncount 2, 2"})
     void topSpawnCount_shouldListTheMostNumerousNpcs(String command, int count) {
         final Int2IntOpenHashMap counts = new Int2IntOpenHashMap();
         for (NpcTemplate template : templatesFrom(101, 7)) {
@@ -810,19 +896,13 @@ class AdminSpawnTest {
         verify(player, times(count + 1)).sendSysMessage(anyString());
     }
 
-    @Test
-    void topSpawnCount_shouldSayNothing_whenAskedForNone() {
-        command("admin_topspawncount 0");
+    @ParameterizedTest
+    @ValueSource(strings = {"99999999999", "x", "-2", "0"})
+    void topSpawnCount_shouldShowItsUsage_whenTheCountIsWrong(String count) {
+        command("admin_topspawncount " + count);
 
-        assertNothingSaid();
-    }
-
-    @Test
-    void topSpawnCount_shouldFail_whenTheNumberIsTooLong() {
-        final AdminSpawn commands = new AdminSpawn();
-
-        assertThatThrownBy(() -> commands.onCommand("admin_topspawncount 99999999999", player))
-                .isInstanceOf(NumberFormatException.class);
+        verify(player).sendSysMessage("Usage: //topspawncount [count]");
+        verify(player, times(1)).sendSysMessage(anyString());
     }
 
     @Test
@@ -839,12 +919,20 @@ class AdminSpawnTest {
             steps.verify(spawn).setAmount(1);
             steps.verify(spawn).setHeading(HEADING);
             steps.verify(spawn).setRespawnDelay(60);
-            steps.verify(spawnTable).addSpawn(spawn);
             steps.verify(spawn).init();
+            steps.verify(spawnTable).addSpawn(spawn);
             verify(spawn, never()).stopRespawn();
             verify(spawn, never()).setInstanceId(anyInt());
         });
-        verify(player).sendMessage("Spawn circle created: 4Gremlin");
+        verify(player).sendMessage("Spawn circle created: 4 Gremlin");
+    }
+
+    @Test
+    void circleSpawn_shouldSpawnAsManyAsTheLimit() {
+        command("admin_circlespawn 20001 50 100");
+
+        assertThat(spawns.constructed()).hasSize(50);
+        verify(player).sendMessage("Spawn circle created: 50 Gremlin");
     }
 
     @Test

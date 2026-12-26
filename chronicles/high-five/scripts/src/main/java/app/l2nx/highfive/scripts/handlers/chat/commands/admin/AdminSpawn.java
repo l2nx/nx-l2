@@ -47,6 +47,8 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.highfive.util.MapUtil;
 import java.util.Arrays;
@@ -88,9 +90,12 @@ public class AdminSpawn implements IAdminCommandHandler {
         "admin_circlespawn"
     };
 
+    /** The whole count is spawned in one pass of the world loop. */
+    private static final int MOST_AT_ONCE = 50;
+
     @Override
     public boolean onCommand(String command, Player activeChar) {
-        // These take no argument: with one, the last three spawn the NPC it names and the others do nothing.
+        // These take no argument: with one they do nothing.
         switch (command) {
             case "admin_show_spawns" -> AdminHtml.showAdminHtml(activeChar, "spawns.htm");
             case "admin_show_npcs" -> AdminHtml.showAdminHtml(activeChar, "npcs.htm");
@@ -115,12 +120,7 @@ public class AdminSpawn implements IAdminCommandHandler {
             case "admin_spawnday" -> DayNightSpawnManager.getInstance().spawnDayCreatures();
             case "admin_spawnnight" -> DayNightSpawnManager.getInstance().spawnNightCreatures();
             case "admin_spawnat" -> spawnAt(activeChar, arguments);
-            case "admin_spawn",
-                    "admin_spawn_monster",
-                    "admin_spawn_once",
-                    "admin_spawn_misc",
-                    "admin_spawnmisc",
-                    "admin_spawn_debug_menu" ->
+            case "admin_spawn", "admin_spawn_monster", "admin_spawn_once" ->
                 spawnByIdOrName(activeChar, command, arguments, !name.equals("admin_spawn_once"));
             case "admin_list_spawns", "admin_list_positions" ->
                 listSpawns(activeChar, command.split(" "), name.equals("admin_list_positions"));
@@ -243,7 +243,8 @@ public class AdminSpawn implements IAdminCommandHandler {
                 continue;
             }
 
-            spawnForShow(template, new Location(currentX, currentY, spawnZ));
+            final Location place = new Location(currentX, currentY, spawnZ);
+            MassWork.run(Kind.CROWD, () -> spawnForShow(template, place));
             currentX += distance;
 
             if (currentX > endX) {
@@ -253,12 +254,14 @@ public class AdminSpawn implements IAdminCommandHandler {
         }
 
         activeChar.teleToLocation(new Location(currentX, currentY, spawnZ));
-        log.info(
-                "{} spawned all NPCs at GM misc room.{}WARNING: There are several known issues regarding this feature."
-                        + " Spawning all NPCs during runtime is STRONGLY NOT RECOMMENDED for live servers, just for"
-                        + " developing environments.",
-                activeChar,
-                System.lineSeparator());
+        MassWork.run(
+                Kind.CROWD,
+                () -> log.info(
+                        "{} spawned all NPCs at GM misc room.{}WARNING: There are several known issues regarding this"
+                                + " feature. Spawning all NPCs during runtime is STRONGLY NOT RECOMMENDED for live"
+                                + " servers, just for developing environments.",
+                        activeChar,
+                        System.lineSeparator()));
     }
 
     private static void spawnForShow(NpcTemplate template, Location place) {
@@ -268,8 +271,10 @@ public class AdminSpawn implements IAdminCommandHandler {
             spawn.setAmount(1);
             spawn.setHeading(0);
             spawn.setRespawnDelay(60);
-            SpawnTable.getInstance().addSpawn(spawn);
-            spawn.init();
+            if (!bring(spawn)) {
+                return;
+            }
+
             spawn.stopRespawn();
 
             final Npc npc = spawn.getLastSpawn();
@@ -286,6 +291,28 @@ public class AdminSpawn implements IAdminCommandHandler {
         } catch (Exception _) {
             // Some templates cannot be spawned by themselves: their place in the room stays empty.
         }
+    }
+
+    /**
+     * @return {@code false} when nobody came, as for the template of a pet, a decoy or a trap; the spawn is not in the table then
+     */
+    private static boolean bring(Spawn spawn) {
+        spawn.init();
+        if (spawn.getLastSpawn() == null) {
+            return false;
+        }
+
+        SpawnTable.getInstance().addSpawn(spawn);
+        return true;
+    }
+
+    private static boolean refusesCount(Player activeChar, long count) {
+        if ((count >= 1) && (count <= MOST_AT_ONCE)) {
+            return false;
+        }
+
+        activeChar.sendSysMessage("The count must be from 1 to " + MOST_AT_ONCE + ".");
+        return true;
     }
 
     private void spawnAt(Player activeChar, StringTokenizer arguments) {
@@ -305,7 +332,7 @@ public class AdminSpawn implements IAdminCommandHandler {
             final String idOrName = arguments.nextToken();
             NpcTemplate template = findTemplate(idOrName);
             if (!StringUtils.isNumeric(idOrName)) {
-                final String[] params = command.split(" ");
+                final String[] params = command.split(" +");
                 int lastWordOfName = 1;
 
                 // The longest run of words that is a name wins: what follows it are the numbers.
@@ -325,9 +352,13 @@ public class AdminSpawn implements IAdminCommandHandler {
                 }
             }
 
-            final int mobCount = nextIntOr(1, arguments);
+            final long mobCount = arguments.hasMoreTokens() ? Long.parseLong(arguments.nextToken()) : 1;
             final int respawnTime = nextIntOr(60, arguments);
-            spawnMonster(activeChar, template, respawnTime, mobCount, permanent);
+            if (refusesCount(activeChar, mobCount)) {
+                return;
+            }
+
+            spawnMonster(activeChar, template, respawnTime, (int) mobCount, permanent);
         } catch (Exception _) {
             AdminHtml.showAdminHtml(activeChar, "spawns.htm");
         }
@@ -354,9 +385,9 @@ public class AdminSpawn implements IAdminCommandHandler {
     }
 
     private void showTopSpawnCount(Player activeChar, StringTokenizer arguments) {
-        final String asked = arguments.hasMoreTokens() ? arguments.nextToken() : null;
-        final int count = StringUtils.isNumeric(asked) ? Integer.parseInt(asked) : 5;
-        if (count == 0) {
+        final int count = arguments.hasMoreTokens() ? NumberUtils.toInt(arguments.nextToken(), 0) : 5;
+        if (count < 1) {
+            activeChar.sendSysMessage("Usage: //topspawncount [count]");
             return;
         }
 
@@ -371,10 +402,13 @@ public class AdminSpawn implements IAdminCommandHandler {
     private void spawnCircle(Player activeChar, StringTokenizer arguments) {
         try {
             final String npcId = arguments.nextToken();
-            final int count = Integer.parseInt(arguments.nextToken());
+            final long count = Long.parseLong(arguments.nextToken());
             final int radius = Integer.parseInt(arguments.nextToken());
             final int respawn = nextIntOr(60, arguments);
             final boolean permanent = !arguments.hasMoreTokens() || Boolean.parseBoolean(arguments.nextToken());
+            if (refusesCount(activeChar, count)) {
+                return;
+            }
 
             final NpcTemplate template = findTemplate(npcId);
             if (template == null) {
@@ -397,15 +431,17 @@ public class AdminSpawn implements IAdminCommandHandler {
                     spawn.setInstanceId(activeChar.getInstanceId());
                 }
 
-                SpawnTable.getInstance().addSpawn(spawn);
+                if (!bring(spawn)) {
+                    activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
+                    return;
+                }
 
-                spawn.init();
                 if (!permanent || activeChar.isInInstance() || (respawn <= 0)) {
                     spawn.stopRespawn();
                 }
             }
 
-            activeChar.sendMessage("Spawn circle created: " + count + template.getName());
+            activeChar.sendMessage("Spawn circle created: " + count + " " + template.getName());
         } catch (Exception _) {
             activeChar.sendMessage("Us: //circlespawn <npcId|name> <quantity> <radio> [respawn] [permanent]");
         }
@@ -556,10 +592,9 @@ public class AdminSpawn implements IAdminCommandHandler {
                     spawn.setRespawnMaxDelay(129600);
                     RaidBossSpawnManager.getInstance()
                             .addNewSpawn(spawn, 0, template.getBaseHpMax(), template.getBaseMpMax());
-                } else {
-                    SpawnTable.getInstance().addSpawn(spawn);
-
-                    spawn.init();
+                } else if (!bring(spawn)) {
+                    activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
+                    return;
                 }
 
                 if (!permanent || (respawnTime <= 0)) {
@@ -595,8 +630,10 @@ public class AdminSpawn implements IAdminCommandHandler {
                 spawn.setInstanceId(activeChar.getInstanceId());
             }
 
-            SpawnTable.getInstance().addSpawn(spawn);
-            spawn.init();
+            if (!bring(spawn)) {
+                activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
+                return;
+            }
 
             if (activeChar.isInInstance()) {
                 spawn.stopRespawn();
@@ -622,7 +659,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                     + mobs.get(i).getName() + "</a><br1>");
         }
 
-        if (i == mobsCount) {
+        if (i >= mobsCount) {
             tb.append("<br><center><button value=\"Back\" action=\"bypass -h admin_show_spawns\" width=40 height=15"
                     + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         } else {
@@ -648,7 +685,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                     + mobs.get(i).getName() + "</a><br1>");
         }
 
-        if (i == mobsCount) {
+        if (i >= mobsCount) {
             tb.append("<br><center><button value=\"Back\" action=\"bypass -h admin_show_npcs\" width=40 height=15"
                     + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         } else {
