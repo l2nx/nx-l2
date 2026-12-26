@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
@@ -747,8 +749,88 @@ class SSQDisciplesNecropolisPastTest {
 
             stage.put(player, OPEN_WORLD);
             play.pass(Duration.ofMinutes(1));
+            stage.put(player, stage.dungeon().getId());
+            play.pass(Duration.ofMinutes(1));
 
             verifyNoInteractions(movements);
+        }
+
+        @Test
+        void film_shouldWaitForTheEndOfAnother_andThenLeadBack() {
+            final Npc gatekeeper = enterBeforeTheBattle();
+            doAnswer(call -> {
+                        Movies.play(player, call.getArgument(0));
+                        return null;
+                    })
+                    .when(film)
+                    .movie(any());
+            turnOnTheLastDevice();
+
+            play.talk(player, gatekeeper);
+            play.pass(Duration.ofSeconds(5));
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_1ST);
+            verifyNoMoreInteractions(film);
+
+            WorldLoopExtension.runInPass(() -> Movies.end(player, Movie.SSQ_SEALING_EMPEROR_1ST.getClientId()));
+            play.pass(Duration.ofSeconds(1));
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+            play.pass(Duration.ofMillis(26_999));
+            verifyNoInteractions(movements);
+            play.pass(Duration.ofMillis(1));
+
+            verify(movements).teleport(player, ENTRANCE);
+        }
+
+        @Test
+        void wayBack_shouldKeepItsTime_forWhoComesBackIntoTheGameBeforeIt() {
+            enter();
+            turnOnTheLastDevice();
+            play.pass(Duration.ofSeconds(1));
+            play.pass(Duration.ofSeconds(10));
+            leaveTheGame();
+
+            final Player returned = comeBackIntoTheGame();
+            play.pass(Duration.ofMillis(16_999));
+            verifyNoInteractions(movements);
+            play.pass(Duration.ofMillis(1));
+
+            verify(movements).teleport(returned, ENTRANCE);
+        }
+
+        @Test
+        void wayBack_shouldWaitForWhoHasLeftTheGame_andComeOnce() {
+            enter();
+            turnOnTheLastDevice();
+            play.pass(Duration.ofSeconds(1));
+            play.pass(Duration.ofSeconds(10));
+            leaveTheGame();
+            play.pass(Duration.ofSeconds(50));
+
+            final Player returned = comeBackIntoTheGame();
+            play.pass(Duration.ofSeconds(1));
+            verify(movements).teleport(returned, ENTRANCE);
+            play.pass(Duration.ofMinutes(1));
+
+            verifyNoMoreInteractions(movements);
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+        }
+
+        @Test
+        void wayBack_shouldWait_whileThePlayerIsOfflineOrTeleporting() {
+            enter();
+            turnOnTheLastDevice();
+            play.pass(Duration.ofSeconds(1));
+            when(player.isInOfflineMode()).thenReturn(true);
+            play.pass(Duration.ofSeconds(27));
+            when(player.isInOfflineMode()).thenReturn(false);
+            when(player.isTeleporting()).thenReturn(true);
+            play.pass(Duration.ofSeconds(1));
+            verifyNoInteractions(movements);
+
+            when(player.isTeleporting()).thenReturn(false);
+            play.pass(Duration.ofSeconds(1));
+
+            verify(movements).teleport(player, ENTRANCE);
         }
     }
 

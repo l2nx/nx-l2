@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
@@ -51,6 +52,7 @@ import app.l2nx.highfive.world.movement.Movements;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
@@ -155,7 +157,7 @@ public final class SSQDisciplesNecropolisPast implements Script {
     private static final SkillHolder SEAL_ISOLATION = new SkillHolder(5980, 3);
     private static final int CHANCE_OF_THE_ISOLATION = 50;
     private static final double TURNS_ON_BELOW = 0.1;
-    private static final Duration UNTIL_THE_FILM = Duration.ofSeconds(1);
+    private static final Duration LOOK_FOR_THE_PLAYER_EVERY = Duration.ofSeconds(1);
     private static final Duration FILM = Duration.ofSeconds(27);
 
     private static final int TEMPLATE_ID = 112;
@@ -371,14 +373,13 @@ public final class SSQDisciplesNecropolisPast implements Script {
         if (!run.allTurnedOn && (items.count(player, SEAL_OF_BINDING) >= SEALS)) {
             run.allTurnedOn = true;
             final TimerScope untilTheFilm = necropolis.timers(device);
-            untilTheFilm.every(UNTIL_THE_FILM, () -> awaitThePlayer(device, untilTheFilm));
+            untilTheFilm.every(LOOK_FOR_THE_PLAYER_EVERY, () -> awaitThePlayer(device, untilTheFilm));
         }
     }
 
-    /** Who has left the game comes back as another object. */
     private void awaitThePlayer(Npc device, TimerScope untilTheFilm) {
-        necropolis.members(device).stream()
-                .filter(member -> necropolis.isInside(member) && !member.isTeleporting() && !member.isInOfflineMode())
+        membersToReach(device)
+                .filter(member -> necropolis.isInside(member) && !Movies.isWatching(member))
                 .findFirst()
                 .ifPresent(player -> {
                     untilTheFilm.cancelAll();
@@ -390,14 +391,24 @@ public final class SSQDisciplesNecropolisPast implements Script {
         scenes.forPlayer(player).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
         final Run run = necropolis.of(device);
         stop(run.battle);
-        run.wayBack = timers.with(device, player);
-        run.wayBack.after(FILM, () -> leadBack(player));
+        final TimerScope wayBack = necropolis.timers(device);
+        run.wayBack = wayBack;
+        wayBack.every(FILM, LOOK_FOR_THE_PLAYER_EVERY, () -> leadBack(device, wayBack));
     }
 
-    private void leadBack(Player player) {
-        if (necropolis.isInside(player)) {
-            movements.teleport(player, ENTRANCE);
-        }
+    private void leadBack(Npc device, TimerScope wayBack) {
+        membersToReach(device).findFirst().ifPresent(player -> {
+            wayBack.cancelAll();
+            if (necropolis.isInside(player)) {
+                movements.teleport(player, ENTRANCE);
+            }
+        });
+    }
+
+    /** Who has left the game comes back as another object. */
+    private Stream<Player> membersToReach(Npc device) {
+        return necropolis.members(device).stream()
+                .filter(member -> !member.isTeleporting() && !member.isInOfflineMode());
     }
 
     private static void stop(TimerScope scope) {
