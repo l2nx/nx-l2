@@ -32,6 +32,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ public final class ScriptRegistration {
 
     private final Map<Integer, Scoped<Talk>> talks = new HashMap<>();
     private final Map<Link, Scoped<Click>> links = new HashMap<>();
+    private final Map<String, Consumer<PageClick>> linksOfNoNpc = new HashMap<>();
     private final List<AbstractEventListener> listeners = new ArrayList<>();
     private final Set<Hearing> hearings = new HashSet<>();
     private final Set<Class<? extends WorldFact>> factsHeard = new HashSet<>();
@@ -95,7 +97,8 @@ public final class ScriptRegistration {
     }
 
     Set<String> events() {
-        return links.keySet().stream().map(Link::event).collect(Collectors.toUnmodifiableSet());
+        return Stream.concat(links.keySet().stream().map(Link::event), linksOfNoNpc.keySet().stream())
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     Set<Integer> npcs() {
@@ -138,6 +141,13 @@ public final class ScriptRegistration {
 
     public ZoneHooks zone(int... zoneIds) {
         return new ZoneHooks(this, zoneIds);
+    }
+
+    /** @param event the fixed text of the link after the name of the script; it works on a page of no NPC only */
+    public void link(String event, Consumer<PageClick> handler) {
+        if (linksOfNoNpc.putIfAbsent(event, handler) != null) {
+            mistake("two handlers for the link \"" + event + "\" of no NPC");
+        }
     }
 
     /** The link of the page of an item that names only this script. */
@@ -277,10 +287,17 @@ public final class ScriptRegistration {
         return true;
     }
 
-    void click(Player player, Npc npc, String event) {
+    void click(Player player, Npc npc, String event, String input) {
         final Scoped<Click> link = links.get(new Link(npc.getId(), event));
         if ((link != null) && link.scope().test(npc)) {
-            guard.run(script.name(), "link", () -> link.handler().accept(new Click(player, npc, pages)));
+            guard.run(script.name(), "link", () -> link.handler().accept(new Click(player, npc, input, pages)));
+        }
+    }
+
+    void click(Player player, String event) {
+        final Consumer<PageClick> handler = linksOfNoNpc.get(event);
+        if (handler != null) {
+            guard.run(script.name(), "link", () -> handler.accept(new PageClick(player, pages)));
         }
     }
 

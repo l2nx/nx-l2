@@ -46,7 +46,17 @@ public class Scripts {
     /** A link the script did not register for this NPC does nothing. */
     public void click(String name, String event, Player player, Npc npc) {
         WorldPartition.assertOwner();
-        registrations.get(name).click(player, npc, event);
+        click(name, event, player, npc, null);
+    }
+
+    void click(String name, String event, Player player, Npc npc, String input) {
+        WorldPartition.assertOwner();
+        registrations.get(name).click(player, npc, event, input);
+    }
+
+    void click(String name, String event, Player player) {
+        WorldPartition.assertOwner();
+        registrations.get(name).click(player, event);
     }
 
     public Set<String> eventsOf(String name) {

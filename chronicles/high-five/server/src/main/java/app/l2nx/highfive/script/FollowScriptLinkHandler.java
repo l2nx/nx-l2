@@ -21,7 +21,7 @@ class FollowScriptLinkHandler implements DialogActionHandler<FollowScriptLink> {
         return FollowScriptLink.class;
     }
 
-    /** An old script may answer on a page of no NPC. */
+    /** A script may answer on a page of no NPC. */
     @Override
     public boolean needsNpc() {
         return false;
@@ -31,8 +31,10 @@ class FollowScriptLinkHandler implements DialogActionHandler<FollowScriptLink> {
     public void follow(Player player, Npc npc, FollowScriptLink action, String input) {
         if (!scripts.owns(action.script())) {
             followOld(player, npc, action, input);
-        } else if (npc != null) {
-            scripts.click(action.script(), action.event(), player, npc);
+        } else if (npc == null) {
+            scripts.click(action.script(), action.event(), player);
+        } else {
+            scripts.click(action.script(), action.event(), player, npc, input);
         }
     }
 

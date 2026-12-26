@@ -4,11 +4,8 @@
  */
 package app.l2nx.highfive.script;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -44,19 +41,19 @@ class FollowScriptLinkHandlerTest {
     void follow_shouldClickInTheNewScript_whenItOwnsTheName() {
         when(scripts.owns("Vault")).thenReturn(true);
 
-        handler.follow(player, npc, new FollowScriptLink("Vault", "open"), null);
+        handler.follow(player, npc, new FollowScriptLink("Vault", "open"), "5");
 
-        verify(scripts).click("Vault", "open", player, npc);
+        verify(scripts).click("Vault", "open", player, npc, "5");
         old.verifyNoInteractions();
     }
 
     @Test
-    void follow_shouldDoNothing_whenANewScriptIsNamedOnAPageOfNoNpc() {
+    void follow_shouldClickWithoutAnNpc_whenANewScriptIsNamedOnAPageOfNoNpc() {
         when(scripts.owns("Vault")).thenReturn(true);
 
         handler.follow(player, null, new FollowScriptLink("Vault", "open"), null);
 
-        verify(scripts, never()).click(anyString(), anyString(), any(), any());
+        verify(scripts).click("Vault", "open", player);
         old.verifyNoInteractions();
     }
 

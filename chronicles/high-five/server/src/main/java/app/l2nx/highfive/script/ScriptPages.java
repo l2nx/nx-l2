@@ -8,6 +8,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.util.HtmlUtil;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,25 +44,42 @@ final class ScriptPages {
 
     /** @param npcHandle who shows the page, 0 for nobody */
     void open(Player player, int npcHandle, String page, Map<String, String> values) {
+        open(player, npcHandle, page, values, Map.of());
+    }
+
+    void open(Player player, int npcHandle, String page, Map<String, String> values, Map<String, String> markup) {
         // The client has a window of its own for the offer of a quest; its pages are told by the ending.
         final HtmlDialog dialog = (questId != 0) && page.endsWith(QUEST_PAGE)
                 ? HtmlDialog.ofQuest(npcHandle, questId)
                 : new HtmlDialog(npcHandle);
-        dialog.setFile(player, path(page));
-        // In one go: a value that looks like a place stays as it is.
-        dialog.setHtml(PLACE.matcher(dialog.getHtml())
-                .replaceAll(place -> Matcher.quoteReplacement(
-                        switch (place.group(1)) {
-                            case "objectId" -> String.valueOf(npcHandle);
-                            case "playername" -> player.getName();
-                            default ->
-                                values.containsKey(place.group(1)) ? asText(values.get(place.group(1))) : place.group();
-                        })));
+        fill(dialog, player, page, values, markup);
         player.showHtml(dialog);
     }
 
+    void openOnBoard(Player player, Npc npc, String page, Map<String, String> values, Map<String, String> markup) {
+        final HtmlDialog dialog = new HtmlDialog(npc.getObjectId());
+        fill(dialog, player, page, values, markup);
+        HtmlUtil.sendCBHtml(player, dialog.getHtml(), dialog.getNpcHandle());
+    }
+
+    private void fill(
+            HtmlDialog dialog, Player player, String page, Map<String, String> values, Map<String, String> markup) {
+        dialog.setFile(player, path(page));
+        // In one go: a text that looks like a place stays as it is.
+        dialog.setHtml(PLACE.matcher(dialog.getHtml())
+                .replaceAll(place -> Matcher.quoteReplacement(
+                        switch (place.group(1)) {
+                            case "objectId" -> String.valueOf(dialog.getNpcHandle());
+                            case "playername" -> player.getName();
+                            default ->
+                                values.containsKey(place.group(1))
+                                        ? asText(values.get(place.group(1)))
+                                        : markup.getOrDefault(place.group(1), place.group());
+                        })));
+    }
+
     private static String asText(String value) {
-        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return HtmlUtil.playerText(value.replace("&", "&amp;"));
     }
 
     private String path(String page) {

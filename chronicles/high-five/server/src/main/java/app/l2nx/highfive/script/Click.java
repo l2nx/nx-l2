@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 public final class Click {
     private final Player player;
     private final Npc npc;
+    private final String input;
     private final ScriptPages pages;
 
     public Player player() {
@@ -24,6 +25,11 @@ public final class Click {
 
     public Npc npc() {
         return npc;
+    }
+
+    /** @return what the player has typed into the link, apart from its registered text; {@code null} for nothing */
+    public String input() {
+        return input;
     }
 
     /** The page of an NPC that has nothing for the player. */
@@ -37,6 +43,19 @@ public final class Click {
 
     /** @param values for the places of the page, by name without the percent signs: {@code clanName} for %clanName% */
     public void open(String page, Map<String, String> values) {
-        pages.open(player, npc, page, values);
+        open(page, values, Map.of());
+    }
+
+    /**
+     * @param values shown as text, whatever they hold
+     * @param markup for the places that take tags and links; never holds what a player has chosen or typed
+     */
+    public void open(String page, Map<String, String> values, Map<String, String> markup) {
+        pages.open(player, npc.getObjectId(), page, values, markup);
+    }
+
+    /** As {@link #open(String, Map, Map)}, in the window of the community board; its links belong to the NPC. */
+    public void openOnBoard(String page, Map<String, String> values, Map<String, String> markup) {
+        pages.openOnBoard(player, npc, page, values, markup);
     }
 }

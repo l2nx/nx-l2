@@ -13,10 +13,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import java.util.Map;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
@@ -24,32 +24,49 @@ import org.mockito.MockedStatic;
 
 class ScriptPagesTest {
     private static final Map<String, String> VALUES = Map.of(
-            "clan1", "%clan2%", "clan2", "Wolves", "tag", "<a> & &lt;", "playername", "Somebody", "objectId", "1");
+            "clan1", "%clan2%",
+            "clan2", "Wolves",
+            "tag", "<a> & &lt;",
+            "forged", "<a action=\"bypass Script Hall give\">",
+            "playername", "Somebody",
+            "objectId", "1");
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({
         "%clan2%, Wolves",
         "%clan1% and %clan2%, %clan2% and Wolves",
         "%tag%, &lt;a&gt; &amp; &amp;lt;",
+        "%forged%, &lt;a action='bypass Script Hall give'&gt;",
         "%playername% at %objectId%, Me at 77",
         "%nobodys% 50%, %nobodys% 50%"
     })
     void open_shouldFillTheValuesInAsText(String written, String expected) {
+        assertThat(shown(written, Map.of())).isEqualTo("<html><body>" + expected + "</body></html>");
+    }
+
+    @Test
+    void open_shouldKeepTheTagsOfTheMarkup_andFillNothingInIt() {
+        final Map<String, String> markup = Map.of("row", "<a action=\"bypass Script Hall take\">%clan2%</a>");
+
+        assertThat(shown("%row% %forged%", markup))
+                .isEqualTo("<html><body><a action=\"bypass Script Hall take\">%clan2%</a>"
+                        + " &lt;a action='bypass Script Hall give'&gt;</body></html>");
+    }
+
+    private static String shown(String written, Map<String, String> markup) {
         final Player player = mock(Player.class);
         when(player.getName()).thenReturn("Me");
-        final Npc npc = mock(Npc.class);
-        when(npc.getObjectId()).thenReturn(77);
         final HtmCache cache = mock(HtmCache.class);
         when(cache.getHtm(any(), eq("data/scripts/hall/page.htm")))
                 .thenReturn("<html><body>" + written + "</body></html>");
         try (MockedStatic<HtmCache> caches = mockStatic(HtmCache.class)) {
             caches.when(HtmCache::getInstance).thenReturn(cache);
 
-            new ScriptPages("hall").open(player, npc, "page.htm", VALUES);
+            new ScriptPages("hall").open(player, 77, "page.htm", VALUES, markup);
         }
 
         final ArgumentCaptor<HtmlDialog> shown = ArgumentCaptor.captor();
         verify(player).showHtml(shown.capture());
-        assertThat(shown.getValue().getHtml()).isEqualTo("<html><body>" + expected + "</body></html>");
+        return shown.getValue().getHtml();
     }
 }
