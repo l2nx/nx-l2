@@ -38,17 +38,21 @@ import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.SummonPlay;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,6 +60,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -82,6 +89,11 @@ class Q00230_TestOfTheSummonerTest {
     private static final int IN_PROGRESS = 3361;
     private static final int FOUL = 3362;
     private static final int VICTORY = 3364;
+    private static final int KAT = 14111;
+    private static final int UNICORN_RACER = 27103;
+    private static final int RACER_STARTING = 3370;
+    private static final int RACER_IN_PROGRESS = 3371;
+    private static final int RACER_DEFEAT = 3373;
 
     private final Bag bag = new Bag();
     private final Quests quests = spy(new Quests());
@@ -244,6 +256,76 @@ class Q00230_TestOfTheSummonerTest {
         verify(spawns).despawn(pako);
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            ints = {
+                14111, 14112, 14113, 14114, 14159, 14160, 14161, 14162, 14295, 14296, 14297, 14298, 14343, 14344, 14345,
+                14346, 14479, 14480, 14481, 14482, 14527, 14528, 14529, 14530
+            })
+    void duel_shouldBeLost_whenTheOpponentKillsTheServitor(int servitor) {
+        startedAt(3);
+        bag.with(RACER_STARTING, 1).with(RACER_IN_PROGRESS, 1);
+
+        lose(servitor, play.npc(UNICORN_RACER));
+
+        assertThat(bag.content()).isEqualTo(Map.of(RACER_DEFEAT, 1L));
+        verify(player.getPort()).emit(new SoundPlayed("ItemSound.quest_itemget"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "27102, 3360, 3361, 3363",
+        "27105, 3365, 3366, 3368",
+        "27106, 3375, 3376, 3378",
+        "27104, 3380, 3381, 3383",
+        "27107, 3385, 3386, 3388"
+    })
+    void anotherDuel_shouldBeLost_onlyWithTheCrystalOfTheRacer(int opponent, int starting, int inProgress, int defeat) {
+        startedAt(3);
+        bag.with(starting, 1).with(inProgress, 1);
+
+        lose(KAT, play.npc(opponent));
+        assertThat(bag.content()).containsOnlyKeys(starting, inProgress);
+        bag.with(RACER_IN_PROGRESS, 1);
+        lose(KAT, play.npc(opponent));
+
+        assertThat(bag.content()).containsOnlyKeys(RACER_IN_PROGRESS, defeat);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1500, 0, 3373", "1501, 0, 3371", "0, 1501, 3371"})
+    void duel_shouldBeLost_onlyNearTheOpponent(int away, int above, int crystal) {
+        startedAt(3);
+        bag.with(RACER_IN_PROGRESS, 1);
+        final Attackable racer = play.npc(UNICORN_RACER);
+        when(racer.getX()).thenReturn(away);
+        when(racer.getZ()).thenReturn(above);
+
+        lose(KAT, racer);
+
+        assertThat(bag.content()).containsOnlyKeys(crystal);
+    }
+
+    @Test
+    void duel_shouldGoOn_whenAnotherOrNobodyKillsTheServitor() {
+        startedAt(3);
+        bag.with(RACER_IN_PROGRESS, 1);
+
+        lose(KAT, play.npc(GIANT_FUNGUS));
+        lose(KAT, null);
+
+        assertThat(bag.content()).containsOnlyKeys(RACER_IN_PROGRESS);
+    }
+
+    @Test
+    void duel_shouldNotBeLost_withoutTheQuest() {
+        bag.with(RACER_IN_PROGRESS, 1);
+
+        lose(KAT, play.npc(UNICORN_RACER));
+
+        assertThat(bag.content()).containsOnlyKeys(RACER_IN_PROGRESS);
+    }
+
     @Test
     void lastArcana_shouldSendThePlayerBack() {
         startedAt(3);
@@ -280,6 +362,11 @@ class Q00230_TestOfTheSummonerTest {
         assertThat(progress().isCompleted()).isTrue();
         assertThat(bag.content()).containsEntry(MARK, 1L).containsEntry(Inventory.ADENA_ID, 300_960L);
         assertThat(play.pagesOf(player)).containsExactly("30634-12.html");
+    }
+
+    private void lose(int servitor, Creature killer) {
+        final SummonPlay summons = new SummonPlay(play);
+        summons.die(summons.summon(player, servitor), killer);
     }
 
     private void holdAllArcana() {

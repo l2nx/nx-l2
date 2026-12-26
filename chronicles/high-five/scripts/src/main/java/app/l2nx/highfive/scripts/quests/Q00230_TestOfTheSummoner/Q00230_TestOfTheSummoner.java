@@ -42,9 +42,11 @@ import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SummonDeath;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
+import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
@@ -57,7 +59,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Test Of The Summoner (230)
- * @author ivantotov
+ * @author ivantotov, Zoey76
  */
 @RequiredArgsConstructor
 public final class Q00230_TestOfTheSummoner implements Script {
@@ -134,7 +136,6 @@ public final class Q00230_TestOfTheSummoner implements Script {
 
     private static final Set<PlayerClass> CLASSES =
             Set.of(PlayerClass.WIZARD, PlayerClass.ELVEN_WIZARD, PlayerClass.DARK_WIZARD);
-    // Each second class transfer gives them, but only the first of a character.
 
     private static final int DELIVER_THE_LETTER = 1;
     private static final int HUNT = 2;
@@ -197,6 +198,19 @@ public final class Q00230_TestOfTheSummoner implements Script {
     private static final int[] ALL_ARCANA =
             DUELISTS.stream().mapToInt(Duel::arcana).toArray();
 
+    private static final int[] SERVITORS_OF_A_FIRST_CLASS = {
+        14111, 14112, 14113, 14114, // Kat the Cat
+        14159, 14160, 14161, 14162, // Mew the Cat
+        14295, 14296, 14297, 14298, // Boxer the Unicorn
+        14343, 14344, 14345, 14346, // Mirage the Unicorn
+        14479, 14480, 14481, 14482, // Shadow
+        14527, 14528, 14529, 14530, // Silhouette
+    };
+    // Unicorn Racer's in-progress crystal, required for a defeat in every duel: a known quirk, kept on purpose.
+    private static final int CRYSTAL_ASKED_OF_A_LOSER = 3371;
+
+    private static final int REACH_OF_A_DUEL = 1500;
+
     private final Quests quests;
     private final Items items;
     private final Timers timers;
@@ -206,7 +220,6 @@ public final class Q00230_TestOfTheSummoner implements Script {
 
     private final ScriptState<Bout> bouts = ScriptState.of(Bout.class, Bout::new);
 
-    /** One of Lara's lists: thirty of each trophy for two arcana. */
     private record Errand(int list, int firstTrophy, int secondTrophy, String unfinished, String finished) {
         boolean asksFor(int trophy) {
             return (firstTrophy == trophy) || (secondTrophy == trophy);
@@ -227,9 +240,8 @@ public final class Q00230_TestOfTheSummoner implements Script {
         }
     }
 
-    /** The summon that struck first; everybody else breaks the rules. */
     private static final class Bout {
-        /** Its handle, 0 while nobody struck. */
+        /** Object id of the summon that struck first, 0 while none has. */
         private int challenger;
     }
 
@@ -268,6 +280,7 @@ public final class Q00230_TestOfTheSummoner implements Script {
             on.npc(duel.opponent()).attack(hit -> struck(hit, duel));
             quest.kill(duel.opponent()).atAnyStep().byKiller().run(kill -> won(kill, duel));
         }
+        on.summon(SERVITORS_OF_A_FIRST_CLASS).died(this::lost);
     }
 
     private void registerTheHunt(QuestRegistration quest) {
@@ -453,7 +466,25 @@ public final class Q00230_TestOfTheSummoner implements Script {
         }
     }
 
-    /** The arcana count and not the step: an older version set characters who held all of them back to the duels. */
+    private void lost(SummonDeath death) {
+        final Player player = death.summon().getOwner();
+        if (!LocationUtil.checkIfInRange(REACH_OF_A_DUEL, death.killer(), death.summon(), true)
+                || !hasTheQuest(player)
+                || !items.has(player, CRYSTAL_ASKED_OF_A_LOSER)) {
+            return;
+        }
+        final int killer = death.killer().getId();
+        DUELISTS.stream()
+                .filter(duel -> duel.opponent() == killer)
+                .map(Duel::crystals)
+                .findFirst()
+                .ifPresent(crystals -> {
+                    items.giveQuestItem(player, crystals.defeat(), 1);
+                    items.takeAll(player, crystals.inProgress(), crystals.starting());
+                });
+    }
+
+    /** Decides by the arcana, not the step: a saved character may hold all of them and still be at the duels. */
     private void judge(QuestTalk talk) {
         if (items.hasAll(talk.player(), ALL_ARCANA)) {
             reward(talk);
