@@ -1,0 +1,434 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.scripts.ai.others.OracleTeleport;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.clock.SystemGameClock;
+import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.util.Collections;
+import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class OracleTeleportTest {
+    private static final int PRIEST_OF_DAWN = 31078;
+    private static final int FESTIVAL_GUIDE = 31127;
+    private static final int RIFT_POST = 31488;
+    private static final int GATE_KEEPER = 31494;
+    private static final int ZIGGURAT = 31095;
+
+    private static final String LINK_OF_THE_GATE_KEEPERS = "5.htm";
+    private static final String LINK_OF_THE_ZIGGURATS = "zigurratDimensional";
+    private static final int DIMENSIONAL_FRAGMENT = 7079;
+    private static final SoundPlayed ACCEPTED = new SoundPlayed("ItemSound.quest_accept");
+
+    private static final Location ORACLE_OF_DAWN = new Location(-80157, 111344, -4901);
+    private static final Location ORACLE_OF_DUSK = new Location(-81261, 86531, -5157);
+    private static final Location RIFT = new Location(-114755, -179466, -6752);
+    private static final Location HOME_OF_THE_PRIEST = new Location(-80555, 150337, -3040);
+
+    private final Items items = mock(Items.class);
+    private final Movements movements = mock(Movements.class);
+    private MockedStatic<QuestLog> questLog;
+    private ScriptPlay play;
+    private Player player;
+
+    @BeforeEach
+    void aPlayer() {
+        questLog = mockStatic(QuestLog.class);
+        play = new ScriptPlay(new OracleTeleport(items, movements));
+        player = play.player();
+    }
+
+    @AfterEach
+    void close() {
+        play.close();
+        questLog.close();
+    }
+
+    @Nested
+    class Return {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("app.l2nx.highfive.scripts.ai.others.OracleTeleport.OracleTeleportTest#waysIn")
+        void post_shouldSendBackOnce_whereThePlayerCameFrom(int npcId, String link, Location home) {
+            if (link == null) {
+                play.talk(player, npcId);
+            } else {
+                play.click(player, npcId, link);
+            }
+            verify(movements, never()).teleport(player, home, 0);
+
+            play.click(player, RIFT_POST, "Return");
+
+            verify(movements).teleport(player, home, 0);
+            assertThat(play.pagesOf(player)).endsWith("rift_back.htm");
+            assertNobodyIsRemembered();
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {31488, 31489, 31490, 31491, 31492, 31493})
+        void post_shouldLeaveThePlayerInside(int post) {
+            play.talk(player, PRIEST_OF_DAWN);
+
+            play.click(player, post, "Return");
+
+            verify(movements).teleport(player, HOME_OF_THE_PRIEST, 0);
+            assertThat(play.pagesOf(player)).containsExactly("rift_back.htm");
+            assertThat(isInside()).isTrue();
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {31127, 31128, 31129, 31130, 31131, 31137, 31138, 31139, 31140, 31141})
+        void guide_shouldSendBackOnce_withoutAPage(int guide) {
+            play.talk(player, PRIEST_OF_DAWN);
+
+            play.click(player, guide, "Return");
+
+            verify(movements).teleport(player, HOME_OF_THE_PRIEST, 0);
+            assertThat(play.pagesOf(player)).isEmpty();
+            assertThat(isInside()).isFalse();
+            assertNobodyIsRemembered();
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {FESTIVAL_GUIDE, RIFT_POST})
+        void unknownPlayer_shouldBeSentToEachPlaceAlike(int npcId) {
+            final RandomGenerator dice = new RandomGenerator() {
+                private int roll;
+
+                @Override
+                public long nextLong() {
+                    return 0;
+                }
+
+                @Override
+                public int nextInt(int bound) {
+                    return roll++ % bound;
+                }
+            };
+            WorldLoopExtension.runInPass(() -> SevenSignsDungeon.setInside(player, true));
+
+            try (FixedClockBinding _ = FixedClockBinding.bind(
+                    new SystemGameClock(Clock.fixed(WorldLoopExtension.WALL_START, ZoneOffset.UTC)), () -> dice)) {
+                waysIn().forEach(_ -> play.click(player, npcId, "Return"));
+            }
+
+            final ArgumentCaptor<Location> places = ArgumentCaptor.forClass(Location.class);
+            verify(movements, times(64)).teleport(eq(player), places.capture(), eq(0));
+            assertThat(places.getAllValues())
+                    .containsExactlyInAnyOrderElementsOf(
+                            waysIn().map(way -> (Location) way.get()[2]).toList());
+            assertThat(play.pagesOf(player)).hasSize(64).containsOnly("rift_back_unknown.htm");
+            assertThat(isInside()).isFalse();
+        }
+    }
+
+    @Nested
+    class Oracles {
+        @ParameterizedTest
+        @ValueSource(ints = {31078, 31079, 31080, 31081, 31082, 31083, 31084, 31692, 31694, 31997, 31168})
+        void priestOfDawn_shouldLeadToTheOracleOfDawn(int priest) {
+            play.talk(player, priest);
+
+            assertLedTo(ORACLE_OF_DAWN);
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {31085, 31086, 31087, 31088, 31089, 31090, 31091, 31693, 31695, 31998, 31169})
+        void priestOfDusk_shouldLeadToTheOracleOfDusk(int priest) {
+            play.talk(player, priest);
+
+            assertLedTo(ORACLE_OF_DUSK);
+        }
+
+        private void assertLedTo(Location oracle) {
+            verify(movements).teleport(player, oracle, 0);
+            verify(player).tell(ACCEPTED);
+            assertThat(isInside()).isTrue();
+            assertThat(play.pagesOf(player)).isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {31127, 31128, 31129, 31130, 31131, 31137, 31138, 31139, 31140, 31141})
+        void guide_shouldLeadToTheRift_andTheWayBackStays(int guide) {
+            play.talk(player, PRIEST_OF_DAWN);
+
+            play.click(player, guide, "Dimensional");
+
+            verify(movements).teleport(player, RIFT, 0);
+            assertThat(play.pagesOf(player)).containsExactly("oracle.htm");
+            assertThat(isInside()).isTrue();
+            assertThePriestIsRemembered();
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {31488, 31489, 31490, 31491, 31492, 31493})
+        void post_shouldNotLeadToTheFestival_alsoWhoCameThroughAnOracle(int post) {
+            play.talk(player, PRIEST_OF_DAWN);
+            clearInvocations(movements);
+
+            play.click(player, post, "Festival");
+
+            verify(movements, never()).teleport(any(), any(), anyInt());
+            assertThat(play.pagesOf(player)).containsExactly("oracle1.htm");
+            assertThePriestIsRemembered();
+        }
+    }
+
+    @Nested
+    class GateKeepers {
+        @ParameterizedTest
+        @CsvSource({
+            "19, 24, false, 1.htm, true",
+            "20, 24, false, 1a.htm, true",
+            "20, 23, false, 3.htm, false",
+            "20, 23, true, 4.htm, true"
+        })
+        void talk_shouldAnswerByTheFirstThatHolds(
+                int level, int quests, boolean fragment, String page, boolean forgets) {
+            play.talk(player, PRIEST_OF_DAWN);
+            be(level, quests, fragment);
+
+            play.talk(player, GATE_KEEPER);
+
+            assertThat(play.pagesOf(player)).containsExactly(page);
+            assertForgotten(forgets);
+        }
+
+        @Test
+        void yes_shouldLeadToTheRift() {
+            play.click(player, GATE_KEEPER, LINK_OF_THE_GATE_KEEPERS);
+
+            verify(movements).teleport(player, RIFT, 0);
+            assertThat(play.pagesOf(player)).containsExactly("5a.htm");
+        }
+
+        @Test
+        void questionAboutTheFragment_shouldForgetTheWayBack() {
+            play.talk(player, PRIEST_OF_DAWN);
+
+            play.click(player, GATE_KEEPER, "6.htm");
+
+            assertThat(play.pagesOf(player)).containsExactly("6.htm");
+            assertNobodyIsRemembered();
+        }
+    }
+
+    @Nested
+    class Ziggurats {
+        @ParameterizedTest
+        @CsvSource({
+            "19, 41, false, 0, ziggurat_lowlevel.htm, true",
+            "20, 40, false, 0, ziggurat_nofrag.htm, true",
+            "20, 40, true, 1999, ziggurat_noadena.htm, true",
+            "20, 40, true, 2000, ziggurat.htm, false",
+            "29, 40, true, 2000, ziggurat.htm, false",
+            "30, 40, true, 4499, ziggurat_noadena.htm, true",
+            "30, 40, true, 4500, ziggurat.htm, false",
+            "39, 40, true, 4500, ziggurat.htm, false",
+            "40, 40, true, 7999, ziggurat_noadena.htm, true",
+            "40, 40, true, 8000, ziggurat.htm, false",
+            "49, 40, true, 8000, ziggurat.htm, false",
+            "50, 40, true, 12499, ziggurat_noadena.htm, true",
+            "50, 40, true, 12500, ziggurat.htm, false",
+            "59, 40, true, 12500, ziggurat.htm, false",
+            "60, 40, true, 17999, ziggurat_noadena.htm, true",
+            "60, 40, true, 18000, ziggurat.htm, false",
+            "69, 40, true, 18000, ziggurat.htm, false",
+            "70, 40, true, 24499, ziggurat_noadena.htm, true",
+            "70, 40, true, 24500, ziggurat.htm, false",
+            "85, 40, true, 24500, ziggurat.htm, false"
+        })
+        void talk_shouldAnswerByTheFirstThatHolds(
+                int level, int quests, boolean fragment, long adena, String page, boolean forgets) {
+            play.talk(player, PRIEST_OF_DAWN);
+            be(level, quests, fragment);
+            when(player.getAdena()).thenReturn(adena);
+
+            play.talk(player, ZIGGURAT);
+
+            assertThat(play.pagesOf(player)).containsExactly(page);
+            assertForgotten(forgets);
+        }
+
+        @Test
+        void talk_shouldOnlyTell_whenThePlayerHasTooManyQuests() {
+            play.talk(player, PRIEST_OF_DAWN);
+            be(20, 41, false);
+
+            play.talk(player, ZIGGURAT);
+
+            verify(player).tell(MessageKey.YOU_HAVE_TOO_MANY_ONGOING_QUESTS);
+            assertThat(play.pagesOf(player)).isEmpty();
+            assertNobodyIsRemembered();
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "20, 2000",
+            "29, 2000",
+            "30, 4500",
+            "39, 4500",
+            "40, 8000",
+            "49, 8000",
+            "50, 12500",
+            "59, 12500",
+            "60, 18000",
+            "69, 18000",
+            "70, 24500",
+            "85, 24500"
+        })
+        void yes_shouldLeadToTheRift_forThePriceOfTheLevel(int level, long price) {
+            when(player.getLevel()).thenReturn(level);
+
+            play.click(player, ZIGGURAT, LINK_OF_THE_ZIGGURATS);
+
+            verify(items).take(player, Inventory.ADENA_ID, price);
+            verify(player).tell(ACCEPTED);
+            verify(movements).teleport(player, RIFT, 0);
+            assertThat(play.pagesOf(player)).containsExactly("ziggurat_rift.htm");
+            assertThat(isInside()).isFalse();
+        }
+    }
+
+    private void be(int level, int quests, boolean fragment) {
+        when(player.getLevel()).thenReturn(level);
+        questLog.when(() -> QuestLog.startedBy(player)).thenReturn(Collections.nCopies(quests, mock(Quest.class)));
+        when(items.has(player, DIMENSIONAL_FRAGMENT)).thenReturn(fragment);
+    }
+
+    private boolean isInside() {
+        return WorldLoopExtension.callInPass(() -> SevenSignsDungeon.holds(player));
+    }
+
+    private void assertForgotten(boolean forgotten) {
+        if (forgotten) {
+            assertNobodyIsRemembered();
+        } else {
+            assertThePriestIsRemembered();
+        }
+    }
+
+    private void assertThePriestIsRemembered() {
+        play.click(player, RIFT_POST, "Return");
+        verify(movements).teleport(player, HOME_OF_THE_PRIEST, 0);
+        assertThat(play.pagesOf(player)).endsWith("rift_back.htm");
+    }
+
+    private void assertNobodyIsRemembered() {
+        play.click(player, RIFT_POST, "Return");
+        assertThat(play.pagesOf(player)).endsWith("rift_back_unknown.htm");
+    }
+
+    static Stream<Arguments> waysIn() {
+        return Stream.of(
+                Arguments.of(31078, null, new Location(-80555, 150337, -3040)),
+                Arguments.of(31079, null, new Location(-13953, 121404, -2984)),
+                Arguments.of(31080, null, new Location(16354, 142820, -2696)),
+                Arguments.of(31081, null, new Location(83369, 149253, -3400)),
+                Arguments.of(31082, null, new Location(111386, 220858, -3544)),
+                Arguments.of(31083, null, new Location(83106, 53965, -1488)),
+                Arguments.of(31084, null, new Location(146983, 26595, -2200)),
+                Arguments.of(31692, null, new Location(148256, -55454, -2779)),
+                Arguments.of(31694, null, new Location(45664, -50318, -800)),
+                Arguments.of(31997, null, new Location(86795, -143078, -1341)),
+                Arguments.of(31168, null, new Location(115136, 74717, -2608)),
+                Arguments.of(31085, null, new Location(-82368, 151568, -3120)),
+                Arguments.of(31086, null, new Location(-14748, 123995, -3112)),
+                Arguments.of(31087, null, new Location(18482, 144576, -3056)),
+                Arguments.of(31088, null, new Location(81623, 148556, -3464)),
+                Arguments.of(31089, null, new Location(112486, 220123, -3592)),
+                Arguments.of(31090, null, new Location(82819, 54607, -1520)),
+                Arguments.of(31091, null, new Location(147570, 28877, -2264)),
+                Arguments.of(31693, null, new Location(149888, -56574, -2979)),
+                Arguments.of(31695, null, new Location(44528, -48370, -800)),
+                Arguments.of(31998, null, new Location(85129, -142103, -1542)),
+                Arguments.of(31169, null, new Location(116642, 77510, -2688)),
+                Arguments.of(31494, LINK_OF_THE_GATE_KEEPERS, new Location(-41572, 209731, -5087)),
+                Arguments.of(31495, LINK_OF_THE_GATE_KEEPERS, new Location(-52872, -250283, -7908)),
+                Arguments.of(31496, LINK_OF_THE_GATE_KEEPERS, new Location(45256, 123906, -5411)),
+                Arguments.of(31497, LINK_OF_THE_GATE_KEEPERS, new Location(46192, 170290, -4981)),
+                Arguments.of(31498, LINK_OF_THE_GATE_KEEPERS, new Location(111273, 174015, -5437)),
+                Arguments.of(31499, LINK_OF_THE_GATE_KEEPERS, new Location(-20604, -250789, -8165)),
+                Arguments.of(31500, LINK_OF_THE_GATE_KEEPERS, new Location(-21726, 77385, -5171)),
+                Arguments.of(31501, LINK_OF_THE_GATE_KEEPERS, new Location(140405, 79679, -5427)),
+                Arguments.of(31502, LINK_OF_THE_GATE_KEEPERS, new Location(-52366, 79097, -4741)),
+                Arguments.of(31503, LINK_OF_THE_GATE_KEEPERS, new Location(118311, 132797, -4829)),
+                Arguments.of(31504, LINK_OF_THE_GATE_KEEPERS, new Location(172185, -17602, -4901)),
+                Arguments.of(31505, LINK_OF_THE_GATE_KEEPERS, new Location(83000, 209213, -5439)),
+                Arguments.of(31506, LINK_OF_THE_GATE_KEEPERS, new Location(-19500, 13508, -4901)),
+                Arguments.of(31507, LINK_OF_THE_GATE_KEEPERS, new Location(12525, -248496, -9580)),
+                Arguments.of(31095, LINK_OF_THE_ZIGGURATS, new Location(-41561, 209225, -5087)),
+                Arguments.of(31096, LINK_OF_THE_ZIGGURATS, new Location(45242, 124466, -5413)),
+                Arguments.of(31097, LINK_OF_THE_ZIGGURATS, new Location(110711, 174010, -5439)),
+                Arguments.of(31098, LINK_OF_THE_ZIGGURATS, new Location(-22341, 77375, -5173)),
+                Arguments.of(31099, LINK_OF_THE_ZIGGURATS, new Location(-52889, 79098, -4741)),
+                Arguments.of(31100, LINK_OF_THE_ZIGGURATS, new Location(117760, 132794, -4831)),
+                Arguments.of(31101, LINK_OF_THE_ZIGGURATS, new Location(171792, -17609, -4901)),
+                Arguments.of(31102, LINK_OF_THE_ZIGGURATS, new Location(82564, 209207, -5439)),
+                Arguments.of(31103, LINK_OF_THE_ZIGGURATS, new Location(-41565, 210048, -5085)),
+                Arguments.of(31104, LINK_OF_THE_ZIGGURATS, new Location(45278, 123608, -5411)),
+                Arguments.of(31105, LINK_OF_THE_ZIGGURATS, new Location(111510, 174013, -5437)),
+                Arguments.of(31106, LINK_OF_THE_ZIGGURATS, new Location(-21489, 77372, -5171)),
+                Arguments.of(31107, LINK_OF_THE_ZIGGURATS, new Location(-52016, 79103, -4739)),
+                Arguments.of(31108, LINK_OF_THE_ZIGGURATS, new Location(118557, 132804, -4829)),
+                Arguments.of(31109, LINK_OF_THE_ZIGGURATS, new Location(172570, -17605, -4899)),
+                Arguments.of(31110, LINK_OF_THE_ZIGGURATS, new Location(83347, 209215, -5437)),
+                Arguments.of(31114, LINK_OF_THE_ZIGGURATS, new Location(42495, 143944, -5381)),
+                Arguments.of(31115, LINK_OF_THE_ZIGGURATS, new Location(45666, 170300, -4981)),
+                Arguments.of(31116, LINK_OF_THE_ZIGGURATS, new Location(77138, 78389, -5125)),
+                Arguments.of(31117, LINK_OF_THE_ZIGGURATS, new Location(139903, 79674, -5429)),
+                Arguments.of(31118, LINK_OF_THE_ZIGGURATS, new Location(-20021, 13499, -4901)),
+                Arguments.of(31119, LINK_OF_THE_ZIGGURATS, new Location(113418, 84535, -6541)),
+                Arguments.of(31120, LINK_OF_THE_ZIGGURATS, new Location(-52940, -250272, -7907)),
+                Arguments.of(31121, LINK_OF_THE_ZIGGURATS, new Location(46499, 170301, -4979)),
+                Arguments.of(31122, LINK_OF_THE_ZIGGURATS, new Location(-20280, -250785, -8163)),
+                Arguments.of(31123, LINK_OF_THE_ZIGGURATS, new Location(140673, 79680, -5437)),
+                Arguments.of(31124, LINK_OF_THE_ZIGGURATS, new Location(-19182, 13503, -4899)),
+                Arguments.of(31125, LINK_OF_THE_ZIGGURATS, new Location(12837, -248483, -9579)));
+    }
+}
