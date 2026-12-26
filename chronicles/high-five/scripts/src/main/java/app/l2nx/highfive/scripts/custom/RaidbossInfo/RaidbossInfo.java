@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,73 +23,52 @@
  */
 package app.l2nx.highfive.scripts.custom.RaidbossInfo;
 
-import app.l2nx.highfive.data.SpawnTable;
-import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.Radar;
-import java.util.ArrayList;
-import java.util.List;
-import org.apache.commons.lang3.StringUtils;
+import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Raidboss Info AI.<br>
- * Original Jython script Kerberos.
- * @author Nyaran
+ * @author Kerberos, Nyaran
  */
-public class RaidbossInfo extends Script {
-    // @formatter:off
-    private static final int[] NPC = {
-        31729, 31730, 31731, 31732, 31733, 31734, 31735, 31736, 31737, 31738, 31739, 31740, 31741, 31742, 31743, 31744,
-        31745, 31746, 31747, 31748, 31750, 31751, 31752, 31755, 31756, 31757, 31758, 31759, 31760, 31761, 31762, 31763,
-        31764, 31765, 31766, 31767, 31768, 31769, 31770, 31771, 31772, 31773, 31774, 31775, 31776, 31777, 31778, 31779,
-        31780, 31781, 31782, 31783, 31784, 31785, 31786, 31787, 31788, 31789, 31790, 31791, 31792, 31793, 31794, 31795,
-        31796, 31797, 31798, 31799, 31800, 31801, 31802, 31803, 31804, 31805, 31806, 31807, 31808, 31809, 31810, 31811,
-        31812, 31813, 31814, 31815, 31816, 31817, 31818, 31819, 31820, 31821, 31822, 31823, 31824, 31825, 31826, 31827,
-        31828, 31829, 31830, 31831, 31832, 31833, 31834, 31835, 31836, 31837, 31838, 31839, 31840, 31841, 32337, 32338,
-        32339, 32340
-    };
-    // @formatter:on
-    private static final List<Integer> RAIDS = new ArrayList<>();
+@RequiredArgsConstructor
+public final class RaidbossInfo implements Script {
+    private static final int[] GUILDSMEN = Stream.of(
+                    IntStream.of(31729, 31732, 31733, 31734, 31738),
+                    IntStream.rangeClosed(31775, 31841),
+                    IntStream.rangeClosed(32337, 32340))
+            .flatMapToInt(ids -> ids)
+            .toArray();
 
-    private RaidbossInfo() {
-        addStartNpc(NPC);
-        addTalkId(NPC);
+    private final RaidBossSpawnManager bosses;
 
-        // Add all Raid Bosses to RAIDS list
-        for (NpcTemplate raid : NpcData.getInstance().getAllNpcOfClassType("RaidBoss")) {
-            RAIDS.add(raid.getId());
+    @Override
+    public void register(ScriptRegistration on) {
+        final NpcHooks guildsmen = on.npc(GUILDSMEN)
+                .talk(talk -> talk.open("info.htm"))
+                .pages(
+                        "level20.htm",
+                        "level30.htm",
+                        "level40.htm",
+                        "level50.htm",
+                        "level60.htm",
+                        "level70.htm",
+                        "level80.htm");
+        for (int boss : bosses.bossIds()) {
+            guildsmen.link(String.valueOf(boss), click -> showTheWay(click.player(), boss));
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        if (StringUtils.isNumeric(event)) {
-            htmltext = null;
-            final int bossId = Integer.parseInt(event);
-            if (RAIDS.contains(bossId)) {
-                final Spawn spawn = SpawnTable.getInstance().getAnySpawn(bossId);
-                if (spawn != null) {
-                    final Location loc = spawn;
-                    Radar.mark(player, loc.getX(), loc.getY(), loc.getZ());
-                }
-            }
+    private void showTheWay(Player player, int boss) {
+        final Location place = bosses.placeOf(boss);
+        if (place != null) {
+            Radar.mark(player, place.getX(), place.getY(), place.getZ());
         }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        return "info.htm";
-    }
-
-    public static void main(String[] args) {
-        new RaidbossInfo();
     }
 }

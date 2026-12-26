@@ -16,6 +16,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.SpawnPoint;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -47,6 +48,7 @@ class RaidBossSpawnManagerTest {
     private final SpawnTable spawnTable = mock(SpawnTable.class);
     private final RaidBossSpawnData spawnData = mock(RaidBossSpawnData.class);
     private final RaidBossStateRepository repository = mock(RaidBossStateRepository.class);
+    private final NpcData npcs = mock(NpcData.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private MockedConstruction<Spawn> datapackSpawns;
     private RaidBossSpawnManager manager;
@@ -55,7 +57,6 @@ class RaidBossSpawnManagerTest {
     void bindStaticData() {
         bind(SpawnTable.class, SpawnTable::getInstance, spawnTable);
         bind(RaidBossSpawnData.class, RaidBossSpawnData::getInstance, spawnData);
-        final NpcData npcs = mock(NpcData.class);
         when(npcs.getTemplate(anyInt())).thenReturn(mock(NpcTemplate.class));
         bind(NpcData.class, NpcData::getInstance, npcs);
         datapackSpawns = mockConstruction(
@@ -103,6 +104,43 @@ class RaidBossSpawnManagerTest {
             });
 
             assertThat(actual).isEqualTo(RaidBossStatus.DEAD);
+        }
+    }
+
+    @Nested
+    class BossIds {
+        @Test
+        void bossIds_shouldNameEveryRaidBoss_alsoOneThatStandsNowhere() {
+            final NpcTemplate boss = mock(NpcTemplate.class);
+            when(boss.getId()).thenReturn(BOSS_ID);
+            when(npcs.getAllNpcOfClassType("RaidBoss")).thenReturn(List.of(boss));
+
+            assertThat(WorldLoopExtension.callInPass(manager::bossIds)).containsExactly(BOSS_ID);
+        }
+    }
+
+    @Nested
+    class PlaceOf {
+        @Test
+        void placeOf_shouldBeWhereTheBossSpawns() {
+            final Spawn spawn = mock(Spawn.class);
+            when(spawn.getX()).thenReturn(1);
+            when(spawn.getY()).thenReturn(2);
+            when(spawn.getZ()).thenReturn(3);
+            when(spawnTable.getAnySpawn(BOSS_ID)).thenReturn(spawn);
+
+            final Location actual = WorldLoopExtension.callInPass(() -> manager.placeOf(BOSS_ID));
+
+            assertThat(actual)
+                    .extracting(Location::getX, Location::getY, Location::getZ)
+                    .containsExactly(1, 2, 3);
+        }
+
+        @Test
+        void placeOf_shouldBeNull_whenTheBossHasNoSpawn() {
+            final Location actual = WorldLoopExtension.callInPass(() -> manager.placeOf(BOSS_ID));
+
+            assertThat(actual).isNull();
         }
     }
 }

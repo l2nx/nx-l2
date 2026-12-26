@@ -36,6 +36,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -280,6 +281,20 @@ public class RaidBossSpawnManager {
     public RaidBoss getBoss(int bossId) {
         WorldPartition.assertOwner();
         return bosses.get(bossId);
+    }
+
+    /** Every raid boss of the datapack, also one that stands nowhere. */
+    public List<Integer> bossIds() {
+        WorldPartition.assertOwner();
+        return NpcData.getInstance().getAllNpcOfClassType("RaidBoss").stream()
+                .map(NpcTemplate::getId)
+                .toList();
+    }
+
+    /** @return where the boss spawns, whether it is alive or not; {@code null} for one without a spawn */
+    public Location placeOf(int bossId) {
+        WorldPartition.assertOwner();
+        return SpawnTable.getInstance().getAnySpawn(bossId);
     }
 
     // TODO: callers receive the bean through their constructor (#41).
