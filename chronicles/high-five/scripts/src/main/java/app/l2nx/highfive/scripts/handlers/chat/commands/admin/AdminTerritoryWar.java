@@ -42,6 +42,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
         "admin_territory_war_end",
         "admin_territory_wards_list"
     };
+    private static final int MAX_MONTHS = 11;
 
     @Override
     public boolean onCommand(String commandValue, Player activeChar) {
@@ -52,7 +53,6 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
             showMainPage(activeChar);
         } else if (command.equalsIgnoreCase("admin_territory_war_time")) {
             if (st.hasMoreTokens()) {
-                final long currentTime = ClockBridge.wallMillis();
                 final Calendar cal = ClockBridge.calendar();
                 final long planned =
                         TerritoryWarManager.getInstance().getPlannedStart().toEpochMilli();
@@ -60,16 +60,14 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
 
                 final String val = st.nextToken();
                 if ("month".equals(val)) {
-                    final int month = cal.get(Calendar.MONTH) + Integer.parseInt(st.nextToken());
-                    if ((cal.getActualMinimum(Calendar.MONTH) > month)
-                            || (cal.getActualMaximum(Calendar.MONTH) < month)) {
-                        activeChar.sendSysMessage("Unable to change Siege Date - Incorrect month value only "
-                                + cal.getActualMinimum(Calendar.MONTH) + "-" + cal.getActualMaximum(Calendar.MONTH)
-                                + " is accepted!");
+                    final int months = Integer.parseInt(st.nextToken());
+                    if ((months < -MAX_MONTHS) || (months > MAX_MONTHS)) {
+                        activeChar.sendSysMessage("Unable to change Siege Date - Incorrect month value only -"
+                                + MAX_MONTHS + " to " + MAX_MONTHS + " is accepted!");
                         return false;
                     }
 
-                    cal.set(Calendar.MONTH, month);
+                    cal.add(Calendar.MONTH, months);
                 } else if ("day".equals(val)) {
                     final int day = Integer.parseInt(st.nextToken());
                     if ((cal.getActualMinimum(Calendar.DAY_OF_MONTH) > day)
@@ -105,11 +103,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
                     cal.set(Calendar.MINUTE, min);
                 }
 
-                if (cal.getTimeInMillis() < currentTime) {
-                    activeChar.sendSysMessage("Unable to change TW Date!");
-                } else if (cal.getTimeInMillis() != planned) {
-                    TerritoryWarManager.getInstance().planWar(cal.getTimeInMillis());
-                }
+                changeDate(activeChar, planned, cal.getTimeInMillis());
             }
 
             showSiegeTimePage(activeChar);
@@ -172,6 +166,19 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return commandList;
+    }
+
+    private void changeDate(Player activeChar, long planned, long date) {
+        final TerritoryWarManager war = TerritoryWarManager.getInstance();
+        final long end = war.getTWStartTimeInMillis() + war.getWarLength().toMillis();
+        // The end of a war plans the regular date over one that is not in the future by then.
+        if (war.isTWInProgress() && (date <= end)) {
+            activeChar.sendSysMessage("Unable to change TW Date! The war that is on ends at " + new Date(end) + ".");
+        } else if (date < ClockBridge.wallMillis()) {
+            activeChar.sendSysMessage("Unable to change TW Date!");
+        } else if (date != planned) {
+            war.planWar(date);
+        }
     }
 
     private void startWar(Player activeChar) {

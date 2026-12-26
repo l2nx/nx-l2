@@ -34,6 +34,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -106,6 +107,66 @@ class AdminTerritoryWarTest {
             lastPageAfter("day 10");
 
             verify(war, never()).planWar(anyLong());
+        }
+
+        @ParameterizedTest(name = "{0}, month {1}: {2}")
+        @CsvSource({
+            "2026-12-10T20:00:00Z, 1, 2027-01-10T20:00:00Z",
+            "2027-01-10T20:00:00Z, -1, 2026-12-10T20:00:00Z",
+            "2026-01-31T20:00:00Z, 1, 2026-02-28T20:00:00Z"
+        })
+        void territoryWarTime_shouldMoveTheDateByTheMonths(Instant planned, int months, Instant expected) {
+            when(war.getPlannedStart()).thenReturn(planned);
+
+            final String page = lastPageAfter("month " + months);
+
+            verify(war).planWar(expected.toEpochMilli());
+            assertThat(page).contains(Date.from(expected).toString());
+        }
+
+        @ParameterizedTest(name = "month {0}")
+        @ValueSource(ints = {-12, 12})
+        void territoryWarTime_shouldPlanNothingAndNameTheLimits_whenTheMonthsAreAYearOrMore(int months) {
+            new AdminTerritoryWar().onCommand("admin_territory_war_time month " + months, master);
+
+            verify(war, never()).planWar(anyLong());
+            verify(master)
+                    .sendSysMessage("Unable to change Siege Date - Incorrect month value only -11 to 11 is accepted!");
+        }
+
+        @Test
+        void territoryWarTime_shouldPlanNothingAndSaySo_whenTheMonthsLeadIntoThePast() {
+            when(war.isTWInProgress()).thenReturn(false);
+
+            lastPageAfter("month -1");
+
+            verify(war, never()).planWar(anyLong());
+            verify(master).sendSysMessage("Unable to change TW Date!");
+        }
+
+        @ParameterizedTest(name = "the war that is on ends {0} after the date")
+        @ValueSource(strings = {"PT0S", "PT1M"})
+        void territoryWarTime_shouldPlanNothingAndNameTheEnd_whenTheWarThatIsOnGoesOnUntilTheDate(Duration later) {
+            final Instant end = Instant.parse("2026-01-10T18:00:00Z").plus(later);
+            when(war.getTWStartTimeInMillis()).thenReturn(end.minus(LENGTH).toEpochMilli());
+
+            lastPageAfter("hour 18");
+
+            verify(war, never()).planWar(anyLong());
+            verify(master)
+                    .sendSysMessage("Unable to change TW Date! The war that is on ends at " + Date.from(end) + ".");
+        }
+
+        @Test
+        void territoryWarTime_shouldPlanTheDate_whenTheWarThatIsOnEndsBeforeIt() {
+            final Instant date = Instant.parse("2026-01-10T18:00:00Z");
+            when(war.getTWStartTimeInMillis())
+                    .thenReturn(date.minus(LENGTH).minus(Duration.ofMinutes(1)).toEpochMilli());
+
+            lastPageAfter("hour 18");
+
+            verify(war).planWar(date.toEpochMilli());
+            verify(master, never()).sendSysMessage(anyString());
         }
     }
 
