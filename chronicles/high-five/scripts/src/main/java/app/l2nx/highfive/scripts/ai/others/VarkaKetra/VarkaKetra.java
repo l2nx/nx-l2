@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,11 +23,14 @@
  */
 package app.l2nx.highfive.scripts.ai.others.VarkaKetra;
 
-import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00605_AllianceWithKetraOrcs.Q00605_AllianceWithKetraOrcs;
 import app.l2nx.highfive.scripts.quests.Q00606_BattleAgainstVarkaSilenos.Q00606_BattleAgainstVarkaSilenos;
 import app.l2nx.highfive.scripts.quests.Q00607_ProveYourCourageKetra.Q00607_ProveYourCourageKetra;
@@ -37,13 +44,17 @@ import app.l2nx.highfive.scripts.quests.Q00614_SlayTheEnemyCommanderVarka.Q00614
 import app.l2nx.highfive.scripts.quests.Q00615_MagicalPowerOfFirePart1.Q00615_MagicalPowerOfFirePart1;
 import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_MagicalPowerOfFirePart2;
 import app.l2nx.highfive.util.LocationUtil;
-import org.apache.commons.lang3.ArrayUtils;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Varka Silenos Barracks and Ketra Orc Outpost AI.
  * @author malyelfik
  */
-public class VarkaKetra extends Script {
+@RequiredArgsConstructor
+public final class VarkaKetra implements Script {
+    private static final int NEAR = 1_500;
+
     // Monsters
     private static final int[] KETRA = {
         21324, // Ketra Orc Footman
@@ -100,96 +111,88 @@ public class VarkaKetra extends Script {
         25316, // Soul of Water Ashutar (Raid Boss)
     };
 
-    // Items
-    private static final int[] KETRA_MARKS = {
-        7211, // Mark of Ketra's Alliance - Level 1
-        7212, // Mark of Ketra's Alliance - Level 2
-        7213, // Mark of Ketra's Alliance - Level 3
-        7214, // Mark of Ketra's Alliance - Level 4
-        7215, // Mark of Ketra's Alliance - Level 5
-    };
-    private static final int[] VARKA_MARKS = {
-        7221, // Mark of Varka's Alliance - Level 1
-        7222, // Mark of Varka's Alliance - Level 2
-        7223, // Mark of Varka's Alliance - Level 3
-        7224, // Mark of Varka's Alliance - Level 4
-        7225, // Mark of Varka's Alliance - Level 5
-    };
+    private static final List<Tribe> TRIBES = List.of(
+            Tribe.builder()
+                    .monsters(KETRA)
+                    .marks(List.of(
+                            7211, // Mark of Ketra's Alliance - Level 1
+                            7212, // Mark of Ketra's Alliance - Level 2
+                            7213, // Mark of Ketra's Alliance - Level 3
+                            7214, // Mark of Ketra's Alliance - Level 4
+                            7215)) // Mark of Ketra's Alliance - Level 5
+                    .quests(List.of(
+                            Q00605_AllianceWithKetraOrcs.class,
+                            Q00606_BattleAgainstVarkaSilenos.class,
+                            Q00607_ProveYourCourageKetra.class,
+                            Q00608_SlayTheEnemyCommanderKetra.class,
+                            Q00609_MagicalPowerOfWaterPart1.class,
+                            Q00610_MagicalPowerOfWaterPart2.class))
+                    .build(),
+            Tribe.builder()
+                    .monsters(VARKA)
+                    .marks(List.of(
+                            7221, // Mark of Varka's Alliance - Level 1
+                            7222, // Mark of Varka's Alliance - Level 2
+                            7223, // Mark of Varka's Alliance - Level 3
+                            7224, // Mark of Varka's Alliance - Level 4
+                            7225)) // Mark of Varka's Alliance - Level 5
+                    .quests(List.of(
+                            Q00611_AllianceWithVarkaSilenos.class,
+                            Q00612_BattleAgainstKetraOrcs.class,
+                            Q00613_ProveYourCourageVarka.class,
+                            Q00614_SlayTheEnemyCommanderVarka.class,
+                            Q00615_MagicalPowerOfFirePart1.class,
+                            Q00616_MagicalPowerOfFirePart2.class))
+                    .build());
 
-    // Quests
-    private static final String[] KETRA_QUESTS = {
-        Q00605_AllianceWithKetraOrcs.class.getSimpleName(),
-        Q00606_BattleAgainstVarkaSilenos.class.getSimpleName(),
-        Q00607_ProveYourCourageKetra.class.getSimpleName(),
-        Q00608_SlayTheEnemyCommanderKetra.class.getSimpleName(),
-        Q00609_MagicalPowerOfWaterPart1.class.getSimpleName(),
-        Q00610_MagicalPowerOfWaterPart2.class.getSimpleName()
-    };
-    private static final String[] VARKA_QUESTS = {
-        Q00611_AllianceWithVarkaSilenos.class.getSimpleName(),
-        Q00612_BattleAgainstKetraOrcs.class.getSimpleName(),
-        Q00613_ProveYourCourageVarka.class.getSimpleName(),
-        Q00614_SlayTheEnemyCommanderVarka.class.getSimpleName(),
-        Q00615_MagicalPowerOfFirePart1.class.getSimpleName(),
-        Q00616_MagicalPowerOfFirePart2.class.getSimpleName()
-    };
+    private final Items items;
+    private final Parties parties;
+    private final Quests quests;
 
-    private VarkaKetra() {
-        addKillId(KETRA);
-        addKillId(VARKA);
-        addNpcHateId(KETRA);
-        addNpcHateId(VARKA);
-    }
+    /** @param marks from the first level to the fifth */
+    @Builder(toBuilder = true)
+    private record Tribe(int[] monsters, List<Integer> marks, List<Class<?>> quests) {}
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        if (LocationUtil.checkIfInRange(1500, player, npc, false)) {
-            if (ArrayUtils.contains(KETRA, npc.getId()) && hasAtLeastOneQuestItem(player, KETRA_MARKS)) {
-                decreaseAlliance(player, KETRA_MARKS);
-                exitQuests(player, KETRA_QUESTS);
-            } else if (ArrayUtils.contains(VARKA, npc.getId()) && hasAtLeastOneQuestItem(player, VARKA_MARKS)) {
-                decreaseAlliance(player, VARKA_MARKS);
-                exitQuests(player, VARKA_QUESTS);
+    public void register(ScriptRegistration on) {
+        for (Tribe tribe : TRIBES) {
+            on.npc(tribe.monsters())
+                    .attacksOnSight(player -> !isAlly(player, tribe))
+                    .kill(kill -> punish(kill, tribe));
+        }
+    }
+
+    private boolean isAlly(Player player, Tribe tribe) {
+        return tribe.marks().stream().anyMatch(mark -> items.has(player, mark));
+    }
+
+    private void punish(Kill kill, Tribe tribe) {
+        for (Player member : parties.partyOf(kill.player())) {
+            if (LocationUtil.checkIfInRange(NEAR, member, kill.npc(), false) && isAlly(member, tribe)) {
+                fallALevel(member, tribe.marks());
+                dropQuests(member, tribe.quests());
             }
         }
     }
 
-    private void decreaseAlliance(Player player, int[] marks) {
-        for (int i = 0; i < marks.length; i++) {
-            if (hasQuestItems(player, marks[i])) {
-                takeItems(player, marks[i], -1);
+    private void fallALevel(Player ally, List<Integer> marks) {
+        for (int i = 0; i < marks.size(); i++) {
+            if (items.has(ally, marks.get(i))) {
+                items.takeAll(ally, marks.get(i));
                 if (i > 0) {
-                    giveItems(player, marks[i - 1], 1);
+                    items.give(ally, marks.get(i - 1), 1);
                 }
                 return;
             }
         }
     }
 
-    private void exitQuests(Player player, String[] quests) {
-        for (String quest : quests) {
-            final QuestState qs = player.getQuestState(quest);
-            if ((qs != null) && qs.isStarted()) {
-                qs.exitQuest(true);
+    private void dropQuests(Player player, List<Class<?>> questsOfTheTribe) {
+        for (Class<?> quest : questsOfTheTribe) {
+            final QuestProgress progress = quests.of(player, quest);
+            if (progress.isStarted()) {
+                progress.drop();
             }
         }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-    }
-
-    @Override
-    public boolean onNpcHate(Attackable mob, Player player, boolean isSummon) {
-        if (ArrayUtils.contains(KETRA, mob.getId())) {
-            return !hasAtLeastOneQuestItem(player, KETRA_MARKS);
-        }
-
-        return !hasAtLeastOneQuestItem(player, VARKA_MARKS);
-    }
-
-    public static void main(String[] args) {
-        new VarkaKetra();
     }
 }
