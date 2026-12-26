@@ -103,6 +103,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class GameExchangeTest {
     private static final byte[] KEY = {1, 2, 3, 4, 5, 6, 7, 8};
@@ -663,18 +664,61 @@ class GameExchangeTest {
         @Test
         void question_shouldBeAgreedTo_whenTheServerAsksWhetherACommandIsMeant() {
             inWorld();
+            exchange.send(new AdminCommand("setnoble"));
+            sentHex();
 
-            deliverRaw(out -> out.writeByte(0xF3)
-                    .writeIntLE(1987)
-                    .writeIntLE(1)
-                    .writeIntLE(0)
-                    .writeShortLE('?')
-                    .writeShortLE(0)
-                    .writeIntLE(0)
-                    .writeIntLE(0)
-                    .writeIntLE(99));
+            askInWords("Are you sure you want execute command 'setnoble' ?", 99);
 
             assertThat(sentHex()).isEqualTo("c6" + d(1987) + d(1) + d(99));
+        }
+
+        @Test
+        void question_shouldBeAgreedToForEachCommand_whenTwoWereSentAtOnce() {
+            inWorld();
+            exchange.send(new AdminCommand("give_item_target 57 1000"));
+            exchange.send(new AdminTeleport(position(5, 6, -7)));
+            sentHex();
+            sentHex();
+
+            askInWords("Are you sure you want execute command 'give_item_target' ?", 98);
+            askInWords("Are you sure you want execute command 'move_to' ?", 99);
+
+            assertThat(sentHex()).isEqualTo("c6" + d(1987) + d(1) + d(98));
+            assertThat(sentHex()).isEqualTo("c6" + d(1987) + d(1) + d(99));
+        }
+
+        @Test
+        void question_shouldGetNoAnswer_whenTheBotHasSentNoCommand() {
+            inWorld();
+
+            askInWords("Do you wish to exit and continue trading?", 99);
+
+            assertThat(client.outboundMessages()).isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "Do you wish to exit and continue trading?",
+                    "Are you sure you want execute command 'givehero' ?",
+                    "setnoble is asking you to marry."
+                })
+        void question_shouldGetNoAnswer_whenItNamesNoCommandTheBotHasSent(String words) {
+            inWorld();
+            exchange.send(new AdminCommand("setnoble"));
+            sentHex();
+
+            askInWords(words, 99);
+
+            assertThat(client.outboundMessages()).isEmpty();
+        }
+
+        private void askInWords(String words, int question) {
+            deliverRaw(out -> {
+                ints(out.writeByte(0xF3), 1987, 1, 0);
+                writeName(out, words);
+                ints(out, 0, question);
+            });
         }
 
         @Test
@@ -814,7 +858,6 @@ class GameExchangeTest {
             assertThat(listener.events()).last().isEqualTo("ack MOVE_TO");
         }
 
-        /** It would credit the next order with an answer that has yet to come, and the latency would look too good. */
         @Test
         void moveEcho_shouldAcknowledgeNothing_whenItIsTheArrivalOfTheWalkBefore() {
             inWorld();
@@ -1060,7 +1103,6 @@ class GameExchangeTest {
                     .build();
         }
 
-        /** A client that is sent to a target stops as far from it as it is told, and who is nearer only turns. */
         @ParameterizedTest(name = "a target 174 away, to stop {0} before it: goes {1}")
         @CsvSource({"100, 74", "0, 174", "174, 0", "250, 0"})
         void moveToPawn_shouldLeadAsNearAsItSays(int distance, int walked) {
@@ -1075,7 +1117,6 @@ class GameExchangeTest {
             assertThat(lastToldPlace()).isEqualTo(told(position(START.x() + walked, START.y(), START.z())));
         }
 
-        /** The bot went by a goal the client had been called off from, and the server refused what it did there. */
         @Test
         void cast_shouldTakeTheGoalFromTheBotToo() {
             inWorld();
@@ -1091,7 +1132,6 @@ class GameExchangeTest {
                     + ObjectMoved.builder().objectId(SELF).position(place).build();
         }
 
-        /** The place the bot goes by; the server goes by the one in the reports. */
         private String lastToldPlace() {
             return listener.events().stream()
                     .filter(event -> event.startsWith("observed ObjectMoved[objectId=" + SELF + ","))

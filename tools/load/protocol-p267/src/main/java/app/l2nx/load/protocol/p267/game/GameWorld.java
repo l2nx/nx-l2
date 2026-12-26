@@ -70,18 +70,16 @@ import io.netty.channel.EventLoop;
 import io.netty.util.concurrent.ScheduledFuture;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
- * Only the opcodes of {@link #frame} are decoded; broadcasts about other objects are dropped by the object id at their
- * head before any record is built.
- *
- * <p>{@code ActionFailed} names no order: the server sends it after every click and every refusal. It is taken for the refusal of
- * the last order, unless that began with a click or has been answered. So the end of an earlier hit may pass for the refusal of a
- * walk that got no answer, and a refused attack expires as a timeout.
+ * {@code ActionFailed} names no order and follows every click too, so it refuses the last order unless that began with a
+ * click or was answered: the end of an earlier hit may refuse an unanswered walk, and a refused attack only times out.
  */
 final class GameWorld {
     /** An {@code CAction} inside one flood protector tick of the last is dropped without an answer; a tick is 100 ms. */
@@ -111,19 +109,15 @@ final class GameWorld {
     private static final int DOOR_STATUS_UPDATE = 0x4D;
     private static final int STATIC_OBJECT = 0x9F;
 
-    /** Of the static objects; the others are thrones, signs and the like. */
     private static final int DOOR = 1;
 
-    /** The restart point the protocol library has no name for. */
     private static final int SIEGE_HEADQUARTERS = 4;
 
-    /** "Somebody is making an attempt to resurrect you", a question. */
     private static final int RAISE = 1_510;
 
-    /** A question in words of the server. Of a load bot it only asks whether a game master means some of its commands. */
+    /** A question in words of the server: whether a game master means a command, but also whether to go offline or to marry. */
     private static final int IN_WORDS = 1_987;
 
-    /** "You have accepted the alliance". */
     private static final int ALLIANCE_ACCEPTED = 517;
 
     private static final int ETC_STATUS_UPDATE = 0xF9;
@@ -137,7 +131,7 @@ final class GameWorld {
     private final EventLoop loop;
     private final LongSupplier clock;
     private final OwnPosition own;
-    /** What the listener knows of {@link #own}: the only place it hears of, so both cannot part. */
+    /** The last own place told to the listener: set it with every {@code ObjectMoved} of self, or the two part. */
     private Position ownTold;
 
     private final Inventory inventory = new Inventory();
@@ -156,6 +150,9 @@ final class GameWorld {
     private IntentKind refusable;
 
     private int raiseQuestion;
+    /** Names without parameters, never removed: a question quoting one is about the bot's own command, however late. */
+    private final Set<String> sentCommands = new HashSet<>();
+
     private ScheduledFuture<?> secondClick;
     private ScheduledFuture<?> validation;
 
@@ -230,15 +227,13 @@ final class GameWorld {
             }
             case AcceptInvitation accepted -> accept(accepted.union());
             case AdminCommand admin -> {
-                out.accept(new CSysCmd2(admin.command())::encode);
+                command(admin.command());
                 listener.acknowledged(IntentKind.ADMIN_COMMAND);
             }
             case AdminTeleport admin -> {
                 final Position destination = admin.destination();
                 teleport = destination;
-                out.accept(
-                        new CSysCmd2("move_to " + destination.x() + " " + destination.y() + " " + destination.z())
-                                ::encode);
+                command("move_to " + destination.x() + " " + destination.y() + " " + destination.z());
             }
             default -> {
                 return false;
@@ -301,7 +296,6 @@ final class GameWorld {
         }
     }
 
-    /** The frames the protocol library has no opcode for. */
     void otherFrame(int opcode, ByteBuf body) {
         switch (opcode) {
             case Inventory.ITEM_LIST -> inventory.list(body);
@@ -378,8 +372,18 @@ final class GameWorld {
             raiseQuestion = question;
             listener.observed(new RaiseOffered());
         } else if (text == IN_WORDS) {
-            agree(text, question);
+            // The number of the text, how many parameters it has and the kind of the only one.
+            body.skipBytes(3 * Integer.BYTES);
+            final String words = readString(body);
+            if (sentCommands.stream().anyMatch(name -> words.contains("'" + name + "'"))) {
+                agree(text, question);
+            }
         }
+    }
+
+    private void command(String command) {
+        sentCommands.add(command.split(" ")[0]);
+        out.accept(new CSysCmd2(command)::encode);
     }
 
     private void agree(int text, int question) {
@@ -481,16 +485,14 @@ final class GameWorld {
                 .build()::encode);
     }
 
-    /** A first click selects, a second click on the selected target attacks: {@code NpcClick}, {@code PlayerClick}. */
+    /** A first click selects, a second click on the selected target attacks. */
     private void attack(int target) {
         cancelClick();
-        // Also for a target this side takes for selected: the server drops a selection by itself, and then selects
-        // again.
+        // Even if taken for selected: the server drops a selection by itself, and this click then selects again.
         clickingTarget = target;
         click(target);
     }
 
-    /** On somebody else: a click selects, and the skill follows the selection. */
     private void useSkill(UseSkill skill) {
         final Integer target = skill.targetObjectId();
         if (target == null || target == selectedTarget) {
@@ -701,7 +703,7 @@ final class GameWorld {
         listener.observed(new Died(objectId));
     }
 
-    /** {@link #approaching} reported the place of the target as the load bot's own; it only got part of the way. */
+    /** The listener was told the goal of the walk up to the target; the load bot only got part of the way. */
     private void stoppedOnTheWay() {
         ownTold = own.current(clock.getAsLong());
         objectMoved(selfObjectId, ownTold);
@@ -749,7 +751,7 @@ final class GameWorld {
         }
     }
 
-    /** Where a client ends that is sent to a target and told how far from it to stop. Who is nearer stays. */
+    /** As the client does: it stops {@code distance} short of the target, and one already nearer stays. */
     private static Position shortOf(Position target, Position from, int distance) {
         final double left = Math.hypot((double) target.x() - from.x(), (double) target.y() - from.y());
         if (left <= distance) {
