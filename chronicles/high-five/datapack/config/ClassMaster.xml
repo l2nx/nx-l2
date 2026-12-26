@@ -14,18 +14,20 @@
 				<item id="57" count="1000000" />
 			</conditions>
 		</classChangeOption>
-		<!-- Example:
+		<!-- Example. Items: 57 Adena, 5575 Ancient Adena, 6622 Book of Giants. -->
+		<!--
 		<classChangeOption name="Pay Adena and Ancient Adena">
 			<appliesTo>
 				<category>THIRD_CLASS_GROUP</category>
 			</appliesTo>
 			<rewards>
-				<item id="6622" count="1" /> Book of Giants
+				<item id="6622" count="1" />
 			</rewards>
 			<conditions>
-				<item id="57" count="3000000" />3 million Adena for third class
-				<item id="5575" count="300000" />300k Ancient Adena for third class
+				<item id="57" count="3000000" />
+				<item id="5575" count="300000" />
 			</conditions>
-		</classChangeOption> -->
+		</classChangeOption>
+		-->
 	</classMaster>
 </list>

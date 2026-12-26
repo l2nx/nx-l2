@@ -11,14 +11,14 @@
 										<xs:element name="appliesTo">
 											<xs:complexType>
 												<xs:sequence>
-													<xs:element type="xs:string" name="category" />
+													<xs:element type="xs:string" name="category" maxOccurs="unbounded" />
 												</xs:sequence>
 											</xs:complexType>
 										</xs:element>
 										<xs:element name="rewards" minOccurs="0">
 											<xs:complexType>
-												<xs:sequence>
-													<xs:element name="item" maxOccurs="unbounded" minOccurs="0">
+												<xs:choice maxOccurs="unbounded" minOccurs="0">
+													<xs:element name="item">
 														<xs:complexType>
 															<xs:simpleContent>
 																<xs:extension base="xs:string">
@@ -29,7 +29,13 @@
 															</xs:simpleContent>
 														</xs:complexType>
 													</xs:element>
-												</xs:sequence>
+													<xs:element name="setNoble">
+														<xs:complexType />
+													</xs:element>
+													<xs:element name="setHero">
+														<xs:complexType />
+													</xs:element>
+												</xs:choice>
 											</xs:complexType>
 										</xs:element>
 										<xs:element name="conditions" minOccurs="0">

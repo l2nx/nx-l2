@@ -1,0 +1,209 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.subclass;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.subclass.ClassMasterTerms.Offer;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+class ClassMasterTermsTest {
+    private static final int BOOK_OF_GIANTS = 6622;
+    private static final String FREE = offer("FIRST_CLASS_GROUP", "<rewards/>");
+    private static final String PAID =
+            offer("FIRST_CLASS_GROUP", "<conditions><item id=\"57\" count=\"5\"/></conditions>");
+    private static final String REWARDED = offer("FIRST_CLASS_GROUP", "<rewards><item id=\"6622\"/></rewards>");
+    private static final String PAID_BY_OTHERS =
+            offer("SECOND_CLASS_GROUP", "<conditions><item id=\"57\"/></conditions>");
+
+    private final ClassMasterTerms terms = new ClassMasterTerms();
+
+    @TempDir
+    private Path folder;
+
+    private static String offer(String group, String rest) {
+        return "<classChangeOption name=\"Offer\"><appliesTo><category>%s</category></appliesTo>%s</classChangeOption>"
+                .formatted(group, rest);
+    }
+
+    private static String fileWith(String offers) {
+        return """
+                <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    xsi:noNamespaceSchemaLocation="../data/xsd/classMaster.xsd">
+                    <classMaster classChangeEnabled="true">%s</classMaster>
+                </list>
+                """.formatted(offers);
+    }
+
+    private static String shippedWithEverythingOn() throws IOException {
+        return Files.readString(Path.of("config/ClassMaster.xml")).replace("=\"false\"", "=\"true\"");
+    }
+
+    private void read(String content) throws IOException {
+        final Path file = folder.resolve("ClassMaster.xml");
+        Files.writeString(
+                file,
+                content.replace(
+                        "../data/xsd/classMaster.xsd",
+                        Path.of("data/xsd/classMaster.xsd").toUri().toString()));
+        terms.parseFile(file.toFile());
+    }
+
+    private static Player playerOf(CategoryType group) {
+        final Player player = mock(Player.class);
+        when(player.isInCategory(group)).thenReturn(true);
+        return player;
+    }
+
+    @Nested
+    class Load {
+        @Test
+        void load_shouldOfferNothing_asShipped() {
+            terms.load();
+
+            assertThat(terms.isEnabled()).isFalse();
+            assertThat(terms.isSpawned()).isFalse();
+            assertThat(terms.reminds()).isFalse();
+            assertThat(terms.getOffers()).isEmpty();
+        }
+
+        @Test
+        void load_shouldKeepTheOffersInTheirOrder_whenEverythingIsOn() throws IOException {
+            read(shippedWithEverythingOn());
+
+            assertThat(terms.isEnabled()).isTrue();
+            assertThat(terms.isSpawned()).isTrue();
+            assertThat(terms.reminds()).isTrue();
+            assertThat(terms.getOffers())
+                    .extracting(Offer::name, Offer::groups)
+                    .containsExactly(
+                            tuple("Free", List.of(CategoryType.FIRST_CLASS_GROUP)),
+                            tuple("1,000,000 Adena", List.of(CategoryType.SECOND_CLASS_GROUP)));
+            assertThat(terms.getOffers().getFirst().cost()).isEmpty();
+            assertThat(terms.getOffers().getLast().cost())
+                    .extracting(ItemHolder::getId, ItemHolder::getCount)
+                    .containsExactly(tuple(Inventory.ADENA_ID, 1_000_000L));
+            assertThat(terms.getOffers())
+                    .allMatch(offer -> offer.rewards().isEmpty())
+                    .noneMatch(Offer::noble)
+                    .noneMatch(Offer::hero);
+        }
+
+        @Test
+        void load_shouldSpawnButNotRemind_whenTheFileDoesNotSay() throws IOException {
+            read(fileWith(FREE));
+
+            assertThat(terms.isSpawned()).isTrue();
+            assertThat(terms.reminds()).isFalse();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource(
+                delimiter = '|',
+                value = {
+                    "unknown group | <category>FIFTH_CLASS_GROUP</category> | there is no category FIFTH_CLASS_GROUP",
+                    "no group | <!-- nobody --> | cvc-complex-type"
+                })
+        void load_shouldStopTheStart_whenAnOfferIsFor(String nobody, String wrong, String reason) throws IOException {
+            final String mistaken = shippedWithEverythingOn().replace("<category>FIRST_CLASS_GROUP</category>", wrong);
+
+            assertThatThrownBy(() -> read(mistaken))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("ClassMaster.xml")
+                    .hasMessageContaining(reason);
+        }
+
+        @Test
+        void load_shouldReadTheRanks_amongTheRewards() throws IOException {
+            read(fileWith(offer(
+                    "THIRD_CLASS_GROUP", "<rewards><setNoble/><item id=\"6622\" count=\"2\"/><setHero/></rewards>")));
+
+            final Offer actual = terms.getOffers().getFirst();
+            assertThat(actual.noble()).isTrue();
+            assertThat(actual.hero()).isTrue();
+            assertThat(actual.rewards())
+                    .extracting(ItemHolder::getId, ItemHolder::getCount)
+                    .containsExactly(tuple(BOOK_OF_GIANTS, 2L));
+        }
+
+        @Test
+        void load_shouldReadEveryGroupOfAnOffer() throws IOException {
+            read(fileWith(offer("FIRST_CLASS_GROUP</category><category>SECOND_CLASS_GROUP", "")));
+
+            assertThat(terms.getOffers().getFirst().groups())
+                    .containsExactly(CategoryType.FIRST_CLASS_GROUP, CategoryType.SECOND_CLASS_GROUP);
+        }
+
+        @Test
+        void load_shouldReadTheShippedExample_whenUncommented() throws IOException {
+            read(shippedWithEverythingOn().replaceAll("(?s)<!--[^<]*(<classChangeOption.*?)-->", "$1"));
+
+            final Offer actual = terms.getOffers().getLast();
+            assertThat(actual.groups()).containsExactly(CategoryType.THIRD_CLASS_GROUP);
+            assertThat(actual.rewards()).extracting(ItemHolder::getId).containsExactly(BOOK_OF_GIANTS);
+            assertThat(actual.cost())
+                    .extracting(ItemHolder::getId)
+                    .containsExactly(Inventory.ADENA_ID, Inventory.ANCIENT_ADENA_ID);
+        }
+    }
+
+    @Nested
+    class OffersFor {
+        @Test
+        void offersFor_shouldTellThoseForAGroupOfThePlayer() throws IOException {
+            read(fileWith(FREE + PAID_BY_OTHERS + PAID));
+
+            assertThat(terms.offersFor(playerOf(CategoryType.FIRST_CLASS_GROUP)))
+                    .containsExactly(
+                            terms.getOffers().getFirst(), terms.getOffers().getLast());
+            assertThat(terms.offersFor(playerOf(CategoryType.FOURTH_CLASS_GROUP)))
+                    .isEmpty();
+        }
+    }
+
+    @Nested
+    class LetsChoose {
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource({
+            "none, false",
+            "two for free, false",
+            "one with a cost, true",
+            "one with rewards, false",
+            "two with rewards, true",
+            "a cost for others, false"
+        })
+        void letsChoose_shouldNeedACost_orRewardsToPickFrom(String offers, boolean expected) throws IOException {
+            read(fileWith(
+                    switch (offers) {
+                        case "none" -> PAID_BY_OTHERS;
+                        case "two for free" -> FREE + FREE;
+                        case "one with a cost" -> PAID;
+                        case "one with rewards" -> FREE + REWARDED;
+                        case "two with rewards" -> REWARDED + REWARDED;
+                        case "a cost for others" -> FREE + PAID_BY_OTHERS;
+                        default -> throw new IllegalArgumentException(offers);
+                    }));
+
+            assertThat(terms.letsChoose(playerOf(CategoryType.FIRST_CLASS_GROUP)))
+                    .isEqualTo(expected);
+        }
+    }
+}
