@@ -724,6 +724,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5742" type="EtcItem" name="Recipe: Sealed Zubei's Gauntlets (60%)">
 		<!-- For Dwarves only. The recipe for the sealed Zubei's gauntlet. Requires Create Item - Skill Level 6. The success rate is 60%. -->
@@ -735,6 +736,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5743" type="EtcItem" name="Recipe: Sealed Avadon Gloves (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Avadon Gloves. Requires Create Item - Skill Level 6. The success rate is 100%. -->
@@ -746,6 +748,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5744" type="EtcItem" name="Recipe: Sealed Avadon Gloves (60%)">
 		<!-- For Dwarves only. The recipe for the Sealed Avadon Gloves. Requires Create Item - Skill Level 6. The success rate is 60%. -->
@@ -757,6 +760,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5745" type="EtcItem" name="Recipe: Sealed Blue Wolf Gloves (100%)">
 		<!-- For Dwarves only. The recipe for the sealed Blue Wolf gloves. Requires Create Item - Skill Level 7. The success rate is 100%. -->
@@ -768,6 +772,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5746" type="EtcItem" name="Recipe: Sealed Blue Wolf Gloves (60%)">
 		<!-- For Dwarves only. The recipe for the sealed Blue Wolf gloves. Requires Create Item - Skill Level 7. The success rate is 60%. -->
@@ -779,6 +784,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5747" type="EtcItem" name="Recipe: Sealed Doom Gloves (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Doom Gloves. Requires Create Item - Skill Level 7. The success rate is 100%. -->
@@ -790,6 +796,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5748" type="EtcItem" name="Recipe: Sealed Doom Gloves (60%)">
 		<!-- For Dwarves only. The recipe for the Sealed Doom Gloves. Requires Create Item - Skill Level 7. The success rate is 60%. -->
@@ -801,6 +808,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5749" type="EtcItem" name="Recipe: Sealed Zubei's Boots (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Zubei's Boots. Requires Create Item - Skill Level 6. The success rate is 100%. -->
@@ -812,6 +820,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5750" type="EtcItem" name="Recipe: Sealed Zubei's Boots (60%)">
 		<!-- For Dwarves only. The recipe for the Sealed Zubei's Boots. Requires Create Item - Skill Level 6. The success rate is 60%. -->
@@ -823,6 +832,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5751" type="EtcItem" name="Recipe: Sealed Avadon Boots (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Avadon Boots. Requires Create Item - Skill Level 6. The success rate is 100%. -->
@@ -834,6 +844,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5752" type="EtcItem" name="Recipe: Sealed Avadon Boots (60%)">
 		<!-- For Dwarves only. The recipe for the Sealed Avadon Boots. Requires Create Item - Skill Level 6. The success rate is 60%. -->
@@ -845,6 +856,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5753" type="EtcItem" name="Recipe: Sealed Blue Wolf Boots (100%)">
 		<!-- For Dwarves only. The recipe for the sealed Blue Wolf Boots. Requires Create Item - Skill Level 7. The success rate is 100%. -->
@@ -856,6 +868,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5754" type="EtcItem" name="Recipe: Sealed Blue Wolf Boots (60%)">
 		<!-- For Dwarves only. The recipe for the sealed Blue Wolf Boots. Requires Create Item - Skill Level 7. The success rate is 60%. -->
@@ -867,6 +880,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5755" type="EtcItem" name="Recipe: Sealed Doom Boots (100%)">
 		<!-- For Dwarves only. The recipe for the sealed Doom Boots. Requires Create Item - Skill Level 7. The success rate is 100%. -->
@@ -878,6 +892,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5756" type="EtcItem" name="Recipe: Sealed Doom Boots (60%)">
 		<!-- For Dwarves only. The recipe for the sealed Doom Boots. Requires Create Item - Skill Level 7. The success rate is 60%. -->
@@ -889,6 +904,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="17700" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="5757" type="EtcItem" name="Sealed Zubei's Gauntlet Part">
 		<!-- An essential ingredient needed by a Dwarf to make a pair of Sealed Zubei's Gauntlets. It can also be sold to a regular store. -->

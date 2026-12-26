@@ -595,6 +595,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="10720" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="2246" type="EtcItem" name="Recipe: Helm of Avadon">
 		<!-- For Dwarves only. The recipe for a Helm of Avadon. Requires Create Item - Skill Level 6. The success rate is 100%. -->

@@ -1328,6 +1328,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9977" type="EtcItem" name="Recipe - Dynasty Blade (100%)">
 		<!-- For Dwarves only. The recipe for the Dynasty Blade. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1340,6 +1341,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9978" type="EtcItem" name="Recipe - Dynasty Phantom (100%)">
 		<!-- For Dwarves only. The recipe for the Dynasty Phantom. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1352,6 +1354,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9979" type="EtcItem" name="Recipe - Dynasty Bow (100%)">
 		<!-- For Dwarves only. The recipe for the Dynasty Bow. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1364,6 +1367,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9980" type="EtcItem" name="Recipe - Dynasty Knife (100%)">
 		<!-- For Dwarves only. The recipe for the Dynasty Knife. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1376,6 +1380,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9981" type="EtcItem" name="Recipe - Dynasty Halberd (100%)">
 		<!-- For Dwarves only. The recipe for the Dynasty Halberd. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1388,6 +1393,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9982" type="EtcItem" name="Recipe - Dynasty Cudgel (100%)">
 		<!-- For Dwarves only. The recipe for the Dynasty Cudgel. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1400,6 +1406,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9983" type="EtcItem" name="Recipe - Dynasty Mace (100%)">
 		<!-- For Dwarves only. The recipe for the Dynasty Mace. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1412,6 +1419,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9984" type="EtcItem" name="Recipe - Dynasty Bagh-Nakh (100%)">
 		<!-- For Dwarves only. The recipe for the Dynasty Bagh-Nakh. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1424,6 +1432,7 @@
 		<set name="price" val="1493000" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9985" type="EtcItem" name="Recipe - Sealed Dynasty Earrings (70%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Earring. Requires Create Item Skill - Level 9. 70% success rate. -->
@@ -1475,6 +1484,7 @@
 		<set name="price" val="243700" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9989" type="EtcItem" name="Recipe - Sealed Dynasty Necklace (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Necklace. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1487,6 +1497,7 @@
 		<set name="price" val="324920" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9990" type="EtcItem" name="Recipe - Sealed Dynasty Ring (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Ring. Requires Create Item Skill - Level 9. 100% success rate. -->
@@ -1499,6 +1510,7 @@
 		<set name="price" val="162460" />
 		<set name="recipe_id" val="1" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9991" type="EtcItem" name="Sealed Dynasty Earring Gemstone">
 		<!-- A key material that Dwarves use to make Sealed Dynasty Earring. Can be sold in any shop. -->

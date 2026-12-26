@@ -164,6 +164,7 @@
 		<set name="price" val="262000" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="10117" type="EtcItem" name="Chaotic Sealed Dynasty Sigil">
 		<!-- A rare Sealed Dynasty Sigil that requries a thorough varnishing. It can be varnished by the Blacksmith of Mammon. -->

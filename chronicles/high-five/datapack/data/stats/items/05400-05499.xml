@@ -10,6 +10,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="23200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -24,6 +25,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="23200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -38,6 +40,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="23200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -52,6 +55,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="23200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -130,6 +134,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="35200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -144,6 +149,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="35200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -158,6 +164,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="35200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -172,6 +179,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="35200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -186,6 +194,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="35200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -200,6 +209,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="35200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -214,6 +224,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="35200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -228,6 +239,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="35200" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -850,6 +862,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="426000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>
@@ -864,6 +877,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="426000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 		<stats>
 			<stat type="pDef">49</stat>
 		</stats>

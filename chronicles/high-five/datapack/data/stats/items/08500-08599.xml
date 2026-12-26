@@ -811,6 +811,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="100000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="8555" type="EtcItem" name="Echo Crystal - Viva Victory Korea">
 		<!-- Echo Crystal that plays the theme music of the World Cup. It disappears after one use. -->

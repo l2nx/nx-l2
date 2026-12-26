@@ -127,6 +127,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="100" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1810" type="EtcItem" name="Recipe: Wooden Frame">
 		<!-- For Dwarves only. The recipe for a Wooden Frame. Requires Create Item - Skill Level 2. -->
@@ -138,6 +139,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="100" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1811" type="EtcItem" name="Recipe: Bark of Treant">
 		<!-- For Dwarves only. The recipe for a bark of ant. Requires Create Item - Skill Level 2. -->
@@ -149,6 +151,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="100" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1812" type="EtcItem" name="Recipe: Coarse Bone Powder">
 		<!-- For Dwarves only. The recipe for Coarse Bone Powder. Requires Create Item - Skill Level 2. -->
@@ -160,6 +163,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="100" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1813" type="EtcItem" name="Recipe: Refined Steel">
 		<!-- For Dwarves only. The recipe for Refined Steel. Requires Create Item - Skill Level 2. -->
@@ -171,6 +175,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="100" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1814" type="EtcItem" name="Recipe: Leather">
 		<!-- For Dwarves only. The recipe for Leather. Requires Create Item - Skill Level 1. The success rate is 100%. -->
@@ -195,6 +200,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="100" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1816" type="EtcItem" name="Recipe: Steel Frame">
 		<!-- For Dwarves only. The recipe for a Steel Frame. Requires Create Item - Skill Level 2. -->
@@ -206,6 +212,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="500" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1817" type="EtcItem" name="Recipe: Cord">
 		<!-- For Dwarves only. The recipe for a Cord. Requires Create Item - Skill Level 2. The success rate is 100%. -->
@@ -230,6 +237,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="500" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1819" type="EtcItem" name="Recipe: Treant Potion">
 		<!-- For Dwarves only. The recipe for a ant potion. Requires Create Item - Skill Level 2. -->
@@ -241,6 +249,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="500" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1820" type="EtcItem" name="Recipe: Spell Paper">
 		<!-- For Dwarves only. The recipe for Spell Paper. Requires Create Item - Skill Level 2. -->
@@ -252,6 +261,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="500" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1821" type="EtcItem" name="Recipe: Flaming Oil">
 		<!-- For Dwarves only. The recipe for Flaming Oil. Requires Create Item - Skill Level 2. -->
@@ -263,6 +273,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="500" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1822" type="EtcItem" name="Recipe: Magic Powder">
 		<!-- For Dwarves only. The recipe for Magic Powder. Requires Create Item - Skill Level 2. -->
@@ -274,6 +285,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="1000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1823" type="EtcItem" name="Recipe: Refined Mithril">
 		<!-- For Dwarves only. The recipe for refined Mithril. Requires Create Item - Skill Level 2. -->
@@ -285,6 +297,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="1000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1824" type="EtcItem" name="Recipe: Reinforced Steel">
 		<!-- For Dwarves only. The recipe for Reinforced Steel. Requires Create Item - Skill Level 2. -->
@@ -296,6 +309,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="1000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1825" type="EtcItem" name="Recipe: Oriharukon">
 		<!-- For Dwarves only. The recipe for Oriharukon. Requires Create Item - Skill Level 4. The success rate is 100%. -->
@@ -320,6 +334,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="1000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1827" type="EtcItem" name="Recipe: Metal Frame">
 		<!-- For Dwarves only. The recipe for a Metal Frame. Requires Create Item - Skill Level 2. -->
@@ -331,6 +346,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="1000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1828" type="EtcItem" name="Recipe: Steel of Highest Grade">
 		<!-- For Dwarves only. The recipe for Steel of the highest grade. Requires Create Item - Skill Level 2. -->
@@ -342,6 +358,7 @@
 		<set name="weight" val="30" />
 		<set name="price" val="1000" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="1829" type="EtcItem" name="Scroll of Escape: Clan Hall">
 		<!-- A scroll that relocates you to your clan hall. If you don't have a clan hall, it will relocate you to the nearest village. -->

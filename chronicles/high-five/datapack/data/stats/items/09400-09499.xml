@@ -1812,6 +1812,7 @@
 		<set name="price" val="998000" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9499" type="EtcItem" name="Recipe: Sealed Dynasty Gaiters (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Gaiter. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -1824,5 +1825,6 @@
 		<set name="price" val="624000" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 </list>

@@ -11,6 +11,7 @@
 		<set name="price" val="374200" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9501" type="EtcItem" name="Recipe: Sealed Dynasty Gauntlet (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Gauntlet. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -23,6 +24,7 @@
 		<set name="price" val="249400" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9502" type="EtcItem" name="Recipe: Sealed Dynasty Boots (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Boots. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -35,6 +37,7 @@
 		<set name="price" val="249400" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9503" type="EtcItem" name="Recipe: Sealed Dynasty Leather Armor (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Leather Armor. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -47,6 +50,7 @@
 		<set name="price" val="748600" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9504" type="EtcItem" name="Recipe: Sealed Dynasty Leather Leggings (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Leather Leggings. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -59,6 +63,7 @@
 		<set name="price" val="467800" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9505" type="EtcItem" name="Recipe: Sealed Dynasty Leather Helmet (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Leather Helmet. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -71,6 +76,7 @@
 		<set name="price" val="374200" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9506" type="EtcItem" name="Recipe: Sealed Dynasty Leather Gloves (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Leather Gloves. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -83,6 +89,7 @@
 		<set name="price" val="249400" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9507" type="EtcItem" name="Recipe: Sealed Dynasty Leather Boots (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Leather Boots. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -95,6 +102,7 @@
 		<set name="price" val="249400" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9508" type="EtcItem" name="Recipe: Sealed Dynasty Tunic (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Tunic. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -107,6 +115,7 @@
 		<set name="price" val="748600" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9509" type="EtcItem" name="Recipe: Sealed Dynasty Stockings (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Stockings. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -119,6 +128,7 @@
 		<set name="price" val="467800" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9510" type="EtcItem" name="Recipe: Sealed Dynasty Circlet (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Circlet. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -131,6 +141,7 @@
 		<set name="price" val="374200" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9511" type="EtcItem" name="Recipe: Sealed Dynasty Gloves (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Gloves. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -143,6 +154,7 @@
 		<set name="price" val="249400" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9512" type="EtcItem" name="Recipe: Sealed Dynasty Shoes (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Shoes. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -155,6 +167,7 @@
 		<set name="price" val="249400" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9513" type="EtcItem" name="Recipe: Sealed Dynasty Shield (100%)">
 		<!-- For Dwarves only. The recipe for the Sealed Dynasty Shield. Requires Create Item - Level 9. The success rate is 100%. -->
@@ -167,6 +180,7 @@
 		<set name="price" val="262000" />
 		<set name="recipe_id" val="2" />
 		<set name="is_stackable" val="true" />
+		<set name="handler" val="Recipes" />
 	</item>
 	<item id="9514" type="Armor" name="Sealed Dynasty Breast Plate">
 		<!-- Sealed Dynasty Breastplate. Seal can be removed by the Blacksmith of Mammon or Maestro Ishuma. -->

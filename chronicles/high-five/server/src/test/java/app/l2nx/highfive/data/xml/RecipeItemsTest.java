@@ -23,12 +23,23 @@ class RecipeItemsTest {
     @Test
     void everyItemOfARecipe_shouldNameTheHandlerOfTheRecipes() throws IOException {
         final List<Integer> recipeItems = itemsOfTheRecipes();
-        final Set<Integer> teaching =
-                itemsWithTheHandler().stream().map(RecipeItemsTest::idOf).collect(Collectors.toSet());
+        final Set<Integer> teaching = itemsWith("handler", "Recipes").stream()
+                .map(RecipeItemsTest::idOf)
+                .collect(Collectors.toSet());
 
         assertThat(recipeItems)
                 .isNotEmpty()
                 .filteredOn(item -> !teaching.contains(item))
+                .as("items without the handler")
+                .isEmpty();
+    }
+
+    @Test
+    void everyItemOfTheTypeRecipe_shouldNameTheHandlerOfTheRecipes() throws IOException {
+        assertThat(itemsWith("etcitem_type", "RECIPE"))
+                .isNotEmpty()
+                .filteredOn(item -> !hasValue(item, "handler", "Recipes"))
+                .extracting(RecipeItemsTest::idOf)
                 .as("items without the handler")
                 .isEmpty();
     }
@@ -42,7 +53,7 @@ class RecipeItemsTest {
     void everyItemWithTheHandlerOfTheRecipes_shouldBeARecipe() throws IOException {
         final Set<Integer> named = Set.copyOf(itemsOfTheRecipes());
 
-        assertThat(itemsWithTheHandler())
+        assertThat(itemsWith("handler", "Recipes"))
                 .isNotEmpty()
                 .filteredOn(item -> !named.contains(idOf(item)) && !hasValue(item, "etcitem_type", "RECIPE"))
                 .extracting(RecipeItemsTest::idOf)
@@ -56,10 +67,10 @@ class RecipeItemsTest {
                 .toList();
     }
 
-    private static List<Element> itemsWithTheHandler() throws IOException {
+    private static List<Element> itemsWith(String name, String value) throws IOException {
         return itemFiles().stream()
                 .flatMap(file -> elements(file, "item"))
-                .filter(item -> hasValue(item, "handler", "Recipes"))
+                .filter(item -> hasValue(item, name, value))
                 .toList();
     }
 
