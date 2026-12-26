@@ -49,12 +49,12 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.highfive.util.MapUtil;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map.Entry;
-import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * This class handles following admin commands: - show_spawns = shows menu - spawn_index lvl = shows menu for monsters with respective level - spawn_monster id = spawns monster id on target
@@ -90,401 +90,331 @@ public class AdminSpawn implements IAdminCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
-        if (command.equals("admin_show_spawns")) {
-            AdminHtml.showAdminHtml(activeChar, "spawns.htm");
-        } else if (command.equalsIgnoreCase("admin_spawn_debug_menu")) {
-            AdminHtml.showAdminHtml(activeChar, "spawns_debug.htm");
-        } else if (command.startsWith("admin_spawn_debug_print")) {
-            final StringTokenizer st = new StringTokenizer(command, " ");
-            final WorldObject target = activeChar.getTarget();
-            if (target instanceof Npc) {
-                try {
-                    st.nextToken();
-                    final int type = Integer.parseInt(st.nextToken());
-                    printSpawn(target.asNpc(), type);
-                    if (command.contains("_menu")) {
-                        AdminHtml.showAdminHtml(activeChar, "spawns_debug.htm");
-                    }
-                } catch (Exception e) {
-                }
-            } else {
-                activeChar.tell(MessageKey.INVALID_TARGET);
-            }
-        } else if (command.startsWith("admin_spawn_index")) {
-            final StringTokenizer st = new StringTokenizer(command, " ");
-            try {
-                st.nextToken();
-                final int level = Integer.parseInt(st.nextToken());
-                int from = 0;
-                try {
-                    from = Integer.parseInt(st.nextToken());
-                } catch (NoSuchElementException nsee) {
-                }
-
-                showMonsters(activeChar, level, from);
-            } catch (Exception e) {
-                AdminHtml.showAdminHtml(activeChar, "spawns.htm");
-            }
-        } else if (command.equals("admin_show_npcs")) {
-            AdminHtml.showAdminHtml(activeChar, "npcs.htm");
-        } else if (command.startsWith("admin_npc_index")) {
-            final StringTokenizer st = new StringTokenizer(command, " ");
-            try {
-                st.nextToken();
-                final String letter = st.nextToken();
-                int from = 0;
-                try {
-                    from = Integer.parseInt(st.nextToken());
-                } catch (NoSuchElementException nsee) {
-                }
-
-                showNpcs(activeChar, letter, from);
-            } catch (Exception e) {
-                AdminHtml.showAdminHtml(activeChar, "npcs.htm");
-            }
-        } else if (command.startsWith("admin_instance_spawns")) {
-            final StringTokenizer st = new StringTokenizer(command, " ");
-            try {
-                st.nextToken();
-                final int instance = Integer.parseInt(st.nextToken());
-                if (instance >= 300000) {
-                    final StringBuilder html = new StringBuilder(1500);
-                    html.append(
-                            "<html><table width=\"100%\"><tr><td width=45><button value=\"Main\" action=\"bypass admin_admin\" width=45 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td width=180><center><font color=\"LEVEL\">Spawns for "
-                                    + instance
-                                    + "</font></td><td width=45><button value=\"Back\" action=\"bypass -h admin_current_player\" width=45 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr></table><br><table width=\"100%\"><tr><td width=200>NpcName</td><td width=70>Action</td></tr>");
-                    int counter = 0;
-                    int skiped = 0;
-                    final Instance inst = InstanceManager.getInstance().getInstance(instance);
-                    if (inst != null) {
-                        for (Npc npc : inst.getNpcs()) {
-                            if (!npc.isDead()) {
-                                // Only 50 because of client html limitation.
-                                if (counter < 50) {
-                                    html.append("<tr><td>" + npc.getName()
-                                            + "</td><td><a action=\"bypass -h admin_move_to " + npc.getX() + " "
-                                            + npc.getY() + " " + npc.getZ() + "\">Go</a></td></tr>");
-                                    counter++;
-                                } else {
-                                    skiped++;
-                                }
-                            }
-                        }
-
-                        html.append("<tr><td>Skipped:</td><td>" + skiped + "</td></tr></table></body></html>");
-                        final HtmlDialog ms = new HtmlDialog();
-                        ms.setHtml(html.toString());
-                        activeChar.showHtml(ms);
-                    } else {
-                        activeChar.sendSysMessage("Cannot find instance " + instance);
-                    }
-                } else {
-                    activeChar.sendSysMessage("Invalid instance number.");
-                }
-            } catch (Exception e) {
-                activeChar.sendSysMessage("Usage //instance_spawns <instance_number>");
-            }
-        } else if (command.startsWith("admin_spawnday")) {
-            DayNightSpawnManager.getInstance().spawnDayCreatures();
-        } else if (command.startsWith("admin_spawnnight")) {
-            DayNightSpawnManager.getInstance().spawnNightCreatures();
-        } else if (command.equals("admin_spawn_misc") || command.equals("admin_spawnmisc")) {
-            log.info("{} is spawning GM misc room...", activeChar);
-            activeChar.sendSysMessage(
-                    "WARNING: There are several known issues regarding this feature. Spawning all NPCs during runtime is STRONGLY NOT RECOMMENDED for live servers, just for developing environments.");
-
-            final int npcCount = 100000;
-            final int startX = -128670;
-            final int startY = -230115;
-            final int spawnZ = -15536;
-            final int endX = -100432;
-            final int distance = 200;
-
-            int currentX = startX;
-            int currentY = startY;
-            for (int i = 1; i <= npcCount; i++) {
-                final NpcTemplate template = NpcData.getInstance().getTemplate(i);
-                if ((template == null)
-                        || (template.getId() != template.getDisplayId())
-                        || template.isType("GrandBoss")
-                        || template.isFakePlayer()) {
-                    continue;
-                }
-
-                try {
-                    final Spawn spawn = new Spawn(template);
-                    spawn.setXYZ(new Location(currentX, currentY, spawnZ));
-                    spawn.setAmount(1);
-                    spawn.setHeading(0); // ?
-                    spawn.setRespawnDelay(60);
-                    SpawnTable.getInstance().addSpawn(spawn);
-                    spawn.init();
-                    spawn.stopRespawn();
-
-                    final Npc npc = spawn.getLastSpawn();
-                    npc.setImmobilized(true);
-                    npc.disableCoreAI(true);
-                    npc.broadcastInfo(); // ?
-
-                    if (npc.isMonster()) {
-                        final Monster monster = npc.asMonster();
-                        if (monster.hasMinions()) {
-                            monster.getMinionList().getSpawnedMinions().forEach(Monster::decayMe);
-                        }
-                    }
-                } catch (Exception e) {
-                }
-
-                currentX += distance;
-
-                if (currentX > endX) {
-                    currentX = startX;
-                    currentY -= distance; // Move to the next line.
-                }
-            }
-
-            activeChar.teleToLocation(new Location(currentX, currentY, spawnZ)); // Teleport player at GM Misc.
-            log.info(
-                    "{} spawned all NPCs at GM misc room.{}WARNING: There are several known issues regarding this feature. Spawning all NPCs during runtime is STRONGLY NOT RECOMMENDED for live servers, just for developing environments.",
-                    activeChar,
-                    System.lineSeparator());
-        } else if (command.startsWith("admin_spawnat")) {
-            final StringTokenizer st = new StringTokenizer(command, " ");
-            try {
-                st.nextToken();
-                final String id = st.nextToken();
-                final String x = st.nextToken();
-                final String y = st.nextToken();
-                final String z = st.nextToken();
-                int h = activeChar.getHeading();
-                if (st.hasMoreTokens()) {
-                    h = Integer.parseInt(st.nextToken());
-                }
-
-                spawnMonster(
-                        activeChar,
-                        Integer.parseInt(id),
-                        Integer.parseInt(x),
-                        Integer.parseInt(y),
-                        Integer.parseInt(z),
-                        h);
-            } catch (Exception e) {
-                // Case of wrong or missing monster data.
-                AdminHtml.showAdminHtml(activeChar, "spawns.htm");
-            }
-        } else if (command.startsWith("admin_spawn_monster") || command.startsWith("admin_spawn")) {
-            try {
-                // Create a StringTokenizer to split the command by spaces.
-                final StringTokenizer st = new StringTokenizer(command, " ");
-
-                // Get the first token (the command itself).
-                final String cmd = st.nextToken();
-
-                // Get the second token (the NPC ID or name).
-                String npcId = st.nextToken();
-
-                // If the second token is not a digit, search for the NPC template by name.
-                if (!StringUtils.isNumeric(npcId)) {
-                    // Initialize the variables.
-                    final StringBuilder searchParam = new StringBuilder();
-                    final String[] params = command.split(" ");
-                    NpcTemplate searchTemplate = null;
-                    NpcTemplate template = null;
-                    int pos = 1;
-
-                    // Iterate through the command parameters, starting from the second one.
-                    for (int i = 1; i < params.length; i++) {
-                        // Add the current parameter to the search parameter string.
-                        searchParam.append(params[i]);
-                        searchParam.append(' ');
-
-                        // Try to get the NPC template using the search parameter string.
-                        searchTemplate = NpcData.getInstance()
-                                .getTemplateByName(searchParam.toString().trim());
-
-                        // If the template is found, update the position and the final template.
-                        if (searchTemplate != null) {
-                            template = searchTemplate;
-                            pos = i;
-                        }
-                    }
-
-                    // Check if an NPC template was found.
-                    if (template != null) {
-                        // Skip tokens that contain the name.
-                        for (int i = 1; i < pos; i++) {
-                            st.nextToken();
-                        }
-
-                        // Set the npcId based on template found.
-                        npcId = String.valueOf(template.getId());
-                    }
-                }
-
-                // Initialize mobCount to 1.
-                int mobCount = 1;
-
-                // If next token exists, set the mobCount value.
-                if (st.hasMoreTokens()) {
-                    mobCount = Integer.parseInt(st.nextToken());
-                }
-
-                // Initialize respawnTime to 60.
-                int respawnTime = 60;
-
-                // If next token exists, set the respawnTime value.
-                if (st.hasMoreTokens()) {
-                    respawnTime = Integer.parseInt(st.nextToken());
-                }
-
-                // Call the spawnMonster method with the appropriate parameters.
-                spawnMonster(activeChar, npcId, respawnTime, mobCount, !cmd.equalsIgnoreCase("admin_spawn_once"));
-            } catch (Exception e) {
-                // Case of wrong or missing monster data.
-                AdminHtml.showAdminHtml(activeChar, "spawns.htm");
-            }
-        } else if (command.equals("admin_list_pools")) {
-            listPools(activeChar);
-        } else if (command.startsWith("admin_list_spawns") || command.startsWith("admin_list_positions")) {
-            int npcId = 0;
-            int teleportIndex = -1;
-
-            try {
-                // Split the command into an array of words.
-                final String[] params = command.split(" ");
-                final StringBuilder searchParam = new StringBuilder();
-
-                // The last word is a teleport index only when a search parameter precedes it.
-                final boolean hasTeleportIndex =
-                        (params.length > 2) && StringUtils.isNumeric(params[params.length - 1]);
-                final int searchEnd = hasTeleportIndex ? (params.length - 1) : params.length;
-                int pos = -1;
-
-                // Concatenate all words in the command except the first word and the teleport index.
-                for (String param : params) {
-                    pos++;
-                    if ((pos > 0) && (pos < searchEnd)) {
-                        searchParam.append(param);
-                        searchParam.append(' ');
-                    }
-                }
-
-                final String searchString = searchParam.toString().trim();
-
-                // If the search string is a number, use it as the NPC ID.
-                if (StringUtils.isNumeric(searchString)) {
-                    npcId = Integer.parseInt(searchString);
-                } else {
-                    // Otherwise, use it as the NPC name and look up the NPC ID.
-                    npcId = NpcData.getInstance()
-                            .getTemplateByName(searchString)
-                            .getId();
-                }
-
-                // Use the teleport index when present.
-                if (hasTeleportIndex) {
-                    teleportIndex = Integer.parseInt(params[params.length - 1]);
-                }
-            } catch (Exception e) {
-                // activeChar.sendSysMessage("Command format is //list_spawns <npcId|npc_name> [tele_index]");
-            }
-
-            // Call the findNpcs method with the parsed NPC ID and teleport index.
-            findNpcs(activeChar, npcId, teleportIndex, command.startsWith("admin_list_positions"));
-        } else if (command.startsWith("admin_topspawncount") || command.startsWith("admin_top_spawn_count")) {
-            final StringTokenizer st = new StringTokenizer(command, " ");
-            st.nextToken();
-            int count = 5;
-            if (st.hasMoreTokens()) {
-                final String nextToken = st.nextToken();
-                if (StringUtils.isNumeric(nextToken)) {
-                    count = Integer.parseInt(nextToken);
-                }
-
-                if (count <= 0) {
-                    return true;
-                }
-            }
-
-            activeChar.sendSysMessage("Top " + count + " spawn count.");
-            for (Entry<Integer, Integer> entry :
-                    MapUtil.sortByValue(World.npcCounts(), true).entrySet()) {
-                count--;
-                if (count < 0) {
-                    break;
-                }
-
-                final int npcId = entry.getKey();
-                activeChar.sendSysMessage(
-                        NpcData.getInstance().getTemplate(npcId).getName() + " (" + npcId + "): " + entry.getValue());
-            }
-        } else if (command.startsWith("admin_circlespawn")) {
-            final StringTokenizer st = new StringTokenizer(command, " ");
-            try {
-                st.nextToken();
-
-                final String npcIdStr = st.nextToken();
-                final int count = Integer.parseInt(st.nextToken());
-                final int radius = Integer.parseInt(st.nextToken());
-
-                int respawn = 60;
-                if (st.hasMoreTokens()) {
-                    respawn = Integer.parseInt(st.nextToken());
-                }
-
-                boolean permanent = true;
-                if (st.hasMoreTokens()) {
-                    permanent = Boolean.parseBoolean(st.nextToken());
-                }
-
-                NpcTemplate template;
-                if (StringUtils.isNumeric(npcIdStr)) {
-                    template = NpcData.getInstance().getTemplate(Integer.parseInt(npcIdStr));
-                } else {
-                    template = NpcData.getInstance().getTemplateByName(npcIdStr.replace('_', ' '));
-                }
-
-                if (template == null) {
-                    activeChar.sendMessage("NPC not found.");
-                    return true;
-                }
-
-                final int centerX = activeChar.getX();
-                final int centerY = activeChar.getY();
-                final int centerZ = activeChar.getZ();
-
-                for (int i = 0; i < count; i++) {
-                    double angle = (2 * Math.PI * i) / count;
-                    int x = centerX + (int) (radius * Math.cos(angle));
-                    int y = centerY + (int) (radius * Math.sin(angle));
-                    int z = centerZ;
-
-                    final Spawn spawn = new Spawn(template);
-                    spawn.setXYZ(x, y, z);
-                    spawn.setAmount(1);
-                    spawn.setHeading(activeChar.getHeading());
-                    spawn.setRespawnDelay(respawn);
-
-                    if (activeChar.isInInstance()) {
-                        spawn.setInstanceId(activeChar.getInstanceId());
-                        permanent = false;
-                    }
-
-                    SpawnTable.getInstance().addSpawn(spawn);
-
-                    spawn.init();
-                    if (!permanent || (respawn <= 0)) {
-                        spawn.stopRespawn();
-                    }
-                }
-
-                activeChar.sendMessage("Spawn circle created: " + count + template.getName());
-            } catch (Exception e) {
-                activeChar.sendMessage("Us: //circlespawn <npcId|name> <quantity> <radio> [respawn] [permanent]");
-            }
+        // These take no argument: with one, the last three spawn the NPC it names and the others do nothing.
+        switch (command) {
+            case "admin_show_spawns" -> AdminHtml.showAdminHtml(activeChar, "spawns.htm");
+            case "admin_show_npcs" -> AdminHtml.showAdminHtml(activeChar, "npcs.htm");
+            case "admin_list_pools" -> listPools(activeChar);
+            case "admin_spawn_debug_menu" -> AdminHtml.showAdminHtml(activeChar, "spawns_debug.htm");
+            case "admin_spawn_misc", "admin_spawnmisc" -> spawnMiscRoom(activeChar);
+            default -> onCommandWithArguments(command, activeChar);
         }
 
         return true;
+    }
+
+    private void onCommandWithArguments(String command, Player activeChar) {
+        final StringTokenizer arguments = new StringTokenizer(command, " ");
+        final String name = arguments.nextToken();
+        switch (name) {
+            case "admin_spawn_debug_print", "admin_spawn_debug_print_menu" ->
+                printTargetSpawn(activeChar, arguments, command.contains("_menu"));
+            case "admin_spawn_index" -> showMonstersOfLevel(activeChar, arguments);
+            case "admin_npc_index" -> showNpcsOfLetter(activeChar, arguments);
+            case "admin_instance_spawns" -> showInstanceSpawns(activeChar, arguments);
+            case "admin_spawnday" -> DayNightSpawnManager.getInstance().spawnDayCreatures();
+            case "admin_spawnnight" -> DayNightSpawnManager.getInstance().spawnNightCreatures();
+            case "admin_spawnat" -> spawnAt(activeChar, arguments);
+            case "admin_spawn",
+                    "admin_spawn_monster",
+                    "admin_spawn_once",
+                    "admin_spawn_misc",
+                    "admin_spawnmisc",
+                    "admin_spawn_debug_menu" ->
+                spawnByIdOrName(activeChar, command, arguments, !name.equals("admin_spawn_once"));
+            case "admin_list_spawns", "admin_list_positions" ->
+                listSpawns(activeChar, command.split(" "), name.equals("admin_list_positions"));
+            case "admin_topspawncount", "admin_top_spawn_count" -> showTopSpawnCount(activeChar, arguments);
+            case "admin_circlespawn" -> spawnCircle(activeChar, arguments);
+        }
+    }
+
+    private static int nextIntOr(int missing, StringTokenizer arguments) {
+        return arguments.hasMoreTokens() ? Integer.parseInt(arguments.nextToken()) : missing;
+    }
+
+    private void printTargetSpawn(Player activeChar, StringTokenizer arguments, boolean fromMenu) {
+        final WorldObject target = activeChar.getTarget();
+        if (!(target instanceof Npc)) {
+            activeChar.tell(MessageKey.INVALID_TARGET);
+            return;
+        }
+
+        try {
+            printSpawn(target.asNpc(), Integer.parseInt(arguments.nextToken()));
+            if (fromMenu) {
+                AdminHtml.showAdminHtml(activeChar, "spawns_debug.htm");
+            }
+        } catch (Exception _) {
+            // Silent on purpose: no format number, or an NPC without a spawn.
+        }
+    }
+
+    private void showMonstersOfLevel(Player activeChar, StringTokenizer arguments) {
+        try {
+            final int level = Integer.parseInt(arguments.nextToken());
+            showMonsters(activeChar, level, nextIntOr(0, arguments));
+        } catch (Exception _) {
+            AdminHtml.showAdminHtml(activeChar, "spawns.htm");
+        }
+    }
+
+    private void showNpcsOfLetter(Player activeChar, StringTokenizer arguments) {
+        try {
+            final String letter = arguments.nextToken();
+            showNpcs(activeChar, letter, nextIntOr(0, arguments));
+        } catch (Exception _) {
+            AdminHtml.showAdminHtml(activeChar, "npcs.htm");
+        }
+    }
+
+    private void showInstanceSpawns(Player activeChar, StringTokenizer arguments) {
+        try {
+            final int instanceId = Integer.parseInt(arguments.nextToken());
+            if (instanceId < 300000) {
+                activeChar.sendSysMessage("Invalid instance number.");
+                return;
+            }
+
+            final Instance instance = InstanceManager.getInstance().getInstance(instanceId);
+            if (instance == null) {
+                activeChar.sendSysMessage("Cannot find instance " + instanceId);
+                return;
+            }
+
+            activeChar.showHtml(new HtmlDialog(instanceSpawnsPage(instanceId, instance)));
+        } catch (Exception _) {
+            activeChar.sendSysMessage("Usage //instance_spawns <instance_number>");
+        }
+    }
+
+    private static String instanceSpawnsPage(int instanceId, Instance instance) {
+        final StringBuilder html = new StringBuilder(1500);
+        html.append("<html><table width=\"100%\"><tr><td width=45><button value=\"Main\" action=\"bypass admin_admin\""
+                + " width=45 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td"
+                + " width=180><center><font color=\"LEVEL\">Spawns for "
+                + instanceId
+                + "</font></td><td width=45><button value=\"Back\" action=\"bypass -h admin_current_player\""
+                + " width=45 height=21 back=\"L2UI_ct1.button_df\""
+                + " fore=\"L2UI_ct1.button_df\"></td></tr></table><br><table width=\"100%\"><tr><td"
+                + " width=200>NpcName</td><td width=70>Action</td></tr>");
+        int counter = 0;
+        int skipped = 0;
+        for (Npc npc : instance.getNpcs()) {
+            if (npc.isDead()) {
+                continue;
+            }
+
+            // Only 50 because of client html limitation.
+            if (counter < 50) {
+                html.append("<tr><td>" + npc.getName() + "</td><td><a action=\"bypass -h admin_move_to " + npc.getX()
+                        + " " + npc.getY() + " " + npc.getZ() + "\">Go</a></td></tr>");
+                counter++;
+            } else {
+                skipped++;
+            }
+        }
+
+        html.append("<tr><td>Skipped:</td><td>" + skipped + "</td></tr></table></body></html>");
+        return html.toString();
+    }
+
+    private void spawnMiscRoom(Player activeChar) {
+        log.info("{} is spawning GM misc room...", activeChar);
+        activeChar.sendSysMessage(
+                "WARNING: There are several known issues regarding this feature. Spawning all NPCs during runtime is"
+                        + " STRONGLY NOT RECOMMENDED for live servers, just for developing environments.");
+
+        final int npcCount = 100000;
+        final int startX = -128670;
+        final int startY = -230115;
+        final int spawnZ = -15536;
+        final int endX = -100432;
+        final int distance = 200;
+
+        int currentX = startX;
+        int currentY = startY;
+        for (int i = 1; i <= npcCount; i++) {
+            final NpcTemplate template = NpcData.getInstance().getTemplate(i);
+            if ((template == null)
+                    || (template.getId() != template.getDisplayId())
+                    || template.isType("GrandBoss")
+                    || template.isFakePlayer()) {
+                continue;
+            }
+
+            spawnForShow(template, new Location(currentX, currentY, spawnZ));
+            currentX += distance;
+
+            if (currentX > endX) {
+                currentX = startX;
+                currentY -= distance;
+            }
+        }
+
+        activeChar.teleToLocation(new Location(currentX, currentY, spawnZ));
+        log.info(
+                "{} spawned all NPCs at GM misc room.{}WARNING: There are several known issues regarding this feature."
+                        + " Spawning all NPCs during runtime is STRONGLY NOT RECOMMENDED for live servers, just for"
+                        + " developing environments.",
+                activeChar,
+                System.lineSeparator());
+    }
+
+    private static void spawnForShow(NpcTemplate template, Location place) {
+        try {
+            final Spawn spawn = new Spawn(template);
+            spawn.setXYZ(place);
+            spawn.setAmount(1);
+            spawn.setHeading(0);
+            spawn.setRespawnDelay(60);
+            SpawnTable.getInstance().addSpawn(spawn);
+            spawn.init();
+            spawn.stopRespawn();
+
+            final Npc npc = spawn.getLastSpawn();
+            npc.setImmobilized(true);
+            npc.disableCoreAI(true);
+            npc.broadcastInfo();
+
+            if (npc.isMonster()) {
+                final Monster monster = npc.asMonster();
+                if (monster.hasMinions()) {
+                    monster.getMinionList().getSpawnedMinions().forEach(Monster::decayMe);
+                }
+            }
+        } catch (Exception _) {
+            // Some templates cannot be spawned by themselves: their place in the room stays empty.
+        }
+    }
+
+    private void spawnAt(Player activeChar, StringTokenizer arguments) {
+        try {
+            final int id = Integer.parseInt(arguments.nextToken());
+            final int x = Integer.parseInt(arguments.nextToken());
+            final int y = Integer.parseInt(arguments.nextToken());
+            final int z = Integer.parseInt(arguments.nextToken());
+            spawnMonster(activeChar, id, x, y, z, nextIntOr(activeChar.getHeading(), arguments));
+        } catch (Exception _) {
+            AdminHtml.showAdminHtml(activeChar, "spawns.htm");
+        }
+    }
+
+    private void spawnByIdOrName(Player activeChar, String command, StringTokenizer arguments, boolean permanent) {
+        try {
+            final String idOrName = arguments.nextToken();
+            NpcTemplate template = findTemplate(idOrName);
+            if (!StringUtils.isNumeric(idOrName)) {
+                final String[] params = command.split(" ");
+                int lastWordOfName = 1;
+
+                // The longest run of words that is a name wins: what follows it are the numbers.
+                final StringBuilder name = new StringBuilder();
+                for (int i = 1; i < params.length; i++) {
+                    name.append(params[i]).append(' ');
+                    final NpcTemplate found = NpcData.getInstance()
+                            .getTemplateByName(name.toString().trim());
+                    if (found != null) {
+                        template = found;
+                        lastWordOfName = i;
+                    }
+                }
+
+                for (int i = 1; i < lastWordOfName; i++) {
+                    arguments.nextToken();
+                }
+            }
+
+            final int mobCount = nextIntOr(1, arguments);
+            final int respawnTime = nextIntOr(60, arguments);
+            spawnMonster(activeChar, template, respawnTime, mobCount, permanent);
+        } catch (Exception _) {
+            AdminHtml.showAdminHtml(activeChar, "spawns.htm");
+        }
+    }
+
+    private void listSpawns(Player activeChar, String[] params, boolean showPosition) {
+        // The last word is a teleport index only when a search parameter precedes it.
+        final String lastWord = params[params.length - 1];
+        final boolean hasTeleportIndex = (params.length > 2) && StringUtils.isNumeric(lastWord);
+        final int searchEnd = hasTeleportIndex ? (params.length - 1) : params.length;
+        final String search =
+                String.join(" ", Arrays.copyOfRange(params, 1, searchEnd)).trim();
+        final int teleportIndex = hasTeleportIndex ? NumberUtils.toInt(lastWord, -1) : -1;
+        findNpcs(activeChar, findNpcId(search), teleportIndex, showPosition);
+    }
+
+    private static int findNpcId(String idOrName) {
+        if (StringUtils.isNumeric(idOrName)) {
+            return NumberUtils.toInt(idOrName, 0);
+        }
+
+        final NpcTemplate template = NpcData.getInstance().getTemplateByName(idOrName);
+        return template == null ? 0 : template.getId();
+    }
+
+    private void showTopSpawnCount(Player activeChar, StringTokenizer arguments) {
+        final String asked = arguments.hasMoreTokens() ? arguments.nextToken() : null;
+        final int count = StringUtils.isNumeric(asked) ? Integer.parseInt(asked) : 5;
+        if (count == 0) {
+            return;
+        }
+
+        activeChar.sendSysMessage("Top " + count + " spawn count.");
+        MapUtil.sortByValue(World.npcCounts(), true).entrySet().stream()
+                .limit(count)
+                .forEach(entry -> activeChar.sendSysMessage(
+                        NpcData.getInstance().getTemplate(entry.getKey()).getName() + " (" + entry.getKey() + "): "
+                                + entry.getValue()));
+    }
+
+    private void spawnCircle(Player activeChar, StringTokenizer arguments) {
+        try {
+            final String npcId = arguments.nextToken();
+            final int count = Integer.parseInt(arguments.nextToken());
+            final int radius = Integer.parseInt(arguments.nextToken());
+            final int respawn = nextIntOr(60, arguments);
+            final boolean permanent = !arguments.hasMoreTokens() || Boolean.parseBoolean(arguments.nextToken());
+
+            final NpcTemplate template = findTemplate(npcId);
+            if (template == null) {
+                activeChar.sendMessage("NPC not found.");
+                return;
+            }
+
+            for (int i = 0; i < count; i++) {
+                final double angle = (2 * Math.PI * i) / count;
+                final int x = activeChar.getX() + (int) (radius * Math.cos(angle));
+                final int y = activeChar.getY() + (int) (radius * Math.sin(angle));
+
+                final Spawn spawn = new Spawn(template);
+                spawn.setXYZ(x, y, activeChar.getZ());
+                spawn.setAmount(1);
+                spawn.setHeading(activeChar.getHeading());
+                spawn.setRespawnDelay(respawn);
+
+                if (activeChar.isInInstance()) {
+                    spawn.setInstanceId(activeChar.getInstanceId());
+                }
+
+                SpawnTable.getInstance().addSpawn(spawn);
+
+                spawn.init();
+                if (!permanent || activeChar.isInInstance() || (respawn <= 0)) {
+                    spawn.stopRespawn();
+                }
+            }
+
+            activeChar.sendMessage("Spawn circle created: " + count + template.getName());
+        } catch (Exception _) {
+            activeChar.sendMessage("Us: //circlespawn <npcId|name> <quantity> <radio> [respawn] [permanent]");
+        }
+    }
+
+    private static NpcTemplate findTemplate(String idOrName) {
+        return StringUtils.isNumeric(idOrName)
+                ? NpcData.getInstance().getTemplate(Integer.parseInt(idOrName))
+                : NpcData.getInstance().getTemplateByName(idOrName.replace('_', ' '));
     }
 
     @Override
@@ -523,13 +453,6 @@ public class AdminSpawn implements IAdminCommandHandler {
         }
     }
 
-    /**
-     * Get all the spawn of a NPC.
-     * @param activeChar
-     * @param npcId
-     * @param teleportIndex
-     * @param showposition
-     */
     private void findNpcs(Player activeChar, int npcId, int teleportIndex, boolean showposition) {
         int index = 0;
         for (Spawn spawn : SpawnTable.getInstance().getSpawns(npcId)) {
@@ -598,20 +521,10 @@ public class AdminSpawn implements IAdminCommandHandler {
     }
 
     private void spawnMonster(
-            Player activeChar, String monsterIdValue, int respawnTime, int mobCount, boolean permanentValue) {
+            Player activeChar, NpcTemplate template, int respawnTime, int mobCount, boolean permanentValue) {
         WorldObject target = activeChar.getTarget();
         if (target == null) {
             target = activeChar;
-        }
-
-        NpcTemplate template;
-        String monsterId = monsterIdValue;
-        if (StringUtils.isNumeric(monsterId)) {
-            // First parameter was an ID number.
-            template = NpcData.getInstance().getTemplate(Integer.parseInt(monsterId));
-        } else {
-            // First parameter wasn't just numbers so go by name not ID.
-            template = NpcData.getInstance().getTemplateByName(monsterId.replace('_', ' '));
         }
 
         if (!FakePlayersConfig.FAKE_PLAYERS_ENABLED && template.isFakePlayer()) {
@@ -634,7 +547,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                 spawn.setInstanceId(0);
             }
 
-            // TODO add checks for GrandBossSpawnManager
+            // TODO: check GrandBossSpawnManager too when a game master spawns a GrandBoss
             if (RaidBossSpawnManager.getInstance().isDefined(spawn.getId())) {
                 activeChar.sendSysMessage("You cannot spawn another instance of " + template.getName() + ".");
             } else {
@@ -703,7 +616,6 @@ public class AdminSpawn implements IAdminCommandHandler {
         tb.append("<html><title>Spawn Monster:</title><body><p> Level : " + level + "<br>Total NPCs : " + mobsCount
                 + "<br>");
 
-        // Loop
         int i = from;
         for (int j = 0; (i < mobsCount) && (j < 50); i++, j++) {
             tb.append("<a action=\"bypass -h admin_spawn_monster " + mobs.get(i).getId() + "\">"
@@ -711,12 +623,13 @@ public class AdminSpawn implements IAdminCommandHandler {
         }
 
         if (i == mobsCount) {
-            tb.append(
-                    "<br><center><button value=\"Back\" action=\"bypass -h admin_show_spawns\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
+            tb.append("<br><center><button value=\"Back\" action=\"bypass -h admin_show_spawns\" width=40 height=15"
+                    + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         } else {
-            tb.append(
-                    "<br><center><button value=\"Next\" action=\"bypass -h admin_spawn_index " + level + " " + i
-                            + "\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"><button value=\"Back\" action=\"bypass -h admin_show_spawns\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
+            tb.append("<br><center><button value=\"Next\" action=\"bypass -h admin_spawn_index " + level + " " + i
+                    + "\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"><button"
+                    + " value=\"Back\" action=\"bypass -h admin_show_spawns\" width=40 height=15"
+                    + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         }
 
         activeChar.showHtml(new HtmlDialog(tb.toString()));
@@ -729,7 +642,6 @@ public class AdminSpawn implements IAdminCommandHandler {
         tb.append("<html><title>Spawn Monster:</title><body><p> There are " + mobsCount
                 + " Npcs whose name starts with " + starting + ":<br>");
 
-        // Loop
         int i = from;
         for (int j = 0; (i < mobsCount) && (j < 50); i++, j++) {
             tb.append("<a action=\"bypass -h admin_spawn_monster " + mobs.get(i).getId() + "\">"
@@ -737,12 +649,13 @@ public class AdminSpawn implements IAdminCommandHandler {
         }
 
         if (i == mobsCount) {
-            tb.append(
-                    "<br><center><button value=\"Back\" action=\"bypass -h admin_show_npcs\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
+            tb.append("<br><center><button value=\"Back\" action=\"bypass -h admin_show_npcs\" width=40 height=15"
+                    + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         } else {
-            tb.append(
-                    "<br><center><button value=\"Next\" action=\"bypass -h admin_npc_index " + starting + " " + i
-                            + "\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"><button value=\"Back\" action=\"bypass -h admin_show_npcs\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
+            tb.append("<br><center><button value=\"Next\" action=\"bypass -h admin_npc_index " + starting + " " + i
+                    + "\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"><button"
+                    + " value=\"Back\" action=\"bypass -h admin_show_npcs\" width=40 height=15"
+                    + " back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         }
 
         activeChar.showHtml(new HtmlDialog(tb.toString()));
