@@ -285,17 +285,10 @@ public abstract class MountedTroop extends InstanceScript {
                 monster.deleteMe();
             }
 
-            final Party party = killer.getParty();
-            if (party != null) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player member : members) {
-                        final QuestState qs =
-                                member.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
-                        if ((qs != null) && (member.getInstanceId() == world.getInstanceId())) {
-                            qs.set("won", 1);
-                        }
-                    }
+            for (Player player : world.getAllowed()) {
+                final QuestState qs = player.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
+                if ((qs != null) && (player.getInstanceId() == world.getInstanceId())) {
+                    qs.set("won", 1);
                 }
             }
 

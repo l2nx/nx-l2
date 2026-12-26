@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -249,27 +250,38 @@ class Q00693_DefeatingDragonkinRemnantsTest {
 
     /** What the old script of the battle writes is what the quest reads. */
     @Test
-    void victory_shouldBeOfThePartyMembersInside() {
-        final Player whoLeft = person();
-        for (Player member : List.of(player, whoLeft)) {
-            register(member);
-            note(member, "difficulty", 1);
-            note(member, "members", 2);
+    void victory_shouldBeOfEverybodyLetInAndInside_whateverTheirParty() {
+        final Player inside = person();
+        final Player outside = person();
+        final Player notLetIn = person();
+        final List<Player> everybody = List.of(player, inside, outside, notLetIn);
+        for (Player each : everybody) {
+            register(each);
+            note(each, "difficulty", 1);
+            note(each, "members", 2);
         }
-        party(player, whoLeft);
-        when(player.getInstanceId()).thenReturn(BATTLEFIELD);
+        List.of(player, inside, notLetIn)
+                .forEach(each -> when(each.getInstanceId()).thenReturn(BATTLEFIELD));
         final InstanceWorld battle = battle(123);
+        WorldLoopExtension.runInPass(() -> List.of(inside, outside).forEach(battle::addAllowed));
         when(manager.getWorld(BATTLEFIELD)).thenReturn(battle);
         final Npc machine = play.npc(REMNANT_MACHINE);
         when(machine.getInstanceId()).thenReturn(BATTLEFIELD);
         final ChamblainsMountedTroop troop = mock(ChamblainsMountedTroop.class, CALLS_REAL_METHODS);
 
-        WorldLoopExtension.runInPass(() -> troop.onKill(machine, player, false));
-        play.talk(player, EDRIC);
-        play.talk(whoLeft, EDRIC);
+        try (MockedStatic<World> online = mockStatic(World.class, CALLS_REAL_METHODS)) {
+            everybody.forEach(each -> {
+                final int id = each.getObjectId();
+                online.when(() -> World.getPlayer(id)).thenReturn(each);
+            });
+            WorldLoopExtension.runInPass(() -> troop.onKill(machine, player, false));
+        }
+        everybody.forEach(each -> play.talk(each, EDRIC));
 
-        assertThat(play.pagesOf(player)).containsExactly("32527-reward.html");
-        assertThat(play.pagesOf(whoLeft)).containsExactly("32527-11.html");
+        assertThat(play.pagesOf(player)).as("the killer").containsExactly("32527-reward.html");
+        assertThat(play.pagesOf(inside)).as("inside").containsExactly("32527-reward.html");
+        assertThat(play.pagesOf(outside)).as("outside").containsExactly("32527-11.html");
+        assertThat(play.pagesOf(notLetIn)).as("not let in").containsExactly("32527-11.html");
     }
 
     @ParameterizedTest(name = "difficulty {0}")
