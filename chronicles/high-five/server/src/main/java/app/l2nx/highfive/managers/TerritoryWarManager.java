@@ -472,6 +472,14 @@ public class TerritoryWarManager implements Siegable {
     public void removeClanFlag(Clan clan, SiegeFlag flag) {
         WorldPartition.assertOwner();
         clanFlags.remove(clan, flag);
+        // Not by the castle of the clan: it can be lost in the war.
+        for (Territory territory : territoryList.values()) {
+            if (territory.getHQ() == flag) {
+                territory.setHQ(null);
+                // Else a game master could revive the body into an outpost unknown to the war.
+                flag.deleteMe();
+            }
+        }
     }
 
     public TerritoryWard getTerritoryWard(int territoryId) {

@@ -20,6 +20,8 @@ import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
+import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
@@ -27,9 +29,12 @@ import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarHeadquartersRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
+import app.l2nx.highfive.repository.territory.model.TerritoryWarHeadquarters;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -48,6 +53,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 class SiegeFlagTest {
     @Nested
     class DieInATerritoryWar {
+        private static final int CASTLE_ID = 1;
+
+        private final UUID clanId = UUID.randomUUID();
         private final Clan clan = mock(Clan.class);
         private final Player leader = mock(Player.class);
         private TerritoryWarManager war;
@@ -65,31 +73,60 @@ class SiegeFlagTest {
                     Setting.of(TerritoryWarSettings.class).get());
             ReflectionTestUtils.setField(war, "twInProgress", true);
             when(leader.getClan()).thenReturn(clan);
+            when(clan.getPersistentId()).thenReturn(clanId);
+            when(clan.getCastleId()).thenReturn(CASTLE_ID);
+            WorldLoopExtension.runInPass(() -> {
+                final Territory territory = war.new Territory(CASTLE_ID);
+                territory.setOwnerClan(clan);
+                ((Int2ObjectMap<Territory>) ReflectionTestUtils.getField(war, "territoryList"))
+                        .put(CASTLE_ID, territory);
+            });
         }
 
         @Test
-        void die_shouldLeaveTheFlagOfTheClan_whenItsOutpostDies() {
+        void die_shouldLeaveTheClanItsFlagOnly_whenItsOutpostDies() {
             final SiegeFlag flag = stand(false);
             final SiegeFlag outpost = stand(true);
 
             kill(outpost);
 
             assertThat(flagOfTheClan()).isSameAs(flag);
+            assertThat(outpostOfTheTerritory()).isNull();
+            assertThat(WorldLoopExtension.callInPass(war::headquartersRows))
+                    .extracting(TerritoryWarHeadquarters::id)
+                    .containsExactly(new TerritoryWarHeadquarters.Key(clanId, false));
+            assertThat(WorldLoopExtension.callInPass(outpost::isDecayed))
+                    .as("no body is left to revive")
+                    .isTrue();
         }
 
         @Test
-        void die_shouldLeaveTheClanWithoutAFlag_whenTheFlagDies() {
+        void die_shouldLeaveTheTerritoryWithoutAnOutpost_whenTheClanHasLostItsCastle() {
+            final SiegeFlag outpost = stand(true);
+            when(clan.getCastleId()).thenReturn(0);
+
+            kill(outpost);
+
+            assertThat(outpostOfTheTerritory()).isNull();
+        }
+
+        @Test
+        void die_shouldLeaveTheClanItsOutpostOnly_whenTheFlagDies() {
             final SiegeFlag flag = stand(false);
+            final SiegeFlag outpost = stand(true);
 
             kill(flag);
 
             assertThat(flagOfTheClan()).isNull();
+            assertThat(outpostOfTheTerritory()).isSameAs(outpost);
         }
 
         private SiegeFlag stand(boolean outpost) {
             return TestNpcs.builtOnTheLoop(() -> {
                 final SiegeFlag built = new SiegeFlag(leader, TestNpcs.template(), false, outpost);
-                if (!outpost) {
+                if (outpost) {
+                    war.setHQForClan(clan, built);
+                } else {
                     war.addClanFlag(clan, built);
                 }
                 return built;
@@ -99,14 +136,21 @@ class SiegeFlagTest {
         private void kill(SiegeFlag target) {
             final ZoneManager zones = mock(ZoneManager.class);
             when(zones.getRegion(any(ILocational.class))).thenReturn(mock(ZoneRegion.class));
-            try (MockedStatic<ZoneManager> manager = mockStatic(ZoneManager.class)) {
+            try (MockedStatic<ZoneManager> manager = mockStatic(ZoneManager.class);
+                    MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class)) {
                 manager.when(ZoneManager::getInstance).thenReturn(zones);
+                walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
                 WorldLoopExtension.runInPass(() -> target.doDie(null));
             }
         }
 
         private SiegeFlag flagOfTheClan() {
             return WorldLoopExtension.callInPass(() -> war.getFlagForClan(clan));
+        }
+
+        private SiegeFlag outpostOfTheTerritory() {
+            return WorldLoopExtension.callInPass(
+                    () -> war.getTerritory(CASTLE_ID).getHQ());
         }
     }
 }
