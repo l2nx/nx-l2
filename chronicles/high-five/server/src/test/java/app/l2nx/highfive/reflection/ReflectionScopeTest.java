@@ -192,6 +192,19 @@ class ReflectionScopeTest {
         verify(other.getSpawn(), never()).stopRespawn();
     }
 
+    @Test
+    void status_shouldBeThatOfTheReflectionTheObjectIsIn() {
+        final Npc insideAnother = mock(Npc.class);
+        final InstanceWorld another = mock(InstanceWorld.class);
+        when(insideAnother.getInstanceId()).thenReturn(6);
+        when(InstanceManager.getInstance().getWorld(6)).thenReturn(another);
+        when(world.getStatus()).thenReturn(2);
+        when(another.getStatus()).thenReturn(3);
+
+        assertThat(scope.status(inside)).isEqualTo(2);
+        assertThat(scope.status(insideAnother)).isEqualTo(3);
+    }
+
     private static Npc npc(int id, double hp) {
         final Npc npc = mock(Npc.class);
         final Spawn spawn = mock(Spawn.class);

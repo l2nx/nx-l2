@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,40 +24,39 @@
 package app.l2nx.highfive.scripts.ai.areas.FrozenLabyrinth.Sirra;
 
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 
 /**
- * Sirra AI.
  * @author St3eT
  */
-public class Sirra extends Script {
-    // NPC
+public final class Sirra implements Script {
     private static final int SIRRA = 32762;
+    private static final int EASY_BATTLE = 139;
+    private static final int HARD_BATTLE = 144;
 
-    // Misc
-    private static final int FREYA_INSTID = 139;
-    private static final int FREYA_HARD_INSTID = 144;
+    private final ReflectionScope<Object> easy;
+    private final ReflectionScope<Object> hard;
 
-    private Sirra() {
-        addFirstTalkId(SIRRA);
+    Sirra(Reflections reflections) {
+        easy = reflections.of(EASY_BATTLE, Object.class, Object::new);
+        hard = reflections.of(HARD_BATTLE, Object.class, Object::new);
     }
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if ((world != null) && (world.getTemplateId() == FREYA_INSTID)) {
-            return (world.isStatus(0)) ? "32762-easy.html" : "32762-easyfight.html";
-        } else if ((world != null) && (world.getTemplateId() == FREYA_HARD_INSTID)) {
-            return (world.isStatus(0)) ? "32762-hard.html" : "32762-hardfight.html";
-        }
-
-        return "32762.html";
+    public void register(ScriptRegistration on) {
+        on.npc(SIRRA).firstTalk(talk -> talk.open(pageOf(talk.npc())));
     }
 
-    public static void main(String[] args) {
-        new Sirra();
+    private String pageOf(Npc sirra) {
+        if (easy.isInside(sirra)) {
+            return easy.status(sirra) == 0 ? "32762-easy.html" : "32762-easyfight.html";
+        }
+        if (hard.isInside(sirra)) {
+            return hard.status(sirra) == 0 ? "32762-hard.html" : "32762-hardfight.html";
+        }
+        return "32762.html";
     }
 }
