@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
+import org.hibernate.validator.constraints.time.DurationMax;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -141,25 +142,29 @@ public record RaidBossSettings(
     }
 
     /**
-     * @param gathering between the first one who enters and the boss, for the others to come in
+     * @param gathering between the first one who enters and the boss, for the others to come in, a day at most
      * @param respawn after its death
      * @param respawnSpread so much earlier or later at most, by chance
      * @param greetsHeroes says something else when a hero is among those who came
      */
     public record Antharas(
-            @DefaultValue("20m") @NotNull @DurationMin Duration gathering,
+            @DefaultValue("20m") @NotNull @DurationMin @DurationMax(days = 1)
+            Duration gathering,
+
             @DefaultValue("120h") @NotNull @DurationMin Duration respawn,
             @DefaultValue("24h") @NotNull @DurationMin Duration respawnSpread,
             @DefaultValue("true") boolean greetsHeroes) {}
 
     /**
-     * @param gathering between the first one who enters and the boss, for the others to come in
+     * @param gathering between the first one who enters and the boss, for the others to come in, a day at most
      * @param respawn after its death
      * @param respawnSpread so much earlier or later at most, by chance
      * @param greetsHeroes says something else when a hero is among those who came
      */
     public record Valakas(
-            @DefaultValue("30m") @NotNull @DurationMin Duration gathering,
+            @DefaultValue("30m") @NotNull @DurationMin @DurationMax(days = 1)
+            Duration gathering,
+
             @DefaultValue("120h") @NotNull @DurationMin Duration respawn,
             @DefaultValue("24h") @NotNull @DurationMin Duration respawnSpread,
             @DefaultValue("true") boolean greetsHeroes) {}

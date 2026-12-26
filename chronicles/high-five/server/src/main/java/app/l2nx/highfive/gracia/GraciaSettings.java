@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.DayOfWeek;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMax;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -75,14 +76,14 @@ public record GraciaSettings(
      * @param minPlayers who enter together
      * @param maxPlayers who enter together
      * @param undead so many of them near a tumor that revives go to the nearest Unstable Seed of Generation
-     * @param undeadInterval as many go again after it, while the tumor lives
+     * @param undeadInterval as many go again after it, a day at most, while the tumor lives
      */
     public record ErosionDefence(
             @DefaultValue("18") @PositiveOrZero int minPlayers,
             @DefaultValue("27") @PositiveOrZero int maxPlayers,
             @DefaultValue("1") @PositiveOrZero int undead,
 
-            @DefaultValue("60s") @NotNull @DurationMin(seconds = 1)
+            @DefaultValue("60s") @NotNull @DurationMin(seconds = 1) @DurationMax(days = 1)
             Duration undeadInterval) {}
 
     /**
@@ -100,17 +101,19 @@ public record GraciaSettings(
      *
      * @param minPlayers who enter together
      * @param maxPlayers who enter together
-     * @param devourerInterval between two Soul Devourers that go to Ekimus
-     * @param devourerDelay is added to it for each tumor that is dead
+     * @param devourerInterval between two Soul Devourers that go to Ekimus, 12 hours at most
+     * @param devourerDelay is added to it for each tumor that is dead, 2 hours at most
      * @param devourerLimit the run is lost with this one that reaches him
      */
     public record HeartDefence(
             @DefaultValue("18") @PositiveOrZero int minPlayers,
             @DefaultValue("27") @PositiveOrZero int maxPlayers,
 
-            @DefaultValue("60s") @NotNull @DurationMin(seconds = 1)
+            @DefaultValue("60s") @NotNull @DurationMin(seconds = 1) @DurationMax(hours = 12)
             Duration devourerInterval,
 
-            @DefaultValue("10s") @NotNull @DurationMin Duration devourerDelay,
+            @DefaultValue("10s") @NotNull @DurationMin @DurationMax(hours = 2)
+            Duration devourerDelay,
+
             @DefaultValue("20") @Positive int devourerLimit) {}
 }

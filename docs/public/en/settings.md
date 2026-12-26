@@ -1168,7 +1168,7 @@ The Hall of Erosion, to hold it. How many of the undead go on retail is not know
 | `erosion-defence.min-players`     | `18`    | who enter together                                                                      |
 | `erosion-defence.max-players`     | `27`    | who enter together                                                                      |
 | `erosion-defence.undead`          | `1`     | so many of them near a tumor that revives go to the nearest Unstable Seed of Generation |
-| `erosion-defence.undead-interval` | `60s`   | as many go again after it, while the tumor lives                                        |
+| `erosion-defence.undead-interval` | `60s`   | as many go again after it, a day at most, while the tumor lives                         |
 
 ### heart-attack
 
@@ -1183,13 +1183,13 @@ The Heart of Infinity, to take it.
 
 The Heart of Infinity, to hold it.
 
-| Setting                           | Default | Meaning                                        |
-| --------------------------------- | ------- | ---------------------------------------------- |
-| `heart-defence.min-players`       | `18`    | who enter together                             |
-| `heart-defence.max-players`       | `27`    | who enter together                             |
-| `heart-defence.devourer-interval` | `60s`   | between two Soul Devourers that go to Ekimus   |
-| `heart-defence.devourer-delay`    | `10s`   | is added to it for each tumor that is dead     |
-| `heart-defence.devourer-limit`    | `20`    | the run is lost with this one that reaches him |
+| Setting                           | Default | Meaning                                                        |
+| --------------------------------- | ------- | -------------------------------------------------------------- |
+| `heart-defence.min-players`       | `18`    | who enter together                                             |
+| `heart-defence.max-players`       | `27`    | who enter together                                             |
+| `heart-defence.devourer-interval` | `60s`   | between two Soul Devourers that go to Ekimus, 12 hours at most |
+| `heart-defence.devourer-delay`    | `10s`   | is added to it for each tumor that is dead, 2 hours at most    |
+| `heart-defence.devourer-limit`    | `20`    | the run is lost with this one that reaches him                 |
 
 ## l2nx.grade-penalty
 
@@ -2219,21 +2219,21 @@ Points of reputation, given every Monday.
 
 ### antharas
 
-| Setting                   | Default | Meaning                                                                  |
-| ------------------------- | ------- | ------------------------------------------------------------------------ |
-| `antharas.gathering`      | `20m`   | between the first one who enters and the boss, for the others to come in |
-| `antharas.respawn`        | `120h`  | after its death                                                          |
-| `antharas.respawn-spread` | `24h`   | so much earlier or later at most, by chance                              |
-| `antharas.greets-heroes`  | `true`  | says something else when a hero is among those who came                  |
+| Setting                   | Default | Meaning                                                                                 |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `antharas.gathering`      | `20m`   | between the first one who enters and the boss, for the others to come in, a day at most |
+| `antharas.respawn`        | `120h`  | after its death                                                                         |
+| `antharas.respawn-spread` | `24h`   | so much earlier or later at most, by chance                                             |
+| `antharas.greets-heroes`  | `true`  | says something else when a hero is among those who came                                 |
 
 ### valakas
 
-| Setting                  | Default | Meaning                                                                  |
-| ------------------------ | ------- | ------------------------------------------------------------------------ |
-| `valakas.gathering`      | `30m`   | between the first one who enters and the boss, for the others to come in |
-| `valakas.respawn`        | `120h`  | after its death                                                          |
-| `valakas.respawn-spread` | `24h`   | so much earlier or later at most, by chance                              |
-| `valakas.greets-heroes`  | `true`  | says something else when a hero is among those who came                  |
+| Setting                  | Default | Meaning                                                                                 |
+| ------------------------ | ------- | --------------------------------------------------------------------------------------- |
+| `valakas.gathering`      | `30m`   | between the first one who enters and the boss, for the others to come in, a day at most |
+| `valakas.respawn`        | `120h`  | after its death                                                                         |
+| `valakas.respawn-spread` | `24h`   | so much earlier or later at most, by chance                                             |
+| `valakas.greets-heroes`  | `true`  | says something else when a hero is among those who came                                 |
 
 ### baium
 
