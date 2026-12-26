@@ -55,7 +55,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
@@ -157,12 +156,16 @@ class HighFiveApplicationTest extends HighFiveServerTest {
          * fails by itself.
          */
         private static Map<String, Duration> initializersOn(
-                Thread thread, CompletableFuture<Void> watched, Future<?> work) {
+                Thread thread, CompletableFuture<Void> watched, CompletableFuture<?> work) {
             final Map<String, Long> since = new HashMap<>();
             final Map<String, Duration> lasted = new HashMap<>();
             Set<String> running = Set.of();
+            // The first look shows the loop still waiting for the watch, so it is not kept. The clock starts after it:
+            // the work begins later than this reading, and no gap counts the time in which nothing was watched.
+            thread.getStackTrace();
             long earlier = System.nanoTime();
             long last = earlier;
+            watched.complete(null);
             long longestGap = 0;
             int looks = 0;
             boolean done;
@@ -171,7 +174,6 @@ class HighFiveApplicationTest extends HighFiveServerTest {
                 done = work.isDone();
                 final StackTraceElement[] stack = thread.getStackTrace();
                 final long now = System.nanoTime();
-                watched.complete(null);
                 final Set<String> seen = new HashSet<>();
                 for (StackTraceElement frame : stack) {
                     if (frame.getMethodName().equals("<clinit>")) {
@@ -191,6 +193,8 @@ class HighFiveApplicationTest extends HighFiveServerTest {
                 last = now;
                 looks++;
             } while (!done);
+            // A work that failed is the failure to report: a gap among its looks would blame the machine instead.
+            work.join();
             assertThat(Duration.ofNanos(longestGap))
                     .as(
                             "the longest the watch looked away from the loop, in %d looks: too long to judge any class",
