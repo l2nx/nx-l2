@@ -238,8 +238,8 @@ third it hears `StartSoDAi` once and the stage is 2; a kill after that sends not
 ## 5. A test that depends on the order
 
 `HandysBlockCheckerManagerTest` leaves player 1 with the penalty of a deserter in the singleton, since its loop ends before the ten seconds are
-over. After it every case of `BlockCheckerTest` that registers player 1 is red: seen in a run of the whole module. It takes the penalty back when it
-is done (`removePenalty`). No production code changes.
+over. After it every case of `BlockCheckerTest` that registers player 1 is red: seen in a run of the whole module. `BlockCheckerHandlersTest` leaves the
+same penalty. Both take it back when they are done (`removePenalty`). No production code changes.
 
 ## Open questions
 

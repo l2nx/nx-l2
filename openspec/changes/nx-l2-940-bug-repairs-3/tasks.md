@@ -26,7 +26,7 @@ Groups 1 to 5 are independent of each other. Within a group the order is that of
 
 ## 5. Tests
 
-- [ ] 5.1 `HandysBlockCheckerManagerTest` takes the penalty back that it leaves (design §5)
+- [ ] 5.1 `HandysBlockCheckerManagerTest` and `BlockCheckerHandlersTest` take the penalty back that they leave (design §5)
 
 ## 6. On the merged tree, after groups 1 to 5
 

@@ -78,14 +78,22 @@ cleanup changes no format.
 
 A frozen rule rewrites its store when a violation is gone. On a workstation that is how the list shrinks: the author commits the shorter
 file. On CI nobody commits, so a run there would shorten its own copy and say nothing. The store of `chronicles/high-five/boot` gets what
-the store of `:architecture` has: on CI the store may be neither created nor rewritten, and a rule whose store no longer fits fails with
-the name of the file to commit.
+the store of `:architecture` has: on CI the store may be neither created nor rewritten, and a rule whose store no longer fits fails. The
+message of ArchUnit names no file: the author runs the tests of the module on a workstation and commits the changed files of
+`src/test/archunit-store`.
 
 ## 8. `AdminSpawn.onCommand`
 
 One method answers every spawn command of a game master, with a cognitive complexity of 596. Each command gets a method of its own and
 `onCommand` only chooses. Before the split a test pins what each command does today (the refusals and usage texts included); the split
 keeps that test green without changing it. No command changes its answer.
+
+A command that is a single call (the menu pages `show_spawns`, `show_npcs` and `spawn_debug_menu`, and `spawnday` and `spawnnight`) stays a
+line of the choice: a method of its own would only forward.
+
+The choice has two steps: `onCommand` compares the whole command for those that take no argument, and `onCommandWithArguments` chooses by
+the name for the rest. A choice by the name alone would run a command such as `show_spawns` also with an argument, and today it does nothing
+then.
 
 ## 9. Tests that move the datapack root
 

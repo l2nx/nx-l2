@@ -294,6 +294,8 @@ When the first condition of the first row fits and its second does not, he does 
 - **A Water Dragon Claw** (the skill 2360) of every member of a party within 3 seconds, while he is invincible, ends the invincibility, with the look
   of the skill 5480 for 4 seconds.
 
+With his death, whoever killed him, the timers of the fight end.
+
 **His kill:** the music `BS01_D`, the run closes in 5 minutes, `caverns.handOutShards`. A second later Parme (32271) stands at (153572, 142075,
 -9728), one of the chests 29116 and 29117 where he has fallen, and the guide 32279 at (153572, 142075, -12738), Parme and the guide with heading
 10800.
@@ -364,6 +366,8 @@ wandering. One of the nine patterns of `Beleths` by chance says which three are 
 | the kill of one is told in a lost round | all that nobody has struck vanish, and the true ones. When all seven are gone or dead, seven new ones appear 6 seconds later, with a new pattern |
 | the kill of one is told, the three are found and the round is not lost | all vanish, row 10 is over |
 
+The kill of anything but a sample counts for nothing here, unlike in the old class (§11).
+
 The timers belong to the run (`scope.timers`), since the body of a dead sample goes before some of them. What a sample is (true, struck, gone) lies on
 it. How many of the true ones are found belongs to the run: a sample that has vanished is no longer among the NPCs of the reflection.
 
@@ -409,8 +413,12 @@ crystal that opens the way to Baylor (l2nx/nx-l2#938).
 - Who leaves the lair during the scene can move at the end of the scene; today only a new login helps.
 - The party loses its targets when the scene begins, and may use items while it lasts.
 - The guide behind Baylor offers the way to Parme to who has taken quest 131, not to who has only been asked about it.
+- With the death of Baylor his alarm and his moves end at once; before, an alarm or his shout could still come over his body.
+- When a game master leads a party in, the other members are asked for level, crystal, distance and lock; today the whole party goes in unasked.
+- The guide outside also shows his page to the holder of a cursed weapon; today he shows them none.
 
-**The Dark Cloud Mansion:** nothing else.
+**The Dark Cloud Mansion:** in the room of the samples of Beleth only the kill of a sample counts, no longer that of a monster left over from an
+earlier room.
 
 ## 12. What goes
 

@@ -15,6 +15,7 @@ played:
 ## What Changes
 
 - Territory war: a ward comes home as a whole, also for a territory without a clan. The message then names the territory instead of a clan.
+  In addition the channel of a war that ended while the server was down closes 10 minutes after the start of the server, as after any other war.
 - World entry: a character loses the territory wards it still has from before the stop of the server.
 - Spawn commands: a count over 50 is refused; `//spawn_misc` fills its room in portions; a wrong number, a name after two spaces and a page
   past the end are answered as they should be; an NPC that does not come leaves no empty spawn behind and is not reported as created.

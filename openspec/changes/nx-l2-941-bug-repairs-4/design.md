@@ -83,17 +83,19 @@ The Dark Water Dragons stand on the Isle of Prayer, in the open world. What the 
 
 **Wrong.** `DarkWaterDragon` keeps the handle of the killer only. When that player is not in the game two minutes later, nothing is dropped.
 
-**Repair.** `Rescue` keeps the handles of the killer and of everybody who is in the killer's party at that moment (`Parties.partyOf`), the killer first. The drop
-is made for the first of them who is in the game. A killer alone who has left gets nothing, as today.
+**Repair.** Each blow at the dragon remembers the party of who strikes (`Parties.partyOf`, the attack hook). The kill is told only seconds after the death, and
+the killer may have left the party by then; the last blow that is told is the one that kills. `Rescue` keeps the handles of the killer and of everybody in that
+party, the killer first. The drop is made for the first of them who is in the game. A killer alone who has left gets nothing, as today. The time between the
+death and the kill stays.
 
-> 🤖 Machine decision, 2026-12-26: the party at the kill, instead of the party after the two minutes. The killer who has left is in no party any
+> 🤖 Machine decision, 2026-12-26: the party of the last blow, instead of the party after the two minutes. The killer who has left is in no party any
 > more that could be asked. Not validated by a human.
 
 > 🤖 Machine decision, 2026-12-26: the first who is in the game, wherever they are, instead of the nearest one. It is asked of the killer in the same
 > way today, and the drop lies at the kindred for the whole party. Not validated by a human.
 
-**Test.** `DarkWaterDragonTest`: the killer has left, a member of the party has the drop, once. Red before. The killer is there: the killer has it. The killer was
-alone and has left: no drop, and the kindred goes.
+**Test.** `DarkWaterDragonTest`: the killer has left, the party before the kill is told, a member of it has the drop, once. Red before.
+The killer is there: the killer has it. The killer was alone and has left: no drop, and the kindred goes.
 
 ## 3. Kratei's Cube (#948, #944, #949)
 
@@ -298,7 +300,8 @@ A blow that kills is told after `died`. `answerTheBlow` does nothing for a Latan
 either. Her last film and the supporter come with `kill` as before.
 
 **When the player has left.** Each round asks first whether the player is still in the reflection of Latana. If not, the timers of the fight end. The stun asks the
-same. Who comes back is seen by her again and the rounds go on after 3 seconds: that is the way of a new login, and it is there.
+same. Who comes back is seen by her again and the rounds go on after 3 seconds: that is the way of a new login, and it is there. A blow at her brings them back
+in the same way, since she sees nobody farther away than 300.
 
 **The camera.** Its end belongs to the camera alone and is set when the film begins, at the time of today: the length of the film and the seconds it stays.
 The pictures belong to the camera and the player as before.
@@ -314,7 +317,7 @@ The pictures belong to the camera and the player as before.
 - she dies in the middle of the rounds, during an opening film and between a mark and its stun: no pose, no cast and no mark after it, before `kill` is told
   too. Red before;
 - the player is in the open world at the time of a round: no mark, no cast, no pose, and nothing later. Red before. Between a mark and its stun: no stun. Back
-  inside and seen, the rounds go on after 3 seconds;
+  inside and seen, or with a blow from out of her sight, the rounds go on after 3 seconds;
 - a logout in the middle of each film: the camera goes at the end of it. Red before. The case of a new login expects that too;
 - the tables of the pictures and of the rounds stay as they are.
 

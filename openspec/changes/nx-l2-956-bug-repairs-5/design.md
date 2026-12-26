@@ -86,13 +86,17 @@ others stand in the world too, and the war does not know them.
 **Repair.** The wards get a loop of their own over all nine territories. One with an owner is spawned first when it does not stand, as today. Every ward
 that stands is put on the list.
 
+`Hostility.attacksWard` asks whether a territory war is on, instead of whether the zone of the castle is active: the zone of a castle without an owner
+stays inactive in the war.
+
 With the shipped setting the wards of a castle without an owner do not stand, and nothing changes.
 
 > 🤖 Machine decision, 2026-12-26: on the list, instead of a ward that has no part in the war. The issue asks for it, and a ward that stands on the
 > field looks like the others. Not validated by a human.
 
 **Test.** `TerritoryWarManagerTest`: a castle without an owner whose ward stands: the ward is on the list of the war, and stands again after its end
-when the setting says so. Red before. One that does not stand is not on it.
+when the setting says so. Red before. One that does not stand is not on it. `HostilityTest`: a ward can be attacked in the war when the zone of its
+castle is inactive, and not without a war.
 
 **Noticed.** With that setting only: the ward counts in the war like the others and is on its map. When wards go home at the start, a foreign ward
 that such a castle holds goes home too.
@@ -184,11 +188,16 @@ look. Red before.
 **Repair.** A page starts at 16 times the pages before it. `ALLDRESS` joins `PARTS`, and `900009-01.html` gets the link "Formal wear." at its end. Giving
 and taking work for this part already: it is worn on the chest.
 
+The page without looks (`900009-02.html`) gets the link `remove` as well: who has only a look whose item is gone (§3.2) reads this page and could not
+take the look off otherwise. The script remembers the part of the body before it opens the page, so the link acts on this part. It closes the window of
+the board then, which may still show another part.
+
 > 🤖 Machine decision, 2026-12-26: a link, instead of no collection of these looks. The issue wants each collected look to be chosen. Not validated by a
 > human.
 
 **Test.** `TransmogTest`: the second page of 17, 32 and 33 looks begins with the 17th, the third of 33 with the 33rd, and every look is on exactly one
-page. Red before: the table pins the early start today. The new part opens its board, and the page has a link for each part.
+page. Red before: the table pins the early start today. The new part opens its board, and the page has a link for each part. With only a look whose item
+is gone, the page without looks opens and its link takes the look off.
 
 **Noticed.** No look is shown twice.
 
