@@ -187,7 +187,7 @@ public final class SSQDisciplesNecropolisPast implements Script {
     private static final class Run {
         private int kills;
         private boolean firstLinesSaid;
-        private boolean battleOver;
+        private boolean allTurnedOn;
         /** {@code null} until the gate is opened. */
         private TimerScope battle;
         /** {@code null} until the last film is shown. */
@@ -300,7 +300,7 @@ public final class SSQDisciplesNecropolisPast implements Script {
 
     private void beginTheBattle(Npc gatekeeper, Player player) {
         final Run run = necropolis.of(gatekeeper);
-        if (!run.battleOver && !isRunning(run.battle)) {
+        if (!run.allTurnedOn && !isRunning(run.battle)) {
             run.battle = timers.with(gatekeeper, player);
             run.battle.every(ROUND, () -> fight(gatekeeper, player));
         }
@@ -367,21 +367,31 @@ public final class SSQDisciplesNecropolisPast implements Script {
     private void turnOn(Npc device, Player player) {
         items.give(player, SEAL_OF_BINDING, 1);
         player.tell(MessageKey.THE_SEALING_DEVICE_GLITTERS_AND_MOVES_ACTIVATION_COMPLETE_NORMALLY);
-        timers.with(device, player).after(UNTIL_THE_FILM, () -> showTheLastFilm(device, player));
+        final Run run = necropolis.of(device);
+        if (!run.allTurnedOn && (items.count(player, SEAL_OF_BINDING) >= SEALS)) {
+            run.allTurnedOn = true;
+            final TimerScope untilTheFilm = necropolis.timers(device);
+            untilTheFilm.every(UNTIL_THE_FILM, () -> awaitThePlayer(device, untilTheFilm));
+        }
+    }
+
+    /** Who has left the game comes back as another object. */
+    private void awaitThePlayer(Npc device, TimerScope untilTheFilm) {
+        necropolis.members(device).stream()
+                .filter(member -> necropolis.isInside(member) && !member.isTeleporting() && !member.isInOfflineMode())
+                .findFirst()
+                .ifPresent(player -> {
+                    untilTheFilm.cancelAll();
+                    showTheLastFilm(device, player);
+                });
     }
 
     private void showTheLastFilm(Npc device, Player player) {
-        if (items.count(player, SEAL_OF_BINDING) < SEALS) {
-            return;
-        }
         scenes.forPlayer(player).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
         final Run run = necropolis.of(device);
-        run.battleOver = true;
         stop(run.battle);
-        if (!isRunning(run.wayBack)) {
-            run.wayBack = timers.with(device, player);
-            run.wayBack.after(FILM, () -> leadBack(player));
-        }
+        run.wayBack = timers.with(device, player);
+        run.wayBack.after(FILM, () -> leadBack(player));
     }
 
     private void leadBack(Player player) {

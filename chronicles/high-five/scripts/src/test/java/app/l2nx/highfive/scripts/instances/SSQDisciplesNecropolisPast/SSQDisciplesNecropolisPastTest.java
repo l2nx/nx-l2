@@ -537,6 +537,27 @@ class SSQDisciplesNecropolisPastTest {
             verifyNoInteractions(casting, speech);
         }
 
+        @Test
+        void battle_shouldNotBeginAgain_forWhoComesBackBeforeTheLastFilm() {
+            final Npc gatekeeper = beInTheBattle();
+            turnOnTheLastDevice();
+            leaveTheGame();
+            final Player returned = comeBackIntoTheGame();
+
+            play.talk(returned, gatekeeper);
+            // Outside there is no film, which would end a battle.
+            stage.put(returned, OPEN_WORLD);
+            play.pass(Duration.ofSeconds(5));
+            verify(film, never()).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+            verifyNoInteractions(casting, speech);
+
+            stage.put(returned, stage.dungeon().getId());
+            play.pass(Duration.ofSeconds(1));
+
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+            verifyNoInteractions(casting, speech);
+        }
+
         private void turnOnOneByOne(int devices) {
             for (int device = 1; device <= devices; device++) {
                 play.attack(player, deviceWith(1), false);
@@ -633,7 +654,74 @@ class SSQDisciplesNecropolisPastTest {
             play.pass(Duration.ofSeconds(1));
             play.pass(Duration.ofMinutes(1));
 
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
             verify(movements).teleport(player, ENTRANCE);
+        }
+
+        @Test
+        void film_shouldComeOnce_whenAllDevicesAreTurnedOnWithinASecond() {
+            enter();
+
+            for (int device = 1; device <= 4; device++) {
+                play.attack(player, deviceWith(1), false);
+            }
+            play.pass(Duration.ofSeconds(1));
+            play.pass(Duration.ofMinutes(1));
+
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+            verify(movements).teleport(player, ENTRANCE);
+        }
+
+        @Test
+        void film_shouldWaitForWhoHasLeftTheGame_andThenLeadThemBack() {
+            enter();
+            turnOnTheLastDevice();
+            leaveTheGame();
+            play.pass(Duration.ofSeconds(5));
+            verifyNoInteractions(film);
+
+            final Player returned = comeBackIntoTheGame();
+            play.pass(Duration.ofSeconds(1));
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+            play.pass(Duration.ofMillis(26_999));
+            verifyNoInteractions(movements);
+            play.pass(Duration.ofMillis(1));
+
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+            verify(movements).teleport(returned, ENTRANCE);
+        }
+
+        @Test
+        void film_shouldNotBeSpentOnTheBodyOfALostConnection_butWaitForThePlayer() {
+            enter();
+            turnOnTheLastDevice();
+            when(player.isInOfflineMode()).thenReturn(true);
+            play.pass(Duration.ofSeconds(5));
+            verifyNoInteractions(film);
+
+            leaveTheGame();
+            final Player returned = comeBackIntoTheGame();
+            play.pass(Duration.ofSeconds(1));
+            play.pass(Duration.ofMillis(26_999));
+            verifyNoInteractions(movements);
+            play.pass(Duration.ofMillis(1));
+
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+            verify(movements).teleport(returned, ENTRANCE);
+        }
+
+        @Test
+        void film_shouldWaitForTheEndOfATeleport() {
+            enter();
+            turnOnTheLastDevice();
+            when(player.isTeleporting()).thenReturn(true);
+            play.pass(Duration.ofSeconds(5));
+            verifyNoInteractions(film);
+
+            when(player.isTeleporting()).thenReturn(false);
+            play.pass(Duration.ofSeconds(1));
+
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
         }
 
         @Test
@@ -718,6 +806,25 @@ class SSQDisciplesNecropolisPastTest {
         when(device.getMaxHp()).thenReturn(1_000);
         when(device.getCurrentHp()).thenReturn(hp);
         return device;
+    }
+
+    private void turnOnTheLastDevice() {
+        bag.with(SEAL_OF_BINDING, 3);
+        play.attack(player, deviceWith(1), false);
+    }
+
+    private void leaveTheGame() {
+        stage.logOut(player);
+        WorldLoopExtension.runInPass(() -> Lives.end(player));
+    }
+
+    private Player comeBackIntoTheGame() {
+        final Player returned = stage.player("Leona");
+        assertThat(returned.getObjectId()).isEqualTo(player.getObjectId());
+        when(scenes.forPlayer(returned)).thenReturn(film);
+        play.startQuest(returned, QUEST, 4);
+        stage.put(returned, stage.dungeon().getId());
+        return returned;
     }
 
     private void assertOpened(int doorId) {
