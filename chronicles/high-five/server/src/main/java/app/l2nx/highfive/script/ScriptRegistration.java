@@ -36,7 +36,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
-/** What one script reacts to. A mistake is kept, so that one failed start names all of them. */
+/** Mistakes are collected, not thrown, so that one failed start names all of them. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ScriptRegistration {
     private final Script script;
@@ -102,7 +102,7 @@ public final class ScriptRegistration {
         return Set.copyOf(talks.keySet());
     }
 
-    /** From now on the script is asked. @param conflicts gets one line for each first talk another script answers */
+    /** @param conflicts gets one line for each first talk another script answers */
     void react(List<String> conflicts) {
         for (AbstractEventListener listener : listeners) {
             if (listener.getType() == EventType.ON_NPC_FIRST_TALK) {
@@ -130,6 +130,10 @@ public final class ScriptRegistration {
     /** For a scope such as a reflection or an event: outside it the script is not asked. */
     public NpcHooks npcWhen(Predicate<Npc> scope, int... npcIds) {
         return new NpcHooks(this, scope, npcIds);
+    }
+
+    public SummonHooks summon(int... npcIds) {
+        return new SummonHooks(this, npcIds);
     }
 
     public ZoneHooks zone(int... zoneIds) {

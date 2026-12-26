@@ -9,14 +9,18 @@ import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import java.time.Duration;
 import org.springframework.stereotype.Component;
 
-/** What NPCs say. */
 @Component
 public class Speech {
     public void say(Npc npc, NpcStringId line, String... parameters) {
         npc.say(ChatType.NPC_GENERAL, line, parameters);
+    }
+
+    public void sayBySummon(Summon summon, NpcStringId line) {
+        summon.say(ChatType.NPC_GENERAL, line);
     }
 
     public void sayWithin(Npc npc, int range, NpcStringId line) {
@@ -33,7 +37,6 @@ public class Speech {
         npc.say(ChatType.SHOUT, line);
     }
 
-    /** Across the screen of everybody in the game. */
     public void showToEverybody(NpcStringId line, Duration time) {
         World.broadcastToAllOnlinePlayers(ScreenLineShown.of(line, time));
     }
@@ -42,7 +45,6 @@ public class Speech {
         World.broadcastToAllOnlinePlayers(line);
     }
 
-    /** Only this player hears it. */
     public void whisper(Npc npc, Player player, NpcStringId line) {
         npc.sayTo(player, ChatType.WHISPER, line);
     }

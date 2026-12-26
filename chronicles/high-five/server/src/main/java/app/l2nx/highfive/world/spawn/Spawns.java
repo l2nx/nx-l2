@@ -29,6 +29,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Boss;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -40,7 +41,7 @@ import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
-/** Brings NPCs into the world and takes them out; none of them comes back by itself. */
+/** NPCs spawned here do not respawn; minions still return to a living leader after their respawn time. */
 @Component
 public class Spawns {
     // Of the offset along each axis: the NPC stands 71 to 141 units from the place.
@@ -63,7 +64,7 @@ public class Spawns {
         return spawn(npcId, new Location(place.getX(), place.getY(), ground, place.getHeading()));
     }
 
-    /** Beside the place, so that several do not stand in one another, in the reflection of the place. */
+    /** Beside the place, in the reflection that the place names. */
     public Npc spawnNear(int npcId, Location place) {
         return spawn(npcId, place, place.getInstanceId(), true, false);
     }
@@ -184,5 +185,9 @@ public class Spawns {
         if (!npc.isDecayed()) {
             npc.deleteMe();
         }
+    }
+
+    public void dismiss(Summon summon) {
+        summon.unSummon(summon.getOwner());
     }
 }
