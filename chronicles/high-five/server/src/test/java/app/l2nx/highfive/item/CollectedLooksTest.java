@@ -16,6 +16,7 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -120,7 +121,8 @@ class CollectedLooksTest {
 
     private void assertWornWithLook(Item item, int look) {
         WorldLoopExtension.runInPass(() -> {
-            assertThat(player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND))
+            assertThat(player.getInventory()
+                            .getPaperdollItemByBodyPart(item.getTemplate().getBodyPart()))
                     .isSameAs(item);
             assertThat(item.getTransmogId()).isEqualTo(look);
         });
@@ -262,6 +264,32 @@ class CollectedLooksTest {
             assertWornWithLook(worn, 0);
             assertThat(adena()).isEqualTo(GIVE_PRICE);
         }
+
+        @ParameterizedTest
+        @CsvSource({
+            "lrhand, rhand",
+            "rhand, lrhand",
+            "fullarmor, chest",
+            "chest, fullarmor",
+            "alldress, fullarmor",
+            "fullarmor, alldress",
+            "hairall, hair",
+            "hair, hairall"
+        })
+        void give_shouldTakeNothing_whenWhatIsWornInTheSlotIsOfAnotherPart(String lookPart, String wornPart) {
+            when(player.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+            collect(armor(PIECE, lookPart));
+            holdAdena(GIVE_PRICE);
+            final Item worn = wear(armor(MAIL, wornPart));
+
+            final Outcome actual =
+                    WorldLoopExtension.callInPass(() -> looks.give(player, BodyPart.fromName(lookPart), PIECE));
+
+            assertThat(actual.result()).isEqualTo(Result.NOTHING_WORN);
+            assertWornWithLook(worn, 0);
+            assertThat(adena()).isEqualTo(GIVE_PRICE);
+            verify(player, never()).broadcastInfo();
+        }
     }
 
     @Nested
@@ -305,6 +333,19 @@ class CollectedLooksTest {
             assertWornWithLook(worn, 0);
             assertThat(adena()).isZero();
             verify(player).broadcastInfo();
+        }
+
+        @Test
+        void remove_shouldTakeALookForTwoHandsOffAnItemForOne() {
+            items.weapon(DAGGER, "bodypart", "lrhand");
+            holdAdena(REMOVE_PRICE);
+            final Item worn = wearWithLook(DAGGER);
+
+            final Outcome actual = WorldLoopExtension.callInPass(() -> looks.remove(player, BodyPart.LR_HAND));
+
+            assertThat(actual.result()).isEqualTo(Result.REMOVED);
+            assertWornWithLook(worn, 0);
+            assertThat(adena()).isZero();
         }
 
         @Test

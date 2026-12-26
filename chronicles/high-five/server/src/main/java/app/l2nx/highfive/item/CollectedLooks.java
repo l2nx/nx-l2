@@ -106,10 +106,12 @@ public class CollectedLooks implements PlayerLifecycle {
     }
 
     public Outcome give(Player player, BodyPart part, int lookId) {
-        final Item item = player.getInventory().unEquipItemInBodySlot(part);
-        if (item == null) {
+        final Item item = player.getInventory().getPaperdollItemByBodyPart(part);
+        // Several parts share a slot, as one hand and two hands.
+        if ((item == null) || (item.getTemplate().getBodyPart() != part)) {
             return Outcome.of(Result.NOTHING_WORN);
         }
+        player.getInventory().unEquipItemInBodySlot(part);
         return putOn(player, item, give(player, item, part, lookId));
     }
 
@@ -128,6 +130,7 @@ public class CollectedLooks implements PlayerLifecycle {
         return new Outcome(Result.GIVEN, look);
     }
 
+    /** No body part check, unlike give: a stored item may wear a look given through another part of its slot. */
     public Outcome remove(Player player, BodyPart part) {
         final Item item = player.getInventory().unEquipItemInBodySlot(part);
         if (item == null) {
