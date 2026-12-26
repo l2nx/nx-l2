@@ -56,6 +56,7 @@ class CollectedLooksTest {
     private static final int MAIL = 20_000_304;
     private static final int NEVER = 20_000_305;
     private static final int PIECE = 20_000_306;
+    private static final int GONE = 20_000_307;
     private static final int GIVE_PRICE = 300;
     private static final int REMOVE_PRICE = 100;
     private static final Look BLADE_LOOK =
@@ -266,8 +267,12 @@ class CollectedLooksTest {
     @Nested
     class Remove {
         private Item wearWithLook() {
+            return wearWithLook(BLADE);
+        }
+
+        private Item wearWithLook(int look) {
             final Item item = wear(sword);
-            WorldLoopExtension.runInPass(() -> item.setTransmogId(BLADE));
+            WorldLoopExtension.runInPass(() -> item.setTransmogId(look));
             return item;
         }
 
@@ -281,6 +286,21 @@ class CollectedLooksTest {
             final Item worn = wearWithLook();
 
             assertThat(remove()).isEqualTo(new Outcome(Result.REMOVED, BLADE_LOOK));
+
+            assertWornWithLook(worn, 0);
+            assertThat(adena()).isZero();
+            verify(player).broadcastInfo();
+        }
+
+        @Test
+        void remove_shouldNameTheLookByItsNumber_whenItsItemIsGoneFromTheDatapack() {
+            holdAdena(REMOVE_PRICE);
+            final Item worn = wearWithLook(GONE);
+
+            assertThat(remove())
+                    .isEqualTo(new Outcome(
+                            Result.REMOVED,
+                            Look.builder().id(GONE).name(String.valueOf(GONE)).build()));
 
             assertWornWithLook(worn, 0);
             assertThat(adena()).isZero();

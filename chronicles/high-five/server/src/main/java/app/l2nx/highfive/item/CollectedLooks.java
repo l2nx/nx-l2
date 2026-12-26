@@ -49,7 +49,7 @@ public class CollectedLooks implements PlayerLifecycle {
     private final TransmogManager accountLooks;
 
     @Builder(toBuilder = true)
-    public record Look(int id, String name, String icon) {}
+    public record Look(int id, String name, @Nullable String icon) {}
 
     public enum Result {
         GIVEN,
@@ -145,7 +145,15 @@ public class CollectedLooks implements PlayerLifecycle {
             return Outcome.of(Result.NOT_PAID);
         }
         item.removeTransmog();
-        return new Outcome(Result.REMOVED, lookOf(ItemData.getInstance().getTemplate(lookId)));
+        return new Outcome(Result.REMOVED, wornLookOf(lookId));
+    }
+
+    /** An item may wear a look the datapack no longer has. */
+    private static Look wornLookOf(int lookId) {
+        final ItemTemplate template = ItemData.getInstance().getTemplate(lookId);
+        return template == null
+                ? Look.builder().id(lookId).name(String.valueOf(lookId)).build()
+                : lookOf(template);
     }
 
     private static boolean pays(Player player, int price) {
