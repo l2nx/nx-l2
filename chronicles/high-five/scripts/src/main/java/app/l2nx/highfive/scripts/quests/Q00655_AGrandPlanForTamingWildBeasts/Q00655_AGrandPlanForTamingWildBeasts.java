@@ -67,7 +67,7 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
                 .startAtOnce("35627-01.htm");
         quest.talk(MESSENGER).atStep(RAISE_BEASTS, SHOW_THE_CRYSTALS).run(this::talk);
 
-        on.happened(BeastTamed.class, tamed -> giveCrystals(tamed.tamer(), quests, items));
+        on.happened(BeastTamed.class, tamed -> giveCrystals(tamed.tamer()));
     }
 
     private boolean hasRoomForAnotherClan() {
@@ -86,13 +86,9 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
         }
     }
 
-    public static void checkCrystalofPurity(Player player) {
-        giveCrystals(player, new Quests(), new Items());
-    }
-
-    private static void giveCrystals(Player tamer, Quests quests, Items items) {
+    private void giveCrystals(Player tamer) {
         for (Player member : ClanMemberships.inTheGameWith(tamer)) {
-            final QuestProgress progress = quests.of(member, Q00655_AGrandPlanForTamingWildBeasts.class);
+            final QuestProgress progress = quests.of(member, getClass());
             if (!progress.isAtStep(RAISE_BEASTS, SHOW_THE_CRYSTALS)
                     || (items.count(member, CRYSTAL_OF_PURITY) >= CRYSTALS)
                     || !LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), tamer, member, true)) {

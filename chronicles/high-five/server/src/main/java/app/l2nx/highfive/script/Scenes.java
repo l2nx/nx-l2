@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class Scenes {
-    /** The players inside the zone at that moment. */
+    /** The audience is whoever is inside at each showing, not at the making of the scene. */
     public Scene in(ZoneType zone) {
         return new Scene(zone::getPlayersInside);
     }
@@ -31,6 +31,10 @@ public class Scenes {
 
     public Scene everywhere() {
         return new Scene(World::getPlayers);
+    }
+
+    public void select(Player player, Npc npc) {
+        player.setTarget(npc);
     }
 
     /** @param weaponId 0 for an empty hand */

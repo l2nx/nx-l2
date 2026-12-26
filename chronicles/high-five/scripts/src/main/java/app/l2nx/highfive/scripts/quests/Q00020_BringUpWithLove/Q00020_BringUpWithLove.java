@@ -75,7 +75,7 @@ public final class Q00020_BringUpWithLove implements Script {
                 .run(talk -> talk.open(items.has(talk.player(), INNOCENCE_JEWEL) ? "31537-15.html" : "31537-14.html"));
         quest.link(TUNATUN, "31537-16.html").atStep(RETURN).run(this::reward);
 
-        on.happened(BeastTamed.class, tamed -> findTheJewel(tamed.tamer(), quests, items));
+        on.happened(BeastTamed.class, tamed -> findTheJewel(tamed.tamer()));
     }
 
     private void reward(QuestClick click) {
@@ -86,12 +86,8 @@ public final class Q00020_BringUpWithLove implements Script {
         }
     }
 
-    public static void checkJewelOfInnocence(Player player) {
-        findTheJewel(player, new Quests(), new Items());
-    }
-
-    private static void findTheJewel(Player player, Quests quests, Items items) {
-        final QuestProgress progress = quests.of(player, Q00020_BringUpWithLove.class);
+    private void findTheJewel(Player player) {
+        final QuestProgress progress = quests.of(player, getClass());
         // Also at the next step: Tunatun sends who has lost the jewel back to the beasts.
         if (progress.isAtStep(RAISE_A_BEAST, RETURN)
                 && !items.has(player, INNOCENCE_JEWEL)

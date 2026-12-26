@@ -37,6 +37,16 @@ class ScenesTest {
     }
 
     @Test
+    void select_shouldMakeTheNpcTheTargetOfThePlayer() {
+        final Player player = mock(Player.class);
+        final Npc npc = mock(Npc.class);
+
+        WorldLoopExtension.runInPass(() -> new Scenes().select(player, npc));
+
+        verify(player).setTarget(npc);
+    }
+
+    @Test
     void showAsSummoned_shouldShowTheNpcLikeASummonedOne() {
         final Npc npc = mock(Npc.class);
 

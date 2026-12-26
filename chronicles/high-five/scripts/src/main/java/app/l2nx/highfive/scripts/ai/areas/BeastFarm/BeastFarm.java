@@ -19,421 +19,225 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.BeastFarm;
 
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.TamedBeast;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.pet.TamedBeasts;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.SkillSeen;
 import app.l2nx.highfive.scripts.ScriptText;
-import app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
-import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
-import java.util.ArrayList;
-import java.util.HashMap;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import lombok.Getter;
-import org.apache.commons.lang3.ArrayUtils;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Growth-capable mobs: Polymorphing upon successful feeding.<br>
- * Updated to Freya.
+ * A young or adult beast answers only to the plain spice of its line; blessed and S-grade spice work on a baby.
+ *
  * @author Fulminus, Gigiikun
  */
-public class BeastFarm extends Script {
+@RequiredArgsConstructor
+public final class BeastFarm implements Script {
     private static final int GOLDEN_SPICE = 15474;
     private static final int CRYSTAL_SPICE = 15475;
-    private static final int SKILL_GOLDEN_SPICE = 9049;
-    private static final int SKILL_CRYSTAL_SPICE = 9050;
-    private static final int SKILL_BLESSED_GOLDEN_SPICE = 9051;
-    private static final int SKILL_BLESSED_CRYSTAL_SPICE = 9052;
-    private static final int SKILL_SGRADE_GOLDEN_SPICE = 9053;
-    private static final int SKILL_SGRADE_CRYSTAL_SPICE = 9054;
-    private static final int[] TAMED_BEASTS = {18869, 18870, 18871, 18872};
-    private static final int TAME_CHANCE = 20;
-    protected static final int[] SPECIAL_SPICE_CHANCES = {33, 75};
 
-    // all mobs that can eat...
-    private static final int[] FEEDABLE_BEASTS = {
-        // Kookaburras
-        18873,
-        18874,
-        18875,
-        18876,
-        18877,
-        18878,
-        18879,
-        // Cougars
-        18880,
-        18881,
-        18882,
-        18883,
-        18884,
-        18885,
-        18886,
-        // Buffalos
-        18887,
-        18888,
-        18889,
-        18890,
-        18891,
-        18892,
-        18893,
-        // Grendels
-        18894,
-        18895,
-        18896,
-        18897,
-        18898,
-        18899,
-        18900
-    };
+    private static final int EATS = 2;
+    private static final int HATE_FOR_A_BAD_MEAL = 1;
+    private static final int HATE_OF_A_GROWN_ONE = 99_999;
 
-    private static final Map<Integer, Integer> FEED_INFO = new HashMap<>();
-    private static final Map<Integer, GrowthCapableMob> GROWTH_CAPABLE_MONSTERS = new HashMap<>();
-    private static List<TamedBeastSkillHolder> TAMED_BEAST_DATA = new ArrayList<>();
+    private static final int BETTER_SPICE_WORKS = 33;
+    private static final int BETTER_SPICE_WORKS_FULLY = 75;
+    private static final int YOUNG_GROWS = 40;
+    private static final int ADULT_IS_TAMED = 20;
+    private static final int ADULT_GROWS = 25;
 
-    private BeastFarm() {
-        addSkillSeeId(FEEDABLE_BEASTS);
-        addKillId(FEEDABLE_BEASTS);
+    private static final List<Kind> KINDS = List.of(
+            Kind.builder()
+                    .name("Alpine Kookaburra")
+                    .baby(18873)
+                    .golden(List.of(18874, 18876, 18878))
+                    .crystal(List.of(18875, 18877, 18879))
+                    .tamed(18869)
+                    .build(),
+            Kind.builder()
+                    .name("Alpine Cougar")
+                    .baby(18880)
+                    .golden(List.of(18881, 18883, 18885))
+                    .crystal(List.of(18882, 18884, 18886))
+                    .tamed(18870)
+                    .build(),
+            Kind.builder()
+                    .name("Alpine Buffalo")
+                    .baby(18887)
+                    .golden(List.of(18888, 18890, 18892))
+                    .crystal(List.of(18889, 18891, 18893))
+                    .tamed(18871)
+                    .build(),
+            Kind.builder()
+                    .name("Alpine Grendel")
+                    .baby(18894)
+                    .golden(List.of(18895, 18897, 18899))
+                    .crystal(List.of(18896, 18898, 18900))
+                    .tamed(18872)
+                    .build());
 
-        GrowthCapableMob temp;
+    private static final List<Nature> NATURES = List.of(
+            Nature.of("%s of Focus", 6432, 6668),
+            Nature.of("%s of Guiding", 6433, 6670),
+            Nature.of("%s of Swifth", 6434, 6667),
+            Nature.of("Berserker %s", 6671),
+            Nature.of("%s of Protect", 6669, 6672),
+            Nature.of("%s of Vigor", 6431, 6666));
 
-        // Kookabura
-        temp = new GrowthCapableMob(100, 0, 18869);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18874);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18875);
-        temp.addNpcIdForSkillId(SKILL_BLESSED_GOLDEN_SPICE, 18869);
-        temp.addNpcIdForSkillId(SKILL_BLESSED_CRYSTAL_SPICE, 18869);
-        temp.addNpcIdForSkillId(SKILL_SGRADE_GOLDEN_SPICE, 18878);
-        temp.addNpcIdForSkillId(SKILL_SGRADE_CRYSTAL_SPICE, 18879);
-        GROWTH_CAPABLE_MONSTERS.put(18873, temp);
+    private static final Map<Integer, Spice> SPICES =
+            Arrays.stream(Spice.values()).collect(Collectors.toMap(spice -> spice.skillId, Function.identity()));
 
-        temp = new GrowthCapableMob(40, 1, 18869);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18876);
-        GROWTH_CAPABLE_MONSTERS.put(18874, temp);
+    private final Drops drops;
+    private final NpcAi ai;
+    private final Scenes scenes;
+    private final Spawns spawns;
+    private final TamedBeasts tamedBeasts;
 
-        temp = new GrowthCapableMob(40, 1, 18869);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18877);
-        GROWTH_CAPABLE_MONSTERS.put(18875, temp);
-
-        temp = new GrowthCapableMob(25, 2, 18869);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18878);
-        GROWTH_CAPABLE_MONSTERS.put(18876, temp);
-
-        temp = new GrowthCapableMob(25, 2, 18869);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18879);
-        GROWTH_CAPABLE_MONSTERS.put(18877, temp);
-
-        // Cougar
-        temp = new GrowthCapableMob(100, 0, 18870);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18881);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18882);
-        temp.addNpcIdForSkillId(SKILL_BLESSED_GOLDEN_SPICE, 18870);
-        temp.addNpcIdForSkillId(SKILL_BLESSED_CRYSTAL_SPICE, 18870);
-        temp.addNpcIdForSkillId(SKILL_SGRADE_GOLDEN_SPICE, 18885);
-        temp.addNpcIdForSkillId(SKILL_SGRADE_CRYSTAL_SPICE, 18886);
-        GROWTH_CAPABLE_MONSTERS.put(18880, temp);
-
-        temp = new GrowthCapableMob(40, 1, 18870);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18883);
-        GROWTH_CAPABLE_MONSTERS.put(18881, temp);
-
-        temp = new GrowthCapableMob(40, 1, 18870);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18884);
-        GROWTH_CAPABLE_MONSTERS.put(18882, temp);
-
-        temp = new GrowthCapableMob(25, 2, 18870);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18885);
-        GROWTH_CAPABLE_MONSTERS.put(18883, temp);
-
-        temp = new GrowthCapableMob(25, 2, 18870);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18886);
-        GROWTH_CAPABLE_MONSTERS.put(18884, temp);
-
-        // Buffalo
-        temp = new GrowthCapableMob(100, 0, 18871);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18888);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18889);
-        temp.addNpcIdForSkillId(SKILL_BLESSED_GOLDEN_SPICE, 18871);
-        temp.addNpcIdForSkillId(SKILL_BLESSED_CRYSTAL_SPICE, 18871);
-        temp.addNpcIdForSkillId(SKILL_SGRADE_GOLDEN_SPICE, 18892);
-        temp.addNpcIdForSkillId(SKILL_SGRADE_CRYSTAL_SPICE, 18893);
-        GROWTH_CAPABLE_MONSTERS.put(18887, temp);
-
-        temp = new GrowthCapableMob(40, 1, 18871);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18890);
-        GROWTH_CAPABLE_MONSTERS.put(18888, temp);
-
-        temp = new GrowthCapableMob(40, 1, 18871);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18891);
-        GROWTH_CAPABLE_MONSTERS.put(18889, temp);
-
-        temp = new GrowthCapableMob(25, 2, 18871);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18892);
-        GROWTH_CAPABLE_MONSTERS.put(18890, temp);
-
-        temp = new GrowthCapableMob(25, 2, 18871);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18893);
-        GROWTH_CAPABLE_MONSTERS.put(18891, temp);
-
-        // Grendel
-        temp = new GrowthCapableMob(100, 0, 18872);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18895);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18896);
-        temp.addNpcIdForSkillId(SKILL_BLESSED_GOLDEN_SPICE, 18872);
-        temp.addNpcIdForSkillId(SKILL_BLESSED_CRYSTAL_SPICE, 18872);
-        temp.addNpcIdForSkillId(SKILL_SGRADE_GOLDEN_SPICE, 18899);
-        temp.addNpcIdForSkillId(SKILL_SGRADE_CRYSTAL_SPICE, 18900);
-        GROWTH_CAPABLE_MONSTERS.put(18894, temp);
-
-        temp = new GrowthCapableMob(40, 1, 18872);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18897);
-        GROWTH_CAPABLE_MONSTERS.put(18895, temp);
-
-        temp = new GrowthCapableMob(40, 1, 18872);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18898);
-        GROWTH_CAPABLE_MONSTERS.put(18896, temp);
-
-        temp = new GrowthCapableMob(25, 2, 18872);
-        temp.addNpcIdForSkillId(SKILL_GOLDEN_SPICE, 18899);
-        GROWTH_CAPABLE_MONSTERS.put(18897, temp);
-
-        temp = new GrowthCapableMob(25, 2, 18872);
-        temp.addNpcIdForSkillId(SKILL_CRYSTAL_SPICE, 18900);
-        GROWTH_CAPABLE_MONSTERS.put(18898, temp);
-
-        // Tamed beasts data
-        TAMED_BEAST_DATA.add(
-                new TamedBeastSkillHolder("%name% of Focus", new SkillHolder(6432, 1), new SkillHolder(6668, 1)));
-        TAMED_BEAST_DATA.add(
-                new TamedBeastSkillHolder("%name% of Guiding", new SkillHolder(6433, 1), new SkillHolder(6670, 1)));
-        TAMED_BEAST_DATA.add(
-                new TamedBeastSkillHolder("%name% of Swifth", new SkillHolder(6434, 1), new SkillHolder(6667, 1)));
-        TAMED_BEAST_DATA.add(new TamedBeastSkillHolder("Berserker %name%", new SkillHolder(6671, 1)));
-        TAMED_BEAST_DATA.add(
-                new TamedBeastSkillHolder("%name% of Protect", new SkillHolder(6669, 1), new SkillHolder(6672, 1)));
-        TAMED_BEAST_DATA.add(
-                new TamedBeastSkillHolder("%name% of Vigor", new SkillHolder(6431, 1), new SkillHolder(6666, 1)));
+    @Builder(toBuilder = true)
+    private record Kind(String name, int baby, List<Integer> golden, List<Integer> crystal, int tamed) {
+        List<Integer> raisedWith(int plainSpice) {
+            return plainSpice == GOLDEN_SPICE ? golden : crystal;
+        }
     }
 
-    public void spawnNext(Npc npc, Player player, int nextNpcId, int food) {
-        // remove the feedinfo of the mob that got despawned, if any
-        if (FEED_INFO.containsKey(npc.getObjectId()) && (FEED_INFO.get(npc.getObjectId()) == player.getObjectId())) {
-            FEED_INFO.remove(npc.getObjectId());
+    @Builder(toBuilder = true)
+    private record Nature(String name, List<SkillHolder> abilities) {
+        static Nature of(String name, int... abilities) {
+            return new Nature(
+                    name,
+                    Arrays.stream(abilities)
+                            .mapToObj(skillId -> new SkillHolder(skillId, 1))
+                            .toList());
         }
+    }
 
-        // despawn the old mob
-        // TODO: same code? FIXED?
-        /*
-         * if (_GrowthCapableMobs.get(npc.getNpcId()).getGrowthLevel() == 0) { npc.deleteMe(); } else {
-         */
-        npc.deleteMe();
-        // }
+    private enum Grade {
+        PLAIN,
+        BLESSED,
+        S
+    }
 
-        // if this is finally a trained mob, then despawn any other trained mobs that the
-        // player might have and initialize the Tamed Beast.
-        if (ArrayUtils.contains(TAMED_BEASTS, nextNpcId)) {
-            final TamedBeast nextNpc =
-                    new TamedBeast(nextNpcId, player, food, npc.getX(), npc.getY(), npc.getZ(), true);
-            final TamedBeastSkillHolder beast = getRandomEntry(TAMED_BEAST_DATA);
-            String name = beast.getName();
-            switch (nextNpcId) {
-                case 18869: {
-                    name = name.replace("%name%", "Alpine Kookaburra");
-                    break;
-                }
-                case 18870: {
-                    name = name.replace("%name%", "Alpine Cougar");
-                    break;
-                }
-                case 18871: {
-                    name = name.replace("%name%", "Alpine Buffalo");
-                    break;
-                }
-                case 18872: {
-                    name = name.replace("%name%", "Alpine Grendel");
-                    break;
-                }
-            }
+    @RequiredArgsConstructor
+    private enum Spice {
+        GOLDEN(9049, Grade.PLAIN, GOLDEN_SPICE),
+        CRYSTAL(9050, Grade.PLAIN, CRYSTAL_SPICE),
+        BLESSED_GOLDEN(9051, Grade.BLESSED, GOLDEN_SPICE),
+        BLESSED_CRYSTAL(9052, Grade.BLESSED, CRYSTAL_SPICE),
+        S_GRADE_GOLDEN(9053, Grade.S, GOLDEN_SPICE),
+        S_GRADE_CRYSTAL(9054, Grade.S, CRYSTAL_SPICE);
 
-            nextNpc.setName(name);
-            nextNpc.broadcastInfo();
-            nextNpc.setRunning();
-
-            final SkillData st = SkillData.getInstance();
-            for (SkillHolder sh : beast.getSkills()) {
-                nextNpc.addBeastSkill(st.getSkill(sh.getSkillId(), sh.getSkillLevel()));
-            }
-
-            Q00020_BringUpWithLove.checkJewelOfInnocence(player);
-            Q00655_AGrandPlanForTamingWildBeasts.checkCrystalofPurity(player);
-        } else {
-            // if not trained, the newly spawned mob will automatically be agro against its feeder
-            // (what happened to "never bite the hand that feeds you" anyway?!)
-            final Attackable nextNpc = addSpawn(nextNpcId, npc).asAttackable();
-
-            // register the player in the feedinfo for the mob that just spawned
-            FEED_INFO.put(nextNpc.getObjectId(), player.getObjectId());
-            nextNpc.setRunning();
-            nextNpc.addDamageHate(player, 0, 99999);
-            nextNpc.getAI().setIntentionAttack(player);
-            player.setTarget(nextNpc);
-        }
+        private final int skillId;
+        private final Grade grade;
+        private final int plainItem;
     }
 
     @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        // this behavior is only run when the target of skill is the passed npc (chest)
-        // i.e. when the player is attempting to open the chest using a skill
-        if (!targets.contains(npc)) {
-            return;
+    public void register(ScriptRegistration on) {
+        for (Kind kind : KINDS) {
+            whenFed(on, kind.baby(), (seen, spice) -> feedABaby(kind, seen, spice));
+            raise(on, kind, Spice.GOLDEN);
+            raise(on, kind, Spice.CRYSTAL);
         }
+    }
 
-        // gather some values on local variables
-        final int npcId = npc.getId();
-        final int skillId = skill.getId();
-
-        // check if the npc and skills used are valid for this script. Exit if invalid.
-        if (!ArrayUtils.contains(FEEDABLE_BEASTS, npcId)
-                || ((skillId != SKILL_GOLDEN_SPICE)
-                        && (skillId != SKILL_CRYSTAL_SPICE)
-                        && (skillId != SKILL_BLESSED_GOLDEN_SPICE)
-                        && (skillId != SKILL_BLESSED_CRYSTAL_SPICE)
-                        && (skillId != SKILL_SGRADE_GOLDEN_SPICE)
-                        && (skillId != SKILL_SGRADE_CRYSTAL_SPICE))) {
-            return;
-        }
-
-        // first gather some values on local variables
-        final int objectId = npc.getObjectId();
-        int growthLevel =
-                3; // if a mob is in FEEDABLE_BEASTS but not in _GrowthCapableMobs, then it's at max growth (3)
-        final GrowthCapableMob growthData = GROWTH_CAPABLE_MONSTERS.get(npcId);
-        if (growthData != null) {
-            growthLevel = growthData.getGrowthLevel();
-        }
-
-        // prevent exploit which allows 2 players to simultaneously raise the same 0-growth beast
-        // If the mob is at 0th level (when it still listens to all feeders) lock it to the first feeder!
-        if ((growthLevel == 0) && FEED_INFO.containsKey(objectId)) {
-            return;
-        }
-
-        FEED_INFO.put(objectId, caster.getObjectId());
-
-        // display the social action of the beast eating the food.
-        npc.broadcastSocialAction(2);
-
-        int food = 0;
-        if ((skillId == SKILL_GOLDEN_SPICE) || (skillId == SKILL_BLESSED_GOLDEN_SPICE)) {
-            food = GOLDEN_SPICE;
-        } else if ((skillId == SKILL_CRYSTAL_SPICE) || (skillId == SKILL_BLESSED_CRYSTAL_SPICE)) {
-            food = CRYSTAL_SPICE;
-        }
-
-        // if this pet can't grow, it's all done.
-        final GrowthCapableMob growthData2 = GROWTH_CAPABLE_MONSTERS.get(npcId);
-        if (growthData2 != null) {
-            // Do nothing if this monster doesn't eat the specified food (food gets consumed but has no effect).
-            final int newNpcId = growthData2.getLeveledNpcId(skillId);
-            if (newNpcId == -1) {
-                if (growthLevel == 0) {
-                    FEED_INFO.remove(objectId);
-                    npc.setRunning();
-                    npc.asAttackable().addDamageHate(caster, 0, 1);
-                    npc.getAI().setIntentionAttack(caster);
-                }
-                return;
-            } else if ((growthLevel > 0) && (FEED_INFO.get(objectId) != caster.getObjectId())) {
-                // check if this is the same player as the one who raised it from growth 0.
-                // if no, then do not allow a chance to raise the pet (food gets consumed but has no effect).
+    private void raise(ScriptRegistration on, Kind kind, Spice itsSpice) {
+        final List<Integer> ages = kind.raisedWith(itsSpice.plainItem);
+        final int young = ages.get(0);
+        final int adult = ages.get(1);
+        final int fullGrown = ages.get(2);
+        whenFed(on, young, (seen, spice) -> {
+            if ((spice == itsSpice) && succeeds(YOUNG_GROWS)) {
+                grow(seen, adult);
+            }
+        });
+        whenFed(on, adult, (seen, spice) -> {
+            if (spice != itsSpice) {
                 return;
             }
+            if (succeeds(ADULT_IS_TAMED)) {
+                tame(seen, kind, spice);
+            } else if (succeeds(ADULT_GROWS)) {
+                grow(seen, fullGrown);
+            }
+        });
+        whenFed(on, fullGrown, this::spitOut);
+    }
 
-            spawnNext(npc, caster, newNpcId, food);
+    private static void whenFed(ScriptRegistration on, int beastId, BiConsumer<SkillSeen, Spice> outcome) {
+        on.npc(beastId).skillSeen(seen -> {
+            final Npc beast = seen.npc();
+            if (!seen.targets().contains(beast)) {
+                return;
+            }
+            final Spice spice = SPICES.get(seen.skill().getId());
+            if (spice != null) {
+                Replication.emit(beast, GestureShown.of(beast, EATS));
+                outcome.accept(seen, spice);
+            }
+        });
+    }
+
+    private void feedABaby(Kind kind, SkillSeen seen, Spice spice) {
+        final List<Integer> ages = kind.raisedWith(spice.plainItem);
+        if (spice.grade == Grade.PLAIN) {
+            grow(seen, ages.getFirst());
+        } else if (!succeeds(BETTER_SPICE_WORKS)) {
+            ai.attack(seen.npc(), seen.caster(), HATE_FOR_A_BAD_MEAL);
+        } else if (!succeeds(BETTER_SPICE_WORKS_FULLY)) {
+            grow(seen, ages.getFirst());
+        } else if (spice.grade == Grade.BLESSED) {
+            tame(seen, kind, spice);
         } else {
-            caster.tell(ScriptText.BEAST_SPAT_OUT_FEED);
-            npc.dropItem(caster, food, 1);
+            grow(seen, ages.getLast());
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        // remove the feedinfo of the mob that got killed, if any
-        if (FEED_INFO.containsKey(npc.getObjectId())) {
-            FEED_INFO.remove(npc.getObjectId());
-        }
+    private void spitOut(SkillSeen seen, Spice spice) {
+        seen.caster().tell(ScriptText.BEAST_SPAT_OUT_FEED);
+        drops.drop(seen.npc(), seen.caster(), spice.plainItem, 1);
     }
 
-    // all mobs that grow by eating
-    private static class GrowthCapableMob {
-        private final int chance;
-
-        @Getter
-        private final int growthLevel;
-
-        private final int tameNpcId;
-        private final Map<Integer, Integer> skillSuccessNpcIdList = new HashMap<>();
-
-        public GrowthCapableMob(int chance, int growthLevel, int tameNpcId) {
-            this.chance = chance;
-            this.growthLevel = growthLevel;
-            this.tameNpcId = tameNpcId;
-        }
-
-        public void addNpcIdForSkillId(int skillId, int npcId) {
-            skillSuccessNpcIdList.put(skillId, npcId);
-        }
-
-        public int getLeveledNpcId(int skillId) {
-            if (!skillSuccessNpcIdList.containsKey(skillId)) {
-                return -1;
-            } else if ((skillId == SKILL_BLESSED_GOLDEN_SPICE)
-                    || (skillId == SKILL_BLESSED_CRYSTAL_SPICE)
-                    || (skillId == SKILL_SGRADE_GOLDEN_SPICE)
-                    || (skillId == SKILL_SGRADE_CRYSTAL_SPICE)) {
-                if (getRandom(100) < SPECIAL_SPICE_CHANCES[0]) {
-                    if (getRandom(100) < SPECIAL_SPICE_CHANCES[1]) {
-                        return skillSuccessNpcIdList.get(skillId);
-                    } else if ((skillId == SKILL_BLESSED_GOLDEN_SPICE) || (skillId == SKILL_SGRADE_GOLDEN_SPICE)) {
-                        return skillSuccessNpcIdList.get(SKILL_GOLDEN_SPICE);
-                    } else {
-                        return skillSuccessNpcIdList.get(SKILL_CRYSTAL_SPICE);
-                    }
-                }
-
-                return -1;
-            } else if ((growthLevel == 2) && (getRandom(100) < TAME_CHANCE)) {
-                return tameNpcId;
-            } else if (getRandom(100) < chance) {
-                return skillSuccessNpcIdList.get(skillId);
-            } else {
-                return -1;
-            }
-        }
+    private void grow(SkillSeen seen, int nextId) {
+        final Location place = seen.npc().getLocation();
+        spawns.despawn(seen.npc());
+        final Npc next = spawns.spawn(nextId, place);
+        ai.attack(next, seen.caster(), HATE_OF_A_GROWN_ONE);
+        scenes.select(seen.caster(), next);
     }
 
-    private static class TamedBeastSkillHolder {
-        @Getter
-        private final String name;
-
-        private final SkillHolder[] sh;
-
-        public TamedBeastSkillHolder(String beastName, SkillHolder... holders) {
-            name = beastName;
-            sh = holders;
-        }
-
-        public SkillHolder[] getSkills() {
-            return sh;
-        }
+    private void tame(SkillSeen seen, Kind kind, Spice spice) {
+        final Location place = seen.npc().getLocation();
+        spawns.despawn(seen.npc());
+        final Nature nature = NATURES.get(ClockBridge.random().nextInt(NATURES.size()));
+        tamedBeasts.tame(
+                seen.caster(),
+                place,
+                TamedBeasts.Beast.builder()
+                        .npcId(kind.tamed())
+                        .food(spice.plainItem)
+                        .name(nature.name().formatted(kind.name()))
+                        .abilities(nature.abilities())
+                        .build());
     }
 
-    public static void main(String[] args) {
-        new BeastFarm();
+    private static boolean succeeds(int chance) {
+        return ClockBridge.random().nextInt(100) < chance;
     }
 }
