@@ -36,6 +36,7 @@ import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
@@ -141,6 +142,7 @@ public class ClanOathCourse {
     public void register(ScriptRegistration on, ClanOath oath) {
         final QuestRegistration quest = quests.define(on, oath.questId()).items(oath.leg(), oath.blood());
         final int smith = oath.smith();
+        final Class<?> self = on.script().getClass();
         Stream.concat(ANSWERS.stream(), Arrays.stream(Armor.values()).flatMap(armor -> armor.pages.all()))
                 .forEach(number -> on.requirePage(page(oath, number)));
 
@@ -158,8 +160,11 @@ public class ClanOathCourse {
                         .run(kill -> drawBlood(kill, oath)));
         quest.talk(smith)
                 .atStep(SLAY_THE_LIZARDMEN, BRING_THE_BLOOD)
-                .run(talk -> talk.open(
-                        page(oath, items.count(talk.player(), oath.blood()) < BOTTLES_OF_BLOOD ? "04" : "05")));
+                .run(afterTheApprentice(
+                        oath,
+                        self,
+                        talk -> talk.open(page(
+                                oath, items.count(talk.player(), oath.blood()) < BOTTLES_OF_BLOOD ? "04" : "05"))));
         quest.link(smith, page(oath, "05a"), page(oath, "05b"), page(oath, "05c"), page(oath, "05g"))
                 .atStep(SLAY_THE_LIZARDMEN, BRING_THE_BLOOD)
                 .open();
@@ -171,8 +176,7 @@ public class ClanOathCourse {
 
         quest.talk(smith)
                 .atStep(HELP_WITH_HEAVY_ARMOR, HELP_WITH_LIGHT_ARMOR, HELP_WITH_ROBE)
-                .run(talk -> askForTheSponsor(talk, oath));
-        final Class<?> self = on.script().getClass();
+                .run(afterTheApprentice(oath, self, talk -> askForTheSponsor(talk, oath)));
         quest.talkToHelper(
                 smith,
                 player -> apprenticeInNeed(player, self) != null,
@@ -180,15 +184,17 @@ public class ClanOathCourse {
                         oath, answerTheSponsor(apprenticeInNeed(talk.player(), self), talk.player(), talk.npc()))));
         on.npc(smith).link(page(oath, "10"), click -> handOverTheCrystals(click, oath, self));
 
-        quest.talk(smith).atStep(HEAR_THE_MESSAGE).run(talk -> {
+        quest.talk(smith).atStep(HEAR_THE_MESSAGE).run(afterTheApprentice(oath, self, talk -> {
             talk.progress().advanceTo(DEFEAT_THE_ARANEID);
             talk.open(page(oath, "15"));
-        });
+        }));
         quest.kill(oath.araneid())
                 .atStep(DEFEAT_THE_ARANEID, BRING_THE_LEGS)
                 .byKiller()
                 .run(kill -> takeALeg(kill, oath));
-        quest.talk(smith).atStep(DEFEAT_THE_ARANEID, BRING_THE_LEGS).run(talk -> reward(talk, oath));
+        quest.talk(smith)
+                .atStep(DEFEAT_THE_ARANEID, BRING_THE_LEGS)
+                .run(afterTheApprentice(oath, self, talk -> reward(talk, oath)));
     }
 
     private static String page(ClanOath oath, String number) {
@@ -216,6 +222,18 @@ public class ClanOathCourse {
         click.progress().set(CHOSEN_ARMOR, armor.ordinal() + 1);
         click.progress().advanceTo(armor.step);
         click.open(page(oath, armor.pages.chosen()));
+    }
+
+    private Consumer<QuestTalk> afterTheApprentice(ClanOath oath, Class<?> quest, Consumer<QuestTalk> ownStep) {
+        return talk -> {
+            final Player sponsor = talk.player();
+            final CompanionProgress apprentice = apprenticeInNeed(sponsor, quest);
+            if ((apprentice != null) && quests.isNear(apprenticeOf(sponsor), talk.npc())) {
+                talk.open(page(oath, answerTheSponsor(apprentice, sponsor, talk.npc())));
+            } else {
+                ownStep.accept(talk);
+            }
+        };
     }
 
     private void askForTheSponsor(QuestTalk talk, ClanOath oath) {

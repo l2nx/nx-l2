@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -206,6 +208,48 @@ class ClanOathCourseTest {
         play.talk(sponsor, PINTER);
 
         assertThat(play.pagesOf(sponsor)).containsExactly("30298-08.html");
+    }
+
+    @ParameterizedTest(name = "the sponsor at step {0}")
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8})
+    void sponsor_shouldPayForTheApprentice_beforeTheirOwnStep(int step) {
+        play.startQuest(apprentice, LEAD, 3);
+        play.startQuest(sponsor, LEAD, step);
+        bag.with(CRYSTAL_D, 922);
+
+        play.talk(sponsor, PINTER);
+        play.click(sponsor, PINTER, "30298-10.html");
+
+        assertThat(play.pagesOf(sponsor)).containsExactly("30298-08.html", "30298-10.html");
+        assertThat(bag.content()).isEmpty();
+        assertThat(step()).isEqualTo(6);
+        assertThat(play.stepOf(sponsor, LEAD)).isEqualTo(step);
+    }
+
+    @ParameterizedTest(name = "the sponsor at step {0}")
+    @CsvSource({"1, 30298-04.html", "3, 30298-06a.html", "6, 30298-15.html", "8, 30298-17.html"})
+    void sponsor_shouldGoOnWithTheirOwnStep_whileTheApprenticeIsAway(int step, String page) {
+        play.startQuest(apprentice, LEAD, 3);
+        when(apprentice.getX()).thenReturn(FAR_AWAY);
+        play.startQuest(sponsor, LEAD, step);
+        WorldLoopExtension.runInPass(
+                () -> new Quests().of(sponsor, Q00118_ToLeadAndBeLed.class).set(QuestCounter.named("chosenArmor"), 1));
+        bag.with(LEG, 8);
+
+        play.talk(sponsor, PINTER);
+
+        assertThat(play.pagesOf(sponsor)).containsExactly(page);
+        assertThat(step()).isEqualTo(3);
+    }
+
+    @Test
+    void sponsor_shouldGoOnWithTheirOwnStep_whenTheApprenticeNeedsNobody() {
+        play.startQuest(apprentice, LEAD, 7);
+        play.startQuest(sponsor, LEAD, 8);
+
+        play.talk(sponsor, PINTER);
+
+        assertThat(play.pagesOf(sponsor)).containsExactly("30298-16.html");
     }
 
     @Test
