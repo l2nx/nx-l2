@@ -77,6 +77,7 @@ import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -94,6 +95,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -965,13 +967,11 @@ class TerritoryWarManagerTest {
             @CsvSource({
                 "PT2H, THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S, 2",
                 "PT3H, THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S, 3",
-                "PT90M, THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S, 90"
+                "PT90M, THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S, 90",
+                "PT60M, THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S, 60"
             })
             void startTask_shouldSayTheLengthOfTheWar_whenItHasBegun(Duration length, MessageKey message, int number) {
-                final TerritoryWarSettings.Badges badges =
-                        Setting.of(TerritoryWarSettings.class).get().badges();
-                ReflectionTestUtils.setField(
-                        manager, "settings", new TerritoryWarSettings(length, false, false, true, badges));
+                setLength(length);
 
                 listening(() -> {
                     reachTheUsualHour(Duration.ZERO);
@@ -979,6 +979,38 @@ class TerritoryWarManagerTest {
                 });
 
                 verifyAnnounced(message, number);
+            }
+
+            private void setLength(Duration length) {
+                final TerritoryWarSettings.Badges badges =
+                        Setting.of(TerritoryWarSettings.class).get().badges();
+                ReflectionTestUtils.setField(
+                        manager, "settings", new TerritoryWarSettings(length, false, false, true, badges));
+            }
+
+            @ParameterizedTest(name = "steps {0} ms late, beginning moved by {1} ms")
+            @CsvSource({"40, 0", "0, 1"})
+            void startTask_shouldTellEachStepOnce_whenItComesAMomentLateOrEarly(long late, int moved) {
+                setLength(Duration.ofHours(1));
+
+                listening(() -> {
+                    reachTheUsualHour(Duration.ZERO);
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                    WorldLoopExtension.runInPass(() -> manager.twStart.add(Calendar.MILLISECOND, moved));
+                    for (int seconds : List.of(2999, 300, 290)) {
+                        WorldLoopExtension.passAfter(Duration.ofSeconds(seconds).plusMillis(late));
+                        WorldLoopExtension.passAfter(Duration.ofMillis(1));
+                    }
+                });
+
+                final ArgumentCaptor<MessageShown> announced = ArgumentCaptor.forClass(MessageShown.class);
+                verify(manager, atLeastOnce()).announceToParticipants(announced.capture(), anyInt(), anyInt());
+                assertThat(announced.getAllValues())
+                        .containsExactly(
+                                announcement(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S, 60),
+                                announcement(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S, 10),
+                                announcement(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S, 5),
+                                announcement(MessageKey.S1_SECOND_S_TO_THE_END_OF_TERRITORY_WAR, 10));
             }
 
             @Test
@@ -995,8 +1027,11 @@ class TerritoryWarManagerTest {
             }
 
             private void verifyAnnounced(MessageKey message, int number) {
-                verify(manager)
-                        .announceToParticipants(MessageShown.of(message, new MessageParam.Numeric(number)), 0, 0);
+                verify(manager).announceToParticipants(announcement(message, number), 0, 0);
+            }
+
+            private static MessageShown announcement(MessageKey message, int number) {
+                return MessageShown.of(message, new MessageParam.Numeric(number));
             }
 
             @Test

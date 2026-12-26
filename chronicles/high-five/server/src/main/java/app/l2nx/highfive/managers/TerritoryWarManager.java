@@ -1267,6 +1267,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     private class ScheduleEndTWTask implements Runnable {
+        private static final List<Integer> STEPS_IN_SECONDS = List.of(3600, 600, 300, 10, 0);
 
         protected ScheduleEndTWTask() {}
 
@@ -1276,50 +1277,30 @@ public class TerritoryWarManager implements Siegable {
                 scheduledEndTWTask.cancel(false);
                 final long timeRemaining =
                         (twStart.getTimeInMillis() + settings.length().toMillis()) - ClockBridge.wallMillis();
-                if (timeRemaining > 3600000) {
-                    announceToParticipants(moreThanAnHourLeft(timeRemaining), 0, 0);
-                    scheduledEndTWTask = WorldPartition.loop()
-                            .schedule(new ScheduleEndTWTask(), timeRemaining - 3600000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 3600000) && (timeRemaining > 600000)) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
-                    sm.number((int) (timeRemaining / 60000));
-                    announceToParticipants(sm.build(), 0, 0);
-                    scheduledEndTWTask = WorldPartition.loop()
-                            .schedule(new ScheduleEndTWTask(), timeRemaining - 600000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 600000) && (timeRemaining > 300000)) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
-                    sm.number((int) (timeRemaining / 60000));
-                    announceToParticipants(sm.build(), 0, 0);
-                    scheduledEndTWTask = WorldPartition.loop()
-                            .schedule(new ScheduleEndTWTask(), timeRemaining - 300000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 300000) && (timeRemaining > 10000)) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
-                    sm.number((int) (timeRemaining / 60000));
-                    announceToParticipants(sm.build(), 0, 0);
-                    scheduledEndTWTask = WorldPartition.loop()
-                            .schedule(new ScheduleEndTWTask(), timeRemaining - 10000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 10000) && (timeRemaining > 0)) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.S1_SECOND_S_TO_THE_END_OF_TERRITORY_WAR);
-                    sm.number((int) (timeRemaining / 1000));
-                    announceToParticipants(sm.build(), 0, 0);
-                    scheduledEndTWTask = WorldPartition.loop()
-                            .schedule(new ScheduleEndTWTask(), timeRemaining, TimeUnit.MILLISECONDS);
-                } else {
-                    endTerritoryWar();
+                // The timers count game time, the end the wall clock: a step may come a moment early or late.
+                final long secondsRemaining = Math.round(timeRemaining / 1000.0);
+                for (int step : STEPS_IN_SECONDS) {
+                    if (secondsRemaining > step) {
+                        announceToParticipants(timeLeft(secondsRemaining), 0, 0);
+                        scheduledEndTWTask = WorldPartition.loop()
+                                .schedule(new ScheduleEndTWTask(), timeRemaining - step * 1000L, TimeUnit.MILLISECONDS);
+                        return;
+                    }
                 }
+                endTerritoryWar();
             } catch (Exception e) {
                 log.error("", e);
             }
         }
 
-        private static MessageShown moreThanAnHourLeft(long timeRemaining) {
-            // Rounded up: the first message comes a second after the beginning.
-            final long minutes = Math.ceilDiv(timeRemaining, 60000);
-            return minutes % 60 == 0
+        private static MessageShown timeLeft(long seconds) {
+            if (seconds <= 10) {
+                return MessageShown.builder(MessageKey.S1_SECOND_S_TO_THE_END_OF_TERRITORY_WAR)
+                        .number(seconds)
+                        .build();
+            }
+            final long minutes = Math.ceilDiv(seconds, 60);
+            return (minutes > 60) && (minutes % 60 == 0)
                     ? MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S)
                             .number(minutes / 60)
                             .build()
