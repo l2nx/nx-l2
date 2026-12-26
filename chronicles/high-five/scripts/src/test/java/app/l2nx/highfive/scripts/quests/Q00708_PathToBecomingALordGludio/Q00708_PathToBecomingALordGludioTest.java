@@ -151,6 +151,23 @@ class Q00708_PathToBecomingALordGludioTest {
         assertThat(castle.play.pagesOf(castle.first)).containsExactly("35100-08.html", "30298-03a.html");
     }
 
+    @Test
+    void supplies_shouldComeFromAConfidant_whoHasBegunTheQuest() {
+        castle.hasBegunTheQuest(castle.first, 1);
+        chooseTheFirst();
+        castle.lordStandsAtWithTheConfidant(8);
+        castle.bag.with(1867, 100).with(1865, 100).with(1869, 100).with(1879, 50);
+
+        castle.play.talk(castle.first, PINTER);
+        castle.play.click(castle.first, PINTER, "30298-05.html");
+        castle.play.talk(castle.first, PINTER);
+
+        assertThat(castle.bag.content()).isEmpty();
+        assertThat(castle.step()).isEqualTo(9);
+        assertThat(castle.play.pagesOf(castle.first))
+                .containsExactly("35100-08.html", "30298-04.html", "30298-05.html", "30298-06.html");
+    }
+
     private void chooseTheFirst() {
         castle.lordStandsAt(2);
         castle.play.click(castle.first, SAYRES, "35100-08.html");

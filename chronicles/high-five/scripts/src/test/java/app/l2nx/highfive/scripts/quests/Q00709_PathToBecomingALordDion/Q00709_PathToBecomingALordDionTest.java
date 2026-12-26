@@ -145,6 +145,23 @@ class Q00709_PathToBecomingALordDionTest {
                         "31418-06.html");
     }
 
+    @Test
+    void roots_shouldComeFromAConfidant_whoHasBegunTheQuest() {
+        castle.hasBegunTheQuest(castle.first, 1);
+        chooseTheFirst();
+        castle.lordStandsAtWithTheConfidant(8);
+        castle.kill(castle.first, MANDRAGORA, 100);
+
+        castle.play.talk(castle.first, ROUKE);
+        castle.play.click(castle.first, ROUKE, "31418-05.html");
+        castle.play.talk(castle.first, ROUKE);
+
+        assertThat(castle.bag.content()).isEmpty();
+        assertThat(castle.step()).isEqualTo(9);
+        assertThat(castle.play.pagesOf(castle.first))
+                .containsExactly("35142-06.html", "31418-04.html", "31418-05.html", "31418-06.html");
+    }
+
     private void chooseTheFirst() {
         castle.lordStandsAt(2);
         castle.play.click(castle.first, CROSBY, "35142-06.html");

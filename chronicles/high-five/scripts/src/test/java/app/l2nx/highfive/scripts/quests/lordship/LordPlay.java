@@ -53,10 +53,7 @@ import java.util.function.Function;
 import java.util.random.RandomGenerator;
 import org.mockito.MockedStatic;
 
-/**
- * One quest of the castle lords, played by the lord of its castle, two members of the clan and a stranger. The test class
- * binds the world loop and the clock.
- */
+/** The test class that uses it must bind the world loop and the clock. */
 public final class LordPlay implements AutoCloseable {
     public static final String NOTHING_HERE = "noquest.htm";
 
@@ -64,14 +61,12 @@ public final class LordPlay implements AutoCloseable {
     public final Quests quests = new Quests();
     public final Speech speech = mock(Speech.class);
     public final Spawns spawns = mock(Spawns.class);
-    /** Draws the lowest number until the test says otherwise. */
     public final RandomGenerator random = mock(RandomGenerator.class);
 
     public final CastleLords lords;
     public final Confidants confidants;
     public final Ringleaders ringleaders;
 
-    /** What the script has brought into the world. */
     public final List<Attackable> spawned = new ArrayList<>();
 
     public final ScriptPlay play;
@@ -232,7 +227,7 @@ public final class LordPlay implements AutoCloseable {
         play.startQuest(lord, quest, step);
     }
 
-    /** As {@link #lordStandsAt}, for a lord who has chosen a confidant and keeps them. */
+    /** Unlike {@link #lordStandsAt}, keeps the quest state and with it the chosen confidant. */
     public void lordStandsAtWithTheConfidant(int step) {
         WorldLoopExtension.runInPass(() -> ScriptManager.getInstance()
                 .getScript(quest)
@@ -244,9 +239,12 @@ public final class LordPlay implements AutoCloseable {
         return play.stepOf(lord, quest);
     }
 
-    /** A member who helped before the members did so without a quest of their own. */
     public void hasTheQuestWithoutAStep(Player member) {
-        play.startQuest(member, quest, 0);
+        hasBegunTheQuest(member, 0);
+    }
+
+    public void hasBegunTheQuest(Player member, int step) {
+        play.startQuest(member, quest, step);
     }
 
     public Npc chamberlain(int npcId, double distanceOfTheLord) {

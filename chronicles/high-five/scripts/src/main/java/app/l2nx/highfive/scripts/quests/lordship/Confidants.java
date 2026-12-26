@@ -30,13 +30,12 @@ import app.l2nx.highfive.script.ScriptRegistration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** The one member of the clan a lord has chosen to act for them. The lord keeps who it is, the confidant has no quest. */
+/** The one member of the clan a lord has chosen to act for them. The lord keeps who it is, the confidant needs no quest. */
 @Component
 @RequiredArgsConstructor
 public class Confidants {
     private static final QuestSubject CONFIDANT = QuestSubject.named("confidantId");
 
-    /** On the ground, from the chamberlain. */
     private static final int REACH_OF_THE_LORD = 200;
 
     private final CastleLords lords;
@@ -50,7 +49,7 @@ public class Confidants {
         }
 
         final int chamberlain = appointment.chamberlain();
-        quest.talkToHelper(
+        quest.talkToHelperFirst(
                 chamberlain,
                 member -> mayBeChosen(member, appointment)
                         || ((appointment.underway() != null) && isConfidant(member, appointment)),
@@ -59,8 +58,6 @@ public class Confidants {
     }
 
     /**
-     * The quest of the lord this player acts for.
-     *
      * @return {@code null} for everybody but the confidant, and when the lord is not in the game
      */
     public QuestProgress questOfLord(Player player, int castleId, Class<?> quest) {

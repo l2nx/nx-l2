@@ -234,6 +234,22 @@ class QuestTalkTest {
     }
 
     @Test
+    void talkToHelperFirst_shouldComeBeforeTheOwnQuest_onlyForWhoHelps() {
+        try (ScriptPlay play = new ScriptPlay(new UrgentFavor())) {
+            final Player helper = play.player();
+            final Player other = play.player();
+            when(helper.getLevel()).thenReturn(40);
+            for (Player player : List.of(helper, other)) {
+                play.startQuest(player, "UrgentFavor", 1);
+                play.talk(player, GIVER);
+            }
+
+            assertThat(play.pagesOf(helper)).containsExactly("help.htm");
+            assertThat(play.pagesOf(other)).containsExactly("go.htm");
+        }
+    }
+
+    @Test
     void register_shouldFail_whenTwoHandlersAnswerTheSameStep() {
         assertThatThrownBy(() -> new ScriptPlay(new TwoAnswers()))
                 .isInstanceOf(AssertionError.class)
@@ -250,7 +266,6 @@ class QuestTalkTest {
                 .hasMessageContaining("a kill of the NPC [" + MONSTER + "] is not finished");
     }
 
-    /** Starts at one NPC, ends at another. */
     private static final class Guarded implements Script {
         private static final int CLOSED = 7;
 
@@ -372,6 +387,15 @@ class QuestTalkTest {
             quest.start(GIVER).offer("offer.htm").accept("start.htm");
             quest.talk(GIVER).atStep(1).open("go.htm");
             quest.talkToHelper(GIVER, player -> player.getLevel() >= 40, talk -> talk.open("help.htm"));
+        }
+    }
+
+    private static final class UrgentFavor implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.talk(GIVER).atStep(1).open("go.htm");
+            quest.talkToHelperFirst(GIVER, player -> player.getLevel() >= 40, talk -> talk.open("help.htm"));
         }
     }
 }

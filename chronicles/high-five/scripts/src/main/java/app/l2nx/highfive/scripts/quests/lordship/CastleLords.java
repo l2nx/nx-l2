@@ -39,13 +39,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * What the quests of the castle lords have in common: whose castle it is, asked anew at every step, and the members of the
- * clan who help. Who has lost the castle keeps their progress and goes on when they have it back.
+ * Castle ownership is asked anew at every step: a lord who loses the castle keeps the progress and goes on when they
+ * have it back.
  */
 @Component
 @RequiredArgsConstructor
 public class CastleLords {
-    /** Members who helped a lord used to have the quest themselves, without a step. */
+    /** A quest without a step may be stored for a member who only helped a lord; the chamberlain drops it. */
     private static final int NO_STEP = 0;
 
     private final CastleManager castles;
@@ -64,7 +64,6 @@ public class CastleLords {
         return player == lordOf(castleId);
     }
 
-    /** The chamberlain offers the quest to the lord, while no fortress is bound to the castle. */
     public QuestStart.Offer offer(QuestRegistration quest, int castleId, int chamberlain) {
         quest.talk(chamberlain).atStep(NO_STEP).run(talk -> {
             talk.progress().drop();
@@ -94,7 +93,6 @@ public class CastleLords {
         return atCourt(castleId, talk -> talk.open(page));
     }
 
-    /** For a talk of the lord with anybody else. */
     public Consumer<QuestTalk> toLord(int castleId, Consumer<QuestTalk> handler) {
         return talk -> {
             if (isLord(talk.player(), castleId)) {
@@ -119,7 +117,6 @@ public class CastleLords {
         };
     }
 
-    /** The end of the quest: the chamberlain tells the town. */
     public Consumer<QuestClick> crowning(int castleId, NpcStringId line, String page) {
         return byLord(castleId, click -> {
             proclaim(click.npc(), click.player(), line);
@@ -134,8 +131,6 @@ public class CastleLords {
     }
 
     /**
-     * The quest a member of the clan helps their lord with.
-     *
      * @return {@code null} for the lord and for a stranger, and when the lord is not in the game or not on the quest
      */
     public QuestProgress questOfLord(Player member, int castleId, Class<?> quest) {
@@ -148,21 +143,10 @@ public class CastleLords {
         return progress.isStarted() ? progress : null;
     }
 
-    /**
-     * An NPC a member speaks with for their lord.
-     *
-     * @param page {@code null} for a player the NPC has nothing for
-     */
+    /** @param page returns {@code null} for a player the NPC has nothing for */
     public void toMember(QuestRegistration quest, int npcId, Function<Player, String> page) {
-        quest.talkToHelper(npcId, player -> page.apply(player) != null, talk -> talk.open(page.apply(talk.player())));
-        quest.talk(npcId).atStep(NO_STEP).run(talk -> {
-            final String shown = page.apply(talk.player());
-            if (shown == null) {
-                talk.openNothingHere();
-            } else {
-                talk.open(shown);
-            }
-        });
+        quest.talkToHelperFirst(
+                npcId, player -> page.apply(player) != null, talk -> talk.open(page.apply(talk.player())));
     }
 
     private boolean hasOwner(int castleId) {

@@ -20,7 +20,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Four quests go on with one member of the clan, whom the lord has chosen. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
@@ -242,7 +241,27 @@ class ConfidantsTest {
             castle.hasTheQuestWithoutAStep(castle.second);
             castle.play.talk(castle.second, errand.chamberlain());
             castle.play.talk(castle.second, errand.chamberlain());
-            assertThat(castle.play.pagesOf(castle.second)).containsExactly(LordPlay.NOTHING_HERE, errand.question());
+            assertThat(castle.play.pagesOf(castle.second)).containsExactly(errand.question(), errand.question());
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("errands")
+    void whoHasBegunTheQuest_shouldActForTheLord(Errand errand) {
+        try (LordPlay castle = errand.castle().get()) {
+            castle.lordStandsAt(errand.chooseStep());
+            castle.hasBegunTheQuest(castle.first, 1);
+
+            castle.play.talk(castle.first, errand.chamberlain());
+            castle.play.click(castle.first, errand.chamberlain(), errand.yes());
+            castle.play.talk(castle.first, errand.host());
+            castle.play.click(castle.first, errand.host(), errand.offer());
+            castle.play.click(castle.first, errand.host(), errand.promise());
+
+            assertThat(castle.play.pagesOf(castle.first))
+                    .containsExactly(
+                            errand.question(), errand.yes(), errand.greeting(), errand.offer(), errand.promise());
+            assertThat(castle.step()).isEqualTo(errand.chooseStep() + 2);
         }
     }
 

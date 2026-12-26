@@ -44,7 +44,6 @@ public final class QuestRegistration {
         return start;
     }
 
-    /** As {@link QuestStart#daily}, only that an item begins the quest and not a talk. */
     public QuestItemStart startDailyByItem(int itemId, String doneTodayPage) {
         on.requirePage(doneTodayPage);
         repeatDaily();
@@ -57,12 +56,11 @@ public final class QuestRegistration {
         return new StepChoice<>(steps -> new QuestTalkAnswer(on, talksOfNpc, steps, _ -> true, finished));
     }
 
-    /** To a player who has completed the quest: else the NPC of the start says so, and the others have nothing for them. */
+    /** A talk after completion; without one the NPC of the start says the quest is done and other NPCs have nothing. */
     public QuestTalkAnswer talkAfterwards(int npcId) {
         return talkAfterwards(npcId, _ -> true);
     }
 
-    /** As {@link #talkAfterwards(int)}, only for these players: to the others the NPC talks as without it. */
     public QuestTalkAnswer talkAfterwards(int npcId, Predicate<Player> who) {
         return new QuestTalkAnswer(on, talksAt(npcId), Steps.COMPLETED, who, on.begin("a talk with the NPC " + npcId));
     }
@@ -73,13 +71,18 @@ public final class QuestRegistration {
      * @param who only whoever can help somebody now: to the others the NPC talks as without it
      */
     public void talkToHelper(int npcId, Predicate<Player> who, Consumer<Talk> handler) {
+        talkToHelperFirst(npcId, player -> !progressOf(player).isStarted() && who.test(player), handler);
+    }
+
+    /** As {@link #talkToHelper}, only that a helper who is on the quest too is answered as a helper, not by their step. */
+    public void talkToHelperFirst(int npcId, Predicate<Player> who, Consumer<Talk> handler) {
         talksAt(npcId).addHelpers(who, handler);
         quests.askForHelp(quest, npcId, who);
     }
 
     /**
-     * A lost item does not lock the quest: the NPC who gave it gives it again to whoever talks with them at these
-     * steps and has none. Only for an item that nobody else can get from the player.
+     * The NPC gives the item again to whoever talks with them at these steps and has none.
+     * Only for an item that nobody else can get from the player.
      */
     public void giveAgain(Items items, int npcId, int itemId, int step, int... more) {
         giveAgain(items, npcId, itemId, _ -> true, step, more);
@@ -113,7 +116,6 @@ public final class QuestRegistration {
         quests.repeatDaily(quest);
     }
 
-    /** The talks with one NPC share one handler, which chooses by the progress of the player. */
     private QuestTalks talksAt(int npcId) {
         return talks.computeIfAbsent(npcId, _ -> {
             final QuestTalks talksOfNpc = new QuestTalks(this, on, npcId);

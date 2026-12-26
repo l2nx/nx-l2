@@ -55,7 +55,6 @@ final class QuestTalks {
     @Builder(toBuilder = true)
     private record StepTalk(Steps steps, Predicate<Player> who, Consumer<QuestTalk> handler) {}
 
-    /** What the NPC gives again to who has lost it. */
     @Builder(toBuilder = true)
     private record Gift(Items items, int itemId, Steps steps, Predicate<QuestProgress> owed) {}
 
@@ -91,7 +90,7 @@ final class QuestTalks {
 
     void answer(Talk talk) {
         final QuestProgress progress = quest.progressOf(talk.player());
-        if ((helpers != null) && !progress.isStarted() && helpers.who().test(talk.player())) {
+        if ((helpers != null) && helpers.who().test(talk.player())) {
             helpers.handler().accept(talk);
             return;
         }

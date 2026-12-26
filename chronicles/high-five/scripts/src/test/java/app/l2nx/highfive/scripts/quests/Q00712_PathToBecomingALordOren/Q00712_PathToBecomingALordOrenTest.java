@@ -97,6 +97,22 @@ class Q00712_PathToBecomingALordOrenTest {
     }
 
     @Test
+    void ivoryTower_shouldAnswerMembers_whoHaveBegunTheQuest() {
+        castle.lordStandsAt(3);
+        castle.hasBegunTheQuest(castle.first, 1);
+        castle.hasBegunTheQuest(castle.second, 1);
+
+        castle.play.talk(castle.first, MARTY);
+        castle.play.click(castle.first, MARTY, "30169-02.html");
+        castle.play.talk(castle.second, VALLERIA);
+        castle.play.click(castle.second, VALLERIA, "30176-02.html");
+
+        assertThat(castle.step()).isEqualTo(5);
+        assertThat(castle.play.pagesOf(castle.first)).containsExactly("30169-01.html", "30169-02.html");
+        assertThat(castle.play.pagesOf(castle.second)).containsExactly("30176-01.html", "30176-02.html");
+    }
+
+    @Test
     void ivoryTower_shouldHaveNothing_forAStrangerOrWithoutTheLord() {
         castle.lordStandsAt(3);
         castle.play.talk(castle.stranger, MARTY);
