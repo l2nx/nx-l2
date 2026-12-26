@@ -215,6 +215,7 @@ public final class DarkCloudMansion implements Script {
         private final int[] monoliths = new int[6];
 
         private int touched;
+        private final boolean[] brokenRows = new boolean[WALLS];
         private int openWalls;
         private Round round;
     }
@@ -264,7 +265,7 @@ public final class DarkCloudMansion implements Script {
         mansion.npc(on, BLACK_STONE_MONOLITH).firstTalk(this::touch);
         // CalledNpc counts a dead golem as there only while somebody waits for its kill.
         mansion.npc(on, 18369, 18370).kill(_ -> {});
-        mansion.npc(on, SHADOW_COLUMN).attack(this::strikeAColumn).kill(kill -> openAWall(kill.npc()));
+        mansion.npc(on, SHADOW_COLUMN).attack(this::strikeAColumn).kill(kill -> breakARow(kill.npc()));
         mansion.npc(on, SAMPLES_OF_BELETH).attack(this::strikeASample).kill(kill -> buryASample(kill.npc()));
         mansion.npc(on, SYMBOL_OF_TRUTH).firstTalk(this::giveTheCrystal).talk(this::letOut);
     }
@@ -387,13 +388,16 @@ public final class DarkCloudMansion implements Script {
         }
     }
 
-    private void openAWall(Npc column) {
+    private void breakARow(Npc column) {
         final Run run = mansion.of(column);
-        if (columns.of(column).row != run.openWalls) {
+        if (run.openWalls == WALLS) {
             return;
         }
-        mansion.openDoor(column, FIRST_WALL + run.openWalls);
-        run.openWalls++;
+        run.brokenRows[columns.of(column).row] = true;
+        while ((run.openWalls < WALLS) && run.brokenRows[run.openWalls]) {
+            mansion.openDoor(column, FIRST_WALL + run.openWalls);
+            run.openWalls++;
+        }
         if (run.openWalls == WALLS) {
             goOn(column);
         }

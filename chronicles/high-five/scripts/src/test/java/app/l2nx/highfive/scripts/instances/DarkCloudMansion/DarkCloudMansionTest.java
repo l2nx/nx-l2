@@ -620,18 +620,32 @@ class DarkCloudMansionTest {
         }
 
         @Test
-        void columnOfALaterRow_shouldOpenNothing() {
+        void columnOfALaterRow_shouldOpenItsWall_onceTheOneBeforeIsOpen() {
             comeToTheColumns();
             news();
 
             slay(column(1, 0));
             assertThat(news()).isEmpty();
             slay(column(0, 0));
-            slay(column(0, 1));
-            assertThat(news()).containsExactly("24230007");
-            slay(column(1, 3));
 
-            assertThat(news()).containsExactly("24230008");
+            assertThat(news()).containsExactly("24230007", "24230008");
+            slay(column(0, 1));
+            assertThat(news()).isEmpty();
+        }
+
+        @Test
+        void lastWalls_shouldEndTheRoomOnce_whenTheLastRowFallsBeforeTheOneBefore() {
+            comeToTheColumns();
+            IntStream.range(0, WALLS - 2).forEach(row -> slay(column(row, 0)));
+            news();
+
+            slay(column(6, 0));
+            assertThat(news()).isEmpty();
+            slay(column(5, 0));
+            assertThat(news()).containsExactly("24230012", "24230013", "symbolOfAdventure", "thirdRoom");
+            slay(column(6, 1));
+
+            assertThat(news()).isEmpty();
         }
 
         @Test
