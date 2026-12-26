@@ -300,10 +300,12 @@ public abstract class Chamber extends InstanceScript {
         final Instance instance = InstanceManager.getInstance().getInstance(player.getInstanceId());
         final Location before =
                 new Location((int) RETURN_X.of(player), (int) RETURN_Y.of(player), (int) RETURN_Z.of(player));
-        // Who has come in some other way has none.
-        final Location ret = (before.getX() != 0) || (before.getY() != 0) ? before : instance.getExitLoc();
-
-        teleportPlayer(player, ret, 0);
+        if ((before.getX() != 0) || (before.getY() != 0)) {
+            teleportPlayer(player, before, 0);
+        } else {
+            // Who has come in some other way has none.
+            instance.eject(player);
+        }
         final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
         if (world != null) {
             world.removeAllowed(player);

@@ -876,7 +876,7 @@ public class Olympiad implements CharacterRowHolder {
             nobleInfo.set(
                     POINTS,
                     Math.clamp(
-                            nobleInfo.getInt(POINTS, 0) + points.weekly(),
+                            (long) nobleInfo.getInt(POINTS, 0) + points.weekly(),
                             0,
                             (nobleInfo.getInt(COMP_DONE, 0) * points.maxPerMatch()) + (points.weekly() * 4)));
         }

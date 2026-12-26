@@ -38,7 +38,7 @@ public record RatesSettings(
         @DefaultValue("-1") float karmaLost,
         @DefaultValue("1") @PositiveOrZero float karmaXpLost,
         @DefaultValue("1") @PositiveOrZero float extractable,
-        @DefaultValue("1") @PositiveOrZero int manor,
+        @DefaultValue("1") @Range(max = 10_000) int manor,
         @DefaultValue("1") @PositiveOrZero float siegeGuardPrice,
         @DefaultValue Drop drop,
         @DefaultValue Quest quest,

@@ -362,6 +362,23 @@ class OlympiadTest {
     }
 
     @Nested
+    class AddWeeklyPoints {
+        /** With the highest settings the limit of a noble is an int up to 214,744 matches, and the sum is past it. */
+        @Test
+        void addWeeklyPoints_shouldStopAtTheLimit_whenTheSumIsMoreThanAnIntHolds() {
+            olympiadSettings.to("points.weekly=10000", "points.max-per-match=10000");
+
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                addNoble(1, DUELIST, 2_147_479_000, 214_744, 0);
+                olympiad.addWeeklyPoints();
+                return olympiad.getNoblePoints(1);
+            });
+
+            assertThat(actual).isEqualTo(2_147_480_000);
+        }
+    }
+
+    @Nested
     class Load {
         @Test
         void load_shouldKeepTheNoblePoints_whenRestartedInTheValidationPeriod() {

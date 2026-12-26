@@ -141,8 +141,7 @@ public class AdminKill implements IAdminCommandHandler {
 
             target.reduceCurrentHp(target.getMaxHp() + target.getMaxCp() + 1, activeChar, null);
         } else if (GameSettings.CHAMPION.get().enabled() && target.isChampion()) {
-            target.reduceCurrentHp(
-                    (target.getMaxHp() * GameSettings.CHAMPION.get().strength().hp()) + 1, activeChar, null);
+            killChampion(activeChar, target);
         } else {
             boolean targetIsInvul = false;
             if (target.isInvul()) {
@@ -155,6 +154,16 @@ public class AdminKill implements IAdminCommandHandler {
                 target.setInvul(true);
             }
         }
+    }
+
+    /** A blow at a champion is divided by its HP factor, so it takes that many times its HP; an int would not hold them. */
+    static void killChampion(Player killer, Creature champion) {
+        champion.reduceCurrentHp(
+                ((double) champion.getMaxHp()
+                                * GameSettings.CHAMPION.get().strength().hp())
+                        + 1,
+                killer,
+                null);
     }
 
     @Override

@@ -13,6 +13,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.AdminSettings;
+import app.l2nx.highfive.config.ChampionSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PremiumSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -94,6 +96,7 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.PREMIUM")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ADMIN")
+@ResourceLock("GameSettings.CHAMPION")
 class AdminValueLinesTest {
     private static final int WOLVES = 7;
     private static final int BEARS = 9;
@@ -443,6 +446,25 @@ class AdminValueLinesTest {
         run(new AdminKill(), "admin_kill");
 
         assertLine("-", "what the monster gives is given later");
+    }
+
+    /** A blow at a champion is divided by its HP factor: 300,000,000 HP times 8 are more than an int holds. */
+    @ParameterizedTest
+    @ValueSource(strings = {"admin_kill", "admin_kill_menu"})
+    void kill_shouldTakeAllTheHpOfAChampion_whenTheyAreMoreThanAnIntHolds(String command) {
+        final Monster champion = mock(Monster.class);
+        when(champion.isCreature()).thenReturn(true);
+        when(champion.asCreature()).thenReturn(champion);
+        when(champion.isChampion()).thenReturn(true);
+        when(champion.getMaxHp()).thenReturn(300_000_000);
+        when(admin.getTarget()).thenReturn(champion);
+
+        try (ChangedSetting<ChampionSettings> _ =
+                ChangedSetting.of(GameSettings.CHAMPION, "enabled=true", "strength.hp=8")) {
+            run(command.endsWith("menu") ? new AdminMenu() : new AdminKill(), command);
+        }
+
+        verify(champion).reduceCurrentHp(2_400_000_001d, admin, null);
     }
 
     @Test

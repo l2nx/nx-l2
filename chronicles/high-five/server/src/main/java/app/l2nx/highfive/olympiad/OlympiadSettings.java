@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
+import org.hibernate.validator.constraints.Range;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -137,9 +138,9 @@ public record OlympiadSettings(
      * @param dividerNonClassed the same in matches between classes
      */
     public record Points(
-            @DefaultValue("10") @PositiveOrZero int start,
-            @DefaultValue("10") @PositiveOrZero int weekly,
-            @DefaultValue("10") @PositiveOrZero int maxPerMatch,
+            @DefaultValue("10") @Range(max = 10_000) int start,
+            @DefaultValue("10") @Range(max = 10_000) int weekly,
+            @DefaultValue("10") @Range(max = 10_000) int maxPerMatch,
             @DefaultValue("5") @Positive int dividerClassed,
             @DefaultValue("5") @Positive int dividerNonClassed) {}
 

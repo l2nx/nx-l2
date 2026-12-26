@@ -14,11 +14,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -32,16 +35,22 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.siege.manor.Seed;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.teleport.ArrivalProtection;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
@@ -89,6 +98,33 @@ class AttackableTest {
         });
 
         assertThat(actual).containsExactly(false, true, true, false);
+    }
+
+    @Nested
+    @ResourceLock("GameSettings.RATES")
+    class Harvest {
+        /** Each of the skills 4303 to 4310 multiplies the crops, by 2 up to 9: together 362,880 of them. */
+        @Test
+        void setSeeded_shouldGiveTheCropsTimesTheManorRate_whenTheyAreMoreThanAnIntHolds() {
+            final Seed seed = mock(Seed.class);
+            when(seed.getLevel()).thenReturn(85);
+            final Player seeder = mock(Player.class);
+            final Map<Integer, Skill> multipliers = IntStream.rangeClosed(4_303, 4_310)
+                    .boxed()
+                    .collect(Collectors.toMap(Function.identity(), _ -> mock(Skill.class)));
+
+            try (ChangedSetting<RatesSettings> _ = ChangedSetting.of(GameSettings.RATES, "manor=10000")) {
+                final long actual = WorldLoopExtension.callInPass(() -> {
+                    final TestAttackable monster = new TestAttackable();
+                    monster.getTemplate().setSkills(multipliers);
+                    monster.setSeeded(seed, seeder);
+                    monster.setSeeded(seeder);
+                    return monster.takeHarvest().getCount();
+                });
+
+                assertThat(actual).isEqualTo(3_628_800_000L);
+            }
+        }
     }
 
     @Nested

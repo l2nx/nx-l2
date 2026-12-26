@@ -36,7 +36,6 @@ import org.w3c.dom.Document;
 public class DimensionalRiftData implements IXmlReader {
 
     private Map<Integer, Map<Integer, RiftRoomTemplate>> rooms = Map.of();
-    private Map<Integer, Map<Integer, RiftRoomTemplate>> loadingRooms;
 
     protected DimensionalRiftData() {
         load();
@@ -44,15 +43,13 @@ public class DimensionalRiftData implements IXmlReader {
 
     @Override
     public void load() {
-        loadingRooms = new TreeMap<>();
         parseDatapackFile("data/DimensionalRift.xml");
-        rooms = Collections.unmodifiableMap(loadingRooms);
-        loadingRooms = null;
         log.info("Loaded {} rift areas with {} rooms.", rooms.size(), getRooms().size());
     }
 
     @Override
     public void parseDocument(Document document, File file) {
+        final Map<Integer, Map<Integer, RiftRoomTemplate>> areas = new TreeMap<>();
         forEach(
                 document,
                 "rift",
@@ -69,8 +66,16 @@ public class DimensionalRiftData implements IXmlReader {
                                 RiftRoomTemplate.of(type, new StatSet(parseAttributes(roomNode)), spawns);
                         putOnce(areaRooms, room.id(), room);
                     });
-                    putOnce(loadingRooms, type, Collections.unmodifiableMap(areaRooms));
+                    putOnce(areas, type, Collections.unmodifiableMap(areaRooms));
                 }));
+        // Whoever enters the world is looked for in the waiting room (0) and in the rift zone (1).
+        final Map<Integer, RiftRoomTemplate> entrance = areas.getOrDefault(0, Map.of());
+        for (int roomId = 0; roomId <= 1; roomId++) {
+            if (!entrance.containsKey(roomId)) {
+                throw new IllegalArgumentException("area 0 has no room " + roomId);
+            }
+        }
+        rooms = Collections.unmodifiableMap(areas);
     }
 
     public List<RiftRoomTemplate> getRooms() {

@@ -247,12 +247,7 @@ public class AdminMenu implements IAdminCommandHandler {
                 target.reduceCurrentHp(target.getMaxHp() + target.getMaxCp() + 1, activeChar, null);
                 filename = "charmanage.htm";
             } else if (GameSettings.CHAMPION.get().enabled() && target.isChampion()) {
-                target.reduceCurrentHp(
-                        (target.getMaxHp()
-                                        * GameSettings.CHAMPION.get().strength().hp())
-                                + 1,
-                        activeChar,
-                        null);
+                AdminKill.killChampion(activeChar, target);
             } else {
                 target.reduceCurrentHp(target.getMaxHp() + 1, activeChar, null);
             }

@@ -1552,7 +1552,7 @@ public class Attackable extends Npc {
         }
 
         harvestItem = new ItemHolder(
-                seed.getCropId(), count * GameSettings.RATES.get().manor());
+                seed.getCropId(), (long) count * GameSettings.RATES.get().manor());
     }
 
     public void setSeeded(Seed seed, Player seeder) {

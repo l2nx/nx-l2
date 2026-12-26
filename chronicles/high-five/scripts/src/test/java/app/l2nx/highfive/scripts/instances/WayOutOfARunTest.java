@@ -137,15 +137,21 @@ class WayOutOfARunTest {
                 .isTrue();
     }
 
+    /** Nobody here has a place to go back to, and the instance has no exit point: it puts them out itself, to town. */
     @Test
-    void chamber_shouldLetOutWhoIsInIt() {
+    void chamber_shouldLetTheInstanceEjectWhoIsInIt_whenTheyHaveNoPlaceToGoBackTo() {
         // Without a constructor the ids of its gatekeepers are 0, as that of the NPC.
         final Chamber chamber = mock(Chamber.class, CALLS_REAL_METHODS);
+        when(instance.getExitLoc()).thenReturn(null);
 
         WorldLoopExtension.runInPass(() -> chamber.onEvent("go_out", npc, leader));
 
-        isOutOfTheRun(leader);
-        isOutOfTheRun(member);
+        for (Player player : List.of(leader, member)) {
+            verify(instance).eject(player);
+            verify(player, never()).teleToLocation(any(), anyInt(), anyInt());
+            assertThat(WorldLoopExtension.<Boolean>callInPass(() -> run.isAllowed(player)))
+                    .isFalse();
+        }
         isLeftAlone();
     }
 
