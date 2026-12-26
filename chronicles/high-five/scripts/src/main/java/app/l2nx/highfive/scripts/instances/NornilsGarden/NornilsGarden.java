@@ -23,578 +23,364 @@
  */
 package app.l2nx.highfive.scripts.instances.NornilsGarden;
 
-import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.entity.actor.enums.creature.Race;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.EntryRule;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.ZoneVisit;
 import app.l2nx.highfive.scripts.quests.Q00179_IntoTheLargeCavern.Q00179_IntoTheLargeCavern;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ArrayUtils;
-import org.apache.commons.lang3.StringUtils;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Stream;
+import lombok.Builder;
 
 /**
  * Nornil's Garden instance zone.
  * @author Gnacik
  * @version 2010-10-15 Based on official server Naia
  */
-@Slf4j
-public class NornilsGarden extends InstanceScript {
-    @SingleWriter
-    protected class NornilsWorld extends InstanceWorld {
-        private Npc firstNpc = null;
-        private boolean spawned1 = false;
-        private boolean spawned2 = false;
-        private boolean spawned3 = false;
-        private boolean spawned4 = false;
-
-        public Npc getFirstNpc() {
-            WorldPartition.assertOwner();
-            return firstNpc;
-        }
-
-        public void setFirstNpc(Npc firstNpc) {
-            WorldPartition.assertOwner();
-            this.firstNpc = firstNpc;
-        }
-
-        public boolean isSpawned1() {
-            WorldPartition.assertOwner();
-            return spawned1;
-        }
-
-        public void setSpawned1(boolean spawned1) {
-            WorldPartition.assertOwner();
-            this.spawned1 = spawned1;
-        }
-
-        public boolean isSpawned2() {
-            WorldPartition.assertOwner();
-            return spawned2;
-        }
-
-        public void setSpawned2(boolean spawned2) {
-            WorldPartition.assertOwner();
-            this.spawned2 = spawned2;
-        }
-
-        public boolean isSpawned3() {
-            WorldPartition.assertOwner();
-            return spawned3;
-        }
-
-        public void setSpawned3(boolean spawned3) {
-            WorldPartition.assertOwner();
-            this.spawned3 = spawned3;
-        }
-
-        public boolean isSpawned4() {
-            WorldPartition.assertOwner();
-            return spawned4;
-        }
-
-        public void setSpawned4(boolean spawned4) {
-            WorldPartition.assertOwner();
-            this.spawned4 = spawned4;
-        }
-    }
-
-    // NPCs
-    private static final int GARDEN_GUARD = 32330;
-    private static final int[] FINAL_GATES = {32260, 32261, 32262};
-
-    // Skills
-    private static final Skill SKILL_1 = SkillData.getInstance().getSkill(4322, 1);
-    private static final Skill SKILL_2 = SkillData.getInstance().getSkill(4327, 1);
-    private static final Skill SKILL_3 = SkillData.getInstance().getSkill(4329, 1);
-    private static final Skill SKILL_4 = SkillData.getInstance().getSkill(4324, 1);
-
-    // Locations
-    private static final Location SPAWN_PPL = new Location(-111184, 74540, -12430);
-    private static final Location EXIT_PPL = new Location(-74058, 52040, -3680);
-
-    // Misc
+public final class NornilsGarden implements Script {
     private static final int TEMPLATE_ID = 11;
-    private static final int DURATION_TIME = 70;
-    private static final int EMPTY_DESTROY_TIME = 5;
-    private static final int INSTANCE_LEVEL_MIN = 17;
-    private static final int INSTANCE_LEVEL_MAX = 21;
-    private static final int[][] AUTO_GATES = {
-        // Warriors gate
-        {20110, 16200001},
-        // Midway gate
-        {20111, 16200004},
-        // Gate
-        {20112, 16200013}
-    };
+
+    private static final int GUARD_OUTSIDE = 32330;
+    private static final int MENACING_MACHINE = 32258;
+    private static final int GARDEN_GUARD = 18362;
+    private static final int SPICULAS_GUARD = 18355;
     private static final int HERB_JAR = 18478;
-    // @formatter:off
-    private static final int[][] GATEKEEPERS = {
-        {18352, 9703, 0}, // Kamael Guard
-        {18353, 9704, 0}, // Guardian of Records
-        {18354, 9705, 0}, // Guardian of Observation
-        {18355, 9706, 0}, // Spicula's Guard
-        {18356, 9707, 16200024}, // Harkilgamed's Gatekeeper
-        {18357, 9708, 16200025}, // Rodenpicula's Gatekeeper
-        {18358, 9713, 0}, // Guardian of Secrets
-        {18359, 9709, 16200023}, // Arviterre's Guardian
-        {18360, 9710, 0}, // Katenar's Gatekeeper
-        {18361, 9711, 0}, // Guardian of Prediction
-        {25528, 9712, 0} // Tiberias
-    };
-    private static final int[][] HP_HERBS_DROPLIST = {
-        // itemId, count, chance
-        {8602, 1, 10},
-        {8601, 2, 40},
-        {8600, 3, 70}
-    };
-    private static final int[][] GROUP_1 = {
-        {18363, -109899, 74431, -12528, 16488},
-        {18483, -109701, 74501, -12528, 24576},
-        {18483, -109892, 74886, -12528, 0},
-        {18363, -109703, 74879, -12528, 49336}
-    };
-    private static final int[][] GROUP_2 = {
-        {18363, -110393, 78276, -12848, 49152},
-        {18363, -110561, 78276, -12848, 49152},
-        {18362, -110414, 78495, -12905, 48112},
-        {18362, -110545, 78489, -12903, 48939},
-        {18483, -110474, 78601, -12915, 49488},
-        {18362, -110474, 78884, -12915, 49338},
-        {18483, -110389, 79131, -12915, 48539},
-        {18483, -110551, 79134, -12915, 49151}
-    };
-    private static final int[][] GROUP_3 = {
-        {18483, -107798, 80721, -12912, 0},
-        {18483, -107798, 80546, -12912, 0},
-        {18347, -108033, 80644, -12912, 0},
-        {18363, -108520, 80647, -12912, 0},
-        {18483, -108740, 80752, -12912, 0},
-        {18363, -109016, 80642, -12912, 0},
-        {18483, -108740, 80546, -12912, 0}
-    };
-    private static final int[][] GROUP_4 = {
-        {18362, -110082, 83998, -12928, 0},
-        {18362, -110082, 84210, -12928, 0},
-        {18363, -109963, 84102, -12896, 0},
-        {18347, -109322, 84102, -12880, 0},
-        {18362, -109131, 84097, -12880, 0},
-        {18483, -108932, 84101, -12880, 0},
-        {18483, -109313, 84488, -12880, 0},
-        {18362, -109122, 84490, -12880, 0},
-        {18347, -108939, 84489, -12880, 0}
-    };
-    private static final int[][] MP_HERBS_DROPLIST = {
-        // itemId, count, chance
-        {8605, 1, 10},
-        {8604, 2, 40},
-        {8603, 3, 70}
-    };
-    // @formatter:on
 
-    private void dropHerb(Npc mob, Player player, int[][] drop) {
-        final int chance = getRandom(100);
-        for (int[] element : drop) {
-            if (chance < element[2]) {
-                mob.dropItem(player, element[0], element[1]);
-            }
-        }
+    private static final String WELCOME = "32330.html";
+    private static final String REQUIREMENTS = "32330-01.html";
+    private static final String NO_PARTY = "32330-05.html";
+    private static final String TOO_STRONG = "32330-06.html";
+    private static final String TOO_WEAK = "32330-07.html";
+    private static final String NOT_NOW = "32330-08.html";
+
+    private static final Location ENTRANCE = new Location(-111184, 74540, -12430);
+    private static final Location OUTSIDE = new Location(-74058, 52040, -3680);
+    private static final int NEAR_THE_LEADER = 500;
+
+    private static final EntryRule NOT_ABOVE_THE_TEST = EntryRule.upToLevel(21);
+    private static final EntryRule NOT_BELOW_THE_TEST = EntryRule.fromLevel(17);
+
+    private static final List<SkillHolder> BLESSINGS = List.of(
+            new SkillHolder(4322, 1), // Wind Walk
+            new SkillHolder(4327, 1), // Haste
+            new SkillHolder(4329, 1), // Acumen
+            new SkillHolder(4324, 1)); // Bless the Body
+
+    private static final int HIDDEN_DOOR = 16200010;
+
+    private static final String FIRST_GUARD = "firstGuard";
+    private static final String AMBUSH_OF_THE_FIRST_GUARD = "ambushOfTheFirstGuard";
+    private static final String AMBUSH_OF_SPICULAS_GUARD = "ambushOfSpiculasGuard";
+
+    private static final Map<Integer, Integer> GATES = Map.of(20110, 16200001, 20111, 16200004, 20112, 16200013);
+
+    private static final Map<Integer, String> AMBUSHES_AT_THE_GATES =
+            Map.of(20111, "ambushAtTheMidwayGate", 20112, "ambushAtTheLastGate");
+
+    private static final Map<Integer, Integer> KEYS = Map.ofEntries(
+            Map.entry(18352, 9703), // Kamael Guard
+            Map.entry(18353, 9704), // Guardian of Records
+            Map.entry(18354, 9705), // Guardian of Observation
+            Map.entry(SPICULAS_GUARD, 9706),
+            Map.entry(18356, 9707), // Harkilgamed's Gatekeeper
+            Map.entry(18357, 9708), // Rodenpicula's Gatekeeper
+            Map.entry(18358, 9713), // Guardian of Secrets
+            Map.entry(18359, 9709), // Arviterre's Guardian
+            Map.entry(18360, 9710), // Katenar's Gatekeeper
+            Map.entry(18361, 9711), // Guardian of Prediction
+            Map.entry(25528, 9712)); // Tiberias
+
+    private static final Map<Integer, Integer> BRIDGES = Map.of(18356, 16200024, 18357, 16200025, 18359, 16200023);
+
+    /** Both herb arrays go rarest first: a herb's position sets its count and its chance. */
+    private static final int[] LIFE_HERBS = {8602, 8601, 8600};
+
+    private static final int[] MANA_HERBS = {8605, 8604, 8603};
+    private static final int[] HERB_PERCENTS = {10, 40, 70};
+
+    private static final List<PasswordDoor> PASSWORD_DOORS = List.of(
+            PasswordDoor.builder().device(32260).door(16200014).letters(3).build(),
+            PasswordDoor.builder().device(32261).door(16200015).letters(3).build(),
+            PasswordDoor.builder().device(32262).door(16200016).letters(4).build());
+
+    private final Parties parties;
+    private final Quests quests;
+    private final Casting casting;
+    private final Drops drops;
+    private final Death death;
+    private final Movements movements;
+
+    private final ReflectionScope<Run> garden;
+    private final ScriptState<Password> passwords = ScriptState.of(Password.class, Password::new);
+    private final List<Requirement> requirements;
+
+    @Builder(toBuilder = true)
+    private record Requirement(EntryRule rule, String page) {}
+
+    @Builder(toBuilder = true)
+    private record PasswordDoor(int device, int door, int letters) {}
+
+    private static final class Run {
+        private int firstGuard;
+        private final Set<String> sprung = new HashSet<>();
     }
 
-    private void giveBuffs(Creature ch) {
-        if (SKILL_1 != null) {
-            SKILL_1.applyEffects(ch, ch);
-        }
-
-        if (SKILL_2 != null) {
-            SKILL_2.applyEffects(ch, ch);
-        }
-
-        if (SKILL_3 != null) {
-            SKILL_3.applyEffects(ch, ch);
-        }
-
-        if (SKILL_4 != null) {
-            SKILL_4.applyEffects(ch, ch);
-        }
+    private static final class Password {
+        private int letters;
     }
 
-    private NornilsGarden() {
-        addStartNpc(GARDEN_GUARD);
-        addFirstTalkId(GARDEN_GUARD);
-        addTalkId(GARDEN_GUARD);
-        for (int[] i : GATEKEEPERS) {
-            addKillId(i[0]);
-        }
-
-        for (int[] i : AUTO_GATES) {
-            addEnterZoneId(i[0]);
-        }
-
-        addTalkId(FINAL_GATES);
-        addAttackId(HERB_JAR);
-        addAttackId(18362); // first garden guard
+    NornilsGarden(
+            Reflections reflections,
+            Parties parties,
+            Quests quests,
+            Casting casting,
+            Drops drops,
+            Death death,
+            Movements movements) {
+        garden = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        this.parties = parties;
+        this.quests = quests;
+        this.casting = casting;
+        this.drops = drops;
+        this.death = death;
+        this.movements = movements;
+        requirements = List.of(
+                new Requirement(NOT_ABOVE_THE_TEST, TOO_STRONG),
+                new Requirement(NOT_BELOW_THE_TEST, TOO_WEAK),
+                new Requirement(
+                        EntryRule.meeting(
+                                member -> member.getPlayerClass().level() == 0,
+                                MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY),
+                        TOO_STRONG),
+                new Requirement(EntryRule.near(NEAR_THE_LEADER), NOT_NOW),
+                new Requirement(
+                        EntryRule.meeting(
+                                member -> !isKamael(member) || isOnTheQuest(member),
+                                MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED),
+                        NOT_NOW));
     }
 
-    @Override
-    public void teleportPlayer(Player player, Location loc, int instanceId) {
-        giveBuffs(player);
-        if (player.hasSummon()) {
-            giveBuffs(player.getSummon());
-        }
-
-        super.teleportPlayer(player, loc, instanceId);
+    private static boolean isKamael(Player player) {
+        return player.getRace() == Race.KAMAEL;
     }
 
-    private String enterInstance(Npc npc, Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        if (world != null) {
-            if (!(world instanceof NornilsWorld) || (world.getTemplateId() != TEMPLATE_ID)) {
-                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
-                return null;
-            }
-
-            // check for level difference again on reenter
-            if ((player.getLevel() > INSTANCE_LEVEL_MAX) || (player.getLevel() < INSTANCE_LEVEL_MIN)) {
-                final MessageShownBuilder sm =
-                        MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                sm.player(player.getAppearance().getVisibleName());
-                player.tell(sm.build());
-                return null;
-            }
-
-            // check what instance still exist
-            final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-            if (inst != null) {
-                teleportPlayer(player, SPAWN_PPL, world.getInstanceId());
-            }
-
-            return null;
-        }
-
-        // Creating new instance
-        final String result = checkConditions(npc, player);
-        if (!(result.equalsIgnoreCase("ok"))) {
-            return result;
-        }
-
-        final NornilsWorld newWorld = new NornilsWorld();
-        final Instance instance = InstanceManager.getInstance().createDynamicInstance(TEMPLATE_ID);
-        newWorld.setInstance(instance);
-        InstanceManager.getInstance().addWorld(newWorld);
-        instance.setExitLoc(new Location(player));
-        instance.setAllowSummon(false);
-        instance.setDuration(DURATION_TIME * 60000);
-        instance.setEmptyDestroyTime(EMPTY_DESTROY_TIME * 60000);
-        final int instanceId = newWorld.getInstanceId();
-        log.info("Nornils Garden: started, Instance: {} created by player: {}", instanceId, player.getName());
-        newWorld.setFirstNpc(addSpawn(18362, -109702, 74696, -12528, 49568, false, 0, false, newWorld.getInstanceId()));
-        final Door door = instance.getDoor(16200010);
-        if (door != null) {
-            door.setTargetable(false);
-            door.setMeshIndex(2);
-        }
-
-        // and finally teleport party into instance
-        final Party party = player.getParty();
-        if (party != null) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player partyMember : members) {
-                    newWorld.addAllowed(partyMember);
-                    teleportPlayer(partyMember, SPAWN_PPL, instanceId);
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private void spawn1(Npc npc) {
-        final InstanceWorld inst = InstanceManager.getInstance().getWorld(npc);
-        if (inst instanceof NornilsWorld) {
-            final NornilsWorld world = (NornilsWorld) inst;
-            if (npc.equals(world.getFirstNpc()) && !world.isSpawned1()) {
-                world.setSpawned1(true);
-                for (int[] mob : GROUP_1) {
-                    addSpawn(mob[0], mob[1], mob[2], mob[3], mob[4], false, 0, false, world.getInstanceId());
-                }
-            }
-        }
-    }
-
-    private void spawn2(Npc npc) {
-        final InstanceWorld inst = InstanceManager.getInstance().getWorld(npc);
-        if (inst instanceof NornilsWorld) {
-            final NornilsWorld world = (NornilsWorld) inst;
-            if (!world.isSpawned2()) {
-                world.setSpawned2(true);
-                for (int[] mob : GROUP_2) {
-                    addSpawn(mob[0], mob[1], mob[2], mob[3], mob[4], false, 0, false, world.getInstanceId());
-                }
-            }
-        }
-    }
-
-    private void spawn3(Creature creature) {
-        final InstanceWorld inst = InstanceManager.getInstance().getWorld(creature);
-        if (inst instanceof NornilsWorld) {
-            final NornilsWorld world = (NornilsWorld) inst;
-            if (!world.isSpawned3()) {
-                world.setSpawned3(true);
-                for (int[] mob : GROUP_3) {
-                    addSpawn(mob[0], mob[1], mob[2], mob[3], mob[4], false, 0, false, world.getInstanceId());
-                }
-            }
-        }
-    }
-
-    private void spawn4(Creature creature) {
-        final InstanceWorld inst = InstanceManager.getInstance().getWorld(creature);
-        if (inst instanceof NornilsWorld) {
-            final NornilsWorld world = (NornilsWorld) inst;
-            if (!world.isSpawned4()) {
-                world.setSpawned4(true);
-                for (int[] mob : GROUP_4) {
-                    addSpawn(mob[0], mob[1], mob[2], mob[3], mob[4], false, 0, false, world.getInstanceId());
-                }
-            }
-        }
-    }
-
-    public void openDoor(QuestState st, Player player, int doorId) {
-        st.unset("correct");
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(player);
-        if (tmpworld instanceof NornilsWorld) {
-            tmpworld.openDoor(doorId);
-        }
-    }
-
-    private static String checkConditions(Npc npc, Player player) {
-        final Party party = player.getParty();
-
-        // player must be in party
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            return "32330-05.html";
-        }
-
-        // ...and be party leader
-        if (party.getLeader() != player) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return "32330-08.html";
-        }
-
-        boolean kamael = false;
-
-        // for each party member
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                // player level must be in range
-                if (partyMember.getLevel() > INSTANCE_LEVEL_MAX) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return "32330-06.html";
-                }
-
-                if (partyMember.getLevel() < INSTANCE_LEVEL_MIN) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return "32330-07.html";
-                }
-
-                if (partyMember.getPlayerClass().level() != 0) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return "32330-06.html";
-                }
-
-                // player must be near party leader
-                if (!partyMember.isInsideRadius3D(player, 500)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return "32330-08.html";
-                }
-
-                if (partyMember.getRace().ordinal() == 5) {
-                    final QuestState checkst =
-                            partyMember.getQuestState(Q00179_IntoTheLargeCavern.class.getSimpleName());
-                    if ((checkst != null) && (checkst.getState() == State.STARTED)) {
-                        kamael = true;
-                    } else {
-                        final MessageShownBuilder sm = MessageShown.builder(
-                                MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
-                        sm.player(partyMember.getAppearance().getVisibleName());
-                        player.tell(sm.build());
-                        return "32330-08.html";
-                    }
-                }
-            }
-        }
-
-        if (!kamael) {
-            return "32330-08.html";
-        }
-
-        return "ok";
+    private boolean isOnTheQuest(Player player) {
+        return quests.of(player, Q00179_IntoTheLargeCavern.class).isStarted();
     }
 
     @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if (creature.isPlayer()
-                && !creature.isDead()
-                && !creature.isTeleporting()
-                && creature.asPlayer().isOnline()) {
-            final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(creature);
-            if (tmpworld instanceof NornilsWorld) {
-                for (int[] auto : AUTO_GATES) {
-                    if (zone.getId() == auto[0]) {
-                        tmpworld.openDoor(auto[1]);
-                    }
+    public void register(ScriptRegistration on) {
+        List.of(NO_PARTY, TOO_STRONG, TOO_WEAK, NOT_NOW).forEach(on::requirePage);
+        on.npc(GUARD_OUTSIDE).firstTalk(WELCOME).pages(REQUIREMENTS).link("enter_instance", this::enter);
+        on.npc(MENACING_MACHINE).link("exit", this::leadOut);
 
-                    if (zone.getId() == 20111) {
-                        spawn3(creature);
-                    } else if (zone.getId() == 20112) {
-                        spawn4(creature);
-                    }
+        GATES.keySet().forEach(zone -> on.zone(zone).enter(this::openTheGate));
+        garden.npc(on, GARDEN_GUARD).attack(this::callTheFirstAmbush);
+        garden.npc(on, SPICULAS_GUARD).kill(kill -> springOnce(kill.npc(), AMBUSH_OF_SPICULAS_GUARD));
+        KEYS.forEach((guard, key) -> garden.npc(on, guard).kill(kill -> drops.drop(kill.npc(), kill.player(), key, 1)));
+        BRIDGES.forEach((guard, bridge) -> garden.npc(on, guard).kill(kill -> garden.openDoor(kill.npc(), bridge)));
+        garden.npc(on, HERB_JAR).attack(this::breakTheJar);
+        PASSWORD_DOORS.forEach(door -> registerPassword(on, door));
+    }
+
+    private void registerPassword(ScriptRegistration on, PasswordDoor door) {
+        final int device = door.device();
+        final String question = page(device, 1);
+        final String firstLetter = page(device, 2);
+        on.requirePage(question);
+        on.requirePage(firstLetter);
+        final NpcHooks hooks = garden.npc(on, device)
+                .talk(talk -> askForThePassword(talk, question))
+                .link(firstLetter, click -> {
+                    passwords.of(click.player()).letters = 0;
+                    click.open(firstLetter);
+                })
+                .link("check", click -> check(click, door))
+                .pages(page(device, 0));
+        for (int letter = 1; letter <= door.letters(); letter++) {
+            hooks.link(String.valueOf(letter), this::addLetter).pages(page(device, letter + 2));
+        }
+    }
+
+    private static String page(int device, int number) {
+        return device + "-0" + number + ".html";
+    }
+
+    private void enter(Click click) {
+        final Player player = click.player();
+        // The entry asks no rule of who comes back.
+        final ViewEvent refusal = garden.hasRun(player) ? refusalByLevel(player) : null;
+        if (refusal != null) {
+            player.tell(refusal);
+            return;
+        }
+
+        final Location outside = new Location(player);
+        final List<Player> party = parties.partyOf(player);
+        final EntryOutcome outcome = garden.enterTogether(player, party, ENTRANCE, _ -> mayBegin(click, party));
+        switch (outcome) {
+            case NEW -> {
+                garden.setExit(player, outside);
+                garden.hideDoor(player, HIDDEN_DOOR);
+                garden.of(player).firstGuard =
+                        garden.spawnGroup(player, FIRST_GUARD).getFirst().getObjectId();
+                bless(party);
+            }
+            case RETURNED -> bless(List.of(player));
+            case REFUSED -> {}
+        }
+    }
+
+    private static ViewEvent refusalByLevel(Player player) {
+        return Stream.of(NOT_ABOVE_THE_TEST, NOT_BELOW_THE_TEST)
+                .map(rule -> rule.refusalOf(player, player))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private boolean mayBegin(Click click, List<Player> party) {
+        final Player leader = click.player();
+        if (leader.getParty() == null) {
+            leader.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            click.open(NO_PARTY);
+            return false;
+        }
+        if (!parties.leadsParty(leader)) {
+            leader.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            click.open(NOT_NOW);
+            return false;
+        }
+
+        for (Player member : party) {
+            for (Requirement requirement : requirements) {
+                final ViewEvent refusal = requirement.rule().refusalOf(leader, member);
+                if (refusal != null) {
+                    leader.tell(refusal);
+                    click.open(requirement.page());
+                    return false;
                 }
             }
         }
+
+        final boolean withAKamael = party.stream().anyMatch(NornilsGarden::isKamael);
+        if (!withAKamael) {
+            click.open(NOT_NOW);
+        }
+        return withAKamael;
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        // Before the quest state: only the member who talked to the guard outside has one.
-        if ((npc.getId() == 32258) && event.equalsIgnoreCase("exit")) {
-            if (player.isInInstance()) {
-                super.teleportPlayer(player, EXIT_PPL, 0);
-            }
-            return null;
-        }
-
-        String htmltext = event;
-        final QuestState st = getQuestState(player, false);
-        if (st == null) {
-            return getNoQuestMsg(player);
-        }
-
-        if ((npc.getId() == GARDEN_GUARD) && event.equalsIgnoreCase("enter_instance")) {
-            try {
-                htmltext = enterInstance(npc, player);
-            } catch (Exception e) {
-                // Not Important.
-            }
-        } else if (ArrayUtils.contains(FINAL_GATES, npc.getId())) {
-            if (event.equalsIgnoreCase("32260-02.html")
-                    || event.equalsIgnoreCase("32261-02.html")
-                    || event.equalsIgnoreCase("32262-02.html")) {
-                st.unset("correct");
-            } else if (StringUtils.isNumeric(event)) {
-                int correct = st.getInt("correct");
-                correct++;
-                st.set("correct", String.valueOf(correct));
-                htmltext = npc.getId() + "-0" + Integer.sum(correct, 2) + ".html";
-            } else if (event.equalsIgnoreCase("check")) {
-                final int correct = st.getInt("correct");
-                if ((npc.getId() == 32260) && (correct == 3)) {
-                    openDoor(st, player, 16200014);
-                } else if ((npc.getId() == 32261) && (correct == 3)) {
-                    openDoor(st, player, 16200015);
-                } else if ((npc.getId() == 32262) && (correct == 4)) {
-                    openDoor(st, player, 16200016);
-                } else {
-                    return npc.getId() + "-00.html";
-                }
-            }
-        }
-
-        return htmltext;
+    private void bless(List<Player> players) {
+        final List<Creature> blessed = players.stream()
+                .flatMap(player -> Stream.<Creature>of(player, player.getSummon()))
+                .filter(Objects::nonNull)
+                .toList();
+        BLESSINGS.forEach(blessing -> casting.strikeEach(blessed, blessing));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        if (ArrayUtils.contains(FINAL_GATES, npc.getId())) {
-            final QuestState cst = player.getQuestState(Q00179_IntoTheLargeCavern.class.getSimpleName());
-            if ((cst != null) && (cst.getState() == State.STARTED)) {
-                return npc.getId() + "-01.html";
-            }
-
-            return getNoQuestMsg(player);
+    private void openTheGate(ZoneVisit visit) {
+        if (!(visit.creature() instanceof Player player)
+                || player.isDead()
+                || player.isTeleporting()
+                || !player.isOnline()
+                || !garden.isInside(player)) {
+            return;
         }
-
-        return null;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        getQuestState(player, true);
-        return npc.getId() + ".html";
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if ((npc.getId() == HERB_JAR) && !npc.isDead()) {
-            dropHerb(npc, attacker, HP_HERBS_DROPLIST);
-            dropHerb(npc, attacker, MP_HERBS_DROPLIST);
-            npc.doDie(attacker);
-        } else if ((npc.getId() == 18362) && npc.isInInstance()) {
-            spawn1(npc);
+        garden.openDoor(player, GATES.get(visit.zoneId()));
+        final String ambush = AMBUSHES_AT_THE_GATES.get(visit.zoneId());
+        if (ambush != null) {
+            springOnce(player, ambush);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        for (int[] gk : GATEKEEPERS) {
-            if (npc.getId() == gk[0]) {
-                // Drop key
-                npc.dropItem(player, gk[1], 1);
+    private void callTheFirstAmbush(Attack attack) {
+        final Npc guard = attack.npc();
+        if (guard.getObjectId() == garden.of(guard).firstGuard) {
+            springOnce(guard, AMBUSH_OF_THE_FIRST_GUARD);
+        }
+    }
 
-                // Check if gatekeeper should open bridge, and open it
-                if (gk[2] > 0) {
-                    final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(player);
-                    if (tmpworld instanceof NornilsWorld) {
-                        tmpworld.openDoor(gk[2]);
-                    }
-                }
-            }
+    private void springOnce(WorldObject inside, String ambush) {
+        if (garden.of(inside).sprung.add(ambush)) {
+            garden.spawnGroup(inside, ambush);
+        }
+    }
 
-            if (npc.getId() == 18355) {
-                spawn2(npc);
+    private void breakTheJar(Attack attack) {
+        final Npc jar = attack.npc();
+        if (jar.isDead()) {
+            return;
+        }
+        dropHerbs(jar, attack.player(), LIFE_HERBS);
+        dropHerbs(jar, attack.player(), MANA_HERBS);
+        death.kill(jar, attack.player());
+    }
+
+    private void dropHerbs(Npc jar, Player player, int[] herbs) {
+        final int draw = ClockBridge.random().nextInt(100);
+        for (int i = 0; i < herbs.length; i++) {
+            if (draw < HERB_PERCENTS[i]) {
+                drops.drop(jar, player, herbs[i], i + 1L);
             }
         }
     }
 
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        // Managed by script.
+    private void askForThePassword(Talk talk, String question) {
+        if (isOnTheQuest(talk.player())) {
+            talk.open(question);
+        } else {
+            talk.openNothingHere();
+        }
     }
 
-    public static void main(String[] args) {
-        new NornilsGarden();
+    private void addLetter(Click click) {
+        final Password password = passwords.of(click.player());
+        password.letters++;
+        click.open(page(click.npc().getId(), password.letters + 2));
+    }
+
+    private void check(Click click, PasswordDoor door) {
+        final Password password = passwords.of(click.player());
+        if (password.letters == door.letters()) {
+            password.letters = 0;
+            garden.openDoor(click.npc(), door.door());
+        } else {
+            click.open(page(door.device(), 0));
+        }
+    }
+
+    /** Who goes stays a member of the run and may come back into it. */
+    private void leadOut(Click click) {
+        if (click.player().isInInstance()) {
+            movements.teleportNear(click.player(), OUTSIDE);
+        }
     }
 }

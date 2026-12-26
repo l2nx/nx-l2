@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <instance id="11" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/instance.xsd">
-	<activityTime val="60" />
+	<activityTime val="70" />
 	<allowSummon val="false" />
-	<emptyDestroyTime val="3000" />
+	<emptyDestroyTime val="300" />
 	<exitPoint x="-84757" y="60009" z="-2581" />
-	<removeBuffs type="ALL" />
 	<doorlist>
 		<door id="16200001" />
 		<door id="16200002" />
@@ -240,6 +239,45 @@
 			<npc id="32260" x="-113132" y="87097" z="-12872" heading="0" />
 			<npc id="32261" x="-115030" y="87097" z="-12776" heading="0" />
 			<npc id="32262" x="-116926" y="87097" z="-12680" heading="0" />
+		</group>
+		<group name="firstGuard">
+			<npc id="18362" x="-109702" y="74696" z="-12528" heading="49568" />
+		</group>
+		<group name="ambushOfTheFirstGuard">
+			<npc id="18363" x="-109899" y="74431" z="-12528" heading="16488" />
+			<npc id="18483" x="-109701" y="74501" z="-12528" heading="24576" />
+			<npc id="18483" x="-109892" y="74886" z="-12528" heading="0" />
+			<npc id="18363" x="-109703" y="74879" z="-12528" heading="49336" />
+		</group>
+		<group name="ambushOfSpiculasGuard">
+			<npc id="18363" x="-110393" y="78276" z="-12848" heading="49152" />
+			<npc id="18363" x="-110561" y="78276" z="-12848" heading="49152" />
+			<npc id="18362" x="-110414" y="78495" z="-12905" heading="48112" />
+			<npc id="18362" x="-110545" y="78489" z="-12903" heading="48939" />
+			<npc id="18483" x="-110474" y="78601" z="-12915" heading="49488" />
+			<npc id="18362" x="-110474" y="78884" z="-12915" heading="49338" />
+			<npc id="18483" x="-110389" y="79131" z="-12915" heading="48539" />
+			<npc id="18483" x="-110551" y="79134" z="-12915" heading="49151" />
+		</group>
+		<group name="ambushAtTheMidwayGate">
+			<npc id="18483" x="-107798" y="80721" z="-12912" heading="0" />
+			<npc id="18483" x="-107798" y="80546" z="-12912" heading="0" />
+			<npc id="18347" x="-108033" y="80644" z="-12912" heading="0" />
+			<npc id="18363" x="-108520" y="80647" z="-12912" heading="0" />
+			<npc id="18483" x="-108740" y="80752" z="-12912" heading="0" />
+			<npc id="18363" x="-109016" y="80642" z="-12912" heading="0" />
+			<npc id="18483" x="-108740" y="80546" z="-12912" heading="0" />
+		</group>
+		<group name="ambushAtTheLastGate">
+			<npc id="18362" x="-110082" y="83998" z="-12928" heading="0" />
+			<npc id="18362" x="-110082" y="84210" z="-12928" heading="0" />
+			<npc id="18363" x="-109963" y="84102" z="-12896" heading="0" />
+			<npc id="18347" x="-109322" y="84102" z="-12880" heading="0" />
+			<npc id="18362" x="-109131" y="84097" z="-12880" heading="0" />
+			<npc id="18483" x="-108932" y="84101" z="-12880" heading="0" />
+			<npc id="18483" x="-109313" y="84488" z="-12880" heading="0" />
+			<npc id="18362" x="-109122" y="84490" z="-12880" heading="0" />
+			<npc id="18347" x="-108939" y="84489" z="-12880" heading="0" />
 		</group>
 	</spawnlist>
 </instance>
