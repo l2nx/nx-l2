@@ -143,6 +143,8 @@ public class RelationBenchmark {
             Bare.set(Player.class, player, "accessLevel", user);
             Bare.set(Player.class, player, "clientView", new ClientView(player, 0x10000000 + i));
             Bare.set(Player.class, player, "clan", clans[clan]);
+            // Who enters a siege is asked its level for the fame: at the first one it gains none.
+            player.initCharStat();
             SiegeSides.entered(player, CASTLE);
             players.add(player);
         }

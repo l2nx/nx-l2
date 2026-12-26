@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.Hostility;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -138,7 +139,9 @@ public class HostilityBenchmark {
         set(player, "zones", zones);
         set(player, "location", new Location(0, 0, 0));
         set(player, "objectId", random.nextInt(1, Integer.MAX_VALUE));
-        set(player, "pvpFlag", (byte) (random.nextInt(10) == 0 ? 1 : 0));
+        if (random.nextInt(10) == 0) {
+            PvpFlag.set(player, 1);
+        }
         if (crowd == Crowd.WAR) {
             set(player, "clan", clans[random.nextInt(CLANS)]);
         }

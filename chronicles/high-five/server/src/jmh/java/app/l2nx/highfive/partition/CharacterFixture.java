@@ -179,7 +179,6 @@ final class CharacterFixture implements AutoCloseable {
             CharInfoTable.class,
             Hero.class,
             CursedWeaponsManager.class,
-            InstanceManager.class,
             SkillTreeData.class,
             TerritoryWarManager.class,
             ScriptManager.class,
@@ -246,6 +245,8 @@ final class CharacterFixture implements AutoCloseable {
 
         registry = new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
         new IdManager(registry);
+        // Not a mock of the load: a save asks it too, where the character is while it is in an instance.
+        new InstanceManager(null);
         final UUID characterId = EntityIds.next();
         stored = stored(characterId);
         // Built before the skill data is mocked: a skill's reuse key comes from a static method of it.
@@ -375,7 +376,10 @@ final class CharacterFixture implements AutoCloseable {
         for (int i = 0; i < 6; i++) {
             held.get(i).setCount(held.get(i).getCount() + 1);
         }
-        player.getQuestState("Q00000_Bench").setInternal("cond", "2");
+        final QuestState step = player.getQuestState("Q00000_Bench");
+        step.setInternal("cond", "2");
+        step.setInternal("memo", "step-1");
+        step.setInternal("kills", "1");
         Kills.setWon(player, Kills.won(player) + 1);
     }
 
