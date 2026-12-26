@@ -123,8 +123,7 @@ public class TerritoryWarManager implements Siegable {
 
     // For the coming war or the one that runs.
     private TerritoryRegistrations registered = new TerritoryRegistrations();
-    // While the channel is open: from 20 minutes before a war until 10 minutes after it, when others may register for
-    // the next.
+    // Open channel: from 20 minutes before a war to 10 after it, while others may already register for the next.
     private TerritoryRegistrations fighting;
     private final Int2ObjectMap<Territory> territoryList = new Int2ObjectLinkedOpenHashMap<>();
 
@@ -147,7 +146,7 @@ public class TerritoryWarManager implements Siegable {
     private final TerritoryWarHeadquartersRepository headquartersRepository;
     // Null when the server did not go down in a war, or the war stands again.
     private InterruptedWar interrupted;
-    // Null before the first war.
+    // The war that runs, or the last one; null before the first.
     private Instant lastWar;
     // Null until it is planned.
     private Instant nextWar;
@@ -389,11 +388,7 @@ public class TerritoryWarManager implements Siegable {
             if (terOld != null) {
                 terOld.removeWard(territoryId);
                 if (broadcastMessage) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.CLAN_S1_HAS_SUCCEEDED_IN_CAPTURING_S2_S_TERRITORY_WARD);
-                    sm.text(terNew.getOwnerClan().getName());
-                    sm.residence(territoryId);
-                    announceToParticipants(sm.build(), 135000, 13500);
+                    announceCapture(terNew, territoryId);
                 }
 
                 renewSkills(terOld, oldOwnerId);
@@ -403,6 +398,19 @@ public class TerritoryWarManager implements Siegable {
         }
 
         return ret;
+    }
+
+    private void announceCapture(Territory captor, int wardId) {
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.CLAN_S1_HAS_SUCCEEDED_IN_CAPTURING_S2_S_TERRITORY_WARD);
+        // A territory can lose its clan in the middle of a war.
+        if (captor.getOwnerClan() == null) {
+            sm.residence(captor.getTerritoryId());
+        } else {
+            sm.text(captor.getOwnerClan().getName());
+        }
+        sm.residence(wardId);
+        announceToParticipants(sm.build(), 135000, 13500);
     }
 
     /** Which skills the castle gives depends on the wards its territory holds. */
@@ -513,7 +521,6 @@ public class TerritoryWarManager implements Siegable {
         }
     }
 
-    /** The war that runs, or the last one. */
     private Instant lastWar() {
         return lastWar == null ? Instant.EPOCH : lastWar;
     }
@@ -568,7 +575,7 @@ public class TerritoryWarManager implements Siegable {
                 });
     }
 
-    /** @return the territory, 0 for who has not fought, and the badges */
+    /** @return {@code {territory, badges}}; territory 0 means there is nothing to reward */
     public int[] calcReward(Player player) {
         WorldPartition.assertOwner();
         final int territoryId = WarPointsOfPlayers.territoryOf(player, lastWar());
@@ -663,7 +670,6 @@ public class TerritoryWarManager implements Siegable {
                 .build();
     }
 
-    /** Of all castles and fortresses. */
     private static Stream<Door> gates() {
         return Stream.concat(
                 CastleManager.getInstance().getCastles().stream().flatMap(castle -> castle.getDoors().stream()),
@@ -705,7 +711,6 @@ public class TerritoryWarManager implements Siegable {
         return rows;
     }
 
-    /** Reads the territory tables once; the rows read become the first saved-rows of the territory war's aggregate. */
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
@@ -724,8 +729,7 @@ public class TerritoryWarManager implements Siegable {
                                 .add(new TerritoryNPCSpawn(castleId, loc, spawn.npcId(), spawn.type(), null));
                         break;
                     }
-                    case 3: // ward spawns
-                    {
+                    case 3: {
                         territory.addWardSpawnPlace(loc);
                         break;
                     }
@@ -914,7 +918,7 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
-        // From here on nobody has a point. Named by its date, so it stays the same war whenever it is asked for.
+        // Points are keyed by this date: a new one voids all of them, a resumed war keeps its own.
         lastWar = twStart.toInstant();
 
         if (goesOn != null) {
@@ -935,7 +939,7 @@ public class TerritoryWarManager implements Siegable {
         World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_BEGUN));
     }
 
-    /** What had fallen falls again, the outposts and headquarters stand; what was only damaged is whole. */
+    /** Damage is not stored: what had fallen falls again, what was only damaged is whole. */
     private void restore(InterruptedWar war) {
         final Set<Integer> fallen =
                 war.ruins().stream().map(TerritoryWarRuin::doorId).collect(Collectors.toSet());
@@ -961,7 +965,7 @@ public class TerritoryWarManager implements Siegable {
         }
     }
 
-    /** After a start of the server: a war that was going on goes on, or ends when its time has passed meanwhile. */
+    /** For the server start: takes up the war it went down in or one still within its time, else plans the next. */
     public void takeUp() {
         WorldPartition.assertOwner();
         if (interrupted != null) {
@@ -996,6 +1000,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     protected void endTerritoryWar() {
+        WorldPartition.loop().schedule(new closeTerritoryChannelTask(), 600000, TimeUnit.MILLISECONDS);
         // One save: a server that dies in it does not take up a war that is over, nor keep its registrations.
         WorldPartition.writeBehind().move(() -> {
             WorldPartition.writeBehind().join(AggregateIds.named(TerritoryWarAggregate.TYPE));
@@ -1252,7 +1257,6 @@ public class TerritoryWarManager implements Siegable {
                             .schedule(new ScheduleEndTWTask(), timeRemaining, TimeUnit.MILLISECONDS);
                 } else {
                     endTerritoryWar();
-                    WorldPartition.loop().schedule(new closeTerritoryChannelTask(), 600000, TimeUnit.MILLISECONDS);
                 }
             } catch (Exception e) {
                 log.error("", e);
@@ -1261,11 +1265,14 @@ public class TerritoryWarManager implements Siegable {
     }
 
     private class closeTerritoryChannelTask implements Runnable {
-        public closeTerritoryChannelTask() {}
+        // The channel of the next war may open before this one closes.
+        private final TerritoryRegistrations ended = fighting;
 
         @Override
         public void run() {
-            fighting = null;
+            if (fighting == ended) {
+                fighting = null;
+            }
         }
     }
 
@@ -1375,7 +1382,7 @@ public class TerritoryWarManager implements Siegable {
 
         private final List<TerritoryNPCSpawn> spawnList = new ArrayList<>();
 
-        // Apart: the castle may lose its own while those of the fort still come.
+        // One each: sending the castle's NPCs away must not cancel those of the fort still coming.
         private final Map<Integer, InTurns> turns = Map.of(OF_THE_FORT, new InTurns(), OF_THE_CASTLE, new InTurns());
 
         private final TerritoryNPCSpawn[] ownedWard;
@@ -1635,7 +1642,7 @@ public class TerritoryWarManager implements Siegable {
         WorldPartition.assertOwner();
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: callers receive the bean through their constructor once they are beans (#41).
     public static TerritoryWarManager getInstance() {
         WorldPartition.assertOwner();
         final TerritoryWarManager current = instance;
