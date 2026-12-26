@@ -51,6 +51,7 @@ import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.siege.FortSiegeManager;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -103,22 +104,12 @@ public final class Death {
         if (player != null) {
             KillRewards.give(player, dead, murder);
         }
-        if (GameSettings.PVP.get().announcements().enabled()
-                && (killer.isFakePlayer() || ((player != null) && !player.isGM()))) {
-            announce(
-                    murder
-                            ? GameSettings.PVP
-                                    .get()
-                                    .announcements()
-                                    .murder()
-                                    .replace("$killer", player == null ? killer.getName() : player.getName())
-                                    .replace("$target", dead.getName())
-                            : GameSettings.PVP
-                                    .get()
-                                    .announcements()
-                                    .victory()
-                                    .replace("$killer", killer.getName())
-                                    .replace("$target", dead.getName()));
+        final PvpSettings.Announcements announcements = GameSettings.PVP.get().announcements();
+        if (announcements.enabled() && (killer.isFakePlayer() || ((player != null) && !player.isGM()))) {
+            final String name = player == null ? killer.getName() : player.getName();
+            announce((murder ? announcements.murder() : announcements.victory())
+                    .replace("$killer", name)
+                    .replace("$target", dead.getName()));
         }
         if (killer.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_KILL_KARMA && murder && (Karma.of(dead) <= 0)) {
             Karma.set(killer, Karma.of(killer) + KARMA_OF_A_FAKE_MURDERER);

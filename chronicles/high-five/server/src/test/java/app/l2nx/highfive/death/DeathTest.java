@@ -222,6 +222,20 @@ class DeathTest {
             world.verify(() -> World.broadcastToAllOnlinePlayers(text, false));
         }
 
+        @ParameterizedTest(name = "the dead flagged {0}: {1}")
+        @CsvSource({"0, Killer has slaughtered Dead", "1, Killer has defeated Dead"})
+        void of_shouldNameTheOwner_whenItsServitorHasKilled(int flag, String text) {
+            fights.to("announcements.enabled=true", "announcements.as-system-message=false");
+            WorldLoopExtension.runInPass(() -> PvpFlag.set(dead, flag));
+            final Servitor servitor = mock(Servitor.class);
+            when(servitor.controller()).thenReturn(killer);
+            when(servitor.getName()).thenReturn("Servitor");
+
+            die(servitor);
+
+            world.verify(() -> World.broadcastToAllOnlinePlayers(text, false));
+        }
+
         @Test
         void of_shouldTellEverybodyOfAFakePlayer() {
             fights.to("announcements.enabled=true", "announcements.as-system-message=false");
