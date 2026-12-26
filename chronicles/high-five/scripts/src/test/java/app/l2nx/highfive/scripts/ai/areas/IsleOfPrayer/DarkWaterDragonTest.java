@@ -4,16 +4,22 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.IsleOfPrayer;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -23,13 +29,21 @@ import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.spawn.Spawns;
+import java.io.File;
 import java.time.Duration;
 import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
+import javax.xml.xpath.XPathConstants;
+import javax.xml.xpath.XPathExpressionException;
+import javax.xml.xpath.XPathFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -37,6 +51,8 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 class DarkWaterDragonTest {
     private static final int DRAGON = 22_267;
     private static final int KINDRED = 18_482;
+    private static final int KINDRED_WITH_THE_REWARD = 18_485;
+    private static final int WATER_DRAGON_SCALE = 9_691;
     private static final int DOSE = 500;
 
     private final Death death = mock(Death.class);
@@ -81,6 +97,45 @@ class DarkWaterDragonTest {
             play.pass(Duration.ofSeconds(1));
             verify(spawns).despawn(kindred);
         }
+    }
+
+    @Test
+    void savedKindred_shouldRewardWhoHasKilledTheDragon() {
+        try (ScriptPlay play = play();
+                MockedStatic<World> world = mockStatic(World.class)) {
+            final Player rescuer = play.player();
+            when(rescuer.getObjectId()).thenReturn(7);
+            world.when(() -> World.getPlayer(7)).thenReturn(rescuer);
+            final Attackable kindred = play.npc(KINDRED);
+            final Npc detractor = play.npc(22_270);
+            when(spawns.spawn(anyInt(), any())).thenReturn(detractor);
+            when(spawns.spawn(eq(KINDRED), any())).thenReturn(kindred);
+
+            play.kill(rescuer, DRAGON);
+            play.spawn(kindred);
+            play.pass(Duration.ofMinutes(2));
+
+            verify(drops).dropAs(kindred, rescuer, KINDRED_WITH_THE_REWARD);
+        }
+    }
+
+    @Test
+    void rewardOfTheDatapack_shouldBeOneWaterDragonScaleForCertain() throws XPathExpressionException {
+        final NodeList items = (NodeList) XPathFactory.newInstance()
+                .newXPath()
+                .evaluate(
+                        "/list/npc[@id=" + KINDRED_WITH_THE_REWARD + "]/dropLists//item",
+                        IXmlReader.parseXml(new File("data/stats/npcs/18400-18499.xml")),
+                        XPathConstants.NODESET);
+
+        assertThat(IntStream.range(0, items.getLength()).mapToObj(i -> (Element) items.item(i)))
+                .extracting(
+                        item -> item.getParentNode().getNodeName(),
+                        item -> Integer.valueOf(item.getAttribute("id")),
+                        item -> Long.valueOf(item.getAttribute("min")),
+                        item -> Long.valueOf(item.getAttribute("max")),
+                        item -> Double.valueOf(item.getAttribute("chance")))
+                .containsExactly(tuple("drop", WATER_DRAGON_SCALE, 1L, 1L, 100.0));
     }
 
     @Test

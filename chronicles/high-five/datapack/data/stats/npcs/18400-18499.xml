@@ -3617,6 +3617,11 @@
 		</skillList>
 		<exCrtEffect>false</exCrtEffect>
 		<ai type="BALANCED" aggroRange="300" clanHelpRange="300" />
+		<dropLists>
+			<drop>
+				<item id="9691" min="1" max="1" chance="100" /> <!-- Water Dragon Scale -->
+			</drop>
+		</dropLists>
 		<collision>
 			<radius normal="0.1" />
 			<height normal="0.1" />
