@@ -34,7 +34,7 @@ public class AdminSummon implements IAdminCommandHandler {
     public boolean onCommand(String command, Player activeChar) {
         int id;
         long count = 1;
-        final String[] data = command.split(" ");
+        final String[] data = command.split(" +");
         if (data.length < 2) {
             activeChar.sendSysMessage(USAGE);
             return false;

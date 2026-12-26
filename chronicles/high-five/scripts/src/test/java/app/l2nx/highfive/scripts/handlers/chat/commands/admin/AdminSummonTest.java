@@ -47,6 +47,8 @@ class AdminSummonTest {
         @CsvSource({
             "1020001 2, admin_spawn_once 20001 2",
             "57 2, admin_create_item 57 2",
+            "' 57', admin_create_item 57 1",
+            "57  2, admin_create_item 57 2",
             "1000000, admin_spawn_once 0 1"
         })
         void onCommand_shouldCallTheCommandOfTheNpcOrTheItem(String arguments, String expected) {
