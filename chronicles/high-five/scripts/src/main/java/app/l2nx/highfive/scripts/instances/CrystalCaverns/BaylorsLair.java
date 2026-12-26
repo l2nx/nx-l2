@@ -62,6 +62,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import org.apache.commons.lang3.ObjectUtils;
 
 // TODO: complete the raid when retail data is available
 public final class BaylorsLair implements Script {
@@ -190,7 +191,7 @@ public final class BaylorsLair implements Script {
         run.raiders =
                 parties.partyOf(talk.player()).stream().map(Player::getObjectId).toList();
         // The slain boss that brought out this guide has left the run only five minutes.
-        lair.endIn(guide, LENGTH_OF_A_RUN.minus(lair.age(guide)));
+        lair.endIn(guide, ObjectUtils.max(LENGTH_OF_A_RUN.minus(lair.age(guide)), TIME_TO_LEAVE));
         holdTheRaidersOnARing(raidersInside(guide));
         playTheScene(guide);
     }

@@ -246,14 +246,16 @@ class BaylorsLairTest {
             assertThat(stage.npcs(BAYLOR)).hasSize(1);
         }
 
-        @Test
-        void run_shouldLast_asLongAsItWouldHaveWithoutTheEndOfTheWay() {
-            final long start = ClockBridge.gameMillis() - Duration.ofMinutes(20).toMillis();
+        @ParameterizedTest(name = "begun at minute {0}: {1} minutes are left")
+        @CsvSource({"20, 70", "84, 6", "89, 5", "93, 5"})
+        void run_shouldLastTheRestOfItsTime_butFiveMinutesAtLeast(int age, int left) {
+            final long start =
+                    ClockBridge.gameMillis() - Duration.ofMinutes(age).toMillis();
             when(run.getInstanceStartTime()).thenReturn(start);
 
             begin();
 
-            verify(run).setDuration((int) Duration.ofMinutes(70).toMillis());
+            verify(run).setDuration((int) Duration.ofMinutes(left).toMillis());
         }
 
         @Test
