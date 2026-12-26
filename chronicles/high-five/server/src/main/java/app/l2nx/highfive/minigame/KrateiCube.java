@@ -33,7 +33,7 @@ import app.l2nx.highfive.world.combat.CreatureDied;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-/** Which arena of Kratei's Cube a player is registered for. The arena keeps the list of its players itself. */
+/** The arena keeps the list of its players itself and calls {@code enter} / {@code leave} as it changes that list. */
 @Component
 public class KrateiCube implements PlayerLifecycle {
     private static final ComponentKey<KrateiEntry> KRATEI_ENTRY = ComponentKey.of(KrateiEntry.class);
@@ -52,6 +52,13 @@ public class KrateiCube implements PlayerLifecycle {
     public static KrateiArena arenaOf(Player player) {
         final KrateiEntry entry = KRATEI_ENTRY.get(player);
         return entry == null ? null : entry.arena();
+    }
+
+    public void countMonster(Player killer) {
+        final KrateiArena arena = arenaOf(killer);
+        if (arena != null) {
+            arena.addPoints(killer, false);
+        }
     }
 
     @Override
@@ -82,6 +89,5 @@ public class KrateiCube implements PlayerLifecycle {
         }
     }
 
-    /** The arena of Kratei's Cube a player is registered for, until the match ends or the player leaves it. */
     private record KrateiEntry(KrateiArena arena) {}
 }

@@ -22,38 +22,23 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.FantasyIsle.KrateisCube;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.minigame.KrateiCube;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Kratei's Cube AI
  * @author Mobius
  */
-public class KrateisCube extends Script {
-    // NPCs
-    private static final int[] MONSTERS = {
-        18579, 18580, 18581, 18582, 18583, 18584, 18585, 18586, 18587, 18588, 18589, 18590, 18591, 18592, 18593, 18594,
-        18595, 18596, 18597, 18598, 18599, 18600,
-    };
+@RequiredArgsConstructor
+public final class KrateisCube implements Script {
+    private static final int[] MONSTERS = IntStream.rangeClosed(18579, 18600).toArray();
 
-    public KrateisCube() {
-        addKillId(MONSTERS);
-    }
+    private final KrateiCube cube;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        if (player != null) {
-            final KrateiArena arena = KrateiCube.arenaOf(player);
-            if (arena != null) {
-                arena.addPoints(player, false);
-            }
-        }
-    }
-
-    public static void main(String[] args) {
-        new KrateisCube();
+    public void register(ScriptRegistration on) {
+        on.npc(MONSTERS).kill(kill -> cube.countMonster(kill.player()));
     }
 }

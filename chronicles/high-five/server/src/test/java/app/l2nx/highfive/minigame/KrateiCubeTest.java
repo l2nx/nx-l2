@@ -72,4 +72,27 @@ class KrateiCubeTest {
             verify(arena, never()).addPoints(any(), anyBoolean());
         }
     }
+
+    @Nested
+    class CountMonster {
+        @Test
+        void countMonster_shouldCountOneMonsterInTheArenaOfTheKiller() {
+            WorldLoopExtension.runInPass(() -> {
+                KrateiCube.enter(winner, arena);
+                new KrateiCube().countMonster(winner);
+            });
+
+            verify(arena).addPoints(winner, false);
+        }
+
+        @Test
+        void countMonster_shouldCountNothing_whenTheKillerIsNotInAnArena() {
+            WorldLoopExtension.runInPass(() -> {
+                KrateiCube.enter(dead, arena);
+                new KrateiCube().countMonster(winner);
+            });
+
+            verify(arena, never()).addPoints(any(), anyBoolean());
+        }
+    }
 }
