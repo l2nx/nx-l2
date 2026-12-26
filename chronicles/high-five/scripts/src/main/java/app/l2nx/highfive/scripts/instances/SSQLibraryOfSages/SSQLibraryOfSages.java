@@ -19,133 +19,119 @@
  */
 package app.l2nx.highfive.scripts.instances.SSQLibraryOfSages;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Library of Sages instance zone.
  * @author Adry_85
  */
-public class SSQLibraryOfSages extends InstanceScript {
+public final class SSQLibraryOfSages implements Script {
     // NPCs
-    private static final int SOPHIA1 = 32596;
-    private static final int PILE_OF_BOOKS1 = 32809;
-    private static final int PILE_OF_BOOKS2 = 32810;
-    private static final int PILE_OF_BOOKS3 = 32811;
-    private static final int PILE_OF_BOOKS4 = 32812;
-    private static final int PILE_OF_BOOKS5 = 32813;
-    private static final int SOPHIA2 = 32861;
-    private static final int SOPHIA3 = 32863;
-    private static final int ELCADIA_INSTANCE = 32785;
+    private static final int SOPHIA_OUTSIDE = 32596;
+    private static final int SOPHIA_IN_THE_LIBRARY = 32861;
+    private static final int SOPHIA_UNDERGROUND = 32863;
+    private static final int ELCADIA = 32785;
+    private static final int[] WITH_A_PAGE = {SOPHIA_IN_THE_LIBRARY, ELCADIA, 32809, 32810, 32811, 32812, 32813};
 
-    // Locations
-    private static final Location START_LOC = new Location(37063, -49813, -1128);
-    private static final Location EXIT_LOC = new Location(37063, -49813, -1128, 0, 0);
-    private static final Location LIBRARY_LOC = new Location(37355, -50065, -1127);
+    private static final Location ENTRANCE = new Location(37063, -49813, -1128);
 
-    // NpcString
-    private static final NpcStringId[] ELCADIA_DIALOGS = {
-        NpcStringId.I_MUST_ASK_LIBRARIAN_SOPHIA_ABOUT_THE_BOOK,
-        NpcStringId.THIS_LIBRARY_IT_S_HUGE_BUT_THERE_AREN_T_MANY_USEFUL_BOOKS_RIGHT,
-        NpcStringId.AN_UNDERGROUND_LIBRARY_I_HATE_DAMP_AND_SMELLY_PLACES,
-        NpcStringId.THE_BOOK_THAT_WE_SEEK_IS_CERTAINLY_HERE_SEARCH_INCH_BY_INCH
-    };
+    private static final Location UNDERGROUND = new Location(37355, -50065, -1127);
+
+    private static final List<NpcStringId> ELCADIA_DIALOGS = List.of(
+            NpcStringId.I_MUST_ASK_LIBRARIAN_SOPHIA_ABOUT_THE_BOOK,
+            NpcStringId.THIS_LIBRARY_IT_S_HUGE_BUT_THERE_AREN_T_MANY_USEFUL_BOOKS_RIGHT,
+            NpcStringId.AN_UNDERGROUND_LIBRARY_I_HATE_DAMP_AND_SMELLY_PLACES,
+            NpcStringId.THE_BOOK_THAT_WE_SEEK_IS_CERTAINLY_HERE_SEARCH_INCH_BY_INCH);
 
     // Misc
     private static final int TEMPLATE_ID = 156;
 
-    private SSQLibraryOfSages() {
-        addFirstTalkId(
-                SOPHIA2,
-                ELCADIA_INSTANCE,
-                PILE_OF_BOOKS1,
-                PILE_OF_BOOKS2,
-                PILE_OF_BOOKS3,
-                PILE_OF_BOOKS4,
-                PILE_OF_BOOKS5);
-        addStartNpc(SOPHIA1, SOPHIA2, SOPHIA3);
-        addTalkId(SOPHIA1, SOPHIA2, SOPHIA3);
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final Speech speech;
+
+    private final ReflectionScope<Run> library;
+
+    private static final class Run {
+        private int elcadia;
+    }
+
+    SSQLibraryOfSages(Reflections reflections, Timers timers, Spawns spawns, Movements movements, Speech speech) {
+        library = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        this.timers = timers;
+        this.spawns = spawns;
+        this.movements = movements;
+        this.speech = speech;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        if (world != null) {
-            switch (event) {
-                case "TELEPORT2": {
-                    teleportPlayer(player, LIBRARY_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(
-                                    LIBRARY_LOC.getX(),
-                                    LIBRARY_LOC.getY(),
-                                    LIBRARY_LOC.getZ(),
-                                    0,
-                                    world.getInstanceId());
-                    break;
-                }
-                case "exit": {
-                    cancelQuestTimer("FOLLOW", npc, player);
-                    player.teleToLocation(EXIT_LOC);
-                    world.getParameters().getObject("elcadia", Npc.class).deleteMe();
-                    break;
-                }
-                case "FOLLOW": {
-                    npc.setRunning();
-                    npc.getAI().startFollow(player);
-                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS));
-                    startQuestTimer("FOLLOW", 10000, npc, player);
-                    break;
-                }
-                case "ENTER": {
-                    cancelQuestTimer("FOLLOW", npc, player);
-                    teleportPlayer(player, START_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(
-                                    START_LOC.getX(), START_LOC.getY(), START_LOC.getZ(), 0, world.getInstanceId());
-                    break;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(SOPHIA_OUTSIDE).talk(this::enter);
+        for (int npcId : WITH_A_PAGE) {
+            library.npc(on, npcId).firstTalk(npcId + ".html");
         }
-
-        return super.onEvent(event, npc, player);
+        library.npc(on, SOPHIA_IN_THE_LIBRARY)
+                .link("TELEPORT2", click -> takeBothTo(click, UNDERGROUND))
+                .link("exit", this::leave);
+        library.npc(on, SOPHIA_UNDERGROUND).link("ENTER", click -> takeBothTo(click, ENTRANCE));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        enterInstance(talker, TEMPLATE_ID);
-        return super.onTalk(npc, talker);
-    }
-
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
+    private void enter(Talk talk) {
+        final Player player = talk.player();
+        library.enter(player, ENTRANCE);
+        if (library.isInside(player)) {
+            withElcadia(player, spawns::despawn);
+            bringElcadia(player);
         }
-
-        teleportPlayer(player, START_LOC, world.getInstanceId(), false);
-        spawnElcadia(player, world);
     }
 
-    private void spawnElcadia(Player player, InstanceWorld world) {
-        final Npc before = world.getParameters().getObject("elcadia", Npc.class);
-        if (before != null) {
-            before.deleteMe();
+    private void bringElcadia(Player player) {
+        final Npc elcadia = spawns.spawn(ELCADIA, player.getLocation(), player.getInstanceId());
+        library.of(player).elcadia = elcadia.getObjectId();
+        timers.with(elcadia, player)
+                .every(Duration.ofSeconds(3), Duration.ofSeconds(10), () -> accompany(elcadia, player));
+    }
+
+    private void accompany(Npc elcadia, Player player) {
+        movements.run(elcadia);
+        movements.follow(elcadia, player);
+        speech.say(elcadia, ELCADIA_DIALOGS.get(ClockBridge.random().nextInt(ELCADIA_DIALOGS.size())));
+    }
+
+    private void takeBothTo(Click click, Location place) {
+        movements.teleport(click.player(), place);
+        withElcadia(click.npc(), elcadia -> movements.teleport(elcadia, place));
+    }
+
+    /** The player may come back until the library closes. */
+    private void leave(Click click) {
+        movements.teleport(click.player(), ENTRANCE, 0);
+        withElcadia(click.npc(), spawns::despawn);
+    }
+
+    private void withElcadia(WorldObject inside, Consumer<Npc> action) {
+        if (World.findObject(library.of(inside).elcadia) instanceof Npc elcadia) {
+            action.accept(elcadia);
         }
-
-        final Npc elcadia = addSpawn(ELCADIA_INSTANCE, player, false, 0, false, player.getInstanceId());
-        world.setParameter("elcadia", elcadia);
-        startQuestTimer("FOLLOW", 3000, elcadia, player);
-    }
-
-    public static void main(String[] args) {
-        new SSQLibraryOfSages();
     }
 }
