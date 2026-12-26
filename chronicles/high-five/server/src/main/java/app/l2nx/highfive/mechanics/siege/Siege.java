@@ -239,62 +239,50 @@ public class Siege implements Siegable {
 
             try {
                 final long timeRemaining = endOf(beganAt).toEpochMilli() - ClockBridge.wallMillis();
-                if (timeRemaining > 3600000) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.S1_HOUR_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
-                    sm.number(2);
-                    announceToPlayer(sm.build(), true);
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleEndSiegeTask(castleInst),
-                                    timeRemaining - 3600000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 1 hr left.
-                } else if ((timeRemaining <= 3600000) && (timeRemaining > 600000)) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
-                    sm.number((int) timeRemaining / 60000);
-                    announceToPlayer(sm.build(), true);
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleEndSiegeTask(castleInst),
-                                    timeRemaining - 600000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 10 minute left.
-                } else if ((timeRemaining <= 600000) && (timeRemaining > 300000)) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
-                    sm.number((int) timeRemaining / 60000);
-                    announceToPlayer(sm.build(), true);
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleEndSiegeTask(castleInst),
-                                    timeRemaining - 300000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 5 minute left.
-                } else if ((timeRemaining <= 300000) && (timeRemaining > 10000)) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
-                    sm.number((int) timeRemaining / 60000);
-                    announceToPlayer(sm.build(), true);
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleEndSiegeTask(castleInst),
-                                    timeRemaining - 10000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 10 seconds count down.
-                } else if ((timeRemaining <= 10000) && (timeRemaining > 0)) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.THIS_CASTLE_SIEGE_WILL_END_IN_S1_SECOND_S);
-                    sm.number((int) timeRemaining / 1000);
-                    announceToPlayer(sm.build(), true);
-                    WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleEndSiegeTask(castleInst),
-                                    timeRemaining,
-                                    TimeUnit.MILLISECONDS); // Prepare task for second count down.
+                // The timers count game time, the end the wall clock: a step may come a moment early or late.
+                final long secondsRemaining = Math.round(timeRemaining / 1000.0);
+                if (secondsRemaining > 3600) {
+                    announceTimeLeft(secondsRemaining);
+                    scheduleNext(timeRemaining - 3600000);
+                } else if (secondsRemaining > 600) {
+                    announceTimeLeft(secondsRemaining);
+                    scheduleNext(timeRemaining - 600000);
+                } else if (secondsRemaining > 300) {
+                    announceTimeLeft(secondsRemaining);
+                    scheduleNext(timeRemaining - 300000);
+                } else if (secondsRemaining > 10) {
+                    announceTimeLeft(secondsRemaining);
+                    scheduleNext(timeRemaining - 10000);
+                } else if (secondsRemaining > 0) {
+                    announceToPlayer(
+                            MessageShown.builder(MessageKey.THIS_CASTLE_SIEGE_WILL_END_IN_S1_SECOND_S)
+                                    .number(secondsRemaining)
+                                    .build(),
+                            true);
+                    scheduleNext(timeRemaining);
                 } else {
                     castleInst.getSiege().endSiege();
                 }
             } catch (Exception e) {
                 log.error("", e);
             }
+        }
+
+        private void announceTimeLeft(long secondsRemaining) {
+            final long minutes = Math.ceilDiv(secondsRemaining, 60);
+            final boolean wholeHours = (minutes > 60) && ((minutes % 60) == 0);
+            announceToPlayer(
+                    MessageShown.builder(
+                                    wholeHours
+                                            ? MessageKey.S1_HOUR_S_UNTIL_CASTLE_SIEGE_CONCLUSION
+                                            : MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION)
+                            .number(wholeHours ? minutes / 60 : minutes)
+                            .build(),
+                    true);
+        }
+
+        private void scheduleNext(long delay) {
+            WorldPartition.loop().schedule(new ScheduleEndSiegeTask(castleInst), delay, TimeUnit.MILLISECONDS);
         }
     }
 

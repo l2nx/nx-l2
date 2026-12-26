@@ -6,20 +6,30 @@ package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.siege.MercTicketManager;
 import app.l2nx.highfive.siege.SiegeManager;
+import app.l2nx.highfive.siege.SiegeSides;
+import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -246,6 +256,62 @@ class SiegeTest {
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(
                             () -> siege.getAttackerClans().clear()))
                     .isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class ScheduleEndSiegeTask {
+        private final Clan clan = mock(Clan.class);
+
+        @BeforeEach
+        void aSiegeThatHasJustBegun() {
+            final ClanTable clans = mock(ClanTable.class);
+            when(clans.getClan(ATTACKER)).thenReturn(clan);
+            when(clans.getClan(OWNER)).thenReturn(mock(Clan.class));
+            when(clans.getClan(DEFENDER)).thenReturn(mock(Clan.class));
+            bind(ClanTable.class, ClanTable::getInstance, clans);
+            bind(MercTicketManager.class, MercTicketManager::getInstance, mock(MercTicketManager.class));
+            bind(EventDispatcher.class, EventDispatcher::getInstance, mock(EventDispatcher.class));
+            final SiegeZone zone = mock(SiegeZone.class);
+            when(zone.getPlayersInside()).thenReturn(ObjectLists.emptyList());
+            when(castle.getZone()).thenReturn(zone);
+            when(castle.getSiegeDate()).thenReturn(Calendar.getInstance());
+            when(sieges.getSiegeLength()).thenReturn(Duration.ZERO);
+        }
+
+        @AfterEach
+        void forgetTheSiege() {
+            WorldLoopExtension.runInPass(() -> SiegeSides.ended(CASTLE_ID));
+        }
+
+        @ParameterizedTest(name = "{0} ms left: {1} {2}")
+        @CsvSource({
+            "7199000, S1_HOUR_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 2",
+            "10799000, S1_HOUR_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 3",
+            "5399000, S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 90",
+            "4979000, S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 83",
+            "3600001, S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 60",
+            "3599960, S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 60",
+            "600001, S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 10",
+            "599960, S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 10",
+            "300001, S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 5",
+            "299960, S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION, 5",
+            "10001, THIS_CASTLE_SIEGE_WILL_END_IN_S1_SECOND_S, 10",
+            "9960, THIS_CASTLE_SIEGE_WILL_END_IN_S1_SECOND_S, 10"
+        })
+        void run_shouldTellTheTimeThatIsLeft(long left, MessageKey message, int number) {
+            WorldLoopExtension.runInPass(() -> {
+                siege.startSiege();
+                clearInvocations(clan);
+                when(sieges.getSiegeLength()).thenReturn(Duration.ofMillis(left));
+
+                siege.new ScheduleEndSiegeTask(castle).run();
+            });
+
+            verify(clan)
+                    .broadcastToOnlineMembers(
+                            MessageShown.builder(message).number(number).build());
+            verifyNoMoreInteractions(clan);
         }
     }
 }
