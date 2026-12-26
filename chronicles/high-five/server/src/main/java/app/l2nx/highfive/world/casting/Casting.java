@@ -13,6 +13,7 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.time.Duration;
@@ -27,9 +28,9 @@ public class Casting {
         return npc.checkDoCastConditions(skill.getSkill());
     }
 
-    /** The skill picks its targets itself. */
-    public void cast(Npc npc, SkillHolder skill) {
-        npc.doCast(skill.getSkill());
+    /** The skill picks its targets itself. {@code false} when the cast does not begin. */
+    public boolean cast(Npc npc, SkillHolder skill) {
+        return Casts.start(npc, skill.getSkill(), false);
     }
 
     /** At once, whatever the NPC is doing. */
@@ -46,6 +47,10 @@ public class Casting {
     public void castBeside(Npc npc, Creature target, SkillHolder skill) {
         npc.setTarget(target);
         castBeside(npc, skill);
+    }
+
+    public boolean isCasting(Npc npc, SkillHolder skill) {
+        return Casts.skillsOf(npc).stream().anyMatch(running -> running.getId() == skill.getSkillId());
     }
 
     /** What the skill does to the target is over, whoever has cast it. */

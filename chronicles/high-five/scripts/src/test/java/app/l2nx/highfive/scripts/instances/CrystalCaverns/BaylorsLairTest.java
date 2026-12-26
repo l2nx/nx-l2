@@ -97,6 +97,7 @@ class BaylorsLairTest {
     private static final Duration A_MOMENT = Duration.ofMillis(1);
     private static final Duration A_SECOND = Duration.ofSeconds(1);
     private static final Duration BETWEEN_TWO_MOVES = Duration.ofSeconds(5);
+    private static final Duration HALF_A_MINUTE = Duration.ofSeconds(30);
     private static final Duration UNTIL_THE_ALARM = Duration.ofSeconds(40);
     private static final Duration LENGTH_OF_THE_SCENE = Duration.ofMillis(57_200);
 
@@ -153,6 +154,7 @@ class BaylorsLairTest {
         run = makeARun();
         guide = stage.bring(GUIDE_BEHIND_A_BOSS, run.getId());
         when(caverns.mayGoOn(leader, CRYSTALS)).thenReturn(true);
+        when(casting.cast(any(), eq(INVINCIBLE))).thenReturn(true);
     }
 
     private Instance makeARun() {
@@ -468,10 +470,16 @@ class BaylorsLairTest {
             verify(casting, times(expected == Move.STRONG_PUNCH ? 1 : 0)).cast(baylor, leader, STRONG_PUNCH);
         }
 
-        private void finishCasts(Attackable baylor, int casts) {
-            for (int i = 0; i < casts; i++) {
-                play.finishCast(baylor, skill(INVINCIBLE.getSkillId()));
-            }
+        private void assertTwiceInvincible_andThenBerserk(Attackable baylor) {
+            act(baylor, 149, 51);
+            act(baylor, 149, 51);
+            verify(casting, times(2)).cast(baylor, INVINCIBLE);
+            verify(casting, never()).cast(baylor, BERSERK);
+
+            act(baylor, 149, 51);
+
+            verify(casting, times(2)).cast(baylor, INVINCIBLE);
+            verify(casting).cast(baylor, BERSERK);
         }
 
         @Test
@@ -526,32 +534,78 @@ class BaylorsLairTest {
             assertMove(baylor, expected);
         }
 
-        @ParameterizedTest(name = "after {0} casts: {1}")
-        @CsvSource({"1, INVINCIBLE", "2, BERSERK"})
-        void baylor_shouldBecomeInvincible_twiceAtMost(int casts, Move expected) {
-            final Attackable baylor = beginTheFight();
-            play.finishCast(baylor, skill(BERSERK.getSkillId()));
-            finishCasts(baylor, casts);
-
-            act(baylor, 149, 51);
-
-            assertMove(baylor, expected);
+        @Test
+        void baylor_shouldBecomeInvincible_twiceAtMost() {
+            assertTwiceInvincible_andThenBerserk(beginTheFight());
         }
 
-        @ParameterizedTest(name = "after {0} casts at {1} of 1,000 HP: ends {2} times")
-        @CsvSource({"0, 149, 1", "0, 199, 1", "1, 199, 1", "1, 149, 0"})
-        void invincibility_shouldEndAfterHalfAMinute_butForALateSecondOne(int casts, int hp, int ends) {
+        @ParameterizedTest(name = "a draw of {0}")
+        @ValueSource(ints = {51, 32})
+        void secondInvincibility_shouldNotBeReplaced_whileItsCastRuns(int drawn) {
             final Attackable baylor = beginTheFight();
-            finishCasts(baylor, casts);
+            act(baylor, 149, 51);
+            act(baylor, 149, 51);
+            verify(casting, times(2)).cast(baylor, INVINCIBLE);
+            when(casting.isCasting(baylor, INVINCIBLE)).thenReturn(true);
+
+            act(baylor, 149, drawn);
+
+            verify(casting, never()).cast(baylor, BERSERK);
+            verify(casting, never()).cast(baylor, leader, STRONG_PUNCH);
+        }
+
+        @Test
+        void invincibility_shouldNotCount_whenTheCastDoesNotBegin() {
+            final Attackable baylor = beginTheFight();
+            when(casting.cast(baylor, INVINCIBLE)).thenReturn(false);
+            act(baylor, 199, 9);
+            assertMove(baylor, Move.INVINCIBLE);
+
+            percent = 99;
+            play.pass(HALF_A_MINUTE);
+            verify(casting, never()).end(any(), any());
+
+            clearInvocations(casting);
+            when(casting.cast(baylor, INVINCIBLE)).thenReturn(true);
+            assertTwiceInvincible_andThenBerserk(baylor);
+        }
+
+        @ParameterizedTest(name = "at {0} of 1,000 HP")
+        @ValueSource(ints = {149, 199})
+        void firstInvincibility_shouldEndAfterHalfAMinute(int hp) {
+            final Attackable baylor = beginTheFight();
             act(baylor, hp, 9);
             assertMove(baylor, Move.INVINCIBLE);
             when(casting.levelOn(baylor, INVINCIBLE.getSkillId())).thenReturn(1);
 
-            play.pass(Duration.ofSeconds(30).minus(A_MOMENT));
+            assertItIsEnded(baylor, 1);
+        }
+
+        @ParameterizedTest(name = "at {0} of 1,000 HP: ends {1} times")
+        @CsvSource({"199, 1", "149, 0"})
+        void secondInvincibility_shouldLastItsOwnTime_whenClawsHaveEndedTheFirst(int hp, int ends) {
+            final Attackable baylor = beginTheFight();
+            act(baylor, 199, 9);
+            when(baylor.isInvul()).thenReturn(true);
+            play.cast(leader, baylor, skill(WATER_DRAGON_CLAW));
+            play.cast(member, baylor, skill(WATER_DRAGON_CLAW));
+            verify(casting).end(baylor, INVINCIBLE);
+            percent = 99;
+            play.pass(Duration.ofSeconds(15));
+            clearInvocations(casting, speech);
+
+            act(baylor, hp, 9);
+            assertMove(baylor, Move.INVINCIBLE);
+
+            assertItIsEnded(baylor, ends);
+        }
+
+        private void assertItIsEnded(Attackable baylor, int times) {
+            play.pass(HALF_A_MINUTE.minus(A_MOMENT));
             verify(casting, never()).end(any(), any());
             play.pass(A_MOMENT);
 
-            verify(casting, times(ends)).end(baylor, INVINCIBLE);
+            verify(casting, times(times)).end(baylor, INVINCIBLE);
         }
 
         @Test

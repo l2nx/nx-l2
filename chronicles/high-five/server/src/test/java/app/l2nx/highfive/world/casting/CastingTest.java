@@ -1,0 +1,79 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.world.casting;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.stat.NpcStat;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class CastingTest {
+    private final Casting casting = new Casting();
+    private final Monster monster = mock(Monster.class);
+
+    @BeforeEach
+    void setUp() {
+        when(monster.isAttackable()).thenReturn(true);
+        when(monster.checkDoCastConditions(any())).thenReturn(true);
+        when(monster.getStat()).thenReturn(mock(NpcStat.class));
+        when(monster.asCreature()).thenReturn(monster);
+    }
+
+    private SkillHolder skillOnItself(int id) {
+        final Skill skill = mock(Skill.class);
+        when(skill.getId()).thenReturn(id);
+        when(skill.getTargetType()).thenReturn(TargetType.SELF);
+        when(skill.getTargetList(monster)).thenReturn(List.of(monster));
+        when(skill.getHitTime()).thenReturn(1_000);
+        final SkillHolder holder = mock(SkillHolder.class);
+        when(holder.getSkillId()).thenReturn(id);
+        when(holder.getSkill()).thenReturn(skill);
+        return holder;
+    }
+
+    @ParameterizedTest(name = "walks {0}: begins {1}")
+    @CsvSource({"true, false", "false, true"})
+    void cast_shouldTellWhetherItHasBegun(boolean walks, boolean begins) {
+        when(monster.isMoving()).thenReturn(walks);
+        final SkillHolder skill = skillOnItself(1);
+
+        final boolean hasBegun = WorldLoopExtension.<Boolean>callInPass(() -> casting.cast(monster, skill));
+
+        assertThat(hasBegun).isEqualTo(begins);
+    }
+
+    @Test
+    void isCasting_shouldBeTrue_onlyOfTheSkillWhoseCastRuns() {
+        final SkillHolder skill = skillOnItself(1);
+        final SkillHolder other = skillOnItself(2);
+
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(casting.isCasting(monster, skill)).isFalse();
+            casting.cast(monster, skill);
+
+            assertThat(casting.isCasting(monster, skill)).isTrue();
+            assertThat(casting.isCasting(monster, other)).isFalse();
+        });
+    }
+}

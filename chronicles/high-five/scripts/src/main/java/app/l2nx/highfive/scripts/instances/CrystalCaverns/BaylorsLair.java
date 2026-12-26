@@ -44,7 +44,6 @@ import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.ReflectionScope;
 import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.script.Cast;
 import app.l2nx.highfive.script.Kill;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -174,7 +173,6 @@ public final class BaylorsLair implements Script {
         lair.npc(on, GUIDE_BEHIND_A_BOSS, GUIDE_BEHIND_BAYLOR)
                 .link("TeleportOut", click -> movements.teleport(click.player(), OUTSIDE, 0));
         lair.npc(on, BAYLOR)
-                .castFinished(this::countInvincibility)
                 .skillSeen(this::useAClaw)
                 .died(baylor -> lair.of(baylor).fight.cancelAll())
                 .kill(this::slain);
@@ -318,6 +316,11 @@ public final class BaylorsLair implements Script {
     }
 
     private void act(Npc baylor) {
+        // Slowed down, he casts it for longer than the time between two moves, and another cast would take its place.
+        if (casting.isCasting(baylor, INVINCIBLE)) {
+            return;
+        }
+
         final double health = healthOf(baylor);
         final int draw = ClockBridge.random().nextInt(100);
         final boolean isStrengthened = isUnder(baylor, BERSERK) || isUnder(baylor, INVINCIBLE);
@@ -341,13 +344,23 @@ public final class BaylorsLair implements Script {
     }
 
     private void becomeInvincible(Npc baylor, double health) {
-        casting.cast(baylor, INVINCIBLE);
+        final boolean hasBegun = casting.cast(baylor, INVINCIBLE);
         speech.sayInShoutChat(baylor, NpcStringId.DEMON_KING_BELETH_GIVE_ME_THE_POWER_AAAHH);
+        if (!hasBegun) {
+            return;
+        }
 
         final Run run = lair.of(baylor);
         final boolean isTheLastResort = (run.timesInvincible == 1) && (health < 0.15);
+        run.timesInvincible++;
         if (!isTheLastResort) {
-            run.fight.after(INVINCIBLE_FOR, () -> casting.end(baylor, INVINCIBLE));
+            final int thisTime = run.timesInvincible;
+            run.fight.after(INVINCIBLE_FOR, () -> {
+                // Claws may have ended this one, and the next one has a time of its own.
+                if (run.timesInvincible == thisTime) {
+                    casting.end(baylor, INVINCIBLE);
+                }
+            });
         }
     }
 
@@ -355,12 +368,6 @@ public final class BaylorsLair implements Script {
         final List<Player> raiders = raidersInside(baylor);
         if (!raiders.isEmpty()) {
             casting.cast(baylor, oneOf(raiders), STRONG_PUNCH);
-        }
-    }
-
-    private void countInvincibility(Cast cast) {
-        if (cast.skill().getId() == INVINCIBLE.getSkillId()) {
-            lair.of(cast.npc()).timesInvincible++;
         }
     }
 

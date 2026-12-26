@@ -157,6 +157,7 @@ public final class NpcHooks {
                 (OnCreatureDeath death) -> handler.accept((Npc) death.target()));
     }
 
+    /** Only of a cast on a player or a summon, so never of one on the NPC itself. */
     public NpcHooks castFinished(Consumer<Cast> handler) {
         return listen(
                 "cast",
