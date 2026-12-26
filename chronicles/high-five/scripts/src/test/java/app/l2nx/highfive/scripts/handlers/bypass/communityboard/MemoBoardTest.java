@@ -41,6 +41,7 @@ import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("ServerConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class MemoBoardTest {

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -26,6 +27,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 // Static singletons read the datapack root on first use; a test running meanwhile would load them from this one.
 @ExtendWith(WorldLoopExtension.class)
 @Isolated
+@ResourceLock("ServerConfig")
 class ItemDataTest {
     @TempDir
     private Path datapack;

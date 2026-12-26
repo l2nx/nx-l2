@@ -28,6 +28,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("ServerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class MailBoardTest {
     // What the High Five client sends for its button.
@@ -42,7 +43,6 @@ class MailBoardTest {
         datapackRoot = ServerConfig.DATAPACK_ROOT;
         // The tests run in the datapack folder, the way the server reads its html.
         ServerConfig.DATAPACK_ROOT = new File(".").getCanonicalFile();
-        // The prefix of a player without a language of their own.
         WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().registerHandler(board));
     }
 

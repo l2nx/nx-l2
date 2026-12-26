@@ -38,7 +38,6 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -56,10 +55,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-// A real Player needs the static data and the database; the mock runs the real friend list, ignore list and html
-// action cache on the collections installed here, so a page admits exactly the bypasses it rendered.
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("ServerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class FriendsBoardTest {
     // What the High Five client sends for its button.
@@ -416,15 +414,5 @@ class FriendsBoardTest {
 
     private static String joined(IntStream ids) {
         return ids.mapToObj(String::valueOf).collect(Collectors.joining(","));
-    }
-
-    private void install(String name, Object value) {
-        try {
-            final Field field = Player.class.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(player, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

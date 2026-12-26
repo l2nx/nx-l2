@@ -30,6 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -39,6 +40,7 @@ import org.springframework.core.env.StandardEnvironment;
 
 /** Alone: it assigns every setting of the server, though it puts them all back. */
 @Isolated
+@ResourceLock("ServerConfig")
 class ConfigReloadTest {
     private final ConfigReload reload = (ConfigReload) ConfigLoader.reload();
     private final Map<Field, Object> before = reload.fields();
