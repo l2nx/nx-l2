@@ -1255,10 +1255,7 @@ public class TerritoryWarManager implements Siegable {
                 final long timeRemaining =
                         (twStart.getTimeInMillis() + settings.length().toMillis()) - ClockBridge.wallMillis();
                 if (timeRemaining > 3600000) {
-                    final MessageShownBuilder sm =
-                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S);
-                    sm.number(2);
-                    announceToParticipants(sm.build(), 0, 0);
+                    announceToParticipants(moreThanAnHourLeft(timeRemaining), 0, 0);
                     scheduledEndTWTask = WorldPartition.loop()
                             .schedule(new ScheduleEndTWTask(), timeRemaining - 3600000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 3600000) && (timeRemaining > 600000)) {
@@ -1295,6 +1292,18 @@ public class TerritoryWarManager implements Siegable {
             } catch (Exception e) {
                 log.error("", e);
             }
+        }
+
+        private static MessageShown moreThanAnHourLeft(long timeRemaining) {
+            // Rounded up: the first message comes a second after the beginning.
+            final long minutes = Math.ceilDiv(timeRemaining, 60000);
+            return minutes % 60 == 0
+                    ? MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S)
+                            .number(minutes / 60)
+                            .build()
+                    : MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S)
+                            .number(minutes)
+                            .build();
         }
     }
 

@@ -90,6 +90,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -887,6 +888,44 @@ class TerritoryWarManagerTest {
                                 MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S,
                                 MessageKey.S1_SECOND_S_TO_THE_END_OF_TERRITORY_WAR,
                                 MessageKey.TERRITORY_WAR_HAS_ENDED);
+            }
+
+            @ParameterizedTest
+            @CsvSource({
+                "PT2H, THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S, 2",
+                "PT3H, THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S, 3",
+                "PT90M, THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S, 90"
+            })
+            void startTask_shouldSayTheLengthOfTheWar_whenItHasBegun(Duration length, MessageKey message, int number) {
+                final TerritoryWarSettings.Badges badges =
+                        Setting.of(TerritoryWarSettings.class).get().badges();
+                ReflectionTestUtils.setField(
+                        manager, "settings", new TerritoryWarSettings(length, false, false, true, badges));
+
+                listening(() -> {
+                    reachTheUsualHour(Duration.ZERO);
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                });
+
+                verifyAnnounced(message, number);
+            }
+
+            @Test
+            void takeUp_shouldSayTheMinutesThatAreLeft_whenTheWarGoesOn() {
+                goDownInTheWarOf(now().minus(LENGTH.minusMinutes(83)));
+
+                listening(() -> {
+                    WorldLoopExtension.runInPass(manager::takeUp);
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                });
+
+                verifyAnnounced(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S, 83);
+            }
+
+            private void verifyAnnounced(MessageKey message, int number) {
+                verify(manager)
+                        .announceToParticipants(MessageShown.of(message, new MessageParam.Numeric(number)), 0, 0);
             }
 
             @Test
