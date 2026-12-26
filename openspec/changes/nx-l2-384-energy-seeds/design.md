@@ -185,7 +185,8 @@ The script keeps nothing: whether a seed is open is asked of its bean, and what 
 | --- | --- | --- | --- | --- | --- | --- |
 | Stone | 14016 | 14015 | 14017 | 14018 | 14020 | 14019 |
 
-**Clicks:** an energy seed answers with nothing. A Temporary Teleporter takes the player to `SeedOfDestruction.BEFORE_THE_GATE`.
+**Clicks:** an energy seed answers with nothing. A Temporary Teleporter takes the player to `SeedOfDestruction.BEFORE_THE_GATE` in the open
+world. It stands inside the four battles of the Mounted Troops too: the way leads out of the reflection, and a test clicks it from inside one.
 
 **Kept out:** of the zone 60009 while the Seed of Destruction is not open, to its `BEFORE_THE_GATE`; of 60010 while the Seed of Infinity is not at
 stage 3, to that of the other bean. One private method registers both ways for a zone, as the old script does:
