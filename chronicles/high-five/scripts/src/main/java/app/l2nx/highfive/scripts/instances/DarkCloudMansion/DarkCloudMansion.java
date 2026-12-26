@@ -26,113 +26,66 @@
  */
 package app.l2nx.highfive.scripts.instances.DarkCloudMansion;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.EntryRule;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Pack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import java.util.ArrayList;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Dark Cloud Mansion instance zone.
- */
-public class DarkCloudMansion extends InstanceScript {
-    // NPCs
-    private static int YIYEN = 32282;
-    private static int SOFaith = 32288; // Symbol of Faith
-    private static int SOAdversity = 32289; // Symbol of Adversity
-    private static int SOAdventure = 32290; // Symbol of Adventure
-    private static int SOTruth = 32291; // Symbol of Truth
-    private static int BSM = 32324; // Black Stone Monolith
-    private static int SC = 22402; // Shadow Column
+public final class DarkCloudMansion implements Script {
+    private static final int YIYEN = 32282;
+    private static final int SYMBOL_OF_TRUTH = 32291;
+    private static final int BLACK_STONE_MONOLITH = 32324;
+    private static final int SHADOW_COLUMN = 22402;
+    private static final int CASTALIA = 22264;
+    private static final int[] MINIONS_OF_BELETH = {22272, 22273, 22274};
+    private static final int[] SAMPLES_OF_BELETH = {18371, 18372, 18373, 18374, 18375, 18376, 18377};
 
-    // Mobs
-    private static int[] CCG = {18369, 18370}; // Chromatic Crystal Golem
-    private static int[] BM = {22272, 22273, 22274}; // Beleth's Minions
+    private static final int CONTAMINATED_CRYSTAL = 9690;
 
-    /** Which of them, x, y. */
-    private static final int[][] THIRD_ROOM = {
-        {1, 148765, 180450},
-        {2, 148865, 180190},
-        {1, 148995, 180190},
-        {0, 149090, 180450},
-        {1, 148995, 180705},
-        {2, 148865, 180705}
-    };
-
-    private static int[] HG = {22264, 22264}; // [22318,22319] #Hall Guards
-    private static int[] BS = {18371, 18372, 18373, 18374, 18375, 18376, 18377}; // Beleth's Samples
-    private static int[] TOKILL = {
-        18371,
-        18372,
-        18373,
-        18374,
-        18375,
-        18376,
-        18377,
-        // 22318,
-        // 22319,
-        22272,
-        22273,
-        22274,
-        18369,
-        18370,
-        22402,
-        22264
-    };
-
-    // Items
-    private static int CC = 9690; // Contaminated Crystal
-
-    // Misc
     private static final int TEMPLATE_ID = 9;
-    private static int D1 = 24230001; // Starting Room
-    private static int D2 = 24230002; // First Room
-    private static int D3 = 24230005; // Second Room
-    private static int D4 = 24230003; // Third Room
-    private static int D5 = 24230004; // Forth Room
-    private static int D6 = 24230006; // Fifth Room
-    private static int W1 = 24230007; // Wall 1
-    // private static int W2 = 24230008; // Wall 2
-    // private static int W3 = 24230009; // Wall 3
-    // private static int W4 = 24230010; // Wall 4
-    // private static int W5 = 24230011; // Wall 5
-    // private static int W6 = 24230012; // Wall 6
-    // private static int W7 = 24230013; // Wall 7
-    private static boolean noRndWalk = true;
-    private static NpcStringId[] spawnChat = {
-        NpcStringId.I_M_THE_REAL_ONE,
-        NpcStringId.PICK_ME,
-        NpcStringId.TRUST_ME,
-        NpcStringId.NOT_THAT_DUDE_I_M_THE_REAL_ONE,
-        NpcStringId.DON_T_BE_FOOLED_DON_T_BE_FOOLED_I_M_THE_REAL_ONE
-    };
-    private static NpcStringId[] decayChat = {
-        NpcStringId.I_M_THE_REAL_ONE_PHEW, NpcStringId.CAN_T_YOU_EVEN_FIND_OUT, NpcStringId.FIND_ME
-    };
-    private static NpcStringId[] successChat = {
-        NpcStringId.HUH_HOW_DID_YOU_KNOW_IT_WAS_ME,
-        NpcStringId.EXCELLENT_CHOICE_TEEHEE,
-        NpcStringId.YOU_VE_DONE_WELL,
-        NpcStringId.OH_VERY_SENSIBLE
-    };
-    private static NpcStringId[] faildChat = {NpcStringId.YOU_VE_BEEN_FOOLED, NpcStringId.SORRY_BUT_I_M_THE_FAKE_ONE};
-    // @formatter:off
-    // Second room - random monolith order
-    private static int[][] MonolithOrder = new int[][] {
+    private static final Location ENTRANCE = new Location(146534, 180464, -6117);
+    private static final Location EXIT = new Location(139968, 150367, -3111);
+    private static final int MOST_PLAYERS = 2;
+    private static final int LEAST_LEVEL = 78;
+    private static final int NEAR_THE_LEADER = 1_000;
+
+    /** So little that the first blow of somebody else can draw it off. */
+    private static final int WEAK_HATE = 1;
+
+    private static final int[][] ORDERS_OF_THE_MONOLITHS = {
         {1, 2, 3, 4, 5, 6},
         {6, 5, 4, 3, 2, 1},
         {4, 5, 6, 3, 2, 1},
@@ -147,31 +100,33 @@ public class DarkCloudMansion extends InstanceScript {
         {6, 4, 3, 1, 5, 2},
         {3, 5, 2, 4, 1, 6},
         {3, 2, 4, 5, 1, 6},
-        {5, 4, 3, 1, 6, 2},
+        {5, 4, 3, 1, 6, 2}
     };
 
-    // Second room - golem spawn locatons - random
-    private static int[][] GolemSpawn = new int[][] {
-        {CCG[0], 148060, 181389},
-        {CCG[1], 147910, 181173},
-        {CCG[0], 147810, 181334},
-        {CCG[1], 147713, 181179},
-        {CCG[0], 147569, 181410},
-        {CCG[1], 147810, 181517},
-        {CCG[0], 147805, 181281},
+    private static final Golem[] GOLEMS = {
+        new Golem(18369, new Location(148060, 181389, -6117)),
+        new Golem(18370, new Location(147910, 181173, -6117)),
+        new Golem(18369, new Location(147810, 181334, -6117)),
+        new Golem(18370, new Location(147713, 181179, -6117)),
+        new Golem(18369, new Location(147569, 181410, -6117)),
+        new Golem(18370, new Location(147810, 181517, -6117)),
+        new Golem(18369, new Location(147805, 181281, -6117))
     };
+    private static final int LOOK_OF_THE_RIGHT_STONE = 5441;
 
-    // forth room - random shadow column
-    private static int[][] ColumnRows = new int[][] {
+    private static final int WALLS = 7;
+    private static final int FIRST_WALL = 24230007;
+    private static final int[][] PATTERNS_OF_THE_COLUMNS = {
         {1, 1, 0, 1, 0},
         {0, 1, 1, 0, 1},
         {1, 0, 1, 1, 0},
         {0, 1, 0, 1, 1},
-        {1, 0, 1, 0, 1},
+        {1, 0, 1, 0, 1}
     };
 
-    // Fifth room - beleth order
-    private static int[][] Beleths = new int[][] {
+    private static final int CHANCE_OF_A_MINION = 12;
+
+    private static final int[][] PATTERNS_OF_THE_SAMPLES = {
         {1, 0, 1, 0, 1, 0, 0},
         {0, 0, 1, 0, 1, 1, 0},
         {0, 0, 0, 1, 0, 1, 1},
@@ -180,766 +135,395 @@ public class DarkCloudMansion extends InstanceScript {
         {0, 1, 0, 1, 0, 1, 0},
         {0, 0, 0, 1, 1, 1, 0},
         {1, 0, 1, 0, 0, 1, 0},
-        {0, 1, 1, 0, 0, 0, 1},
+        {0, 1, 1, 0, 0, 0, 1}
     };
-    // @formatter:on
 
-    private DarkCloudMansion() {
-        addFirstTalkId(BSM, SOTruth);
-        addStartNpc(YIYEN);
-        addTalkId(YIYEN, SOTruth);
-        addAttackId(SC);
-        addAttackId(BS);
-        addAttackId(CCG);
-        addKillId(TOKILL);
+    private static final int TRUE_SAMPLES = 3;
+    private static final int CHANCE_THAT_A_TRUE_ONE_SPEAKS = 95;
+    private static final int CHANCE_THAT_A_FALSE_ONE_SPEAKS = 67;
+    private static final Duration UNTIL_A_FOUND_ONE_VANISHES = Duration.ofMillis(1_500);
+    private static final Duration UNTIL_THE_TRUE_ONES_MOCK = Duration.ofSeconds(4);
+    private static final Duration UNTIL_THE_UNTOUCHED_ONES_VANISH = Duration.ofMillis(4_500);
+    private static final Duration UNTIL_THE_NEXT_ROUND = Duration.ofSeconds(6);
+
+    private static final NpcStringId[] LINES_AT_FIRST_SIGHT = {
+        NpcStringId.I_M_THE_REAL_ONE,
+        NpcStringId.PICK_ME,
+        NpcStringId.TRUST_ME,
+        NpcStringId.NOT_THAT_DUDE_I_M_THE_REAL_ONE,
+        NpcStringId.DON_T_BE_FOOLED_DON_T_BE_FOOLED_I_M_THE_REAL_ONE
+    };
+    private static final NpcStringId[] LINES_OF_A_FOUND_ONE = {
+        NpcStringId.HUH_HOW_DID_YOU_KNOW_IT_WAS_ME,
+        NpcStringId.EXCELLENT_CHOICE_TEEHEE,
+        NpcStringId.YOU_VE_DONE_WELL,
+        NpcStringId.OH_VERY_SENSIBLE
+    };
+    private static final NpcStringId[] LINES_OF_A_FALSE_ONE = {
+        NpcStringId.YOU_VE_BEEN_FOOLED, NpcStringId.SORRY_BUT_I_M_THE_FAKE_ONE
+    };
+    private static final NpcStringId[] LINES_OF_THE_MISSED_ONES = {
+        NpcStringId.I_M_THE_REAL_ONE_PHEW, NpcStringId.CAN_T_YOU_EVEN_FIND_OUT, NpcStringId.FIND_ME
+    };
+
+    private final Parties parties;
+    private final Items items;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Death death;
+    private final Speech speech;
+
+    private final ReflectionScope<Run> mansion;
+    private final ScriptState<CalledNpc> golems = ScriptState.of(CalledNpc.class, CalledNpc::new);
+    private final ScriptState<Column> columns = ScriptState.of(Column.class, Column::new);
+    private final ScriptState<Sample> samples = ScriptState.of(Sample.class, Sample::new);
+
+    private final List<Room> rooms = List.of(
+            Room.builder().filling(packOf("start")).door(24230001).build(),
+            Room.builder().filling(packOf("hall")).door(24230002).build(),
+            Room.builder().filling(packOf("firstRoom")).symbol("symbolOfFaith").build(),
+            Room.builder().filling(packOf("hall")).door(24230005).build(),
+            Room.builder()
+                    .filling(this::placeTheMonoliths)
+                    .symbol("symbolOfAdversity")
+                    .build(),
+            Room.builder().filling(packOf("hall")).door(24230003).build(),
+            Room.builder().filling(packOf("thirdRoom")).door(24230004).build(),
+            Room.builder()
+                    .filling(this::placeTheColumns)
+                    .symbol("symbolOfAdventure")
+                    .build(),
+            Room.builder().filling(packOf("thirdRoom")).door(24230006).build(),
+            Room.builder()
+                    .filling(this::placeTheSamples)
+                    .symbol("symbolOfTruth")
+                    .build());
+
+    /**
+     * @param door opens when the room is over; {@code null} for none
+     * @param symbol the group of the symbol that appears then; {@code null} for none
+     */
+    @Builder(toBuilder = true)
+    private record Room(Consumer<WorldObject> filling, Integer door, String symbol) {}
+
+    private record Golem(int npcId, Location place) {}
+
+    private static final class Run {
+        private int room;
+        private final Pack pack = new Pack();
+
+        private final int[] monoliths = new int[6];
+
+        private int touched;
+        private int openWalls;
+        private Round round;
     }
 
-    protected static class DMCNpc {
-        public Npc npc;
-        public boolean dead = false;
-        public Npc golem = null;
-        public int status = 0;
-        public int order = 0;
-        public int count = 0;
+    @RequiredArgsConstructor
+    private static final class Round {
+        private final int[] samples;
+        private int found;
+        private boolean lost;
+
+        private boolean over;
     }
 
-    protected static class DMCRoom {
-        public List<DMCNpc> npcList = new ArrayList<>();
-        public int counter = 0;
-        public int reset = 0;
-        public int founded = 0;
-        public int[] Order;
+    private static final class Column {
+        private int row;
+    }
+
+    private static final class Sample {
+        private boolean real;
+        private boolean struck;
+        /** Its kill is told, the body may still lie there. */
+        private boolean fallen;
+    }
+
+    DarkCloudMansion(
+            Reflections reflections,
+            Parties parties,
+            Items items,
+            Spawns spawns,
+            NpcAi ai,
+            Death death,
+            Speech speech) {
+        mansion = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        this.parties = parties;
+        this.items = items;
+        this.spawns = spawns;
+        this.ai = ai;
+        this.death = death;
+        this.speech = speech;
     }
 
     @Override
-    protected boolean checkConditions(Player player) {
-        final Party party = player.getParty();
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            return false;
-        }
-
-        if (party.getLeader() != player) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-
-        if (party.getMemberCount() > 2) {
-            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
-            return false;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                if (partyMember.getLevel() < 78) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return false;
-                }
-
-                if (!partyMember.isInsideRadius3D(player, 1000)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return false;
-                }
-            }
-        }
-
-        return true;
+    public void register(ScriptRegistration on) {
+        on.npc(YIYEN).talk(talk -> letIn(talk.player()));
+        mansion.npc(on, CASTALIA).kill(kill -> countTheKill(kill.npc()));
+        mansion.npc(on, MINIONS_OF_BELETH).kill(kill -> countTheKill(kill.npc()));
+        mansion.npc(on, BLACK_STONE_MONOLITH).firstTalk(this::touch);
+        // CalledNpc counts a dead golem as there only while somebody waits for its kill.
+        mansion.npc(on, 18369, 18370).kill(_ -> {});
+        mansion.npc(on, SHADOW_COLUMN).attack(this::strikeAColumn).kill(kill -> openAWall(kill.npc()));
+        mansion.npc(on, SAMPLES_OF_BELETH).attack(this::strikeASample).kill(kill -> buryASample(kill.npc()));
+        mansion.npc(on, SYMBOL_OF_TRUTH).firstTalk(this::giveTheCrystal).talk(this::letOut);
     }
 
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            runStartRoom(world);
-            final Party party = player.getParty();
-            if (party != null) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        if (partyMember.getQuestState(getName()) == null) {
-                            newQuestState(partyMember);
-                        }
+    private void letIn(Player player) {
+        final EntryOutcome outcome = mansion.enterTogether(
+                player,
+                parties.partyOf(player),
+                ENTRANCE,
+                this::mayBegin,
+                EntryRule.fromLevel(LEAST_LEVEL),
+                EntryRule.near(NEAR_THE_LEADER));
+        if (outcome == EntryOutcome.NEW) {
+            rooms.getFirst().filling().accept(player);
+        }
+    }
 
-                        world.addAllowed(partyMember);
-                        teleportPlayer(partyMember, new Location(146534, 180464, -6117), world.getInstanceId());
-                    }
-                }
-            }
+    private boolean mayBegin(Player player) {
+        final MessageKey refusal;
+        if (!player.isInParty()) {
+            refusal = MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER;
+        } else if (!parties.leadsParty(player)) {
+            refusal = MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER;
+        } else if (parties.partyOf(player).size() > MOST_PLAYERS) {
+            refusal = MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT;
         } else {
-            teleportPlayer(player, new Location(146534, 180464, -6117), world.getInstanceId());
+            return true;
+        }
+        player.tell(refusal);
+        return false;
+    }
+
+    private void goOn(WorldObject inside) {
+        final Run run = mansion.of(inside);
+        final Room done = rooms.get(run.room);
+        run.room++;
+        if (done.door() != null) {
+            mansion.openDoor(inside, done.door());
+        }
+        if (done.symbol() != null) {
+            mansion.spawnGroup(inside, done.symbol());
+        }
+        if (run.room < rooms.size()) {
+            rooms.get(run.room).filling().accept(inside);
         }
     }
 
-    protected void runStartRoom(InstanceWorld world) {
-        world.setStatus(0);
-        final DMCRoom startRoom = new DMCRoom();
-        DMCNpc thisNpc;
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[0], 146817, 180335, -6117, 0, false, 0, false, world.getInstanceId());
-        startRoom.npcList.add(thisNpc);
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[0], 146741, 180589, -6117, 0, false, 0, false, world.getInstanceId());
-        startRoom.npcList.add(thisNpc);
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        world.setParameter("StartRoom", startRoom);
+    private Consumer<WorldObject> packOf(String group) {
+        return inside -> mansion.of(inside).pack.add(mansion.spawnGroup(inside, group));
     }
 
-    protected void spawnHall(InstanceWorld world) {
-        final DMCRoom hall = new DMCRoom();
-        DMCNpc thisNpc;
-        world.getParameters().remove("Hall"); // remove room instance to avoid adding mob every time
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[1], 147217, 180112, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        hall.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[2], 147217, 180209, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        hall.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[1], 148521, 180112, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        hall.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[0], 148521, 180209, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        hall.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[1], 148525, 180910, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        hall.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[2], 148435, 180910, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        hall.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[1], 147242, 180910, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        hall.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BM[2], 147242, 180819, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        hall.npcList.add(thisNpc);
-
-        world.setParameter("Hall", hall);
-    }
-
-    protected void runHall(InstanceWorld world) {
-        spawnHall(world);
-        world.setStatus(1);
-        world.openDoor(D1);
-    }
-
-    protected void runFirstRoom(InstanceWorld world) {
-        final DMCRoom firstRoom = new DMCRoom();
-        DMCNpc thisNpc;
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(HG[1], 147842, 179837, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        firstRoom.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(HG[0], 147711, 179708, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        firstRoom.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(HG[1], 147842, 179552, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        firstRoom.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(HG[0], 147964, 179708, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        firstRoom.npcList.add(thisNpc);
-
-        world.setParameter("FirstRoom", firstRoom);
-        world.setStatus(2);
-        world.openDoor(D2);
-    }
-
-    protected void runHall2(InstanceWorld world) {
-        addSpawn(SOFaith, 147818, 179643, -6117, 0, false, 0, false, world.getInstanceId());
-        spawnHall(world);
-        world.setStatus(3);
-    }
-
-    protected void runSecondRoom(InstanceWorld world) {
-        final DMCRoom secondRoom = new DMCRoom();
-        DMCNpc thisNpc;
-
-        // TODO: find a better way to initialize to [1,0,0,0,0,0,0]
-        secondRoom.Order = new int[7];
-        secondRoom.Order[0] = 1;
-        for (int i = 1; i < 7; i++) {
-            secondRoom.Order[i] = 0;
-        }
-
-        final int i = getRandom(MonolithOrder.length);
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BSM, 147800, 181150, -6117, 0, false, 0, false, world.getInstanceId());
-        thisNpc.order = MonolithOrder[i][0];
-        secondRoom.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BSM, 147900, 181215, -6117, 0, false, 0, false, world.getInstanceId());
-        thisNpc.order = MonolithOrder[i][1];
-        secondRoom.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BSM, 147900, 181345, -6117, 0, false, 0, false, world.getInstanceId());
-        thisNpc.order = MonolithOrder[i][2];
-        secondRoom.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BSM, 147800, 181410, -6117, 0, false, 0, false, world.getInstanceId());
-        thisNpc.order = MonolithOrder[i][3];
-        secondRoom.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BSM, 147700, 181345, -6117, 0, false, 0, false, world.getInstanceId());
-        thisNpc.order = MonolithOrder[i][4];
-        secondRoom.npcList.add(thisNpc);
-
-        thisNpc = new DMCNpc();
-        thisNpc.npc = addSpawn(BSM, 147700, 181215, -6117, 0, false, 0, false, world.getInstanceId());
-        thisNpc.order = MonolithOrder[i][5];
-        secondRoom.npcList.add(thisNpc);
-
-        world.setParameter("SecondRoom", secondRoom);
-        world.setStatus(4);
-        world.openDoor(D3);
-    }
-
-    protected void runHall3(InstanceWorld world) {
-        addSpawn(SOAdversity, 147808, 181281, -6117, 16383, false, 0, false, world.getInstanceId());
-        spawnHall(world);
-        world.setStatus(5);
-    }
-
-    /** An entry of its own for each: the room is clear when all six are dead. */
-    private void spawnBelethSamples(InstanceWorld world, DMCRoom room) {
-        for (int[] place : THIRD_ROOM) {
-            final DMCNpc sample = new DMCNpc();
-            sample.npc = addSpawn(BM[place[0]], place[1], place[2], -6117, 0, false, 0, false, world.getInstanceId());
-            if (noRndWalk) {
-                sample.npc.setRandomWalking(false);
-            }
-
-            room.npcList.add(sample);
+    private void countTheKill(Npc guard) {
+        if (mansion.of(guard).pack.fell(guard)) {
+            goOn(guard);
         }
     }
 
-    protected void runThirdRoom(InstanceWorld world) {
-        final DMCRoom thirdRoom = new DMCRoom();
-        spawnBelethSamples(world, thirdRoom);
-        world.setParameter("ThirdRoom", thirdRoom);
-        world.setStatus(6);
-        world.openDoor(D4);
+    private void placeTheMonoliths(WorldObject inside) {
+        final Run run = mansion.of(inside);
+        final List<Npc> stones = mansion.spawnGroup(inside, "monoliths");
+        final int[] numbers = oneOf(ORDERS_OF_THE_MONOLITHS);
+        for (int i = 0; i < numbers.length; i++) {
+            run.monoliths[numbers[i] - 1] = stones.get(i).getObjectId();
+        }
     }
 
-    protected void runThirdRoom2(InstanceWorld world) {
-        addSpawn(SOAdventure, 148910, 178397, -6117, 16383, false, 0, false, world.getInstanceId());
-        final DMCRoom thirdRoom = new DMCRoom();
-        spawnBelethSamples(world, thirdRoom);
-        world.setParameter("ThirdRoom2", thirdRoom);
-        world.setStatus(8);
-    }
-
-    protected void runForthRoom(InstanceWorld world) {
-        final DMCRoom forthRoom = new DMCRoom();
-        forthRoom.counter = 0;
-        DMCNpc thisNpc;
-        final int[] temp = new int[7];
-        final int[][] templist = new int[7][5];
-        int xx = 0;
-        for (int i = 0; i < 7; i++) {
-            temp[i] = getRandom(ColumnRows.length);
-        }
-
-        for (int i = 0; i < 7; i++) {
-            templist[i] = ColumnRows[temp[i]];
-        }
-
-        for (int x = 148660; x < 149285; x += 125) {
-            int yy = 0;
-            for (int y = 179280; y > 178405; y -= 125) {
-                thisNpc = new DMCNpc();
-                thisNpc.npc = addSpawn(SC, x, y, -6115, 16215, false, 0, false, world.getInstanceId());
-                thisNpc.npc.disableCoreAI(true);
-                thisNpc.status = templist[yy][xx];
-                thisNpc.order = yy;
-                forthRoom.npcList.add(thisNpc);
-                yy++;
-            }
-
-            xx++;
-        }
-
-        // TODO: unify this into previous loop
-        for (DMCNpc npc : forthRoom.npcList) {
-            if (npc.status == 0) {
-                npc.npc.setInvul(true);
-            }
-        }
-
-        world.setParameter("ForthRoom", forthRoom);
-        world.setStatus(7);
-        world.openDoor(D5);
-    }
-
-    protected void runFifthRoom(InstanceWorld world) {
-        spawnFifthRoom(world);
-        world.setStatus(9);
-        world.openDoor(D6);
-    }
-
-    private void spawnFifthRoom(InstanceWorld world) {
-        final DMCRoom fifthRoom = new DMCRoom();
-        DMCNpc thisNpc;
-        int idx = 0;
-        final int[] temp = Beleths[getRandom(Beleths.length)];
-        fifthRoom.reset = 0;
-        fifthRoom.founded = 0;
-        for (int x = 148720; x < 149175; x += 65) {
-            thisNpc = new DMCNpc();
-            thisNpc.npc = addSpawn(BS[idx], x, 182145, -6117, 48810, false, 0, false, world.getInstanceId());
-            thisNpc.npc.setRandomWalking(false);
-            thisNpc.npc.disableCoreAI(true);
-            thisNpc.order = idx;
-            thisNpc.status = temp[idx];
-            thisNpc.count = 0;
-            fifthRoom.npcList.add(thisNpc);
-            if ((temp[idx] == 1) && (getRandom(100) < 95)) {
-                thisNpc.npc.say(ChatType.GENERAL, getRandomEntry(spawnChat));
-            } else if ((temp[idx] != 1) && (getRandom(100) < 67)) {
-                thisNpc.npc.say(ChatType.GENERAL, getRandomEntry(spawnChat));
-            }
-
-            idx++;
-        }
-
-        world.setParameter("FifthRoom", fifthRoom);
-    }
-
-    protected boolean checkKillProgress(Npc npc, DMCRoom room) {
-        boolean cont = true;
-        for (DMCNpc npcobj : room.npcList) {
-            if (npcobj.npc == npc) {
-                npcobj.dead = true;
-            }
-
-            if (!npcobj.dead) {
-                cont = false;
-            }
-        }
-
-        return cont;
-    }
-
-    protected void spawnRndGolem(InstanceWorld world, DMCNpc npc) {
-        if (npc.golem != null) {
+    private void touch(Talk talk) {
+        final Npc stone = talk.npc();
+        final Run run = mansion.of(stone);
+        if (stone.getObjectId() != run.monoliths[run.touched]) {
+            callAGolem(stone, talk.player());
             return;
         }
-
-        final int i = getRandom(GolemSpawn.length);
-        final int mobId = GolemSpawn[i][0];
-        final int x = GolemSpawn[i][1];
-        final int y = GolemSpawn[i][2];
-        npc.golem = addSpawn(mobId, x, y, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            npc.golem.setRandomWalking(false);
+        Replication.emit(stone, SkillAnimationPlayed.of(stone, LOOK_OF_THE_RIGHT_STONE, 1, 1));
+        run.touched++;
+        if (run.touched == run.monoliths.length) {
+            stillThere(run.monoliths).forEach(spawns::despawn);
+            goOn(stone);
         }
     }
 
-    protected void checkStone(Npc npc, int[] order, DMCNpc npcObj, InstanceWorld world) {
-        for (int i = 1; i < 7; i++) {
-            // if there is a non zero value in the precedent step, the sequence is ok
-            if ((order[i] == 0) && (order[i - 1] != 0) && (npcObj.order == i) && (npcObj.status == 0)) {
-                order[i] = 1;
-                npcObj.status = 1;
-                npcObj.dead = true;
-                Replication.emit(npc, SkillAnimationPlayed.of(npc, 5441, 1, 1));
-                return;
-            }
+    private void callAGolem(Npc stone, Player player) {
+        final CalledNpc called = golems.of(stone);
+        if (called.isThere()) {
+            return;
         }
-
-        spawnRndGolem(world, npcObj);
+        final Golem kind = oneOf(GOLEMS);
+        final Npc golem = spawns.spawn(kind.npcId(), kind.place(), stone.getInstanceId());
+        ai.letWander(golem, false);
+        called.set(golem, player);
     }
 
-    protected void endInstance(InstanceWorld world) {
-        world.setStatus(10);
-        addSpawn(SOTruth, 148911, 181940, -6117, 16383, false, 0, false, world.getInstanceId());
-        world.getParameters().remove("StartRoom");
-        world.getParameters().remove("Hall");
-        world.getParameters().remove("FirstRoom");
-        world.getParameters().remove("SecondRoom");
-        world.getParameters().remove("ThirdRoom");
-        world.getParameters().remove("ForthRoom");
-        world.getParameters().remove("FifthRoom");
-    }
-
-    protected void checkBelethSample(InstanceWorld world, Npc npc, Player player) {
-        final DMCRoom fifthRoom = world.getParameters().getObject("FifthRoom", DMCRoom.class);
-        for (DMCNpc mob : fifthRoom.npcList) {
-            if (mob.npc == npc) {
-                if (mob.count == 0) {
-                    mob.count = 1;
-                    if (mob.status == 1) {
-                        mob.npc.say(ChatType.NPC_GENERAL, getRandomEntry(successChat));
-                        fifthRoom.founded += 1;
-                        startQuestTimer("decayMe", 1500, npc, player);
-                    } else {
-                        fifthRoom.reset = 1;
-                        mob.npc.disableCoreAI(false);
-                        mob.npc.getAI().setIntentionAttack(player);
-                        mob.npc.say(ChatType.NPC_GENERAL, getRandomEntry(faildChat));
-                        startQuestTimer("decayChatBelethSamples", 4000, npc, player);
-                        startQuestTimer("decayBelethSamples", 4500, npc, player);
-                    }
-                } else {
-                    return;
+    private void placeTheColumns(WorldObject inside) {
+        for (int row = 0; row < WALLS; row++) {
+            final int[] pattern = oneOf(PATTERNS_OF_THE_COLUMNS);
+            for (int i = 0; i < pattern.length; i++) {
+                final Location place = new Location(148660 + (125 * i), 179280 - (125 * row), -6115, 16215);
+                final Npc column = spawns.spawn(SHADOW_COLUMN, place, inside.getInstanceId());
+                ai.pause(column);
+                columns.of(column).row = row;
+                if (pattern[i] == 0) {
+                    death.prevent(column);
                 }
             }
         }
     }
 
-    protected void killedBelethSample(InstanceWorld world, Npc npc) {
-        int decayedSamples = 0;
-        final DMCRoom fifthRoom = world.getParameters().getObject("FifthRoom", DMCRoom.class);
-        for (DMCNpc mob : fifthRoom.npcList) {
-            if (mob.npc == npc) {
-                decayedSamples += 1;
-                mob.count = 2;
-            } else {
-                if (mob.count == 2) {
-                    decayedSamples += 1;
-                }
-            }
+    private void strikeAColumn(Attack attack) {
+        final Npc column = attack.npc();
+        if (mansion.of(column).openWalls == WALLS) {
+            return;
         }
+        final Player player = attack.player();
+        if (column.isCoreAIDisabled()) {
+            wake(column, player);
+        }
+        if (column.isInvul() && happens(CHANCE_OF_A_MINION)) {
+            final int minion = MINIONS_OF_BELETH[ClockBridge.random().nextInt(MINIONS_OF_BELETH.length)];
+            spawns.spawn(minion, new Location(player.getX(), player.getY(), player.getZ()), column.getInstanceId());
+        }
+    }
 
-        if (fifthRoom.reset == 1) {
-            for (DMCNpc mob : fifthRoom.npcList) {
-                if ((mob.count == 0) || ((mob.status == 1) && (mob.count != 2))) {
-                    decayedSamples += 1;
-                    mob.npc.decayMe();
-                    mob.count = 2;
-                }
-            }
+    private void openAWall(Npc column) {
+        final Run run = mansion.of(column);
+        if (columns.of(column).row != run.openWalls) {
+            return;
+        }
+        mansion.openDoor(column, FIRST_WALL + run.openWalls);
+        run.openWalls++;
+        if (run.openWalls == WALLS) {
+            goOn(column);
+        }
+    }
 
-            if (decayedSamples == 7) {
-                startTimerAfterDeath("respawnFifth", 6000, npc, null);
-            }
+    private void wake(Npc npc, Player player) {
+        ai.resume(npc);
+        ai.attack(npc, player, WEAK_HATE);
+    }
+
+    private void placeTheSamples(WorldObject inside) {
+        final int[] pattern = oneOf(PATTERNS_OF_THE_SAMPLES);
+        mansion.of(inside).round = new Round(IntStream.range(0, pattern.length)
+                .map(i -> placeASample(inside, i, pattern[i] == 1).getObjectId())
+                .toArray());
+    }
+
+    private Npc placeASample(WorldObject inside, int number, boolean real) {
+        final Location place = new Location(148720 + (65 * number), 182145, -6117, 48810);
+        final Npc sample = spawns.spawn(SAMPLES_OF_BELETH[number], place, inside.getInstanceId());
+        ai.letWander(sample, false);
+        ai.pause(sample);
+        samples.of(sample).real = real;
+        if (happens(real ? CHANCE_THAT_A_TRUE_ONE_SPEAKS : CHANCE_THAT_A_FALSE_ONE_SPEAKS)) {
+            speech.sayInGeneralChat(sample, oneOf(LINES_AT_FIRST_SIGHT));
+        }
+        return sample;
+    }
+
+    private void strikeASample(Attack attack) {
+        final Npc npc = attack.npc();
+        // A blow is told in the pass after it: the sample may have vanished, and what was known of it with it.
+        if (npc.isDecayed()) {
+            return;
+        }
+        final Sample sample = samples.of(npc);
+        if (sample.struck) {
+            return;
+        }
+        sample.struck = true;
+        final Round round = mansion.of(npc).round;
+        if (sample.real) {
+            find(npc, round);
         } else {
-            if ((fifthRoom.reset == 0) && (fifthRoom.founded == 3)) {
-                for (DMCNpc mob : fifthRoom.npcList) {
-                    mob.npc.decayMe();
-                }
-
-                endInstance(world);
-            }
+            lose(npc, attack.player(), round);
         }
     }
 
-    protected boolean allStonesDone(InstanceWorld world) {
-        final DMCRoom secondRoom = world.getParameters().getObject("SecondRoom", DMCRoom.class);
-        for (DMCNpc mob : secondRoom.npcList) {
-            if (mob.dead) {
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
+    private void find(Npc sample, Round round) {
+        speech.say(sample, oneOf(LINES_OF_A_FOUND_ONE));
+        round.found++;
+        mansion.timers(sample).after(UNTIL_A_FOUND_ONE_VANISHES, () -> {
+            spawns.despawn(sample);
+            endOnceAllAreFound(sample, round);
+        });
     }
 
-    protected void removeMonoliths(InstanceWorld world) {
-        final DMCRoom secondRoom = world.getParameters().getObject("SecondRoom", DMCRoom.class);
-        for (DMCNpc mob : secondRoom.npcList) {
-            mob.npc.decayMe();
-        }
+    private void lose(Npc sample, Player player, Round round) {
+        round.lost = true;
+        wake(sample, player);
+        speech.say(sample, oneOf(LINES_OF_A_FALSE_ONE));
+        final TimerScope timers = mansion.timers(sample);
+        timers.after(
+                UNTIL_THE_TRUE_ONES_MOCK,
+                () -> stillThere(round.samples)
+                        .filter(other -> samples.of(other).real)
+                        .forEach(other -> speech.say(other, oneOf(LINES_OF_THE_MISSED_ONES))));
+        timers.after(
+                UNTIL_THE_UNTOUCHED_ONES_VANISH,
+                () -> stillThere(round.samples)
+                        .filter(other -> !samples.of(other).struck)
+                        .forEach(spawns::despawn));
     }
 
-    protected void chkShadowColumn(InstanceWorld world, Npc npc) {
-        final DMCRoom forthRoom = world.getParameters().getObject("ForthRoom", DMCRoom.class);
-        for (DMCNpc mob : forthRoom.npcList) {
-            if (mob.npc == npc) {
-                for (int i = 0; i < 7; i++) {
-                    if ((mob.order == i) && (forthRoom.counter == i)) {
-                        world.openDoor(W1 + i);
-                        forthRoom.counter += 1;
-                        if (forthRoom.counter == 7) {
-                            runThirdRoom2(world);
-                        }
-                    }
-                }
-            }
+    private void endOnceAllAreFound(WorldObject inside, Round round) {
+        if (round.over || round.lost || (round.found < TRUE_SAMPLES)) {
+            return;
         }
+        round.over = true;
+        stillThere(round.samples).forEach(spawns::despawn);
+        goOn(inside);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (npc == null) {
-            return "";
-        }
-
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world == null) {
-            return "";
-        }
-
-        final DMCRoom fifthRoom = world.getParameters().getObject("FifthRoom", DMCRoom.class);
-        if (fifthRoom != null) {
-            if (event.equalsIgnoreCase("decayMe")) {
-                for (DMCNpc mob : fifthRoom.npcList) {
-                    if ((mob.npc == npc) || ((fifthRoom.reset == 0) && (fifthRoom.founded == 3))) {
-                        mob.npc.decayMe();
-                        mob.count = 2;
-                    }
-                }
-
-                if ((fifthRoom.reset == 0) && (fifthRoom.founded == 3)) {
-                    endInstance(world);
-                }
-            } else if (event.equalsIgnoreCase("decayBelethSamples")) {
-                for (DMCNpc mob : fifthRoom.npcList) {
-                    if (mob.count == 0) {
-                        mob.npc.decayMe();
-                        mob.count = 2;
-                    }
-                }
-            } else if (event.equalsIgnoreCase("decayChatBelethSamples")) {
-                for (DMCNpc mob : fifthRoom.npcList) {
-                    if (mob.status == 1) {
-                        mob.npc.say(ChatType.NPC_GENERAL, getRandomEntry(decayChat));
-                    }
-                }
-            } else if (event.equalsIgnoreCase("respawnFifth")) {
-                spawnFifthRoom(world);
-            }
-        }
-
-        return "";
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            if (world.getStatus() == 0) {
-                if (checkKillProgress(npc, world.getParameters().getObject("StartRoom", DMCRoom.class))) {
-                    runHall(world);
-                }
-            }
-
-            if (world.getStatus() == 1) {
-                if (checkKillProgress(npc, world.getParameters().getObject("Hall", DMCRoom.class))) {
-                    runFirstRoom(world);
-                }
-            }
-
-            if (world.getStatus() == 2) {
-                if (checkKillProgress(npc, world.getParameters().getObject("FirstRoom", DMCRoom.class))) {
-                    runHall2(world);
-                }
-            }
-
-            if (world.getStatus() == 3) {
-                if (checkKillProgress(npc, world.getParameters().getObject("Hall", DMCRoom.class))) {
-                    runSecondRoom(world);
-                }
-            }
-
-            if (world.getStatus() == 4) {
-                final DMCRoom secondRoom = world.getParameters().getObject("SecondRoom", DMCRoom.class);
-                for (DMCNpc mob : secondRoom.npcList) {
-                    if (mob.golem == npc) {
-                        mob.golem = null;
-                    }
-                }
-            }
-
-            if (world.getStatus() == 5) {
-                if (checkKillProgress(npc, world.getParameters().getObject("Hall", DMCRoom.class))) {
-                    runThirdRoom(world);
-                }
-            }
-
-            if (world.getStatus() == 6) {
-                if (checkKillProgress(npc, world.getParameters().getObject("ThirdRoom", DMCRoom.class))) {
-                    runForthRoom(world);
-                }
-            }
-
-            if (world.getStatus() == 7) {
-                chkShadowColumn(world, npc);
-            }
-
-            if (world.getStatus() == 8) {
-                if (checkKillProgress(npc, world.getParameters().getObject("ThirdRoom2", DMCRoom.class))) {
-                    runFifthRoom(world);
-                }
-            }
-
-            if (world.getStatus() == 9) {
-                killedBelethSample(world, npc);
-            }
-        }
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            if (world.getStatus() == 7) {
-                final DMCRoom forthRoom = world.getParameters().getObject("ForthRoom", DMCRoom.class);
-                for (DMCNpc mob : forthRoom.npcList) {
-                    if (mob.npc == npc) {
-                        if (mob.npc.isCoreAIDisabled()) {
-                            mob.npc.disableCoreAI(false);
-                            mob.npc.getAI().setIntentionAttack(attacker);
-                        }
-
-                        if (mob.npc.isInvul() && (getRandom(100) < 12)) {
-                            addSpawn(
-                                    getRandomEntry(BM),
-                                    attacker.getX(),
-                                    attacker.getY(),
-                                    attacker.getZ(),
-                                    0,
-                                    false,
-                                    0,
-                                    false,
-                                    world.getInstanceId());
-                        }
-                    }
-                }
-            }
-
-            if (world.getStatus() == 9) {
-                checkBelethSample(world, npc, attacker);
-            }
-        }
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            if (world.getStatus() == 4) {
-                final DMCRoom secondRoom = world.getParameters().getObject("SecondRoom", DMCRoom.class);
-                for (DMCNpc mob : secondRoom.npcList) {
-                    if (mob.npc == npc) {
-                        checkStone(npc, secondRoom.Order, mob, world);
-                    }
-                }
-
-                if (allStonesDone(world)) {
-                    removeMonoliths(world);
-                    runHall3(world);
-                }
-            }
-
-            if ((npc.getId() == SOTruth) && (world.getStatus() == 10)) {
-                npc.showChatWindow(player);
-
-                if (!hasQuestItems(player, CC)) {
-                    giveItems(player, CC, 1);
-                }
-            }
-        }
-
-        return "";
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final int npcId = npc.getId();
-        if (npcId == YIYEN) {
-            enterInstance(player, TEMPLATE_ID);
+    private void buryASample(Npc fallen) {
+        samples.of(fallen).fallen = true;
+        final Round round = mansion.of(fallen).round;
+        if (round.lost) {
+            leaveOnlyWhoFights(fallen, round);
         } else {
-            final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-            if (world == null) {
-                return "";
-            }
-
-            if (npcId == SOTruth) {
-                if (world.isAllowed(player)) {
-                    world.removeAllowed(player);
-                }
-
-                teleportPlayer(player, new Location(139968, 150367, -3111), 0);
-                final int instanceId = npc.getInstanceId();
-                final Instance instance = InstanceManager.getInstance().getInstance(instanceId);
-                if (instance.getPlayerCount() == 0) {
-                    InstanceManager.getInstance().destroyInstance(instanceId);
-                }
-
-                return "";
-            }
+            endOnceAllAreFound(fallen, round);
         }
-
-        return "";
     }
 
-    public static void main(String[] args) {
-        new DarkCloudMansion();
+    private void leaveOnlyWhoFights(Npc fallen, Round round) {
+        stillThere(round.samples)
+                .filter(other -> samples.of(other).real || !samples.of(other).struck)
+                .forEach(spawns::despawn);
+        if (!round.over && stillThere(round.samples).allMatch(other -> samples.of(other).fallen)) {
+            round.over = true;
+            mansion.timers(fallen).after(UNTIL_THE_NEXT_ROUND, () -> placeTheSamples(fallen));
+        }
+    }
+
+    private void giveTheCrystal(Talk talk) {
+        talk.open("32291.htm");
+        if (!items.has(talk.player(), CONTAMINATED_CRYSTAL)) {
+            items.give(talk.player(), CONTAMINATED_CRYSTAL, 1);
+        }
+    }
+
+    private void letOut(Talk talk) {
+        final Player player = talk.player();
+        if (mansion.playersInside(talk.npc()).equals(List.of(player))) {
+            mansion.closeOnceEmpty(talk.npc());
+        }
+        mansion.leave(player, EXIT);
+    }
+
+    private static Stream<Npc> stillThere(int[] handles) {
+        return Arrays.stream(handles)
+                .mapToObj(World::findObject)
+                .filter(Objects::nonNull)
+                .map(Npc.class::cast);
+    }
+
+    private static boolean happens(int percent) {
+        return ClockBridge.random().nextInt(100) < percent;
+    }
+
+    private static <T> T oneOf(T[] all) {
+        return all[ClockBridge.random().nextInt(all.length)];
     }
 }
