@@ -178,6 +178,8 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
         final TerritoryWarManager war = TerritoryWarManager.getInstance();
         if (war.isTWInProgress()) {
             activeChar.sendSysMessage("A territory war is in progress already.");
+        } else if (war.getAllTerritories().size() < 2) {
+            activeChar.sendSysMessage("A territory war needs two castles that have an owner.");
         } else {
             war.setTWStartTimeInMillis(ClockBridge.wallMillis());
         }

@@ -23,6 +23,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.Date;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -108,6 +111,11 @@ class AdminTerritoryWarTest {
 
     @Nested
     class TerritoryWarStart {
+        private void giveOwnersToCastles(int castles) {
+            when(war.getAllTerritories())
+                    .thenReturn(Collections.nCopies(castles, mock(TerritoryWarManager.Territory.class)));
+        }
+
         @Test
         void territoryWarStart_shouldKeepTheBeginningAndSaySo_whenAWarRuns() {
             when(war.isTWInProgress()).thenReturn(true);
@@ -118,8 +126,21 @@ class AdminTerritoryWarTest {
             verify(master).sendSysMessage("A territory war is in progress already.");
         }
 
+        @ParameterizedTest(name = "castles with an owner: {0}")
+        @ValueSource(ints = {0, 1})
+        void territoryWarStart_shouldKeepTheBeginningAndSaySo_whenFewerThanTwoCastlesHaveAnOwner(int castles) {
+            giveOwnersToCastles(castles);
+
+            new AdminTerritoryWar().onCommand("admin_territory_war_start", master);
+
+            verify(war, never()).setTWStartTimeInMillis(anyLong());
+            verify(master).sendSysMessage("A territory war needs two castles that have an owner.");
+        }
+
         @Test
-        void territoryWarStart_shouldSetTheBeginningToNow_whenNoWarRuns() {
+        void territoryWarStart_shouldSetTheBeginningToNow_whenTwoCastlesHaveAnOwner() {
+            giveOwnersToCastles(2);
+
             new AdminTerritoryWar().onCommand("admin_territory_war_start", master);
 
             verify(war).setTWStartTimeInMillis(ClockBridgeExtension.WALL_START.toEpochMilli());
