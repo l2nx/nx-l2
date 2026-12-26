@@ -39,7 +39,8 @@ only. The territory keeps the dead outpost: the clan restarts at its place, cann
 again.
 
 **Repair.** `removeClanFlag` also empties the headquarters of the territory whose outpost is the one that has died. It looks for the outpost itself, not
-for the castle of the clan: a clan can lose its castle in the war.
+for the castle of the clan: a clan can lose its castle in the war. The dead outpost also leaves the world at once, as a dead flag of a castle siege does:
+a game master cannot revive one that the war no longer knows.
 
 **Test.** `SiegeFlagTest`: a clan has a flag and an outpost. The outpost dies: the clan has no headquarters, `headquartersRows` names only the flag, and
 the flag stays. Red before. The flag dies: the outpost stays.
@@ -124,13 +125,13 @@ refuses. A date in the past is refused as today.
 
 **Who else calls `addNewSpawn`.** Only the load of the manager, for the 188 bosses of `RaidBossSpawns.xml`. `//spawn` refuses all of these, for the
 manager knows them. What is left for the command are the other 156 raid bosses: those of dungeons and scripts, some that stand nowhere, and five of the
-ordinary spawn files (25721, 29030, 29033, 29036, 29037), which come back by their own spawn. The manager stores none of them over a restart
+ordinary spawn files (25721, 29030, 29033, 29036, 29037), whose rows bring nobody: `SpawnData` leaves out raid bosses (l2nx/nx-l2#974). The manager stores none of them over a restart
 (`stateRows`), and nothing else does.
 
 **Repair.** A raid boss that a game master brings is a temporary one, and nobody remembers it. In `AdminSpawn`:
 
 - `//spawn` brings it as it brings every other NPC (`bring`). The branch with `addNewSpawn` and the two delays goes;
-- `bring` ends the respawn of a raid boss. So it comes once with `//spawnat` and `//circlespawn` too, where it was back after a minute.
+- `bring` ends the respawn of a raid boss and sets its delay to 0, so that the windows with NPC information promise no return. So it comes once with `//spawnat` and `//circlespawn` too, where it was back after a minute.
 
 The refusals stay: a boss the manager knows, and more than one of a kind with one command.
 
@@ -145,7 +146,7 @@ ended after it has come, and the manager is not told. Red before. An ordinary NP
 
 **Noticed.** Two `//spawn` one after the other bring two of such a boss, as `//spawnat` does today. It comes with its full health. Its death gives what
 it gives today, drop and raid points. After it nothing is planned and nothing is written: `updateStatus` passes over a boss the manager does not know.
-One of the five comes back by its own spawn as before. As with every NPC of these commands, the place stays in the list of spawns until a restart.
+As with every NPC of these commands, the place stays in the list of spawns until a restart.
 
 ### 3.2 `//spawn_misc`
 
