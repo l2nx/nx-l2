@@ -736,28 +736,46 @@ class AdminSpawnTest {
         verify(player).sendSysMessage("Created Greyclaw Kutus on 7");
     }
 
-    @Test
-    void spawn_shouldRefuseSeveralOfARaidBoss() {
+    @ParameterizedTest
+    @ValueSource(strings = {"admin_spawnat 25001 1 2 3", "admin_circlespawn 25001 1 100"})
+    void spawnAtAPlace_shouldBringARaidBoss_whenItsManagerDoesNotKnowIt(String command) {
         raidBossTemplate();
 
-        command("admin_spawn 25001 5");
+        command(command);
 
-        verify(player).sendSysMessage("There can be only one Greyclaw Kutus: the count must be 1.");
-        verify(player, times(1)).sendSysMessage(anyString());
+        verify(onlySpawn()).init();
+        verify(spawnTable).addSpawn(onlySpawn());
         verify(raidBosses, never()).addNewSpawn(any(), anyLong(), anyDouble(), anyDouble());
-        verifyNoInteractions(spawnTable);
     }
 
-    @Test
-    void spawn_shouldRefuseASecondRaidBoss() {
-        template(RAID_BOSS, "Greyclaw Kutus");
+    @ParameterizedTest
+    @ValueSource(strings = {"admin_spawn 25001 5", "admin_circlespawn 25001 3 100"})
+    void spawn_shouldRefuseSeveralOfARaidBoss(String command) {
+        raidBossTemplate();
+
+        command(command);
+
+        assertRaidBossRefused("There can be only one Greyclaw Kutus: the count must be 1.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"admin_spawn 25001", "admin_spawnat 25001 1 2 3", "admin_circlespawn 25001 1 100"})
+    void spawn_shouldRefuseASecondRaidBoss(String command) {
+        raidBossTemplate();
         when(raidBosses.isDefined(RAID_BOSS)).thenReturn(true);
 
-        command("admin_spawn 25001");
+        command(command);
 
-        verify(player).sendSysMessage("You cannot spawn another instance of Greyclaw Kutus.");
+        assertRaidBossRefused("You cannot spawn another instance of Greyclaw Kutus.");
+    }
+
+    private void assertRaidBossRefused(String answer) {
+        verify(player).sendSysMessage(answer);
+        verify(player, times(1)).sendSysMessage(anyString());
+        verify(player, never()).sendMessage(anyString());
         verify(raidBosses, never()).addNewSpawn(any(), anyLong(), anyDouble(), anyDouble());
-        verify(onlySpawn(), never()).init();
+        assertThat(spawns.constructed())
+                .allSatisfy(spawn -> verify(spawn, never()).init());
         verifyNoInteractions(spawnTable);
     }
 

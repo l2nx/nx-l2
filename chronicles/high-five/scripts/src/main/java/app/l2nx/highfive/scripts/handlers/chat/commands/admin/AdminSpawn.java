@@ -431,6 +431,10 @@ public class AdminSpawn implements IAdminCommandHandler {
                 return;
             }
 
+            if (refusesRaidBoss(activeChar, template, (int) count)) {
+                return;
+            }
+
             for (int i = 0; i < count; i++) {
                 final double angle = (2 * Math.PI * i) / count;
                 final int x = activeChar.getX() + (int) (radius * Math.cos(angle));
@@ -635,6 +639,10 @@ public class AdminSpawn implements IAdminCommandHandler {
         }
 
         try {
+            if (refusesRaidBoss(activeChar, template1, 1)) {
+                return;
+            }
+
             final Spawn spawn = new Spawn(template1);
             spawn.setXYZ(x, y, z);
             spawn.setAmount(1);
