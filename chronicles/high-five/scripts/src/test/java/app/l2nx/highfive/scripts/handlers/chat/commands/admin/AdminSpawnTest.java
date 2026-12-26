@@ -513,6 +513,20 @@ class AdminSpawnTest {
     }
 
     @Test
+    void spawnMisc_shouldLeaveOutOnlyTheRaidBossesThatTheirManagerKnows() {
+        final int knownBoss = 1;
+        final NpcTemplate known = template(knownBoss, "Madness Beast");
+        when(known.isType("RaidBoss")).thenReturn(true);
+        when(raidBosses.isDefined(knownBoss)).thenReturn(true);
+        raidBossTemplate();
+
+        command("admin_spawn_misc");
+
+        assertThat(spawns.constructed()).extracting(Spawn::getId).containsExactly(GREMLIN, GREY_WOLF, RAID_BOSS);
+        verify(spawns.constructed().getFirst()).setXYZ(new Location(-128_670, -230_115, -15_536));
+    }
+
+    @Test
     void spawnMisc_shouldBringEachNpcInItsTurn_whenAnotherCrowdHasTheTime() {
         try (RecordedLogs logs = RecordedLogs.of(AdminSpawn.class);
                 BusyMassWork busy = new BusyMassWork()) {

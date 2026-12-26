@@ -239,6 +239,8 @@ public class AdminSpawn implements IAdminCommandHandler {
             if ((template == null)
                     || (template.getId() != template.getDisplayId())
                     || template.isType("GrandBoss")
+                    // The death of a second one would count for the boss in the world.
+                    || RaidBossSpawnManager.getInstance().isDefined(i)
                     || template.isFakePlayer()) {
                 continue;
             }
