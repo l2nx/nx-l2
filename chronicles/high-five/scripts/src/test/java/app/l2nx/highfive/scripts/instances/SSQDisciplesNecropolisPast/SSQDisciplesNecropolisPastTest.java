@@ -648,6 +648,20 @@ class SSQDisciplesNecropolisPastTest {
 
             verifyNoInteractions(movements);
         }
+
+        @Test
+        void film_shouldNotLeadBack_whoHasLeftTheNecropolis() {
+            enter();
+            bag.with(SEAL_OF_BINDING, 3);
+            play.attack(player, deviceWith(1), false);
+            play.pass(Duration.ofSeconds(1));
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+
+            stage.put(player, OPEN_WORLD);
+            play.pass(Duration.ofMinutes(1));
+
+            verifyNoInteractions(movements);
+        }
     }
 
     @ParameterizedTest(name = "{0}")

@@ -116,7 +116,7 @@ public final class PailakaSongOfIceAndFire implements Script {
         temple.npc(on, BOTTLE, BRAZIER).attack(this::breakVessel);
         temple.npc(on, BLOOM).spawn(this::hideBloom).kill(this::bloomDied);
         temple.npc(on, GARGOS).sees(this::laugh);
-        on.zone(ZONE).exit(this::leadBack);
+        on.zone(ZONE).exit(this::awaitTheWayBack);
     }
 
     private void breakVessel(Attack attack) {
@@ -186,7 +186,7 @@ public final class PailakaSongOfIceAndFire implements Script {
                 .after(Duration.ofSeconds(1), () -> speech.shout(gargos, NpcStringId.OHH_OH_OH));
     }
 
-    private void leadBack(ZoneVisit visit) {
+    private void awaitTheWayBack(ZoneVisit visit) {
         if (!(visit.creature() instanceof Player player)
                 || player.isDead()
                 || player.isTeleporting()
@@ -198,6 +198,12 @@ public final class PailakaSongOfIceAndFire implements Script {
             return;
         }
         stray.wayBack = timers.with(player);
-        stray.wayBack.after(Duration.ofSeconds(1), () -> movements.teleport(player, ENTRANCE));
+        stray.wayBack.after(Duration.ofSeconds(1), () -> leadBack(player));
+    }
+
+    private void leadBack(Player player) {
+        if (temple.isInside(player)) {
+            movements.teleport(player, ENTRANCE);
+        }
     }
 }

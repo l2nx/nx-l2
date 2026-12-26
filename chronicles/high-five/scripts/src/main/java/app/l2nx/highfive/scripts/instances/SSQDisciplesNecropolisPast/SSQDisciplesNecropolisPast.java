@@ -380,7 +380,13 @@ public final class SSQDisciplesNecropolisPast implements Script {
         stop(run.battle);
         if (!isRunning(run.wayBack)) {
             run.wayBack = timers.with(device, player);
-            run.wayBack.after(FILM, () -> movements.teleport(player, ENTRANCE));
+            run.wayBack.after(FILM, () -> leadBack(player));
+        }
+    }
+
+    private void leadBack(Player player) {
+        if (necropolis.isInside(player)) {
+            movements.teleport(player, ENTRANCE);
         }
     }
 

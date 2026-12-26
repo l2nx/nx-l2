@@ -307,6 +307,15 @@ class PailakaSongOfIceAndFireTest {
     }
 
     @Test
+    void zoneExit_shouldLeadNobodyBack_whenThePlayerLeavesTheTempleWithinTheSecond() {
+        leaveTheZone(player);
+        when(player.getInstanceId()).thenReturn(OPEN_WORLD);
+        play.pass(A_SECOND);
+
+        verifyNoInteractions(movements);
+    }
+
+    @Test
     void zoneExit_shouldLeadNobodyBack_whenThePlayerHasLeftTheGame() {
         WorldLoopExtension.runInPass(() -> Lives.end(player));
 
