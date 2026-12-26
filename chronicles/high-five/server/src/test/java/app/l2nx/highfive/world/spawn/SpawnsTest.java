@@ -43,6 +43,15 @@ class SpawnsTest {
     }
 
     @Test
+    void neverBringBack_shouldLeaveThePlaceEmpty() {
+        final Npc npc = mock(Npc.class, RETURNS_DEEP_STUBS);
+
+        spawns.neverBringBack(npc);
+
+        verify(npc.getSpawn()).stopRespawn();
+    }
+
+    @Test
     void spawnOnTheGround_shouldTakeTheHeightOfTheGround() {
         final Spawns placed = spy(spawns);
         final Npc npc = mock(Npc.class);

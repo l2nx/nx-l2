@@ -25,6 +25,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptState;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -113,6 +115,42 @@ class ReflectionScopeTest {
 
         assertThat(outcome).isEqualTo(EntryOutcome.RETURNED);
         verify(player).teleToLocation(new Location(4, 0, 0), REFLECTION, 0);
+    }
+
+    @ParameterizedTest(name = "template of the own run: {0}")
+    @CsvSource(
+            nullValues = "none",
+            value = {"137, true", "138, false", "none, false"})
+    void hasRun_shouldAskForThisTemplate(Integer templateOfTheRun, boolean expected) {
+        final Player player = mock(Player.class);
+        if (templateOfTheRun != null) {
+            when(world.getTemplateId()).thenReturn(templateOfTheRun);
+            when(InstanceManager.getInstance().getPlayerWorld(player)).thenReturn(world);
+        }
+
+        assertThat(scope.hasRun(player)).isEqualTo(expected);
+    }
+
+    @Test
+    void lockAfter_shouldLockAtItsTime_alsoWhenTheReflectionHasClosedByThen() {
+        try (MockedStatic<Reentries> reentries = mockStatic(Reentries.class)) {
+            WorldLoopExtension.runInPass(() -> scope.lockAfter(inside, Duration.ofMinutes(10)));
+            when(InstanceManager.getInstance().getInstance(REFLECTION)).thenReturn(null);
+            when(InstanceManager.getInstance().getWorld(REFLECTION)).thenReturn(null);
+
+            WorldLoopExtension.passAfter(Duration.ofMinutes(9));
+            reentries.verifyNoInteractions();
+
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+            reentries.verify(() -> Reentries.lockAll(world));
+        }
+    }
+
+    @Test
+    void clear_shouldTakeEveryNpcOutOfTheReflection() {
+        scope.clear(REFLECTION);
+
+        verify(reflection).removeNpcs();
     }
 
     /** It may be a member of another one too. */

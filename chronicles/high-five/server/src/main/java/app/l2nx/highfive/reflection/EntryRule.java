@@ -11,6 +11,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import org.apache.commons.lang3.ArrayUtils;
 
 /** What each member of a group has to meet before a reflection is made for them, beside what no reflection does without. */
 @FunctionalInterface
@@ -35,6 +36,17 @@ public interface EntryRule {
         return naming(
                 (leader, member) -> LocationUtil.checkIfInRange(range, leader, member, true),
                 MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+    }
+
+    /**
+     * For one run until the reset over all dungeons of a kind, name all their templates: the entry itself asks only for
+     * its own.
+     */
+    static EntryRule noneLocked(int... templates) {
+        return meeting(
+                member -> Reentries.lockedNow(member).stream()
+                        .noneMatch(locked -> ArrayUtils.contains(templates, locked)),
+                MessageKey.C1_MAY_NOT_RE_ENTER_YET);
     }
 
     /** @param refusal names the member */

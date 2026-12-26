@@ -29,13 +29,16 @@ package app.l2nx.highfive.reflection;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -47,23 +50,17 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/** What happens at the door of an instance, for old and new scripts alike. */
 public final class ReflectionEntry {
 
     private ReflectionEntry() {}
 
-    /** Puts the player into the instance. */
     @FunctionalInterface
     public interface Arrival {
         /** @param first whether the instance was made for this entry */
         void arrive(Player player, InstanceWorld world, boolean first);
     }
 
-    /**
-     * Into the instance of the template the player already belongs to, or into a new one.
-     *
-     * @param mayCreate asked before a new instance is made; it tells the player what is missing
-     */
+    /** @param mayCreate asked before a new instance is made; it tells the player what is missing */
     public static void enter(Player player, int templateId, Predicate<Player> mayCreate, Arrival arrival) {
         InstanceWorld existingWorld = InstanceManager.getInstance().getPlayerWorld(player);
         if (existingWorld != null && existingWorld.getTemplateId() != templateId) {
@@ -72,7 +69,6 @@ public final class ReflectionEntry {
                 return;
             }
 
-            // Everybody has left it.
             InstanceManager.getInstance().destroyInstance(existingWorld.getInstanceId());
             existingWorld = null;
         }
@@ -116,8 +112,7 @@ public final class ReflectionEntry {
             Function<InstanceWorld, Location> place,
             Predicate<Player> mayBegin,
             EntryRule... rules) {
-        final InstanceWorld own = InstanceManager.getInstance().getPlayerWorld(leader);
-        if ((own != null) && (own.getTemplateId() == templateId)) {
+        if (hasRun(leader, templateId)) {
             enter(leader, templateId, _ -> false, (_, run, _) -> arriveAt(place.apply(run), run, leader));
             return EntryOutcome.RETURNED;
         }
@@ -144,6 +139,11 @@ public final class ReflectionEntry {
         return EntryOutcome.NEW;
     }
 
+    static boolean hasRun(Player player, int templateId) {
+        final InstanceWorld own = InstanceManager.getInstance().getPlayerWorld(player);
+        return (own != null) && (own.getTemplateId() == templateId);
+    }
+
     private static void arriveAt(Location place, InstanceWorld run, Player player) {
         player.teleToLocation(place, run.getInstanceId(), 0);
     }
@@ -154,8 +154,7 @@ public final class ReflectionEntry {
                 (_, member) -> isInAnotherRun(member) ? MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE) : null;
         final List<EntryRule> all = new ArrayList<>();
         all.add(noOtherRun);
-        all.add(EntryRule.meeting(
-                member -> !Reentries.lockedNow(member).contains(templateId), MessageKey.C1_MAY_NOT_RE_ENTER_YET));
+        all.add(EntryRule.noneLocked(templateId));
         all.addAll(List.of(rules));
         return group.stream()
                 .flatMap(member -> (member.isGM() ? List.of(noOtherRun) : all)
@@ -196,23 +195,11 @@ public final class ReflectionEntry {
                 break;
             }
             case WHITELIST: {
-                for (BuffInfo buffInfo : player.getEffectList().getBuffs()) {
-                    if (!instance.isBuffException(buffInfo.getSkill().getId())) {
-                        buffInfo.getEffected()
-                                .getEffectList()
-                                .stopSkillEffects(SkillFinishType.REMOVED, buffInfo.getSkill());
-                    }
-                }
+                removeAllButListed(player, instance);
 
                 final Summon summon = player.getSummon();
                 if (summon != null) {
-                    for (BuffInfo buffInfo : summon.getEffectList().getBuffs()) {
-                        if (!instance.isBuffException(buffInfo.getSkill().getId())) {
-                            buffInfo.getEffected()
-                                    .getEffectList()
-                                    .stopSkillEffects(SkillFinishType.REMOVED, buffInfo.getSkill());
-                        }
-                    }
+                    removeAllButListed(summon, instance);
                 }
                 break;
             }
@@ -238,5 +225,20 @@ public final class ReflectionEntry {
                 break;
             }
         }
+    }
+
+    /** Dances, songs and what lasts through death stay too. */
+    private static void removeAllButListed(Creature creature, Instance instance) {
+        final EffectList effects = creature.getEffectList();
+        effects.forEach(
+                info -> {
+                    final Skill skill = info.getSkill();
+                    final boolean ends = !skill.isStayAfterDeath() && !instance.isBuffException(skill.getId());
+                    if (ends) {
+                        effects.remove(SkillFinishType.REMOVED, info);
+                    }
+                    return ends;
+                },
+                false);
     }
 }

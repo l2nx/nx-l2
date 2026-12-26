@@ -13,6 +13,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.NpcHooks;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.TimerScope;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
@@ -36,7 +38,6 @@ public final class ReflectionScope<R> {
         return on.npcWhen(this::isInside, npcIds);
     }
 
-    /** The state of the reflection the object is in. */
     public R of(WorldObject inside) {
         return states.of(lifeOf(inside));
     }
@@ -70,7 +71,7 @@ public final class ReflectionScope<R> {
         return worldOf(inside).getAliveNpcs(npcIds).size();
     }
 
-    /** The NPCs the template keeps under this name. */
+    /** Spawns the NPCs the template keeps under this name, anew at each call. */
     public List<Npc> spawnGroup(WorldObject inside, String group) {
         return spawnGroup(inside.getInstanceId(), group);
     }
@@ -78,6 +79,11 @@ public final class ReflectionScope<R> {
     /** For a timer that may run while nobody is inside. */
     public List<Npc> spawnGroup(int reflection, String group) {
         return InstanceManager.getInstance().getWorld(reflection).spawnGroup(group);
+    }
+
+    /** Every NPC goes, and none of them comes back. */
+    public void clear(int reflection) {
+        InstanceManager.getInstance().getInstance(reflection).removeNpcs();
     }
 
     /** They end with the reflection, whoever comes and goes in it. */
@@ -117,6 +123,11 @@ public final class ReflectionScope<R> {
         return door;
     }
 
+    /** Whether there is one to go back into, not whether the player has had a run before. */
+    public boolean hasRun(Player player) {
+        return ReflectionEntry.hasRun(player, templateId);
+    }
+
     /** Into the reflection the player already belongs to, or into a new one. */
     public void enter(Player player, Location place) {
         enter(player, place, _ -> true);
@@ -133,11 +144,9 @@ public final class ReflectionScope<R> {
     }
 
     /**
-     * One new reflection for the whole group: all of them belong to it at once, the leader is in it when this returns, and the others
-     * follow in turns. A leader who belongs to one already goes back into it alone.
-     *
-     * <p>Nobody may belong to another one where somebody still is, or be kept from this template until its reset; the first member whom that or
-     * one of the rules keeps out is named to the whole group. A game master is asked only about the other one.
+     * One new reflection for the whole group: all belong to it at once, the leader is in it on return, the others follow in
+     * turns. A leader who has a run here goes back into it alone. Nobody enters if a member is in another occupied one,
+     * locked for this template or refused by a rule; a game master is checked for the first of these only.
      *
      * @param group the leader is one of it
      * @param mayBegin as with {@link #enter(Player, Location, Predicate)}, asked of the leader before the rules
@@ -166,6 +175,15 @@ public final class ReflectionScope<R> {
                 run -> place.apply(states.of(InstanceManager.getInstance().lifeOf(run.getInstanceId()))),
                 mayBegin,
                 rules);
+    }
+
+    /**
+     * Locks its members out of the template until the reset, {@code delay} from now. It does so even if the reflection has
+     * closed by then, or an early close would dodge the lock.
+     */
+    public void lockAfter(WorldObject inside, Duration delay) {
+        final InstanceWorld run = worldOf(inside);
+        WorldPartition.loop().schedule(() -> Reentries.lockAll(run), delay.toMillis(), TimeUnit.MILLISECONDS);
     }
 
     /** Where those come out who are put out of it, instead of the exit of the template. */

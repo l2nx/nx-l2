@@ -73,7 +73,6 @@ public class Spawns {
         return spawn(npcId, place, place.getInstanceId(), true, true);
     }
 
-    /** Every choice at once, for {@code Quest.addSpawn} of the old scripts. */
     public Npc spawn(int npcId, Location place, int reflection, boolean near, boolean animated) {
         if ((place.getX() == 0) && (place.getY() == 0)) {
             throw new IllegalArgumentException("No place for the NPC " + npcId);
@@ -130,7 +129,6 @@ public class Spawns {
         return World.getNpc(npcId);
     }
 
-    /** All over the world, however far they are. */
     public List<Npc> findAll(int npcId) {
         return World.getNpcs(npcId);
     }
@@ -141,7 +139,7 @@ public class Spawns {
                 Monsters.needed(leader, leader.asMonster()).getMinionList().getSpawnedMinions());
     }
 
-    /** Of these minions; the script of a boss knows better than the data. The time is asked at each death. */
+    /** Overrides the respawn time of the data for these minions; {@code time} is asked at each death. */
     public void bringBackAfter(Npc leader, int minionId, Supplier<Duration> time) {
         Monsters.needed(leader, leader.asMonster()).getMinionList().comesBackAfter(minionId, () ->
                 (int) time.get().toSeconds());
@@ -175,6 +173,10 @@ public class Spawns {
     /** Where it appears from now on; it stays where it stands. */
     public void moveSpawnPoint(Npc npc, Location place) {
         npc.getSpawn().setLocation(place);
+    }
+
+    public void neverBringBack(Npc npc) {
+        npc.getSpawn().stopRespawn();
     }
 
     /** Does nothing for an NPC that is gone already. */

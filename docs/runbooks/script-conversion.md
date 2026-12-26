@@ -176,6 +176,12 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a stored date with a timer to it | `dates.runAt(COMES_AT, instant, code)`, and in `whenLoaded` `dates.resume(COMES_AT, code)` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
 | `checkConditions` and `enterInstance` of a party or a command channel | `if (dungeon.enterTogether(leader, parties.partyOf(leader), place, mayBegin, EntryRule.fromLevel(75), EntryRule.near(1000)) == EntryOutcome.NEW)`, then the price, `setExit`, `timers`, the first wave; nobody in two reflections and the reset of the template are asked by itself |
+| a loop over `getAllInstanceTimes` that compares the names of instances: one run a day over several templates | `EntryRule.noneLocked(TEMPLATE_IDS)` among the rules of `enterTogether`, with all templates of the kind |
+| the level or another condition asked again of who comes back | `if (dungeon.hasRun(player) && ...)` before `enterTogether`, which asks no rule of them |
+| `removeBuffs` of the script with a list of the skills that stay | `<removeBuffs type="WHITELIST">` with these skills in the instance template: the entry does it for player and summon |
+| a task of the loop that calls `Reentries.lockAll(world)` some time after the entry | `dungeon.lockAfter(player, Duration)`: it locks also when the reflection has closed by then |
+| `InstanceManager.getInstance(id).removeNpcs()` | `dungeon.clear(reflection)` |
+| `npc.getSpawn().stopRespawn()` | `spawns.neverBringBack(npc)` |
 | `world.getAliveNpcs(..)`, `world.spawnGroup(..)`, `world.closeDoor(..)`, `world.timers()` | the same of the scope: `countAlive`, `spawnGroup`, `closeDoor`, `timers`, each with something that is inside |
 | a scene or a spell for those in the dungeon | `dungeon.playersInside(npc)`; `members` counts those who are outside for now, too |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |

@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -19,19 +20,31 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.actor.stat.CreatureStat;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.entity.actor.stat.SummonStat;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceRemoveBuffType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.mechanics.skill.AbnormalType;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.reflection.model.ReentryLocks;
 import app.l2nx.highfive.replication.Replication;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -45,6 +58,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.EFFECTS")
 class ReflectionEntryTest {
     private static final int OF_BEFORE = 142;
     private static final int WANTED = 143;
@@ -102,6 +116,84 @@ class ReflectionEntryTest {
 
             verify(manager, never()).createDynamicInstance(anyInt());
             assertThat(arrivals).containsExactly(WANTED + " first false");
+        }
+    }
+
+    @Nested
+    class NoneLocked {
+        @Test
+        void noneLocked_shouldKeepNobodyOut_byAnEndedLockOrOneOfAnotherTemplate() {
+            final long now = WorldLoopExtension.WALL_START.toEpochMilli();
+            final ViewEvent refusal = WorldLoopExtension.callInPass(() -> {
+                ReentryLocks.KEY.attach(player, new ReentryLocks());
+                Reentries.lock(player, OF_BEFORE, now);
+                Reentries.lock(player, WANTED + 1, Long.MAX_VALUE);
+                return EntryRule.noneLocked(WANTED, OF_BEFORE).refusalOf(player, player);
+            });
+
+            assertThat(refusal).isNull();
+        }
+    }
+
+    @Nested
+    class RemoveBuffs {
+        private static final int LISTED = 4322;
+
+        private final Summon summon = mock(Summon.class);
+
+        @BeforeEach
+        void keepOnlyWhatIsListed() {
+            final Instance own = manager.getInstance(WANTED);
+            when(own.isRemoveBuffEnabled()).thenReturn(true);
+            when(own.getRemoveBuffType()).thenReturn(InstanceRemoveBuffType.WHITELIST);
+            when(own.isBuffException(LISTED)).thenReturn(true);
+            when(player.getSummon()).thenReturn(summon);
+            belongsTo(WANTED, 0);
+        }
+
+        @Test
+        void whitelist_shouldTakeAllButTheListed_theDancesAndWhatLastsThroughDeath() {
+            final List<Skill> kept = List.of(
+                    skill(LISTED, _ -> {}),
+                    skill(1, skill -> when(skill.isDance()).thenReturn(true)),
+                    skill(2, skill -> when(skill.isStayAfterDeath()).thenReturn(true)));
+            final List<Skill> taken = List.of(
+                    skill(3, _ -> {}),
+                    skill(4, skill -> when(skill.isTriggeredSkill()).thenReturn(true)),
+                    skill(5, skill -> when(skill.isToggle()).thenReturn(true)),
+                    skill(6, skill -> when(skill.isDebuff()).thenReturn(true)));
+            final List<Skill> all = Stream.concat(kept.stream(), taken.stream()).toList();
+            affect(player, mock(PlayerStat.class), all);
+            affect(summon, mock(SummonStat.class), all);
+
+            enter();
+
+            assertThat(skillsOn(player)).containsExactlyInAnyOrderElementsOf(kept);
+            assertThat(skillsOn(summon)).containsExactlyInAnyOrderElementsOf(kept);
+        }
+
+        private static List<Skill> skillsOn(Creature creature) {
+            return WorldLoopExtension.callInPass(() -> creature.getEffectList().getEffects().stream()
+                    .map(BuffInfo::getSkill)
+                    .toList());
+        }
+
+        private static void affect(Creature creature, CreatureStat stat, List<Skill> skills) {
+            when(stat.getMaxBuffCount()).thenReturn(skills.size());
+            doReturn(stat).when(creature).getStat();
+            WorldLoopExtension.runInPass(() -> {
+                final EffectList effects = new EffectList(creature);
+                when(creature.getEffectList()).thenReturn(effects);
+                skills.forEach(skill -> effects.add(new BuffInfo(creature, creature, skill)));
+            });
+        }
+
+        private static Skill skill(int id, Consumer<Skill> kind) {
+            final Skill skill = mock(Skill.class);
+            when(skill.getId()).thenReturn(id);
+            when(skill.getAbnormalType()).thenReturn(AbnormalType.NONE);
+            kind.accept(skill);
+            return skill;
         }
     }
 
@@ -207,6 +299,18 @@ class ReflectionEntryTest {
             reentries.when(() -> Reentries.lockedNow(second)).thenReturn(List.of(WANTED));
 
             assertThat(enter()).isEqualTo(EntryOutcome.REFUSED);
+
+            isTold(MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET)
+                    .player("Second")
+                    .build());
+            nobodyEntered();
+        }
+
+        @Test
+        void group_shouldStayOutside_untilTheResetOfAMember_forAnyTemplateOfTheKind() {
+            reentries.when(() -> Reentries.lockedNow(second)).thenReturn(List.of(OF_BEFORE));
+
+            assertThat(enter(EntryRule.noneLocked(WANTED, OF_BEFORE))).isEqualTo(EntryOutcome.REFUSED);
 
             isTold(MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET)
                     .player("Second")
