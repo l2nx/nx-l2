@@ -42,6 +42,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Monsters;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -302,7 +303,6 @@ public class AndreasVanHalter extends Script {
     }
 
     private void resetRaid() {
-        boss.asAttackable().clearAggroList();
         status = STATUS_DORMANT;
         balconyKills = 0;
         lastAttack = ClockBridge.gameMillis();
@@ -311,6 +311,8 @@ public class AndreasVanHalter extends Script {
         openDoor(BALCONY_DOOR_2);
         closeDoor(ALTAR_DOOR_1);
         closeDoor(ALTAR_DOOR_2);
+        // Last: the temple is put back also when the data give the boss a type that is no monster.
+        Monsters.needed(boss, boss.asAttackable()).clearAggroList();
     }
 
     private void cleanupRaid() {
