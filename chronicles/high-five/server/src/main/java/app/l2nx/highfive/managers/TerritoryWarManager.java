@@ -1144,6 +1144,11 @@ public class TerritoryWarManager implements Siegable {
             scheduledStartTWTask.cancel(false);
             try {
                 final long timeRemaining = twStart.getTimeInMillis() - ClockBridge.wallMillis();
+                // The war was moved away after its channel had opened; that of an ended war has its own ten minutes.
+                if ((timeRemaining > 1200000) && (fighting == registered)) {
+                    fighting = null;
+                }
+
                 if (timeRemaining > 7200000) {
                     registrationOver = false;
                     scheduledStartTWTask = WorldPartition.loop()

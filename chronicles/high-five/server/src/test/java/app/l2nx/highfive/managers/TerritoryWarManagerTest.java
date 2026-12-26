@@ -459,6 +459,38 @@ class TerritoryWarManagerTest {
     }
 
     @Nested
+    class PlanWar {
+        @BeforeEach
+        void openTheChannelOfAWarInFifteenMinutes() {
+            moveTheWarTo(Duration.ofMinutes(15));
+            assertThat(isChannelOpen()).isTrue();
+        }
+
+        private void moveTheWarTo(Duration ahead) {
+            WorldLoopExtension.runInPass(() -> manager.planWar(ClockBridge.wallMillis() + ahead.toMillis()));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+        }
+
+        private boolean isChannelOpen() {
+            return WorldLoopExtension.callInPass(manager::isTWChannelOpen);
+        }
+
+        @Test
+        void planWar_shouldCloseTheChannel_whenTheWarIsMovedToTheNextDay() {
+            moveTheWarTo(Duration.ofDays(1));
+
+            assertThat(isChannelOpen()).isFalse();
+        }
+
+        @Test
+        void planWar_shouldLeaveTheChannelOpen_whenTheWarStillBeginsWithinTwentyMinutes() {
+            moveTheWarTo(Duration.ofMinutes(10));
+
+            assertThat(isChannelOpen()).isTrue();
+        }
+    }
+
+    @Nested
     class EndTerritoryWar {
         @Test
         void endTerritoryWar_shouldForgetTheHeadquarters() {
