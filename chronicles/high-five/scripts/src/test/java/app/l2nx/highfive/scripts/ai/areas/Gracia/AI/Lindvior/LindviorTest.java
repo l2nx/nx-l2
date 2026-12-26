@@ -12,8 +12,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -37,7 +39,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class LindviorTest {
@@ -60,19 +62,45 @@ class LindviorTest {
 
     @Test
     void visit_shouldBeAnnouncedOnce_whenTheTimerIsAheadOfTheClockOnTheWall() {
-        final Clock behind = Clock.fixed(Instant.parse("2026-12-22T18:57:59.999Z"), ZoneOffset.UTC);
+        final Instant visit = Instant.parse("2026-12-22T18:58:00Z");
         final Spawns spawns = mock(Spawns.class);
         try (MockedStatic<ClockBridge> bridge = mockStatic(ClockBridge.class, CALLS_REAL_METHODS)) {
-            bridge.when(ClockBridge::wallClock).thenReturn(behind);
+            bridge.when(ClockBridge::wallClock).thenReturn(Clock.fixed(visit.minusMillis(1), ZoneOffset.UTC));
             try (ScriptPlay play = new ScriptPlay(new Lindvior(
                     mock(Neighbours.class), mock(Scenes.class), spawns, mock(Speech.class), ScriptPlay.timers()))) {
                 play.start();
+                play.pass(Duration.ofMillis(1));
+                verify(spawns, never()).find(CAMERA);
+
+                bridge.when(ClockBridge::wallClock).thenReturn(Clock.fixed(visit, ZoneOffset.UTC));
                 play.pass(Duration.ofMillis(1));
                 verify(spawns, times(1)).find(CAMERA);
 
                 play.pass(Duration.ofMillis(1));
                 verify(spawns, times(1)).find(CAMERA);
             }
+        }
+    }
+
+    @Test
+    void visit_shouldBeAnnouncedAtItsTimeOnTheWall_whenTheClockOnTheWallIsSetBackDuringTheLastWait(
+            ManualGameClock clock) {
+        WorldLoopExtension.passAfter(untilTheNext(DayOfWeek.TUESDAY, VISIT.minusHours(2)));
+        final Spawns spawns = mock(Spawns.class);
+        try (ScriptPlay play = new ScriptPlay(new Lindvior(
+                mock(Neighbours.class), mock(Scenes.class), spawns, mock(Speech.class), ScriptPlay.timers()))) {
+            play.start();
+            play.pass(Duration.ofHours(1));
+            clock.advanceWall(Duration.ofHours(-1));
+
+            play.pass(Duration.ofHours(1));
+            verify(spawns, never()).find(CAMERA);
+
+            play.pass(Duration.ofHours(1).minusMillis(1));
+            verify(spawns, never()).find(CAMERA);
+
+            play.pass(Duration.ofMillis(1));
+            verify(spawns, times(1)).find(CAMERA);
         }
     }
 

@@ -47,6 +47,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 
 /**
  * Every Tuesday and Friday evening Lindvior flies past Keucereus, and two of the alliance see him come.
@@ -84,20 +85,19 @@ public final class Lindvior implements Script {
     }
 
     private void awaitTheVisitAfter(ZonedDateTime moment) {
-        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
-        // The timer may fire a moment early by the clock on the wall, which would bring the same visit again.
-        await(visitAfter(now.isAfter(moment) ? now : moment));
+        await(visitAfter(moment));
     }
 
+    // A timer counts game time and the visit is a moment of the clock on the wall, which somebody may set back
+    // meanwhile: every timer that fires looks at that clock again.
     private void await(ZonedDateTime visit) {
-        final Duration left = Duration.between(ZonedDateTime.now(ClockBridge.wallClock()), visit);
-        if (left.compareTo(LONGEST_TIMER) > 0) {
-            timers.with(world).after(LONGEST_TIMER, () -> await(visit));
+        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
+        if (now.isBefore(visit)) {
+            final Duration left = Duration.between(now, visit);
+            timers.with(world).after(ObjectUtils.min(left, LONGEST_TIMER), () -> await(visit));
         } else {
-            timers.with(world).after(left, () -> {
-                announce();
-                awaitTheVisitAfter(visit);
-            });
+            announce();
+            awaitTheVisitAfter(now);
         }
     }
 
