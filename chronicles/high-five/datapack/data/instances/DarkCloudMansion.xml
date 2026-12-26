@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<instance id="9" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/instance.xsd">
+<instance id="9" allowRandomWalk="false" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/instance.xsd">
 	<activityTime val="30" />
 	<allowSummon val="false" />
 	<emptyDestroyTime val="30" />
@@ -19,4 +19,55 @@
 		<door id="24230012" />
 		<door id="24230013" />
 	</doorlist>
+	<spawnlist>
+		<group name="start">
+			<npc id="22272" x="146817" y="180335" z="-6117" />
+			<npc id="22272" x="146741" y="180589" z="-6117" />
+		</group>
+		<group name="hall">
+			<npc id="22273" x="147217" y="180112" z="-6117" />
+			<npc id="22273" x="148521" y="180112" z="-6117" />
+			<npc id="22273" x="148525" y="180910" z="-6117" />
+			<npc id="22273" x="147242" y="180910" z="-6117" />
+			<npc id="22274" x="147217" y="180209" z="-6117" />
+			<npc id="22274" x="148435" y="180910" z="-6117" />
+			<npc id="22274" x="147242" y="180819" z="-6117" />
+			<npc id="22272" x="148521" y="180209" z="-6117" />
+		</group>
+		<group name="firstRoom">
+			<npc id="22264" x="147842" y="179837" z="-6117" />
+			<npc id="22264" x="147711" y="179708" z="-6117" />
+			<npc id="22264" x="147842" y="179552" z="-6117" />
+			<npc id="22264" x="147964" y="179708" z="-6117" />
+		</group>
+		<!-- Keep the order: it is the one in which the script numbers the monoliths. -->
+		<group name="monoliths">
+			<npc id="32324" x="147800" y="181150" z="-6117" />
+			<npc id="32324" x="147900" y="181215" z="-6117" />
+			<npc id="32324" x="147900" y="181345" z="-6117" />
+			<npc id="32324" x="147800" y="181410" z="-6117" />
+			<npc id="32324" x="147700" y="181345" z="-6117" />
+			<npc id="32324" x="147700" y="181215" z="-6117" />
+		</group>
+		<group name="thirdRoom">
+			<npc id="22273" x="148765" y="180450" z="-6117" />
+			<npc id="22273" x="148995" y="180190" z="-6117" />
+			<npc id="22273" x="148995" y="180705" z="-6117" />
+			<npc id="22274" x="148865" y="180190" z="-6117" />
+			<npc id="22274" x="148865" y="180705" z="-6117" />
+			<npc id="22272" x="149090" y="180450" z="-6117" />
+		</group>
+		<group name="symbolOfFaith">
+			<npc id="32288" x="147818" y="179643" z="-6117" />
+		</group>
+		<group name="symbolOfAdversity">
+			<npc id="32289" x="147808" y="181281" z="-6117" heading="16383" />
+		</group>
+		<group name="symbolOfAdventure">
+			<npc id="32290" x="148910" y="178397" z="-6117" heading="16383" />
+		</group>
+		<group name="symbolOfTruth">
+			<npc id="32291" x="148911" y="181940" z="-6117" heading="16383" />
+		</group>
+	</spawnlist>
 </instance>
