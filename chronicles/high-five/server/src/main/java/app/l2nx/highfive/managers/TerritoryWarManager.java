@@ -126,6 +126,8 @@ public class TerritoryWarManager implements Siegable {
     // Open channel: from 20 minutes before a war to 10 after it, while others may already register for the next.
     private TerritoryRegistrations fighting;
     private final Int2ObjectMap<Territory> territoryList = new Int2ObjectLinkedOpenHashMap<>();
+    // Those the running war began with, whoever owns their castles by now.
+    private List<Territory> atWar = List.of();
 
     private final Set<TerritoryWard> allTerritoryWards = new ObjectLinkedOpenHashSet<>();
 
@@ -865,6 +867,7 @@ public class TerritoryWarManager implements Siegable {
             return;
         }
 
+        atWar = activeTerritoryList;
         twInProgress = true;
         SiegeSides.territoryWarBegun(this);
         tellFighters();
@@ -1016,18 +1019,6 @@ public class TerritoryWarManager implements Siegable {
             return;
         }
 
-        final List<Territory> activeTerritoryList = new ArrayList<>();
-        for (Territory t : territoryList.values()) {
-            final Castle castle = CastleManager.getInstance().getCastleById(t.getCastleId());
-            if (castle != null) {
-                if (castle.getOwnerId() > 0) {
-                    activeTerritoryList.add(t);
-                }
-            } else {
-                log.warn("Castle missing! CastleId: {}", t.getCastleId());
-            }
-        }
-
         tellFighters();
 
         try (Snapshot<TerritoryWard> wards = ScratchBuffers.snapshot(allTerritoryWards)) {
@@ -1038,41 +1029,43 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
-        if (activeTerritoryList.size() > 1) {
-            for (Territory t : activeTerritoryList) {
-                final Castle castle = CastleManager.getInstance().getCastleById(t.getCastleId());
-                final Fort fort = FortManager.getInstance().getFortById(t.getFortId());
-                if (castle != null) {
-                    castle.spawnDoor();
-                    t.sendNpcsAway(OF_THE_CASTLE);
-                    castle.getZone().setActive(false);
-                    castle.getZone().updateZoneStatusForCharactersInside();
-                    castle.getZone().setSiegeInstance(null);
-                } else {
-                    log.warn("Castle missing! CastleId: {}", t.getCastleId());
-                }
+        for (Territory t : atWar) {
+            final Castle castle = CastleManager.getInstance().getCastleById(t.getCastleId());
+            final Fort fort = FortManager.getInstance().getFortById(t.getFortId());
+            if (castle != null) {
+                castle.spawnDoor();
+                t.sendNpcsAway(OF_THE_CASTLE);
+                castle.getZone().setActive(false);
+                castle.getZone().updateZoneStatusForCharactersInside();
+                castle.getZone().setSiegeInstance(null);
+            } else {
+                log.warn("Castle missing! CastleId: {}", t.getCastleId());
+            }
 
-                if (fort != null) {
-                    t.sendNpcsAway(OF_THE_FORT);
-                    fort.getZone().setActive(false);
-                    fort.getZone().updateZoneStatusForCharactersInside();
-                    fort.getZone().setSiegeInstance(null);
-                } else {
-                    log.warn("Fort missing! FortId: {}", t.getFortId());
-                }
+            if (fort != null) {
+                t.sendNpcsAway(OF_THE_FORT);
+                fort.getZone().setActive(false);
+                fort.getZone().updateZoneStatusForCharactersInside();
+                fort.getZone().setSiegeInstance(null);
+            } else {
+                log.warn("Fort missing! FortId: {}", t.getFortId());
+            }
+        }
+        atWar = List.of();
 
-                if (t.getHQ() != null) {
-                    t.getHQ().deleteMe();
-                    t.setHQ(null);
-                }
+        // A clan that got its castle in the war may have a headquarters and wards too.
+        for (Territory t : territoryList.values()) {
+            if (t.getHQ() != null) {
+                t.getHQ().deleteMe();
+                t.setHQ(null);
+            }
 
-                for (TerritoryNPCSpawn ward : t.getOwnedWard()) {
-                    if (ward.getNpc() != null) {
-                        if (!ward.getNpc().isSpawned() && settings.wardsStandBetweenWars()) {
-                            ward.setNPC(ward.getNpc().getSpawn().doSpawn(false));
-                        } else if (ward.getNpc().isSpawned() && !settings.wardsStandBetweenWars()) {
-                            ward.getNpc().decayMe();
-                        }
+            for (TerritoryNPCSpawn ward : t.getOwnedWard()) {
+                if (ward.getNpc() != null) {
+                    if (!ward.getNpc().isSpawned() && settings.wardsStandBetweenWars()) {
+                        ward.setNPC(ward.getNpc().getSpawn().doSpawn(false));
+                    } else if (ward.getNpc().isSpawned() && !settings.wardsStandBetweenWars()) {
+                        ward.getNpc().decayMe();
                     }
                 }
             }

@@ -6,6 +6,7 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -33,10 +34,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.managers.TerritoryWarManager.TerritoryNPCSpawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -67,6 +70,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -81,6 +86,7 @@ class TerritoryWarManagerTest {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
 
+    private final List<Integer> standing = new ArrayList<>();
     private TerritoryWarManager manager;
 
     @BeforeEach
@@ -105,27 +111,39 @@ class TerritoryWarManagerTest {
         return player;
     }
 
+    private void watchWhoStands() {
+        manager = spy(manager);
+        doAnswer(call -> {
+                    final Integer id = call.getArgument(0);
+                    final Npc npc = mock(Npc.class);
+                    standing.add(id);
+                    when(npc.deleteMe()).thenAnswer(_ -> standing.remove(id));
+                    return npc;
+                })
+                .when(manager)
+                .spawnNPC(anyInt(), any());
+    }
+
+    private Territory territoryWithPlacesForWards(int castleId) {
+        final Territory territory = manager.new Territory(castleId);
+        for (int i = 0; i < 9; i++) {
+            territory.addWardSpawnPlace(new Location(0, 0, 0));
+        }
+        ((Int2ObjectMap<Territory>) ReflectionTestUtils.getField(manager, "territoryList")).put(castleId, territory);
+        return territory;
+    }
+
     @Nested
     class NpcsOfATerritory {
         private static final int CAPTAIN = 36_481;
         private static final int GUARD_OF_THE_FORT = 36_511;
         private static final int GUARD_OF_THE_CASTLE = 36_521;
 
-        private final List<Integer> standing = new ArrayList<>();
         private Territory territory;
 
         @BeforeEach
         void placeThem() {
-            manager = spy(manager);
-            doAnswer(call -> {
-                        final Integer id = call.getArgument(0);
-                        final Npc npc = mock(Npc.class);
-                        standing.add(id);
-                        when(npc.deleteMe()).thenAnswer(_ -> standing.remove(id));
-                        return npc;
-                    })
-                    .when(manager)
-                    .spawnNPC(anyInt(), any());
+            watchWhoStands();
             territory = WorldLoopExtension.callInPass(() -> {
                 final Territory own = manager.new Territory(CASTLE_ID);
                 own.getSpawnList().add(new TerritoryNPCSpawn(CASTLE_ID, null, CAPTAIN, 0, null));
@@ -209,16 +227,6 @@ class TerritoryWarManagerTest {
                 oldTerritory.getOwnedWard()[0].setNPC(wardBefore);
                 newTerritory = territoryWithPlacesForWards(NEW_CASTLE_ID);
             });
-        }
-
-        private Territory territoryWithPlacesForWards(int castleId) {
-            final Territory territory = manager.new Territory(castleId);
-            for (int i = 0; i < 9; i++) {
-                territory.addWardSpawnPlace(new Location(0, 0, 0));
-            }
-            ((Int2ObjectMap<Territory>) ReflectionTestUtils.getField(manager, "territoryList"))
-                    .put(castleId, territory);
-            return territory;
         }
 
         private void bringTheWardHome() {
@@ -488,6 +496,123 @@ class TerritoryWarManagerTest {
             }
 
             verify(headquarters).deleteMe();
+        }
+    }
+
+    @Nested
+    class EndAWarThatHasBegun {
+        private static final int OTHER_CASTLE_ID = CASTLE_ID + 1;
+        private static final int CASTLE_WITHOUT_OWNER_ID = CASTLE_ID + 2;
+        private static final int FORT_OF_CASTLE = 100;
+        private static final int GUARD_OF_THE_FORT = 36_511;
+        private static final int GUARD_OF_THE_CASTLE = 36_521;
+
+        private final CastleManager castles = mock(CastleManager.class);
+        private final FortManager forts = mock(FortManager.class);
+
+        @BeforeEach
+        void placeTerritories() {
+            watchWhoStands();
+            WorldLoopExtension.runInPass(() -> {
+                place(CASTLE_ID);
+                place(OTHER_CASTLE_ID);
+                place(CASTLE_WITHOUT_OWNER_ID);
+                giveOwner(CASTLE_ID);
+                giveOwner(OTHER_CASTLE_ID);
+            });
+        }
+
+        private void place(int castleId) {
+            final int fortId = FORT_OF_CASTLE + castleId;
+            final Territory territory = territoryWithPlacesForWards(castleId);
+            territory.fortId = fortId;
+            territory.getSpawnList().add(new TerritoryNPCSpawn(castleId, null, GUARD_OF_THE_FORT, 1, null));
+            territory.getSpawnList().add(new TerritoryNPCSpawn(castleId, null, GUARD_OF_THE_CASTLE, 2, null));
+
+            final Castle castle = mock(Castle.class);
+            when(castle.getZone()).thenReturn(new SiegeZone(castleId));
+            when(castles.getCastleById(castleId)).thenReturn(castle);
+            final Fort fort = mock(Fort.class);
+            when(fort.getZone()).thenReturn(new SiegeZone(fortId));
+            when(forts.getFortById(fortId)).thenReturn(fort);
+        }
+
+        private void giveOwner(int castleId) {
+            when(castles.getCastleById(castleId).getOwnerId()).thenReturn(1);
+            manager.getTerritory(castleId).setOwnerClan(mock(Clan.class));
+        }
+
+        private void dissolveOwner(int castleId) {
+            when(castles.getCastleById(castleId).getOwnerId()).thenReturn(0);
+            manager.getTerritory(castleId).setOwnerClan(null);
+        }
+
+        private void playAWar(Runnable course) {
+            try (MockedStatic<CastleManager> castleManager = mockStatic(CastleManager.class);
+                    MockedStatic<FortManager> fortManager = mockStatic(FortManager.class);
+                    MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+                castleManager.when(CastleManager::getInstance).thenReturn(castles);
+                fortManager.when(FortManager::getInstance).thenReturn(forts);
+                scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+                WorldLoopExtension.runInPass(manager::startTerritoryWar);
+                WorldLoopExtension.runInPass(course);
+                WorldLoopExtension.runInPass(manager::endTerritoryWar);
+            }
+        }
+
+        private void assertZones(int castleId, boolean active, Siegable siege) {
+            assertThat(List.of(
+                            castles.getCastleById(castleId).getZone(),
+                            forts.getFortById(FORT_OF_CASTLE + castleId).getZone()))
+                    .extracting("activeSiege", "siege")
+                    .containsOnly(tuple(active, siege));
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {1, 2})
+        void endTerritoryWar_shouldCleanUpEveryTerritoryThatBegan_whenClansWereDissolvedInTheWar(int dissolved) {
+            final List<Integer> begun = List.of(CASTLE_ID, OTHER_CASTLE_ID);
+            final SiegeFlag headquarters = mock(SiegeFlag.class);
+
+            playAWar(() -> {
+                assertThat(standing)
+                        .containsExactlyInAnyOrder(
+                                GUARD_OF_THE_CASTLE, GUARD_OF_THE_CASTLE, GUARD_OF_THE_FORT, GUARD_OF_THE_FORT);
+                begun.forEach(castleId -> assertZones(castleId, true, manager));
+                begun.forEach(castleId -> manager.getTerritory(castleId).setHQ(headquarters));
+                begun.stream().limit(dissolved).forEach(this::dissolveOwner);
+            });
+
+            begun.forEach(castleId -> assertZones(castleId, false, null));
+            assertThat(standing).isEmpty();
+            verify(headquarters, times(2)).deleteMe();
+        }
+
+        @Test
+        void endTerritoryWar_shouldTakeOnlyTheHeadquartersAndWards_whereTheCastleGotItsFirstOwnerInTheWar() {
+            final Siegable ownSiege = mock(Siegable.class);
+            final Npc ward = mock(Npc.class);
+            when(ward.isSpawned()).thenReturn(true);
+            final SiegeFlag headquarters = mock(SiegeFlag.class);
+
+            playAWar(() -> {
+                for (SiegeZone zone : List.of(
+                        castles.getCastleById(CASTLE_WITHOUT_OWNER_ID).getZone(),
+                        forts.getFortById(FORT_OF_CASTLE + CASTLE_WITHOUT_OWNER_ID)
+                                .getZone())) {
+                    zone.setSiegeInstance(ownSiege);
+                    zone.setActive(true);
+                }
+                giveOwner(CASTLE_WITHOUT_OWNER_ID);
+                manager.getTerritory(CASTLE_WITHOUT_OWNER_ID).setHQ(headquarters);
+                manager.getTerritory(CASTLE_WITHOUT_OWNER_ID).getOwnedWard()[0].setNPC(ward);
+                dissolveOwner(CASTLE_ID);
+                dissolveOwner(OTHER_CASTLE_ID);
+            });
+
+            assertZones(CASTLE_WITHOUT_OWNER_ID, true, ownSiege);
+            verify(headquarters).deleteMe();
+            verify(ward).decayMe();
         }
     }
 
