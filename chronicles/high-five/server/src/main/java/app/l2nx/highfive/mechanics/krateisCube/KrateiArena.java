@@ -1,4 +1,5 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -262,6 +263,7 @@ public class KrateiArena {
         if (players.containsKey(player)) {
             players.remove(player);
             KrateiCube.leave(player);
+            RestartPoints.reopen(player);
             return true;
         }
 
@@ -292,7 +294,7 @@ public class KrateiArena {
         }
 
         doorsRotation = true;
-        changeDoorStatus(true);
+        changeDoorStatus();
 
         if (!getWatcherLoc().isEmpty()) {
             for (Location loc : getWatcherLoc()) {
@@ -335,7 +337,8 @@ public class KrateiArena {
         }
 
         watcherRotation = false;
-        changeDoorStatus(false);
+        changeDoorsStatus(getDoorListA(), false);
+        changeDoorsStatus(getDoorListB(), false);
 
         if (!watchers.isEmpty()) {
             for (Npc npc : watchers) {
@@ -350,7 +353,7 @@ public class KrateiArena {
         if (!players.isEmpty()) {
             try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
                 for (Player player : participants) {
-                    removeAllEffects(player);
+                    respawnEffects(player);
                     player.teleToLocation(-70381, -70937, -1428, 0, true);
                     KrateiCube.leave(player);
                     player.tell(MatchLeft.INSTANCE);
@@ -405,7 +408,7 @@ public class KrateiArena {
                         this::changeWatchers, getParams().getInt("watcherRotationTime") * 1000, TimeUnit.MILLISECONDS);
     }
 
-    // The record packet keeps its map, so the ranking is a new map; ties keep the order of registration.
+    // The sort is stable, so ties keep the order of registration.
     private Map<Player, Integer> getParticipants() {
         final Map<Player, Integer> participants = new LinkedHashMap<>();
         try (ScratchBuffers.Snapshot<KrateiCubePlayer> ranked = ScratchBuffers.snapshot(players.values())) {
@@ -467,7 +470,7 @@ public class KrateiArena {
         }
     }
 
-    private void changeDoorStatus(boolean active) {
+    private void changeDoorStatus() {
         if (doorTask != null) {
             doorTask.cancel(false);
         }
@@ -481,20 +484,12 @@ public class KrateiArena {
         if (!getDoorListA().isEmpty() && !getDoorListB().isEmpty()) {
             final List<Door> doorsA = (doorsRotation) ? getDoorListA() : getDoorListB();
             final List<Door> doorsB = (doorsRotation) ? getDoorListB() : getDoorListA();
-            if (active) {
-                changeDoorsStatus(doorsA, true);
-                changeDoorsStatus(doorsB, false);
-            } else {
-                changeDoorsStatus(doorsA, false);
-                changeDoorsStatus(doorsB, false);
-            }
+            changeDoorsStatus(doorsA, true);
+            changeDoorsStatus(doorsB, false);
         }
 
         doorTask = WorldPartition.loop()
-                .schedule(
-                        () -> changeDoorStatus(active),
-                        getParams().getInt("doorRotationTime") * 1000,
-                        TimeUnit.MILLISECONDS);
+                .schedule(this::changeDoorStatus, getParams().getInt("doorRotationTime") * 1000, TimeUnit.MILLISECONDS);
     }
 
     private void changeDoorsStatus(List<Door> doors, boolean isOpen) {
@@ -735,7 +730,8 @@ public class KrateiArena {
         @Override
         public void run() {
             WorldPartition.assertOwner();
-            if ((player != null) && (time > 0)) {
+            final KrateiCubePlayer entry = players.get(player);
+            if (battleNow && (entry != null) && entry.isInside() && (time > 0)) {
                 player.tell(MessageShown.builder(
                                 MessageKey.RESURRECTION_WILL_TAKE_PLACE_IN_THE_WAITING_ROOM_AFTER_S1_SECONDS)
                         .number(time)
