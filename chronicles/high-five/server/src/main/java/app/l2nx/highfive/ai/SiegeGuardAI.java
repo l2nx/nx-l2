@@ -316,7 +316,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
 
     private void fight(Creature enemy) {
         guard.setTarget(enemy);
-        if ((enemy instanceof Player player) && guard.spares(player)) {
+        if ((enemy instanceof Playable playable) && guard.spares(playable.controller())) {
             forget(enemy);
             return;
         }

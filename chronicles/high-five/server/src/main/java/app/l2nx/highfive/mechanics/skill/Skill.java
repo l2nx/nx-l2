@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
+import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -152,7 +153,7 @@ public class Skill {
     @Getter
     private final boolean recoveryHerb;
 
-    // All times in milliseconds.
+    // In milliseconds, unlike abnormalTime.
     @Getter
     private final int hitTime;
 
@@ -195,7 +196,7 @@ public class Skill {
     @Getter
     private final int blowChance;
 
-    // Effect area radius, centered on the caster for AURA/PARTY/CLAN and on the target for AREA.
+    // Centered on the caster for AURA/PARTY/CLAN, on the target for AREA.
     @Getter
     private final int affectRange;
 
@@ -700,10 +701,13 @@ public class Skill {
                     }
                 }
             }
-        } else {
-            if ((targetPlayer == null) && target.isAttackable() && caster.isAttackable()) {
-                return false;
-            }
+        } else if ((targetPlayer == null) && target.isAttackable() && caster.isAttackable()) {
+            return false;
+        } else if ((targetPlayer != null)
+                && skill.hasNegativeEffect()
+                && (caster instanceof Defender guard)
+                && guard.spares(targetPlayer)) {
+            return false;
         }
 
         if (!Geo.canSee(caster, target)) {
@@ -841,7 +845,6 @@ public class Skill {
 
             applyEffectScope(EffectScope.SELF, info, instant, addContinuousEffects);
 
-            // TODO : Need to be done better after skill rework
             if (addContinuousEffects && hasEffectType(EffectType.BUFF)) {
                 info.getEffector().getEffectList().add(info);
             }
@@ -893,7 +896,6 @@ public class Skill {
             return;
         }
         for (AbstractEffect effect : getEffects(EffectScope.GENERAL)) {
-            // As for a creature: who has died does no damage any more.
             if ((effect != null) && (!(effect instanceof DamageEffect) || landed || !caster.isAlikeDead())) {
                 effect.onDoor(caster, door, this);
             }
@@ -902,7 +904,7 @@ public class Skill {
 
     private void activateAtCreature(Creature caster, Creature target, boolean landed) {
         if (Formulas.calcBuffDebuffReflection(target, this)) {
-            // If skill is reflected instant effects should be casted on target and continuous effects on caster.
+            // Reflected: the continuous effects land on the caster, the instant ones still on the target.
             applyEffects(target, caster, false, 0);
 
             final BuffInfo info = new BuffInfo(caster, target, this, landed);
@@ -918,7 +920,6 @@ public class Skill {
         }
     }
 
-    /** What it does to the caster after the targets. */
     public void activateAtSelf(Creature caster) {
         if (hasEffects(EffectScope.SELF)) {
             if (caster.isAffectedBySkill(id)) {

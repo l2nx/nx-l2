@@ -6,6 +6,7 @@ package app.l2nx.highfive.mechanics.skill;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
@@ -13,9 +14,14 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.instance.Defender;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
+import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -29,6 +35,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -98,7 +105,43 @@ class SkillTest {
         }
     }
 
-    // A real skill: its constructor reads the skill trees, which load from the datapack in the working directory.
+    @Nested
+    class CheckForAreaOffensiveSkills {
+        @ParameterizedTest(name = "effect point {0}, spared {1}: reached {2}")
+        @CsvSource({"-100, true, false", "-100, false, true", "100, true, true", "100, false, true"})
+        void checkForAreaOffensiveSkills_shouldLeaveOutWhomTheGuardSpares_whenTheSkillDoesHarm(
+                int effectPoint, boolean spared, boolean reached) {
+            final Player player = mock(Player.class);
+            when(player.controller()).thenReturn(player);
+            final Summon summon = mock(Summon.class);
+            when(summon.controller()).thenReturn(player);
+            final Defender guard = mock(Defender.class);
+            when(guard.spares(player)).thenReturn(spared);
+            final Skill skill = new Skill(new StatSet(Map.of(
+                    "skill_id",
+                    1_000,
+                    "level",
+                    1,
+                    "operateType",
+                    SkillOperateType.A1,
+                    "targetType",
+                    TargetType.AREA,
+                    "effectPoint",
+                    effectPoint)));
+
+            assertThat(isReached(guard, player, skill)).as("the player").isEqualTo(reached);
+            assertThat(isReached(guard, summon, skill)).as("the summon").isEqualTo(reached);
+        }
+
+        private static boolean isReached(Defender guard, Creature target, Skill skill) {
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+                geo.when(() -> Geo.canSee(guard, target)).thenReturn(true);
+                return WorldLoopExtension.callInPass(
+                        () -> Skill.checkForAreaOffensiveSkills(guard, target, skill, false));
+            }
+        }
+    }
+
     @Nested
     class Times {
         @ParameterizedTest(name = "level {0}: {1} seconds")

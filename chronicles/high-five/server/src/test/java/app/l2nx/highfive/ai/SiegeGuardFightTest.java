@@ -17,9 +17,12 @@ import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.instance.Defender;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import java.util.function.Consumer;
@@ -36,7 +39,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** What a guard of a castle, a fort or a hall does in a turn of a fight. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
@@ -146,6 +148,21 @@ class SiegeGuardFightTest {
         assertThat(ordersOf(s -> s.enemyAt(50))).isEqualTo("forget enemy, go idle");
     }
 
+    @Test
+    void thinkAttack_shouldSpareTheSummonOfWhoDefends() {
+        final FightScene scene = new FightScene(guard).enemyAt(50);
+        final Player owner = mock(Player.class);
+        final Summon summon = mock(Summon.class);
+        when(summon.controller()).thenReturn(owner);
+        when(summon.getName()).thenReturn("summon");
+        when(summon.getTemplate()).thenReturn(mock(NpcTemplate.class));
+        when(guard.spares(owner)).thenReturn(true);
+
+        final List<String> actual = scene.play(s -> think(s, new GuardAI(guard, s), summon));
+
+        assertThat(actual).containsExactly("forget summon", "go idle");
+    }
+
     @ParameterizedTest(name = "looks {0} far, hits {1} far, somebody at {2}")
     @CsvSource({"450, 40, 450, true", "450, 40, 451, false", "450, 1100, 1100, true", "450, 1100, 1101, false"})
     void thinkActive_shouldNoticeWhomItSeesOrReaches(int looks, int hits, int distance, boolean expected) {
@@ -202,11 +219,11 @@ class SiegeGuardFightTest {
     private String ordersOf(Consumer<FightScene> setting) {
         final FightScene scene = new FightScene(guard);
         setting.accept(scene);
-        return String.join(", ", scene.play(s -> think(s, new GuardAI(guard, s))));
+        return String.join(", ", scene.play(s -> think(s, new GuardAI(guard, s), s.enemy())));
     }
 
-    private static void think(FightScene scene, CreatureAI ai) {
-        ai.setAttackTarget(scene.enemy());
+    private static void think(FightScene scene, CreatureAI ai, Creature enemy) {
+        ai.setAttackTarget(enemy);
         ai.intention = Intention.ATTACK;
         scene.throwTheDice();
         ai.notifyActionThink();
