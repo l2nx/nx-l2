@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.script;
 
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -11,7 +12,6 @@ import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
-/** A player asked an NPC about the script. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class Talk {
     private final Player player;
@@ -29,6 +29,11 @@ public final class Talk {
     /** The page of an NPC that has nothing for the player. */
     public void openNothingHere() {
         npc.insertObjectIdAndShowChatWindow(player, Quest.getNoQuestMsg(player));
+    }
+
+    /** The page of an NPC that has none of its own. */
+    public void openNothingToSay() {
+        npc.insertObjectIdAndShowChatWindow(player, HtmCache.getInstance().getHtm(player, "data/html/npcdefault.htm"));
     }
 
     public void open(String page) {

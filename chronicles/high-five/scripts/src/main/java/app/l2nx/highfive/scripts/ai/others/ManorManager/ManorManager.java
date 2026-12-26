@@ -34,131 +34,96 @@ import app.l2nx.highfive.manor.view.CropsToSellShown;
 import app.l2nx.highfive.manor.view.ManorBasicsShown;
 import app.l2nx.highfive.manor.view.SeedProductionShown;
 import app.l2nx.highfive.manor.view.SeedsForSaleShown;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.Id;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.script.ManorRequest;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.Shops;
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Manor manager AI.
- * @author malyelfik
- */
-@Slf4j
-public class ManorManager extends Script {
-    private static final int[] NPC = {
-        35644, 35645, 35319, 35366, 36456, 35512, 35558, 35229, 35230, 35231, 35277, 35103, 35145, 35187
+/** @author malyelfik */
+@RequiredArgsConstructor
+public final class ManorManager implements Script {
+    private static final int[] MANAGERS = {
+        35103, // Gludio
+        35145, // Dion
+        35187, // Giran
+        35229, 35230, 35231, // Oren
+        35277, 36456, // Aden
+        35319, // Innadril
+        35366, // Goddard
+        35512, // Rune
+        35558, 35644, 35645, // Schuttgart
     };
 
-    public ManorManager() {
-        addStartNpc(NPC);
-        addFirstTalkId(NPC);
-        addTalkId(NPC);
-    }
+    private static final int OWN_CASTLE = -1;
+
+    private static final int FIRST_HARVESTER_LIST = 300_000;
+
+    private final CastleManorManager manor;
+    private final Shops shops;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "manager-help-01.htm":
-            case "manager-help-02.htm":
-            case "manager-help-03.htm": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(MANAGERS)
+                .firstTalk(this::welcome)
+                .pages("manager-help-01.htm", "manager-help-02.htm", "manager-help-03.htm")
+                .manorMenu(this::answer);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (GameSettings.MANOR.get().enabled()) {
-            final int castleId = npc.getTemplate().getParameters().getInt("manor_id", -1);
-            if (!player.isGM()
-                    && player.isClanLeader()
-                    && (castleId == player.getClan().getCastleId())) {
-                return "manager-lord.htm";
-            }
-
-            return "manager.htm";
+    private void welcome(Talk talk) {
+        if (!GameSettings.MANOR.get().enabled()) {
+            talk.openNothingToSay();
+        } else if (isLord(talk.player(), talk.npc())) {
+            talk.open("manager-lord.htm");
+        } else {
+            talk.open("manager.htm");
         }
-
-        return getHtm(player, "data/html/npcdefault.htm");
     }
 
-    // @formatter:off
-    @RegisterEvent(EventType.ON_NPC_MANOR_BYPASS)
-    @RegisterType(ListenerRegisterType.NPC)
-    @Id({35644, 35645, 35319, 35366, 36456, 35512, 35558, 35229, 35230, 35231, 35277, 35103, 35145, 35187})
-    // @formatter:on
-    public void onNpcManorBypass(OnNpcManorBypass event) {
-        final Player player = event.player();
-        if (CastleManorManager.getInstance().isUnderMaintenance()) {
+    private static boolean isLord(Player player, Npc npc) {
+        return !player.isGM() && player.isClanLeader() && (player.getClan().getCastleId() == castleOf(npc));
+    }
+
+    private static int castleOf(Npc npc) {
+        return npc.getTemplate().getParameters().getInt("manor_id");
+    }
+
+    private void answer(ManorRequest request) {
+        final Player player = request.player();
+        if (manor.isUnderMaintenance()) {
             player.tell(MessageKey.THE_MANOR_SYSTEM_IS_CURRENTLY_UNDER_MAINTENANCE);
             return;
         }
 
-        final Npc npc = event.target();
-        final int templateId = npc.getTemplate().getParameters().getInt("manor_id", -1);
-        final int castleId = (event.manorId() == -1) ? templateId : event.manorId();
-        switch (event.request()) {
-            case 1: // Seed purchase
-            {
-                if (templateId != castleId) {
-                    player.tell(MessageShown.builder(MessageKey.HERE_YOU_CAN_BUY_ONLY_SEEDS_OF_S1_MANOR)
-                            .residence(templateId)
-                            .build());
-                    return;
-                }
-
-                player.tell(SeedsForSaleShown.of(player, castleId));
-                break;
-            }
-            case 2: // Crop sales
-            {
-                player.tell(CropsToSellShown.of(player, castleId));
-                break;
-            }
-            case 3: // Seed info
-            {
-                player.tell(SeedProductionShown.of(castleId, event.nextPeriod(), false));
-                break;
-            }
-            case 4: // Crop info
-            {
-                player.tell(CropProcurementShown.of(castleId, event.nextPeriod(), false));
-                break;
-            }
-            case 5: // Basic info
-            {
-                player.tell(ManorBasicsShown.of(false));
-                break;
-            }
-            case 6: // Buy harvester
-            {
-                Shops.getInstance().open((Merchant) npc, player, 300000 + npc.getId(), ShopTerms.MERCHANT);
-                break;
-            }
-            case 9: // Edit sales (Crop sales)
-            {
-                player.tell(CropBuyersShown.of(event.manorId()));
-                break;
-            }
-            default: {
-                log.warn("{} send unknown request id {}!", player, event.request());
+        final Npc npc = request.npc();
+        final int castle = request.target() == OWN_CASTLE ? castleOf(npc) : request.target();
+        final boolean nextPeriod = request.nextPeriod();
+        switch (request.number()) {
+            case 1 -> sellSeeds(player, npc, castle);
+            case 2 -> player.tell(CropsToSellShown.of(player, castle));
+            case 3 -> player.tell(SeedProductionShown.of(castle, nextPeriod, false));
+            case 4 -> player.tell(CropProcurementShown.of(castle, nextPeriod, false));
+            case 5 -> player.tell(ManorBasicsShown.of(false));
+            case 6 -> shops.open((Merchant) npc, player, FIRST_HARVESTER_LIST + npc.getId(), ShopTerms.MERCHANT);
+            case 9 -> player.tell(CropBuyersShown.of(request.target()));
+            default -> {
+                // Only a changed client sends another number.
             }
         }
     }
 
-    public static void main(String[] args) {
-        new ManorManager();
+    private static void sellSeeds(Player player, Npc npc, int castle) {
+        final int ownCastle = castleOf(npc);
+        if (castle == ownCastle) {
+            player.tell(SeedsForSaleShown.of(player, castle));
+        } else {
+            player.tell(MessageShown.builder(MessageKey.HERE_YOU_CAN_BUY_ONLY_SEEDS_OF_S1_MANOR)
+                    .residence(ownCastle)
+                    .build());
+        }
     }
 }

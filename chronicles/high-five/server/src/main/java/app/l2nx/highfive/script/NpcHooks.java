@@ -13,6 +13,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttac
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveNodeArrived;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
@@ -82,6 +83,20 @@ public final class NpcHooks {
             link(page, click -> click.open(page));
         }
         return this;
+    }
+
+    public NpcHooks manorMenu(Consumer<ManorRequest> handler) {
+        return listen(
+                "manor menu",
+                EventType.ON_NPC_MANOR_BYPASS,
+                OnNpcManorBypass::target,
+                (OnNpcManorBypass chosen) -> handler.accept(ManorRequest.builder()
+                        .player(chosen.player())
+                        .npc(chosen.target())
+                        .number(chosen.request())
+                        .target(chosen.manorId())
+                        .nextPeriod(chosen.nextPeriod())
+                        .build()));
     }
 
     /** Each time the NPC appears, also again after its death. */
@@ -231,7 +246,6 @@ public final class NpcHooks {
                         .build()));
     }
 
-    /** At each place of its route. */
     public NpcHooks nodeReached(Consumer<Npc> handler) {
         return listen(
                 "place of the route",
@@ -248,7 +262,6 @@ public final class NpcHooks {
                 (OnNpcTeleport teleport) -> handler.accept(teleport.npc()));
     }
 
-    /** The NPC has come to the end of the route it was sent on. */
     public NpcHooks routeFinished(Consumer<Npc> handler) {
         return listen(
                 "end of the route",

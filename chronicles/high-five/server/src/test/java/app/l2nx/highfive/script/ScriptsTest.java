@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -131,7 +133,6 @@ class ScriptsTest {
         assertThat(heard).containsSubsequence("Q00003", "Q00020", "A", "B");
     }
 
-    /** Its client waits for that, also when it is shown a page, or none. */
     @ParameterizedTest(name = "in scope: {0}, the handler fails: {1}")
     @CsvSource({"true, false", "true, true", "false, false"})
     void firstTalk_shouldAnswerTheClick(boolean inScope, boolean fails) {
@@ -155,6 +156,62 @@ class ScriptsTest {
 
         assertThat(heard).hasSize(inScope ? 1 : 0);
         verify(player).tell(ActionCancelled.INSTANCE);
+    }
+
+    @Test
+    void openNothingToSay_shouldShowThePageOfAnNpcWithoutOne() {
+        final Player player = mock(Player.class);
+        final Npc npc = mock(Npc.class);
+        final HtmCache pages = mock(HtmCache.class);
+        when(pages.getHtm(player, "data/html/npcdefault.htm")).thenReturn("I have nothing to say to you.");
+        final Scripts several = ScriptPlay.scriptsWith(new ScriptGuard(meters));
+
+        try (MockedStatic<HtmCache> cache = mockStatic(HtmCache.class)) {
+            cache.when(HtmCache::getInstance).thenReturn(pages);
+            WorldLoopExtension.runInPass(() -> {
+                several.register(on -> on.npc(NPC).firstTalk(Talk::openNothingToSay), "", new ArrayList<>());
+                several.react();
+                template.getListeners(EventType.ON_NPC_FIRST_TALK)
+                        .forEach(listener -> listener.executeEvent(new OnNpcFirstTalk(npc, player), null));
+            });
+        }
+
+        verify(npc).insertObjectIdAndShowChatWindow(player, "I have nothing to say to you.");
+    }
+
+    @Test
+    void manorMenu_shouldNameTheChosenLine_insideTheScopeOnly() {
+        final Npc manager = mock(Npc.class);
+        final Player player = mock(Player.class);
+        final OnNpcManorBypass chosen = OnNpcManorBypass.builder()
+                .player(player)
+                .target(manager)
+                .request(3)
+                .manorId(5)
+                .nextPeriod(true)
+                .build();
+        final List<ManorRequest> requests = new ArrayList<>();
+        final Scripts several = ScriptPlay.scriptsWith(new ScriptGuard(meters));
+
+        WorldLoopExtension.runInPass(() -> {
+            several.register(
+                    on -> on.npcWhen(npc -> npc == manager, NPC).manorMenu(requests::add), "", new ArrayList<>());
+            several.react();
+            for (OnNpcManorBypass event :
+                    List.of(chosen, chosen.toBuilder().target(mock(Npc.class)).build())) {
+                template.getListeners(EventType.ON_NPC_MANOR_BYPASS)
+                        .forEach(listener -> listener.executeEvent(event, null));
+            }
+        });
+
+        assertThat(requests)
+                .containsExactly(ManorRequest.builder()
+                        .player(player)
+                        .npc(manager)
+                        .number(3)
+                        .target(5)
+                        .nextPeriod(true)
+                        .build());
     }
 
     @Test
