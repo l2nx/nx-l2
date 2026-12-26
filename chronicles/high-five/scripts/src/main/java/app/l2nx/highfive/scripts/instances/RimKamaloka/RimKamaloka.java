@@ -26,1060 +26,407 @@
  */
 package app.l2nx.highfive.scripts.instances.RimKamaloka;
 
-import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.PcCafePoints;
-import app.l2nx.highfive.managers.PcCafePointsManager;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.reflection.Reentries;
-import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.EntryRule;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.shop.Points;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author Mobius
- */
-@Slf4j
-public class RimKamaloka extends Script {
-    // NPCs.
-    private static final int START_NPC = 32484;
+/** @author Mobius */
+@RequiredArgsConstructor
+public final class RimKamaloka implements Script {
+    private static final int PATHFINDER = 32484;
     private static final int REWARDER = 32485;
 
-    private static final int LOCK_TIME = 10;
+    private static final int LEVELS_APART = 5;
+    private static final int PRICE = 1_000;
 
-    // Duration of the instance, minutes.
-    private static final int DURATION = 20;
+    private static final Duration RUN_IS_TAKEN_AFTER = Duration.ofMinutes(10);
+    private static final Duration HUNT = Duration.ofMinutes(20);
 
-    // Time after which instance without players will be destroyed Default: 5 minutes.
-    private static final int EMPTY_DESTROY_TIME = 5;
+    private static final int STRONG_BLOW_IS_OVER = 40;
 
-    // Time to destroy instance (and eject player away) Default: 10 minutes.
-    private static final int EXIT_TIME = 10;
+    private static final int HEIGHT_ABOVE_THE_OTHER = 20;
+    private static final int HATE_OF_THE_CALLED = 9_999;
+    private static final int SECONDS_LEFT_ALONE = 10;
 
-    // Maximum level difference between players level and Kamaloka level Default: 5
-    private static final int MAX_LEVEL_DIFFERENCE = 5;
-    private static final int RESPAWN_DELAY = 30;
-    private static final int DESPAWN_DELAY = 10000;
+    private static final int ESSENCE_OF_KAMALOKA = 13002;
 
-    // Hardcoded instance ids for Kamaloka.
-    // @formatter:off
-    private static final int[] INSTANCE_IDS = {46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56};
+    private static final int[] TEMPLATE_IDS = {46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56};
+    private static final List<Level> LEVELS = List.of(
+            Level.builder()
+                    .link("0")
+                    .template(46)
+                    .level(25)
+                    .entrance(new Location(10025, -219868, -8021))
+                    .kanabion(22452)
+                    .essences(2)
+                    .prizes(List.of(10839, 10838, 10837, 10836, 12824))
+                    .build(),
+            Level.builder()
+                    .link("1")
+                    .template(47)
+                    .level(30)
+                    .entrance(new Location(15617, -219883, -8021))
+                    .kanabion(22455)
+                    .essences(3)
+                    .prizes(List.of(10838, 10837, 10836, 10840, 12825))
+                    .build(),
+            Level.builder()
+                    .link("2")
+                    .template(48)
+                    .level(35)
+                    .entrance(new Location(22742, -220079, -7802))
+                    .kanabion(22458)
+                    .essences(3)
+                    .prizes(List.of(10841, 10842, 10843, 10844, 12826))
+                    .build(),
+            Level.builder()
+                    .link("3")
+                    .template(49)
+                    .level(40)
+                    .entrance(new Location(8559, -212987, -7802))
+                    .kanabion(22461)
+                    .essences(5)
+                    .prizes(List.of(10842, 10843, 10844, 10845, 12827))
+                    .build(),
+            Level.builder()
+                    .link("4")
+                    .template(50)
+                    .level(45)
+                    .entrance(new Location(15867, -212994, -7802))
+                    .kanabion(22464)
+                    .essences(7)
+                    .prizes(List.of(10846, 10847, 10848, 10849, 12828))
+                    .build(),
+            Level.builder()
+                    .link("5")
+                    .template(51)
+                    .level(50)
+                    .entrance(new Location(23038, -213052, -8007))
+                    .kanabion(22467)
+                    .essences(8)
+                    .prizes(List.of(10847, 10848, 10849, 10850, 12829))
+                    .build(),
+            Level.builder()
+                    .link("6")
+                    .template(52)
+                    .level(55)
+                    .entrance(new Location(9139, -205132, -8007))
+                    .kanabion(22470)
+                    .essences(10)
+                    .prizes(List.of(10851, 10852, 10853, 10854, 12830))
+                    .build(),
+            Level.builder()
+                    .link("7")
+                    .template(53)
+                    .level(60)
+                    .entrance(new Location(15943, -205740, -8008))
+                    .kanabion(22473)
+                    .essences(12)
+                    .prizes(List.of(10852, 10853, 10854, 10855, 12831))
+                    .build(),
+            Level.builder()
+                    .link("8")
+                    .template(54)
+                    .level(65)
+                    .entrance(new Location(22343, -206237, -7991))
+                    .kanabion(22476)
+                    .essences(13)
+                    .prizes(List.of(10856, 10857, 10858, 10859, 12832))
+                    .build(),
+            Level.builder()
+                    .link("9")
+                    .template(55)
+                    .level(70)
+                    .entrance(new Location(41496, -219694, -8759))
+                    .kanabion(22479)
+                    .essences(15)
+                    .prizes(List.of(10857, 10858, 10859, 10860, 12833))
+                    .build(),
+            Level.builder()
+                    .link("10")
+                    .template(56)
+                    .level(75)
+                    .entrance(new Location(48137, -219716, -8759))
+                    .kanabion(22482)
+                    .essences(17)
+                    .prizes(List.of(10861, 12834, 10862, 10863, 10864))
+                    .build());
 
-    // Level of the Kamaloka.
-    private static final int[] LEVEL = {25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75};
+    private final Reflections reflections;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Items items;
 
-    // Teleport points into instances x, y, z.
-    private static final Location[] TELEPORTS = {
-        new Location(10025, -219868, -8021),
-        new Location(15617, -219883, -8021),
-        new Location(22742, -220079, -7802),
-        new Location(8559, -212987, -7802),
-        new Location(15867, -212994, -7802),
-        new Location(23038, -213052, -8007),
-        new Location(9139, -205132, -8007),
-        new Location(15943, -205740, -8008),
-        new Location(22343, -206237, -7991),
-        new Location(41496, -219694, -8759),
-        new Location(48137, -219716, -8759)
-    };
+    private final ScriptState<Target> targets = ScriptState.of(Target.class, Target::new);
 
-    private static final int[][] KANABIONS = {
-        {22452, 22453, 22454},
-        {22455, 22456, 22457},
-        {22458, 22459, 22460},
-        {22461, 22462, 22463},
-        {22464, 22465, 22466},
-        {22467, 22468, 22469},
-        {22470, 22471, 22472},
-        {22473, 22474, 22475},
-        {22476, 22477, 22478},
-        {22479, 22480, 22481},
-        {22482, 22483, 22484}
-    };
-
-    private static final int[][][] SPAWNLIST = {
-        {
-            {8971, -219546, -8021},
-            {9318, -219644, -8021},
-            {9266, -220208, -8021},
-            {9497, -220054, -8024}
-        },
-        {
-            {16107, -219574, -8021},
-            {16769, -219885, -8021},
-            {16363, -220219, -8021},
-            {16610, -219523, -8021}
-        },
-        {
-            {23019, -219730, -7803},
-            {23351, -220455, -7803},
-            {23900, -219864, -7803},
-            {23851, -220294, -7803}
-        },
-        {
-            {9514, -212478, -7803},
-            {9236, -213348, -7803},
-            {8868, -212683, -7803},
-            {9719, -213042, -7803}
-        },
-        {
-            {16925, -212811, -7803},
-            {16885, -213199, -7802},
-            {16487, -213339, -7803},
-            {16337, -212529, -7803}
-        },
-        {
-            {23958, -213282, -8009},
-            {23292, -212782, -8012},
-            {23844, -212781, -8009},
-            {23533, -213301, -8009}
-        },
-        {
-            {8828, -205518, -8009},
-            {8895, -205989, -8009},
-            {9398, -205967, -8009},
-            {9393, -205409, -8009}
-        },
-        {
-            {16185, -205472, -8009},
-            {16808, -205929, -8009},
-            {16324, -206042, -8009},
-            {16782, -205454, -8009}
-        },
-        {
-            {23476, -206310, -7991},
-            {23230, -205861, -7991},
-            {22644, -205888, -7994},
-            {23078, -206714, -7991}
-        },
-        {
-            {42981, -219308, -8759},
-            {42320, -220160, -8759},
-            {42434, -219181, -8759},
-            {42101, -219550, -8759},
-            {41859, -220236, -8759},
-            {42881, -219942, -8759}
-        },
-        {
-            {48770, -219304, -8759},
-            {49036, -220190, -8759},
-            {49363, -219814, -8759},
-            {49393, -219102, -8759},
-            {49618, -220490, -8759},
-            {48526, -220493, -8759}
-        }
-    };
-
-    public static final int[][] REWARDERS = {
-        {9261, -219862, -8021},
-        {16301, -219806, -8021},
-        {23478, -220079, -7799},
-        {9290, -212993, -7799},
-        {16598, -212997, -7802},
-        {23650, -213051, -8007},
-        {9136, -205733, -8007},
-        {16508, -205737, -8007},
-        {23229, -206316, -7991},
-        {42638, -219781, -8759},
-        {49014, -219737, -8759}
-    };
-
-    private static final int[][][] REWARDS = {
-        { // 20-30
-            null, // Grade F
-            {13002, 2, 10839, 1}, // Grade D
-            {13002, 2, 10838, 1}, // Grade C
-            {13002, 2, 10837, 1}, // Grade B
-            {13002, 2, 10836, 1}, // Grade A
-            {13002, 2, 12824, 1}, // Grade S
-        },
-        { // 25-35
-            null,
-            {13002, 3, 10838, 1},
-            {13002, 3, 10837, 1},
-            {13002, 3, 10836, 1},
-            {13002, 3, 10840, 1},
-            {13002, 3, 12825, 1}
-        },
-        { // 30-40
-            null,
-            {13002, 3, 10841, 1},
-            {13002, 3, 10842, 1},
-            {13002, 3, 10843, 1},
-            {13002, 3, 10844, 1},
-            {13002, 3, 12826, 1}
-        },
-        { // 35-45
-            null,
-            {13002, 5, 10842, 1},
-            {13002, 5, 10843, 1},
-            {13002, 5, 10844, 1},
-            {13002, 5, 10845, 1},
-            {13002, 5, 12827, 1}
-        },
-        { // 40-50
-            null,
-            {13002, 7, 10846, 1},
-            {13002, 7, 10847, 1},
-            {13002, 7, 10848, 1},
-            {13002, 7, 10849, 1},
-            {13002, 7, 12828, 1}
-        },
-        { // 45-55
-            null,
-            {13002, 8, 10847, 1},
-            {13002, 8, 10848, 1},
-            {13002, 8, 10849, 1},
-            {13002, 8, 10850, 1},
-            {13002, 8, 12829, 1}
-        },
-        { // 50-60
-            null,
-            {13002, 10, 10851, 1},
-            {13002, 10, 10852, 1},
-            {13002, 10, 10853, 1},
-            {13002, 10, 10854, 1},
-            {13002, 10, 12830, 1}
-        },
-        { // 55-65
-            null,
-            {13002, 12, 10852, 1},
-            {13002, 12, 10853, 1},
-            {13002, 12, 10854, 1},
-            {13002, 12, 10855, 1},
-            {13002, 12, 12831, 1}
-        },
-        { // 60-70
-            null,
-            {13002, 13, 10856, 1},
-            {13002, 13, 10857, 1},
-            {13002, 13, 10858, 1},
-            {13002, 13, 10859, 1},
-            {13002, 13, 12832, 1}
-        },
-        { // 65-75
-            null,
-            {13002, 15, 10857, 1},
-            {13002, 15, 10858, 1},
-            {13002, 15, 10859, 1},
-            {13002, 15, 10860, 1},
-            {13002, 15, 12833, 1}
-        },
-        { // 70-80
-            null,
-            {13002, 17, 10861, 1},
-            {13002, 17, 12834, 1},
-            {13002, 17, 10862, 1},
-            {13002, 17, 10863, 1},
-            {13002, 17, 10864, 1}
-        }
-    };
-
-    // @formatter:on
-
-    @SingleWriter
-    private class RimKamaWorld extends InstanceWorld {
-        private int index;
-        private int kanabion;
-        private int doppler;
-        private int voider;
-
-        private int kanabionsCount = 0;
-        private int dopplersCount = 0;
-        private int voidersCount = 0;
-        private int grade = 0;
-        private boolean finished = false;
-        private boolean rewarded = false;
-
-        private TimerScope finishTask;
-        private Set<Monster> spawnedMobs = new LinkedHashSet<>();
-        private Map<Integer, Long> lastAttack = new HashMap<>();
-        private TimerScope despawnTask;
-
-        public RimKamaWorld() {}
-
-        public int getIndex() {
-            WorldPartition.assertOwner();
-            return index;
+    @Builder(toBuilder = true)
+    private record Level(
+            String link, int template, int level, Location entrance, int kanabion, int essences, List<Integer> prizes) {
+        private int idOf(Kind kind) {
+            return kanabion + kind.ordinal();
         }
 
-        public void setIndex(int index) {
-            WorldPartition.assertOwner();
-            this.index = index;
-        }
-
-        public int getKanabion() {
-            WorldPartition.assertOwner();
-            return kanabion;
-        }
-
-        public void setKanabion(int kanabion) {
-            WorldPartition.assertOwner();
-            this.kanabion = kanabion;
-        }
-
-        public int getDoppler() {
-            WorldPartition.assertOwner();
-            return doppler;
-        }
-
-        public void setDoppler(int doppler) {
-            WorldPartition.assertOwner();
-            this.doppler = doppler;
-        }
-
-        public int getVoider() {
-            WorldPartition.assertOwner();
-            return voider;
-        }
-
-        public void setVoider(int voider) {
-            WorldPartition.assertOwner();
-            this.voider = voider;
-        }
-
-        public int getKanabionsCount() {
-            WorldPartition.assertOwner();
-            return kanabionsCount;
-        }
-
-        public void incrementKanabionsCount() {
-            WorldPartition.assertOwner();
-            kanabionsCount++;
-        }
-
-        public int getDopplersCount() {
-            WorldPartition.assertOwner();
-            return dopplersCount;
-        }
-
-        public void incrementDopplersCount() {
-            WorldPartition.assertOwner();
-            dopplersCount++;
-        }
-
-        public int getVoidersCount() {
-            WorldPartition.assertOwner();
-            return voidersCount;
-        }
-
-        public void incrementVoidersCount() {
-            WorldPartition.assertOwner();
-            voidersCount++;
-        }
-
-        public int getGrade() {
-            WorldPartition.assertOwner();
-            return grade;
-        }
-
-        public void setGrade(int grade) {
-            WorldPartition.assertOwner();
-            this.grade = grade;
-        }
-
-        public boolean isFinished() {
-            WorldPartition.assertOwner();
-            return finished;
-        }
-
-        public void setFinished(boolean finished) {
-            WorldPartition.assertOwner();
-            this.finished = finished;
-        }
-
-        public boolean isRewarded() {
-            WorldPartition.assertOwner();
-            return rewarded;
-        }
-
-        public void setRewarded(boolean rewarded) {
-            WorldPartition.assertOwner();
-            this.rewarded = rewarded;
-        }
-
-        public void collectSpawnedMobs(Collection<? super Monster> target) {
-            WorldPartition.assertOwner();
-            target.addAll(spawnedMobs);
-        }
-
-        public void addSpawnedMobs(Monster element) {
-            WorldPartition.assertOwner();
-            spawnedMobs.add(element);
-        }
-
-        public void removeSpawnedMobs(Monster element) {
-            WorldPartition.assertOwner();
-            spawnedMobs.remove(element);
-        }
-
-        public boolean isSpawnedMobsEmpty() {
-            WorldPartition.assertOwner();
-            return spawnedMobs.isEmpty();
-        }
-
-        public void clearSpawnedMobs() {
-            WorldPartition.assertOwner();
-            spawnedMobs.clear();
-        }
-
-        public void putLastAttack(Integer key, Long value) {
-            WorldPartition.assertOwner();
-            lastAttack.put(key, value);
-        }
-
-        public Long getLastAttack(Integer key) {
-            WorldPartition.assertOwner();
-            return lastAttack.get(key);
-        }
-
-        public void removeLastAttack(Integer key) {
-            WorldPartition.assertOwner();
-            lastAttack.remove(key);
-        }
-
-        public boolean containsLastAttack(Integer key) {
-            WorldPartition.assertOwner();
-            return lastAttack.containsKey(key);
-        }
-
-        public boolean isLastAttackEmpty() {
-            WorldPartition.assertOwner();
-            return lastAttack.isEmpty();
-        }
-
-        public void clearLastAttack() {
-            WorldPartition.assertOwner();
-            lastAttack.clear();
+        private boolean suits(Player player) {
+            return player.isGM() || (Math.abs(player.getLevel() - level) <= LEVELS_APART);
         }
     }
 
-    private RimKamaloka() {
-        addStartNpc(START_NPC);
-        addFirstTalkId(START_NPC, REWARDER);
-        addTalkId(START_NPC);
-        addTalkId(REWARDER);
+    @Builder(toBuilder = true)
+    private record Dungeon(Level level, ReflectionScope<Run> runs) {}
 
-        for (int[] list : KANABIONS) {
-            addFactionCallId(list[0]);
-            addAttackId(list);
-            addKillId(list);
+    @Builder(toBuilder = true)
+    private record Chances(int doppler, int voider) {
+        private Optional<Kind> draw() {
+            final int roll = ClockBridge.random().nextInt(100);
+            if (roll < doppler) {
+                return Optional.of(Kind.DOPPLER);
+            }
+            return roll < (doppler + voider) ? Optional.of(Kind.VOIDER) : Optional.empty();
         }
+    }
+
+    /** In the order of their ids. */
+    @RequiredArgsConstructor
+    private enum Kind {
+        KANABION(
+                Chances.builder().doppler(5).build(),
+                Chances.builder().doppler(15).build(),
+                Chances.builder().doppler(30).voider(10).build()),
+        DOPPLER(
+                Chances.builder().doppler(5).voider(5).build(),
+                Chances.builder().doppler(10).voider(10).build(),
+                Chances.builder().doppler(30).voider(30).build()),
+        VOIDER(
+                Chances.builder().voider(5).build(),
+                Chances.builder().voider(20).build(),
+                Chances.builder().voider(50).build());
+
+        private final Chances byAStrongFirstBlow;
+        private final Chances byItsDeath;
+        private final Chances byAnOverhit;
+    }
+
+    private static final class Run {
+        private final Map<Kind, Integer> slain = new EnumMap<>(Kind.class);
+        private Location wayOut;
+        private boolean huntOver;
+        private int grade;
+        private boolean paid;
+
+        private int slain(Kind kind) {
+            return slain.getOrDefault(kind, 0);
+        }
+    }
+
+    private static final class Target {
+        private boolean struck;
+        private int secondsAlone;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc == null) || (player == null)) {
-            return null;
-        }
-
-        switch (event) {
-            case "npc_rim_maker001.htm":
-            case "npc_rim_maker001a.htm":
-            case "npc_rim_maker001b.htm":
-            case "npc_rim_maker001ba.htm":
-            case "npc_rim_maker007.htm":
-            case "npc_rim_maker010.htm":
-            case "npc_rim_maker011.htm": {
-                return event;
-            }
-            case "Exit": {
-                try {
-                    final InstanceWorld world = InstanceManager.getInstance().getWorld(npc.getInstanceId());
-                    if ((world instanceof RimKamaWorld) && world.isAllowed(player)) {
-                        final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-                        teleportPlayer(player, inst.getExitLoc(), 0);
-                    }
-                } catch (Exception e) {
-                    log.warn("problem with exit: {}", e.getMessage());
-                }
-                break;
-            }
-            case "Reward": {
-                try {
-                    final InstanceWorld world = InstanceManager.getInstance().getWorld(npc.getInstanceId());
-                    if ((world instanceof RimKamaWorld) && world.isAllowed(player)) {
-                        rewardPlayer((RimKamaWorld) world, npc);
-                    }
-                } catch (Exception e) {
-                    log.warn("problem with reward: {}", e.getMessage());
-                }
-
-                return "npc_rim_gift_giver003.htm";
-            }
-            case "challenge": {
-                final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
-                String htmltext =
-                        getHtm(player, "npc_rim_maker002_" + npc.getCastle().getResidenceId() + ".htm");
-                if (!GameSettings.PC_CAFE.get().enabled()) {
-                    htmltext = htmltext.replace("; <font color=\"LEVEL\">1000 PC Cafe points</font> are required", "");
-                }
-
-                htmlPacket.setHtml(htmltext);
-                player.showHtml(htmlPacket);
-                break;
-            }
-            case "0":
-            case "1":
-            case "2":
-            case "3":
-            case "4":
-            case "5":
-            case "6":
-            case "7":
-            case "8":
-            case "9":
-            case "10": {
-                enterInstance(player, npc, Integer.parseInt(event));
-                break;
+    public void register(ScriptRegistration on) {
+        final NpcHooks pathfinder = on.npc(PATHFINDER)
+                .firstTalk("npc_rim_maker001.htm")
+                .pages(
+                        "npc_rim_maker001.htm",
+                        "npc_rim_maker001a.htm",
+                        "npc_rim_maker001b.htm",
+                        "npc_rim_maker001ba.htm",
+                        "npc_rim_maker007.htm",
+                        "npc_rim_maker010.htm",
+                        "npc_rim_maker011.htm")
+                .link("challenge", RimKamaloka::showTheLevels);
+        final List<Dungeon> dungeons = LEVELS.stream()
+                .map(level -> new Dungeon(level, reflections.of(level.template(), Run.class, Run::new)))
+                .toList();
+        for (Dungeon dungeon : dungeons) {
+            pathfinder.link(dungeon.level().link(), click -> enter(click, dungeon));
+            for (Kind kind : Kind.values()) {
+                dungeon.runs()
+                        .npc(on, dungeon.level().idOf(kind))
+                        .attack(hit -> strike(hit, dungeon, kind))
+                        .kill(kill -> count(kill, dungeon, kind));
             }
         }
-
-        return null;
+        on.npc(REWARDER)
+                .firstTalk("npc_rim_gift_giver001.htm")
+                .link("Reward", click -> inItsDungeon(click, dungeons, this::reward))
+                .link("Exit", click -> inItsDungeon(click, dungeons, this::leadOut));
     }
 
-    @Override
-    public void onFactionCall(Npc npc, Npc caller, Player attacker, boolean isPet) {
-        // if ((npc == null) || (caller == null))
-        // {
-        // return;
-        // }
-
-        // if (npc.getId() == caller.getId())
-        // {
-        // return;
-        // }
-
-        // super.onFactionCall(npc, caller, attacker, isPet);
+    /** The same worker stands in the runs of all levels, and a link belongs to an NPC once. */
+    private static void inItsDungeon(Click click, List<Dungeon> dungeons, BiConsumer<Click, Dungeon> answer) {
+        dungeons.stream()
+                .filter(dungeon -> dungeon.runs().isInside(click.npc()))
+                .forEach(dungeon -> answer.accept(click, dungeon));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        if (npc == null) {
-            return null;
-        }
-
-        final int npcId = npc.getId();
-        if (npcId == START_NPC) {
-            return npc.getCastle().getName() + ".htm";
-        } else if (npcId == REWARDER) {
-            final InstanceWorld tmpWorld = InstanceManager.getInstance().getWorld(npc.getInstanceId());
-            if (tmpWorld instanceof RimKamaWorld) {
-                final RimKamaWorld world = (RimKamaWorld) tmpWorld;
-                if (!world.isFinished()) {
-                    return "";
-                }
-
-                switch (world.getGrade()) {
-                    case 0: {
-                        return "GradeF.htm";
-                    }
-                    case 1: {
-                        return "GradeD.htm";
-                    }
-                    case 2: {
-                        return "GradeC.htm";
-                    }
-                    case 3: {
-                        return "GradeB.htm";
-                    }
-                    case 4: {
-                        return "GradeA.htm";
-                    }
-                    case 5: {
-                        return "GradeS.htm";
-                    }
-                }
-            }
-        }
-
-        return null;
+    private static void showTheLevels(Click click) {
+        final String price = costsPoints() ? "; " + PRICE + " PC Cafe points are required" : "";
+        click.open("npc_rim_maker002_" + click.npc().getCastle().getResidenceId() + ".htm", Map.of("price", price));
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        switch (npc.getId()) {
-            case START_NPC: {
-                return "npc_rim_maker001.htm";
-            }
-            case REWARDER: {
-                return "npc_rim_gift_giver001.htm";
-            }
-            default: {
-                return npc.getId() + ".htm";
-            }
-        }
+    private static boolean costsPoints() {
+        return GameSettings.PC_CAFE.get().enabled();
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isPet) {
-        if ((npc == null) || (attacker == null)) {
+    private void enter(Click click, Dungeon dungeon) {
+        final Player player = click.player();
+        final Level level = dungeon.level();
+        final ReflectionScope<Run> runs = dungeon.runs();
+        if (runs.hasRun(player) && !level.suits(player)) {
+            tellOfTheLevel(player);
             return;
         }
 
-        final InstanceWorld tmpWorld = InstanceManager.getInstance().getWorld(npc.getInstanceId());
-        if (tmpWorld instanceof RimKamaWorld) {
-            final RimKamaWorld world = (RimKamaWorld) tmpWorld;
-            world.putLastAttack(npc.getObjectId(), ClockBridge.gameMillis());
-
-            final int maxHp = npc.getMaxHp();
-            // The first blow of its life; the HP are no sign of it, for they are taken before a script hears of the
-            // blow.
-            if (npc.isScriptValue(0)) {
-                npc.setScriptValue(1);
-                if (((damage * 100) / maxHp) > 40) {
-                    final int npcId = npc.getId();
-                    final int chance = ClockBridge.random().nextInt(100);
-                    int nextId = 0;
-
-                    if (npcId == world.getKanabion()) {
-                        if (chance < 5) {
-                            nextId = world.getDoppler();
-                        }
-                    } else if (npcId == world.getDoppler()) {
-                        if (chance < 5) {
-                            nextId = world.getDoppler();
-                        } else if (chance < 10) {
-                            nextId = world.getVoider();
-                        }
-                    } else if (npcId == world.getVoider()) {
-                        if (chance < 5) {
-                            nextId = world.getVoider();
-                        }
-                    }
-
-                    if (nextId > 0) {
-                        spawnNextMob(world, npc, nextId, attacker);
-                    }
-                }
+        final Location outside = new Location(player);
+        final EntryOutcome outcome = runs.enterTogether(
+                player,
+                List.of(player),
+                level.entrance(),
+                _ -> mayBegin(click, level),
+                EntryRule.noneLocked(TEMPLATE_IDS));
+        if (outcome == EntryOutcome.NEW) {
+            if (costsPoints()) {
+                Points.PC_CAFE.take(player, PRICE);
             }
+            begin(player, runs, outside);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
-        if ((npc == null) || (player == null)) {
-            return;
-        }
-
-        final InstanceWorld tmpWorld = InstanceManager.getInstance().getWorld(npc.getInstanceId());
-        if (tmpWorld instanceof RimKamaWorld) {
-            final RimKamaWorld world = (RimKamaWorld) tmpWorld;
-            world.removeLastAttack(npc.getObjectId());
-            if (npc instanceof Monster monster) {
-                world.removeSpawnedMobs(monster);
-            }
-
-            final int npcId = npc.getId();
-            final int chance = ClockBridge.random().nextInt(100);
-            int nextId = 0;
-
-            if (npcId == world.getKanabion()) {
-                world.incrementKanabionsCount();
-                if (((Attackable) npc).isOverhit()) {
-                    if (chance < 30) {
-                        nextId = world.getDoppler();
-                    } else if (chance < 40) {
-                        nextId = world.getVoider();
-                    }
-                } else if (chance < 15) {
-                    nextId = world.getDoppler();
-                }
-            } else if (npcId == world.getDoppler()) {
-                world.incrementDopplersCount();
-                if (((Attackable) npc).isOverhit()) {
-                    if (chance < 30) {
-                        nextId = world.getDoppler();
-                    } else if (chance < 60) {
-                        nextId = world.getVoider();
-                    }
-                } else {
-                    if (chance < 10) {
-                        nextId = world.getDoppler();
-                    } else if (chance < 20) {
-                        nextId = world.getVoider();
-                    }
-                }
-            } else if (npcId == world.getVoider()) {
-                world.incrementVoidersCount();
-                if (((Attackable) npc).isOverhit()) {
-                    if (chance < 50) {
-                        nextId = world.getVoider();
-                    }
-                } else if (chance < 20) {
-                    nextId = world.getVoider();
-                }
-            }
-
-            if (nextId > 0) {
-                spawnNextMob(world, npc, nextId, player);
-            }
-        }
-    }
-
-    /**
-     * Check if party with player as leader allowed to enter
-     * @param player party leader
-     * @param npc the Npc
-     * @param index (0-17) index of the kamaloka in arrays
-     * @return true if party allowed to enter
-     */
-    private boolean checkConditions(Player player, Npc npc, int index) {
-        final Party party = player.getParty();
-        if (party != null) {
+    private static boolean mayBegin(Click click, Level level) {
+        final Player player = click.player();
+        if (player.isInParty()) {
             player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
-
-        // Get level of the instance.
-        final int level = LEVEL[index];
-
-        // and client name
-        final String instanceName = InstanceManager.getInstance().getInstanceIdName(INSTANCE_IDS[index]);
-
-        // Player level must be in range.
-        if (Math.abs(player.getLevel() - level) > MAX_LEVEL_DIFFERENCE) {
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-            sm.player(player.getAppearance().getVisibleName());
-            player.tell(sm.build());
-
-            final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
-            htmlPacket.setHtml(getHtm(player, "npc_rim_maker004.htm"));
-            player.showHtml(htmlPacket);
+        if (!level.suits(player)) {
+            tellOfTheLevel(player);
+            click.open("npc_rim_maker004.htm");
             return false;
         }
-
-        // Get instances reenter times for player.
-        final Map<Integer, Long> instanceTimes = InstanceManager.getInstance().getAllInstanceTimes(player);
-        if (instanceTimes != null) {
-            for (int id : instanceTimes.keySet()) {
-                // Find instance with same name (Kamaloka or labyrinth).
-                if (!instanceName.equals(InstanceManager.getInstance().getInstanceIdName(id))) {
-                    continue;
-                }
-
-                // If found instance still can't be reentered - exit.
-                if (ClockBridge.wallMillis() < instanceTimes.get(id)) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.player(player.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return false;
-                }
-            }
+        if (costsPoints() && (Points.PC_CAFE.obstacle(player, PRICE) != null)) {
+            click.open("npc_rim_maker003.htm");
+            return false;
         }
-
-        if (GameSettings.PC_CAFE.get().enabled()) {
-            final int points = PcCafePoints.of(player);
-            if (points < 1000) {
-                final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
-                htmlPacket.setHtml(getHtm(player, "npc_rim_maker003.htm"));
-                player.showHtml(htmlPacket);
-                return false;
-            }
-
-            PcCafePointsManager.change(player, -1000);
-        }
-
         return true;
     }
 
-    /**
-     * Handling enter of the players into Kamaloka
-     * @param player party leader
-     * @param npc the Npc
-     * @param index (0-17) Kamaloka index in arrays
-     */
-    protected void enterInstance(Player player, Npc npc, int index) {
-        int templateId;
-        try {
-            templateId = INSTANCE_IDS[index];
-        } catch (ArrayIndexOutOfBoundsException e) {
+    private static void tellOfTheLevel(Player player) {
+        player.tell(MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
+                .player(player.getAppearance().getVisibleName())
+                .build());
+    }
+
+    private void begin(Player player, ReflectionScope<Run> runs, Location outside) {
+        final Run run = runs.of(player);
+        run.wayOut = outside;
+        runs.setExit(player, outside);
+        runs.spawnGroup(player, "kanabions");
+        runs.lockAfter(player, RUN_IS_TAKEN_AFTER);
+        final int reflection = player.getInstanceId();
+        runs.timers(player).after(HUNT, () -> endTheHunt(run, runs, reflection));
+    }
+
+    private void strike(Attack hit, Dungeon dungeon, Kind kind) {
+        final Npc struck = hit.npc();
+        final Target target = targets.of(struck);
+        target.secondsAlone = 0;
+        // The HP are no sign of the first blow: they are taken before a script hears of it.
+        if (target.struck) {
             return;
         }
-
-        // Check for existing instances for this player.
-        final InstanceWorld tmpWorld = InstanceManager.getInstance().getPlayerWorld(player);
-        if (tmpWorld != null) // Player already in the instance.
-        {
-            // But not in kamaloka.
-            if (!(tmpWorld instanceof RimKamaWorld) || (tmpWorld.getTemplateId() != templateId)) {
-                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
-                return;
-            }
-
-            // Check for level difference again on reenter.
-            final RimKamaWorld world = (RimKamaWorld) tmpWorld;
-            if (Math.abs(player.getLevel() - LEVEL[world.getIndex()]) > MAX_LEVEL_DIFFERENCE) {
-                final MessageShownBuilder sm =
-                        MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                sm.player(player.getAppearance().getVisibleName());
-                player.tell(sm.build());
-                return;
-            }
-
-            // Check what instance still exist.
-            Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-            if (inst != null) {
-                teleportPlayer(player, TELEPORTS[index], world.getInstanceId());
-            }
-        } else // Creating new kamaloka instance.
-        {
-            if (!checkConditions(player, npc, index)) {
-                return;
-            }
-
-            // Creating new instanceWorld, using our instanceId and templateId.
-            final RimKamaWorld world = new RimKamaWorld();
-            final Instance instance = InstanceManager.getInstance().createDynamicInstance(templateId);
-            world.setInstance(instance);
-            InstanceManager.getInstance().addWorld(world);
-
-            // Set return location.
-            instance.setExitLoc(new Location(player));
-
-            // Set index for easy access to the arrays.
-            world.setIndex(index);
-
-            // Spawn NPCs.
-            spawnKama(world);
-            world.finishTask = world.timers();
-            world.finishTask.after(Duration.ofMillis(DURATION * 60000), new FinishTask(world));
-            world.despawnTask = world.timers();
-            world.despawnTask.every(Duration.ofMillis(1000), Duration.ofMillis(1000), new DespawnTask(world));
-            // Not a timer of the run: who leaves early and lets it close would enter a new one at once.
-            WorldPartition.loop().schedule(new LockTask(world), LOCK_TIME * 60000, TimeUnit.MILLISECONDS);
-
-            world.addAllowed(player);
-
-            teleportPlayer(player, TELEPORTS[index], world.getInstanceId());
+        target.struck = true;
+        if (((hit.damage() * 100L) / struck.getMaxHp()) > STRONG_BLOW_IS_OVER) {
+            call(kind.byAStrongFirstBlow, dungeon, struck, hit.player());
         }
     }
 
-    /**
-     * Spawn all NPCs in kamaloka
-     * @param world instanceWorld
-     */
-    private static void spawnKama(RimKamaWorld world) {
-        int[][] spawnlist;
-        final int index = world.getIndex();
-        world.setKanabion(KANABIONS[index][0]);
-        world.setDoppler(KANABIONS[index][1]);
-        world.setVoider(KANABIONS[index][2]);
-
-        try {
-            final NpcTemplate mob1 = NpcData.getInstance().getTemplate(world.getKanabion());
-            spawnlist = SPAWNLIST[index];
-
-            Spawn spawn;
-            for (int[] loc : spawnlist) {
-                spawn = new Spawn(mob1);
-                spawn.setInstanceId(world.getInstanceId());
-                spawn.setXYZ(loc[0], loc[1], loc[2]);
-                spawn.setHeading(-1);
-                spawn.setRespawnDelay(RESPAWN_DELAY);
-                spawn.setAmount(1);
-                spawn.startRespawn();
-                spawn.doSpawn();
-            }
-        } catch (Exception e) {
-            log.error("The monsters of a run in Rim Kamaloka are not all there", e);
-        }
+    private void count(Kill kill, Dungeon dungeon, Kind kind) {
+        dungeon.runs().of(kill.npc()).slain.merge(kind, 1, Integer::sum);
+        final boolean isOverhit = (kill.npc() instanceof Attackable monster) && monster.isOverhit();
+        call(isOverhit ? kind.byAnOverhit : kind.byItsDeath, dungeon, kill.npc(), kill.player());
     }
 
-    private static void spawnNextMob(RimKamaWorld world, Npc oldNpc, int npcId, Player player) {
-        if (world.isFinished()) {
+    private void call(Chances chances, Dungeon dungeon, Npc other, Player player) {
+        // A kill is told seconds after the death.
+        if (dungeon.runs().of(other).huntOver) {
             return;
         }
-
-        final Monster monster = new Monster(NpcData.getInstance().getTemplate(npcId));
-        world.addSpawnedMobs(monster);
-        world.putLastAttack(monster.getObjectId(), ClockBridge.gameMillis());
-
-        Health.fillHpMp(monster);
-        monster.setHeading(oldNpc.getHeading());
-        monster.setInstanceId(oldNpc.getInstanceId());
-        monster.spawnMe(oldNpc.getX(), oldNpc.getY(), oldNpc.getZ() + 20);
-        monster.setRunning();
-        monster.addDamageHate(player, 0, 9999);
-        monster.getAI().setIntentionAttack(player);
+        chances.draw().ifPresent(kind -> {
+            final Location place =
+                    new Location(other.getX(), other.getY(), other.getZ() + HEIGHT_ABOVE_THE_OTHER, other.getHeading());
+            final Npc called = spawns.spawn(dungeon.level().idOf(kind), place, other.getInstanceId());
+            ai.attack(called, player, HATE_OF_THE_CALLED);
+            timers.with(called).every(Duration.ofSeconds(1), () -> vanishWhenLeftAlone(called));
+        });
     }
 
-    private void rewardPlayer(RimKamaWorld world, Npc npc) {
-        if (!world.isFinished() || world.isRewarded()) {
+    private void vanishWhenLeftAlone(Npc called) {
+        final Target target = targets.of(called);
+        target.secondsAlone++;
+        if ((target.secondsAlone > SECONDS_LEFT_ALONE) && !called.isDead()) {
+            spawns.despawn(called);
+        }
+    }
+
+    private static void endTheHunt(Run run, ReflectionScope<Run> runs, int reflection) {
+        run.huntOver = true;
+        run.grade = RimGrade.of(run.slain(Kind.KANABION), run.slain(Kind.DOPPLER), run.slain(Kind.VOIDER));
+        runs.clear(reflection);
+        runs.spawnGroup(reflection, "rewarder");
+    }
+
+    private void reward(Click click, Dungeon dungeon) {
+        click.open("npc_rim_gift_giver003.htm");
+        final Player player = click.player();
+        final Run run = dungeon.runs().of(click.npc());
+        if (run.paid || (run.grade == 0) || !dungeon.runs().members(click.npc()).contains(player)) {
             return;
         }
-
-        world.setRewarded(true);
-
-        final int[][] allRewards = REWARDS[world.getIndex()];
-        world.setGrade(Math.min(world.getGrade(), allRewards.length));
-        final int[] reward = allRewards[world.getGrade()];
-        if (reward == null) {
-            return;
-        }
-
-        final List<Player> rewarded = world.getAllowed().stream()
-                .filter(player -> (player != null) && player.isOnline())
-                .toList();
-        Replication.tell(
-                rewarded,
-                ServerTextShown.builder(ScriptText.KAMALOKA_GRADE)
-                        .number(world.getGrade())
-                        .build());
-        for (Player player : rewarded) {
-            for (int i = 0; i < reward.length; i += 2) {
-                Items.grant(ItemProcessType.REWARD, player, reward[i], reward[i + 1], npc);
-            }
-        }
+        run.paid = true;
+        player.tell(ServerTextShown.builder(ScriptText.KAMALOKA_GRADE)
+                .number(run.grade)
+                .build());
+        items.give(player, ESSENCE_OF_KAMALOKA, dungeon.level().essences());
+        items.give(player, dungeon.level().prizes().get(run.grade - 1), 1);
     }
 
-    private class LockTask implements Runnable {
-        private final RimKamaWorld world;
-
-        LockTask(RimKamaWorld world) {
-            this.world = world;
-        }
-
-        @Override
-        public void run() {
-            if (world != null) {
-                Reentries.lockAll(world);
-
-                if (world.getAllowed().isEmpty()) {
-                    world.setFinished(true);
-                    world.clearSpawnedMobs();
-                    world.clearLastAttack();
-                    world.finishTask.cancelAll();
-
-                    world.despawnTask.cancelAll();
-
-                    InstanceManager.getInstance().destroyInstance(world.getInstanceId());
-                }
-            }
-        }
-    }
-
-    private class FinishTask implements Runnable {
-        private final RimKamaWorld world;
-
-        FinishTask(RimKamaWorld world) {
-            this.world = world;
-        }
-
-        @Override
-        public void run() {
-            if (world != null) {
-                world.setFinished(true);
-                world.despawnTask.cancelAll();
-
-                world.clearSpawnedMobs();
-                world.clearLastAttack();
-
-                // Destroy instance after EXIT_TIME.
-                final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-                if (inst != null) {
-                    inst.removeNpcs();
-                    inst.setDuration(EXIT_TIME * 60000);
-                    if (inst.getPlayerCount() == 0) {
-                        inst.setDuration(EMPTY_DESTROY_TIME * 60000);
-                    } else {
-                        inst.setDuration(EXIT_TIME * 60000);
-                        inst.setEmptyDestroyTime(EMPTY_DESTROY_TIME * 60000);
-                    }
-                }
-
-                // Calculate reward.
-                if (world.getKanabionsCount() < 10) {
-                    world.setGrade(0);
-                } else {
-                    world.setGrade(Math.min(
-                            ((world.getDopplersCount() + (2 * world.getVoidersCount())) / world.getKanabionsCount())
-                                    + 1,
-                            5));
-                }
-
-                final int index = world.getIndex();
-
-                // Spawn rewarder NPC.
-                addSpawn(
-                        REWARDER,
-                        REWARDERS[index][0],
-                        REWARDERS[index][1],
-                        REWARDERS[index][2],
-                        0,
-                        false,
-                        0,
-                        false,
-                        world.getInstanceId());
-            }
-        }
-    }
-
-    private class DespawnTask implements Runnable {
-        private final RimKamaWorld world;
-
-        DespawnTask(RimKamaWorld world) {
-            this.world = world;
-        }
-
-        @Override
-        public void run() {
-            if ((world != null) && !world.isFinished() && !world.isLastAttackEmpty() && !world.isSpawnedMobsEmpty()) {
-                final long time = ClockBridge.gameMillis();
-                try (Snapshot<Monster> mobs = ScratchBuffers.empty()) {
-                    world.collectSpawnedMobs(mobs);
-                    for (Monster mob : mobs) {
-                        if ((mob == null) || mob.isDead() || mob.isInvisible()) {
-                            continue;
-                        }
-
-                        if (world.containsLastAttack(mob.getObjectId())
-                                && ((time - world.getLastAttack(mob.getObjectId())) > DESPAWN_DELAY)) {
-                            mob.deleteMe();
-                            world.removeLastAttack(mob.getObjectId());
-                            world.removeSpawnedMobs(mob);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    public static void main(String[] args) {
-        new RimKamaloka();
+    private void leadOut(Click click, Dungeon dungeon) {
+        movements.teleport(click.player(), dungeon.runs().of(click.npc()).wayOut, 0);
     }
 }

@@ -46,7 +46,6 @@ class InstanceTermsTest {
         }
     }
 
-    /** Whoever may enter one of these may enter it again at once, for the reason given. */
     private static final Map<String, Set<Integer>> WITHOUT_A_TERM = Map.of(
             "a reward each time and no term known: Chambers of Delusion, Dark Cloud Mansion, Nornil's Garden",
             Set.of(127, 128, 129, 130, 9, 11),
@@ -93,11 +92,12 @@ class InstanceTermsTest {
         assertThat(scripts).allMatch(source -> locks(source, term.style()));
     }
 
-    /** The two bases lock by the style of the template at the entrance and at the end; the rest locks by itself. */
+    /** enterInstance locks only ON_ENTER templates, finishInstance only ON_FINISH ones; the rest lock any style. */
     private static boolean locks(String source, String style) {
         return source.contains("Reentries.lockAll(")
                 || source.contains("Reentries::lockRunOf")
                 || source.contains("Reentries.lockRunOf(")
+                || source.contains(".lockAfter(")
                 || source.contains("handleReenterTime(")
                 || (style.equals("ON_ENTER") && source.contains("enterInstance("))
                 || (style.equals("ON_FINISH") && source.contains(" finishInstance("));
