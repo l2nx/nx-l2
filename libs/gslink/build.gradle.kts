@@ -26,15 +26,23 @@ dependencies {
 
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
     testFixturesApi(libs.grpc.stub)
+
+    constraints {
+        listOf(libs.bcpkix, libs.bcprov, libs.bcutil).forEach {
+            testImplementation(it) {
+                because("netty-pkitesting brings a version with known vulnerabilities; the three are released together")
+            }
+        }
+    }
 }
 
-// protoc and its grpc plugin generate code for the protobuf-java and grpc-java runtime the Spring Boot BOM pins, so
-// they take their versions from that BOM: a Boot update moves them, and no version is kept equal by hand.
+// protoc and protoc-gen-grpc-java take the versions of the protobuf-java and grpc-java runtimes in the Spring Boot BOM.
 fun bomVersionOf(library: Provider<MinimalExternalModuleDependency>): String {
     val module = library.get().module
     val graph = configurations.detachedConfiguration(
         dependencies.platform(libs.spring.boot.dependencies.get()),
-        dependencies.create(module.toString()),
+        // GitHub reports vulnerabilities of this graph too, and no constraint of the project reaches it.
+        (dependencies.create(module.toString()) as ModuleDependency).apply { isTransitive = false },
     )
     return graph.incoming.resolutionResult.allComponents
         .mapNotNull { it.moduleVersion }
