@@ -556,6 +556,20 @@ class BaylorsLairTest {
             verify(casting, never()).cast(baylor, leader, STRONG_PUNCH);
         }
 
+        @ParameterizedTest(name = "{0} of 1,000 HP and a draw of {1}: {2} after it")
+        @CsvSource({"299, 51, BERSERK", "299, 32, STRONG_PUNCH", "149, 51, INVINCIBLE"})
+        void nextMove_shouldWait_untilTheCastOfBerserkIsOver(int hp, int drawn, Move next) {
+            final Attackable baylor = beginTheFight();
+            when(casting.isCasting(baylor, BERSERK)).thenReturn(true);
+            act(baylor, hp, drawn);
+            assertMove(baylor, Move.NONE);
+            when(casting.isCasting(baylor, BERSERK)).thenReturn(false);
+
+            act(baylor, hp, drawn);
+
+            assertMove(baylor, next);
+        }
+
         @Test
         void invincibility_shouldNotCount_whenTheCastDoesNotBegin() {
             final Attackable baylor = beginTheFight();

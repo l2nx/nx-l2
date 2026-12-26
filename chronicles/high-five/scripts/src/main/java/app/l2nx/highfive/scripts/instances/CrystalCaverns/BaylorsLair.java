@@ -317,8 +317,8 @@ public final class BaylorsLair implements Script {
     }
 
     private void act(Npc baylor) {
-        // Slowed down, he casts it for longer than the time between two moves, and another cast would take its place.
-        if (casting.isCasting(baylor, INVINCIBLE)) {
+        // Slowed down, he casts for longer than the time between two moves, and another cast would replace this one.
+        if (casting.isCasting(baylor, BERSERK) || casting.isCasting(baylor, INVINCIBLE)) {
             return;
         }
 
