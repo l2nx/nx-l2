@@ -752,8 +752,9 @@ class PailakaInjuredDragonTest {
             diary.clear();
             film.clear();
             passTo(40_000);
-            assertThat(diary).isEmpty();
+            assertThat(diaryOfLatana()).isEqualTo(Map.of(32_240, "18603 goes"));
             assertThat(film).isEmpty();
+            diary.clear();
 
             final Player back = person();
             see(latana, back);
@@ -817,6 +818,48 @@ class PailakaInjuredDragonTest {
         }
 
         @Test
+        void rounds_shouldEnd_withoutThePlayer_andGoOnOnceSheSeesThemAgain() {
+            when(player.getInstanceId()).thenReturn(0);
+            passTo(10_000);
+            assertThat(diary).isEmpty();
+
+            when(player.getInstanceId()).thenReturn(RUN);
+            passTo(15_000);
+            assertThat(diary).isEmpty();
+            see(latana, player);
+            passTo(24_000);
+
+            final List<String> round = List.of("resume", "pose", "18660 casts 5717 at player");
+            assertThat(diary).isEqualTo(Map.of(18_000, round, 24_000, round));
+        }
+
+        @Test
+        void rounds_shouldGoOn_onceThePlayerIsBackAndStrikesFromOutOfHerSight() {
+            when(player.getInstanceId()).thenReturn(0);
+            passTo(10_000);
+            when(player.getInstanceId()).thenReturn(RUN);
+
+            play.attack(player, latana, false);
+            passTo(11_000);
+            play.attack(player, latana, false);
+            passTo(19_000);
+
+            final List<String> round = List.of("resume", "pose", "18660 casts 5717 at player");
+            assertThat(diary).isEqualTo(Map.of(13_000, round, 19_000, round));
+        }
+
+        @Test
+        void mark_shouldBringNoStun_whenThePlayerHasLeft() {
+            firstRound(500, 49);
+            diary.clear();
+
+            when(player.getInstanceId()).thenReturn(0);
+            passTo(20_000);
+
+            assertThat(diary).isEqualTo(Map.of(8_010, List.of("18661 goes")));
+        }
+
+        @Test
         void anger_shouldComeBelowThirtyPercent_onceInTwoMinutes() {
             strikeDownTo(300);
             assertThat(diary).isEmpty();
@@ -855,6 +898,75 @@ class PailakaInjuredDragonTest {
         private void strikeDownTo(double hp) {
             when(latana.getCurrentHp()).thenReturn(hp);
             play.attack(player, latana, false);
+        }
+    }
+
+    @Nested
+    class Ending {
+        @ParameterizedTest(name = "begun by {0}, dead at {1}")
+        @CsvSource({"SIGHT, 9000", "BLOW, 2000", "SIGHT, 28730"})
+        void fight_shouldEndWithHerDeath(Meeting opening, int diesAt) {
+            dice.percent = 49;
+            final Attackable latana = latana();
+            meet(opening, player, latana);
+            passTo(diesAt);
+            diary.clear();
+
+            when(latana.isDead()).thenReturn(true);
+            play.die(latana);
+            see(latana, player);
+            passTo(70_000);
+
+            assertThat(diary.values().stream().flatMap(List::stream))
+                    .contains("18603 goes", "18605 goes")
+                    .allMatch(event -> event.endsWith(" goes"));
+        }
+
+        @ParameterizedTest(name = "by {0}")
+        @EnumSource(Meeting.class)
+        void latana_shouldBeginNoFight_onceDead(Meeting meeting) {
+            final Attackable latana = latana();
+            when(latana.isDead()).thenReturn(true);
+
+            meet(meeting, player, latana);
+            passTo(5_000);
+
+            assertThat(diary).isEmpty();
+        }
+
+        @ParameterizedTest(name = "the film begun by {0} ends at {1}")
+        @CsvSource({"SIGHT, 32240", "BLOW, 13010"})
+        void camera_shouldGoWithTheOpeningFilm_afterALogout(Meeting opening, int goesAt) {
+            meet(opening, player, latana());
+            passTo(5_000);
+            diary.clear();
+
+            WorldLoopExtension.runInPass(() -> Lives.end(player));
+            passTo(40_000);
+
+            assertThat(diary).isEqualTo(Map.of(goesAt, List.of("18603 goes")));
+        }
+
+        @Test
+        void camera_shouldGoWithTheFilmOfHerDeath_afterALogout() {
+            when(run.getAllowed()).thenReturn(List.of(player));
+            play.kill(player, latana());
+            passTo(3_000);
+            diary.clear();
+
+            WorldLoopExtension.runInPass(() -> Lives.end(player));
+            passTo(20_000);
+
+            assertThat(diary).isEqualTo(Map.of(15_701, List.of("18604 goes")));
+        }
+
+        @Test
+        void death_shouldHaveNoFilm_whenNobodyIsInTheGame() {
+            when(run.getAllowed()).thenReturn(List.of());
+
+            play.kill(player, latana());
+
+            assertThat(diary).isEqualTo(Map.of(0, List.of("32512 appears")));
         }
     }
 

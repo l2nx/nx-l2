@@ -263,6 +263,7 @@ public final class PailakaInjuredDragon implements Script {
                 .spawn(this::lieDown)
                 .sees(this::notice)
                 .attack(this::answerTheBlow)
+                .died(this::breakOff)
                 .kill(this::endTheFight);
     }
 
@@ -336,14 +337,22 @@ public final class PailakaInjuredDragon implements Script {
     }
 
     private void notice(Sight sight) {
-        if (!(sight.seen() instanceof Player player)) {
+        final Npc latana = sight.npc();
+        // The sight is told later than it is seen: she may have died since.
+        if (latana.isDead() || !(sight.seen() instanceof Player player)) {
             return;
         }
-        final Npc latana = sight.npc();
         final Fight fight = fights.of(latana);
         if (!fight.begun) {
             begin(latana, player, this::rise);
-        } else if (!fight.timers.isRunning()) {
+        } else {
+            keepFighting(latana, player);
+        }
+    }
+
+    private void keepFighting(Npc latana, Player player) {
+        final Fight fight = fights.of(latana);
+        if (!fight.timers.isRunning()) {
             fight.timers = timers.with(latana, player);
             fight.timers.every(AFTER_A_LOGIN, BETWEEN_ROUNDS, () -> fightOn(latana, player));
         }
@@ -351,15 +360,17 @@ public final class PailakaInjuredDragon implements Script {
 
     private void answerTheBlow(Attack attack) {
         final Npc latana = attack.npc();
+        if (latana.isDead()) {
+            return;
+        }
         final Player player = attack.player();
         final Fight fight = fights.of(latana);
         if (!fight.begun) {
             begin(latana, player, this::strikeBack);
+        } else {
+            keepFighting(latana, player);
         }
-        if (fight.begun
-                && !fight.angry
-                && !latana.isDead()
-                && (latana.getCurrentHp() < (latana.getMaxHp() * ANGRY_BELOW))) {
+        if (fight.begun && !fight.angry && (latana.getCurrentHp() < (latana.getMaxHp() * ANGRY_BELOW))) {
             fight.angry = true;
             casting.cast(latana, player, ANGER);
             timers.with(latana).after(ANGRY_AGAIN_AFTER, () -> fight.angry = false);
@@ -459,7 +470,7 @@ public final class PailakaInjuredDragon implements Script {
             return;
         }
         show(film, camera, player);
-        timers.with(camera, latana, player).after(film.length(), () -> {
+        fights.of(latana).timers.after(film.length(), () -> {
             fights.of(latana).pose.cancelAll();
             ai.resume(latana);
             scenes.takeFightingPose(latana);
@@ -473,11 +484,14 @@ public final class PailakaInjuredDragon implements Script {
                     picture.view().toBuilder().target(camera.getObjectId()).build();
             projector.after(picture.at(), () -> player.tell(view));
         }
-        projector.after(
-                film.length(), () -> timers.with(camera).after(film.cameraStays(), () -> spawns.despawn(camera)));
+        timers.with(camera).after(film.length().plus(film.cameraStays()), () -> spawns.despawn(camera));
     }
 
     private void fightOn(Npc latana, Player player) {
+        if (hasLeft(latana, player)) {
+            breakOff(latana);
+            return;
+        }
         ai.resume(latana);
         scenes.takeFightingPose(latana);
         final RandomGenerator random = ClockBridge.random();
@@ -494,23 +508,38 @@ public final class PailakaInjuredDragon implements Script {
         }
     }
 
+    private static boolean hasLeft(Npc latana, Player player) {
+        return player.getInstanceId() != latana.getInstanceId();
+    }
+
     private void stun(Npc latana, Player player) {
         final Npc mark = spawns.spawn(MARK_OF_THE_STUN, player.getLocation(), player.getInstanceId());
         if (latana.getTarget() instanceof Creature enemy) {
             ai.attack(latana, enemy, 10_000_000);
         }
-        timers.with(mark, latana, player).after(Duration.ofMillis(2010), () -> {
-            if (latana.calculateDistance2D(mark) <= STUN_RANGE) {
+        fights.of(latana).timers.after(Duration.ofMillis(2010), () -> {
+            if (!hasLeft(latana, player) && (latana.calculateDistance2D(mark) <= STUN_RANGE)) {
                 casting.cast(latana, player, STUN);
             }
         });
         timers.with(mark).after(Duration.ofMillis(5010), () -> spawns.despawn(mark));
     }
 
+    private void breakOff(Npc latana) {
+        final Fight fight = fights.of(latana);
+        if (fight.begun) {
+            fight.timers.cancelAll();
+            fight.pose.cancelAll();
+        }
+    }
+
     private void endTheFight(Kill kill) {
         final Npc latana = kill.npc();
-        final Npc camera = spawns.spawn(CAMERA_OF_HER_DEATH, PLACE_OF_THE_LAST_CAMERA, latana.getInstanceId());
+        // Told seconds after her death: by then all of them may have left the game.
+        altar.members(latana).stream().findFirst().ifPresent(player -> {
+            final Npc camera = spawns.spawn(CAMERA_OF_HER_DEATH, PLACE_OF_THE_LAST_CAMERA, latana.getInstanceId());
+            show(DEATH, camera, player);
+        });
         bringTheSupporter(latana);
-        show(DEATH, camera, altar.members(latana).getFirst());
     }
 }
