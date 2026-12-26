@@ -1,6 +1,6 @@
 # Tasks
 
-Groups 1 to 4 are independent of each other. Within a group the order is that of the numbers.
+Groups 1 to 5 are independent of each other. Within a group the order is that of the numbers.
 
 ## 1. Instances
 
@@ -24,7 +24,11 @@ Groups 1 to 4 are independent of each other. Within a group the order is that of
 
 - [ ] 4.1 The doors open with the kill that opens the seed, with a test (design §4)
 
-## 5. On the merged tree, after groups 1 to 4
+## 5. Tests
 
-- [ ] 5.1 The scenes on the started server that play in instances pass (`boot:test`: `ReflectionScenes`, `GraciaScenes`, `RaidScenes`)
-- [ ] 5.2 The architecture tests of `chronicles/high-five/boot` pass; no limit is raised
+- [ ] 5.1 The tests that depend on their order hold the lock and clean up after themselves (design §5)
+
+## 6. On the merged tree, after groups 1 to 5
+
+- [ ] 6.1 The scenes on the started server that play in instances pass (`boot:test`: `ReflectionScenes`, `GraciaScenes`, `RaidScenes`)
+- [ ] 6.2 The architecture tests of `chronicles/high-five/boot` pass; no limit is raised
