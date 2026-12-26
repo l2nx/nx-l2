@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -22,6 +23,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.query.EntryQueries;
+import app.l2nx.engine.core.session.Session;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.LobbyQueries;
@@ -36,6 +38,7 @@ import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -61,7 +64,9 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -85,6 +90,8 @@ class PlayerPersistenceManagerTest {
     private final CharInfoTable names = new CharInfoTable(characters);
 
     private final List<Boolean> answers = new ArrayList<>();
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
+    private final List<Runnable> retries = new ArrayList<>();
 
     private PlayerPersistenceManager manager;
 
@@ -103,6 +110,30 @@ class PlayerPersistenceManagerTest {
         answerQueriesAtOnce();
         manager = new PlayerPersistenceManager(
                 characters, skillSaves, reentries, items, mail, ids, transactions, queries, names, List.of(rowHolder));
+    }
+
+    private PlayerPersistenceManager retryingManager() {
+        when(scheduler.getClock()).thenReturn(Clock.systemUTC());
+        when(scheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(call -> {
+            retries.add(call.getArgument(0));
+            return null;
+        });
+        return new PlayerPersistenceManager(
+                characters,
+                skillSaves,
+                reentries,
+                items,
+                mail,
+                ids,
+                transactions,
+                new BackgroundQueries(Runnable::run, scheduler),
+                names,
+                List.of(rowHolder));
+    }
+
+    private static boolean inFlight() {
+        return WorldLoopExtension.callInPass(
+                () -> WorldPartition.inFlightAggregates().isInFlight(CHARACTER_ID));
     }
 
     private void answerQueriesAtOnce() {
@@ -253,6 +284,23 @@ class PlayerPersistenceManagerTest {
             assertThat(answers).containsExactly(false);
         }
 
+        @Test
+        void deleteCharacter_shouldKeepCharacter_whileItsRowsAreBeingWritten() {
+            settleMail(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.inFlightAggregates().tryBegin(CHARACTER_ID);
+                try {
+                    manager.deleteCharacter(OBJECT_ID, answers::add);
+                } finally {
+                    WorldPartition.inFlightAggregates().end(CHARACTER_ID);
+                }
+            });
+
+            verify(characters, never()).delete(anyInt());
+            assertThat(answers).containsExactly(false);
+        }
+
         private void settleMail(boolean settled) {
             doAnswer(invocation -> {
                         invocation.<Consumer<Boolean>>getArgument(1).accept(settled);
@@ -264,10 +312,34 @@ class PlayerPersistenceManagerTest {
     }
 
     @Nested
+    class UpdateDeleteTime {
+        @Test
+        void updateDeleteTime_shouldWaitUntilTheCreatedCharacterIsSavedAndReleased_thenWriteTheTime() {
+            final Instant deleteAt = Instant.parse("2026-10-20T10:00:00Z");
+            final Player created = mock(Player.class);
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.inFlightAggregates().tryBegin(CHARACTER_ID);
+                try {
+                    manager.updateDeleteTime(OBJECT_ID, deleteAt, answers::add);
+                    WorldPartition.loadedCharacters().loaded(CHARACTER_ID, created);
+                } finally {
+                    WorldPartition.inFlightAggregates().end(CHARACTER_ID);
+                }
+                try {
+                    verify(characters, never()).updateDeleteTime(anyInt(), any());
+                    assertThat(answers).isEmpty();
+                } finally {
+                    WorldPartition.loadedCharacters().release(CHARACTER_ID, created);
+                }
+            });
+
+            verify(characters).updateDeleteTime(OBJECT_ID, deleteAt);
+            assertThat(answers).containsExactly(true);
+        }
+    }
+
+    @Nested
     class ApplyToCharacter {
-        private final TaskScheduler scheduler = mock(TaskScheduler.class);
-        // Retries of a failed write, as the scheduler would run them after their pause.
-        private final List<Runnable> retries = new ArrayList<>();
         private final List<UUID> written = new ArrayList<>();
         private PlayerPersistenceManager retrying;
         private MockedStatic<IdManager> idBridge;
@@ -276,22 +348,7 @@ class PlayerPersistenceManagerTest {
         void createRetryingManager() {
             idBridge = mockStatic(IdManager.class);
             idBridge.when(IdManager::getInstance).thenReturn(ids);
-            when(scheduler.getClock()).thenReturn(Clock.systemUTC());
-            when(scheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(call -> {
-                retries.add(call.getArgument(0));
-                return null;
-            });
-            retrying = new PlayerPersistenceManager(
-                    characters,
-                    skillSaves,
-                    reentries,
-                    items,
-                    mail,
-                    ids,
-                    transactions,
-                    new BackgroundQueries(Runnable::run, scheduler),
-                    names,
-                    List.of(rowHolder));
+            retrying = retryingManager();
         }
 
         @AfterEach
@@ -335,11 +392,6 @@ class PlayerPersistenceManagerTest {
             assertThat(retries).isEmpty();
             assertThat(inFlight()).isFalse();
         }
-
-        private boolean inFlight() {
-            return WorldLoopExtension.callInPass(
-                    () -> WorldPartition.inFlightAggregates().isInFlight(CHARACTER_ID));
-        }
     }
 
     @Nested
@@ -353,11 +405,12 @@ class PlayerPersistenceManagerTest {
                 .build();
 
         private final List<Optional<CreateFailure>> refusals = new ArrayList<>();
+        private final GameClient client = mock(GameClient.class);
+        private Consumer<Optional<CreateFailure>> told = refusals::add;
 
         private void insertOn(Executor threads) {
             final LobbyQueries lobby = new LobbyQueries(EntryQueries.on(threads), mock(AggregateWriter.class));
-            WorldLoopExtension.runInPass(
-                    () -> manager.insertCharacter(mock(GameClient.class), lobby, ROW, MAX_PER_ACCOUNT, refusals::add));
+            WorldLoopExtension.runInPass(() -> manager.insertCharacter(client, lobby, ROW, MAX_PER_ACCOUNT, told));
             // The answer comes with the next pass.
             WorldLoopExtension.runInPass(() -> {});
         }
@@ -416,6 +469,150 @@ class PlayerPersistenceManagerTest {
             insertOn(Runnable::run);
 
             assertThat(refusals).containsExactly(Optional.of(CreateFailure.NAME_ALREADY_EXISTS));
+        }
+
+        @Nested
+        class AnswerLost {
+            private final Session session = mock(Session.class);
+
+            @BeforeEach
+            void createRetryingManager() {
+                manager = retryingManager();
+                when(client.session()).thenReturn(session);
+                when(ids.handleOf(CHARACTER_ID)).thenReturn(OBJECT_ID);
+            }
+
+            private void insert() {
+                insertOn(Runnable::run);
+                WorldLoopExtension.runInPass(() -> {});
+            }
+
+            private void commitAndLoseTheAnswer() {
+                doAnswer(call -> {
+                            call.<TransactionCallback<?>>getArgument(0).doInTransaction(null);
+                            throw new TransactionSystemException("connection lost");
+                        })
+                        .doAnswer(call ->
+                                call.<TransactionCallback<?>>getArgument(0).doInTransaction(null))
+                        .when(transactions)
+                        .execute(any());
+                when(characters.findSummaries(List.of(CHARACTER_ID)))
+                        .thenReturn(List.of(CharacterSummaryRow.builder()
+                                .objectId(OBJECT_ID)
+                                .name("Newbie")
+                                .build()));
+            }
+
+            private void failTransactions(RuntimeException... failures) {
+                doThrow(failures)
+                        .doAnswer(call ->
+                                call.<TransactionCallback<?>>getArgument(0).doInTransaction(null))
+                        .when(transactions)
+                        .execute(any());
+            }
+
+            @Test
+            void insertCharacter_shouldCountAsInserted_whenTheNextAttemptMeetsItsOwnRow() {
+                commitAndLoseTheAnswer();
+                doNothing()
+                        .doThrow(new DuplicateKeyException("characters_pkey"))
+                        .when(characters)
+                        .insert(ROW);
+
+                insert();
+
+                assertThat(refusals).containsExactly(Optional.empty());
+                assertThat(WorldLoopExtension.callInPass(() -> names.getIdByName("Newbie")))
+                        .isEqualTo(OBJECT_ID);
+            }
+
+            @Test
+            void insertCharacter_shouldCountAsInserted_whenItsOwnRowFillsTheAccount() {
+                commitAndLoseTheAnswer();
+                when(characters.countByAccount(ACCOUNT_ID)).thenReturn(MAX_PER_ACCOUNT - 1, MAX_PER_ACCOUNT);
+
+                insert();
+
+                assertThat(refusals).containsExactly(Optional.empty());
+            }
+
+            @Test
+            void insertCharacter_shouldInsertAgainWhileTheClientWaits_whenNothingWasCommitted() {
+                failTransactions(new TransactionSystemException("connection lost"));
+
+                insert();
+
+                verify(characters).insert(ROW);
+                verify(session).hold();
+                assertThat(refusals).containsExactly(Optional.empty());
+            }
+
+            @Test
+            void insertCharacter_shouldRefuseTheName_whenSomebodyElseHasTakenItMeanwhile() {
+                failTransactions(new TransactionSystemException("connection lost"));
+                doThrow(new DuplicateKeyException("characters_name_key"))
+                        .when(characters)
+                        .insert(ROW);
+
+                insert();
+
+                assertThat(refusals).containsExactly(Optional.of(CreateFailure.NAME_ALREADY_EXISTS));
+            }
+
+            @Test
+            void insertCharacter_shouldFailAtOnce_whenTheTransactionCouldNotBegin() {
+                failTransactions(new CannotCreateTransactionException("database down"));
+
+                insert();
+
+                verify(transactions, times(1)).execute(any());
+                assertThat(refusals).containsExactly(Optional.of(CreateFailure.CREATION_FAILED));
+                assertThat(inFlight()).isFalse();
+            }
+
+            @Test
+            void insertCharacter_shouldFail_whenTheDatabaseRefusesTheRow() {
+                doThrow(new DataIntegrityViolationException("refused"))
+                        .when(characters)
+                        .insert(ROW);
+
+                insert();
+
+                assertThat(retries).isEmpty();
+                assertThat(refusals).containsExactly(Optional.of(CreateFailure.CREATION_FAILED));
+                assertThat(inFlight()).isFalse();
+            }
+
+            @Test
+            void insertCharacter_shouldHoldTheCharacter_untilTheCallerHasBeenTold() {
+                failTransactions(
+                        new TransactionSystemException("connection lost"),
+                        new CannotCreateTransactionException("database down"));
+                final List<Boolean> heldWhenTold = new ArrayList<>();
+                told = refusal ->
+                        heldWhenTold.add(WorldPartition.inFlightAggregates().isInFlight(CHARACTER_ID));
+
+                insert();
+                final boolean heldBetweenAttempts = inFlight();
+                retries.removeFirst().run();
+                WorldLoopExtension.runInPass(() -> {});
+
+                assertThat(heldBetweenAttempts).isTrue();
+                assertThat(heldWhenTold).containsExactly(true);
+                assertThat(inFlight()).isFalse();
+            }
+
+            @Test
+            void insertCharacter_shouldReleaseTheCharacter_whenTheCallerFails() {
+                told = refusal -> {
+                    throw new IllegalStateException("caller failed");
+                };
+
+                insert();
+
+                verify(characters).insert(ROW);
+                assertThat(inFlight()).isFalse();
+            }
         }
     }
 

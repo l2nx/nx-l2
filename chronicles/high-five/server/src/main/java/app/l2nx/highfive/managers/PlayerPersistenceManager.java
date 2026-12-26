@@ -36,6 +36,7 @@ import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Slf4j
@@ -54,7 +55,6 @@ public class PlayerPersistenceManager {
     private final BackgroundQueries queries;
     private final CharInfoTable characterInfo;
     private final List<CharacterRowHolder> rowHolders;
-    // World loop only.
     private final IntSet deleting = new IntOpenHashSet();
 
     public PlayerPersistenceManager(
@@ -93,8 +93,8 @@ public class PlayerPersistenceManager {
     }
 
     /**
-     * The account limit is checked in the insert's transaction; the name's unique key refuses a name another account
-     * took meanwhile.
+     * A failure after the transaction began may hide a commit: the insert is then repeated until the database answers.
+     * The character counts as being written until {@code inserted} has returned, so a selection of it waits.
      *
      * @param maxPerAccount {@code 0} for no limit
      * @param inserted on the world loop: empty when inserted, else why not
@@ -106,23 +106,52 @@ public class PlayerPersistenceManager {
             int maxPerAccount,
             Consumer<Optional<CreateFailure>> inserted) {
         WorldPartition.assertOwner();
+        WorldPartition.inFlightAggregates().tryBegin(character.id());
         lobby.run(
                 client,
                 () -> insertWithinLimit(character, maxPerAccount),
-                refusal -> {
-                    if (refusal.isEmpty()) {
-                        characterInfo.add(CharacterAccess.builder()
-                                .objectId(idManager.handleOf(character.id()))
-                                .name(character.name())
-                                .accessLevel(character.accessLevel())
-                                .build());
-                    }
-                    inserted.accept(refusal);
-                },
+                refusal -> tell(character, refusal, inserted),
                 failure -> {
-                    log.error("Character {} not inserted", character.name(), failure);
-                    inserted.accept(Optional.of(CreateFailure.CREATION_FAILED));
+                    if (failure instanceof CannotCreateTransactionException) {
+                        log.error("Character {} not inserted", character.name(), failure);
+                        tell(character, Optional.of(CreateFailure.CREATION_FAILED), inserted);
+                        return;
+                    }
+                    log.warn("Character {} is inserted again: it may be stored already", character.name(), failure);
+                    lobby.await(client);
+                    queries.runUntilCommitted(
+                            "Insert of character " + character.id(),
+                            () -> insertAgain(character, maxPerAccount),
+                            WorldPartition::offer,
+                            refusal -> tell(character, refusal, inserted),
+                            givenUp -> tell(character, Optional.of(CreateFailure.CREATION_FAILED), inserted));
                 });
+    }
+
+    private void tell(
+            CharacterEntity character, Optional<CreateFailure> refusal, Consumer<Optional<CreateFailure>> inserted) {
+        try {
+            if (refusal.isEmpty()) {
+                characterInfo.add(CharacterAccess.builder()
+                        .objectId(idManager.handleOf(character.id()))
+                        .name(character.name())
+                        .accessLevel(character.accessLevel())
+                        .build());
+            }
+            inserted.accept(refusal);
+        } finally {
+            WorldPartition.inFlightAggregates().end(character.id());
+        }
+    }
+
+    // The row of an earlier attempt takes the name and a place of the account itself.
+    private Optional<CreateFailure> insertAgain(CharacterEntity character, int maxPerAccount) {
+        final Optional<CreateFailure> refusal = insertWithinLimit(character, maxPerAccount);
+        if (refusal.isPresent()
+                && !characterRepository.findSummaries(List.of(character.id())).isEmpty()) {
+            return Optional.empty();
+        }
+        return refusal;
     }
 
     private Optional<CreateFailure> insertWithinLimit(CharacterEntity character, int maxPerAccount) {
@@ -141,9 +170,8 @@ public class PlayerPersistenceManager {
     }
 
     /**
-     * Applies a change to a character: in memory once it is settled in the world, else to its rows off the loop as a
-     * write of that character, so a selection waits for the write instead of reading the rows it is about to change
-     * (persistence §4.7). A character never stored has no rows: nothing is written.
+     * Applies the change in memory once the character is settled in the world, else to its rows off the loop as a write
+     * of that character, so a selection waits for it. A character never stored has no rows: nothing is written.
      *
      * @param absent takes the character's id on the task executor and reads nothing of the world; tried again until it
      *     commits, holding the character meanwhile, so it must be idempotent; a constraint refusal releases it
@@ -176,13 +204,27 @@ public class PlayerPersistenceManager {
     }
 
     /**
-     * Writes off the loop the time of a character that is not loaded.
+     * Writes the deletion time off the loop, after any write of the character under way and once it has left memory.
      *
      * @param deleteAt when the character is deleted, {@code null} to cancel a pending deletion
      * @param written on the world loop: whether the time was written
      */
     public void updateDeleteTime(int objectId, Instant deleteAt, Consumer<Boolean> written) {
         WorldPartition.assertOwner();
+        final Runnable write = () -> writeDeleteTime(objectId, deleteAt, written);
+        // Written at once, the time is lost: a retried insert may have no row yet, a created character's first save
+        // overwrites it. Not refused: the client shows no refused restore, and the deletion countdown would go on.
+        idManager
+                .findId(objectId)
+                .ifPresentOrElse(
+                        characterId -> WorldPartition.inFlightAggregates()
+                                .whenIdle(
+                                        characterId,
+                                        () -> WorldPartition.loadedCharacters().whenReleased(characterId, write)),
+                        write);
+    }
+
+    private void writeDeleteTime(int objectId, Instant deleteAt, Consumer<Boolean> written) {
         queries.run(
                 () -> {
                     characterRepository.updateDeleteTime(objectId, deleteAt);
@@ -207,6 +249,12 @@ public class PlayerPersistenceManager {
         final Optional<UUID> characterId = idManager.findId(objectId);
         if (characterId.isEmpty()) {
             log.warn("Character {} not deleted: it was never stored", objectId);
+            deleted.accept(false);
+            return;
+        }
+        // An insert that is made again would bring the deleted character back.
+        if (WorldPartition.inFlightAggregates().isInFlight(characterId.get())) {
+            log.warn("Character {} kept for the next deletion attempt: its rows are being written", objectId);
             deleted.accept(false);
             return;
         }
@@ -238,7 +286,7 @@ public class PlayerPersistenceManager {
         });
     }
 
-    // Their saves would write rows naming a character that is gone, and a released handle may name another later.
+    // A loaded holder's save would write rows naming the deleted character, whose released handle may name another.
     private void forgetEverywhere(int handle, UUID deletedId) {
         for (Aggregate aggregate : WorldPartition.writeBehind().aggregates()) {
             if (aggregate instanceof CharacterAggregate character) {
