@@ -86,6 +86,10 @@ public final class ReflectionScope<R> {
         InstanceManager.getInstance().getInstance(reflection).removeNpcs();
     }
 
+    public void neverBringBack(WorldObject inside, int... npcIds) {
+        worldOf(inside).getNpcs(npcIds).forEach(npc -> npc.getSpawn().stopRespawn());
+    }
+
     /** They end with the reflection, whoever comes and goes in it. */
     public TimerScope timers(WorldObject inside) {
         return worldOf(inside).timers();
@@ -207,6 +211,11 @@ public final class ReflectionScope<R> {
     /** The players inside are told how long they may stay; whoever is left then is put out. */
     public void endIn(WorldObject inside, Duration rest) {
         reflectionOf(inside).setDuration(Math.toIntExact(rest.toMillis()));
+    }
+
+    /** It closes with the last player who leaves, not after the empty time of the template, and loot on the ground is lost. */
+    public void closeOnceEmpty(WorldObject inside) {
+        reflectionOf(inside).setEmptyDestroyTime(0);
     }
 
     public boolean isInside(WorldObject object) {

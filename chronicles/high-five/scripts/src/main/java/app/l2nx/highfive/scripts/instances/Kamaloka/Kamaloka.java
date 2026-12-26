@@ -26,1045 +26,420 @@
  */
 package app.l2nx.highfive.scripts.instances.Kamaloka;
 
-import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.EntryRule;
 import app.l2nx.highfive.reflection.Reentries;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.function.Function;
-import lombok.extern.slf4j.Slf4j;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
-@Slf4j
-public class Kamaloka extends InstanceScript {
-    /*
-     * Reset time for all kamaloka Default: 6:30AM on server time
-     */
+@RequiredArgsConstructor
+public final class Kamaloka implements Script {
+    private static final int LUCAS = 30071;
+    private static final int MOUEN = 30196;
+    private static final int BATHIS = 30332;
+    private static final int GOSTA = 30916;
+    private static final int MATHIAS = 31340;
+    private static final int VISHOTSKY = 31981;
+    private static final int[] CAPTAINS = {LUCAS, MOUEN, BATHIS, GOSTA, MATHIAS, VISHOTSKY};
+    private static final int ESCAPE_DEVICE = 32496;
 
-    /*
-     * Time after which instance without players will be destroyed Default: 5 minutes
-     */
-    private static final int EMPTY_DESTROY_TIME = 5;
+    private static final int LEVELS_AROUND = 5;
+    private static final int NEAR_THE_LEADER = 1_000;
+    private static final Duration UNTIL_THE_RUN_CLOSES = Duration.ofMinutes(5);
 
-    /*
-     * Time to destroy instance (and eject players away) after boss defeat Default: 5 minutes
-     */
-    private static final int EXIT_TIME = 5;
+    private static final int LESS_DEFENCE = 5699;
+    private static final int LESS_MAGIC_DEFENCE = 5700;
+    private static final int LESS_ATTACK = 5701;
 
-    /*
-     * Maximum level difference between players level and kamaloka level Default: 5
-     */
-    private static final int MAX_LEVEL_DIFFERENCE = 5;
+    private static final int[] TEMPLATE_IDS_OF_THE_HALLS = {57, 58, 60, 61, 63, 64, 66, 67, 69, 70, 72};
+    private static final int[] TEMPLATE_IDS_OF_THE_LABYRINTHS = {73, 74, 75, 76, 77, 78, 79, 134};
+    private static final Kind HALL = new Kind(6, EntryRule.noneLocked(TEMPLATE_IDS_OF_THE_HALLS));
+    private static final Kind LABYRINTH = new Kind(9, EntryRule.noneLocked(TEMPLATE_IDS_OF_THE_LABYRINTHS));
 
-    /*
-     * If true shaman in the first room will have same npcId as other mobs, making radar useless Default: true (but not retail like)
-     */
-    private static final boolean STEALTH_SHAMAN = true;
+    private static final Location LABYRINTH_ENTRANCE = new Location(-10700, -174882, -10936);
 
-    // Template IDs for Kamaloka
-    // @formatter:off
-    private static final int[] TEMPLATE_IDS = {
-        57, 58, 73, 60, 61, 74, 63, 64, 75, 66, 67, 76, 69, 70, 77, 72, 78, 79, 134
-    };
+    private static final List<Dungeon> HALLS = List.of(
+            Dungeon.builder()
+                    .link("0")
+                    .captain(BATHIS)
+                    .template(57)
+                    .level(23)
+                    .entrance(new Location(-88429, -220629, -7903))
+                    .boss(18554)
+                    .build(),
+            Dungeon.builder()
+                    .link("1")
+                    .captain(BATHIS)
+                    .template(58)
+                    .level(26)
+                    .entrance(new Location(-82464, -219532, -7899))
+                    .boss(18555)
+                    .build(),
+            Dungeon.builder()
+                    .link("3")
+                    .captain(LUCAS)
+                    .template(60)
+                    .level(33)
+                    .entrance(new Location(-89683, -213573, -8106))
+                    .boss(18558)
+                    .build(),
+            Dungeon.builder()
+                    .link("4")
+                    .captain(LUCAS)
+                    .template(61)
+                    .level(36)
+                    .entrance(new Location(-81413, -213568, -8104))
+                    .boss(18559)
+                    .build(),
+            Dungeon.builder()
+                    .link("6")
+                    .captain(GOSTA)
+                    .template(63)
+                    .level(43)
+                    .entrance(new Location(-89759, -206143, -8120))
+                    .boss(18562)
+                    .build(),
+            Dungeon.builder()
+                    .link("7")
+                    .captain(GOSTA)
+                    .template(64)
+                    .level(46)
+                    .entrance(new Location(-81415, -206078, -8107))
+                    .boss(18564)
+                    .build(),
+            Dungeon.builder()
+                    .link("9")
+                    .captain(MOUEN)
+                    .template(66)
+                    .level(53)
+                    .entrance(new Location(-56999, -219856, -8117))
+                    .boss(18566)
+                    .build(),
+            Dungeon.builder()
+                    .link("10")
+                    .captain(MOUEN)
+                    .template(67)
+                    .level(56)
+                    .entrance(new Location(-48794, -220261, -8075))
+                    .boss(18568)
+                    .build(),
+            Dungeon.builder()
+                    .link("12")
+                    .captain(VISHOTSKY)
+                    .template(69)
+                    .level(63)
+                    .entrance(new Location(-56940, -212939, -8072))
+                    .boss(18571)
+                    .build(),
+            Dungeon.builder()
+                    .link("13")
+                    .captain(VISHOTSKY)
+                    .template(70)
+                    .level(66)
+                    .entrance(new Location(-55566, -206139, -8120))
+                    .boss(18573)
+                    .build(),
+            Dungeon.builder()
+                    .link("15")
+                    .captain(MATHIAS)
+                    .template(72)
+                    .level(73)
+                    .entrance(new Location(-49805, -206139, -8117))
+                    .boss(18577)
+                    .build());
 
-    // Level of the Kamaloka
-    private static final int[] LEVEL = {23, 26, 29, 33, 36, 39, 43, 46, 49, 53, 56, 59, 63, 66, 69, 73, 78, 81, 83};
+    private static final List<Labyrinth> LABYRINTHS = List.of(
+            Labyrinth.builder()
+                    .dungeon(Dungeon.builder()
+                            .link("2")
+                            .captain(BATHIS)
+                            .template(73)
+                            .level(29)
+                            .entrance(LABYRINTH_ENTRANCE)
+                            .boss(29129)
+                            .build())
+                    .shaman(22485)
+                    .smallBoss(25616)
+                    .skillLevel(1)
+                    .build(),
+            Labyrinth.builder()
+                    .dungeon(Dungeon.builder()
+                            .link("5")
+                            .captain(LUCAS)
+                            .template(74)
+                            .level(39)
+                            .entrance(LABYRINTH_ENTRANCE)
+                            .boss(29132)
+                            .build())
+                    .shaman(22488)
+                    .smallBoss(25617)
+                    .skillLevel(2)
+                    .build(),
+            Labyrinth.builder()
+                    .dungeon(Dungeon.builder()
+                            .link("8")
+                            .captain(GOSTA)
+                            .template(75)
+                            .level(49)
+                            .entrance(LABYRINTH_ENTRANCE)
+                            .boss(29135)
+                            .build())
+                    .shaman(22491)
+                    .smallBoss(25618)
+                    .skillLevel(3)
+                    .build(),
+            Labyrinth.builder()
+                    .dungeon(Dungeon.builder()
+                            .link("11")
+                            .captain(MOUEN)
+                            .template(76)
+                            .level(59)
+                            .entrance(LABYRINTH_ENTRANCE)
+                            .boss(29138)
+                            .build())
+                    .shaman(22494)
+                    .smallBoss(25619)
+                    .skillLevel(4)
+                    .build(),
+            Labyrinth.builder()
+                    .dungeon(Dungeon.builder()
+                            .link("14")
+                            .captain(VISHOTSKY)
+                            .template(77)
+                            .level(69)
+                            .entrance(LABYRINTH_ENTRANCE)
+                            .boss(29141)
+                            .build())
+                    .shaman(22497)
+                    .smallBoss(25620)
+                    .skillLevel(5)
+                    .build(),
+            Labyrinth.builder()
+                    .dungeon(Dungeon.builder()
+                            .link("16")
+                            .captain(MATHIAS)
+                            .template(78)
+                            .level(78)
+                            .entrance(LABYRINTH_ENTRANCE)
+                            .boss(29144)
+                            .build())
+                    .shaman(22500)
+                    .smallBoss(25621)
+                    .skillLevel(6)
+                    .build(),
+            Labyrinth.builder()
+                    .dungeon(Dungeon.builder()
+                            .link("17")
+                            .captain(MATHIAS)
+                            .template(79)
+                            .level(81)
+                            .entrance(LABYRINTH_ENTRANCE)
+                            .boss(29147)
+                            .build())
+                    .shaman(22503)
+                    .smallBoss(25622)
+                    .skillLevel(7)
+                    .build(),
+            Labyrinth.builder()
+                    .dungeon(Dungeon.builder()
+                            .link("18")
+                            .captain(MATHIAS)
+                            .template(134)
+                            .level(83)
+                            .entrance(new Location(22003, -174886, -10900))
+                            .boss(25710)
+                            .build())
+                    .shaman(25706)
+                    .smallBoss(25709)
+                    .skillLevel(7)
+                    .build());
 
-    // Duration of the instance, minutes
-    private static final int[] DURATION = {30, 30, 45, 30, 30, 45, 30, 30, 45, 30, 30, 45, 30, 30, 45, 30, 45, 45, 45};
+    private final Reflections reflections;
+    private final Parties parties;
+    private final Spawns spawns;
+    private final Casting casting;
+    private final Movements movements;
 
-    // Maximum party size for the instance
-    private static final int[] MAX_PARTY_SIZE = {6, 6, 9, 6, 6, 9, 6, 6, 9, 6, 6, 9, 6, 6, 9, 6, 9, 9, 9};
+    @Builder(toBuilder = true)
+    private record Kind(int mostPlayers, EntryRule oneRunADay) {}
+
+    @Builder(toBuilder = true)
+    private record Dungeon(String link, int captain, int template, int level, Location entrance, int boss) {}
 
     /**
-     * List of buffs NOT removed on enter from player and pet<br>
-     * On retail only newbie guide buffs not removed<br>
-     * CAUTION: array must be sorted in ascension order!
+     * @param shaman never spawned itself: the first room, its shaman too, has the id {@code shaman + 1}, the second room
+     *     {@code shaman + 2}
      */
-    protected static final int[] BUFFS_WHITELIST = {
-        4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329, 4330, 4331, 5632, 5637, 5950
-    };
-
-    // Teleport points into instances x, y, z
-    private static final Location[] TELEPORTS = {
-        new Location(-88429, -220629, -7903),
-        new Location(-82464, -219532, -7899),
-        new Location(-10700, -174882, -10936), // -76280, -185540, -10936
-        new Location(-89683, -213573, -8106),
-        new Location(-81413, -213568, -8104),
-        new Location(-10700, -174882, -10936), // -76280, -174905, -10936
-        new Location(-89759, -206143, -8120),
-        new Location(-81415, -206078, -8107),
-        new Location(-10700, -174882, -10936),
-        new Location(-56999, -219856, -8117),
-        new Location(-48794, -220261, -8075),
-        new Location(-10700, -174882, -10936),
-        new Location(-56940, -212939, -8072),
-        new Location(-55566, -206139, -8120),
-        new Location(-10700, -174882, -10936),
-        new Location(-49805, -206139, -8117),
-        new Location(-10700, -174882, -10936),
-        new Location(-10700, -174882, -10936),
-        new Location(22003, -174886, -10900),
-    };
-
-    // Respawn delay for the mobs in the first room, seconds Default: 25
-    private static final int FIRST_ROOM_RESPAWN_DELAY = 25;
-
-    /**
-     * First room information, null if room not spawned.<br>
-     * Skill is casted on the boss when shaman is defeated and mobs respawn stopped<br>
-     * Default: 5699 (decrease pdef)<br>
-     * shaman npcId, minions npcId, skillId, skillLevel
-     */
-    private static final int[][] FIRST_ROOM = {
-        null,
-        null,
-        {22485, 22486, 5699, 1},
-        null,
-        null,
-        {22488, 22489, 5699, 2},
-        null,
-        null,
-        {22491, 22492, 5699, 3},
-        null,
-        null,
-        {22494, 22495, 5699, 4},
-        null,
-        null,
-        {22497, 22498, 5699, 5},
-        null,
-        {22500, 22501, 5699, 6},
-        {22503, 22504, 5699, 7},
-        {25706, 25707, 5699, 7}
-    };
-
-    /*
-     * First room spawns, null if room not spawned x, y, z
-     */
-    private static final int[][][] FIRST_ROOM_SPAWNS = {
-        null,
-        null,
-        {
-            {-12381, -174973, -10955},
-            {-12413, -174905, -10955},
-            {-12377, -174838, -10953},
-            {-12316, -174903, -10953},
-            {-12326, -174786, -10953},
-            {-12330, -175024, -10953},
-            {-12211, -174900, -10955},
-            {-12238, -174849, -10953},
-            {-12233, -174954, -10953}
-        },
-        null,
-        null,
-        {
-            {-12381, -174973, -10955},
-            {-12413, -174905, -10955},
-            {-12377, -174838, -10953},
-            {-12316, -174903, -10953},
-            {-12326, -174786, -10953},
-            {-12330, -175024, -10953},
-            {-12211, -174900, -10955},
-            {-12238, -174849, -10953},
-            {-12233, -174954, -10953}
-        },
-        null,
-        null,
-        {
-            {-12381, -174973, -10955},
-            {-12413, -174905, -10955},
-            {-12377, -174838, -10953},
-            {-12316, -174903, -10953},
-            {-12326, -174786, -10953},
-            {-12330, -175024, -10953},
-            {-12211, -174900, -10955},
-            {-12238, -174849, -10953},
-            {-12233, -174954, -10953}
-        },
-        null,
-        null,
-        {
-            {-12381, -174973, -10955},
-            {-12413, -174905, -10955},
-            {-12377, -174838, -10953},
-            {-12316, -174903, -10953},
-            {-12326, -174786, -10953},
-            {-12330, -175024, -10953},
-            {-12211, -174900, -10955},
-            {-12238, -174849, -10953},
-            {-12233, -174954, -10953}
-        },
-        null,
-        null,
-        {
-            {-12381, -174973, -10955},
-            {-12413, -174905, -10955},
-            {-12377, -174838, -10953},
-            {-12316, -174903, -10953},
-            {-12326, -174786, -10953},
-            {-12330, -175024, -10953},
-            {-12211, -174900, -10955},
-            {-12238, -174849, -10953},
-            {-12233, -174954, -10953}
-        },
-        null,
-        {
-            {-12381, -174973, -10955},
-            {-12413, -174905, -10955},
-            {-12377, -174838, -10953},
-            {-12316, -174903, -10953},
-            {-12326, -174786, -10953},
-            {-12330, -175024, -10953},
-            {-12211, -174900, -10955},
-            {-12238, -174849, -10953},
-            {-12233, -174954, -10953}
-        },
-        {
-            {-12381, -174973, -10955},
-            {-12413, -174905, -10955},
-            {-12377, -174838, -10953},
-            {-12316, -174903, -10953},
-            {-12326, -174786, -10953},
-            {-12330, -175024, -10953},
-            {-12211, -174900, -10955},
-            {-12238, -174849, -10953},
-            {-12233, -174954, -10953}
-        },
-        {
-            {20409, -174827, -10912},
-            {20409, -174947, -10912},
-            {20494, -174887, -10912},
-            {20494, -174767, -10912},
-            {20614, -174887, -10912},
-            {20579, -174827, -10912},
-            {20579, -174947, -10912},
-            {20494, -175007, -10912},
-            {20374, -174887, -10912}
-        }
-    };
-
-    /*
-     * Second room information, null if room not spawned Skill is casted on the boss when all mobs are defeated Default: 5700 (decrease mdef) npcId, skillId, skillLevel
-     */
-    private static final int[][] SECOND_ROOM = {
-        null,
-        null,
-        {22487, 5700, 1},
-        null,
-        null,
-        {22490, 5700, 2},
-        null,
-        null,
-        {22493, 5700, 3},
-        null,
-        null,
-        {22496, 5700, 4},
-        null,
-        null,
-        {22499, 5700, 5},
-        null,
-        {22502, 5700, 6},
-        {22505, 5700, 7},
-        {25708, 5700, 7}
-    };
-
-    /*
-     * Spawns for second room, null if room not spawned x, y, z
-     */
-    private static final int[][][] SECOND_ROOM_SPAWNS = {
-        null,
-        null,
-        {
-            {-14547, -174901, -10690},
-            {-14543, -175030, -10690},
-            {-14668, -174900, -10690},
-            {-14538, -174774, -10690},
-            {-14410, -174904, -10690}
-        },
-        null,
-        null,
-        {
-            {-14547, -174901, -10690},
-            {-14543, -175030, -10690},
-            {-14668, -174900, -10690},
-            {-14538, -174774, -10690},
-            {-14410, -174904, -10690}
-        },
-        null,
-        null,
-        {
-            {-14547, -174901, -10690},
-            {-14543, -175030, -10690},
-            {-14668, -174900, -10690},
-            {-14538, -174774, -10690},
-            {-14410, -174904, -10690}
-        },
-        null,
-        null,
-        {
-            {-14547, -174901, -10690},
-            {-14543, -175030, -10690},
-            {-14668, -174900, -10690},
-            {-14538, -174774, -10690},
-            {-14410, -174904, -10690}
-        },
-        null,
-        null,
-        {
-            {-14547, -174901, -10690},
-            {-14543, -175030, -10690},
-            {-14668, -174900, -10690},
-            {-14538, -174774, -10690},
-            {-14410, -174904, -10690}
-        },
-        null,
-        {
-            {-14547, -174901, -10690},
-            {-14543, -175030, -10690},
-            {-14668, -174900, -10690},
-            {-14538, -174774, -10690},
-            {-14410, -174904, -10690}
-        },
-        {
-            {-14547, -174901, -10690},
-            {-14543, -175030, -10690},
-            {-14668, -174900, -10690},
-            {-14538, -174774, -10690},
-            {-14410, -174904, -10690}
-        },
-        {
-            {18175, -174991, -10653},
-            {18070, -174890, -10655},
-            {18157, -174886, -10655},
-            {18249, -174885, -10653},
-            {18144, -174821, -10648}
-        }
-    };
-
-    // miniboss info
-    // skill is casted on the boss when miniboss is defeated
-    // npcId, x, y, z, skill id, skill level
-    /*
-     * Miniboss information, null if miniboss not spawned Skill is casted on the boss when miniboss is defeated Default: 5701 (decrease patk) npcId, x, y, z, skillId, skillLevel
-     */
-    private static final int[][] MINIBOSS = {
-        null,
-        null,
-        {25616, -16874, -174900, -10427, 5701, 1},
-        null,
-        null,
-        {25617, -16874, -174900, -10427, 5701, 2},
-        null,
-        null,
-        {25618, -16874, -174900, -10427, 5701, 3},
-        null,
-        null,
-        {25619, -16874, -174900, -10427, 5701, 4},
-        null,
-        null,
-        {25620, -16874, -174900, -10427, 5701, 5},
-        null,
-        {25621, -16874, -174900, -10427, 5701, 6},
-        {25622, -16874, -174900, -10427, 5701, 7},
-        {25709, 15828, -174885, -10384, 5701, 7}
-    };
-
-    /*
-     * Bosses of the kamaloka Instance ends when boss is defeated npcId, x, y, z
-     */
-    private static final int[][] BOSS = {
-        {18554, -88998, -220077, -7892},
-        {18555, -81891, -220078, -7893},
-        {29129, -20659, -174903, -9983},
-        {18558, -89183, -213564, -8100},
-        {18559, -81937, -213566, -8100},
-        {29132, -20659, -174903, -9983},
-        {18562, -89054, -206144, -8115},
-        {18564, -81937, -206077, -8100},
-        {29135, -20659, -174903, -9983},
-        {18566, -56281, -219859, -8115},
-        {18568, -49336, -220260, -8068},
-        {29138, -20659, -174903, -9983},
-        {18571, -56415, -212939, -8068},
-        {18573, -56281, -206140, -8115},
-        {29141, -20659, -174903, -9983},
-        {18577, -49084, -206140, -8115},
-        {29144, -20659, -174903, -9983},
-        {29147, -20659, -174903, -9983},
-        {25710, 12047, -174887, -9944}
-    };
-
-    /*
-     * Escape telepoters spawns, null if not spawned x, y, z
-     */
-    private static final int[][] TELEPORTERS = {
-        null,
-        null,
-        {-10865, -174905, -10944},
-        null,
-        null,
-        {-10865, -174905, -10944},
-        null,
-        null,
-        {-10865, -174905, -10944},
-        null,
-        null,
-        {-10865, -174905, -10944},
-        null,
-        null,
-        {-10865, -174905, -10944},
-        null,
-        {-10865, -174905, -10944},
-        {-10865, -174905, -10944},
-        {21837, -174885, -10904}
-    };
-    // @formatter:on
-
-    /*
-     * Escape teleporter npcId
-     */
-    private static final int TELEPORTER = 32496;
-
-    /** Kamaloka captains (start NPCs) npcIds. */
-    private static final int[] CAPTAINS = {30332, 30071, 30916, 30196, 31981, 31340};
-
-    @SingleWriter
-    protected class KamaWorld extends InstanceWorld {
-        private int index; // 0-18 index of the kama type in arrays
-        private int shaman = 0; // objectId of the shaman
-        private List<Spawn> firstRoom; // list of the spawns in the first room (excluding shaman)
-        private List<Integer> secondRoom; // list of objectIds mobs in the second room
-        private int miniBoss = 0; // objectId of the miniboss
-        private Npc boss = null;
-
-        public int getIndex() {
-            WorldPartition.assertOwner();
-            return index;
+    @Builder(toBuilder = true)
+    private record Labyrinth(Dungeon dungeon, int shaman, int smallBoss, int skillLevel) {
+        private int firstRoom() {
+            return shaman + 1;
         }
 
-        public void setIndex(int index) {
-            WorldPartition.assertOwner();
-            this.index = index;
-        }
-
-        public int getShaman() {
-            WorldPartition.assertOwner();
-            return shaman;
-        }
-
-        public void setShaman(int shaman) {
-            WorldPartition.assertOwner();
-            this.shaman = shaman;
-        }
-
-        public List<Spawn> getFirstRoom() {
-            WorldPartition.assertOwner();
-            return firstRoom == null ? null : Collections.unmodifiableList(new ArrayList<>(firstRoom));
-        }
-
-        public void setFirstRoom(List<Spawn> firstRoom) {
-            WorldPartition.assertOwner();
-            this.firstRoom = firstRoom;
-        }
-
-        public void addFirstRoom(Spawn element) {
-            WorldPartition.assertOwner();
-            firstRoom.add(element);
-        }
-
-        public void clearFirstRoom() {
-            WorldPartition.assertOwner();
-            firstRoom.clear();
-        }
-
-        public List<Integer> getSecondRoom() {
-            WorldPartition.assertOwner();
-            return secondRoom == null ? null : Collections.unmodifiableList(new ArrayList<>(secondRoom));
-        }
-
-        public void setSecondRoom(List<Integer> secondRoom) {
-            WorldPartition.assertOwner();
-            this.secondRoom = secondRoom;
-        }
-
-        public void addSecondRoom(Integer element) {
-            WorldPartition.assertOwner();
-            secondRoom.add(element);
-        }
-
-        public Integer getSecondRoomAt(int index) {
-            WorldPartition.assertOwner();
-            return secondRoom.get(index);
-        }
-
-        public int getSecondRoomCount() {
-            WorldPartition.assertOwner();
-            return secondRoom.size();
-        }
-
-        public void clearSecondRoom() {
-            WorldPartition.assertOwner();
-            secondRoom.clear();
-        }
-
-        public int getMiniBoss() {
-            WorldPartition.assertOwner();
-            return miniBoss;
-        }
-
-        public void setMiniBoss(int miniBoss) {
-            WorldPartition.assertOwner();
-            this.miniBoss = miniBoss;
-        }
-
-        public Npc getBoss() {
-            WorldPartition.assertOwner();
-            return boss;
-        }
-
-        public void setBoss(Npc boss) {
-            WorldPartition.assertOwner();
-            this.boss = boss;
-        }
-
-        public void setSecondRoomAt(int index, Integer element) {
-            WorldPartition.assertOwner();
-            secondRoom.set(index, element);
+        private int secondRoom() {
+            return shaman + 2;
         }
     }
 
-    private Kamaloka() {
-        addFirstTalkId(TELEPORTER);
-        addTalkId(TELEPORTER);
-        for (int cap : CAPTAINS) {
-            addStartNpc(cap);
-            addTalkId(cap);
-        }
-
-        for (int[] mob : FIRST_ROOM) {
-            if (mob != null) {
-                if (STEALTH_SHAMAN) {
-                    addKillId(mob[1]);
-                } else {
-                    addKillId(mob[0]);
-                }
-            }
-        }
-
-        for (int[] mob : SECOND_ROOM) {
-            if (mob != null) {
-                addKillId(mob[0]);
-            }
-        }
-
-        // One run a day, whichever of the two the party has killed.
-        for (int[] mob : MINIBOSS) {
-            if (mob != null) {
-                addKillId(mob[0]);
-                addDeathId(Reentries::lockRunOf, mob[0]);
-            }
-        }
-
-        for (int[] mob : BOSS) {
-            addKillId(mob[0]);
-            addDeathId(Reentries::lockRunOf, mob[0]);
-        }
-    }
-
-    /**
-     * Check if party with player as leader allowed to enter
-     * @param player party leader
-     * @param index (0-18) index of the kamaloka in arrays
-     * @return true if party allowed to enter
-     */
-    private static boolean checkPartyConditions(Player player, int index) {
-        final Party party = player.getParty();
-
-        // player must be in party
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            return false;
-        }
-
-        // ...and be party leader
-        if (party.getLeader() != player) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-
-        // party must not exceed max size for selected instance
-        if (party.getMemberCount() > MAX_PARTY_SIZE[index]) {
-            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
-            return false;
-        }
-
-        // get level of the instance
-        final int level = LEVEL[index];
-
-        // and client name
-        final String instanceName = InstanceManager.getInstance().getInstanceIdName(TEMPLATE_IDS[index]);
-        Map<Integer, Long> instanceTimes;
-
-        // for each party member
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                // player level must be in range
-                if (Math.abs(partyMember.getLevel() - level) > MAX_LEVEL_DIFFERENCE) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return false;
-                }
-
-                // player must be near party leader
-                if (!partyMember.isInsideRadius3D(player, 1000)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return false;
-                }
-
-                // get instances reenter times for player
-                instanceTimes = InstanceManager.getInstance().getAllInstanceTimes(partyMember);
-                if (instanceTimes != null) {
-                    for (Entry<Integer, Long> entry : instanceTimes.entrySet()) {
-                        // find instance with same name (kamaloka or labyrinth)
-                        // TODO: Zoey76: Don't use instance name, use other system.
-                        if (!instanceName.equals(InstanceManager.getInstance().getInstanceIdName(entry.getKey()))) {
-                            continue;
-                        }
-
-                        // if found instance still can't be reentered - exit
-                        if (ClockBridge.wallMillis() < entry.getValue()) {
-                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
-                            sm.player(partyMember.getAppearance().getVisibleName());
-                            player.tell(sm.build());
-                            return false;
-                        }
-                    }
-                }
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Removing all buffs from player and pet except BUFFS_WHITELIST
-     * @param creature player
-     */
-    private void removeBuffs(Creature creature) {
-        final Function<BuffInfo, Boolean> removeBuffs = info -> {
-            if ((info != null)
-                    && !info.getSkill().isStayAfterDeath()
-                    && (Arrays.binarySearch(BUFFS_WHITELIST, info.getSkill().getId()) < 0)) {
-                info.getEffected().getEffectList().stopSkillEffects(SkillFinishType.REMOVED, info.getSkill());
-                return true;
-            }
-
-            return false;
-        };
-
-        creature.getEffectList().forEach(removeBuffs, false);
-        if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
-            if (player.hasSummon()) {
-                player.getSummon().getEffectList().forEach(removeBuffs, false);
-            }
-        }
-    }
-
-    /**
-     * Handling enter of the players into kamaloka
-     * @param player party leader
-     * @param index (0-18) kamaloka index in arrays
-     */
-    private void enterKamalokaInstance(Player player, int index) {
-        int templateId;
-        try {
-            templateId = TEMPLATE_IDS[index];
-        } catch (ArrayIndexOutOfBoundsException e) {
-            log.warn("Problem with Kamaloka: {}", e.getMessage());
-            return;
-        }
-
-        // check for existing instances for this player
-        InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-
-        // player already in the instance
-        if (world != null) {
-            // but not in kamaloka
-            if (!(world instanceof KamaWorld) || (world.getTemplateId() != templateId)) {
-                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
-                return;
-            }
-
-            // check for level difference again on reenter
-            if (Math.abs(player.getLevel() - LEVEL[((KamaWorld) world).getIndex()]) > MAX_LEVEL_DIFFERENCE) {
-                final MessageShownBuilder sm =
-                        MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                sm.player(player.getAppearance().getVisibleName());
-                player.tell(sm.build());
-                return;
-            }
-
-            // check what instance still exist
-            final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-            if (inst != null) {
-                removeBuffs(player);
-                teleportPlayer(player, TELEPORTS[index], world.getInstanceId());
-            }
-            return;
-        }
-
-        // Creating new kamaloka instance
-        if (!checkPartyConditions(player, index)) {
-            return;
-        }
-
-        // Creating new instanceWorld, using our instanceId and templateId
-        world = new KamaWorld();
-        final Instance instance = InstanceManager.getInstance().createDynamicInstance(templateId);
-        world.setInstance(instance);
-
-        // set return location
-        instance.setExitLoc(new Location(player));
-
-        // disable summon friend into instance
-        instance.setAllowSummon(false);
-
-        // set duration and empty destroy time
-        instance.setDuration(DURATION[index] * 60000);
-        instance.setEmptyDestroyTime(EMPTY_DESTROY_TIME * 60000);
-
-        // set index for easy access to the arrays
-        ((KamaWorld) world).setIndex(index);
-        InstanceManager.getInstance().addWorld(world);
-
-        // spawn npcs
-        spawnKama((KamaWorld) world);
-
-        // and finally teleport party into instance
-        final Party party = player.getParty();
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                world.addAllowed(partyMember);
-                removeBuffs(partyMember);
-                teleportPlayer(partyMember, TELEPORTS[index], world.getInstanceId());
-            }
-        }
-    }
-
-    /**
-     * Called on instance finish and handles reenter time for instance
-     * @param world instanceWorld
-     */
-    @Override
-    protected void finishInstance(InstanceWorld world) {
-        if (world instanceof KamaWorld) {
-            // destroy instance after EXIT_TIME
-            final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-            inst.setDuration(EXIT_TIME * 60000);
-            inst.setEmptyDestroyTime(0);
-        }
-    }
-
-    /**
-     * Spawn all NPCs in kamaloka
-     * @param world instanceWorld
-     */
-    private void spawnKama(KamaWorld world) {
-        int[] npcs;
-        int[][] spawns;
-        Npc npc;
-        final int index = world.getIndex();
-
-        // first room
-        npcs = FIRST_ROOM[index];
-        spawns = FIRST_ROOM_SPAWNS[index];
-        if (npcs != null) {
-            world.setFirstRoom(new ArrayList<>(spawns.length - 1));
-            final int shaman = getRandom(spawns.length); // random position for shaman
-            for (int i = 0; i < spawns.length; i++) {
-                if (i == shaman) {
-                    // stealth shaman use same npcId as other mobs
-                    npc = addSpawn(
-                            STEALTH_SHAMAN ? npcs[1] : npcs[0],
-                            spawns[i][0],
-                            spawns[i][1],
-                            spawns[i][2],
-                            0,
-                            false,
-                            0,
-                            false,
-                            world.getInstanceId());
-                    world.setShaman(npc.getObjectId());
-                } else {
-                    npc = addSpawn(
-                            npcs[1],
-                            spawns[i][0],
-                            spawns[i][1],
-                            spawns[i][2],
-                            0,
-                            false,
-                            0,
-                            false,
-                            world.getInstanceId());
-                    final Spawn spawn = npc.getSpawn();
-                    spawn.setRespawnDelay(FIRST_ROOM_RESPAWN_DELAY);
-                    spawn.setAmount(1);
-                    spawn.startRespawn();
-                    world.addFirstRoom(spawn);
-                }
-
-                npc.setRandomWalking(false);
-            }
-        }
-
-        // second room
-        npcs = SECOND_ROOM[index];
-        spawns = SECOND_ROOM_SPAWNS[index];
-        if (npcs != null) {
-            world.setSecondRoom(new ArrayList<>(spawns.length));
-            for (int[] spawn : spawns) {
-                npc = addSpawn(npcs[0], spawn[0], spawn[1], spawn[2], 0, false, 0, false, world.getInstanceId());
-                npc.setRandomWalking(false);
-                world.addSecondRoom(npc.getObjectId());
-            }
-        }
-
-        // miniboss
-        if (MINIBOSS[index] != null) {
-            npc = addSpawn(
-                    MINIBOSS[index][0],
-                    MINIBOSS[index][1],
-                    MINIBOSS[index][2],
-                    MINIBOSS[index][3],
-                    0,
-                    false,
-                    0,
-                    false,
-                    world.getInstanceId());
-            npc.setRandomWalking(false);
-            world.setMiniBoss(npc.getObjectId());
-        }
-
-        // escape teleporter
-        if (TELEPORTERS[index] != null) {
-            addSpawn(
-                    TELEPORTER,
-                    TELEPORTERS[index][0],
-                    TELEPORTERS[index][1],
-                    TELEPORTERS[index][2],
-                    0,
-                    false,
-                    0,
-                    false,
-                    world.getInstanceId());
-        }
-
-        // boss
-        npc = addSpawn(
-                BOSS[index][0],
-                BOSS[index][1],
-                BOSS[index][2],
-                BOSS[index][3],
-                0,
-                false,
-                0,
-                false,
-                world.getInstanceId());
-        npc.asMonster().setOnKillDelay(100);
-        world.setBoss(npc);
-    }
-
-    /**
-     * Handles only player's enter, single parameter - integer kamaloka index
-     */
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (npc != null) {
-            try {
-                enterKamalokaInstance(player, Integer.parseInt(event));
-            } catch (Exception e) {
-                log.warn("", e);
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Talk with captains and using of the escape teleporter
-     */
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final int npcId = npc.getId();
-        if (npcId == TELEPORTER) {
-            final Party party = player.getParty();
-
-            // only party leader can talk with escape teleporter
-            if ((party != null) && party.isLeader(player)) {
-                final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-                if ((world instanceof KamaWorld) && world.isAllowed(player)) {
-                    final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-
-                    // teleports entire party away
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player partyMember : members) {
-                            if ((partyMember != null) && (partyMember.getInstanceId() == world.getInstanceId())) {
-                                teleportPlayer(partyMember, inst.getExitLoc(), 0);
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            return npcId + ".htm";
-        }
-
-        return null;
-    }
-
-    /**
-     * Only escape teleporters first talk handled
-     */
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (npc.getId() == TELEPORTER) {
-            if (player.isInParty() && player.getParty().isLeader(player)) {
-                return "32496.htm";
-            }
-
-            return "32496-no.htm";
-        }
-
-        return null;
+    private static final class Run {
+        private Location outside;
+        private int shamanHandle;
     }
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld tmpWorld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpWorld instanceof KamaWorld) {
-            final KamaWorld world = (KamaWorld) tmpWorld;
-            final int objectId = npc.getObjectId();
-
-            // first room was spawned ? is shaman killed ?
-            if ((world.getFirstRoom() != null) && (world.getShaman() != 0) && (world.getShaman() == objectId)) {
-                world.setShaman(0);
-
-                // stop respawn of the minions
-                for (Spawn spawn : world.getFirstRoom()) {
-                    if (spawn != null) {
-                        spawn.stopRespawn();
-                    }
-                }
-
-                world.clearFirstRoom();
-                world.setFirstRoom(null);
-                if (world.getBoss() != null) {
-                    final int skillId = FIRST_ROOM[world.getIndex()][2];
-                    final int skillLevel = FIRST_ROOM[world.getIndex()][3];
-                    if ((skillId != 0) && (skillLevel != 0)) {
-                        final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
-                        if (skill != null) {
-                            skill.applyEffects(world.getBoss(), world.getBoss());
-                        }
-                    }
-                }
-                return;
-            }
-
-            // second room was spawned ?
-            if (world.getSecondRoom() != null) {
-                boolean all = true;
-
-                // check for all mobs in the second room
-                for (int i = 0; i < world.getSecondRoomCount(); i++) {
-                    // found killed now mob
-                    if (world.getSecondRoomAt(i) == objectId) {
-                        world.setSecondRoomAt(i, 0);
-                    } else if (world.getSecondRoomAt(i) != 0) {
-                        all = false;
-                    }
-                }
-
-                // all mobs killed ?
-                if (all) {
-                    world.clearSecondRoom();
-                    world.setSecondRoom(null);
-                    if (world.getBoss() != null) {
-                        final int skillId = SECOND_ROOM[world.getIndex()][1];
-                        final int skillLevel = SECOND_ROOM[world.getIndex()][2];
-                        if ((skillId != 0) && (skillLevel != 0)) {
-                            final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
-                            if (skill != null) {
-                                skill.applyEffects(world.getBoss(), world.getBoss());
-                            }
-                        }
-                    }
-                    return;
-                }
-            }
-
-            // miniboss spawned ?
-            if ((world.getMiniBoss() != 0) && (world.getMiniBoss() == objectId)) {
-                world.setMiniBoss(0);
-                if (world.getBoss() != null) {
-                    final int skillId = MINIBOSS[world.getIndex()][4];
-                    final int skillLevel = MINIBOSS[world.getIndex()][5];
-                    if ((skillId != 0) && (skillLevel != 0)) {
-                        final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
-                        if (skill != null) {
-                            skill.applyEffects(world.getBoss(), world.getBoss());
-                        }
-                    }
-                }
-                return;
-            }
-
-            // boss was killed, finish instance
-            if ((world.getBoss() != null) && (world.getBoss() == npc)) {
-                world.setBoss(null);
-                finishInstance(world);
-            }
+    public void register(ScriptRegistration on) {
+        for (int captain : CAPTAINS) {
+            final String page = captain + ".htm";
+            on.requirePage(page);
+            on.npc(captain).talk(talk -> talk.open(page));
         }
+
+        for (Dungeon dungeon : HALLS) {
+            final ReflectionScope<Run> hall = open(on, dungeon);
+            on.npc(dungeon.captain()).link(dungeon.link(), click -> enter(click.player(), dungeon, HALL, hall));
+        }
+
+        final List<ReflectionScope<Run>> labyrinths =
+                LABYRINTHS.stream().map(row -> openLabyrinth(on, row)).toList();
+        on.npc(ESCAPE_DEVICE)
+                .firstTalk(talk -> talk.open(leadsAParty(talk.player()) ? "32496.htm" : "32496-no.htm"))
+                .talk(talk -> leadOut(talk, labyrinths));
     }
 
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        // Managed by script.
+    private ReflectionScope<Run> open(ScriptRegistration on, Dungeon dungeon) {
+        final ReflectionScope<Run> scope = reflections.of(dungeon.template(), Run.class, Run::new);
+        scope.npc(on, dungeon.boss()).died(Reentries::lockRunOf).died(boss -> {
+            scope.endIn(boss, UNTIL_THE_RUN_CLOSES);
+            scope.closeOnceEmpty(boss);
+        });
+        return scope;
     }
 
-    public static void main(String[] args) {
-        new Kamaloka();
+    private ReflectionScope<Run> openLabyrinth(ScriptRegistration on, Labyrinth row) {
+        final Dungeon dungeon = row.dungeon();
+        final ReflectionScope<Run> labyrinth = open(on, dungeon);
+        on.npc(dungeon.captain()).link(dungeon.link(), click -> {
+            if (enter(click.player(), dungeon, LABYRINTH, labyrinth) == EntryOutcome.NEW) {
+                fill(labyrinth, click.player());
+            }
+        });
+        labyrinth.npc(on, row.firstRoom()).died(fallen -> {
+            if (fallen.getObjectId() == labyrinth.of(fallen).shamanHandle) {
+                labyrinth.neverBringBack(fallen, row.firstRoom());
+                weakenTheBoss(labyrinth, row, fallen, LESS_DEFENCE);
+            }
+        });
+        labyrinth.npc(on, row.secondRoom()).died(fallen -> {
+            if (labyrinth.countAlive(fallen, row.secondRoom()) == 0) {
+                weakenTheBoss(labyrinth, row, fallen, LESS_MAGIC_DEFENCE);
+            }
+        });
+        labyrinth
+                .npc(on, row.smallBoss())
+                .died(Reentries::lockRunOf)
+                .died(fallen -> weakenTheBoss(labyrinth, row, fallen, LESS_ATTACK));
+        return labyrinth;
+    }
+
+    private EntryOutcome enter(Player player, Dungeon dungeon, Kind kind, ReflectionScope<Run> scope) {
+        final EntryRule level = EntryRule.meeting(
+                member -> Math.abs(member.getLevel() - dungeon.level()) <= LEVELS_AROUND,
+                MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+        // The entry asks no rule of who comes back.
+        final ViewEvent refusal = scope.hasRun(player) && !player.isGM() ? level.refusalOf(player, player) : null;
+        if (refusal != null) {
+            player.tell(refusal);
+            return EntryOutcome.REFUSED;
+        }
+
+        final Location outside = new Location(player);
+        final EntryOutcome outcome = scope.enterTogether(
+                player,
+                parties.partyOf(player),
+                dungeon.entrance(),
+                leader -> mayBegin(leader, kind),
+                level,
+                EntryRule.near(NEAR_THE_LEADER),
+                kind.oneRunADay());
+        if (outcome == EntryOutcome.NEW) {
+            scope.setExit(player, outside);
+            scope.of(player).outside = outside;
+            scope.spawnGroup(player, "boss");
+        }
+        return outcome;
+    }
+
+    private boolean mayBegin(Player leader, Kind kind) {
+        final MessageKey refusal = refusalOf(leader, kind);
+        if (refusal != null) {
+            leader.tell(refusal);
+        }
+        return refusal == null;
+    }
+
+    private MessageKey refusalOf(Player player, Kind kind) {
+        if (!player.isInParty()) {
+            return MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER;
+        }
+        if (!parties.leadsParty(player)) {
+            return MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER;
+        }
+        return parties.partyOf(player).size() > kind.mostPlayers()
+                ? MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT
+                : null;
+    }
+
+    private void fill(ReflectionScope<Run> labyrinth, Player leader) {
+        final List<Npc> firstRoom = labyrinth.spawnGroup(leader, "firstRoom");
+        final Npc shaman = firstRoom.get(ClockBridge.random().nextInt(firstRoom.size()));
+        spawns.neverBringBack(shaman);
+        labyrinth.of(leader).shamanHandle = shaman.getObjectId();
+
+        labyrinth.spawnGroup(leader, "secondRoom");
+        labyrinth.spawnGroup(leader, "miniboss");
+        labyrinth.spawnGroup(leader, "wayOut");
+    }
+
+    private void weakenTheBoss(ReflectionScope<Run> labyrinth, Labyrinth row, Npc fallen, int skillId) {
+        final Npc boss = labyrinth.find(fallen, row.dungeon().boss());
+        casting.strikeEach(List.of(boss), new SkillHolder(skillId, row.skillLevel()));
+    }
+
+    private boolean leadsAParty(Player player) {
+        return player.isInParty() && parties.leadsParty(player);
+    }
+
+    /** No release: those led out stay members of the run and may come back into it. */
+    private void leadOut(Talk talk, List<ReflectionScope<Run>> labyrinths) {
+        final Player leader = talk.player();
+        final Npc device = talk.npc();
+        labyrinths.stream()
+                .filter(labyrinth -> labyrinth.isInside(device))
+                .filter(labyrinth ->
+                        leadsAParty(leader) && labyrinth.members(device).contains(leader))
+                .forEach(labyrinth -> {
+                    final Location outside = labyrinth.of(device).outside;
+                    parties.partyOf(leader).stream()
+                            .filter(member -> member.getInstanceId() == device.getInstanceId())
+                            .forEach(member -> movements.teleport(member, outside, 0));
+                });
     }
 }

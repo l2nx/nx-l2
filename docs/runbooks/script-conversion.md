@@ -180,8 +180,10 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | the level or another condition asked again of who comes back | `if (dungeon.hasRun(player) && ...)` before `enterTogether`, which asks no rule of them |
 | `removeBuffs` of the script with a list of the skills that stay | `<removeBuffs type="WHITELIST">` with these skills in the instance template: the entry does it for player and summon |
 | a task of the loop that calls `Reentries.lockAll(world)` some time after the entry | `dungeon.lockAfter(player, Duration)`: it locks also when the reflection has closed by then |
+| `setDuration(ms)` and `setEmptyDestroyTime(0)` at the end of a run | `dungeon.endIn(npc, Duration)` and `dungeon.closeOnceEmpty(npc)`; the second only where the old script had it: loot on the ground goes with the last player who leaves |
 | `InstanceManager.getInstance(id).removeNpcs()` | `dungeon.clear(reflection)` |
 | `npc.getSpawn().stopRespawn()` | `spawns.neverBringBack(npc)` |
+| the same in a loop over the spawns of a room the script has kept | `dungeon.neverBringBack(npc, ids)`: whose body is gone already stays away too |
 | `world.getAliveNpcs(..)`, `world.spawnGroup(..)`, `world.closeDoor(..)`, `world.timers()` | the same of the scope: `countAlive`, `spawnGroup`, `closeDoor`, `timers`, each with something that is inside |
 | a scene or a spell for those in the dungeon | `dungeon.playersInside(npc)`; `members` counts those who are outside for now, too |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |

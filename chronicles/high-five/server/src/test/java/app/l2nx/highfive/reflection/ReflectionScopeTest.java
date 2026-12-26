@@ -6,6 +6,7 @@ package app.l2nx.highfive.reflection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Life;
@@ -147,10 +149,56 @@ class ReflectionScopeTest {
     }
 
     @Test
+    void endIn_shouldSetTheTimeLeft_andKeepTheEmptyTimeOfTheTemplate() {
+        scope.endIn(inside, Duration.ofMinutes(5));
+
+        verify(reflection).setDuration(300_000);
+        verify(reflection, never()).setEmptyDestroyTime(anyLong());
+    }
+
+    @Test
+    void closeOnceEmpty_shouldNotWaitForTheEmptyTimeOfTheTemplate() {
+        scope.closeOnceEmpty(inside);
+
+        verify(reflection).setEmptyDestroyTime(0);
+    }
+
+    @Test
     void clear_shouldTakeEveryNpcOutOfTheReflection() {
         scope.clear(REFLECTION);
 
         verify(reflection).removeNpcs();
+    }
+
+    @Test
+    void neverBringBack_shouldStopEveryoneOfTheIds_alsoWhoseBodyIsGone() {
+        final Npc alive = npc(7, 100);
+        final Npc decayed = npc(8, 0);
+        when(decayed.isDecayed()).thenReturn(true);
+        final Npc other = npc(9, 100);
+
+        WorldLoopExtension.runInPass(() -> {
+            final Instance rooms = new Instance(REFLECTION);
+            List.of(alive, decayed, other).forEach(rooms::addNpc);
+            final InstanceWorld run = new InstanceWorld();
+            run.setInstance(rooms);
+            when(InstanceManager.getInstance().getWorld(REFLECTION)).thenReturn(run);
+
+            scope.neverBringBack(inside, 7, 8);
+        });
+
+        verify(alive.getSpawn()).stopRespawn();
+        verify(decayed.getSpawn()).stopRespawn();
+        verify(other.getSpawn(), never()).stopRespawn();
+    }
+
+    private static Npc npc(int id, double hp) {
+        final Npc npc = mock(Npc.class);
+        final Spawn spawn = mock(Spawn.class);
+        when(npc.getId()).thenReturn(id);
+        when(npc.getCurrentHp()).thenReturn(hp);
+        when(npc.getSpawn()).thenReturn(spawn);
+        return npc;
     }
 
     /** It may be a member of another one too. */
