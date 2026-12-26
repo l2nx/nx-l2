@@ -28,6 +28,7 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
  */
 public class AdminSummon implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {"admin_summon"};
+    private static final String USAGE = "Usage: //summon <id> [count]";
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
@@ -35,7 +36,7 @@ public class AdminSummon implements IAdminCommandHandler {
         long count = 1;
         final String[] data = command.split(" ");
         if (data.length < 2) {
-            activeChar.sendSysMessage("Usage: //summon <id> [count]");
+            activeChar.sendSysMessage(USAGE);
             return false;
         }
 
@@ -49,6 +50,11 @@ public class AdminSummon implements IAdminCommandHandler {
             return false;
         }
 
+        if ((id < 1) || (count < 1)) {
+            activeChar.sendSysMessage(USAGE);
+            return false;
+        }
+
         final String subCommand;
         if (id < 1000000) {
             subCommand = "admin_create_item";
@@ -58,10 +64,7 @@ public class AdminSummon implements IAdminCommandHandler {
             id -= 1000000;
         }
 
-        if ((id > 0) && (count > 0)) {
-            AdminCommandHandler.getInstance().onCommand(activeChar, subCommand + " " + id + " " + count, true);
-        }
-
+        AdminCommandHandler.getInstance().onCommand(activeChar, subCommand + " " + id + " " + count, true);
         return true;
     }
 
