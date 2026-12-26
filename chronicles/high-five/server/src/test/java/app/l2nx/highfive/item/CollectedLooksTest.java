@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.item.CollectedLooks.Look;
 import app.l2nx.highfive.item.CollectedLooks.Outcome;
 import app.l2nx.highfive.item.CollectedLooks.Result;
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({WorldLoopExtension.class, PlayerInventoryHooksExtension.class})
@@ -290,6 +292,36 @@ class CollectedLooksTest {
             assertThat(adena()).isEqualTo(GIVE_PRICE);
             verify(player, never()).broadcastInfo();
         }
+
+        @Test
+        void give_shouldChangeTheLookOfAShield() {
+            collect(armor(PIECE, "lhand"));
+            holdAdena(GIVE_PRICE);
+            final Item worn = wear(armor(MAIL, "lhand"));
+
+            assertThat(giveToLeftHand().result()).isEqualTo(Result.GIVEN);
+
+            assertWornWithLook(worn, PIECE);
+            assertThat(adena()).isZero();
+        }
+
+        @ParameterizedTest
+        @EnumSource(names = {"ARROW", "BOLT", "LURE"})
+        void give_shouldTakeNothing_whenTheLeftHandHoldsNoShield(EtcItemType type) {
+            collect(armor(PIECE, "lhand"));
+            holdAdena(GIVE_PRICE);
+            final Item worn = wear(items.template(MAIL, "bodypart", "lhand", "etcitem_type", type));
+
+            assertThat(giveToLeftHand().result()).isEqualTo(Result.NOTHING_WORN);
+
+            assertWornWithLook(worn, 0);
+            assertThat(adena()).isEqualTo(GIVE_PRICE);
+            verify(player, never()).broadcastInfo();
+        }
+
+        private Outcome giveToLeftHand() {
+            return WorldLoopExtension.callInPass(() -> looks.give(player, BodyPart.L_HAND, PIECE));
+        }
     }
 
     @Nested
@@ -346,6 +378,18 @@ class CollectedLooksTest {
             assertThat(actual.result()).isEqualTo(Result.REMOVED);
             assertWornWithLook(worn, 0);
             assertThat(adena()).isZero();
+        }
+
+        @Test
+        void remove_shouldTakeALookOffArrows() {
+            holdAdena(REMOVE_PRICE);
+            final Item worn = wear(items.template(MAIL, "bodypart", "lhand", "etcitem_type", EtcItemType.ARROW));
+            WorldLoopExtension.runInPass(() -> worn.setTransmogId(BLADE));
+
+            final Outcome actual = WorldLoopExtension.callInPass(() -> looks.remove(player, BodyPart.L_HAND));
+
+            assertThat(actual.result()).isEqualTo(Result.REMOVED);
+            assertWornWithLook(worn, 0);
         }
 
         @Test
