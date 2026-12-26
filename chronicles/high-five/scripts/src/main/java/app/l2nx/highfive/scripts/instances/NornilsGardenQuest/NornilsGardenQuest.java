@@ -20,101 +20,84 @@
 package app.l2nx.highfive.scripts.instances.NornilsGardenQuest;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00236_SeedsOfChaos.Q00236_SeedsOfChaos;
+import java.time.Duration;
 
 /**
  * Nornil's Garden Quest instant zone.
  * @author Zoey76
  */
-public class NornilsGardenQuest extends InstanceScript {
+public final class NornilsGardenQuest implements Script {
     // NPCs
+    private static final int VICE_HIERARCH_MAO = 32190;
     private static final int RODENPICULA = 32237;
     private static final int MOTHER_NORNIL = 32239;
 
     // Location
-    private static final Location ENTER_LOC = new Location(-119538, 87177, -12592);
+    private static final Location START = new Location(-119538, 87177, -12592);
 
     // Misc
     private static final int TEMPLATE_ID = 12;
+    private static final Duration REST = Duration.ofSeconds(5);
 
-    public NornilsGardenQuest() {
-        addStartNpc(RODENPICULA, MOTHER_NORNIL);
-        addTalkId(RODENPICULA, MOTHER_NORNIL);
-        addFirstTalkId(RODENPICULA, MOTHER_NORNIL);
+    private final Quests quests;
+    private final ReflectionScope<Visit> garden;
+
+    private static final class Visit {
+        private Location origin;
+    }
+
+    NornilsGardenQuest(Reflections reflections, Quests quests) {
+        garden = reflections.of(TEMPLATE_ID, Visit.class, Visit::new);
+        this.quests = quests;
     }
 
     @Override
-    protected boolean checkConditions(Player player) {
-        return Q00236_SeedsOfChaos.isExpectedInTheGarden(player);
+    public void register(ScriptRegistration on) {
+        on.npc(VICE_HIERARCH_MAO).link("enter", this::enter);
+        for (int npcId : new int[] {RODENPICULA, MOTHER_NORNIL}) {
+            on.npc(npcId).firstTalk(talk -> talk.open(npcId + (isCompleted(talk.player()) ? "-02.html" : "-01.html")));
+        }
+        garden.npc(on, MOTHER_NORNIL).link("exit", this::leave);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final QuestState q236 = player.getQuestState(Q00236_SeedsOfChaos.class.getSimpleName());
-        switch (event) {
-            case "enter": {
-                if (checkConditions(player)) {
-                    final Location originLoc = player.getLocation();
-                    enterInstance(player, TEMPLATE_ID);
-                    InstanceManager.getInstance().getPlayerWorld(player).setParameter("ORIGIN_LOC", originLoc);
-                    Q00236_SeedsOfChaos.enterTheGarden(player);
-                    htmltext = "32190-02.html";
-                } else {
-                    htmltext = "32190-03.html";
-                }
-                break;
-            }
-            case "exit": {
-                if ((q236 != null) && q236.isCompleted()) {
-                    final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-                    world.removeAllowed(player);
-                    finishInstance(world, 5000);
-                    player.setInstanceId(0);
-                    player.teleToLocation(world.getParameters().getLocation("ORIGIN_LOC"));
-                    htmltext = "32239-03.html";
-                }
-                break;
-            }
+    private void enter(Click click) {
+        final Player player = click.player();
+        if (!Q00236_SeedsOfChaos.isExpectedInTheGarden(player)) {
+            click.open("32190-03.html");
+            return;
         }
 
-        return htmltext;
+        final Location origin = player.getLocation();
+        garden.enter(player, START);
+        if (garden.isInside(player)) {
+            garden.of(player).origin = origin;
+        }
+        Q00236_SeedsOfChaos.enterTheGarden(player);
+        click.open("32190-02.html");
     }
 
-    @Override
-    protected void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
+    private void leave(Click click) {
+        final Player player = click.player();
+        if (!isCompleted(player)) {
+            return;
         }
 
-        teleportPlayer(player, ENTER_LOC, world.getInstanceId(), false);
+        final Location origin = garden.of(click.npc()).origin;
+        garden.endIn(click.npc(), REST);
+        garden.closeOnceEmpty(click.npc());
+        garden.leave(player, origin);
+        click.open("32239-03.html");
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmltext = null;
-        final QuestState q236 = player.getQuestState(Q00236_SeedsOfChaos.class.getSimpleName());
-        switch (npc.getId()) {
-            case RODENPICULA: {
-                htmltext = (q236 != null) && (q236.isCompleted()) ? "32237-02.html" : "32237-01.html";
-                break;
-            }
-            case MOTHER_NORNIL: {
-                htmltext = (q236 != null) && (q236.isCompleted()) ? "32239-02.html" : "32239-01.html";
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    public static void main(String[] args) {
-        new NornilsGardenQuest();
+    private boolean isCompleted(Player player) {
+        return quests.of(player, Q00236_SeedsOfChaos.class).isCompleted();
     }
 }
