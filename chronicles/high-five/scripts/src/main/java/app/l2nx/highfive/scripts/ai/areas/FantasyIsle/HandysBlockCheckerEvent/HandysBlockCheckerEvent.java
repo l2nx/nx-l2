@@ -20,80 +20,30 @@
 package app.l2nx.highfive.scripts.ai.areas.FantasyIsle.HandysBlockCheckerEvent;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
-import app.l2nx.highfive.managers.HandysBlockCheckerManager;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.minigame.view.BlockCheckerShown.ReadyAsked;
-import app.l2nx.highfive.minigame.view.BlockCheckerShown.StartsIn;
-import app.l2nx.highfive.minigame.view.BlockCheckerShown.Teams;
-import lombok.extern.slf4j.Slf4j;
+import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Handys Block Checker Event AI.
- * @authors BiggBoss, Gigiikun
+ * @author BiggBoss, Gigiikun
  */
-@Slf4j
-public class HandysBlockCheckerEvent extends Script {
-    // Arena Managers
-    private static final int A_MANAGER_1 = 32521;
-    private static final int A_MANAGER_2 = 32522;
-    private static final int A_MANAGER_3 = 32523;
-    private static final int A_MANAGER_4 = 32524;
+@RequiredArgsConstructor
+public final class HandysBlockCheckerEvent implements Script {
+    private static final int[] MANAGERS = {32521, 32522, 32523, 32524};
 
-    public HandysBlockCheckerEvent() {
-        addFirstTalkId(A_MANAGER_1, A_MANAGER_2, A_MANAGER_3, A_MANAGER_4);
-        HandysBlockCheckerManager.getInstance().startUpParticipantsQueue();
-    }
+    private final BlockChecker blockChecker;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if ((npc == null) || (player == null)) {
-            return null;
+    public void register(ScriptRegistration on) {
+        if (!GameSettings.BLOCK_CHECKER.get().enabled()) {
+            return;
         }
 
-        final int arena = npc.getId() - A_MANAGER_1;
-        if (eventIsFull(arena)) {
-            player.tell(MessageKey.YOU_CANNOT_REGISTER_BECAUSE_CAPACITY_HAS_BEEN_EXCEEDED);
-            return null;
-        }
-
-        if (HandysBlockCheckerManager.getInstance().arenaIsBeingUsed(arena)) {
-            player.tell(MessageKey.THE_MATCH_IS_BEING_PREPARED_PLEASE_TRY_AGAIN_LATER);
-            return null;
-        }
-
-        if (HandysBlockCheckerManager.getInstance().addPlayerToArena(player, arena)) {
-            final ArenaParticipantsHolder holder =
-                    HandysBlockCheckerManager.getInstance().getHolder(arena);
-            player.tell(Teams.of(arena, holder.getBluePlayers(), holder.getRedPlayers()));
-            final int minTeam = GameSettings.BLOCK_CHECKER.get().minTeam();
-            if ((holder.getBlueTeamSize() >= minTeam) && (holder.getRedTeamSize() >= minTeam)) {
-                holder.updateEvent();
-                holder.tell(ReadyAsked.INSTANCE);
-                holder.tell(new StartsIn(10));
-            }
-        }
-
-        return null;
-    }
-
-    private boolean eventIsFull(int arena) {
-        return HandysBlockCheckerManager.getInstance()
-                        .getHolder(arena)
-                        .getAllPlayers()
-                        .size()
-                == 12;
-    }
-
-    public static void main(String[] args) {
-        if (GameSettings.BLOCK_CHECKER.get().enabled()) {
-            new HandysBlockCheckerEvent();
-            log.info("Handy's Block Checker Event is enabled");
-        } else {
-            log.info("Handy's Block Checker Event is disabled");
+        on.whenLoaded(blockChecker::openArenas);
+        for (int i = 0; i < MANAGERS.length; i++) {
+            final int arena = i;
+            on.npc(MANAGERS[arena]).firstTalk(talk -> blockChecker.register(talk.player(), arena));
         }
     }
 }
