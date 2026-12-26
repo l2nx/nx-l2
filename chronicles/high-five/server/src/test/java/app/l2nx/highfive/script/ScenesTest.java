@@ -5,13 +5,18 @@
 package app.l2nx.highfive.script;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.message.view.MovieStarted;
@@ -24,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -49,6 +55,44 @@ class ScenesTest {
         WorldLoopExtension.runInPass(() -> new Scenes().select(player, npc));
 
         verify(player).setTarget(npc);
+    }
+
+    @Test
+    void loseTarget_shouldBreakOffWhatThePlayerIsAt_thenWhatItsSummonIsAt() {
+        final Player player = mock(Player.class);
+        final PlayerAI mind = mock(PlayerAI.class);
+        when(player.getAI()).thenReturn(mind);
+        final Summon summon = mock(Summon.class);
+        final CreatureAI mindOfTheSummon = mock(CreatureAI.class);
+        when(summon.getAI()).thenReturn(mindOfTheSummon);
+        when(player.getSummon()).thenReturn(summon);
+
+        WorldLoopExtension.runInPass(() -> new Scenes().loseTarget(player));
+
+        final InOrder order = inOrder(player, mind, summon, mindOfTheSummon);
+        order.verify(player).setTarget(null);
+        order.verify(player).abortAttack();
+        order.verify(player).abortCast();
+        order.verify(player).breakAttack();
+        order.verify(player).breakCast();
+        order.verify(mind).setIntentionIdle();
+        order.verify(summon).setTarget(null);
+        order.verify(summon).abortAttack();
+        order.verify(summon).abortCast();
+        order.verify(summon).breakAttack();
+        order.verify(summon).breakCast();
+        order.verify(mindOfTheSummon).setIntentionIdle();
+    }
+
+    @Test
+    void loseTarget_shouldStopAPlayerWithoutASummon() {
+        final Player player = mock(Player.class);
+        final PlayerAI mind = mock(PlayerAI.class);
+        when(player.getAI()).thenReturn(mind);
+
+        WorldLoopExtension.runInPass(() -> new Scenes().loseTarget(player));
+
+        verify(mind).setIntentionIdle();
     }
 
     @Test

@@ -22,16 +22,11 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.movement.Flights;
-import app.l2nx.highfive.movement.view.PositionCorrected;
-import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 import lombok.extern.slf4j.Slf4j;
 
@@ -40,6 +35,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class ThrowUp extends AbstractEffect {
+    private static final int FARTHEST_EFFECTOR = 2_000;
+
     public ThrowUp(StatSet set, StatSet params) {
         super(set, params);
     }
@@ -56,54 +53,16 @@ public class ThrowUp extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        // Get current position of the Creature.
-        final int curX = effected.getX();
-        final int curY = effected.getY();
-        final int curZ = effected.getZ();
-
-        // Calculate distance between effector and effected current position.
-        final double dx = effector.getX() - curX;
-        final double dy = effector.getY() - curY;
-        final double distance = Math.sqrt((dx * dx) + (dy * dy));
-        if (distance > 2000) {
+        if (effector.calculateDistance2D(effected) > FARTHEST_EFFECTOR) {
             log.info(
                     "EffectThrow was going to use invalid coordinates for characters, getEffected: {},{} and getEffector: {},{}",
-                    curX,
-                    curY,
+                    effected.getX(),
+                    effected.getY(),
                     effector.getX(),
                     effector.getY());
             return;
         }
 
-        final double dz = effector.getZ() - curZ;
-
-        int offset = Math.min((int) distance + skill.getFlyRadius(), 1400);
-        double cos;
-        double sin;
-
-        // Approximation for moving futher when z coordinates are different.
-        // TODO: Handle Z axis movement better.
-        offset += Math.abs(dz);
-        if (offset < 5) {
-            offset = 5;
-        }
-
-        // If no distance.
-        if (distance < 1) {
-            return;
-        }
-
-        // Calculate movement angles needed.
-        sin = dy / distance;
-        cos = dx / distance;
-
-        // Calculate the new destination with offset included.
-        final int x = effector.getX() - (int) (offset * cos);
-        final int y = effector.getY() - (int) (offset * sin);
-        final int z = effected.getZ();
-        final Location destination = Geo.reachable(effected, x, y, z);
-        Flights.show(effected, destination, FlyType.THROW_UP);
-        effected.setXYZ(destination);
-        Replication.emit(effected, PositionCorrected.of(effected));
+        Flights.throwUp(effector, effected, skill.getFlyRadius());
     }
 }

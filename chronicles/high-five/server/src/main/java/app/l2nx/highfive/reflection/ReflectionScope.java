@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.reflection;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -221,6 +222,11 @@ public final class ReflectionScope<R> {
     /** No member of this reflection any more, wherever the player is: it stays there and may enter a new one. */
     public void release(WorldObject inside, Player player) {
         worldOf(inside).removeAllowed(player);
+    }
+
+    /** How long ago it was made. */
+    public Duration age(WorldObject inside) {
+        return Duration.ofMillis(ClockBridge.gameMillis() - reflectionOf(inside).getInstanceStartTime());
     }
 
     /** The players inside are told how long they may stay; whoever is left then is put out. */

@@ -6,8 +6,10 @@ package app.l2nx.highfive.script;
 
 import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.replication.Replication;
@@ -38,6 +40,24 @@ public class Scenes {
 
     public void select(Player player, Npc npc) {
         player.setTarget(npc);
+    }
+
+    /** The player and the summon break off what they are at and stand still. */
+    public void loseTarget(Player player) {
+        breakOff(player);
+        final Summon summon = player.getSummon();
+        if (summon != null) {
+            breakOff(summon);
+        }
+    }
+
+    private static void breakOff(Creature creature) {
+        creature.setTarget(null);
+        creature.abortAttack();
+        creature.abortCast();
+        creature.breakAttack();
+        creature.breakCast();
+        creature.getAI().setIntentionIdle();
     }
 
     /** @param weaponId 0 for an empty hand */

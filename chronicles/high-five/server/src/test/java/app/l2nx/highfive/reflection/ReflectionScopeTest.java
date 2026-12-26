@@ -203,6 +203,17 @@ class ReflectionScopeTest {
     }
 
     @Test
+    void age_shouldBeTheTimeSinceTheReflectionWasMade() {
+        final Instance made = WorldLoopExtension.callInPass(() -> new Instance(REFLECTION));
+        when(InstanceManager.getInstance().getInstance(REFLECTION)).thenReturn(made);
+
+        WorldLoopExtension.passAfter(Duration.ofMinutes(20));
+
+        final Duration age = WorldLoopExtension.callInPass(() -> scope.age(inside));
+        assertThat(age).isEqualTo(Duration.ofMinutes(20));
+    }
+
+    @Test
     void closeOnceEmpty_shouldNotWaitForTheEmptyTimeOfTheTemplate() {
         scope.closeOnceEmpty(inside);
 
