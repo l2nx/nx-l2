@@ -69,7 +69,6 @@ class MonasteryOfSilenceTest {
     private static final int HITS = 0;
     private static final int MISSES = 99;
     private static final Duration BETWEEN_LOOKS = Duration.ofSeconds(30);
-    private static final Duration CALM = Duration.ofSeconds(10);
     private static final Duration WATCH = Duration.ofSeconds(20);
 
     private final Casting casting = mock(Casting.class);
@@ -165,27 +164,33 @@ class MonasteryOfSilenceTest {
     }
 
     @Test
-    void captain_shouldCallNoKnight_forTenSecondsAfterHisLine() {
+    void captain_shouldBeQuiet_forTenSecondsAfterALine() {
+        final Attackable captain = play.npc(CAPTAIN);
+        scarecrowBeside(captain);
+        play.pass(Duration.ofSeconds(9));
+        scarecrowBeside(captain);
+        play.pass(Duration.ofSeconds(2));
+        scarecrowBeside(captain);
+
+        // The clock jumps to the end of each pass, so every look needs a pass of its own.
+        play.pass(BETWEEN_LOOKS.minusSeconds(11));
+        play.pass(Duration.ofSeconds(9));
+        verify(speech, times(1)).say(eq(captain), any());
+
+        play.pass(Duration.ofSeconds(2));
+        verify(speech, times(2)).say(eq(captain), any());
+    }
+
+    @Test
+    void captain_shouldCallAKnight_rightAfterALine() {
         final Attackable captain = weakCaptain();
         scarecrowBeside(captain);
-        play.pass(Duration.ofSeconds(4));
-        scarecrowBeside(captain);
+        play.pass(BETWEEN_LOOKS);
+        verify(speech).say(eq(captain), any());
 
-        // A second line during the calm must neither extend it nor schedule a later release.
-        play.pass(BETWEEN_LOOKS.minusSeconds(4));
-        play.pass(Duration.ofSeconds(4));
-        verify(speech, times(2)).say(eq(captain), any());
-        play.pass(Duration.ofSeconds(5));
         play.attack(player, captain, false);
-        verifyNoInteractions(spawns);
 
-        play.pass(Duration.ofSeconds(1));
-        play.attack(player, captain, false);
         verify(spawns).spawn(KNIGHT, PLACE);
-
-        play.pass(CALM);
-        play.attack(player, captain, false);
-        verify(spawns, times(1)).spawn(KNIGHT, PLACE);
     }
 
     @ParameterizedTest(name = "rolls {0}, {1} of 100 HP, dead: {2}, can bless: {3}: calls {4} knights")
@@ -213,18 +218,17 @@ class MonasteryOfSilenceTest {
     }
 
     @Test
-    void captain_shouldCallOnlyOnce_untilHeCriesOutAtAScarecrow() {
+    void captain_shouldCallOneKnightInHisLife_evenIfHeCriesOutLater() {
         final Attackable captain = weakCaptain();
         play.attack(player, captain, false);
-        play.pass(Duration.ofMinutes(1));
-        play.attack(player, captain, false);
-        verify(spawns, times(1)).spawn(KNIGHT, PLACE);
-
         scarecrowBeside(captain);
         play.pass(BETWEEN_LOOKS);
-        play.pass(CALM);
+        verify(speech).say(eq(captain), any());
+
+        play.pass(Duration.ofSeconds(11));
         play.attack(player, captain, false);
-        verify(spawns, times(2)).spawn(KNIGHT, PLACE);
+
+        verify(spawns, times(1)).spawn(KNIGHT, PLACE);
     }
 
     @Test
@@ -293,8 +297,8 @@ class MonasteryOfSilenceTest {
     }
 
     @ParameterizedTest(name = "rolls {0}, can: {1}: casts {2} times in two watches")
-    @CsvSource({"2, true, 2", "2, false, 1", "3, true, 0"})
-    void ascetic_shouldWatchAgain_onlyAfterItsRollHit(int rolled, boolean can, int casts) {
+    @CsvSource({"2, true, 2", "2, false, 1", "3, true, 1"})
+    void ascetic_shouldWatchAgain_afterEveryTry(int rolled, boolean can, int casts) {
         final Attackable ascetic = struckAscetic();
         when(casting.canCast(ascetic, LOSS_OF_QUEST)).thenReturn(can);
         roll = rolled;
@@ -311,13 +315,21 @@ class MonasteryOfSilenceTest {
     }
 
     @Test
-    void ascetic_shouldForgetItsVisitor_whoLeavesTheGame() {
+    void ascetic_shouldWatchTheNextVisitor_whenTheFirstLeavesTheGame() {
         final Attackable ascetic = struckAscetic();
+        final Player next = play.player();
+        WorldLoopExtension.runInPass(() -> {
+            Lives.end(player);
+            Lives.begin(next);
+        });
+        play.pass(WATCH);
+        verify(casting, never()).cast(any(), any(), any());
 
-        WorldLoopExtension.runInPass(() -> Lives.end(player));
+        when(ai.enemyOf(ascetic)).thenReturn(next);
+        play.attack(next, ascetic, false);
         play.pass(WATCH);
 
-        verify(casting, never()).cast(any(), any(), any());
+        verify(casting).cast(ascetic, next, LOSS_OF_QUEST);
     }
 
     @Test

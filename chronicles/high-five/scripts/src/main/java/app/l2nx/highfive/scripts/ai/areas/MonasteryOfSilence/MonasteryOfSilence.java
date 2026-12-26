@@ -86,7 +86,7 @@ public final class MonasteryOfSilence implements Script {
     private static final int TRAINING_GROUND = 400;
     private static final int HATE_OF_A_SCARECROW = 100;
     private static final Duration BETWEEN_TRAININGS = Duration.ofSeconds(30);
-    private static final Duration CALM_AFTER_A_LINE = Duration.ofSeconds(10);
+    private static final Duration QUIET_AFTER_A_LINE = Duration.ofSeconds(10);
     private static final Duration WATCH = Duration.ofSeconds(20);
 
     private static final NpcStringId[] LINES_OF_A_CAPTAIN = {
@@ -110,13 +110,12 @@ public final class MonasteryOfSilence implements Script {
     private final ScriptState<Ascetic> ascetics = ScriptState.of(Ascetic.class, Ascetic::new);
 
     private static final class Captain {
-        private boolean isBusy;
-
-        private TimerScope calm;
+        private boolean quiet;
+        private boolean hasCalled;
     }
 
     private static final class Ascetic {
-        private boolean isWatching;
+        private TimerScope watch;
     }
 
     @Override
@@ -183,27 +182,25 @@ public final class MonasteryOfSilence implements Script {
     }
 
     private void cryOut(Npc captain) {
-        speech.say(captain, anyOf(LINES_OF_A_CAPTAIN));
         final Captain state = captains.of(captain);
-        state.isBusy = true;
-        if (state.calm == null) {
-            state.calm = timers.with(captain);
+        if (state.quiet) {
+            return;
         }
-        if (!state.calm.isRunning()) {
-            state.calm.after(CALM_AFTER_A_LINE, () -> state.isBusy = false);
-        }
+        state.quiet = true;
+        timers.with(captain).after(QUIET_AFTER_A_LINE, () -> state.quiet = false);
+        speech.say(captain, anyOf(LINES_OF_A_CAPTAIN));
     }
 
     private void callAKnight(Attack attack) {
         final Npc captain = attack.npc();
         final Captain state = captains.of(captain);
-        if (state.isBusy
+        if (state.hasCalled
                 || captain.isDead()
                 || (captain.getCurrentHp() >= (captain.getMaxHp() * LIFE_AT_WHICH_HE_CALLS))
                 || !happens(CHANCE_OF_A_CALL)) {
             return;
         }
-        state.isBusy = true;
+        state.hasCalled = true;
         castIfItCan(captain, captain, SOLINA_BLESS);
         speech.sayInGeneralChat(captain, NpcStringId.FOR_THE_GLORY_OF_SOLINA);
         ai.attack(spawns.spawn(KNIGHT, captain.getLocation()), attack.player());
@@ -240,17 +237,15 @@ public final class MonasteryOfSilence implements Script {
         ai.attack(solina, player);
     }
 
-    /** A missed roll leaves the flag set, so it watches nobody again in this life. */
     private void watch(Npc ascetic, Player player) {
         final Ascetic state = ascetics.of(ascetic);
-        if (state.isWatching) {
+        if ((state.watch != null) && state.watch.isRunning()) {
             return;
         }
-        state.isWatching = true;
-        timers.with(ascetic, player).after(WATCH, () -> {
+        state.watch = timers.with(ascetic, player);
+        state.watch.after(WATCH, () -> {
             if (happens(CHANCE_OF_A_LOSS)) {
                 castIfItCan(ascetic, player, LOSS_OF_QUEST);
-                state.isWatching = false;
             }
         });
     }
