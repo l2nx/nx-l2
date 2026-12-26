@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -23,22 +27,23 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.siege.FortSiegeManager;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Fortress Siege Manager AI.
  * @author St3eT
  */
-public class FortressSiegeManager extends Script {
-    // NPCs
-    private static final int[] MANAGERS = {
+@RequiredArgsConstructor
+public final class FortressSiegeManager implements Script {
+    private static final int[] MERCHANTS = {
         35659, // Shanty Fortress
         35690, // Southern Fortress
         35728, // Hive Fortress
@@ -62,124 +67,125 @@ public class FortressSiegeManager extends Script {
         36356, // Monastic Fortress
     };
 
-    private FortressSiegeManager() {
-        addStartNpc(MANAGERS);
-        addTalkId(MANAGERS);
-        addFirstTalkId(MANAGERS);
-    }
+    private static final int BOUND_TO_THE_CASTLE = 2;
+
+    private static final int REBELS_ARE_NEAR_SECONDS = 7_200;
+
+    private static final int NOT_ENOUGH_ADENA = 1;
+    private static final int NOT_THE_TIME = 2;
+    private static final int SIGNED_UP_ALREADY = 3;
+    private static final int SIGNED_UP = 4;
+
+    private final FortSiegeManager sieges;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "FortressSiegeManager-11.html":
-            case "FortressSiegeManager-13.html":
-            case "FortressSiegeManager-14.html":
-            case "FortressSiegeManager-15.html":
-            case "FortressSiegeManager-16.html": {
-                return htmltext = event;
-            }
-            case "register": {
-                if (player.getClan() == null) {
-                    htmltext = "FortressSiegeManager-02.html";
-                } else {
-                    final Clan clan = player.getClan();
-                    final Fort fortress = npc.getFort();
-                    final Castle castle = npc.getCastle();
-                    if (clan.getFortId() == fortress.getResidenceId()) {
-                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                        html.setHtml(getHtm(player, "FortressSiegeManager-12.html"));
-                        html.replace("%clanName%", fortress.getOwnerClan().getName());
-                        return html.getHtml();
-                    } else if (!player.hasAccess(ClanAccess.CASTLE_SIEGE)) {
-                        htmltext = "FortressSiegeManager-10.html";
-                    } else if (clan.getLevel() < FortSiegeManager.getInstance().getSiegeClanMinLevel()) {
-                        htmltext = "FortressSiegeManager-04.html";
-                    } else if ((player.getClan().getCastleId() == castle.getResidenceId())
-                            && (fortress.getFortState() == 2)) {
-                        htmltext = "FortressSiegeManager-18.html";
-                    } else if ((clan.getCastleId() != 0)
-                            && (clan.getCastleId() != castle.getResidenceId())
-                            && FortSiegeManager.getInstance().canRegisterJustTerritory()) {
-                        htmltext = "FortressSiegeManager-17.html";
-                    } else if ((fortress.getTimeTillRebelArmy() > 0) && (fortress.getTimeTillRebelArmy() <= 7200)) {
-                        htmltext = "FortressSiegeManager-19.html";
-                    } else {
-                        switch (npc.getFort().getSiege().addAttacker(player, true)) {
-                            case 1: {
-                                htmltext = "FortressSiegeManager-03.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "FortressSiegeManager-07.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "FortressSiegeManager-06.html";
-                                break;
-                            }
-                            case 4: {
-                                final MessageShownBuilder sm = MessageShown.builder(
-                                        MessageKey.YOUR_CLAN_HAS_BEEN_REGISTERED_TO_S1_S_FORTRESS_BATTLE);
-                                sm.text(npc.getFort().getName());
-                                player.tell(sm.build());
-                                htmltext = "FortressSiegeManager-05.html";
-                                break;
-                            }
-                        }
-                    }
-                }
-                break;
-            }
-            case "cancel": {
-                if (player.getClan() == null) {
-                    htmltext = "FortressSiegeManager-02.html";
-                } else {
-                    final Clan clan = player.getClan();
-                    final Fort fortress = npc.getFort();
-                    if (clan.getFortId() == fortress.getResidenceId()) {
-                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                        html.setHtml(getHtm(player, "FortressSiegeManager-12.html"));
-                        html.replace("%clanName%", fortress.getOwnerClan().getName());
-                        return html.getHtml();
-                    } else if (!player.hasAccess(ClanAccess.CASTLE_SIEGE)) {
-                        htmltext = "FortressSiegeManager-10.html";
-                    } else if (!FortSiegeManager.getInstance().checkIsRegistered(clan, fortress.getResidenceId())) {
-                        htmltext = "FortressSiegeManager-09.html";
-                    } else {
-                        fortress.getSiege().removeAttacker(player.getClan());
-                        htmltext = "FortressSiegeManager-08.html";
-                    }
-                }
-                break;
-            }
-            case "warInfo": {
-                htmltext = npc.getFort().getSiege().getAttackerClans().isEmpty()
-                        ? "FortressSiegeManager-20.html"
-                        : "FortressSiegeManager-21.html";
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(MERCHANTS)
+                .firstTalk(this::welcome)
+                .pages(
+                        "FortressSiegeManager-11.html",
+                        "FortressSiegeManager-13.html",
+                        "FortressSiegeManager-14.html",
+                        "FortressSiegeManager-15.html",
+                        "FortressSiegeManager-16.html")
+                .link("warInfo", this::tellOfTheClients)
+                .link("register", this::register)
+                .link("cancel", this::cancel);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final Fort fortress = npc.getFort();
-        final int fortOwner =
-                fortress.getOwnerClan() == null ? 0 : fortress.getOwnerClan().getId();
-        if (fortOwner == 0) {
-            return "FortressSiegeManager.html";
+    private void welcome(Talk talk) {
+        final Clan owner = talk.npc().getFort().getOwnerClan();
+        if (owner == null) {
+            talk.open("FortressSiegeManager.html");
+        } else {
+            talk.open("FortressSiegeManager-01.html", Map.of("clanName", owner.getName()));
         }
-
-        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-        html.setHtml(getHtm(player, "FortressSiegeManager-01.html"));
-        html.replace("%clanName%", fortress.getOwnerClan().getName());
-        html.replace("%objectId%", npc.getObjectId());
-        return html.getHtml();
     }
 
-    public static void main(String[] args) {
-        new FortressSiegeManager();
+    private void tellOfTheClients(Click click) {
+        final boolean nobody =
+                click.npc().getFort().getSiege().getAttackerClans().isEmpty();
+        click.open(nobody ? "FortressSiegeManager-20.html" : "FortressSiegeManager-21.html");
+    }
+
+    private void register(Click click) {
+        if (isTurnedAway(click)) {
+            return;
+        }
+        final String refusal = refusalOf(click.player().getClan(), click.npc());
+        if (refusal == null) {
+            signUp(click);
+        } else {
+            click.open(refusal);
+        }
+    }
+
+    private void cancel(Click click) {
+        if (isTurnedAway(click)) {
+            return;
+        }
+        final Clan clan = click.player().getClan();
+        final Fort fortress = click.npc().getFort();
+        if (sieges.checkIsRegistered(clan, fortress.getResidenceId())) {
+            fortress.getSiege().removeAttacker(clan);
+            click.open("FortressSiegeManager-08.html");
+        } else {
+            click.open("FortressSiegeManager-09.html");
+        }
+    }
+
+    /** Opens the page with the reason when it returns {@code true}. */
+    private static boolean isTurnedAway(Click click) {
+        final Player player = click.player();
+        final Clan clan = player.getClan();
+        final Fort fortress = click.npc().getFort();
+        if (clan == null) {
+            click.open("FortressSiegeManager-02.html");
+        } else if (clan.getFortId() == fortress.getResidenceId()) {
+            click.open(
+                    "FortressSiegeManager-12.html",
+                    Map.of("clanName", fortress.getOwnerClan().getName()));
+        } else if (!player.hasAccess(ClanAccess.CASTLE_SIEGE)) {
+            click.open("FortressSiegeManager-10.html");
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    /** @return the refusal page, {@code null} when no rule here refuses the clan */
+    private String refusalOf(Clan clan, Npc merchant) {
+        final Fort fortress = merchant.getFort();
+        final int castleOfTheMerchant = merchant.getCastle().getResidenceId();
+        final int castleOfTheClan = clan.getCastleId();
+        if (clan.getLevel() < sieges.getSiegeClanMinLevel()) {
+            return "FortressSiegeManager-04.html";
+        }
+        if ((castleOfTheClan == castleOfTheMerchant) && (fortress.getFortState() == BOUND_TO_THE_CASTLE)) {
+            return "FortressSiegeManager-18.html";
+        }
+        if ((castleOfTheClan != 0) && (castleOfTheClan != castleOfTheMerchant) && sieges.canRegisterJustTerritory()) {
+            return "FortressSiegeManager-17.html";
+        }
+        final int untilTheRebels = fortress.getTimeTillRebelArmy();
+        return (untilTheRebels > 0) && (untilTheRebels <= REBELS_ARE_NEAR_SECONDS)
+                ? "FortressSiegeManager-19.html"
+                : null;
+    }
+
+    private static void signUp(Click click) {
+        final Player player = click.player();
+        final Fort fortress = click.npc().getFort();
+        switch (fortress.getSiege().addAttacker(player, true)) {
+            case NOT_ENOUGH_ADENA -> click.open("FortressSiegeManager-03.html");
+            case NOT_THE_TIME -> click.open("FortressSiegeManager-07.html");
+            case SIGNED_UP_ALREADY -> click.open("FortressSiegeManager-06.html");
+            case SIGNED_UP -> {
+                player.tell(MessageShown.builder(MessageKey.YOUR_CLAN_HAS_BEEN_REGISTERED_TO_S1_S_FORTRESS_BATTLE)
+                        .text(fortress.getName())
+                        .build());
+                click.open("FortressSiegeManager-05.html");
+            }
+        }
     }
 }
