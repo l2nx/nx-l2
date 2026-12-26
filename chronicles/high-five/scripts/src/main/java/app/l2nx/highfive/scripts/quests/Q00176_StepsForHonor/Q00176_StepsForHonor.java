@@ -19,18 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.territory.TerritoryWars;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Steps for Honor (176)
  * @author malyelfik
  */
-public class Q00176_StepsForHonor extends Quest {
+@RequiredArgsConstructor
+public final class Q00176_StepsForHonor implements Script {
     // NPC
     private static final int RAPIDUS = 36479;
 
@@ -40,84 +44,56 @@ public class Q00176_StepsForHonor extends Quest {
     // Misc
     private static final int MIN_LEVEL = 80;
 
-    public Q00176_StepsForHonor() {
-        super(176);
-        addStartNpc(RAPIDUS);
-        addTalkId(RAPIDUS);
-    }
+    private static final int SLAY_9 = 1;
+    private static final int SLAIN_9 = 2;
+    private static final int SLAY_18 = 3;
+    private static final int SLAIN_18 = 4;
+    private static final int SLAY_27 = 5;
+    private static final int SLAIN_27 = 6;
+    private static final int SLAY_36 = 7;
+    private static final int SLAIN_36 = 8;
+
+    private final Quests quests;
+    private final Items items;
+    private final TerritoryWars wars;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("36479-04.html")) {
-            qs.startQuest();
-            return event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 176);
 
-        return null;
+        quest.start(RAPIDUS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "36479-02.html")
+                .offer("36479-03.html")
+                .accept("36479-04.html");
+        talk(quest, SLAY_9, talk -> talk.open("36479-06.html"));
+        talk(quest, SLAIN_9, talk -> setTask(talk, SLAY_18, "36479-07.html"));
+        talk(quest, SLAY_18, talk -> talk.open("36479-08.html"));
+        talk(quest, SLAIN_18, talk -> setTask(talk, SLAY_27, "36479-09.html"));
+        talk(quest, SLAY_27, talk -> talk.open("36479-10.html"));
+        talk(quest, SLAIN_27, talk -> setTask(talk, SLAY_36, "36479-11.html"));
+        talk(quest, SLAY_36, talk -> talk.open("36479-12.html"));
+        talk(quest, SLAIN_36, this::reward);
+        quest.talkAfterwards(RAPIDUS).open("36479-01.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "36479-03.html" : "36479-02.html";
-                break;
+    private void talk(QuestRegistration quest, int step, Consumer<QuestTalk> inPeace) {
+        quest.talk(RAPIDUS).atStep(step).run(talk -> {
+            if (wars.isOn()) {
+                talk.open("36479-05.html");
+            } else {
+                inPeace.accept(talk);
             }
-            case State.STARTED: {
-                if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                    return "36479-05.html";
-                }
+        });
+    }
 
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "36479-06.html";
-                        break;
-                    }
-                    case 2: {
-                        qs.setCond(3, true);
-                        htmltext = "36479-07.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "36479-08.html";
-                        break;
-                    }
-                    case 4: {
-                        qs.setCond(5, true);
-                        htmltext = "36479-09.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "36479-10.html";
-                        break;
-                    }
-                    case 6: {
-                        qs.setCond(7, true);
-                        htmltext = "36479-11.html";
-                        break;
-                    }
-                    case 7: {
-                        htmltext = "36479-12.html";
-                        break;
-                    }
-                    case 8: {
-                        giveItems(player, CLOAK, 1);
-                        qs.exitQuest(false, true);
-                        htmltext = "36479-13.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "36479-01.html";
-                break;
-            }
-        }
+    private static void setTask(QuestTalk talk, int step, String page) {
+        talk.progress().advanceTo(step);
+        talk.open(page);
+    }
 
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        items.give(talk.player(), CLOAK, 1);
+        talk.progress().finish();
+        talk.open("36479-13.html");
     }
 }

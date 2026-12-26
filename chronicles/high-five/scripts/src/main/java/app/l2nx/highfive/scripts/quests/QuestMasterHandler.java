@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.scripts.quests;
 
-import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 
 /**
@@ -31,7 +30,7 @@ import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 public class QuestMasterHandler {
 
     private static final Class<?>[] QUESTS = {
-        Q00176_StepsForHonor.class, Q00255_Tutorial.class,
+        Q00255_Tutorial.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {
