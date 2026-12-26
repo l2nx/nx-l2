@@ -38,6 +38,7 @@ import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.world.ai.NpcAi;
@@ -49,18 +50,10 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Certified Soul Breaker (65)
  * @author ivantotov
  */
 @RequiredArgsConstructor
 public final class Q00065_CertifiedSoulBreaker implements Script {
-    /** 1 once the player has driven the angel away from the freight; {@code Katenar} asks for it. */
-    public static final QuestCounter ANGEL_DEFEATED = QuestCounter.named("angelDefeated");
-
-    /** Whom a Katenar has come to; {@code Katenar} asks for it. */
-    public static final ScriptState<CalledNpc> CALLS_OF_KATENAR = ScriptState.of(CalledNpc.class, CalledNpc::new);
-
-    // NPCs
     private static final int CAPTAIN_LUCAS = 30071;
     private static final int JACOB = 30073;
     private static final int GUARD_HARLAN = 30074;
@@ -78,29 +71,24 @@ public final class Q00065_CertifiedSoulBreaker implements Script {
     private static final int CARGO_BOX = 32243;
     private static final int SUSPICIOUS_MAN = 32244;
 
-    // Items
     private static final int SEALED_DOCUMENT = 9803;
     private static final int WYRM_HEART = 9804;
     private static final int KEKROPUS_RECOMMENDATION = 9805;
 
-    // Reward
     private static final int DIMENSIONAL_DIAMOND = 7562;
     private static final int SOUL_BREAKER_CERTIFICATE = 9806;
 
-    // Monster
     private static final int WYRM = 20176;
 
-    // Quest Monster
     private static final int GUARDIAN_ANGEL = 27332;
 
-    // Misc
     private static final int MIN_LEVEL = 39;
     private static final int HEARTS_NEEDED = 10;
     private static final double HEART_CHANCE = 0.2;
     private static final Duration STAY_OF_THE_ANGEL = Duration.ofSeconds(70);
+    private static final Duration STAY_OF_KATENAR = Duration.ofSeconds(50);
     private static final Duration FLIGHT_OF_THE_SUSPICIOUS_MAN = Duration.ofSeconds(5);
 
-    // Locations
     private static final Location SUSPICIOUS_SPAWN = new Location(16489, 146249, -3112);
     private static final Location MOVE_TO = new Location(16490, 145839, -3080);
     private static final Location BESIDE_THE_BOX = new Location(36110, 191921, -3712);
@@ -123,8 +111,11 @@ public final class Q00065_CertifiedSoulBreaker implements Script {
     private static final int BRING_THE_HEARTS = 16;
     private static final int GO_TO_VITUS = 17;
 
-    /** The one of two guards who was asked first: only when the other one has been asked as well they remember. */
     private static final QuestCounter GUARD_ASKED = QuestCounter.named("guardAsked");
+
+    private static final QuestCounter ANGEL_DEFEATED = QuestCounter.named("angelDefeated");
+
+    private static final ScriptState<CalledNpc> CALLS_OF_KATENAR = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
     private final Quests quests;
     private final Items items;
@@ -134,7 +125,6 @@ public final class Q00065_CertifiedSoulBreaker implements Script {
     private final Movements movements;
     private final Speech speech;
 
-    /** The angel or the Katenar at the box: there is one box, and it is for one player at a time. */
     private final CalledNpc visitor = new CalledNpc();
 
     @Override
@@ -146,6 +136,8 @@ public final class Q00065_CertifiedSoulBreaker implements Script {
         registerTheMissionOfCasca(quest);
         registerTheChase(quest);
         registerTheBox(quest);
+        on.npc(KATENAR).firstTalk(this::greet);
+        quest.link(KATENAR, "GOOD_LUCK").atStep(BRING_THE_DOCUMENT).run(this::wishGoodLuck);
         registerTheTestOfKekropus(quest);
     }
 
@@ -254,7 +246,6 @@ public final class Q00065_CertifiedSoulBreaker implements Script {
         quest.talk(WHARF_MANAGER_FELTON).atStep(SEARCH_FOR_THE_FREIGHT).open("30879-04.html");
     }
 
-    /** @param again the page for who asks the same guard twice */
     private void registerAGuard(QuestRegistration quest, int guard, int step, String again) {
         final int next = step + 1;
         quest.talk(guard).atStep(step).run(talk -> {
@@ -381,11 +372,33 @@ public final class Q00065_CertifiedSoulBreaker implements Script {
         callKatenar(player, new Location(player.getX() + 20, player.getY() + 20, player.getZ()));
     }
 
-    /** What he says and when he goes is up to the script {@code Katenar}. */
     private void callKatenar(Player player, Location place) {
         final Npc katenar = spawns.spawn(KATENAR, place);
         visitor.set(katenar, player);
         CALLS_OF_KATENAR.of(katenar).set(katenar, player);
+        speech.say(katenar, NpcStringId.I_AM_LATE);
+        timers.with(katenar).after(STAY_OF_KATENAR, () -> spawns.despawn(katenar));
+    }
+
+    private void greet(Talk talk) {
+        final Player player = talk.player();
+        final QuestProgress progress = quests.of(player, getClass());
+        if (progress.isAtStep(BRING_THE_DOCUMENT)) {
+            talk.open("32242-04.html");
+        } else if (!progress.isAtStep(SEARCH_FOR_THE_FREIGHT)) {
+            talk.openNothingHere();
+        } else if (progress.get(ANGEL_DEFEATED) == 0) {
+            talk.open("32242-01.html");
+        } else {
+            items.give(player, SEALED_DOCUMENT, 1);
+            progress.advanceTo(BRING_THE_DOCUMENT);
+            talk.open(CALLS_OF_KATENAR.of(talk.npc()).isCalledBy(player) ? "32242-02.html" : "32242-03.html");
+        }
+    }
+
+    private void wishGoodLuck(QuestClick click) {
+        speech.say(click.npc(), NpcStringId.GOOD_LUCK);
+        spawns.despawn(click.npc());
     }
 
     private void reward(QuestTalk talk) {

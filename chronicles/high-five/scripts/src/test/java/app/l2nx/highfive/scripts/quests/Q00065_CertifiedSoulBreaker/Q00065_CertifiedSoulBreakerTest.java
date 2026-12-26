@@ -8,18 +8,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.data.enums.CategoryType;
@@ -31,12 +27,10 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
-import app.l2nx.highfive.scripts.ai.others.Katenar.Katenar;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -54,7 +48,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -353,7 +346,6 @@ class Q00065_CertifiedSoulBreakerTest {
         assertThat(called).extracting(Npc::getId).containsExactly(ANGEL, KATENAR);
     }
 
-    /** A stranger who kills the angel only makes the box free. */
     @Test
     void angel_shouldBelongToWhoHasTouchedTheBox_whoeverOfThePartyKills() {
         startedAt(12);
@@ -405,6 +397,19 @@ class Q00065_CertifiedSoulBreakerTest {
         assertThat(step()).isEqualTo(12);
     }
 
+    @Test
+    void katenar_shouldSayThatHeIsLate_andGoAfter50Seconds() {
+        startedAt(12);
+        defeatTheAngel(player);
+        final Npc katenar = called.getLast();
+
+        verify(speech).say(katenar, NpcStringId.I_AM_LATE);
+        play.pass(Duration.ofSeconds(49));
+        verify(spawns, never()).despawn(any());
+        play.pass(Duration.ofSeconds(1));
+        verify(spawns).despawn(katenar);
+    }
+
     @ParameterizedTest(name = "to who has called him: {0}")
     @ValueSource(booleans = {true, false})
     void katenar_shouldGiveTheDocument_toWhoHasDefeatedAnAngel(boolean caller) {
@@ -417,48 +422,55 @@ class Q00065_CertifiedSoulBreakerTest {
         defeatTheAngel(other);
         final Attackable katenar = caller ? first : called.getLast();
 
-        assertThat(greet(katenar, player)).isEqualTo(caller ? "32242-02.html" : "32242-03.html");
-        assertThat(greet(katenar, player)).isEqualTo("32242-04.html");
+        play.firstTalk(player, katenar);
+        play.firstTalk(player, katenar);
         play.talk(player, BOX);
 
+        assertThat(play.pagesOf(player))
+                .containsExactly(
+                        "32243-01.html", caller ? "32242-02.html" : "32242-03.html", "32242-04.html", "32243-07.html");
         assertThat(bag.content()).isEqualTo(Map.of(DOCUMENT, 1L));
         assertThat(step()).isEqualTo(13);
         assertThat(play.stepOf(other, NAME)).isEqualTo(12);
-        assertThat(play.pagesOf(player)).endsWith("32243-07.html");
     }
 
     @Test
     void katenar_shouldSendAway_whoHasNotDefeatedAnAngel() {
-        final Player stranger = player(12);
         startedAt(12);
 
-        assertThat(greet(play.npc(KATENAR), player)).isEqualTo("32242-01.html");
-        assertThat(greet(play.npc(KATENAR), stranger)).endsWith("noquest.htm");
+        play.firstTalk(player, play.npc(KATENAR));
 
+        assertThat(play.pagesOf(player)).containsExactly("32242-01.html");
         assertThat(bag.content()).isEmpty();
         assertThat(step()).isEqualTo(12);
     }
 
     @Test
-    void katenar_shouldLeave_afterHisTimeOrWithGoodLuck() {
-        final Katenar script = mock(Katenar.class, CALLS_REAL_METHODS);
-        doNothing().when(script).startQuestTimer(any(), anyLong(), any(), any());
-        final Attackable patient = play.npc(KATENAR);
-        final Attackable thanked = play.npc(KATENAR);
+    void katenar_shouldHaveNothing_forWhoIsNotAfterTheFreight() {
+        final Player stranger = player(12);
+        startedAt(14);
 
-        script.onSpawn(patient);
-        verify(patient).say(ChatType.NPC_GENERAL, NpcStringId.I_AM_LATE);
-        verify(script).startQuestTimer("CREATED_50", 50_000, patient, null);
-        script.onEvent("CREATED_50", patient, null);
-        verify(patient).deleteMe();
+        play.firstTalk(player, play.npc(KATENAR));
+        play.firstTalk(stranger, play.npc(KATENAR));
 
+        assertThat(play.pagesOf(player)).containsExactly("noquest.htm");
+        assertThat(play.pagesOf(stranger)).containsExactly("noquest.htm");
+        assertThat(bag.content()).isEmpty();
+    }
+
+    @Test
+    void katenar_shouldWishGoodLuckAndGo_onceTheDocumentIsHandedOver() {
         startedAt(12);
-        WorldLoopExtension.runInPass(() -> script.onEvent("GOOD_LUCK", thanked, player));
-        verify(thanked, never()).deleteMe();
-        startedAt(13);
-        WorldLoopExtension.runInPass(() -> script.onEvent("GOOD_LUCK", thanked, player));
-        verify(thanked).say(ChatType.NPC_GENERAL, NpcStringId.GOOD_LUCK);
-        verify(thanked).deleteMe();
+        defeatTheAngel(player);
+        final Npc katenar = called.getLast();
+
+        play.click(player, katenar, "GOOD_LUCK");
+        verify(spawns, never()).despawn(any());
+        play.firstTalk(player, katenar);
+        play.click(player, katenar, "GOOD_LUCK");
+
+        verify(speech).say(katenar, NpcStringId.GOOD_LUCK);
+        verify(spawns).despawn(katenar);
     }
 
     @Test
@@ -515,16 +527,6 @@ class Q00065_CertifiedSoulBreakerTest {
     private void defeatTheAngel(Player fighter) {
         play.talk(fighter, BOX);
         play.kill(fighter, called.getLast());
-    }
-
-    /** @return the page of the script of Katenar, which gives its document into the bag of the test */
-    private String greet(Npc katenar, Player talker) {
-        final Katenar script = mock(Katenar.class, CALLS_REAL_METHODS);
-        try (MockedStatic<Quest> statics = mockStatic(Quest.class, CALLS_REAL_METHODS)) {
-            statics.when(() -> Quest.giveItems(eq(talker), anyInt(), anyLong()))
-                    .thenAnswer(call -> bag.give(talker, call.getArgument(1), call.<Long>getArgument(2)));
-            return WorldLoopExtension.callInPass(() -> script.onFirstTalk(katenar, talker));
-        }
     }
 
     private Attackable call(int npcId) {
