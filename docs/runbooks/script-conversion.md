@@ -196,6 +196,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `broadcastPacket(new PlaySound(file))` | `scenes.in(zone).sound(file)` |
 | the first number of `PlaySound` is 1: music | the event `MusicPlayed` |
 | `new PlaySound(.., file, 1, id, x, y, z)`: a sound of an object | `SoundPlayedAt.musicFrom(npc, file)`, `effectFrom` when the first number is 0 |
+| `SummonAnimation.show(npc)` | `scenes.showAsSummoned(npc)` |
 | `new SocialAction(id, n)` | `GestureShown.of(npc, n)`, to the viewers with `Replication.emit(npc, event)` |
 | `new ExShowScreenMessage(..)`, `showOnScreenMsg` | `ScreenLineShown.of(line, duration)`, with `.at(position)`, `.fading()` |
 | `new SpecialCamera(..)` | `CameraMoved.of(npc, distance, yaw, pitch, travel, stay)`, with `.turning(turn, rise)`, `.inWidescreen()` |

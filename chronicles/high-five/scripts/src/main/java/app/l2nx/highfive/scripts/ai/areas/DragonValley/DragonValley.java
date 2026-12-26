@@ -23,47 +23,56 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.DragonValley;
 
-import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import java.util.EnumMap;
-import org.apache.commons.lang3.ArrayUtils;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Dragon Valley AI.
- * @author St3eT
- */
-public class DragonValley extends Script {
-    // NPC
-    private static final int NECROMANCER_OF_THE_VALLEY = 22858;
+/** @author St3eT */
+@RequiredArgsConstructor
+public final class DragonValley implements Script {
+    private static final int NECROMANCER = 22858;
     private static final int EXPLODING_ORC_GHOST = 22818;
     private static final int WRATHFUL_ORC_GHOST = 22819;
+    private static final int DRAKOS_WARRIOR = 22822;
     private static final int DRAKOS_ASSASSIN = 22823;
-    private static final int[] SUMMON_NPC = {
-        22822, // Drakos Warrior
-        22824, // Drakos Guardian
-        22862, // Drakos Hunter
-    };
-    private static final int[] SPAWN_ANIMATION = {
-        22826, // Scorpion Bones
-        22823, // Drakos Assassin
-        22828, // Parasitic Leech
-    };
-    private static final int[] SPOIL_REACT_MONSTER = {
-        22822, // Drakos Warrior
-        22823, // Drakos Assassin
-        22824, // Drakos Guardian
+    private static final int DRAKOS_GUARDIAN = 22824;
+    private static final int SCORPION_BONES = 22826;
+    private static final int PARASITIC_LEECH = 22828;
+    private static final int DRAKOS_HUNTER = 22862;
+    private static final int[] REACT_TO_SPOIL = {
+        DRAKOS_WARRIOR,
+        DRAKOS_ASSASSIN,
+        DRAKOS_GUARDIAN,
         22825, // Giant Scorpion Bones
-        22826, // Scorpion Bones
+        SCORPION_BONES,
         22827, // Batwing Drake
-        22828, // Parasitic Leech
+        PARASITIC_LEECH,
         22829, // Emerald Drake
         22830, // Gem Dragon
         22831, // Dragon Tracker of the Valley
@@ -72,208 +81,184 @@ public class DragonValley extends Script {
         22834, // Dust Dragon Tracker
         22860, // Hungry Parasitic Leech
         22861, // Hard Scorpion Bones
-        22862, // Drakos Hunter
+        DRAKOS_HUNTER
     };
 
-    // Items
     private static final int GREATER_HERB_OF_MANA = 8604;
     private static final int SUPERIOR_HERB_OF_MANA = 8605;
-
-    // Skills
     private static final SkillHolder SELF_DESTRUCTION = new SkillHolder(6850, 1);
-    private static final SkillHolder MORALE_BOOST1 = new SkillHolder(6885, 1);
-    private static final SkillHolder MORALE_BOOST2 = new SkillHolder(6885, 2);
-    private static final SkillHolder MORALE_BOOST3 = new SkillHolder(6885, 3);
+    private static final int MORALE_BOOST = 6885;
 
-    // Misc
-    private static final int MIN_DISTANCE = 1500;
-    private static final int MIN_MEMBERS = 3;
-    private static final int MIN_LEVEL = 80;
-    private static final int CLASS_LEVEL = 3;
-    private static final EnumMap<PlayerClass, Double> CLASS_POINTS = new EnumMap<>(PlayerClass.class);
+    private static final int MOST_GHOSTS = 2;
+    private static final int GHOST_CHANCE_OF_A_BLOW = 1;
+    private static final int GHOST_CHANCE_OF_THE_DEATH = 20;
+    private static final int REACH_OF_THE_EXPLOSION = 250;
+    private static final Duration BETWEEN_TWO_LOOKS = Duration.ofSeconds(3);
+    private static final int ASSASSIN_CHANCE = 5;
+    private static final int LEAST_ASSASSINS = 3;
+    private static final int MOST_ASSASSINS = 5;
+    private static final int LEAST_MEMBERS = 3;
+    private static final int LEAST_LEVEL = 80;
+    private static final int REACH_OF_THE_BOOST = 1500;
+    private static final int HIGHEST_BOOST = 3;
 
-    static {
-        CLASS_POINTS.put(PlayerClass.ADVENTURER, 0.2);
-        CLASS_POINTS.put(PlayerClass.ARCANA_LORD, 1.5);
-        CLASS_POINTS.put(PlayerClass.ARCHMAGE, 0.3);
-        CLASS_POINTS.put(PlayerClass.CARDINAL, -0.6);
-        CLASS_POINTS.put(PlayerClass.DOMINATOR, 0.2);
-        CLASS_POINTS.put(PlayerClass.DOOMBRINGER, 0.2);
-        CLASS_POINTS.put(PlayerClass.DOOMCRYER, 0.1);
-        CLASS_POINTS.put(PlayerClass.DREADNOUGHT, 0.7);
-        CLASS_POINTS.put(PlayerClass.DUELIST, 0.2);
-        CLASS_POINTS.put(PlayerClass.ELEMENTAL_MASTER, 1.4);
-        CLASS_POINTS.put(PlayerClass.EVA_SAINT, -0.6);
-        CLASS_POINTS.put(PlayerClass.EVA_TEMPLAR, 0.8);
-        CLASS_POINTS.put(PlayerClass.FEMALE_SOUL_HOUND, 0.4);
-        CLASS_POINTS.put(PlayerClass.FORTUNE_SEEKER, 0.9);
-        CLASS_POINTS.put(PlayerClass.GHOST_HUNTER, 0.2);
-        CLASS_POINTS.put(PlayerClass.GHOST_SENTINEL, 0.2);
-        CLASS_POINTS.put(PlayerClass.GRAND_KHAVATARI, 0.2);
-        CLASS_POINTS.put(PlayerClass.HELL_KNIGHT, 0.6);
-        CLASS_POINTS.put(PlayerClass.HIEROPHANT, 0.0);
-        CLASS_POINTS.put(PlayerClass.JUDICATOR, 0.1);
-        CLASS_POINTS.put(PlayerClass.MOONLIGHT_SENTINEL, 0.2);
-        CLASS_POINTS.put(PlayerClass.MAESTRO, 0.7);
-        CLASS_POINTS.put(PlayerClass.MALE_SOUL_HOUND, 0.4);
-        CLASS_POINTS.put(PlayerClass.MYSTIC_MUSE, 0.3);
-        CLASS_POINTS.put(PlayerClass.PHOENIX_KNIGHT, 0.6);
-        CLASS_POINTS.put(PlayerClass.SAGITTARIUS, 0.2);
-        CLASS_POINTS.put(PlayerClass.SHILLIEN_SAINT, -0.6);
-        CLASS_POINTS.put(PlayerClass.SHILLIEN_TEMPLAR, 0.8);
-        CLASS_POINTS.put(PlayerClass.SOULTAKER, 0.3);
-        CLASS_POINTS.put(PlayerClass.SPECTRAL_DANCER, 0.4);
-        CLASS_POINTS.put(PlayerClass.SPECTRAL_MASTER, 1.4);
-        CLASS_POINTS.put(PlayerClass.STORM_SCREAMER, 0.3);
-        CLASS_POINTS.put(PlayerClass.SWORD_MUSE, 0.4);
-        CLASS_POINTS.put(PlayerClass.TITAN, 0.3);
-        CLASS_POINTS.put(PlayerClass.TRICKSTER, 0.5);
-        CLASS_POINTS.put(PlayerClass.WIND_RIDER, 0.2);
+    private final Casting casting;
+    private final Death death;
+    private final Drops drops;
+    private final NpcAi ai;
+    private final Parties parties;
+    private final Scenes scenes;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    private final ScriptState<Necromancer> necromancers = ScriptState.of(Necromancer.class, Necromancer::new);
+    private final ScriptState<Drakos> drakos = ScriptState.of(Drakos.class, Drakos::new);
+
+    private static final class Necromancer {
+        private int ghosts;
     }
 
-    private DragonValley() {
-        addAttackId(NECROMANCER_OF_THE_VALLEY);
-        addAttackId(SUMMON_NPC);
-        addKillId(NECROMANCER_OF_THE_VALLEY);
-        addKillId(SPOIL_REACT_MONSTER);
-        addSpawnId(EXPLODING_ORC_GHOST, NECROMANCER_OF_THE_VALLEY);
-        addSpawnId(SPOIL_REACT_MONSTER);
-        addSpellFinishedId(EXPLODING_ORC_GHOST);
+    private static final class Drakos {
+        private boolean hasCalled;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("SELF_DESTRUCTION") && (npc != null) && !npc.isDead()) {
-            final Playable playable = npc.getVariables().getObject("playable", Playable.class);
-            if ((playable != null) && (npc.calculateDistance3D(playable) < 250)) {
-                npc.disableCoreAI(true);
-                npc.doCast(SELF_DESTRUCTION.getSkill());
-            } else if (playable != null) {
-                startQuestTimer("SELF_DESTRUCTION", 3000, npc, null);
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(NECROMANCER)
+                .spawn(this::tellOfTheKillAtOnce)
+                .attack(this::callGhosts)
+                .kill(kill -> callGhosts(kill.npc(), kill.attacker(), GHOST_CHANCE_OF_THE_DEATH));
+        on.npc(EXPLODING_ORC_GHOST).spawn(this::tellOfTheKillAtOnce).castFinished(this::burst);
+        on.npc(DRAKOS_WARRIOR, DRAKOS_GUARDIAN, DRAKOS_HUNTER).attack(this::callAssassins);
+        on.npc(DRAKOS_ASSASSIN, SCORPION_BONES, PARASITIC_LEECH).spawn(scenes::showAsSummoned);
+        on.npc(REACT_TO_SPOIL).spawn(this::tellOfTheKillAtOnce).kill(this::rewardTheSpoil);
+    }
+
+    private void tellOfTheKillAtOnce(Npc npc) {
+        death.tellOfTheKillAfter(npc, Duration.ZERO);
+    }
+
+    private void callGhosts(Attack attack) {
+        if (!attack.npc().isDead()) {
+            callGhosts(attack.npc(), attack.attacker(), GHOST_CHANCE_OF_A_BLOW);
         }
-
-        return super.onEvent(event, npc, player);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isDead()) {
+    private void callGhosts(Npc necromancer, Playable enemy, int chance) {
+        final Necromancer state = necromancers.of(necromancer);
+        final RandomGenerator random = ClockBridge.random();
+        if ((state.ghosts >= MOST_GHOSTS) || (random.nextInt(100) >= chance)) {
             return;
         }
 
-        if (npc.getId() == NECROMANCER_OF_THE_VALLEY) {
-            spawnGhost(npc, attacker, isSummon, 1);
-        } else {
-            if ((npc.getCurrentHp() < (npc.getMaxHp() / 2)) && (getRandom(100) < 5) && npc.isScriptValue(0)) {
-                npc.setScriptValue(1);
-                final int rnd = getRandom(3, 5);
-                for (int i = 0; i < rnd; i++) {
-                    final Playable playable = isSummon ? attacker.getSummon() : attacker;
-                    final Npc minion = addSpawn(
-                            DRAKOS_ASSASSIN, npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading(), true, 0, true);
-                    addAttackDesire(minion, playable);
-                }
+        final Location place = above(necromancer);
+        final Npc exploding = spawns.spawn(EXPLODING_ORC_GHOST, place, 0, false, true);
+        ai.attack(exploding, enemy);
+        explodeNear(exploding, enemy.getObjectId());
+        state.ghosts++;
+        if ((state.ghosts < MOST_GHOSTS) && random.nextBoolean()) {
+            ai.attack(spawns.spawn(WRATHFUL_ORC_GHOST, place), enemy);
+            state.ghosts++;
+        }
+    }
+
+    private static Location above(Npc npc) {
+        return new Location(npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading());
+    }
+
+    private void explodeNear(Npc ghost, int enemyHandle) {
+        final TimerScope looks = timers.with(ghost);
+        looks.every(BETWEEN_TWO_LOOKS, () -> {
+            final WorldObject enemy = World.findObject(enemyHandle);
+            // A teleporting player is no object of the world until the client has loaded the place.
+            final boolean enemyIsGone = (enemy == null) && (World.getPlayer(enemyHandle) == null);
+            if (ghost.isDead() || enemyIsGone) {
+                looks.cancelAll();
+            } else if ((enemy != null) && (ghost.calculateDistance3D(enemy) < REACH_OF_THE_EXPLOSION)) {
+                looks.cancelAll();
+                ai.pause(ghost);
+                casting.cast(ghost, SELF_DESTRUCTION);
             }
+        });
+    }
+
+    private void burst(Cast cast) {
+        if (cast.skill().getId() == SELF_DESTRUCTION.getSkillId()) {
+            death.kill(cast.npc(), cast.target());
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.getId() == NECROMANCER_OF_THE_VALLEY) {
-            spawnGhost(npc, killer, isSummon, 20);
-        } else if (npc.asAttackable().isSpoiled()) {
-            npc.dropItem(killer, getRandom(GREATER_HERB_OF_MANA, SUPERIOR_HERB_OF_MANA), 1);
-            manageMoraleBoost(killer, npc);
+    private void callAssassins(Attack attack) {
+        final Npc caller = attack.npc();
+        final Drakos state = drakos.of(caller);
+        final RandomGenerator random = ClockBridge.random();
+        if (state.hasCalled
+                || caller.isDead()
+                || (caller.getCurrentHp() >= (caller.getMaxHp() / 2))
+                || (random.nextInt(100) >= ASSASSIN_CHANCE)) {
+            return;
+        }
+
+        state.hasCalled = true;
+        final int assassins = random.nextInt(LEAST_ASSASSINS, MOST_ASSASSINS + 1);
+        for (int assassin = 0; assassin < assassins; assassin++) {
+            ai.attack(spawns.summonNear(DRAKOS_ASSASSIN, above(caller)), attack.attacker());
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.asAttackable().setOnKillDelay(0);
-        if (npc.getId() == EXPLODING_ORC_GHOST) {
-            startQuestTimer("SELF_DESTRUCTION", 3000, npc, null);
-        } else if (ArrayUtils.contains(SPAWN_ANIMATION, npc.getId())) {
-            SummonAnimation.show(npc);
+    private void rewardTheSpoil(Kill kill) {
+        if ((kill.npc() instanceof Attackable monster) && monster.isSpoiled()) {
+            final int herb = ClockBridge.random().nextBoolean() ? GREATER_HERB_OF_MANA : SUPERIOR_HERB_OF_MANA;
+            drops.drop(monster, kill.player(), herb, 1);
+            boost(parties.partyOf(kill.player()), monster);
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if (skill == SELF_DESTRUCTION.getSkill()) {
-            npc.doDie(player);
+    private void boost(List<Player> party, Npc monster) {
+        if (party.size() < LEAST_MEMBERS) {
+            return;
         }
-    }
 
-    private void manageMoraleBoost(Player player, Npc npc) {
+        final List<Player> near = party.stream()
+                .filter(member -> monster.calculateDistance3D(member) < REACH_OF_THE_BOOST)
+                .toList();
+        // Not DoubleStream.sum(): it compensates rounding, so 0.6 + 0.3 + 0.1, just under 1 here, would give a boost.
         double points = 0;
-        int moraleBoostLv = 0;
-        final Party party = player.getParty();
-        if ((party != null) && (party.getMemberCount() >= MIN_MEMBERS) && (npc != null)) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player member : members) {
-                    if ((member.getLevel() >= MIN_LEVEL)
-                            && (member.getPlayerClass().level() >= CLASS_LEVEL)
-                            && (npc.calculateDistance3D(member) < MIN_DISTANCE)) {
-                        points += CLASS_POINTS.get(member.getPlayerClass());
-                    }
-                }
+        for (Player member : near) {
+            if (member.getLevel() >= LEAST_LEVEL) {
+                points += pointsOf(member.getPlayerClass());
             }
-
-            if (points >= 3) {
-                moraleBoostLv = 3;
-            } else if (points >= 2) {
-                moraleBoostLv = 2;
-            } else if (points >= 1) {
-                moraleBoostLv = 1;
-            }
-
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player member : members) {
-                    if (npc.calculateDistance3D(member) < MIN_DISTANCE) {
-                        switch (moraleBoostLv) {
-                            case 1: {
-                                MORALE_BOOST1.getSkill().applyEffects(member, member);
-                                break;
-                            }
-                            case 2: {
-                                MORALE_BOOST2.getSkill().applyEffects(member, member);
-                                break;
-                            }
-                            case 3: {
-                                MORALE_BOOST3.getSkill().applyEffects(member, member);
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+        }
+        final int level = Math.min((int) points, HIGHEST_BOOST);
+        if (level > 0) {
+            casting.strikeEach(near, new SkillHolder(MORALE_BOOST, level));
         }
     }
 
-    private void spawnGhost(Npc npc, Player player, boolean isSummon, int chance) {
-        if ((npc.getScriptValue() < 2) && (getRandom(100) < chance)) {
-            int val = npc.getScriptValue();
-            final Playable attacker = isSummon ? player.getSummon() : player;
-            final Npc ghost1 = addSpawn(
-                    EXPLODING_ORC_GHOST, npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading(), false, 0, true);
-            ghost1.getVariables().set("playable", attacker);
-            addAttackDesire(ghost1, attacker);
-            val++;
-            if ((val < 2) && (getRandomBoolean())) {
-                final Npc ghost2 = addSpawn(
-                        WRATHFUL_ORC_GHOST, npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading(), false, 0, false);
-                addAttackDesire(ghost2, attacker);
-                val++;
-            }
-
-            npc.setScriptValue(val);
-        }
-    }
-
-    public static void main(String[] args) {
-        new DragonValley();
+    private static double pointsOf(PlayerClass playerClass) {
+        return switch (playerClass) {
+            case ARCANA_LORD -> 1.5;
+            case ELEMENTAL_MASTER, SPECTRAL_MASTER -> 1.4;
+            case FORTUNE_SEEKER -> 0.9;
+            case EVA_TEMPLAR, SHILLIEN_TEMPLAR -> 0.8;
+            case DREADNOUGHT, MAESTRO -> 0.7;
+            case HELL_KNIGHT, PHOENIX_KNIGHT -> 0.6;
+            case TRICKSTER -> 0.5;
+            case MALE_SOUL_HOUND, FEMALE_SOUL_HOUND, SPECTRAL_DANCER, SWORD_MUSE -> 0.4;
+            case ARCHMAGE, MYSTIC_MUSE, SOULTAKER, STORM_SCREAMER, TITAN -> 0.3;
+            case ADVENTURER,
+                    DOMINATOR,
+                    DOOMBRINGER,
+                    DUELIST,
+                    GHOST_HUNTER,
+                    GHOST_SENTINEL,
+                    GRAND_KHAVATARI,
+                    MOONLIGHT_SENTINEL,
+                    SAGITTARIUS,
+                    WIND_RIDER -> 0.2;
+            case DOOMCRYER, JUDICATOR -> 0.1;
+            case CARDINAL, EVA_SAINT, SHILLIEN_SAINT -> -0.6;
+            default -> 0;
+        };
     }
 }

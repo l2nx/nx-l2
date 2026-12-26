@@ -7,12 +7,12 @@ package app.l2nx.highfive.script;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** Chooses who sees and hears what a script stages. */
 @Component
 public class Scenes {
     /** The players inside the zone at that moment. */
@@ -46,5 +46,10 @@ public class Scenes {
     /** @param look a number the model of the NPC knows; also who comes into view later sees the NPC like that */
     public void changeLook(Npc npc, int look) {
         npc.setDisplayEffect(look);
+    }
+
+    /** Who sees the NPC from now on sees it appear like a summoned one. */
+    public void showAsSummoned(Npc npc) {
+        SummonAnimation.show(npc);
     }
 }

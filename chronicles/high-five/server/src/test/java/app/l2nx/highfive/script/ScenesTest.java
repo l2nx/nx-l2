@@ -4,10 +4,13 @@
  */
 package app.l2nx.highfive.script;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -31,5 +34,17 @@ class ScenesTest {
         for (Player player : audience) {
             verify(player).tell(new MovieStarted(Movie.SC_BOSS_FREYA_FORCED_DEFEAT.getClientId()));
         }
+    }
+
+    @Test
+    void showAsSummoned_shouldShowTheNpcLikeASummonedOne() {
+        final Npc npc = mock(Npc.class);
+
+        final boolean isShown = WorldLoopExtension.callInPass(() -> {
+            new Scenes().showAsSummoned(npc);
+            return SummonAnimation.isShown(npc);
+        });
+
+        assertThat(isShown).isTrue();
     }
 }
