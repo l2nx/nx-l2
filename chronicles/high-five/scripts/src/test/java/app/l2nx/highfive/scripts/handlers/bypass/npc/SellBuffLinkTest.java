@@ -79,7 +79,7 @@ class SellBuffLinkTest {
     private static final int STONE_ID = 20_000_090;
     private static final long PRICE = 500;
 
-    private final SellBuffLink handler = mock(SellBuffLink.class, CALLS_REAL_METHODS);
+    private final SellBuffLink handler = new SellBuffLink();
     private HeldItems items;
     private Player seller;
     private Player buyer;

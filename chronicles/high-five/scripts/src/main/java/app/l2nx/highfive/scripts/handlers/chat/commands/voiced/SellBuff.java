@@ -19,27 +19,18 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
-import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
-import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.managers.SellBuffsManager;
-import app.l2nx.highfive.mechanics.script.Script;
 
 /**
  * Sell Buffs voiced commands.
  * @author St3eT
  */
-public class SellBuff extends Script implements IVoicedCommandHandler {
+public class SellBuff implements IVoicedCommandHandler {
     private static final String[] COMMANDS = {
         "sellbuff", "sellbuffs",
     };
-
-    private SellBuff() {
-        if (GameSettings.BUFF_SALE.get().enabled()) {
-            addHandler(VoicedCommandHandler.getInstance(), this);
-        }
-    }
 
     @Override
     public boolean onCommand(String command, Player player, String params) {
@@ -57,9 +48,5 @@ public class SellBuff extends Script implements IVoicedCommandHandler {
     @Override
     public String[] getCommandList() {
         return COMMANDS;
-    }
-
-    public static void main(String[] args) {
-        new SellBuff();
     }
 }

@@ -32,14 +32,12 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SellBuffsManager;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -58,7 +56,7 @@ import org.apache.commons.lang3.math.NumberUtils;
  * Sell Buffs bypass commands.
  * @author St3eT
  */
-public class SellBuffLink extends Script implements IBypassHandler {
+public class SellBuffLink implements IBypassHandler {
     private static final String[] COMMANDS = {
         "sellbuffadd",
         "sellbuffaddskill",
@@ -71,12 +69,6 @@ public class SellBuffLink extends Script implements IBypassHandler {
         "sellbuffstart",
         "sellbuffstop",
     };
-
-    private SellBuffLink() {
-        if (GameSettings.BUFF_SALE.get().enabled()) {
-            addHandler(BypassHandler.getInstance(), this);
-        }
-    }
 
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
@@ -422,9 +414,5 @@ public class SellBuffLink extends Script implements IBypassHandler {
     @Override
     public String[] getCommandList() {
         return COMMANDS;
-    }
-
-    public static void main(String[] args) {
-        new SellBuffLink();
     }
 }

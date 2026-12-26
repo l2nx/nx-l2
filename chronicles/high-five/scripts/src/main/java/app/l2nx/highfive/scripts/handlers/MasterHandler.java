@@ -79,6 +79,7 @@ import app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.RentPet;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Rift;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ScriptLink;
+import app.l2nx.highfive.scripts.handlers.bypass.npc.SellBuffLink;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.SupportBlessing;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.SupportMagic;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.TerritoryStatus;
@@ -194,6 +195,7 @@ import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Offline;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.OfflinePlay;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Online;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Premium;
+import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.SellBuff;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Wedding;
 import app.l2nx.highfive.scripts.handlers.items.BeastSoulShot;
 import app.l2nx.highfive.scripts.handlers.items.BeastSpiritShot;
@@ -426,6 +428,7 @@ public class MasterHandler {
             VoiceCommand.class,
             Wear.class,
             Rebirth.class,
+            GameSettings.BUFF_SALE.get().enabled() ? SellBuffLink.class : null,
         },
         {
             // Community Board
@@ -514,6 +517,7 @@ public class MasterHandler {
             GameSettings.PLAYER_COMMANDS.get().online() ? Online.class : null,
             GameSettings.PREMIUM.get().enabled() ? Premium.class : null,
             GameSettings.AUTO_POTIONS.get().enabled() ? AutoPotion.class : null,
+            GameSettings.BUFF_SALE.get().enabled() ? SellBuff.class : null,
         },
         {
             // Target Handlers
