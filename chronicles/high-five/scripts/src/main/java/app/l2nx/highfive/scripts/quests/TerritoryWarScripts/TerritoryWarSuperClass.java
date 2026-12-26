@@ -50,6 +50,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 import org.slf4j.LoggerFactory;
@@ -60,6 +61,14 @@ import org.slf4j.LoggerFactory;
  */
 @Slf4j
 public class TerritoryWarSuperClass extends Quest {
+    /** The day a "Kill The ..." quest gave its reward, by the number of the quest. */
+    private static final Map<Integer, CharacterValue> REWARDED_ON = Map.of(
+            734, CharacterValue.named("TerritoryWar", "rewardedOn734"),
+            735, CharacterValue.named("TerritoryWar", "rewardedOn735"),
+            736, CharacterValue.named("TerritoryWar", "rewardedOn736"),
+            737, CharacterValue.named("TerritoryWar", "rewardedOn737"),
+            738, CharacterValue.named("TerritoryWar", "rewardedOn738"));
+
     // "For the Sake of the Territory ..." quests variables
     public int CATAPULT_ID;
     public int TERRITORY_ID;
@@ -101,7 +110,7 @@ public class TerritoryWarSuperClass extends Quest {
 
     private void handleKillTheQuest(Player player) {
         // Not with the quest, which the reward ends.
-        final CharacterValue rewardedOn = CharacterValue.named("TerritoryWar", "rewardedOn" + getId());
+        final CharacterValue rewardedOn = REWARDED_ON.get(getId());
         if (rewardedOn.of(player) == today()) {
             return;
         }

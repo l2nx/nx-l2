@@ -9,6 +9,7 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.repository.account.model.StoredAccount;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -67,6 +68,15 @@ public final class LoadedGameAccounts {
 
     public boolean isLoaded(UUID accountId) {
         return accounts.containsKey(accountId);
+    }
+
+    /**
+     * With or without a client, in the world or not: also one that keeps an offline store and one that has left and waits
+     * for its last save.
+     */
+    public Collection<Player> charactersOf(UUID accountId) {
+        final GameAccount account = accounts.get(accountId);
+        return account == null ? Set.of() : Collections.unmodifiableSet(account.holders);
     }
 
     private void releaseIfUnused(UUID accountId, GameAccount account) {

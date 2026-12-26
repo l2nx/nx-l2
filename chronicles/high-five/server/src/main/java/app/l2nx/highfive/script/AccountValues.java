@@ -33,7 +33,7 @@ public class AccountValues {
     }
 
     /**
-     * Whoever is in the world may have a later one, which is not stored yet: see {@link #latest}.
+     * A loaded character may have a later one, which is not stored yet: see {@link #latest}.
      *
      * @param result on a later pass, 0 when no character has one; not called when the player has left meanwhile
      */
@@ -57,9 +57,10 @@ public class AccountValues {
     /** Also of characters without a client, such as one that keeps an offline store. */
     public long latest(Player player, CharacterValue value, long stored) {
         WorldPartition.assertOwner();
-        return World.getPlayers().stream()
-                .filter(other -> player.getAccountId().equals(other.getAccountId()))
-                .mapToLong(value::of)
-                .reduce(stored, Math::max);
+        long latest = stored;
+        for (Player loaded : WorldPartition.loadedGameAccounts().charactersOf(player.getAccountId())) {
+            latest = Math.max(latest, value.of(loaded));
+        }
+        return latest;
     }
 }

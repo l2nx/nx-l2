@@ -192,6 +192,7 @@ class TerritoryWarSuperClassTest {
     @Nested
     class OnDeath {
         private static final int ENEMY_TERRITORY = 82;
+        private static final int KILL_QUEST = 734;
         private static final int KILLS = 3;
 
         private final Player killer = mock(Player.class);
@@ -203,6 +204,7 @@ class TerritoryWarSuperClassTest {
         @BeforeEach
         void meetInTheWar() {
             gifts = mockStatic(Quest.class);
+            when(war.getId()).thenReturn(KILL_QUEST);
             war.npcString = new NpcStringId[] {
                 NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_KNIGHTS, NpcStringId.YOU_WEAKENED_THE_ENEMY_S_DEFENSE
             };

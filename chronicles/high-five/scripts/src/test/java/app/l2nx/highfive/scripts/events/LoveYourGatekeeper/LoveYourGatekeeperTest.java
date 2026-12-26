@@ -14,11 +14,15 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.account.AccountHardwareRepository;
+import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.script.AccountValues;
 import app.l2nx.highfive.script.CharacterValue;
 import java.time.Duration;
@@ -27,12 +31,14 @@ import java.util.List;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.function.LongConsumer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -45,6 +51,14 @@ class LoveYourGatekeeperTest {
     private final UUID account = UUID.randomUUID();
     private final Player player = character(account);
     private final Queue<LongConsumer> asked = new ArrayDeque<>();
+
+    @BeforeEach
+    void serveAccounts() {
+        new AccountStates(
+                mock(JdbcAggregateOperations.class),
+                mock(AccountPrimePointsRepository.class),
+                mock(AccountHardwareRepository.class));
+    }
 
     /** The database answers a pass later, and the player may click again before that. */
     @Test
@@ -74,16 +88,16 @@ class LoveYourGatekeeperTest {
         assertThat(sticksAfterTwoClicks(0, List.of(player, stranger))).isOne();
     }
 
-    private long sticksAfterTwoClicks(long stored, List<Player> inTheWorld) {
+    private long sticksAfterTwoClicks(long stored, List<Player> loaded) {
         final long[] sticks = new long[1];
+        WorldLoopExtension.runInPass(() -> loaded.forEach(character ->
+                WorldPartition.loadedGameAccounts().attach(character, character.getAccountId(), StoredAccount.NONE)));
         final AccountValues values = mock(AccountValues.class);
         doAnswer(call -> asked.add(call.getArgument(2))).when(values).findStored(any(), any(), any());
         when(values.latest(any(), any(), anyLong())).thenCallRealMethod();
         try (MockedStatic<AccountValues> bridge = mockStatic(AccountValues.class);
-                MockedStatic<World> world = mockStatic(World.class);
                 MockedStatic<Quest> items = mockStatic(Quest.class)) {
             bridge.when(AccountValues::current).thenReturn(values);
-            world.when(World::getPlayers).thenReturn(inTheWorld);
             items.when(() -> Quest.giveItems(player, STICK, 1)).thenAnswer(_ -> sticks[0]++);
             click();
             click();
