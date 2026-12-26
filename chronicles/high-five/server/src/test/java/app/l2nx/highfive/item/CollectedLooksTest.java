@@ -6,6 +6,7 @@ package app.l2nx.highfive.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -109,8 +110,17 @@ class CollectedLooksTest {
         return WorldLoopExtension.callInPass(() -> {
             final Item item = items.hold(player.getInventory(), template, 1);
             player.getInventory().equipItem(item);
+            clearInvocations(player);
             return item;
         });
+    }
+
+    private Item wearRod() {
+        return wear(items.weapon(SWORD, "bodypart", "lrhand", "weapon_type", "FISHINGROD"));
+    }
+
+    private Item wearLure() {
+        return wear(items.template(MAIL, "bodypart", "lhand", "etcitem_type", EtcItemType.LURE));
     }
 
     private void holdAdena(long count) {
@@ -226,7 +236,7 @@ class CollectedLooksTest {
 
             assertWornWithLook(worn, BLADE);
             assertThat(adena()).isZero();
-            verify(player).broadcastInfo();
+            verify(player).broadcastUserInfo();
         }
 
         @Test
@@ -239,7 +249,7 @@ class CollectedLooksTest {
 
             assertWornWithLook(worn, 0);
             assertThat(adena()).isEqualTo(GIVE_PRICE - 1);
-            verify(player, never()).broadcastInfo();
+            verify(player, never()).broadcastUserInfo();
         }
 
         @Test
@@ -250,7 +260,7 @@ class CollectedLooksTest {
             assertThat(give(BLADE).result()).isEqualTo(Result.NOTHING_WORN);
 
             assertThat(adena()).isEqualTo(GIVE_PRICE);
-            verify(player, never()).broadcastInfo();
+            verify(player, never()).broadcastUserInfo();
         }
 
         @ParameterizedTest
@@ -265,6 +275,22 @@ class CollectedLooksTest {
 
             assertWornWithLook(worn, 0);
             assertThat(adena()).isEqualTo(GIVE_PRICE);
+            verify(player, never()).broadcastUserInfo();
+        }
+
+        @ParameterizedTest
+        @CsvSource({GIVE_PRICE + ", GIVEN, " + PIECE, (GIVE_PRICE - 1) + ", NOT_PAID, 0"})
+        void give_shouldLeaveTheRodAndItsLureOn(long adena, Result expected, int look) {
+            collect(items.weapon(PIECE, "bodypart", "lrhand"));
+            holdAdena(adena);
+            final Item rod = wearRod();
+            final Item lure = wearLure();
+
+            final Outcome actual = WorldLoopExtension.callInPass(() -> looks.give(player, BodyPart.LR_HAND, PIECE));
+
+            assertThat(actual.result()).isEqualTo(expected);
+            assertWornWithLook(rod, look);
+            assertWornWithLook(lure, 0);
         }
 
         @ParameterizedTest
@@ -290,7 +316,7 @@ class CollectedLooksTest {
             assertThat(actual.result()).isEqualTo(Result.NOTHING_WORN);
             assertWornWithLook(worn, 0);
             assertThat(adena()).isEqualTo(GIVE_PRICE);
-            verify(player, never()).broadcastInfo();
+            verify(player, never()).broadcastUserInfo();
         }
 
         @Test
@@ -316,7 +342,7 @@ class CollectedLooksTest {
 
             assertWornWithLook(worn, 0);
             assertThat(adena()).isEqualTo(GIVE_PRICE);
-            verify(player, never()).broadcastInfo();
+            verify(player, never()).broadcastUserInfo();
         }
 
         private Outcome giveToLeftHand() {
@@ -349,7 +375,7 @@ class CollectedLooksTest {
 
             assertWornWithLook(worn, 0);
             assertThat(adena()).isZero();
-            verify(player).broadcastInfo();
+            verify(player).broadcastUserInfo();
         }
 
         @Test
@@ -364,7 +390,7 @@ class CollectedLooksTest {
 
             assertWornWithLook(worn, 0);
             assertThat(adena()).isZero();
-            verify(player).broadcastInfo();
+            verify(player).broadcastUserInfo();
         }
 
         @Test
@@ -401,7 +427,7 @@ class CollectedLooksTest {
 
             assertWornWithLook(worn, BLADE);
             assertThat(adena()).isEqualTo(REMOVE_PRICE - 1);
-            verify(player, never()).broadcastInfo();
+            verify(player, never()).broadcastUserInfo();
         }
 
         @Test
@@ -413,6 +439,22 @@ class CollectedLooksTest {
 
             assertWornWithLook(worn, 0);
             assertThat(adena()).isEqualTo(REMOVE_PRICE);
+            verify(player, never()).broadcastUserInfo();
+        }
+
+        @ParameterizedTest
+        @CsvSource({REMOVE_PRICE + ", REMOVED, 0", (REMOVE_PRICE - 1) + ", NOT_PAID, " + BLADE})
+        void remove_shouldLeaveTheRodAndItsLureOn(long adena, Result expected, int look) {
+            holdAdena(adena);
+            final Item rod = wearRod();
+            final Item lure = wearLure();
+            WorldLoopExtension.runInPass(() -> rod.setTransmogId(BLADE));
+
+            final Outcome actual = WorldLoopExtension.callInPass(() -> looks.remove(player, BodyPart.LR_HAND));
+
+            assertThat(actual.result()).isEqualTo(expected);
+            assertWornWithLook(rod, look);
+            assertWornWithLook(lure, 0);
         }
 
         @Test

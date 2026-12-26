@@ -111,11 +111,6 @@ public class CollectedLooks implements PlayerLifecycle {
         if ((item == null) || item.isEtcItem() || (item.getTemplate().getBodyPart() != part)) {
             return Outcome.of(Result.NOTHING_WORN);
         }
-        player.getInventory().unEquipItemInBodySlot(part);
-        return putOn(player, item, give(player, item, part, lookId));
-    }
-
-    private Outcome give(Player player, Item item, BodyPart part, int lookId) {
         final Look look = of(player, part).stream()
                 .filter(collected -> collected.id() == lookId)
                 .findFirst()
@@ -127,19 +122,16 @@ public class CollectedLooks implements PlayerLifecycle {
             return Outcome.of(Result.NOT_PAID);
         }
         item.setTransmogId(lookId);
+        player.broadcastUserInfo();
         return new Outcome(Result.GIVEN, look);
     }
 
     /** Any item in the slot, unlike give: a stored one may wear a look that give would refuse it now. */
     public Outcome remove(Player player, BodyPart part) {
-        final Item item = player.getInventory().unEquipItemInBodySlot(part);
+        final Item item = player.getInventory().getPaperdollItemByBodyPart(part);
         if (item == null) {
             return Outcome.of(Result.NOTHING_WORN);
         }
-        return putOn(player, item, remove(player, item));
-    }
-
-    private static Outcome remove(Player player, Item item) {
         final int lookId = item.getTransmogId();
         if (lookId == 0) {
             return Outcome.of(Result.UNCHANGED);
@@ -148,6 +140,7 @@ public class CollectedLooks implements PlayerLifecycle {
             return Outcome.of(Result.NOT_PAID);
         }
         item.removeTransmog();
+        player.broadcastUserInfo();
         return new Outcome(Result.REMOVED, wornLookOf(lookId));
     }
 
@@ -161,14 +154,6 @@ public class CollectedLooks implements PlayerLifecycle {
 
     private static boolean pays(Player player, int price) {
         return Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, price, player);
-    }
-
-    private static Outcome putOn(Player player, Item item, Outcome outcome) {
-        player.getInventory().equipItem(item);
-        if (outcome.result() != Result.NOT_PAID) {
-            player.broadcastInfo();
-        }
-        return outcome;
     }
 
     @Override
