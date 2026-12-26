@@ -16,6 +16,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.IXmlReader;
@@ -23,14 +25,18 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.io.File;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 import javax.xml.xpath.XPathConstants;
@@ -103,19 +109,58 @@ class DarkWaterDragonTest {
     void savedKindred_shouldRewardWhoHasKilledTheDragon() {
         try (ScriptPlay play = play();
                 MockedStatic<World> world = mockStatic(World.class)) {
-            final Player rescuer = play.player();
-            when(rescuer.getObjectId()).thenReturn(7);
-            world.when(() -> World.getPlayer(7)).thenReturn(rescuer);
-            final Attackable kindred = play.npc(KINDRED);
-            final Npc detractor = play.npc(22_270);
-            when(spawns.spawn(anyInt(), any())).thenReturn(detractor);
-            when(spawns.spawn(eq(KINDRED), any())).thenReturn(kindred);
+            final Player killer = player(play, 7);
+            final Player mate = player(play, 8);
+            joinParty(mate, killer);
+            world.when(() -> World.getPlayer(7)).thenReturn(killer);
+            world.when(() -> World.getPlayer(8)).thenReturn(mate);
+            final Attackable dragon = play.npc(DRAGON);
+            play.attack(killer, dragon, false);
+            final Attackable kindred = freeTheKindred(play, killer, dragon);
 
-            play.kill(rescuer, DRAGON);
-            play.spawn(kindred);
             play.pass(Duration.ofMinutes(2));
 
-            verify(drops).dropAs(kindred, rescuer, KINDRED_WITH_THE_REWARD);
+            verify(drops).dropAs(kindred, killer, KINDRED_WITH_THE_REWARD);
+            verifyNoMoreInteractions(drops);
+        }
+    }
+
+    @Test
+    void savedKindred_shouldRewardThePartyOfTheMomentOfDeath_whenTheKillerLeavesItBeforeTheKillIsTold() {
+        try (ScriptPlay play = play();
+                MockedStatic<World> world = mockStatic(World.class)) {
+            final Player killer = player(play, 7);
+            final Player mate = player(play, 9);
+            final List<Player> party = joinParty(killer, player(play, 8), mate, player(play, 10));
+            final Player stranger = player(play, 5);
+            world.when(() -> World.getPlayer(5)).thenReturn(stranger);
+            world.when(() -> World.getPlayer(9)).thenReturn(mate);
+            final Attackable dragon = play.npc(DRAGON);
+            play.attack(stranger, dragon, false);
+            play.die(dragon);
+            play.attack(killer, dragon, false);
+            party.clear();
+            when(killer.getParty()).thenReturn(null);
+            final Attackable kindred = freeTheKindred(play, killer, dragon);
+
+            play.pass(Duration.ofMinutes(2));
+
+            verify(drops).dropAs(kindred, mate, KINDRED_WITH_THE_REWARD);
+            verifyNoMoreInteractions(drops);
+            verify(spawns).despawn(kindred);
+        }
+    }
+
+    @Test
+    void savedKindred_shouldGoWithoutAReward_whenTheKillerWasAloneAndHasLeft() {
+        try (ScriptPlay play = play();
+                MockedStatic<World> _ = mockStatic(World.class)) {
+            final Attackable kindred = freeTheKindred(play, player(play, 7), play.npc(DRAGON));
+
+            play.pass(Duration.ofMinutes(2));
+
+            verifyNoInteractions(drops);
+            verify(spawns).despawn(kindred);
         }
     }
 
@@ -155,11 +200,36 @@ class DarkWaterDragonTest {
         }
     }
 
+    private static Player player(ScriptPlay play, int handle) {
+        final Player player = play.player();
+        when(player.getObjectId()).thenReturn(handle);
+        return player;
+    }
+
+    private static List<Player> joinParty(Player... players) {
+        final List<Player> members = new ArrayList<>(List.of(players));
+        final Party party = mock(Party.class);
+        when(party.getMembers()).thenReturn(members);
+        members.forEach(member -> when(member.getParty()).thenReturn(party));
+        return members;
+    }
+
+    private Attackable freeTheKindred(ScriptPlay play, Player killer, Attackable dragon) {
+        final Attackable kindred = play.npc(KINDRED);
+        final Npc detractor = play.npc(22_270);
+        when(spawns.spawn(anyInt(), any())).thenReturn(detractor);
+        when(spawns.spawn(eq(KINDRED), any())).thenReturn(kindred);
+        play.kill(killer, dragon);
+        play.spawn(kindred);
+        return kindred;
+    }
+
     private void verifySpawned(int count, IntPredicate kinds) {
         verify(spawns, times(count)).spawn(intThat(kinds::test), any());
     }
 
     private ScriptPlay play() {
-        return new ScriptPlay(new DarkWaterDragon(death, drops, mock(NpcAi.class), spawns, ScriptPlay.timers()));
+        return new ScriptPlay(
+                new DarkWaterDragon(death, drops, mock(NpcAi.class), new Parties(), spawns, ScriptPlay.timers()));
     }
 }

@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.Kill;
 import app.l2nx.highfive.script.Script;
@@ -40,11 +41,13 @@ import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 
 /**
- * The dark water dragon calls shades when it is attacked and at half of its life. Out of its body comes a kindred of Fafurion, whom
- * detractors come for: whoever has killed the dragon is rewarded when the poisoned kindred lives for two minutes.
+ * The reward for saving the kindred goes to the killer of the dragon or, if the killer has left the game, to a member of the party
+ * the killer had when the dragon died.
  */
 @RequiredArgsConstructor
 public final class DarkWaterDragon implements Script {
@@ -82,6 +85,7 @@ public final class DarkWaterDragon implements Script {
     private final Death death;
     private final Drops drops;
     private final NpcAi ai;
+    private final Parties parties;
     private final Spawns spawns;
     private final Timers timers;
 
@@ -93,16 +97,24 @@ public final class DarkWaterDragon implements Script {
     private static final class Fight {
         private boolean hasBegun;
         private boolean isAtHalfLife;
+        private List<Integer> partyOfTheLastBlowHandles = List.of();
     }
 
     private static final class Rescue {
-        private int rescuerHandle;
+        private List<Integer> rescuerHandles = List.of();
     }
 
     @Override
     public void register(ScriptRegistration on) {
-        on.npc(DRAGON).attack(this::callShades).kill(this::freeTheKindred);
+        on.npc(DRAGON).attack(this::rememberTheParty).attack(this::callShades).kill(this::freeTheKindred);
         on.npc(KINDRED).spawn(this::beginTheRescue);
+    }
+
+    /** The killing blow is the last attack told; by the time the kill is told, the killer may have left the party. */
+    private void rememberTheParty(Attack attack) {
+        fights.of(attack.npc()).partyOfTheLastBlowHandles = parties.partyOf(attack.player()).stream()
+                .map(Player::getObjectId)
+                .toList();
     }
 
     private void callShades(Attack attack) {
@@ -129,7 +141,9 @@ public final class DarkWaterDragon implements Script {
     private void freeTheKindred(Kill kill) {
         final Npc dragon = kill.npc();
         final Npc kindred = spawns.spawn(KINDRED, new Location(dragon.getX(), dragon.getY(), dragon.getZ()));
-        rescues.of(kindred).rescuerHandle = kill.player().getObjectId();
+        rescues.of(kindred).rescuerHandles = Stream.concat(
+                        Stream.of(kill.player().getObjectId()), fights.of(dragon).partyOfTheLastBlowHandles.stream())
+                .toList();
     }
 
     private void beginTheRescue(Npc kindred) {
@@ -165,10 +179,11 @@ public final class DarkWaterDragon implements Script {
         if (kindred.isDead()) {
             return;
         }
-        final Player rescuer = World.getPlayer(rescues.of(kindred).rescuerHandle);
-        if (rescuer != null) {
-            drops.dropAs(kindred, rescuer, KINDRED_WITH_THE_REWARD);
-        }
+        rescues.of(kindred).rescuerHandles.stream()
+                .map(World::getPlayer)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .ifPresent(rescuer -> drops.dropAs(kindred, rescuer, KINDRED_WITH_THE_REWARD));
         spawns.despawn(kindred);
     }
 }
