@@ -19,91 +19,78 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path to Becoming an Exalted Mercenary (148)
  * @author Gnacik
  * @version 2010-09-30 Based on official server Franz
  */
-public class Q00148_PathtoBecominganExaltedMercenary extends Quest {
+@RequiredArgsConstructor
+public final class Q00148_PathtoBecominganExaltedMercenary implements Script {
     // NPCs
-    private static final int[] MERC = {36481, 36482, 36483, 36484, 36485, 36486, 36487, 36488, 36489};
+    private static final int[] MERCENARY_CAPTAINS = {36481, 36482, 36483, 36484, 36485, 36486, 36487, 36488, 36489};
 
     // Items
     private static final int ELITE_CERTIFICATE = 13767;
     private static final int TOP_ELITE_CERTIFICATE = 13768;
 
-    public Q00148_PathtoBecominganExaltedMercenary() {
-        super(148);
-        addStartNpc(MERC);
-        addTalkId(MERC);
-    }
+    private static final int FIGHT = 1;
+    private static final int ENEMIES_SLAIN = 2;
+    private static final int CATAPULTS_DESTROYED = 3;
+    private static final int BOTH_DONE = 4;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 148);
+
+        for (int captain : MERCENARY_CAPTAINS) {
+            quest.start(captain)
+                    .requires(Q00148_PathtoBecominganExaltedMercenary::holdsNoCastle, "castle.htm")
+                    .requires(this::isEliteMercenary, "exalted-00.htm")
+                    .offer(player -> items.has(player, ELITE_CERTIFICATE) ? "exalted-01.htm" : "exalted-00a.htm")
+                    .link("exalted-00b.htm", this::replaceLostCertificate)
+                    .pages("exalted-02.htm")
+                    .accept("exalted-03.htm");
+            quest.talk(captain)
+                    .atStep(FIGHT, ENEMIES_SLAIN, CATAPULTS_DESTROYED)
+                    .open("exalted-04.htm");
+            quest.talk(captain).atStep(BOTH_DONE).run(this::certify);
         }
-
-        if (event.equalsIgnoreCase("exalted-00b.htm")) {
-            if (!qs.isCreated() || hasQuestItems(player, ELITE_CERTIFICATE)) {
-                return null;
-            }
-
-            giveItems(player, ELITE_CERTIFICATE, 1);
-        } else if (event.equalsIgnoreCase("exalted-03.htm")) {
-            qs.startQuest();
-        }
-
-        return htmltext;
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                final QuestState prev =
-                        player.getQuestState(Q00147_PathtoBecominganEliteMercenary.class.getSimpleName());
-                if ((player.getClan() != null) && (player.getClan().getCastleId() > 0)) {
-                    htmltext = "castle.htm";
-                } else if (hasQuestItems(player, ELITE_CERTIFICATE)) {
-                    htmltext = "exalted-01.htm";
-                } else {
-                    if ((prev != null) && prev.isCompleted()) {
-                        htmltext = "exalted-00a.htm";
-                    } else {
-                        htmltext = "exalted-00.htm";
-                    }
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.getCond() < 4) {
-                    htmltext = "exalted-04.htm";
-                } else if (qs.isCond(4)) {
-                    takeItems(player, ELITE_CERTIFICATE, -1);
-                    giveItems(player, TOP_ELITE_CERTIFICATE, 1);
-                    qs.exitQuest(false);
-                    htmltext = "exalted-05.htm";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-        }
+    private static boolean holdsNoCastle(Player player) {
+        return (player.getClan() == null) || (player.getClan().getCastleId() == 0);
+    }
 
-        return htmltext;
+    private boolean isEliteMercenary(Player player) {
+        return items.has(player, ELITE_CERTIFICATE)
+                || quests.of(player, Q00147_PathtoBecominganEliteMercenary.class)
+                        .isCompleted();
+    }
+
+    private String replaceLostCertificate(Player player) {
+        if (!items.has(player, ELITE_CERTIFICATE)) {
+            items.give(player, ELITE_CERTIFICATE, 1);
+        }
+        return "exalted-00b.htm";
+    }
+
+    private void certify(QuestTalk talk) {
+        items.takeAll(talk.player(), ELITE_CERTIFICATE);
+        items.give(talk.player(), TOP_ELITE_CERTIFICATE, 1);
+        talk.progress().finishQuietly();
+        talk.open("exalted-05.htm");
     }
 }

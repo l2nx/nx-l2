@@ -101,8 +101,8 @@ public final class QuestProgress {
         state().exitQuest(daily ? QuestType.DAILY : QuestType.ONE_TIME, true);
     }
 
-    /** As {@link #finish}, without the sound of a finished quest: the player failed and has no second try, or none today. */
-    public void fail() {
+    /** As {@link #finish}, without the sound of a finished quest. */
+    public void finishQuietly() {
         state().exitQuest(daily ? QuestType.DAILY : QuestType.ONE_TIME, false);
     }
 

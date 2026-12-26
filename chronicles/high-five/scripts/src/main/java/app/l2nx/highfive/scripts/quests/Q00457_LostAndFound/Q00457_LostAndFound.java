@@ -245,7 +245,7 @@ public final class Q00457_LostAndFound implements Script {
             final QuestProgress progress = quests.of(player, getClass());
             if (progress.isStarted() && isTheirs(gumiel, progress)) {
                 speech.whisper(gumiel, player, line);
-                progress.fail();
+                progress.finishQuietly();
             }
         }
 
