@@ -125,6 +125,13 @@ public final class ReflectionScope<R> {
         }
     }
 
+    /** Looks like the wall until a skill finds it; only a door with {@code stealth="true"} in its data can be found. */
+    public void hideDoor(WorldObject inside, int doorId) {
+        final Door door = doorOf(inside, doorId);
+        door.setMeshIndex(2);
+        door.broadcastStatusUpdate();
+    }
+
     private Door doorOf(WorldObject inside, int doorId) {
         final Door door = reflectionOf(inside).getDoor(doorId);
         if (door == null) {
@@ -167,10 +174,9 @@ public final class ReflectionScope<R> {
     }
 
     /**
-     * As {@link #enterTogether(Player, List, Location, Predicate, EntryRule...)}, for a dungeon that lets those who come back in where the
-     * others are by now.
+     * As {@link #enterTogether(Player, List, Location, Predicate, EntryRule...)}.
      *
-     * @param place asked of the state of the reflection they go into, a fresh one for a new group
+     * @param place asked once for each who enters, of the state of the reflection they go into, a fresh one for a new group
      */
     public EntryOutcome enterTogether(
             Player leader,
@@ -182,7 +188,10 @@ public final class ReflectionScope<R> {
                 leader,
                 group,
                 templateId,
-                run -> place.apply(states.of(InstanceManager.getInstance().lifeOf(run.getInstanceId()))),
+                run -> {
+                    final R state = states.of(InstanceManager.getInstance().lifeOf(run.getInstanceId()));
+                    return () -> place.apply(state);
+                },
                 mayBegin,
                 rules);
     }

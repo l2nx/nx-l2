@@ -6,7 +6,9 @@ package app.l2nx.highfive.reflection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -16,6 +18,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -30,6 +33,7 @@ import app.l2nx.highfive.script.ScriptState;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +44,8 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -98,6 +104,18 @@ class ReflectionScopeTest {
     }
 
     @Test
+    void hideDoor_shouldMakeItLookLikeTheWall_andTellItsViewers() {
+        final Door door = mock(Door.class);
+        when(reflection.getDoor(DOOR)).thenReturn(door);
+
+        scope.hideDoor(inside, DOOR);
+
+        final InOrder order = inOrder(door);
+        order.verify(door).setMeshIndex(2);
+        order.verify(door).broadcastStatusUpdate();
+    }
+
+    @Test
     void enterTogether_shouldLeadWhoComesBack_whereTheOthersAreByNow() {
         final ReflectionScope<AtomicInteger> rooms =
                 new ReflectionScope<>(137, ScriptState.of(AtomicInteger.class, AtomicInteger::new));
@@ -117,6 +135,34 @@ class ReflectionScopeTest {
 
         assertThat(outcome).isEqualTo(EntryOutcome.RETURNED);
         verify(player).teleToLocation(new Location(4, 0, 0), REFLECTION, 0);
+    }
+
+    @Test
+    void enterTogether_shouldAskTheStateOfTheRunForEachMember_alsoWhenItHasClosedBeforeTheTurnOfOne() {
+        final ReflectionScope<AtomicInteger> entrances =
+                new ReflectionScope<>(137, ScriptState.of(AtomicInteger.class, AtomicInteger::new));
+        final Player leader = mock(Player.class);
+        final Player second = mock(Player.class);
+        when(reflection.getId()).thenReturn(REFLECTION);
+        when(InstanceManager.getInstance().createDynamicInstance(137)).thenReturn(reflection);
+        final Life life = Lives.begin();
+        when(InstanceManager.getInstance().lifeOf(REFLECTION)).thenReturn(life);
+        final ArgumentCaptor<Consumer<Player>> turn = ArgumentCaptor.captor();
+
+        try (MockedStatic<Reentries> _ = mockStatic(Reentries.class);
+                MockedStatic<Parting> partings = mockStatic(Parting.class)) {
+            WorldLoopExtension.runInPass(() -> entrances.enterTogether(
+                    leader,
+                    List.of(leader, second),
+                    entrance -> new Location(entrance.incrementAndGet(), 0, 0),
+                    _ -> true));
+            partings.verify(() -> Parting.sendAway(any(), any(), turn.capture()));
+        }
+        when(InstanceManager.getInstance().lifeOf(REFLECTION)).thenAnswer(_ -> Lives.begin());
+        WorldLoopExtension.runInPass(() -> turn.getValue().accept(second));
+
+        verify(leader).teleToLocation(new Location(1, 0, 0), REFLECTION, 0);
+        verify(second).teleToLocation(new Location(2, 0, 0), REFLECTION, 0);
     }
 
     @ParameterizedTest(name = "template of the own run: {0}")

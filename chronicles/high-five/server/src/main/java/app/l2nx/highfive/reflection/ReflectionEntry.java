@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public final class ReflectionEntry {
 
@@ -105,15 +106,20 @@ public final class ReflectionEntry {
         }
     }
 
+    /** @param place finds the state of the run once; what it returns is asked for each who enters, also after the run has closed */
     static EntryOutcome enterTogether(
             Player leader,
             List<Player> group,
             int templateId,
-            Function<InstanceWorld, Location> place,
+            Function<InstanceWorld, Supplier<Location>> place,
             Predicate<Player> mayBegin,
             EntryRule... rules) {
         if (hasRun(leader, templateId)) {
-            enter(leader, templateId, _ -> false, (_, run, _) -> arriveAt(place.apply(run), run, leader));
+            enter(
+                    leader,
+                    templateId,
+                    _ -> false,
+                    (_, run, _) -> arriveAt(place.apply(run).get(), run, leader));
             return EntryOutcome.RETURNED;
         }
         if (!mayBegin.test(leader)) {
@@ -129,12 +135,12 @@ public final class ReflectionEntry {
         group.forEach(ReflectionEntry::forgetTheEmptyRun);
         enter(leader, templateId, _ -> true, (_, run, _) -> {
             group.forEach(run::addAllowed);
-            final Location first = place.apply(run);
-            arriveAt(first, run, leader);
+            final Supplier<Location> next = place.apply(run);
+            arriveAt(next.get(), run, leader);
             Parting.sendAway(
                     group.stream().filter(member -> member != leader).toList(),
                     run::isAllowed,
-                    member -> arriveAt(first, run, member));
+                    member -> arriveAt(next.get(), run, member));
         });
         return EntryOutcome.NEW;
     }

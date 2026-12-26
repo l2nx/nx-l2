@@ -6,20 +6,25 @@ package app.l2nx.highfive.script;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -56,5 +61,32 @@ class ScenesTest {
         });
 
         assertThat(isShown).isTrue();
+    }
+
+    @Test
+    void hide_shouldMakeTheNpcInvisible_untilItIsShown() {
+        final Npc npc = mock(Npc.class);
+
+        WorldLoopExtension.runInPass(() -> new Scenes().hide(npc));
+        verify(npc).setInvisible(true);
+
+        WorldLoopExtension.runInPass(() -> new Scenes().show(npc));
+        verify(npc).setInvisible(false);
+    }
+
+    @Test
+    void takeFightingPose_shouldRaiseTheWeapon_andLeaveItsEndToTheServer() {
+        final Npc npc = mock(Npc.class);
+        final AttackStanceTaskManager stances = mock(AttackStanceTaskManager.class);
+
+        try (MockedStatic<AttackStanceTaskManager> managers = mockStatic(AttackStanceTaskManager.class);
+                MockedStatic<Replication> replication = mockStatic(Replication.class)) {
+            managers.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
+
+            new Scenes().takeFightingPose(npc);
+
+            verify(stances).addAttackStanceTask(npc);
+            replication.verify(() -> Replication.emit(npc, AttackStanceChanged.begun(npc)));
+        }
     }
 }

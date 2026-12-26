@@ -47,8 +47,8 @@ public class Speech {
         World.broadcastToAllOnlinePlayers(line);
     }
 
-    public void whisper(Npc npc, Player player, NpcStringId line) {
-        npc.sayTo(player, ChatType.WHISPER, line);
+    public void whisper(Npc npc, Player player, NpcStringId line, String... parameters) {
+        npc.sayTo(player, ChatType.WHISPER, line, parameters);
     }
 
     public void shout(Npc npc, NpcStringId line, String... parameters) {

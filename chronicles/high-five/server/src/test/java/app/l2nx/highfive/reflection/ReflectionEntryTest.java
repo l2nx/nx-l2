@@ -41,6 +41,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.model.ReentryLocks;
 import app.l2nx.highfive.replication.Replication;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -242,7 +243,7 @@ class ReflectionEntryTest {
 
         private EntryOutcome enter(EntryRule... rules) {
             return WorldLoopExtension.callInPass(
-                    () -> ReflectionEntry.enterTogether(player, group, WANTED, _ -> PLACE, _ -> true, rules));
+                    () -> ReflectionEntry.enterTogether(player, group, WANTED, _ -> () -> PLACE, _ -> true, rules));
         }
 
         @Test
@@ -253,6 +254,19 @@ class ReflectionEntryTest {
             for (Player member : group) {
                 verify(member, times(1)).teleToLocation(PLACE, WANTED, 0);
             }
+        }
+
+        @Test
+        void eachMember_shouldArriveAtAPlaceOfItsOwn() {
+            final Iterator<Location> entrances =
+                    List.of(PLACE, new Location(4, 5, 6), new Location(7, 8, 9)).iterator();
+
+            WorldLoopExtension.runInPass(
+                    () -> ReflectionEntry.enterTogether(player, group, WANTED, _ -> entrances::next, _ -> true));
+
+            verify(player).teleToLocation(PLACE, WANTED, 0);
+            verify(second).teleToLocation(new Location(4, 5, 6), WANTED, 0);
+            verify(third).teleToLocation(new Location(7, 8, 9), WANTED, 0);
         }
 
         @Test
@@ -269,7 +283,7 @@ class ReflectionEntryTest {
         @Test
         void group_shouldStayOutside_whenTheScriptDoesNotLetItBegin() {
             final EntryOutcome outcome = WorldLoopExtension.callInPass(
-                    () -> ReflectionEntry.enterTogether(player, group, WANTED, _ -> PLACE, _ -> false));
+                    () -> ReflectionEntry.enterTogether(player, group, WANTED, _ -> () -> PLACE, _ -> false));
 
             assertThat(outcome).isEqualTo(EntryOutcome.REFUSED);
             nobodyEntered();

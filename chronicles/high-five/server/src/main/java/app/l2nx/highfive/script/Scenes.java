@@ -4,11 +4,14 @@
  */
 package app.l2nx.highfive.script;
 
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -55,5 +58,19 @@ public class Scenes {
     /** Who sees the NPC from now on sees it appear like a summoned one. */
     public void showAsSummoned(Npc npc) {
         SummonAnimation.show(npc);
+    }
+
+    public void hide(Npc npc) {
+        npc.setInvisible(true);
+    }
+
+    public void show(Npc npc) {
+        npc.setInvisible(false);
+    }
+
+    /** The pose ends by itself after 15 seconds. */
+    public void takeFightingPose(Npc npc) {
+        AttackStanceTaskManager.getInstance().addAttackStanceTask(npc);
+        Replication.emit(npc, AttackStanceChanged.begun(npc));
     }
 }

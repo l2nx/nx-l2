@@ -176,6 +176,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a stored date with a timer to it | `dates.runAt(COMES_AT, instant, code)`, and in `whenLoaded` `dates.resume(COMES_AT, code)` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
 | `checkConditions` and `enterInstance` of a party or a command channel | `if (dungeon.enterTogether(leader, parties.partyOf(leader), place, mayBegin, EntryRule.fromLevel(75), EntryRule.near(1000)) == EntryOutcome.NEW)`, then the price, `setExit`, `timers`, the first wave; nobody in two reflections and the reset of the template are asked by itself |
+| an array of entrances, one of them drawn for each who enters | `state -> ...` as the place of `enterTogether`: it is asked once for each who enters |
 | a loop over `getAllInstanceTimes` that compares the names of instances: one run a day over several templates | `EntryRule.noneLocked(TEMPLATE_IDS)` among the rules of `enterTogether`, with all templates of the kind |
 | the level or another condition asked again of who comes back | `if (dungeon.hasRun(player) && ...)` before `enterTogether`, which asks no rule of them |
 | `removeBuffs` of the script with a list of the skills that stay | `<removeBuffs type="WHITELIST">` with these skills in the instance template: the entry does it for player and summon |
@@ -185,9 +186,14 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `npc.getSpawn().stopRespawn()` | `spawns.neverBringBack(npc)` |
 | the same in a loop over the spawns of a room the script has kept | `dungeon.neverBringBack(npc, ids)`: whose body is gone already stays away too |
 | `world.getAliveNpcs(..)`, `world.spawnGroup(..)`, `world.closeDoor(..)`, `world.timers()` | the same of the scope: `countAlive`, `spawnGroup`, `closeDoor`, `timers`, each with something that is inside |
+| `door.setMeshIndex(2)` and `door.setTargetable(false)`: a door that a skill has to find | `dungeon.hideDoor(npc, doorId)`; the data of the door say `stealth="true"` and `targetable="false"` |
 | a scene or a spell for those in the dungeon | `dungeon.playersInside(npc)`; `members` counts those who are outside for now, too |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
+| `teleToLocation(x, y, z, true)` for who stays in the reflection | `movements.teleport(player, place)`, exactly to the place. Not `movements.teleportNear`: it takes the player to the reflection of the place, which is the open world for a place without one |
+| `npc.setInvisible(true)`, `npc.setInvisible(false)` | `scenes.hide(npc)`, `scenes.show(npc)` |
+| `AttackStanceTaskManager.addAttackStanceTask(npc)` with `AttackStanceChanged.begun(npc)` | `scenes.takeFightingPose(npc)`, for 15 seconds |
+| `npc.sayTo(player, ChatType.WHISPER, line, name)` | `speech.whisper(npc, player, line, name)` |
 | `list.add(npc)` in `onSpawn` of an NPC the script brings itself | keep what `spawns.spawn(...)` returns: `spawn` runs a pass later, when the fight may be over |
 | `npc.setRunning()` | `movements.run(npc)` |
 | `sendPacket(SystemMessageId.X)`, `new SystemMessage(SystemMessageId.X)` with `addInt`, `addItemName` … | `player.tell(MessageKey.X)`, `MessageShown.builder(MessageKey.X)` with `number`, `item` … and `build()` |
