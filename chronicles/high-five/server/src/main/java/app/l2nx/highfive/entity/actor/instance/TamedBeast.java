@@ -24,11 +24,8 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
@@ -36,15 +33,12 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.skill.Hits;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -54,17 +48,11 @@ public class TamedBeast extends FeedableBeast {
     private int foodType;
 
     private static final int MAX_DISTANCE_FROM_OWNER = 2000;
-    private static final int MAX_DURATION = 1200000;
     private static final int DURATION_CHECK_INTERVAL = 60000;
-    private static final int DURATION_INCREASE_INTERVAL = 20000;
-    private static final int BUFF_INTERVAL = 5000;
     private static final int PAUSE_BETWEEN_CASTS = 100;
-
-    private int remainingTime = MAX_DURATION;
 
     protected Player owner;
 
-    private ScheduledFuture<?> buffTask = null;
     private ScheduledFuture<?> durationCheckTask = null;
 
     protected boolean freyaBeast;
@@ -74,16 +62,6 @@ public class TamedBeast extends FeedableBeast {
     public TamedBeast(int npcTemplateId) {
         super(NpcData.getInstance().getTemplate(npcTemplateId));
         setInstanceType(InstanceType.TamedBeast);
-    }
-
-    public TamedBeast(int npcTemplateId, Player owner, int foodSkillId, int x, int y, int z) {
-        super(NpcData.getInstance().getTemplate(npcTemplateId));
-        freyaBeast = false;
-        setInstanceType(InstanceType.TamedBeast);
-        Health.fill(this);
-        setOwner(owner);
-        setFoodType(foodSkillId);
-        spawnMe(x, y, z);
     }
 
     public TamedBeast(int npcTemplateId, Player owner, int food, int x, int y, int z, boolean isFreyaBeast) {
@@ -104,16 +82,6 @@ public class TamedBeast extends FeedableBeast {
         return foodType;
     }
 
-    public int getRemainingTime() {
-        WorldPartition.assertOwner();
-        return remainingTime;
-    }
-
-    public void setRemainingTime(int remainingTime) {
-        WorldPartition.assertOwner();
-        this.remainingTime = remainingTime;
-    }
-
     public Player getOwner() {
         WorldPartition.assertOwner();
         return owner;
@@ -122,14 +90,6 @@ public class TamedBeast extends FeedableBeast {
     public boolean isFreyaBeast() {
         WorldPartition.assertOwner();
         return freyaBeast;
-    }
-
-    public void onReceiveFood() {
-        WorldPartition.assertOwner();
-        remainingTime += DURATION_INCREASE_INTERVAL;
-        if (remainingTime > MAX_DURATION) {
-            remainingTime = MAX_DURATION;
-        }
     }
 
     public void setFoodType(int foodItemId) {
@@ -158,10 +118,6 @@ public class TamedBeast extends FeedableBeast {
         }
 
         getAI().stopFollow();
-        if (buffTask != null) {
-            buffTask.cancel(true);
-        }
-
         if (durationCheckTask != null) {
             durationCheckTask.cancel(true);
         }
@@ -170,11 +126,9 @@ public class TamedBeast extends FeedableBeast {
             owner.removeTrainedBeast(this);
         }
 
-        buffTask = null;
         durationCheckTask = null;
         owner = null;
         foodType = 0;
-        remainingTime = 0;
         return true;
     }
 
@@ -202,7 +156,7 @@ public class TamedBeast extends FeedableBeast {
                         .schedule(
                                 () -> {
                                     if (owner != null) {
-                                        sitCastAndFollow(skill, owner);
+                                        sitCastAndFollow(skill);
                                     }
                                 },
                                 delay,
@@ -224,25 +178,6 @@ public class TamedBeast extends FeedableBeast {
             owner.addTrainedBeast(this);
 
             getAI().startFollow(this.owner, 100);
-            if (!freyaBeast) {
-                int totalBuffsAvailable = 0;
-                for (Skill skill : getTemplate().getSkills().values()) {
-                    if (skill.isContinuous() && !skill.isDebuff()) {
-                        totalBuffsAvailable++;
-                    }
-                }
-
-                if (buffTask != null) {
-                    buffTask.cancel(true);
-                }
-
-                buffTask = WorldPartition.loop()
-                        .scheduleAtFixedRate(
-                                new CheckOwnerBuffs(this, totalBuffsAvailable),
-                                BUFF_INTERVAL,
-                                BUFF_INTERVAL,
-                                TimeUnit.MILLISECONDS);
-            }
         } else {
             deleteMe();
         }
@@ -251,22 +186,18 @@ public class TamedBeast extends FeedableBeast {
     @Override
     public boolean deleteMe() {
         WorldPartition.assertOwner();
-        if (buffTask != null) {
-            buffTask.cancel(true);
+        if (durationCheckTask != null) {
+            durationCheckTask.cancel(true);
         }
-
-        durationCheckTask.cancel(true);
 
         if (owner != null) {
             owner.removeTrainedBeast(this);
         }
 
         setTarget(null);
-        buffTask = null;
         durationCheckTask = null;
         owner = null;
         foodType = 0;
-        remainingTime = 0;
 
         return super.deleteMe();
     }
@@ -280,54 +211,14 @@ public class TamedBeast extends FeedableBeast {
 
         if (!owner.isInsideRadius3D(this, MAX_DISTANCE_FROM_OWNER)) {
             getAI().startFollow(owner);
-            return;
-        }
-
-        if (owner.isDead() || freyaBeast) {
-            return;
-        }
-
-        if (isCastingNow()) {
-            return;
-        }
-
-        final float hPRatio = ((float) owner.getCurrentHp()) / owner.getMaxHp();
-
-        if (hPRatio >= 0.8) {
-            for (Skill skill : getTemplate().getSkills().values()) {
-                if (skill.isDebuff()
-                        && (ClockBridge.random().nextInt(3) < 1)
-                        && ((attacker != null) && attacker.isAffectedBySkill(skill.getId()))) {
-                    sitCastAndFollow(skill, attacker);
-                }
-            }
-        }
-
-        // Between 80% and 50% HP it deliberately does nothing, so MP can regenerate.
-        else if (hPRatio < 0.5) {
-            int chance = 1;
-            if (hPRatio < 0.25) {
-                chance = 2;
-            }
-
-            for (Skill skill : getTemplate().getSkills().values()) {
-                if ((ClockBridge.random().nextInt(5) < chance)
-                        && skill.hasEffectType(
-                                EffectType.CPHEAL,
-                                EffectType.HEAL,
-                                EffectType.MANAHEAL_BY_LEVEL,
-                                EffectType.MANAHEAL_PERCENT)) {
-                    sitCastAndFollow(skill, owner);
-                }
-            }
         }
     }
 
-    protected void sitCastAndFollow(Skill skill, Creature target) {
+    protected void sitCastAndFollow(Skill skill) {
         stopMove(null);
         getAI().setIntentionIdle();
 
-        setTarget(target);
+        setTarget(owner);
         doCast(skill);
         getAI().setIntentionFollow(owner);
     }
@@ -341,102 +232,13 @@ public class TamedBeast extends FeedableBeast {
 
         @Override
         public void run() {
-            final int foodTypeSkillId = tamedBeast.getFoodType();
             final Player owner = tamedBeast.getOwner();
-            Item item = null;
-            if (tamedBeast.freyaBeast) {
-                item = owner.getInventory().getItemByItemId(foodTypeSkillId);
-                if ((item != null) && Items.charge(ItemProcessType.DESTROY, owner, item, 1, tamedBeast)) {
-                    Replication.emit(tamedBeast, GestureShown.of(tamedBeast, 3));
-                } else {
-                    tamedBeast.deleteMe();
-                }
+            final Item food = owner.getInventory().getItemByItemId(tamedBeast.getFoodType());
+            if ((food != null) && Items.charge(ItemProcessType.DESTROY, owner, food, 1, tamedBeast)) {
+                Replication.emit(tamedBeast, GestureShown.of(tamedBeast, 3));
             } else {
-                tamedBeast.setRemainingTime(tamedBeast.getRemainingTime() - DURATION_CHECK_INTERVAL);
-
-                if (foodTypeSkillId == 2188) {
-                    item = owner.getInventory().getItemByItemId(6643);
-                } else if (foodTypeSkillId == 2189) {
-                    item = owner.getInventory().getItemByItemId(6644);
-                }
-
-                if ((item != null) && (item.getCount() >= 1)) {
-                    final WorldObject oldTarget = owner.getTarget();
-                    owner.setTarget(tamedBeast);
-
-                    Hits.hit(
-                            owner,
-                            SkillData.getInstance().getSkill(foodTypeSkillId, 1),
-                            Collections.singletonList(tamedBeast));
-                    owner.setTarget(oldTarget);
-                } else {
-                    // No food: despawn, unless newly spawned (those get a 5 minute grace period).
-                    if (tamedBeast.getRemainingTime() < (MAX_DURATION - 300000)) {
-                        tamedBeast.setRemainingTime(-1);
-                    }
-                }
-
-                if (tamedBeast.getRemainingTime() <= 0) {
-                    tamedBeast.deleteMe();
-                }
+                tamedBeast.deleteMe();
             }
-        }
-    }
-
-    private class CheckOwnerBuffs implements Runnable {
-        private final TamedBeast tamedBeast;
-        private final int numBuffs;
-
-        CheckOwnerBuffs(TamedBeast tamedBeast, int numBuffs) {
-            this.tamedBeast = tamedBeast;
-            this.numBuffs = numBuffs;
-        }
-
-        @Override
-        public void run() {
-            final Player owner = tamedBeast.getOwner();
-
-            if ((owner == null) || !owner.isOnline()) {
-                deleteMe();
-                return;
-            }
-
-            if (!isInsideRadius3D(owner, MAX_DISTANCE_FROM_OWNER)) {
-                getAI().startFollow(owner);
-                return;
-            }
-
-            if (owner.isDead()) {
-                return;
-            }
-
-            if (isCastingNow()) {
-                return;
-            }
-
-            int totalBuffsOnOwner = 0;
-            int i = 0;
-            final int rand = numBuffs > 0 ? ClockBridge.random().nextInt(numBuffs) : 0;
-            Skill buffToGive = null;
-
-            for (Skill skill : tamedBeast.getTemplate().getSkills().values()) {
-                if (skill.isContinuous() && !skill.isDebuff()) {
-                    if (i++ == rand) {
-                        buffToGive = skill;
-                    }
-
-                    if (owner.isAffectedBySkill(skill.getId())) {
-                        totalBuffsOnOwner++;
-                    }
-                }
-            }
-
-            // Casts when the owner has fewer than two thirds of the available buffs.
-            if (((numBuffs * 2) / 3) > totalBuffsOnOwner) {
-                tamedBeast.sitCastAndFollow(buffToGive, owner);
-            }
-
-            getAI().setIntentionFollow(tamedBeast.getOwner());
         }
     }
 

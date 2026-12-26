@@ -243,7 +243,7 @@ Sub-features: feedable beast AI · beast spice item · tamed beast following · 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/{TamedBeast,FeedableBeast}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/BeastFarm/{BeastFarm,FeedableBeasts}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/BeastFarm/Tunatun/Tunatun.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/{TamedBeast,FeedableBeast}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/BeastFarm/BeastFarm.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/BeastFarm/Tunatun/Tunatun.java`
 - `mobius-il:dist/game/data/scripts/ai/areas/BeastFarm`, `mobius-il:dist/game/data/scripts/handlers/items/BeastSpice.java`, `mobius-il:dist/game/data/spawns/Rune/BeastFarm.xml`
 - `acis:**/BeastSpices.java` (found by file name)
 
