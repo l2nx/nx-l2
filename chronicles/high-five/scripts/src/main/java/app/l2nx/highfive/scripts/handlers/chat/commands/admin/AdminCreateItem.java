@@ -337,14 +337,16 @@ public class AdminCreateItem implements IAdminCommandHandler {
         }
 
         ValueDeed.changes(target);
+        final long before = countHeld(target, id);
         ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
+        final long arrived = countHeld(target, id) - before;
         if (activeChar != target) {
-            target.sendMessage("Admin spawned " + num + " " + template.getName() + " in your inventory.");
+            target.sendMessage("Admin spawned " + arrived + " " + template.getName() + " in your inventory.");
         }
 
         target.getInventory().show(false);
 
-        activeChar.sendSysMessage("You have spawned " + num + " " + template.getName() + "(" + id + ") in "
+        activeChar.sendSysMessage("You have spawned " + arrived + " " + template.getName() + "(" + id + ") in "
                 + target.getName() + " inventory.");
     }
 
@@ -360,7 +362,9 @@ public class AdminCreateItem implements IAdminCommandHandler {
         }
 
         ValueDeed.changes(target);
+        final long before = countHeld(target, id);
         final Item item = ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
+        final long arrived = countHeld(target, id) - before;
         if ((item != null) && item.isEnchantable() && (enchant > 0)) {
             item.setEnchantLevel(
                     GameSettings.ENCHANT.get().overEnchantedTakenAway()
@@ -371,13 +375,20 @@ public class AdminCreateItem implements IAdminCommandHandler {
         }
 
         if (activeChar != target) {
-            target.sendMessage("Admin spawned " + num + " " + template.getName() + " in your inventory.");
+            target.sendMessage("Admin spawned " + arrived + " " + template.getName() + " in your inventory.");
         }
 
         target.getInventory().show(false);
 
-        activeChar.sendSysMessage("You have spawned " + num + " " + template.getName() + "(" + id + ") in "
+        activeChar.sendSysMessage("You have spawned " + arrived + " " + template.getName() + "(" + id + ") in "
                 + target.getName() + " inventory.");
+    }
+
+    /** With the pending stacks: what is given merges into them too. */
+    private static long countHeld(Player target, int id) {
+        final List<Item> items = new ArrayList<>();
+        target.getInventory().collectItemsIncludingPending(items, item -> item.getId() == id);
+        return items.stream().mapToLong(Item::getCount).sum();
     }
 
     public int getMaxEnchant(Item itemInstance) {
