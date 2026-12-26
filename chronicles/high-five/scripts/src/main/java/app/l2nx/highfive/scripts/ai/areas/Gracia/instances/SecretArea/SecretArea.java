@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,56 +24,48 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SecretArea;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
 
 /**
- * Secret Area in the Keucereus Fortress instance zone.
+ * The "enter" and "exit" links stand on pages of the quests Birth of the Seed and Light Fragment.
+ *
  * @author Gladicek
  */
-public class SecretArea extends InstanceScript {
-    // NPCs
+public final class SecretArea implements Script {
     private static final int GINBY = 32566;
     private static final int LELRIKIA = 32567;
 
-    // Locations
-    private static final Location[] TELEPORTS = {new Location(-23758, -8959, -5384), new Location(-185057, 242821, 1576)
-    };
+    private static final Location INSIDE = new Location(-23758, -8959, -5384);
+    private static final Location FORTRESS = new Location(-185057, 242821, 1576);
 
-    // Misc
     private static final int TEMPLATE_ID = 117;
-    private static final int ENTER = 0;
-    private static final int EXIT = 1;
 
-    public SecretArea() {
-        addStartNpc(GINBY);
-        addTalkId(GINBY);
-        addTalkId(LELRIKIA);
+    private final Movements movements;
+    private final ReflectionScope<Object> area;
+
+    SecretArea(Reflections reflections, Movements movements) {
+        this.movements = movements;
+        area = reflections.of(TEMPLATE_ID, Object.class, Object::new);
     }
 
     @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
-        }
-
-        teleportPlayer(player, TELEPORTS[ENTER], world.getInstanceId());
+    public void register(ScriptRegistration on) {
+        on.npc(GINBY).link("enter", this::enter);
+        on.npc(LELRIKIA).link("exit", this::exit);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc.getId() == GINBY) && event.equalsIgnoreCase("enter")) {
-            enterInstance(player, TEMPLATE_ID);
-            return "32566-01.html";
-        }
+    private void enter(Click click) {
+        area.enter(click.player(), INSIDE);
+        click.open("32566-01.html");
+    }
 
-        if ((npc.getId() == LELRIKIA) && event.equalsIgnoreCase("exit")) {
-            teleportPlayer(player, TELEPORTS[EXIT], 0);
-            return "32567-01.html";
-        }
-
-        return getNoQuestMsg(player);
+    private void exit(Click click) {
+        movements.teleportNear(click.player(), FORTRESS);
+        click.open("32567-01.html");
     }
 }

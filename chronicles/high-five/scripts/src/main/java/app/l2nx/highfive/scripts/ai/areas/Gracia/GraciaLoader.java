@@ -25,7 +25,6 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.DestroyedTumors.DestroyedTumors;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.EkimusMouth.EkimusMouth;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
@@ -34,7 +33,6 @@ import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityAttack.HeartInfinityAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SecretArea.SecretArea;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.ChamblainsMountedTroop;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.GreatWarriorsMountedTroop;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.SoldiersMountedTroop;
@@ -48,27 +46,17 @@ import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.SoIController.SoIContr
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Gracia class-loader.
  * @author Mobius
  */
 @Slf4j
 public class GraciaLoader {
 
     private static final Class<?>[] SCRIPTS = {
-        // AIs
         EnergySeeds.class,
         Maguen.class,
         DestroyedTumors.class,
-
-        // NPCs
-        EkimusMouth.class,
         Nemo.class,
         ZealotOfShilen.class,
-
-        // Seed of Annihilation
-
-        // Instances
-        SecretArea.class,
         SeedOfDestruction.class,
         ChamblainsMountedTroop.class,
         GreatWarriorsMountedTroop.class,
@@ -80,8 +68,6 @@ public class GraciaLoader {
         HallOfSufferingDefence.class,
         HeartInfinityAttack.class,
         HeartInfinityDefence.class,
-
-        // Vehicles
         AirShipGludioGracia.class,
         KeucereusNorthController.class,
         KeucereusSouthController.class,

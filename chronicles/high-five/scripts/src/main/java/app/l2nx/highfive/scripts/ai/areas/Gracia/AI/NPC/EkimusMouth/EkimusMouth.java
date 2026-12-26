@@ -27,95 +27,58 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.EkimusMouth;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.gracia.SeedOfInfinityStageBegan;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.script.OldScriptEvents;
-import java.util.ArrayList;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.List;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 
-public class EkimusMouth extends Script {
-    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
-
-    // NPC
-    private static final int EKIMUS_MOUTH = 32537;
+@RequiredArgsConstructor
+public final class EkimusMouth implements Script {
+    private static final int OPEN_MOUTH = 32537;
     private static final int CLOSED_MOUTH = 32538;
 
-    private static final Location[] MOUTHS = {
-        new Location(-182996, 206510, -12896, 40959),
-        new Location(-183002, 205944, -12896, 24576),
-        new Location(-183589, 206510, -12896, 57343),
-        new Location(-183586, 205947, -12896, 8192)
-    };
+    private static final List<Location> PLACES = List.of(
+            new Location(-182996, 206510, -12896, 40959),
+            new Location(-183002, 205944, -12896, 24576),
+            new Location(-183589, 206510, -12896, 57343),
+            new Location(-183586, 205947, -12896, 8192));
 
-    private final Mouths mouths = new Mouths();
+    private static final int HALLS_ATTACKED = 1;
+    private static final int HALLS_DEFENDED = 4;
 
-    /** The four that stand at the seed. */
-    static final class Mouths {
-        private final List<Npc> all = new ArrayList<>();
-
-        /** The halls are fought for in the first stage and defended in the fourth. */
-        void show(int stage) {
-            all.forEach(Npc::deleteMe);
-            all.clear();
-            final int npcId = (stage == 1) || (stage == 4) ? EKIMUS_MOUTH : CLOSED_MOUTH;
-            for (Location place : MOUTHS) {
-                all.add(addSpawn(npcId, place));
-            }
-        }
-    }
-
-    public EkimusMouth() {
-        addStartNpc(EKIMUS_MOUTH);
-        addFirstTalkId(EKIMUS_MOUTH);
-        addTalkId(EKIMUS_MOUTH);
-        OldScriptEvents.happened(this, SeedOfInfinityStageBegan.class, this::onStage);
-    }
+    private final SeedOfInfinity seedOfInfinity;
+    private final Spawns spawns;
 
     @Override
-    public void onActivate() {
-        mouths.show(SEED_OF_INFINITY.stage());
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(() -> show(seedOfInfinity.stage()));
+        on.happened(SeedOfInfinityStageBegan.class, began -> show(began.stage()));
+        on.npc(OPEN_MOUTH)
+                .firstTalk("32537.htm")
+                .link("hos_enter", click -> showTheWay(click, "32537-1.htm", "32537-2.htm"))
+                .link("hoe_enter", click -> showTheWay(click, "32537-3.htm", "32537-4.htm"));
     }
 
-    void onStage(SeedOfInfinityStageBegan event) {
-        mouths.show(event.stage());
+    private void show(int stage) {
+        Stream.of(OPEN_MOUTH, CLOSED_MOUTH)
+                .flatMap(kind -> spawns.findAll(kind).stream())
+                .forEach(spawns::despawn);
+        final int kind = (stage == HALLS_ATTACKED) || (stage == HALLS_DEFENDED) ? OPEN_MOUTH : CLOSED_MOUTH;
+        PLACES.forEach(place -> spawns.spawn(kind, place));
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
-            qs = newQuestState(player);
-        }
-
-        if (event.equalsIgnoreCase("hos_enter")) {
-            if (SEED_OF_INFINITY.stage() == 1) {
-                htmltext = "32537-1.htm";
-            } else if (SEED_OF_INFINITY.stage() == 4) {
-                htmltext = "32537-2.htm";
-            }
-        } else if (event.equalsIgnoreCase("hoe_enter")) {
-            if (SEED_OF_INFINITY.stage() == 1) {
-                htmltext = "32537-3.htm";
-            } else if (SEED_OF_INFINITY.stage() == 4) {
-                htmltext = "32537-4.htm";
+    private void showTheWay(Click click, String attackPage, String defencePage) {
+        switch (seedOfInfinity.stage()) {
+            case HALLS_ATTACKED -> click.open(attackPage);
+            case HALLS_DEFENDED -> click.open(defencePage);
+            default -> {
+                // The page was opened before the stage changed: the mouth is closed by now.
             }
         }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
-            qs = newQuestState(player);
-        }
-
-        return "32537.htm";
     }
 }
