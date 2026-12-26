@@ -8,9 +8,9 @@ red before it; the sections 6 and 10 change tests only.
 **Wrong.** `AdminCreateItem.createItem`, both overloads, builds its two texts from the parameter `num`. A bag takes adena only up to
 `l2nx.item.max-adena`, so the game master and the target read a number that never arrived.
 
-**Repair.** Both overloads count the items of this id in the bag of the target before and after `ItemTransfers.give`
-(`getInventoryItemCount(id, -1)`), and both texts name the difference. The item that `give` returns does not say it: it is the whole stack,
-or the last of several single items. Nothing arrived: the texts say 0.
+**Repair.** Both overloads count the items of this id in the bag of the target before and after `ItemTransfers.give`, with the pending stacks
+(`collectItemsIncludingPending`), since what is given merges into them too, and both texts name the difference.
+The item that `give` returns does not say it: it is the whole stack, or the last of several single items. Nothing arrived: the texts say 0.
 
 The text of `//give_item_to_all` stays: it goes only to a player whose bag took everything, whoever is at the limit is named to the audit.
 
@@ -30,13 +30,15 @@ for the game master's own bag, so no test reaches the text to a target in that o
 
 **Repair.**
 
-- `RespawnTask.run` does nothing unless the arena is taken by a match (`battleNow`) and still has the player (`players`). That is asked at
+- `RespawnTask.run` does nothing unless the arena is taken by a match (`battleNow`) and has the player among those it gathered. That is asked at
   every step, so the messages of the countdown end with the match too. `battleNow` holds from the gathering in the waiting room to the end of
   the match. `activeNow` begins only 11 seconds later: who died in between would lose the countdown and lie dead through the whole match, as
   the match closes the restart points.
 - `endEvent` closes the doors of both lists itself. `changeDoorStatus` then only turns them during a match and loses its parameter.
 - `endEvent` calls `respawnEffects` for each participant in place of `removeAllEffects`. It does the same and raises the dead as well,
   before the player is moved out.
+- `removePlayer` opens the restart points again (`RestartPoints.reopen`): the match has closed them, and who leaves the arena before
+  its end has to be able to get up as everybody else does.
 
 > 🤖 Machine decision, 2026-12-25: the end of the match raises the fallen, instead of leaving them dead outside the arena. The arena raises
 > its fallen itself, and until now the late countdown did it after the match; without this the repair would take the resurrection away. Not

@@ -27,6 +27,13 @@ Rejected:
 - To check first and refuse: the ward has left the hands of the player before the call, so a refusal would lose it.
 - To pay without a message: nobody would hear of the capture, which is half of the issue.
 
+**Also repaired here: the channel after a missed war.** A war that was over by the time the server came up again opened the territory channel at
+its end and never closed it. `endTerritoryWar`, which both ends of a war call, now schedules the close 10 minutes later. The close leaves the
+channel alone when the next war has opened its own by then. `TerritoryWarManagerTest.TakeUp` holds both.
+
+> 🤖 Machine decision, 2026-12-26: the channel is repaired together with the ward, instead of in a task of its own: it is the same class, and
+> the repair is one moved line and one check. Not validated by a human.
+
 ## 2. A ward left in the hands of its carrier (#888)
 
 **Wrong.** `PlayerWorldEntry.enterWorld` takes away the flag of a fortress siege, item 9819 (line 491), and no territory ward, items 13560

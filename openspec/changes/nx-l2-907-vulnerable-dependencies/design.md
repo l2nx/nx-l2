@@ -13,7 +13,7 @@ need them); waiting for grpc and Netty (no date).
 
 | Library | Where | Why there |
 | --- | --- | --- |
-| guava | `nx-l2.java-conventions`, on `implementation` | every project that gets grpc gets the constraint; the flavour (`-jre`) stays the one resolved today |
+| guava | `nx-l2.java-conventions`, on `api` | every project that gets grpc gets the constraint; on `api`, because the test fixtures of a project see only its api side and would keep the old version on their compile classpath; the flavour is `-jre`: the login server has it already, the high-five server moves to it from `-android`, which grpc brings |
 | `bcprov-jdk18on`, `bcpkix-jdk18on`, `bcutil-jdk18on` | `libs/gslink/build.gradle.kts`, on `testImplementation`, version `bouncycastle` of the catalog | only its tests bring the old ones; the three modules of Bouncy Castle are released together and stay at one version |
 | plexus-utils, commons-lang3 | `build-logic/build.gradle.kts`, on `implementation` | they are on the classpath of the plugins only |
 

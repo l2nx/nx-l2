@@ -350,8 +350,9 @@ for a new look the whisper `TRANSMOG_COLLECTED`.
   after it those from 16(n - 1) on: the second 16 to 31, the third 32 to 47. So the look 16 stands on two pages, and with 32, 48 and so on the last
   look stands on none. That stays.
 
-> 🤖 Machine decision, 2026-12-26: the looks are listed in the order they were collected, instead of the order of a hash table. Not validated by a
-> human.
+> 🤖 Machine decision, 2026-12-26: the looks the character entered the game with are listed by item id, then the new ones in the order they were
+> collected, instead of the order of a hash table. The order of collecting is not stored, so after the next entry all of them stand by item id. Not
+> validated by a human.
 
 > 🤖 Machine decision, 2026-12-26: links by the place on the page, instead of ids in the link: they can be registered, and the page belongs to its
 > NPC, so nothing has to guess which one the player talks to. Not validated by a human.
@@ -359,9 +360,9 @@ for a new look the whisper `TRANSMOG_COLLECTED`.
 ## 9. SubClassSkills becomes CertificateCheck
 
 `skill` keeps the certificates (`Certificates`) and the setting (`SkillCheckSettings`), so the check belongs there: `CertificateCheck`, a bean and a
-`PlayerLifecycle`, in `entered`. That is a little later in the same step of the world, and still before the client gets the list of its skills. It
-also runs for the characters that sell or play on after a restart; the script saw them only when their player came back. Nothing with the setting
-off, nor for a game master unless `game-masters` is on.
+`PlayerLifecycle`, in `entered`. That is a little later in the same step of the world, and still before the client gets the list of its skills.
+Characters that the server restores after a restart to sell or play on offline are skipped there and checked when their player enters, as with the
+old script. Nothing with the setting off, nor for a game master unless `game-masters` is on.
 
 - **With a subclass in play:** each learned skill of a certificate is written to the audit log, and forgotten with `takes-away`.
 - **With the main class in play** the record is held against what the character has:

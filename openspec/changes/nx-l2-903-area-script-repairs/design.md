@@ -28,7 +28,8 @@ A captain that has called its knight may still cry out in training; a cry has no
 ## 3. Monastery of Silence: the Ascetic (#904)
 
 After the 20 seconds the Ascetic stops watching, whether its 3 % came or not, so the next blow of the player it hates most makes it watch
-again. Nothing else changes: the chance, the skill, and the way by the aggression range.
+again. It also stops at once when the watched player leaves the game, because the timer ends with that player.
+Nothing else changes: the chance, the skill, and the way by the aggression range.
 
 ## 4. Secret Area: the page of the entry (#906)
 

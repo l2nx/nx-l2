@@ -511,6 +511,8 @@ Of these dungeons:
 - Nornil's Garden: the gates with a password answer every Kamael of the party who is on quest 179, not only who has talked to the guard outside. The
   word `check` no longer appears in the chat.
 - Nornil's Garden closes 15 seconds later: a template counts from its first check on.
+- The visit to Mother Nornil: her link `Go outside` works only inside the garden. Who has left it by a scroll and clicks the Mother Nornil of the open world is
+  no longer led back to where they came from, as they were while their run was open.
 
 ## 15. How the old behaviour is kept
 
