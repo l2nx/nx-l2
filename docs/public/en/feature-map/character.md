@@ -348,7 +348,7 @@ ID: `character.subclass` · Shared: **partial (IL+HF)**
 
 Add, switch and cancel subclasses at village masters after the Fate's Whisper / Mimir's Elixir quests; subclass
 level limits; skill validation when switching.
-Sub-features: add · change · cancel · quest requirements · race/class restrictions · subclass skill validator (custom).
+Sub-features: add · change · cancel · quest requirements · race/class restrictions · certificate check.
 
 | Chronicle | Present | Builds (evidence)                                                | Difference                                                                                   |
 | --------- | ------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -358,7 +358,7 @@ Sub-features: add · change · cancel · quest requirements · race/class restri
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/playerclass/Subclass.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/subclass/`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Validators/SubClassSkills.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/playerclass/Subclass.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/subclass/`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/skill/CertificateCheck.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/holders/player/SubClassHolder.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/VillageMaster.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Player.java` (`addSubClass(..., isDualClass)`), `mobius-ess:dist/game/config/Player.ini` (`MaxSubclass = 0`)
 
