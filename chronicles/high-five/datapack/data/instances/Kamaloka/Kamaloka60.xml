@@ -1,9 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<instance id="60" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/instance.xsd">
-	<activityTime val="45" />
+<instance id="60" allowRandomWalk="false" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/instance.xsd">
+	<activityTime val="30" />
 	<allowSummon val="false" />
-	<emptyDestroyTime val="5" />
+	<emptyDestroyTime val="300" />
 	<reenter additionStyle="NONE">
 		<reset hour="6" minute="30" />
 	</reenter>
+	<removeBuffs type="WHITELIST">
+		<skill id="4322" /> <!-- Adventurer's Wind Walk -->
+		<skill id="4323" /> <!-- Adventurer's Shield -->
+		<skill id="4324" /> <!-- Adventurer's Bless the Body -->
+		<skill id="4325" /> <!-- Adventurer's Vampiric Rage -->
+		<skill id="4326" /> <!-- Adventurer's Regeneration -->
+		<skill id="4327" /> <!-- Adventurer's Haste -->
+		<skill id="4328" /> <!-- Adventurer's Bless the Soul -->
+		<skill id="4329" /> <!-- Adventurer's Acumen -->
+		<skill id="4330" /> <!-- Adventurer's Concentration -->
+		<skill id="4331" /> <!-- Adventurer's Empower -->
+		<skill id="5632" /> <!-- Adventurer's Haste -->
+		<skill id="5637" /> <!-- Adventurer's Magic Barrier -->
+		<skill id="5950" /> <!-- Birthday Cake -->
+	</removeBuffs>
+	<spawnlist>
+		<group name="boss">
+			<npc id="18558" x="-89183" y="-213564" z="-8100" heading="0" onKillDelay="100" /> <!-- Crimson Hatu Otis -->
+		</group>
+	</spawnlist>
 </instance>
