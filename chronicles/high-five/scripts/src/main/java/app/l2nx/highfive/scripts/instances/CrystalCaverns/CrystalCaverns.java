@@ -27,12 +27,9 @@
 package app.l2nx.highfive.scripts.instances.CrystalCaverns;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -47,7 +44,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -56,7 +52,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -78,35 +73,17 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Crystal Caverns instance zone.<br>
- * TODO: add the retail spawn of Coral Garden when retail data is available<br>
  * TODO: complete the Baylor raid when retail data is available<br>
  * Original sources: theone, L2JEmu, L2JOfficial, L2JFree Contributing authors: TGS, Lantoc, Janiii, Gigiikun, RosT Please maintain consistency between the Crystal Caverns scripts.
  */
 public class CrystalCaverns extends InstanceScript {
-    protected static class CrystalGolem {
-        protected GroundItem foodItem = null;
-        protected boolean atDestination = false;
-        protected Location oldLoc = null;
-    }
-
     @SingleWriter
     static class CCWorld extends InstanceWorld {
-        private Map<Npc, Boolean> npcList1 = new HashMap<>();
-        private Npc tears;
-        private boolean usedInvulSkill = false;
-        private long dragonScaleStart = 0;
-        private int dragonScaleNeed = 0;
         private long endTime = 0;
-        private List<Npc> copys = new ArrayList<>();
-        private Map<Npc, CrystalGolem> crystalGolems = new HashMap<>();
-        private int correctGolems = 0;
         private List<Npc> oracle = new ArrayList<>();
 
         // baylor variables
@@ -123,119 +100,9 @@ public class CrystalCaverns extends InstanceScript {
             endTime = time;
         }
 
-        public Map<Npc, Boolean> getNpcList1() {
-            WorldPartition.assertOwner();
-            return Collections.unmodifiableMap(new LinkedHashMap<>(npcList1));
-        }
-
-        public void putNpcList1(Npc key, Boolean value) {
-            WorldPartition.assertOwner();
-            npcList1.put(key, value);
-        }
-
-        public boolean containsNpcList1(Npc key) {
-            WorldPartition.assertOwner();
-            return npcList1.containsKey(key);
-        }
-
-        public Npc getTears() {
-            WorldPartition.assertOwner();
-            return tears;
-        }
-
-        public void setTears(Npc tears) {
-            WorldPartition.assertOwner();
-            this.tears = tears;
-        }
-
-        public boolean isUsedInvulSkill() {
-            WorldPartition.assertOwner();
-            return usedInvulSkill;
-        }
-
-        public void setUsedInvulSkill(boolean usedInvulSkill) {
-            WorldPartition.assertOwner();
-            this.usedInvulSkill = usedInvulSkill;
-        }
-
-        public long getDragonScaleStart() {
-            WorldPartition.assertOwner();
-            return dragonScaleStart;
-        }
-
-        public void setDragonScaleStart(long dragonScaleStart) {
-            WorldPartition.assertOwner();
-            this.dragonScaleStart = dragonScaleStart;
-        }
-
-        public int getDragonScaleNeed() {
-            WorldPartition.assertOwner();
-            return dragonScaleNeed;
-        }
-
-        public void setDragonScaleNeed(int dragonScaleNeed) {
-            WorldPartition.assertOwner();
-            this.dragonScaleNeed = dragonScaleNeed;
-        }
-
-        public void decrementDragonScaleNeed() {
-            WorldPartition.assertOwner();
-            dragonScaleNeed--;
-        }
-
         public long getEndTime() {
             WorldPartition.assertOwner();
             return endTime;
-        }
-
-        public List<Npc> getCopys() {
-            WorldPartition.assertOwner();
-            return Collections.unmodifiableList(new ArrayList<>(copys));
-        }
-
-        public void addCopys(Npc element) {
-            WorldPartition.assertOwner();
-            copys.add(element);
-        }
-
-        public boolean isCopysEmpty() {
-            WorldPartition.assertOwner();
-            return copys.isEmpty();
-        }
-
-        public void clearCopys() {
-            WorldPartition.assertOwner();
-            copys.clear();
-        }
-
-        public Map<Npc, CrystalGolem> getCrystalGolems() {
-            WorldPartition.assertOwner();
-            return Collections.unmodifiableMap(new LinkedHashMap<>(crystalGolems));
-        }
-
-        public void putCrystalGolems(Npc key, CrystalGolem value) {
-            WorldPartition.assertOwner();
-            crystalGolems.put(key, value);
-        }
-
-        public CrystalGolem getCrystalGolems(Npc key) {
-            WorldPartition.assertOwner();
-            return crystalGolems.get(key);
-        }
-
-        public boolean containsCrystalGolems(Npc key) {
-            WorldPartition.assertOwner();
-            return crystalGolems.containsKey(key);
-        }
-
-        public int getCorrectGolems() {
-            WorldPartition.assertOwner();
-            return correctGolems;
-        }
-
-        public void incrementCorrectGolems() {
-            WorldPartition.assertOwner();
-            correctGolems++;
         }
 
         public List<Npc> getOracle() {
@@ -371,7 +238,6 @@ public class CrystalCaverns extends InstanceScript {
     private static final int WHITE_SEED_OF_EVIL_SHARD = 9597;
     private static final int BLACK_SEED_OF_EVIL_SHARD = 9598;
     private static final int CONTAMINATED_CRYSTAL = 9690;
-    private static final int CRYSTAL_FRAGMENT = 9693;
     private static final int BLUE_CRYSTAL = 9695;
     private static final int RED_CRYSTAL = 9696;
     private static final int CLEAR_CRYSTAL = 9697;
@@ -381,14 +247,10 @@ public class CrystalCaverns extends InstanceScript {
     private static final int ORACLE_GUIDE_2 = 32278;
     private static final int ORACLE_GUIDE_3 = 32280;
     private static final int ORACLE_GUIDE_4 = 32279;
-    private static final int CRYSTALLINE_GOLEM = 32328;
     private static final int GATEKEEPER_LOHAN = 22275;
     private static final int GATEKEEPER_PROVO = 22277;
-    private static final int TEARS = 25534;
-    private static final int TEARS_COPY = 25535;
     private static final int BAYLOR = 29099;
     private static final int ALARM = 18474;
-    private static final int[] CGMOBS = {22311, 22312, 22313, 22314, 22315, 22316, 22317};
 
     // Locations
     private static final Location START_LOC = new Location(143348, 148707, -11972);
@@ -397,54 +259,12 @@ public class CrystalCaverns extends InstanceScript {
     static final int TEMPLATE_ID = 10;
     private static final int MIN_LEVEL = 78;
     private static final int DOOR1 = 24220021;
-    private static final int DOOR2 = 24220024;
-    private static final int DOOR5 = 24220025;
     // @formatter:off
     private static final int[][] ALARMSPAWN = {
         {153572, 141277, -12738},
         {153572, 142852, -12738},
         {154358, 142075, -12738},
         {152788, 142075, -12738}
-    };
-
-    private static int[][] HALL_SPAWNS = {
-        {141842, 152556, -11814, 50449},
-        {141503, 153395, -11814, 40738},
-        {141070, 153201, -11814, 39292},
-        {141371, 152986, -11814, 35575},
-        {141602, 154188, -11814, 24575},
-        {141382, 154719, -11814, 37640},
-        {141376, 154359, -11814, 12054},
-        {140895, 154383, -11814, 37508},
-        {140972, 154740, -11814, 52690},
-        {141045, 154504, -11814, 50674},
-        {140757, 152740, -11814, 39463},
-        {140406, 152376, -11814, 16599},
-        {140268, 152007, -11817, 45316},
-        {139996, 151485, -11814, 47403},
-        {140378, 151190, -11814, 58116},
-        {140521, 150711, -11815, 55997},
-        {140816, 150215, -11814, 53682},
-        {141528, 149909, -11814, 22020},
-        {141644, 150360, -11817, 13283},
-        {142048, 150695, -11815, 5929},
-        {141852, 151065, -11817, 27071},
-        {142408, 151211, -11815, 2402},
-        {142481, 151762, -11815, 12876},
-        {141929, 152193, -11815, 27511},
-        {142083, 151791, -11814, 47176},
-        {141435, 150402, -11814, 41798},
-        {140390, 151199, -11814, 50069},
-        {140557, 151849, -11814, 45293},
-        {140964, 153445, -11814, 56672},
-        {142851, 154109, -11814, 24920},
-        {142379, 154725, -11814, 30342},
-        {142816, 154712, -11814, 33193},
-        {142276, 154223, -11814, 33922},
-        {142459, 154490, -11814, 33184},
-        {142819, 154372, -11814, 21318},
-        {141157, 154541, -11814, 27090},
-        {141095, 150281, -11814, 55186}
     };
 
     // first spawns
@@ -476,18 +296,15 @@ public class CrystalCaverns extends InstanceScript {
         {22285, 147769, 149757, -12132, 34980}
     };
     // @formatter:on
-    private static final int DRAGONSCALETIME = 3000;
     private static final int DRAGONCLAWTIME = 3000;
 
     private CrystalCaverns() {
         addStartNpc(ORACLE_GUIDE_1, ORACLE_GUIDE_4);
         addTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_3, ORACLE_GUIDE_4);
-        addFirstTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_2, ORACLE_GUIDE_4, CRYSTALLINE_GOLEM);
-        addKillId(TEARS, BAYLOR, ALARM);
-        addSkillSeeId(BAYLOR, 25534);
+        addFirstTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_2, ORACLE_GUIDE_4);
+        addKillId(BAYLOR, ALARM);
+        addSkillSeeId(BAYLOR);
         addSpellFinishedId(BAYLOR);
-        addAttackId(TEARS);
-        addKillId(CGMOBS);
     }
 
     @Override
@@ -660,24 +477,6 @@ public class CrystalCaverns extends InstanceScript {
         }
     }
 
-    protected void stopAttack(Player player) {
-        player.setTarget(null);
-        player.abortAttack();
-        player.abortCast();
-        player.breakAttack();
-        player.breakCast();
-        player.getAI().setIntentionIdle();
-        final Summon pet = player.getSummon();
-        if (pet != null) {
-            pet.setTarget(null);
-            pet.abortAttack();
-            pet.abortCast();
-            pet.breakAttack();
-            pet.breakCast();
-            pet.getAI().setIntentionIdle();
-        }
-    }
-
     protected void runOracle(CCWorld world) {
         world.setStatus(0);
 
@@ -688,31 +487,6 @@ public class CrystalCaverns extends InstanceScript {
         world.setStatus(1);
         runFirst(world);
         world.openDoor(DOOR1);
-    }
-
-    protected void runCoral(CCWorld world) {
-        world.setStatus(1);
-        runHall(world);
-        world.openDoor(DOOR2);
-        world.openDoor(DOOR5);
-    }
-
-    protected void runHall(CCWorld world) {
-        world.setStatus(2);
-
-        for (int[] spawn : HALL_SPAWNS) {
-            final Npc mob = addSpawn(
-                    getRandomEntry(CGMOBS),
-                    spawn[0],
-                    spawn[1],
-                    spawn[2],
-                    spawn[3],
-                    false,
-                    0,
-                    false,
-                    world.getInstanceId());
-            world.putNpcList1(mob, false);
-        }
     }
 
     protected void runFirst(CCWorld world) {
@@ -741,8 +515,6 @@ public class CrystalCaverns extends InstanceScript {
         } else if (npc.getId() == 32279) {
             final QuestState qs = player.getQuestState(Q00131_BirdInACage.class.getSimpleName());
             return (qs != null) && !qs.isCompleted() ? "32279-01.htm" : "32279.htm";
-        } else if (npc.getId() == CRYSTALLINE_GOLEM) {
-            player.tell(ActionCancelled.INSTANCE);
         }
 
         return null;
@@ -750,33 +522,11 @@ public class CrystalCaverns extends InstanceScript {
 
     @Override
     public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        boolean doReturn = true;
-        for (WorldObject obj : targets) {
-            if (obj == npc) {
-                doReturn = false;
-            }
-        }
-
-        if (doReturn) {
+        if (!targets.contains(npc) || (skill.getId() != 2360)) {
             return;
         }
 
-        switch (skill.getId()) {
-            case 2360:
-            case 2369: {
-                doReturn = false;
-                break;
-            }
-            default: {
-                doReturn = true;
-            }
-        }
-
-        if (doReturn) {
-            return;
-        }
-
-        if (npc.isInvul() && (npc.getId() == BAYLOR) && (skill.getId() == 2360) && (caster != null)) {
+        if (npc.isInvul() && (caster != null)) {
             if (caster.getParty() == null) {
                 return;
             }
@@ -799,104 +549,6 @@ public class CrystalCaverns extends InstanceScript {
                         world.incrementRaidStatus();
                     }
                 }
-            }
-        } else if (npc.isInvul() && (npc.getId() == TEARS) && (skill.getId() == 2369) && (caster != null)) {
-            final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-            if (tmpworld instanceof CCWorld) {
-                final CCWorld world = (CCWorld) tmpworld;
-                final Party party = caster.getParty();
-                if ((party == null) && !caster.isGM()) {
-                    return;
-                } else if (((world.getDragonScaleStart() + DRAGONSCALETIME) <= ClockBridge.gameMillis())
-                        || (world.getDragonScaleNeed() <= 0)) {
-                    world.setDragonScaleStart(ClockBridge.gameMillis());
-                    world.setDragonScaleNeed(
-                            ((party == null) && caster.isGM())
-                                    ? 0
-                                    : party != null ? (party.getMemberCount() - 1) : 100);
-                } else {
-                    world.decrementDragonScaleNeed();
-                }
-
-                if ((world.getDragonScaleNeed() == 0) && (getRandom(100) < 80)) {
-                    npc.setInvul(false);
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof CCWorld) {
-            final CCWorld world = (CCWorld) tmpworld;
-            if (world.getStatus() != 4) {
-                // Lucky cheater, the code only kicks his/her ass out of the dungeon
-                teleportPlayer(attacker, new Location(149361, 172327, -945), 0);
-                world.removeAllowed(attacker);
-            } else if (world.getTears() != npc) {
-                return;
-            } else if (!world.isCopysEmpty()) {
-                boolean notAOE = true;
-                if ((skill != null)
-                        && ((skill.getTargetType() == TargetType.AREA)
-                                || (skill.getTargetType() == TargetType.FRONT_AREA)
-                                || (skill.getTargetType() == TargetType.BEHIND_AREA)
-                                || (skill.getTargetType() == TargetType.AURA)
-                                || (skill.getTargetType() == TargetType.FRONT_AURA)
-                                || (skill.getTargetType() == TargetType.BEHIND_AURA))) {
-                    notAOE = false;
-                }
-
-                if (notAOE) {
-                    for (Npc copy : world.getCopys()) {
-                        copy.onDecay();
-                    }
-
-                    world.clearCopys();
-                }
-                return;
-            }
-
-            final int maxHp = npc.getMaxHp();
-            final double nowHp = npc.getStatus().getCurrentHp();
-            final int rand = getRandom(1000);
-            if (!npc.isDead() && (nowHp < (maxHp * 0.4)) && (rand < 5)) {
-                final Party party = attacker.getParty();
-                if (party != null) {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player partyMember : members) {
-                            stopAttack(partyMember);
-                        }
-                    }
-                } else {
-                    stopAttack(attacker);
-                }
-
-                final Creature target = npc.getAI().getAttackTarget() instanceof Creature enemy ? enemy : null;
-                for (int i = 0; i < 10; i++) {
-                    final Npc copy = addSpawn(
-                            TEARS_COPY,
-                            npc.getX(),
-                            npc.getY(),
-                            npc.getZ(),
-                            0,
-                            false,
-                            0,
-                            false,
-                            attacker.getInstanceId());
-                    copy.setRunning();
-                    copy.asAttackable().addDamageHate(target, 0, 99999);
-                    copy.getAI().setIntentionAttack(target);
-                    Health.setHp(copy, nowHp);
-                    world.addCopys(copy);
-                }
-            } else if ((nowHp < (maxHp * 0.15))
-                    && !world.isUsedInvulSkill()
-                    && ((rand > 994) || (nowHp < (maxHp * 0.1)))) {
-                world.setUsedInvulSkill(true);
-                npc.setInvul(true);
             }
         }
     }
@@ -922,13 +574,9 @@ public class CrystalCaverns extends InstanceScript {
                 teleportPlayer(player, new Location(153689, 142226, -9750), world.getInstanceId());
             } else if (event.equalsIgnoreCase("EmeraldSteam")
                     && (world.getStatus() == 0)
-                    && world.containsOracle(npc)) {
+                    && world.containsOracle(npc)
+                    && npc.isSpawned()) {
                 runEmerald(world);
-                for (Npc oracle : world.getOracle()) {
-                    oracle.decayMe();
-                }
-            } else if (event.equalsIgnoreCase("CoralGarden") && (world.getStatus() == 0) && world.containsOracle(npc)) {
-                runCoral(world);
                 for (Npc oracle : world.getOracle()) {
                     oracle.decayMe();
                 }
@@ -1073,94 +721,13 @@ public class CrystalCaverns extends InstanceScript {
                         CameraMoved.of(world.getCamera(), 700, -45, 160, 500, 15200)
                                 .inWidescreen());
                 startQuestTimer("baylorMinions", 2000, world.getBaylor(), null);
-            } else if (!event.endsWith("Food")) {
-                return null;
-            } else if (event.equalsIgnoreCase("autoFood")) {
-                if (!world.containsCrystalGolems(npc)) {
-                    world.putCrystalGolems(npc, new CrystalGolem());
-                }
-
-                if ((world.getStatus() != 3)
-                        || !world.containsCrystalGolems(npc)
-                        || (world.getCrystalGolems(npc).foodItem != null)
-                        || world.getCrystalGolems(npc).atDestination) {
-                    return null;
-                }
-
-                final CrystalGolem cryGolem = world.getCrystalGolems(npc);
-                final GroundItem nearest = World.getNearestVisibleObjectInRange(
-                        npc, GroundItem.class, 300, obj -> obj.getId() == CRYSTAL_FRAGMENT);
-                if (nearest != null) {
-                    cryGolem.foodItem = nearest;
-                    startQuestTimer("getFood", 2000, npc, null);
-                } else {
-                    if (getRandom(100) < 5) {
-                        npc.say(ChatType.SHOUT, NpcStringId.AH_I_M_HUNGRY);
-                    }
-
-                    startQuestTimer("autoFood", 2000, npc, null);
-                }
-
-                return null;
-            } else if (!world.containsCrystalGolems(npc) || world.getCrystalGolems(npc).atDestination) {
-                return null;
-            } else if (event.equalsIgnoreCase("backFood")) {
-                if (npc.getAI().getIntention() == Intention.ACTIVE) {
-                    cancelQuestTimer("backFood", npc, null);
-                    npc.getAI().setIntentionIdle();
-                    world.getCrystalGolems(npc).foodItem = null;
-                    startQuestTimer("autoFood", 2000, npc, null);
-                }
-            } else if (event.equalsIgnoreCase("reachFood")) {
-                final CrystalGolem cryGolem = world.getCrystalGolems(npc);
-                int dx;
-                int dy;
-                if ((cryGolem.foodItem == null) || !cryGolem.foodItem.isSpawned()) {
-                    npc.getAI().setIntentionMoveTo(cryGolem.oldLoc);
-                    cancelQuestTimer("reachFood", npc, null);
-                    startQuestTimer("backFood", 2000, npc, null, true);
-                    return null;
-                } else if (npc.getAI().getIntention() == Intention.ACTIVE) {
-                    cryGolem.foodItem.decayMe();
-                    npc.getAI().setIntentionIdle();
-                    cryGolem.foodItem = null;
-                    dx = npc.getX() - 142999;
-                    dy = npc.getY() - 151671;
-                    final int d1 = (dx * dx) + (dy * dy);
-                    dx = npc.getX() - 139494;
-                    dy = npc.getY() - 151668;
-                    final int d2 = (dx * dx) + (dy * dy);
-                    if ((d1 < 10000) || (d2 < 10000)) {
-                        Replication.emit(npc, SkillAnimationPlayed.of(npc, 5441, 1, 1));
-                        cryGolem.atDestination = true;
-                        world.incrementCorrectGolems();
-                        if (world.getCorrectGolems() >= 2) {
-                            world.openDoor(24220026);
-                            world.setStatus(4);
-                        }
-                    } else {
-                        startQuestTimer("autoFood", 2000, npc, null);
-                    }
-
-                    cancelQuestTimer("reachFood", npc, null);
-                }
-
-                return null;
-            } else if (event.equalsIgnoreCase("getFood")) {
-                final CrystalGolem cryGolem = world.getCrystalGolems(npc);
-                final Location newLoc =
-                        new Location(cryGolem.foodItem.getX(), cryGolem.foodItem.getY(), cryGolem.foodItem.getZ(), 0);
-                cryGolem.oldLoc = new Location(npc.getX(), npc.getY(), npc.getZ(), npc.getHeading());
-                npc.getAI().setIntentionMoveTo(newLoc);
-                startQuestTimer("reachFood", 2000, npc, null, true);
-                cancelQuestTimer("getFood", npc, null);
             }
         }
 
         return null;
     }
 
-    private void giveRewards(Player player, int instanceId, int bossCry, boolean isBaylor) {
+    private void giveRewards(Player player, int instanceId) {
         final int num = Math.max((int) GameSettings.RATES.get().drop().chance().monster(), 1);
         final Party party = player.getParty();
         if (party != null) {
@@ -1168,11 +735,6 @@ public class CrystalCaverns extends InstanceScript {
                 party.collectMembers(members);
                 for (Player partyMember : members) {
                     if (partyMember.getInstanceId() == instanceId) {
-                        if (!isBaylor && hasQuestItems(partyMember, CONTAMINATED_CRYSTAL)) {
-                            takeItems(partyMember, CONTAMINATED_CRYSTAL, 1);
-                            giveItems(partyMember, bossCry, 1);
-                        }
-
                         if (getRandom(10) < 5) {
                             giveItems(partyMember, WHITE_SEED_OF_EVIL_SHARD, num);
                         } else {
@@ -1182,11 +744,6 @@ public class CrystalCaverns extends InstanceScript {
                 }
             }
         } else if (player.getInstanceId() == instanceId) {
-            if (!isBaylor && hasQuestItems(player, CONTAMINATED_CRYSTAL)) {
-                takeItems(player, CONTAMINATED_CRYSTAL, 1);
-                giveItems(player, bossCry, 1);
-            }
-
             if (getRandom(10) < 5) {
                 giveItems(player, WHITE_SEED_OF_EVIL_SHARD, num);
             } else {
@@ -1200,51 +757,6 @@ public class CrystalCaverns extends InstanceScript {
         final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
         if (tmpworld instanceof CCWorld) {
             final CCWorld world = (CCWorld) tmpworld;
-            if ((world.getStatus() == 2) && world.containsNpcList1(npc)) {
-                world.putNpcList1(npc, true);
-                for (boolean isDead : world.getNpcList1().values()) {
-                    if (!isDead) {
-                        return;
-                    }
-                }
-
-                world.setStatus(3);
-                world.setTears(addSpawn(TEARS, 144298, 154420, -11854, 32767, false, 0, false, world.getInstanceId()));
-                final CrystalGolem crygolem1 = new CrystalGolem();
-                final CrystalGolem crygolem2 = new CrystalGolem();
-                world.putCrystalGolems(
-                        addSpawn(
-                                CRYSTALLINE_GOLEM,
-                                140547,
-                                151670,
-                                -11813,
-                                32767,
-                                false,
-                                0,
-                                false,
-                                world.getInstanceId()),
-                        crygolem1);
-                world.putCrystalGolems(
-                        addSpawn(
-                                CRYSTALLINE_GOLEM,
-                                141941,
-                                151684,
-                                -11813,
-                                63371,
-                                false,
-                                0,
-                                false,
-                                world.getInstanceId()),
-                        crygolem2);
-                for (Npc crygolem : world.getCrystalGolems().keySet()) {
-                    startQuestTimer("autoFood", 2000, crygolem, null);
-                }
-            } else if ((world.getStatus() == 4) && (npc.getId() == TEARS)) {
-                InstanceManager.getInstance().getInstance(world.getInstanceId()).setDuration(300000);
-                addSpawn(32280, 144312, 154420, -11855, 0, false, 0, false, world.getInstanceId());
-                giveRewards(player, npc.getInstanceId(), CLEAR_CRYSTAL, false);
-            }
-
             if (npc.getId() == ALARM) {
                 world.setAlarm(null);
                 if (world.getBaylor() != null) {
@@ -1262,7 +774,7 @@ public class CrystalCaverns extends InstanceScript {
                 final Instance baylorInstance = InstanceManager.getInstance().getInstance(npc.getInstanceId());
                 baylorInstance.setDuration(300000);
                 startQuestTimer("spawn_oracle", 1000, npc, null);
-                giveRewards(player, npc.getInstanceId(), -1, true);
+                giveRewards(player, npc.getInstanceId());
             }
         }
     }
@@ -1309,9 +821,7 @@ public class CrystalCaverns extends InstanceScript {
         final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
         if (tmpworld instanceof CCWorld) {
             final CCWorld world = (CCWorld) tmpworld;
-            if (npcId == CRYSTALLINE_GOLEM) {
-                return null;
-            } else if (npc.getId() == ORACLE_GUIDE_3) {
+            if (npc.getId() == ORACLE_GUIDE_3) {
                 if ((world.getStatus() < 30) && checkBaylorConditions(player)) {
                     world.clearRaiders();
                     final Party party = player.getParty();
