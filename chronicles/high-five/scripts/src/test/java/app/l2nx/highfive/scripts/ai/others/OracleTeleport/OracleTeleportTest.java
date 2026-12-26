@@ -32,8 +32,12 @@ import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.world.movement.Movements;
 import java.time.Clock;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.random.RandomGenerator;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,11 +99,7 @@ class OracleTeleportTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("app.l2nx.highfive.scripts.ai.others.OracleTeleport.OracleTeleportTest#waysIn")
         void post_shouldSendBackOnce_whereThePlayerCameFrom(int npcId, String link, Location home) {
-            if (link == null) {
-                play.talk(player, npcId);
-            } else {
-                play.click(player, npcId, link);
-            }
+            comeThrough(npcId, link);
             verify(movements, never()).teleport(player, home, 0);
 
             play.click(player, RIFT_POST, "Return");
@@ -109,16 +109,33 @@ class OracleTeleportTest {
             assertNobodyIsRemembered();
         }
 
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("app.l2nx.highfive.scripts.ai.others.OracleTeleport.OracleTeleportTest#waysIn")
+        void return_shouldSetInsideByThePlace(int npcId, String link, Location home, boolean inside) {
+            for (int wayBack : new int[] {RIFT_POST, FESTIVAL_GUIDE}) {
+                for (boolean before : new boolean[] {true, false}) {
+                    comeThrough(npcId, link);
+                    setInside(before);
+
+                    play.click(player, wayBack, "Return");
+
+                    assertThat(isInside())
+                            .as("back to %s by %d, inside before: %s", home, wayBack, before)
+                            .isEqualTo(inside);
+                }
+            }
+        }
+
         @ParameterizedTest
         @ValueSource(ints = {31488, 31489, 31490, 31491, 31492, 31493})
-        void post_shouldLeaveThePlayerInside(int post) {
+        void post_shouldSendBackToTheTown_whereThePlayerIsOutside(int post) {
             play.talk(player, PRIEST_OF_DAWN);
 
             play.click(player, post, "Return");
 
             verify(movements).teleport(player, HOME_OF_THE_PRIEST, 0);
             assertThat(play.pagesOf(player)).containsExactly("rift_back.htm");
-            assertThat(isInside()).isTrue();
+            assertThat(isInside()).isFalse();
         }
 
         @ParameterizedTest
@@ -135,8 +152,8 @@ class OracleTeleportTest {
         }
 
         @ParameterizedTest
-        @ValueSource(ints = {FESTIVAL_GUIDE, RIFT_POST})
-        void unknownPlayer_shouldBeSentToEachPlaceAlike(int npcId) {
+        @CsvSource({FESTIVAL_GUIDE + ", true", FESTIVAL_GUIDE + ", false", RIFT_POST + ", true", RIFT_POST + ", false"})
+        void unknownPlayer_shouldBeSentToEachPlaceAlike_andInsideByThePlace(int npcId, boolean before) {
             final RandomGenerator dice = new RandomGenerator() {
                 private int roll;
 
@@ -150,44 +167,54 @@ class OracleTeleportTest {
                     return roll++ % bound;
                 }
             };
-            WorldLoopExtension.runInPass(() -> SevenSignsDungeon.setInside(player, true));
+            final List<Boolean> insides = new ArrayList<>();
 
             try (FixedClockBinding _ = FixedClockBinding.bind(
                     new SystemGameClock(Clock.fixed(WorldLoopExtension.WALL_START, ZoneOffset.UTC)), () -> dice)) {
-                waysIn().forEach(_ -> play.click(player, npcId, "Return"));
+                waysIn().forEach(_ -> {
+                    setInside(before);
+                    play.click(player, npcId, "Return");
+                    insides.add(isInside());
+                });
             }
 
             final ArgumentCaptor<Location> places = ArgumentCaptor.forClass(Location.class);
             verify(movements, times(64)).teleport(eq(player), places.capture(), eq(0));
-            assertThat(places.getAllValues())
+            assertThat(IntStream.range(0, 64)
+                            .mapToObj(i -> Map.entry(places.getAllValues().get(i), insides.get(i))))
                     .containsExactlyInAnyOrderElementsOf(
-                            waysIn().map(way -> (Location) way.get()[2]).toList());
+                            waysIn().map(way -> Map.entry((Location) way.get()[2], (Boolean) way.get()[3]))
+                                    .toList());
             assertThat(play.pagesOf(player)).hasSize(64).containsOnly("rift_back_unknown.htm");
-            assertThat(isInside()).isFalse();
         }
     }
 
     @Nested
     class Oracles {
         @ParameterizedTest
-        @ValueSource(ints = {31078, 31079, 31080, 31081, 31082, 31083, 31084, 31692, 31694, 31997, 31168})
-        void priestOfDawn_shouldLeadToTheOracleOfDawn(int priest) {
+        @MethodSource("app.l2nx.highfive.scripts.ai.others.OracleTeleport.OracleTeleportTest#priests")
+        void priest_shouldLeadToItsOracle(int priest, Location oracle) {
             play.talk(player, priest);
 
-            assertLedTo(ORACLE_OF_DAWN);
+            assertLedTo(oracle);
+            verify(player).tell(ACCEPTED);
         }
 
         @ParameterizedTest
-        @ValueSource(ints = {31085, 31086, 31087, 31088, 31089, 31090, 31091, 31693, 31695, 31998, 31169})
-        void priestOfDusk_shouldLeadToTheOracleOfDusk(int priest) {
+        @MethodSource("app.l2nx.highfive.scripts.ai.others.OracleTeleport.OracleTeleportTest#priests")
+        void festival_shouldLeadToTheOracleOfTheRememberedPriest(int priest, Location oracle) {
             play.talk(player, priest);
+            clearInvocations(movements, player);
+            setInside(false);
 
-            assertLedTo(ORACLE_OF_DUSK);
+            play.click(player, RIFT_POST, "Festival");
+
+            assertLedTo(oracle);
+            verify(player, never()).tell(ACCEPTED);
         }
 
         private void assertLedTo(Location oracle) {
             verify(movements).teleport(player, oracle, 0);
-            verify(player).tell(ACCEPTED);
             assertThat(isInside()).isTrue();
             assertThat(play.pagesOf(player)).isEmpty();
         }
@@ -205,17 +232,35 @@ class OracleTeleportTest {
             assertThePriestIsRemembered();
         }
 
+        @Test
+        void guide_shouldSendBackToTheTownOfThePriest_afterFestival() {
+            play.talk(player, PRIEST_OF_DAWN);
+            play.click(player, RIFT_POST, "Festival");
+
+            play.click(player, FESTIVAL_GUIDE, "Return");
+
+            verify(movements).teleport(player, HOME_OF_THE_PRIEST, 0);
+        }
+
         @ParameterizedTest
         @ValueSource(ints = {31488, 31489, 31490, 31491, 31492, 31493})
-        void post_shouldNotLeadToTheFestival_alsoWhoCameThroughAnOracle(int post) {
-            play.talk(player, PRIEST_OF_DAWN);
-            clearInvocations(movements);
-
+        void festival_shouldOnlyShowThePage_whenNobodyIsRemembered(int post) {
             play.click(player, post, "Festival");
 
             verify(movements, never()).teleport(any(), any(), anyInt());
             assertThat(play.pagesOf(player)).containsExactly("oracle1.htm");
-            assertThePriestIsRemembered();
+        }
+
+        @ParameterizedTest
+        @CsvSource({GATE_KEEPER + ", " + LINK_OF_THE_GATE_KEEPERS, ZIGGURAT + ", " + LINK_OF_THE_ZIGGURATS})
+        void festival_shouldOnlyShowThePage_whenNoPriestIsRemembered(int npcId, String link) {
+            play.click(player, npcId, link);
+            clearInvocations(movements);
+
+            play.click(player, RIFT_POST, "Festival");
+
+            verify(movements, never()).teleport(any(), any(), anyInt());
+            assertThat(play.pagesOf(player)).endsWith("oracle1.htm");
         }
     }
 
@@ -341,6 +386,18 @@ class OracleTeleportTest {
         when(items.has(player, DIMENSIONAL_FRAGMENT)).thenReturn(fragment);
     }
 
+    private void comeThrough(int npcId, String link) {
+        if (link == null) {
+            play.talk(player, npcId);
+        } else {
+            play.click(player, npcId, link);
+        }
+    }
+
+    private void setInside(boolean inside) {
+        WorldLoopExtension.runInPass(() -> SevenSignsDungeon.setInside(player, inside));
+    }
+
     private boolean isInside() {
         return WorldLoopExtension.callInPass(() -> SevenSignsDungeon.holds(player));
     }
@@ -364,71 +421,79 @@ class OracleTeleportTest {
         assertThat(play.pagesOf(player)).endsWith("rift_back_unknown.htm");
     }
 
+    static Stream<Arguments> priests() {
+        return Stream.concat(
+                IntStream.of(31078, 31079, 31080, 31081, 31082, 31083, 31084, 31692, 31694, 31997, 31168)
+                        .mapToObj(priest -> Arguments.of(priest, ORACLE_OF_DAWN)),
+                IntStream.of(31085, 31086, 31087, 31088, 31089, 31090, 31091, 31693, 31695, 31998, 31169)
+                        .mapToObj(priest -> Arguments.of(priest, ORACLE_OF_DUSK)));
+    }
+
     static Stream<Arguments> waysIn() {
         return Stream.of(
-                Arguments.of(31078, null, new Location(-80555, 150337, -3040)),
-                Arguments.of(31079, null, new Location(-13953, 121404, -2984)),
-                Arguments.of(31080, null, new Location(16354, 142820, -2696)),
-                Arguments.of(31081, null, new Location(83369, 149253, -3400)),
-                Arguments.of(31082, null, new Location(111386, 220858, -3544)),
-                Arguments.of(31083, null, new Location(83106, 53965, -1488)),
-                Arguments.of(31084, null, new Location(146983, 26595, -2200)),
-                Arguments.of(31692, null, new Location(148256, -55454, -2779)),
-                Arguments.of(31694, null, new Location(45664, -50318, -800)),
-                Arguments.of(31997, null, new Location(86795, -143078, -1341)),
-                Arguments.of(31168, null, new Location(115136, 74717, -2608)),
-                Arguments.of(31085, null, new Location(-82368, 151568, -3120)),
-                Arguments.of(31086, null, new Location(-14748, 123995, -3112)),
-                Arguments.of(31087, null, new Location(18482, 144576, -3056)),
-                Arguments.of(31088, null, new Location(81623, 148556, -3464)),
-                Arguments.of(31089, null, new Location(112486, 220123, -3592)),
-                Arguments.of(31090, null, new Location(82819, 54607, -1520)),
-                Arguments.of(31091, null, new Location(147570, 28877, -2264)),
-                Arguments.of(31693, null, new Location(149888, -56574, -2979)),
-                Arguments.of(31695, null, new Location(44528, -48370, -800)),
-                Arguments.of(31998, null, new Location(85129, -142103, -1542)),
-                Arguments.of(31169, null, new Location(116642, 77510, -2688)),
-                Arguments.of(31494, LINK_OF_THE_GATE_KEEPERS, new Location(-41572, 209731, -5087)),
-                Arguments.of(31495, LINK_OF_THE_GATE_KEEPERS, new Location(-52872, -250283, -7908)),
-                Arguments.of(31496, LINK_OF_THE_GATE_KEEPERS, new Location(45256, 123906, -5411)),
-                Arguments.of(31497, LINK_OF_THE_GATE_KEEPERS, new Location(46192, 170290, -4981)),
-                Arguments.of(31498, LINK_OF_THE_GATE_KEEPERS, new Location(111273, 174015, -5437)),
-                Arguments.of(31499, LINK_OF_THE_GATE_KEEPERS, new Location(-20604, -250789, -8165)),
-                Arguments.of(31500, LINK_OF_THE_GATE_KEEPERS, new Location(-21726, 77385, -5171)),
-                Arguments.of(31501, LINK_OF_THE_GATE_KEEPERS, new Location(140405, 79679, -5427)),
-                Arguments.of(31502, LINK_OF_THE_GATE_KEEPERS, new Location(-52366, 79097, -4741)),
-                Arguments.of(31503, LINK_OF_THE_GATE_KEEPERS, new Location(118311, 132797, -4829)),
-                Arguments.of(31504, LINK_OF_THE_GATE_KEEPERS, new Location(172185, -17602, -4901)),
-                Arguments.of(31505, LINK_OF_THE_GATE_KEEPERS, new Location(83000, 209213, -5439)),
-                Arguments.of(31506, LINK_OF_THE_GATE_KEEPERS, new Location(-19500, 13508, -4901)),
-                Arguments.of(31507, LINK_OF_THE_GATE_KEEPERS, new Location(12525, -248496, -9580)),
-                Arguments.of(31095, LINK_OF_THE_ZIGGURATS, new Location(-41561, 209225, -5087)),
-                Arguments.of(31096, LINK_OF_THE_ZIGGURATS, new Location(45242, 124466, -5413)),
-                Arguments.of(31097, LINK_OF_THE_ZIGGURATS, new Location(110711, 174010, -5439)),
-                Arguments.of(31098, LINK_OF_THE_ZIGGURATS, new Location(-22341, 77375, -5173)),
-                Arguments.of(31099, LINK_OF_THE_ZIGGURATS, new Location(-52889, 79098, -4741)),
-                Arguments.of(31100, LINK_OF_THE_ZIGGURATS, new Location(117760, 132794, -4831)),
-                Arguments.of(31101, LINK_OF_THE_ZIGGURATS, new Location(171792, -17609, -4901)),
-                Arguments.of(31102, LINK_OF_THE_ZIGGURATS, new Location(82564, 209207, -5439)),
-                Arguments.of(31103, LINK_OF_THE_ZIGGURATS, new Location(-41565, 210048, -5085)),
-                Arguments.of(31104, LINK_OF_THE_ZIGGURATS, new Location(45278, 123608, -5411)),
-                Arguments.of(31105, LINK_OF_THE_ZIGGURATS, new Location(111510, 174013, -5437)),
-                Arguments.of(31106, LINK_OF_THE_ZIGGURATS, new Location(-21489, 77372, -5171)),
-                Arguments.of(31107, LINK_OF_THE_ZIGGURATS, new Location(-52016, 79103, -4739)),
-                Arguments.of(31108, LINK_OF_THE_ZIGGURATS, new Location(118557, 132804, -4829)),
-                Arguments.of(31109, LINK_OF_THE_ZIGGURATS, new Location(172570, -17605, -4899)),
-                Arguments.of(31110, LINK_OF_THE_ZIGGURATS, new Location(83347, 209215, -5437)),
-                Arguments.of(31114, LINK_OF_THE_ZIGGURATS, new Location(42495, 143944, -5381)),
-                Arguments.of(31115, LINK_OF_THE_ZIGGURATS, new Location(45666, 170300, -4981)),
-                Arguments.of(31116, LINK_OF_THE_ZIGGURATS, new Location(77138, 78389, -5125)),
-                Arguments.of(31117, LINK_OF_THE_ZIGGURATS, new Location(139903, 79674, -5429)),
-                Arguments.of(31118, LINK_OF_THE_ZIGGURATS, new Location(-20021, 13499, -4901)),
-                Arguments.of(31119, LINK_OF_THE_ZIGGURATS, new Location(113418, 84535, -6541)),
-                Arguments.of(31120, LINK_OF_THE_ZIGGURATS, new Location(-52940, -250272, -7907)),
-                Arguments.of(31121, LINK_OF_THE_ZIGGURATS, new Location(46499, 170301, -4979)),
-                Arguments.of(31122, LINK_OF_THE_ZIGGURATS, new Location(-20280, -250785, -8163)),
-                Arguments.of(31123, LINK_OF_THE_ZIGGURATS, new Location(140673, 79680, -5437)),
-                Arguments.of(31124, LINK_OF_THE_ZIGGURATS, new Location(-19182, 13503, -4899)),
-                Arguments.of(31125, LINK_OF_THE_ZIGGURATS, new Location(12837, -248483, -9579)));
+                Arguments.of(31078, null, new Location(-80555, 150337, -3040), false),
+                Arguments.of(31079, null, new Location(-13953, 121404, -2984), false),
+                Arguments.of(31080, null, new Location(16354, 142820, -2696), false),
+                Arguments.of(31081, null, new Location(83369, 149253, -3400), false),
+                Arguments.of(31082, null, new Location(111386, 220858, -3544), false),
+                Arguments.of(31083, null, new Location(83106, 53965, -1488), false),
+                Arguments.of(31084, null, new Location(146983, 26595, -2200), false),
+                Arguments.of(31692, null, new Location(148256, -55454, -2779), false),
+                Arguments.of(31694, null, new Location(45664, -50318, -800), false),
+                Arguments.of(31997, null, new Location(86795, -143078, -1341), false),
+                Arguments.of(31168, null, new Location(115136, 74717, -2608), false),
+                Arguments.of(31085, null, new Location(-82368, 151568, -3120), false),
+                Arguments.of(31086, null, new Location(-14748, 123995, -3112), false),
+                Arguments.of(31087, null, new Location(18482, 144576, -3056), false),
+                Arguments.of(31088, null, new Location(81623, 148556, -3464), false),
+                Arguments.of(31089, null, new Location(112486, 220123, -3592), false),
+                Arguments.of(31090, null, new Location(82819, 54607, -1520), false),
+                Arguments.of(31091, null, new Location(147570, 28877, -2264), false),
+                Arguments.of(31693, null, new Location(149888, -56574, -2979), false),
+                Arguments.of(31695, null, new Location(44528, -48370, -800), false),
+                Arguments.of(31998, null, new Location(85129, -142103, -1542), false),
+                Arguments.of(31169, null, new Location(116642, 77510, -2688), false),
+                Arguments.of(31494, LINK_OF_THE_GATE_KEEPERS, new Location(-41572, 209731, -5087), true),
+                Arguments.of(31495, LINK_OF_THE_GATE_KEEPERS, new Location(-52872, -250283, -7908), true),
+                Arguments.of(31496, LINK_OF_THE_GATE_KEEPERS, new Location(45256, 123906, -5411), true),
+                Arguments.of(31497, LINK_OF_THE_GATE_KEEPERS, new Location(46192, 170290, -4981), true),
+                Arguments.of(31498, LINK_OF_THE_GATE_KEEPERS, new Location(111273, 174015, -5437), true),
+                Arguments.of(31499, LINK_OF_THE_GATE_KEEPERS, new Location(-20604, -250789, -8165), true),
+                Arguments.of(31500, LINK_OF_THE_GATE_KEEPERS, new Location(-21726, 77385, -5171), true),
+                Arguments.of(31501, LINK_OF_THE_GATE_KEEPERS, new Location(140405, 79679, -5427), true),
+                Arguments.of(31502, LINK_OF_THE_GATE_KEEPERS, new Location(-52366, 79097, -4741), true),
+                Arguments.of(31503, LINK_OF_THE_GATE_KEEPERS, new Location(118311, 132797, -4829), true),
+                Arguments.of(31504, LINK_OF_THE_GATE_KEEPERS, new Location(172185, -17602, -4901), true),
+                Arguments.of(31505, LINK_OF_THE_GATE_KEEPERS, new Location(83000, 209213, -5439), true),
+                Arguments.of(31506, LINK_OF_THE_GATE_KEEPERS, new Location(-19500, 13508, -4901), true),
+                Arguments.of(31507, LINK_OF_THE_GATE_KEEPERS, new Location(12525, -248496, -9580), true),
+                Arguments.of(31095, LINK_OF_THE_ZIGGURATS, new Location(-41561, 209225, -5087), false),
+                Arguments.of(31096, LINK_OF_THE_ZIGGURATS, new Location(45242, 124466, -5413), false),
+                Arguments.of(31097, LINK_OF_THE_ZIGGURATS, new Location(110711, 174010, -5439), false),
+                Arguments.of(31098, LINK_OF_THE_ZIGGURATS, new Location(-22341, 77375, -5173), false),
+                Arguments.of(31099, LINK_OF_THE_ZIGGURATS, new Location(-52889, 79098, -4741), false),
+                Arguments.of(31100, LINK_OF_THE_ZIGGURATS, new Location(117760, 132794, -4831), false),
+                Arguments.of(31101, LINK_OF_THE_ZIGGURATS, new Location(171792, -17609, -4901), false),
+                Arguments.of(31102, LINK_OF_THE_ZIGGURATS, new Location(82564, 209207, -5439), false),
+                Arguments.of(31103, LINK_OF_THE_ZIGGURATS, new Location(-41565, 210048, -5085), true),
+                Arguments.of(31104, LINK_OF_THE_ZIGGURATS, new Location(45278, 123608, -5411), true),
+                Arguments.of(31105, LINK_OF_THE_ZIGGURATS, new Location(111510, 174013, -5437), true),
+                Arguments.of(31106, LINK_OF_THE_ZIGGURATS, new Location(-21489, 77372, -5171), true),
+                Arguments.of(31107, LINK_OF_THE_ZIGGURATS, new Location(-52016, 79103, -4739), true),
+                Arguments.of(31108, LINK_OF_THE_ZIGGURATS, new Location(118557, 132804, -4829), true),
+                Arguments.of(31109, LINK_OF_THE_ZIGGURATS, new Location(172570, -17605, -4899), true),
+                Arguments.of(31110, LINK_OF_THE_ZIGGURATS, new Location(83347, 209215, -5437), true),
+                Arguments.of(31114, LINK_OF_THE_ZIGGURATS, new Location(42495, 143944, -5381), false),
+                Arguments.of(31115, LINK_OF_THE_ZIGGURATS, new Location(45666, 170300, -4981), false),
+                Arguments.of(31116, LINK_OF_THE_ZIGGURATS, new Location(77138, 78389, -5125), false),
+                Arguments.of(31117, LINK_OF_THE_ZIGGURATS, new Location(139903, 79674, -5429), false),
+                Arguments.of(31118, LINK_OF_THE_ZIGGURATS, new Location(-20021, 13499, -4901), false),
+                Arguments.of(31119, LINK_OF_THE_ZIGGURATS, new Location(113418, 84535, -6541), false),
+                Arguments.of(31120, LINK_OF_THE_ZIGGURATS, new Location(-52940, -250272, -7907), true),
+                Arguments.of(31121, LINK_OF_THE_ZIGGURATS, new Location(46499, 170301, -4979), true),
+                Arguments.of(31122, LINK_OF_THE_ZIGGURATS, new Location(-20280, -250785, -8163), true),
+                Arguments.of(31123, LINK_OF_THE_ZIGGURATS, new Location(140673, 79680, -5437), true),
+                Arguments.of(31124, LINK_OF_THE_ZIGGURATS, new Location(-19182, 13503, -4899), true),
+                Arguments.of(31125, LINK_OF_THE_ZIGGURATS, new Location(12837, -248483, -9579), true));
     }
 }
