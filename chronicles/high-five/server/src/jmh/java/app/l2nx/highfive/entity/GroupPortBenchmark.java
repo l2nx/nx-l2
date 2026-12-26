@@ -76,13 +76,15 @@ public class GroupPortBenchmark {
         LoopBinding.bindToCurrentThread(loop);
         previous = BenchmarkLoop.swap(loop);
         connections = new CrowdConnections(P267Benchmarks.replication(), 267, eventLoops);
+        final Player shown = Bare.of(Player.class);
+        shown.setSpawned(true);
         for (int i = 0; i < CROWD; i++) {
             final Player player = Bare.of(Player.class);
-            final ClientView view = new ClientView(player, i);
-            Bare.set(ClientView.class, view, "number", i);
-            Bare.set(Player.class, player, "clientView", view);
+            player.setSpawned(true);
             Bare.set(Player.class, player, "client", Bare.client(connections.connect()));
             Bare.set(Player.class, player, "clientView", new ClientView(player, i));
+            // A list of viewers reads the number of each view, and a view takes one with its first object.
+            player.clientView().take(shown);
             final Viewer viewer = new Viewer(player, GameClientGroup.laneOf(player.getPort()));
             all.add(viewer);
             viewers.add(viewer.player(), viewer.lane());
