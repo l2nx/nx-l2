@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.pet.BeastTamed;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.QuestRegistration;
@@ -31,19 +32,15 @@ import app.l2nx.highfive.script.ScriptRegistration;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Bring Up With Love (20)
  * @author Adry_85
  */
 @RequiredArgsConstructor
 public final class Q00020_BringUpWithLove implements Script {
-    // NPC
     private static final int TUNATUN = 31537;
 
-    // Items
     private static final int WATER_CRYSTAL = 9553;
     private static final int INNOCENCE_JEWEL = 15533;
 
-    // Misc
     private static final int MIN_LEVEL = 82;
     private static final double JEWEL_CHANCE = 0.05;
 
@@ -77,6 +74,8 @@ public final class Q00020_BringUpWithLove implements Script {
                 .atStep(RETURN)
                 .run(talk -> talk.open(items.has(talk.player(), INNOCENCE_JEWEL) ? "31537-15.html" : "31537-14.html"));
         quest.link(TUNATUN, "31537-16.html").atStep(RETURN).run(this::reward);
+
+        on.happened(BeastTamed.class, tamed -> findTheJewel(tamed.tamer(), quests, items));
     }
 
     private void reward(QuestClick click) {
@@ -87,12 +86,11 @@ public final class Q00020_BringUpWithLove implements Script {
         }
     }
 
-    /** For the scripts of the Beast Farm, which call it when a beast is tamed and have no instance of this one. */
     public static void checkJewelOfInnocence(Player player) {
         findTheJewel(player, new Quests(), new Items());
     }
 
-    static void findTheJewel(Player player, Quests quests, Items items) {
+    private static void findTheJewel(Player player, Quests quests, Items items) {
         final QuestProgress progress = quests.of(player, Q00020_BringUpWithLove.class);
         // Also at the next step: Tunatun sends who has lost the jewel back to the beasts.
         if (progress.isAtStep(RAISE_A_BEAST, RETURN)

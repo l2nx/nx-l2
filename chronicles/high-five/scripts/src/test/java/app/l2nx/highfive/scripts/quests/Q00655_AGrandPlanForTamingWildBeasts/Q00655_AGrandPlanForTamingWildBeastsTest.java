@@ -14,6 +14,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pet.BeastTamed;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.List;
@@ -48,7 +49,7 @@ class Q00655_AGrandPlanForTamingWildBeastsTest {
     }
 
     private void tame(Player tamer) {
-        WorldLoopExtension.runInPass(() -> Q00655_AGrandPlanForTamingWildBeasts.giveCrystals(tamer, quests, bag));
+        play.happens(new BeastTamed(tamer));
     }
 
     @ParameterizedTest(name = "{0} clans are registered")
@@ -80,6 +81,13 @@ class Q00655_AGrandPlanForTamingWildBeastsTest {
 
         assertThat(bag.content()).isEqualTo(Map.of(LICENSE, 1L));
         assertThat(play.pagesOf(player)).containsExactly("35627-02.htm", "35627-03.htm");
+    }
+
+    @Test
+    void beast_shouldBringNothing_whenTheTamerIsNotOnTheQuest() {
+        tame(player);
+
+        assertThat(bag.content()).isEmpty();
     }
 
     @ParameterizedTest(name = "{0}")

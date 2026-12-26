@@ -27,6 +27,7 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
+import app.l2nx.highfive.pet.BeastTamed;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
@@ -46,11 +47,9 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
     private static final int CRYSTAL_OF_PURITY = 8084;
     private static final int TRAINER_LICENSE = 8293;
 
-    // Steps
     private static final int RAISE_BEASTS = 1;
     private static final int SHOW_THE_CRYSTALS = 2;
 
-    // Misc
     private static final int BEAST_STRONGHOLD = 63;
     private static final int MOST_CLANS = 5;
     private static final int CRYSTALS = 10;
@@ -67,6 +66,8 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
                 .requires(_ -> hasRoomForAnotherClan(), "35627-00.htm")
                 .startAtOnce("35627-01.htm");
         quest.talk(MESSENGER).atStep(RAISE_BEASTS, SHOW_THE_CRYSTALS).run(this::talk);
+
+        on.happened(BeastTamed.class, tamed -> giveCrystals(tamed.tamer(), quests, items));
     }
 
     private boolean hasRoomForAnotherClan() {
@@ -85,13 +86,11 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
         }
     }
 
-    /** For the scripts of the Beast Farm, which call it when a beast is tamed and have no instance of this one. */
     public static void checkCrystalofPurity(Player player) {
         giveCrystals(player, new Quests(), new Items());
     }
 
-    /** Whoever of the clan tames the beast, those on the quest who stand near have proved themselves. */
-    static void giveCrystals(Player tamer, Quests quests, Items items) {
+    private static void giveCrystals(Player tamer, Quests quests, Items items) {
         for (Player member : ClanMemberships.inTheGameWith(tamer)) {
             final QuestProgress progress = quests.of(member, Q00655_AGrandPlanForTamingWildBeasts.class);
             if (!progress.isAtStep(RAISE_BEASTS, SHOW_THE_CRYSTALS)
