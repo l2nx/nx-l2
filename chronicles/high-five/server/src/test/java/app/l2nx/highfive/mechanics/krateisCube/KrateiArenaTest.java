@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -50,6 +51,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -89,14 +91,11 @@ class KrateiArenaTest {
         managers.when(KrateisCubeManager::getInstance).thenReturn(mock(KrateisCubeManager.class));
     }
 
-    // The tests share a loop, and one of them counts its timers.
+    // The tests share a loop, and one of them counts its timers: the match and its countdowns come to their end.
     @AfterEach
-    void letTheCountdownToTheMatchEnd() {
+    void endTheMatchAndReleaseSpawns() {
+        WorldLoopExtension.passAfter(MATCH);
         passSeconds(11);
-    }
-
-    @AfterEach
-    void releaseSpawns() {
         managers.close();
         spawnTables.close();
     }
@@ -151,8 +150,6 @@ class KrateiArenaTest {
             }
 
             assertThat(restartPointsOf(player)).contains(RestartPoint.TOWN);
-
-            WorldLoopExtension.passAfter(MATCH);
         }
     }
 
@@ -237,6 +234,27 @@ class KrateiArenaTest {
             assertThat(arenaOf(far)).isSameAs(arena);
         }
 
+        @Test
+        void gather_shouldMoveEverybodyInTheirTurn_whenAnotherCrowdHasTheTime() {
+            final Player first = player();
+            final Player second = player();
+            final Player leaver = player();
+            final KrateiArena arena = arenaWith(first, leaver, second);
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                assertThat(tryToGather(arena)).isTrue();
+                verify(first, never()).teleToLocation(any(Location.class), anyBoolean());
+                WorldLoopExtension.runInPass(() -> arena.removePlayer(leaver));
+
+                others.end();
+            }
+
+            final InOrder order = inOrder(first, second);
+            order.verify(first).teleToLocation(WAITING, true);
+            order.verify(second).teleToLocation(WAITING, true);
+            verify(leaver, never()).teleToLocation(any(Location.class), anyBoolean());
+        }
+
         private static boolean isPlaying(KrateiArena arena, Player player) {
             return WorldLoopExtension.<Boolean>callInPass(() -> arena.isPlaying(player));
         }
@@ -249,6 +267,92 @@ class KrateiArenaTest {
             final Player player = player();
             when(player.isInsideRadius3D(any(), anyInt())).thenReturn(false);
             return player;
+        }
+    }
+
+    @Nested
+    class StartEvent {
+        private MockedStatic<Health> health;
+
+        @BeforeEach
+        void stubHealth() {
+            health = mockStatic(Health.class);
+        }
+
+        @AfterEach
+        void releaseHealth() {
+            health.close();
+        }
+
+        @Test
+        void startEvent_shouldMoveEverybodyInTheirTurn_whenAnotherCrowdHasTheTime() {
+            final Player first = player();
+            final Player second = player();
+            final Player leaver = player();
+            final KrateiArena arena = arenaWith(first, leaver, second);
+            WorldLoopExtension.runInPass(() -> gather(arena));
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(arena::startEvent);
+                verify(first, never()).teleToLocation(BATTLE, true);
+                WorldLoopExtension.runInPass(() -> arena.removePlayer(leaver));
+
+                others.end();
+            }
+
+            final InOrder order = inOrder(first, second);
+            order.verify(first).teleToLocation(BATTLE, true);
+            order.verify(first).tell(any(MatchScoresShown.class));
+            order.verify(second).teleToLocation(BATTLE, true);
+            verify(leaver, never()).teleToLocation(BATTLE, true);
+        }
+
+        @Test
+        void startEvent_shouldBeginTheMatchForEverybodyAtOnce_whenTheLastOneIsIn() {
+            final Door door = mock(Door.class);
+            final Player first = player();
+            final Player last = player();
+            final KrateiArena arena = arenaWith(first, last);
+            final List<Boolean> activeBeforeTheLast = new ArrayList<>();
+            doAnswer(_ -> {
+                        arena.addPoints(first, true);
+                        activeBeforeTheLast.add(arena.isActiveNow());
+                        return null;
+                    })
+                    .when(last)
+                    .teleToLocation(BATTLE, true);
+            WorldLoopExtension.runInPass(() -> {
+                arena.addDoorA(mock(Door.class));
+                arena.addDoorB(door);
+                gather(arena);
+            });
+
+            try (MockedStatic<Doors> doors = mockStatic(Doors.class);
+                    BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(arena::startEvent);
+                assertThat(isActive(arena)).isFalse();
+
+                others.end();
+
+                assertThat(activeBeforeTheLast).containsExactly(false);
+                final InOrder order = inOrder(last, Doors.class);
+                order.verify(last).teleToLocation(BATTLE, true);
+                order.verify(doors, () -> Doors.open(door));
+                WorldLoopExtension.runInPass(() -> {
+                    assertThat(arena.getPoints(first)).isZero();
+                    arena.addPoints(first, true);
+                    assertThat(arena.getPoints(first)).isEqualTo(10);
+                });
+
+                WorldLoopExtension.passAfter(MATCH.minusMillis(1));
+                assertThat(isActive(arena)).isTrue();
+                WorldLoopExtension.passAfter(Duration.ofMillis(1));
+                assertThat(isActive(arena)).isFalse();
+            }
+        }
+
+        private static boolean isActive(KrateiArena arena) {
+            return WorldLoopExtension.<Boolean>callInPass(arena::isActiveNow);
         }
     }
 
@@ -457,15 +561,18 @@ class KrateiArenaTest {
         }
 
         private static void fight(KrateiArena arena, Map<Player, Integer> points) {
-            WorldLoopExtension.runInPass(() -> {
-                gather(arena);
-                points.forEach((player, earned) -> {
-                    for (int point = 0; point < earned; point++) {
-                        arena.addPoints(player, false);
-                    }
-                    clearInvocations(player);
+            try (MockedStatic<Health> _ = mockStatic(Health.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    gather(arena);
+                    arena.startEvent();
+                    points.forEach((player, earned) -> {
+                        for (int point = 0; point < earned; point++) {
+                            arena.addPoints(player, false);
+                        }
+                        clearInvocations(player);
+                    });
                 });
-            });
+            }
         }
 
         private static KrateisReward reward(int id, long amount, boolean byPoints) {
@@ -628,8 +735,6 @@ class KrateiArenaTest {
             final InOrder order = inOrder(fallen);
             order.verify(fallen).doRevive(100.);
             order.verify(fallen).teleToLocation(WAITING, true);
-
-            WorldLoopExtension.passAfter(MATCH);
         }
 
         @Test

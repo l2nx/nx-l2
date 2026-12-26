@@ -69,6 +69,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * @author LordWinter
@@ -282,15 +283,20 @@ public class KrateiArena {
         registered.forEach(player -> players.put(player, new KrateiCubePlayer(player)));
         registered.clear();
         battleNow = true;
-        try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
-            participants.forEach(this::teleportToWaitingRoom);
-        }
+        moveEverybody(this::teleportToWaitingRoom);
         waitTimeInfo();
         return true;
     }
 
+    /** The match begins for everybody at once, when the last one is in the arena. */
     public void startEvent() {
         WorldPartition.assertOwner();
+        final MatchScoresShown scores = MatchScoresShown.of(MatchPhase.GOES_ON, getParticipants());
+        moveEverybody(player -> teleportToArena(player, scores));
+        MassWork.run(Kind.CROWD, this::begin);
+    }
+
+    private void begin() {
         if (eventTask != null) {
             eventTask.cancel(false);
         }
@@ -323,7 +329,6 @@ public class KrateiArena {
             watcherRotation = true;
         }
 
-        teleportAllPlayers();
         final long time = 1200000;
         eventTask = WorldPartition.loop().schedule(this::endEvent, time, TimeUnit.MILLISECONDS);
         timeTask = WorldPartition.loop().schedule(this::timeLeftInfo, time - 11000, TimeUnit.MILLISECONDS);
@@ -445,23 +450,26 @@ public class KrateiArena {
         return participants;
     }
 
-    private void teleportAllPlayers() {
-        if (!players.isEmpty()) {
-            final MatchScoresShown scores = MatchScoresShown.of(MatchPhase.GOES_ON, getParticipants());
-            try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
-                for (Player player : participants) {
-                    player.teleToLocation(
-                            getBattleLoc()
-                                    .get(ClockBridge.random()
-                                            .nextInt(getBattleLoc().size())),
-                            true);
-                    addEffects(player);
-                    player.tell(new MatchPointsShown(getPoints(player)));
-                    player.tell(scores);
-                    RestartPoints.close(player);
-                }
+    private void moveEverybody(Consumer<Player> move) {
+        try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
+            for (Player player : participants) {
+                // Not the player's piece: a death would run it before its turn.
+                MassWork.run(Kind.CROWD, () -> {
+                    if (isPlaying(player)) {
+                        move.accept(player);
+                    }
+                });
             }
         }
+    }
+
+    private void teleportToArena(Player player, MatchScoresShown scores) {
+        player.teleToLocation(
+                getBattleLoc().get(ClockBridge.random().nextInt(getBattleLoc().size())), true);
+        addEffects(player);
+        player.tell(new MatchPointsShown(getPoints(player)));
+        player.tell(scores);
+        RestartPoints.close(player);
     }
 
     private void teleportToWaitingRoom(Player player) {
@@ -609,10 +617,11 @@ public class KrateiArena {
         player.tell(new PcCafePointsShown(PcCafePoints.of(player), given, 1));
     }
 
+    /** Counts only while the match runs: the monsters of the arena are there all the time. */
     public void addPoints(Player player, boolean isPlayer) {
         WorldPartition.assertOwner();
         final KrateiCubePlayer krateiPlayer = players.get(player);
-        if (krateiPlayer != null) {
+        if (activeNow && (krateiPlayer != null)) {
             krateiPlayer.addPoints(krateiPlayer.getPoints()
                     + (isPlayer
                             ? getParams().getInt("pointPerPlayer")
