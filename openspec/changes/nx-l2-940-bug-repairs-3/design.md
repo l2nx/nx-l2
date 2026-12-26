@@ -1,6 +1,6 @@
 # Design
 
-Eight tasks: six repairs, one that takes a way around out, and one for tests that depend on their order. Each repair of the game sits where the fault is and adds no type, has a test that is red before
+Eight tasks: six repairs, one that takes a way around out, and one for a test that depends on the order. Each repair of the game sits where the fault is and adds no type, has a test that is red before
 it, and is designed on the code that the changes before it leave.
 
 ## 1. Who is gone leaves the instance (#940)
@@ -235,17 +235,11 @@ third it hears `StartSoDAi` once and the stage is 2; a kill after that sends not
 
 **Noticed.** The gates stay shut until the seed opens.
 
-## 5. Tests that depend on their order
+## 5. A test that depends on the order
 
-Tests run side by side in one JVM (`junit.jupiter.execution.parallel`). Found by reviewers in runs of the whole module.
-
-- `AugmentationRollTest` and `CursedWeaponFallJdbcTest` set the static `ServerConfig.DATAPACK_ROOT` without the lock `ServerConfig` that
-  `SettingsInDatapackPagesTest`, `HtmCacheTest` and `CursedWeaponsManagerTest` hold for it, and the first one never puts it back. So the pages of
-  another test are looked for in a wrong folder now and then. Both take the lock, and `AugmentationRollTest` restores the root after itself.
-- `HandysBlockCheckerManagerTest` leaves player 1 with the penalty of a deserter in the singleton, since its loop ends before the ten seconds are
-  over. After it every case of `BlockCheckerTest` that registers player 1 is red. It takes the penalty back when it is done (`removePenalty`).
-
-No production code changes.
+`HandysBlockCheckerManagerTest` leaves player 1 with the penalty of a deserter in the singleton, since its loop ends before the ten seconds are
+over. After it every case of `BlockCheckerTest` that registers player 1 is red: seen in a run of the whole module. It takes the penalty back when it
+is done (`removePenalty`). No production code changes.
 
 ## Open questions
 
