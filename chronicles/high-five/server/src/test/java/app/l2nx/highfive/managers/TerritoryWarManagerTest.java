@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
@@ -44,6 +45,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.managers.TerritoryWarManager.TerritoryNPCSpawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.message.MessageKey;
@@ -614,6 +616,7 @@ class TerritoryWarManagerTest {
             when(castles.getCastleById(castleId)).thenReturn(castle);
             final Fort fort = mock(Fort.class);
             when(fort.getZone()).thenReturn(new SiegeZone(fortId));
+            when(fort.getSiege()).thenReturn(mock(FortSiege.class));
             when(forts.getFortById(fortId)).thenReturn(fort);
         }
 
@@ -649,6 +652,10 @@ class TerritoryWarManagerTest {
 
         private Npc wardOf(int castleId) {
             return manager.getTerritory(castleId).getOwnedWard()[0].getNpc();
+        }
+
+        private Fort fortOf(int castleId) {
+            return forts.getFortById(FORT_OF_CASTLE + castleId);
         }
 
         private void playAWar(Runnable course) {
@@ -723,6 +730,31 @@ class TerritoryWarManagerTest {
             assertZones(CASTLE_WITHOUT_OWNER_ID, true, ownSiege);
             verify(headquarters).deleteMe();
             verify(ward).decayMe();
+        }
+
+        @Test
+        void endTerritoryWar_shouldResetTheGatesOfTheFortsThatWereInTheWar() {
+            final Fort fort = fortOf(CASTLE_ID);
+            final Fort otherFort = fortOf(OTHER_CASTLE_ID);
+
+            playAWar(() -> clearInvocations(fort, otherFort));
+
+            verify(fort).resetDoors();
+            verify(otherFort).resetDoors();
+            verify(fortOf(CASTLE_WITHOUT_OWNER_ID), never()).resetDoors();
+        }
+
+        @Test
+        void endTerritoryWar_shouldLeaveTheGatesOfAFort_whenItsOwnSiegeIsInProgress() {
+            final Fort fort = fortOf(CASTLE_ID);
+            final FortSiege ownSiege = fort.getSiege();
+
+            playAWar(() -> {
+                clearInvocations(fort);
+                when(ownSiege.isInProgress()).thenReturn(true);
+            });
+
+            verify(fort, never()).resetDoors();
         }
 
         @Test

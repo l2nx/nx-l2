@@ -1065,6 +1065,7 @@ public class TerritoryWarManager implements Siegable {
             }
 
             if (fort != null) {
+                resetGatesAfterTheWar(fort);
                 t.sendNpcsAway(OF_THE_FORT);
                 fort.getZone().setActive(false);
                 fort.getZone().updateZoneStatusForCharactersInside();
@@ -1101,6 +1102,13 @@ public class TerritoryWarManager implements Siegable {
 
         planTheNextWar();
         World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_ENDED));
+    }
+
+    private static void resetGatesAfterTheWar(Fort fort) {
+        // Its own siege goes on with the gates as they are and repairs them at its end.
+        if (!fort.getSiege().isInProgress()) {
+            fort.resetDoors();
+        }
     }
 
     private void planTheNextWar() {
