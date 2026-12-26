@@ -19,439 +19,382 @@
  */
 package app.l2nx.highfive.scripts.instances.SSQDisciplesNecropolisPast;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.combat.Unkillable;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.Movie;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00196_SevenSignsSealOfTheEmperor.Q00196_SevenSignsSealOfTheEmperor;
 import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
-import java.util.HashMap;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
+import lombok.Builder;
 
 /**
- * Disciple's Necropolis Past instance zone.
  * @author Adry_85
  */
-public class SSQDisciplesNecropolisPast extends InstanceScript {
-    // NPCs
+public final class SSQDisciplesNecropolisPast implements Script {
     private static final int SEAL_DEVICE = 27384;
     private static final int PROMISE_OF_MAMMON = 32585;
     private static final int SHUNAIMAN = 32586;
     private static final int LEON = 32587;
     private static final int DISCIPLES_GATEKEEPER = 32657;
     private static final int LILITH = 32715;
-    private static final int LILITHS_STEWARD = 32716;
-    private static final int LILITHS_ELITE = 32717;
     private static final int ANAKIM = 32718;
-    private static final int ANAKIMS_GUARDIAN = 32719;
-    private static final int ANAKIMS_GUARD = 32720;
-    private static final int ANAKIMS_EXECUTOR = 32721;
-    private static final int LILIM_BUTCHER = 27371;
-    private static final int LILIM_MAGUS = 27372;
-    private static final int LILIM_KNIGHT_ERRANT = 27373;
-    private static final int SHILENS_EVIL_THOUGHTS1 = 27374;
-    private static final int SHILENS_EVIL_THOUGHTS2 = 27375;
-    private static final int LILIM_KNIGHT = 27376;
-    private static final int LILIM_SLAYER = 27377;
-    private static final int LILIM_GREAT_MAGUS = 27378;
-    private static final int LILIM_GUARD_KNIGHT = 27379;
 
-    // Items
     private static final int SACRED_SWORD_OF_EINHASAD = 15310;
     private static final int SEAL_OF_BINDING = 13846;
+    private static final int SEALS = 4;
 
-    // Skills
+    private static final int CALL_THE_MERCHANT = 1;
+    private static final int RETURN_TO_HEINE = 2;
+    private static final int FIND_THE_PROMISE = 3;
+    private static final int ACTIVATE_THE_DEVICES = 4;
+
+    private static final List<Lilim> LILIM = List.of(
+            Lilim.builder()
+                    .npcId(27371)
+                    .onSight(NpcStringId.THIS_PLACE_ONCE_BELONGED_TO_LORD_SHILEN)
+                    .build(),
+            Lilim.builder()
+                    .npcId(27372)
+                    .onSight(NpcStringId.WHO_DARES_ENTER_THIS_PLACE)
+                    .dying(NpcStringId.LORD_SHILEN_SOME_DAY_YOU_WILL_ACCOMPLISH_THIS_MISSION)
+                    .build(),
+            Lilim.builder()
+                    .npcId(27373)
+                    .onSight(NpcStringId.THOSE_WHO_ARE_AFRAID_SHOULD_GET_AWAY_AND_THOSE_WHO_ARE_BRAVE_SHOULD_FIGHT)
+                    .dying(NpcStringId.WHY_ARE_YOU_GETTING_IN_OUR_WAY)
+                    .build(),
+            Lilim.builder().npcId(27374).build(),
+            Lilim.builder().npcId(27375).build(),
+            Lilim.builder()
+                    .npcId(27376)
+                    .onSight(NpcStringId.THOSE_WHO_ARE_AFRAID_SHOULD_GET_AWAY_AND_THOSE_WHO_ARE_BRAVE_SHOULD_FIGHT)
+                    .dying(NpcStringId.WHY_ARE_YOU_GETTING_IN_OUR_WAY)
+                    .build(),
+            Lilim.builder()
+                    .npcId(27377)
+                    .onSight(NpcStringId.LEAVE_NOW)
+                    .dying(NpcStringId.FOR_SHILEN)
+                    .build(),
+            Lilim.builder()
+                    .npcId(27378)
+                    .onSight(NpcStringId.WHO_DARES_ENTER_THIS_PLACE)
+                    .dying(NpcStringId.LORD_SHILEN_SOME_DAY_YOU_WILL_ACCOMPLISH_THIS_MISSION)
+                    .build(),
+            Lilim.builder()
+                    .npcId(27379)
+                    .onSight(NpcStringId.THIS_PLACE_ONCE_BELONGED_TO_LORD_SHILEN)
+                    .dying(NpcStringId.WHY_ARE_YOU_GETTING_IN_OUR_WAY)
+                    .build());
+    private static final Map<Integer, Integer> DOORS_BY_KILLS =
+            Map.of(4, 17240102, 10, 17240104, 18, 17240106, 28, 17240108, 40, 17240110);
+    private static final int GATE_TO_THE_BATTLE = 17240111;
+
+    private static final List<Fighter> SIDE_OF_LILITH = List.of(
+            new Fighter(LILITH, new SkillHolder(6187, 1)),
+            new Fighter(32716, new SkillHolder(6188, 1)),
+            new Fighter(32717, new SkillHolder(6190, 1)));
+    private static final List<Fighter> SIDE_OF_ANAKIM = List.of(
+            new Fighter(ANAKIM, new SkillHolder(6191, 1)),
+            new Fighter(32719, new SkillHolder(6192, 1)),
+            new Fighter(32720, new SkillHolder(6194, 1)),
+            new Fighter(32721, new SkillHolder(6195, 1)));
+
+    // Each of the two says the lines that the client means for the other.
+    private static final NpcStringId FIRST_LINE_OF_ANAKIM =
+            NpcStringId.YOU_SUCH_A_FOOL_THE_VICTORY_OVER_THIS_WAR_BELONGS_TO_SHILIEN;
+    private static final List<NpcStringId> LINES_OF_ANAKIM = List.of(
+            NpcStringId.HOW_DARE_YOU_TRY_TO_CONTEND_AGAINST_ME_IN_STRENGTH_RIDICULOUS,
+            NpcStringId.ANAKIM_IN_THE_NAME_OF_GREAT_SHILIEN_I_WILL_CUT_YOUR_THROAT,
+            NpcStringId.YOU_CANNOT_BE_THE_MATCH_OF_LILITH_I_LL_TEACH_YOU_A_LESSON);
+    private static final Appeal FIRST_APPEAL_OF_LILITH = Appeal.builder()
+            .shout(NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD)
+            .whisper(NpcStringId.MY_POWER_S_WEAKENING_HURRY_AND_TURN_ON_THE_SEALING_DEVICE)
+            .build();
+    private static final List<Appeal> APPEALS_OF_LILITH = List.of(
+            Appeal.builder()
+                    .shout(NpcStringId.DEAR_SHILLIEN_S_OFFSPRINGS_YOU_ARE_NOT_CAPABLE_OF_CONFRONTING_US)
+                    .whisper(NpcStringId.ALL_4_SEALING_DEVICES_MUST_BE_TURNED_ON)
+                    .build(),
+            Appeal.builder()
+                    .shout(NpcStringId.I_LL_SHOW_YOU_THE_REAL_POWER_OF_EINHASAD)
+                    .whisper(NpcStringId.LILITH_S_ATTACK_IS_GETTING_STRONGER_GO_AHEAD_AND_TURN_IT_ON)
+                    .build(),
+            Appeal.builder()
+                    .shout(NpcStringId.DEAR_MILITARY_FORCE_OF_LIGHT_GO_DESTROY_THE_OFFSPRINGS_OF_SHILLIEN)
+                    .whisper(NpcStringId.DEAR_S1_GIVE_ME_MORE_STRENGTH)
+                    .build());
+    private static final int CHANCE_OF_A_LINE = 10;
+    private static final int HEARS_A_WHISPER_WITHIN = 2_000;
+    private static final Duration ROUND = Duration.ofSeconds(1);
+
     private static final SkillHolder SEAL_ISOLATION = new SkillHolder(5980, 3);
-    private static final Map<Integer, SkillHolder> SKILLS = new HashMap<>();
+    private static final int CHANCE_OF_THE_ISOLATION = 50;
+    private static final double TURNS_ON_BELOW = 0.1;
+    private static final Duration UNTIL_THE_FILM = Duration.ofSeconds(1);
+    private static final Duration FILM = Duration.ofSeconds(27);
 
-    static {
-        SKILLS.put(32715, new SkillHolder(6187, 1)); // Presentation - Lilith Battle
-        SKILLS.put(32716, new SkillHolder(6188, 1)); // Presentation - Lilith's Steward Battle1
-        SKILLS.put(32717, new SkillHolder(6190, 1)); // Presentation - Lilith's Bodyguards Battle1
-        SKILLS.put(32718, new SkillHolder(6191, 1)); // Presentation - Anakim Battle
-        SKILLS.put(32719, new SkillHolder(6192, 1)); // Presentation - Anakim's Guardian Battle1
-        SKILLS.put(32720, new SkillHolder(6194, 1)); // Presentation - Anakim's Guard Battle
-        SKILLS.put(32721, new SkillHolder(6195, 1)); // Presentation - Anakim's Executor Battle
-    }
-
-    // Locations
-    private static final Location ENTER = new Location(-89554, 216078, -7488, 0, 0);
-    private static final Location EXIT = new Location(171895, -17501, -4903, 0, 0);
-
-    // NpcStringId
-    private static final NpcStringId[] LILITH_SHOUT = {
-        NpcStringId.HOW_DARE_YOU_TRY_TO_CONTEND_AGAINST_ME_IN_STRENGTH_RIDICULOUS,
-        NpcStringId.ANAKIM_IN_THE_NAME_OF_GREAT_SHILIEN_I_WILL_CUT_YOUR_THROAT,
-        NpcStringId.YOU_CANNOT_BE_THE_MATCH_OF_LILITH_I_LL_TEACH_YOU_A_LESSON
-    };
-
-    // Misc
     private static final int TEMPLATE_ID = 112;
-    private static final int DOOR_1 = 17240102;
-    private static final int DOOR_2 = 17240104;
-    private static final int DOOR_3 = 17240106;
-    private static final int DOOR_4 = 17240108;
-    private static final int DOOR_5 = 17240110;
-    private static final int DISCIPLES_NECROPOLIS_DOOR = 17240111;
-    private static final Map<Integer, Location> LILITH_SPAWN = new HashMap<>();
-    private static final Map<Integer, Location> ANAKIM_SPAWN = new HashMap<>();
+    private static final Location ENTRANCE = new Location(-89554, 216078, -7488);
+    private static final Location EXIT = new Location(171895, -17501, -4903);
 
-    static {
-        LILITH_SPAWN.put(LILITH, new Location(-83175, 217021, -7504, 49151));
-        LILITH_SPAWN.put(LILITHS_STEWARD, new Location(-83327, 216938, -7492, 50768));
-        LILITH_SPAWN.put(LILITHS_ELITE, new Location(-83003, 216909, -7492, 4827));
-        ANAKIM_SPAWN.put(ANAKIM, new Location(-83179, 216479, -7504, 16384));
-        ANAKIM_SPAWN.put(ANAKIMS_GUARDIAN, new Location(-83321, 216507, -7492, 16166));
-        ANAKIM_SPAWN.put(ANAKIMS_GUARD, new Location(-83086, 216519, -7495, 15910));
-        ANAKIM_SPAWN.put(ANAKIMS_EXECUTOR, new Location(-83031, 216604, -7492, 17071));
+    private final Quests quests;
+    private final Items items;
+    private final Timers timers;
+    private final Movements movements;
+    private final Speech speech;
+    private final Casting casting;
+    private final Death death;
+    private final Scenes scenes;
+
+    private final ReflectionScope<Run> necropolis;
+    private final ScriptState<Watch> watches = ScriptState.of(Watch.class, Watch::new);
+    private final ScriptState<Device> devices = ScriptState.of(Device.class, Device::new);
+
+    @Builder(toBuilder = true)
+    private record Lilim(int npcId, NpcStringId onSight, NpcStringId dying) {}
+
+    @Builder(toBuilder = true)
+    private record Fighter(int npcId, SkillHolder skill) {}
+
+    @Builder(toBuilder = true)
+    private record Appeal(NpcStringId shout, NpcStringId whisper) {}
+
+    private static final class Run {
+        private int kills;
+        private boolean firstLinesSaid;
+        /** {@code null} until the gate is opened. */
+        private TimerScope battle;
+        /** {@code null} until the last film is shown. */
+        private TimerScope wayBack;
     }
 
-    private SSQDisciplesNecropolisPast() {
-        addAttackId(SEAL_DEVICE);
-        addFirstTalkId(SHUNAIMAN, LEON, DISCIPLES_GATEKEEPER);
-        addKillId(
-                LILIM_BUTCHER,
-                LILIM_MAGUS,
-                LILIM_KNIGHT_ERRANT,
-                LILIM_KNIGHT,
-                SHILENS_EVIL_THOUGHTS1,
-                SHILENS_EVIL_THOUGHTS2,
-                LILIM_SLAYER,
-                LILIM_GREAT_MAGUS,
-                LILIM_GUARD_KNIGHT);
-        addAggroRangeEnterId(
-                LILIM_BUTCHER,
-                LILIM_MAGUS,
-                LILIM_KNIGHT_ERRANT,
-                LILIM_KNIGHT,
-                SHILENS_EVIL_THOUGHTS1,
-                SHILENS_EVIL_THOUGHTS2,
-                LILIM_SLAYER,
-                LILIM_GREAT_MAGUS,
-                LILIM_GUARD_KNIGHT);
-        addSpawnId(SEAL_DEVICE);
-        addStartNpc(PROMISE_OF_MAMMON);
-        addTalkId(PROMISE_OF_MAMMON, SHUNAIMAN, LEON, DISCIPLES_GATEKEEPER);
+    private static final class Watch {
+        private boolean noticed;
     }
 
-    protected void spawnNPC(InstanceWorld world) {
-        final List<Npc> lilithGroup = new ArrayList<>();
-        for (Entry<Integer, Location> entry : LILITH_SPAWN.entrySet()) {
-            lilithGroup.add(addSpawn(entry.getKey(), entry.getValue(), false, 0, false, world.getInstanceId()));
-        }
-
-        world.setParameter("lilithGroup", lilithGroup);
-        final List<Npc> anakimGroup = new ArrayList<>();
-        for (Entry<Integer, Location> entry : ANAKIM_SPAWN.entrySet()) {
-            anakimGroup.add(addSpawn(entry.getKey(), entry.getValue(), false, 0, false, world.getInstanceId()));
-        }
-
-        world.setParameter("anakimGroup", anakimGroup);
+    private static final class Device {
+        private boolean turnedOn;
     }
 
-    private void checkDoors(Npc npc, InstanceWorld world) {
-        final int countKill = world.getParameters().getInt("countKill", 0) + 1;
-        world.setParameter("countKill", countKill);
-        switch (countKill) {
-            case 4: {
-                world.openDoor(DOOR_1);
-                break;
-            }
-            case 10: {
-                world.openDoor(DOOR_2);
-                break;
-            }
-            case 18: {
-                world.openDoor(DOOR_3);
-                break;
-            }
-            case 28: {
-                world.openDoor(DOOR_4);
-                break;
-            }
-            case 40: {
-                world.openDoor(DOOR_5);
-                break;
-            }
-        }
+    SSQDisciplesNecropolisPast(
+            Reflections reflections,
+            Quests quests,
+            Items items,
+            Timers timers,
+            Movements movements,
+            Speech speech,
+            Casting casting,
+            Death death,
+            Scenes scenes) {
+        necropolis = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        this.quests = quests;
+        this.items = items;
+        this.timers = timers;
+        this.movements = movements;
+        this.speech = speech;
+        this.casting = casting;
+        this.death = death;
+        this.scenes = scenes;
     }
 
     @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            spawnNPC(world);
-            world.addAllowed(player);
+    public void register(ScriptRegistration on) {
+        on.npc(PROMISE_OF_MAMMON).talk(this::letIn);
+        necropolis.npc(on, SHUNAIMAN).firstTalk("32586.htm");
+        necropolis.npc(on, LEON).firstTalk("32587.htm").talk(this::letOut);
+        necropolis.npc(on, DISCIPLES_GATEKEEPER).firstTalk("32657.htm").talk(this::openTheGate);
+        for (Lilim kind : LILIM) {
+            registerLilim(on, kind);
         }
-
-        teleportPlayer(player, ENTER, world.getInstanceId());
+        necropolis.npc(on, SEAL_DEVICE).spawn(death::survive).attack(this::strikeTheDevice);
     }
 
-    private void makeCast(Npc npc, List<Npc> targets) {
-        npc.setTarget(getRandomEntry(targets));
-        if (SKILLS.containsKey(npc.getId())) {
-            npc.doCast(SKILLS.get(npc.getId()).getSkill());
+    private void registerLilim(ScriptRegistration on, Lilim kind) {
+        final NpcHooks lilim = necropolis.npc(on, kind.npcId()).kill(this::countTheKill);
+        if (kind.onSight() != null) {
+            lilim.aggroRange(approach -> sayOnce(approach.npc(), kind.onSight()));
+        }
+        if (kind.dying() != null) {
+            lilim.kill(kill -> speech.say(kill.npc(), kind.dying()));
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        if (world != null) {
-            switch (event) {
-                case "FINISH": {
-                    if (getQuestItemsCount(player, SEAL_OF_BINDING) >= 4) {
-                        player.abortAttack();
-                        playMovie(player, Movie.SSQ_SEALING_EMPEROR_2ND);
-                        startQuestTimer("TELEPORT", 27000, null, player);
-                    }
-                    break;
-                }
-                case "TELEPORT": {
-                    player.teleToLocation(ENTER, player.getInstanceId(), 0);
-                    break;
-                }
-                case "FIGHT": {
-                    final List<Npc> anakimGroup =
-                            world.getParameters().getList("anakimGroup", Npc.class, new ArrayList<>());
-                    final List<Npc> lilithGroup =
-                            world.getParameters().getList("lilithGroup", Npc.class, new ArrayList<>());
-                    for (Npc caster : anakimGroup) {
-                        if ((caster != null) && !caster.isCastingNow()) {
-                            makeCast(caster, lilithGroup);
-                        }
-
-                        if ((caster != null) && (caster.getId() == ANAKIM)) {
-                            if (caster.isScriptValue(0)) {
-                                caster.say(
-                                        ChatType.NPC_SHOUT,
-                                        NpcStringId.YOU_SUCH_A_FOOL_THE_VICTORY_OVER_THIS_WAR_BELONGS_TO_SHILIEN);
-                                caster.setScriptValue(1);
-                            } else if (getRandom(100) < 10) {
-                                caster.say(ChatType.NPC_SHOUT, getRandomEntry(LILITH_SHOUT));
-                            }
-                        }
-                    }
-
-                    for (Npc caster : lilithGroup) {
-                        if ((caster != null) && !caster.isCastingNow()) {
-                            makeCast(caster, anakimGroup);
-                        }
-
-                        if ((caster != null) && (caster.getId() == 32715)) {
-                            if (caster.isScriptValue(0)) {
-                                caster.say(ChatType.NPC_SHOUT, NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD);
-                                if (LocationUtil.checkIfInRange(2000, caster, player, true)) {
-                                    caster.sayTo(
-                                            player,
-                                            ChatType.WHISPER,
-                                            NpcStringId.MY_POWER_S_WEAKENING_HURRY_AND_TURN_ON_THE_SEALING_DEVICE);
-                                }
-
-                                caster.setScriptValue(1);
-                            } else if (getRandom(100) < 10) {
-                                switch (getRandom(3)) {
-                                    case 0: {
-                                        caster.say(
-                                                ChatType.NPC_SHOUT,
-                                                NpcStringId
-                                                        .DEAR_SHILLIEN_S_OFFSPRINGS_YOU_ARE_NOT_CAPABLE_OF_CONFRONTING_US);
-                                        if (LocationUtil.checkIfInRange(2000, caster, player, true)) {
-                                            caster.sayTo(
-                                                    player,
-                                                    ChatType.WHISPER,
-                                                    NpcStringId.ALL_4_SEALING_DEVICES_MUST_BE_TURNED_ON);
-                                        }
-                                        break;
-                                    }
-                                    case 1: {
-                                        caster.say(
-                                                ChatType.NPC_SHOUT,
-                                                NpcStringId.I_LL_SHOW_YOU_THE_REAL_POWER_OF_EINHASAD);
-                                        if (LocationUtil.checkIfInRange(2000, caster, player, true)) {
-                                            caster.sayTo(
-                                                    player,
-                                                    ChatType.WHISPER,
-                                                    NpcStringId
-                                                            .LILITH_S_ATTACK_IS_GETTING_STRONGER_GO_AHEAD_AND_TURN_IT_ON);
-                                        }
-                                        break;
-                                    }
-                                    case 2: {
-                                        caster.say(
-                                                ChatType.NPC_SHOUT,
-                                                NpcStringId
-                                                        .DEAR_MILITARY_FORCE_OF_LIGHT_GO_DESTROY_THE_OFFSPRINGS_OF_SHILLIEN);
-                                        if (LocationUtil.checkIfInRange(2000, caster, player, true)) {
-                                            caster.sayTo(
-                                                    player,
-                                                    ChatType.WHISPER,
-                                                    NpcStringId.DEAR_S1_GIVE_ME_MORE_STRENGTH,
-                                                    player.getName());
-                                        }
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    startQuestTimer("FIGHT", 1000, null, player);
-                    break;
-                }
-            }
+    private void letIn(Talk talk) {
+        if (quests.of(talk.player(), Q00196_SevenSignsSealOfTheEmperor.class)
+                .isAtStep(FIND_THE_PROMISE, ACTIVATE_THE_DEVICES)) {
+            necropolis.enter(talk.player(), ENTRANCE);
+        } else {
+            talk.openNothingHere();
         }
-
-        return super.onEvent(event, npc, player);
     }
 
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        switch (npc.getId()) {
-            case LILIM_BUTCHER:
-            case LILIM_GUARD_KNIGHT: {
-                if (npc.isScriptValue(0)) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.THIS_PLACE_ONCE_BELONGED_TO_LORD_SHILEN);
-                    npc.setScriptValue(1);
-                }
-                break;
-            }
-            case LILIM_MAGUS:
-            case LILIM_GREAT_MAGUS: {
-                if (npc.isScriptValue(0)) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.WHO_DARES_ENTER_THIS_PLACE);
-                    npc.setScriptValue(1);
-                }
-                break;
-            }
-            case LILIM_KNIGHT_ERRANT:
-            case LILIM_KNIGHT: {
-                if (npc.isScriptValue(0)) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.THOSE_WHO_ARE_AFRAID_SHOULD_GET_AWAY_AND_THOSE_WHO_ARE_BRAVE_SHOULD_FIGHT);
-                    npc.setScriptValue(1);
-                }
-                break;
-            }
-            case LILIM_SLAYER: {
-                if (npc.isScriptValue(0)) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.LEAVE_NOW);
-                    npc.setScriptValue(1);
-                }
-                break;
+    private void letOut(Talk talk) {
+        if (!hasFoundThePromise(talk.player())) {
+            talk.openNothingHere();
+            return;
+        }
+        items.takeAll(talk.player(), SACRED_SWORD_OF_EINHASAD);
+        final Run run = necropolis.of(talk.npc());
+        if (run.battle != null) {
+            run.battle.cancelAll();
+        }
+        if (run.wayBack != null) {
+            run.wayBack.cancelAll();
+        }
+        necropolis.leave(talk.player(), EXIT);
+        talk.open("32587-01.html");
+    }
+
+    private void openTheGate(Talk talk) {
+        if (hasFoundThePromise(talk.player())) {
+            necropolis.openDoor(talk.npc(), GATE_TO_THE_BATTLE);
+            scenes.forPlayer(talk.player()).movie(Movie.SSQ_SEALING_EMPEROR_1ST);
+            beginTheBattle(talk.npc(), talk.player());
+        }
+        talk.openNothingHere();
+    }
+
+    private boolean hasFoundThePromise(Player player) {
+        final QuestProgress quest = quests.of(player, Q00196_SevenSignsSealOfTheEmperor.class);
+        return quest.isStarted() && !quest.isAtStep(CALL_THE_MERCHANT, RETURN_TO_HEINE);
+    }
+
+    private void sayOnce(Npc lilim, NpcStringId line) {
+        final Watch watch = watches.of(lilim);
+        if (!watch.noticed) {
+            watch.noticed = true;
+            speech.say(lilim, line);
+        }
+    }
+
+    private void countTheKill(Kill kill) {
+        final Run run = necropolis.of(kill.npc());
+        run.kills++;
+        final Integer door = DOORS_BY_KILLS.get(run.kills);
+        if (door != null) {
+            necropolis.openDoor(kill.npc(), door);
+        }
+    }
+
+    private void beginTheBattle(Npc gatekeeper, Player player) {
+        final Run run = necropolis.of(gatekeeper);
+        if (!isRunning(run.battle)) {
+            run.battle = timers.with(gatekeeper, player);
+            run.battle.every(ROUND, () -> fight(gatekeeper, player));
+        }
+    }
+
+    private void fight(Npc gatekeeper, Player player) {
+        final Npc anakim = necropolis.find(gatekeeper, ANAKIM);
+        final Npc lilith = necropolis.find(gatekeeper, LILITH);
+        // A run that closes loses all its NPCs at once, but the gatekeeper, and this timer, may end some passes later.
+        if ((anakim == null) || (lilith == null)) {
+            return;
+        }
+        castAtTheOthers(gatekeeper, SIDE_OF_ANAKIM, SIDE_OF_LILITH);
+        castAtTheOthers(gatekeeper, SIDE_OF_LILITH, SIDE_OF_ANAKIM);
+
+        final Run run = necropolis.of(gatekeeper);
+        if (!run.firstLinesSaid) {
+            run.firstLinesSaid = true;
+            speech.shout(anakim, FIRST_LINE_OF_ANAKIM);
+            appeal(lilith, player, FIRST_APPEAL_OF_LILITH);
+            return;
+        }
+        if (happens(CHANCE_OF_A_LINE)) {
+            speech.shout(anakim, oneOf(LINES_OF_ANAKIM));
+        }
+        if (happens(CHANCE_OF_A_LINE)) {
+            appeal(lilith, player, oneOf(APPEALS_OF_LILITH));
+        }
+    }
+
+    private void castAtTheOthers(Npc inside, List<Fighter> side, List<Fighter> others) {
+        for (Fighter fighter : side) {
+            final Npc caster = necropolis.find(inside, fighter.npcId());
+            if (!caster.isCastingNow()) {
+                casting.cast(caster, necropolis.find(inside, oneOf(others).npcId()), fighter.skill());
             }
         }
     }
 
-    @Override
-    public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        if (world != null) {
-            if (npc.isScriptValue(0) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.1))) {
-                giveItems(player, SEAL_OF_BINDING, 1);
-                player.tell(MessageKey.THE_SEALING_DEVICE_GLITTERS_AND_MOVES_ACTIVATION_COMPLETE_NORMALLY);
-                npc.setScriptValue(1);
-                startQuestTimer("FINISH", 1000, npc, player);
-                cancelQuestTimer("FIGHT", npc, player);
-            }
-
-            if (getRandom(100) < 50) {
-                npc.doCast(SEAL_ISOLATION.getSkill());
-            }
+    private void appeal(Npc lilith, Player player, Appeal appeal) {
+        speech.shout(lilith, appeal.shout());
+        if (!LocationUtil.checkIfInRange(HEARS_A_WHISPER_WITHIN, lilith, player, true)) {
+            return;
+        }
+        if (appeal.whisper() == NpcStringId.DEAR_S1_GIVE_ME_MORE_STRENGTH) {
+            speech.whisper(lilith, player, appeal.whisper(), player.getName());
+        } else {
+            speech.whisper(lilith, player, appeal.whisper());
         }
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".htm";
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        if (world != null) {
-            checkDoors(npc, world);
+    private void strikeTheDevice(Attack attack) {
+        final Npc device = attack.npc();
+        final Device state = devices.of(device);
+        if (!state.turnedOn && (device.getCurrentHp() < (device.getMaxHp() * TURNS_ON_BELOW))) {
+            state.turnedOn = true;
+            turnOn(device, attack.player());
         }
-
-        switch (npc.getId()) {
-            case LILIM_MAGUS:
-            case LILIM_GREAT_MAGUS: {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.LORD_SHILEN_SOME_DAY_YOU_WILL_ACCOMPLISH_THIS_MISSION);
-                break;
-            }
-            case LILIM_KNIGHT_ERRANT:
-            case LILIM_KNIGHT:
-            case LILIM_GUARD_KNIGHT: {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.WHY_ARE_YOU_GETTING_IN_OUR_WAY);
-                break;
-            }
-            case LILIM_SLAYER: {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.FOR_SHILEN);
-                break;
-            }
+        if (happens(CHANCE_OF_THE_ISOLATION)) {
+            casting.cast(device, SEAL_ISOLATION);
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        Unkillable.begin(npc);
+    private void turnOn(Npc device, Player player) {
+        items.give(player, SEAL_OF_BINDING, 1);
+        player.tell(MessageKey.THE_SEALING_DEVICE_GLITTERS_AND_MOVES_ACTIVATION_COMPLETE_NORMALLY);
+        timers.with(device, player).after(UNTIL_THE_FILM, () -> showTheLastFilm(device, player));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = talker.getQuestState(Q00196_SevenSignsSealOfTheEmperor.class.getSimpleName());
-        String htmltext = getNoQuestMsg(talker);
-        if (qs == null) {
-            return htmltext;
+    private void showTheLastFilm(Npc device, Player player) {
+        if (items.count(player, SEAL_OF_BINDING) < SEALS) {
+            return;
         }
-
-        switch (npc.getId()) {
-            case PROMISE_OF_MAMMON: {
-                if (qs.isCond(3) || qs.isCond(4)) {
-                    enterInstance(talker, TEMPLATE_ID);
-                    return "";
-                }
-                break;
-            }
-            case LEON: {
-                if (qs.getCond() >= 3) {
-                    takeItems(talker, SACRED_SWORD_OF_EINHASAD, -1);
-                    final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(talker);
-                    world.removeAllowed(talker);
-                    talker.teleToLocation(EXIT, 0);
-                    htmltext = "32587-01.html";
-                }
-                break;
-            }
-            case DISCIPLES_GATEKEEPER: {
-                if (qs.getCond() >= 3) {
-                    final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-                    if (world != null) {
-                        world.openDoor(DISCIPLES_NECROPOLIS_DOOR);
-                        playMovie(talker, Movie.SSQ_SEALING_EMPEROR_1ST);
-                        startQuestTimer("FIGHT", 1000, null, talker);
-                    }
-                }
-                break;
-            }
+        scenes.forPlayer(player).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+        final Run run = necropolis.of(device);
+        if (!isRunning(run.wayBack)) {
+            run.wayBack = timers.with(device, player);
+            run.wayBack.after(FILM, () -> movements.teleport(player, ENTRANCE));
         }
-
-        return htmltext;
     }
 
-    public static void main(String[] args) {
-        new SSQDisciplesNecropolisPast();
+    private static boolean isRunning(TimerScope scope) {
+        return (scope != null) && scope.isRunning();
+    }
+
+    private static boolean happens(int percent) {
+        return ClockBridge.random().nextInt(100) < percent;
+    }
+
+    private static <T> T oneOf(List<T> all) {
+        return all.get(ClockBridge.random().nextInt(all.size()));
     }
 }
