@@ -24,8 +24,7 @@ val memoryFlags = listOf(
     "-Xms3g",
     "-Xmx3g",
     "-XX:+AlwaysPreTouch",
-    // The code cache too. A compiler thread grows it under a lock of the JVM the world loop needs, and the kernel makes it
-    // wait while anybody reads /proc/<pid>/smaps of the server (#708).
+    // Code cache too: it grows under a JVM lock the world loop needs, and a read of /proc/<pid>/smaps stalls the growth.
     "-XX:InitialCodeCacheSize=240m",
     "-XX:ReservedCodeCacheSize=240m",
     // Twice: the JDK counts the geodata tiles against it, Netty its buffers with a counter of its own.
@@ -58,16 +57,18 @@ tasks.withType<Test>().configureEach {
     val archunitStore = layout.projectDirectory.dir("src/test/archunit-store")
     systemProperty("archunit.freeze.store.default.path", archunitStore.asFile.absolutePath)
     inputs.files(archunitStore.asFileTree).withPropertyName("archunitStore").withPathSensitivity(PathSensitivity.RELATIVE)
-    // Store-rewriting flags are forwarded only when passed explicitly with -P.
     listOf("freeze.refreeze", "freeze.store.default.allowStoreCreation").forEach { key ->
         providers.gradleProperty("archunit.$key").orNull?.let { systemProperty("archunit.$key", it) }
+    }
+    // Nobody commits on CI: a store the rules updated there would be lost, so it fails the run.
+    if (providers.environmentVariable("CI").isPresent) {
+        systemProperty("archunit.freeze.store.default.allowStoreUpdate", "false")
     }
 }
 
 val questRecordTag = "quest-record"
 
-// Only the recording binds the clock of the server fixtures. They stay off the classpath of `test`, whose architecture
-// rules read every jar there as production code.
+// Off the classpath of `test`, whose architecture rules read every jar there as production code.
 val questRecordFixtures = configurations.create("questRecordFixtures") {
     isCanBeConsumed = false
     isTransitive = false
@@ -94,11 +95,11 @@ tasks.register<Test>("measureFights") {
     useJUnitPlatform { includeTags(fightSpeedTag) }
     // The assertions of tests check the owner of the loop on every call, which costs more than what is measured.
     enableAssertions = false
-    // Not those of the other tests, whose heap grows while they run.
+    // Only the heap sizes of memoryFlags: those of the other tests let the heap grow while they run.
     minHeapSize = null
     maxHeapSize = null
     jvmArgs(memoryFlags)
-    // The same for the search for leaked buffers, which notes a stack trace for every byte written.
+    // Leak detection costs more than what is measured too: it notes a stack trace for every byte written.
     systemProperty("io.netty.leakDetection.level", "disabled")
     testLogging.showStandardStreams = true
     outputs.upToDateWhen { false }
@@ -124,7 +125,6 @@ tasks.register<Test>("recordQuests") {
     systemProperty("quest.sources", layout.projectDirectory.dir("../scripts/src/main/java").asFile.absolutePath)
     // The record names the line of an exception; without this the JVM leaves the trace out of one thrown often.
     jvmArgs("-XX:-OmitStackTraceInFastThrow")
-    // quest.names: a regular expression; quest.plans: the folder of an older record whose cases are played again.
     listOf("quest.names", "quest.plans").forEach { key ->
         providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
     }
