@@ -47,7 +47,7 @@ run was made).
 
 Everything else exists: `ReflectionScope` with `enterTogether`, `spawnGroup`, `find`, `members`, `playersInside`, `timers`, `endIn`, `closeOnceEmpty` and
 `clear`; `EntryRule` with `fromLevel`, `upToLevel`, `near` and `meeting`; `Reentries.lockRunOf`; `Spawns.spawn` and `despawn`; `NpcAi.attack`, `enemyOf`, `pause` and
-`standStill`; `Movements.teleportNear`; `Death.survive`, `prevent`, `allow`, `wound` and `kill`; `Casting.cast`; `Drops.drop`; `Speech.sayInShoutChat`;
+`standStill`; `Movements.teleportNear`; `Death.survive`, `prevent`, `allow` and `kill`; `Casting.cast`; `Drops.drop`; `Speech.sayInShoutChat`;
 `Scenes.forPlayers(..).screenLine`; `Parties`; `Quests.of`; the bean `SeedOfInfinity`.
 
 > 🤖 Machine decision, 2026-12-26: falling and getting up are methods of `Death`, instead of a pause and a pose: the old class makes the
@@ -95,7 +95,7 @@ The page `32537-1.htm` links to `Script HallOfSuffering attack`, `32537-2.htm` t
   `C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED`.
 - In a new run the first room appears. Who comes back stands at the entrance.
 
-**The rooms.** The tumor of a room appears with half of its HP (`death.wound`, by nobody) and is paused. With its kill it vanishes, and a destroyed tumor (32531) stands in
+**The rooms.** The tumor of a room appears with half of its HP (`Health.setHp`, as in the old class: a wound takes less from a champion) and is paused. With its kill it vanishes, and a destroyed tumor (32531) stands in
 its place. The next room comes when the script has heard of the kill of everything in the last one, after the fifth the twins: the run holds a `Pack` of its
 room. A kill is told up to 2.5 seconds after the death, so to count the living would open a room earlier than today.
 
