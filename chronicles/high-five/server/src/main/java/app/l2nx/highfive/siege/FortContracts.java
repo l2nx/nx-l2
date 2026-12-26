@@ -43,6 +43,10 @@ public class FortContracts {
         return Answer.values()[ambassador.getFort().getFortState()];
     }
 
+    public Answer answerOf(int fortress) {
+        return Answer.values()[FortManager.getInstance().getFortById(fortress).getFortState()];
+    }
+
     public void answer(Npc ambassador, Answer answer) {
         final Fort fort = ambassador.getFort();
         fort.setFortState(answer.ordinal(), fort.getCastleIdByAmbassador(ambassador.getId()));

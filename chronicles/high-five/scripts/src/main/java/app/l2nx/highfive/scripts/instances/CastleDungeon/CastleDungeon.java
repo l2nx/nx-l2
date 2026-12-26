@@ -24,216 +24,166 @@
 package app.l2nx.highfive.scripts.instances.CastleDungeon;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.reflection.EntryRefusals;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.EntryRule;
+import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.siege.FortContracts;
+import app.l2nx.highfive.siege.FortContracts.Answer;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.List;
 import java.util.Map;
-import org.apache.commons.lang3.ArrayUtils;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Castle Dungeon instance zone.
  * @author Adry_85
  * @since 2.6.0.0
  */
-public class CastleDungeon extends InstanceScript {
-    // Locations
-    private static final Location[] ENTER_LOC = {
-        new Location(12188, -48770, -3008), new Location(12218, -48770, -3008), new Location(12248, -48770, -3008),
-    };
+@RequiredArgsConstructor
+public final class CastleDungeon implements Script {
+    /** By warden: Gludio, Dion, Giran, Oren, Aden, Innadril, Goddard, Rune, Schuttgart. */
+    private static final Map<Integer, Integer> TEMPLATE_IDS = Map.of(
+            36403, 13,
+            36404, 14,
+            36405, 15,
+            36406, 16,
+            36407, 17,
+            36408, 18,
+            36409, 19,
+            36410, 20,
+            36411, 21);
 
-    private static final Location RAIDS_LOC = new Location(11793, -49190, -3008, 0);
+    private static final Map<Integer, List<Integer>> FORTRESSES = Map.of(
+            1, List.of(101, 102),
+            2, List.of(103),
+            3, List.of(104),
+            4, List.of(105),
+            5, List.of(106, 107),
+            6, List.of(108),
+            7, List.of(109),
+            8, List.of(110),
+            9, List.of(111));
 
-    // Misc
-    private static final Map<Integer, Integer> CASTLE_DUNGEON = new HashMap<>();
-    private static final Map<Integer, List<Integer>> FORTRESS = new HashMap<>();
+    private static final String WELCOME = "36403.html";
+    private static final String NO_PARTY = "36403-01.html";
+    private static final String STRANGER_IN_THE_PARTY = "36403-02.html";
+    private static final String LOCKED = "36403-03.html";
+    private static final String SIEGE = "36403-04.html";
+    private static final String NO_ANSWER_OF_THE_FORTRESS = "36403-05.html";
 
-    static {
-        CASTLE_DUNGEON.put(36403, 13); // Gludio
-        CASTLE_DUNGEON.put(36404, 14); // Dion
-        CASTLE_DUNGEON.put(36405, 15); // Giran
-        CASTLE_DUNGEON.put(36406, 16); // Oren
-        CASTLE_DUNGEON.put(36407, 17); // Aden
-        CASTLE_DUNGEON.put(36408, 18); // Innadril
-        CASTLE_DUNGEON.put(36409, 19); // Goddard
-        CASTLE_DUNGEON.put(36410, 20); // Rune
-        CASTLE_DUNGEON.put(36411, 21); // Schuttgart
-        FORTRESS.put(1, Arrays.asList(101, 102, 112, 113)); // Gludio Castle
-        FORTRESS.put(2, Arrays.asList(103, 112, 114, 115)); // Dion Castle
-        FORTRESS.put(3, Arrays.asList(104, 114, 116, 118, 119)); // Giran Castle
-        FORTRESS.put(4, Arrays.asList(105, 113, 115, 116, 117)); // Oren Castle
-        FORTRESS.put(5, Arrays.asList(106, 107, 117, 118)); // Aden Castle
-        FORTRESS.put(6, Arrays.asList(108, 119)); // Innadril Castle
-        FORTRESS.put(7, Arrays.asList(109, 117, 120)); // Goddard Castle
-        FORTRESS.put(8, Arrays.asList(110, 120, 121)); // Rune Castle
-        FORTRESS.put(9, Arrays.asList(111, 121)); // Schuttgart Castle
-    }
+    private static final int NEAR_THE_LEADER = 1_000;
 
-    // Raid Bosses
-    protected static final int[] RAIDS1 = {
+    private static final List<Location> ENTRANCES = List.of(
+            new Location(12188, -48770, -3008), new Location(12218, -48770, -3008), new Location(12248, -48770, -3008));
+    private static final Location PLACE_OF_THE_BOSSES = new Location(11793, -49190, -3008);
+
+    private static final int[] FIRST_BOSSES = {
         25546, // Rhianna the Traitor
         25549, // Tesla the Deceiver
         25552, // Soul Hunter Chakundel
     };
-    protected static final int[] RAIDS2 = {
+    private static final int[] SECOND_BOSSES = {
         25553, // Durango the Crusher
         25554, // Brutus the Obstinate
         25557, // Ranger Karankawa
         25560, // Sargon the Mad
     };
-    protected static final int[] RAIDS3 = {
+    private static final int[] THIRD_BOSSES = {
         25563, // Beautiful Atrielle
         25566, // Nagen the Tomboy
         25569, // Jax the Destroyer
     };
 
-    private CastleDungeon() {
-        addFirstTalkId(CASTLE_DUNGEON.keySet());
-        addStartNpc(CASTLE_DUNGEON.keySet());
-        addTalkId(CASTLE_DUNGEON.keySet());
-        addKillId(RAIDS1);
-        addKillId(RAIDS2);
-        addKillId(RAIDS3);
-    }
+    private final Reflections reflections;
+    private final Parties parties;
+    private final FortContracts contracts;
+    private final Spawns spawns;
 
     @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            final Party party = player.getParty();
-            if (party == null) {
-                teleportPlayer(player, getRandomEntry(ENTER_LOC), world.getInstanceId());
-                world.addAllowed(player);
-            } else {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        teleportPlayer(partyMember, getRandomEntry(ENTER_LOC), world.getInstanceId());
-                        world.addAllowed(partyMember);
-                    }
-                }
-            }
-
-            spawnRaid(world);
-        } else {
-            teleportPlayer(player, getRandomEntry(ENTER_LOC), world.getInstanceId());
-        }
+    public void register(ScriptRegistration on) {
+        List.of(NO_PARTY, STRANGER_IN_THE_PARTY, LOCKED, SIEGE, NO_ANSWER_OF_THE_FORTRESS)
+                .forEach(on::requirePage);
+        TEMPLATE_IDS.forEach((warden, template) -> {
+            final ReflectionScope<Object> prison = reflections.of(template, Object.class, Object::new);
+            on.npc(warden).firstTalk(WELCOME).talk(talk -> enter(talk, template, prison));
+            prison.npc(on, FIRST_BOSSES)
+                    .kill(kill -> bringOneOf(SECOND_BOSSES, kill.npc().getInstanceId()));
+            prison.npc(on, SECOND_BOSSES)
+                    .kill(kill -> bringOneOf(THIRD_BOSSES, kill.npc().getInstanceId()));
+            prison.npc(on, THIRD_BOSSES).kill(kill -> {
+                prison.endIn(kill.npc(), GameSettings.REFLECTION.get().closesAfter());
+                prison.closeOnceEmpty(kill.npc());
+            });
+        });
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "36403.html";
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            if (ArrayUtils.contains(RAIDS3, npc.getId())) {
-                finishInstance(world);
-            } else {
-                world.incStatus();
-                spawnRaid(world);
-            }
+    private void enter(Talk talk, int template, ReflectionScope<Object> prison) {
+        final Player player = talk.player();
+        final EntryOutcome outcome = prison.enterTogether(
+                player,
+                parties.partyOf(player),
+                _ -> ENTRANCES.get(ClockBridge.random().nextInt(ENTRANCES.size())),
+                _ -> mayBegin(talk, template),
+                EntryRule.near(NEAR_THE_LEADER));
+        if (outcome == EntryOutcome.NEW) {
+            bringOneOf(FIRST_BOSSES, player.getInstanceId());
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final int templateId = CASTLE_DUNGEON.get(npc.getId());
-        final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(player);
-        if ((run != null) && (run.getTemplateId() == templateId)) {
-            // Who was brought out, dead for too long, may go back.
-            enterInstance(player, templateId);
-            return super.onTalk(npc, player);
+    private boolean mayBegin(Talk talk, int template) {
+        if (!parties.leadsParty(talk.player())) {
+            talk.player().tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            return false;
         }
 
-        final Party party = player.getParty();
-        if (party == null) {
-            return "36403-01.html";
+        final String refusal = refusalOf(talk.player(), talk.npc(), template);
+        if (refusal != null) {
+            talk.open(refusal);
         }
-        if (!party.isLeader(player)) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return null;
+        return refusal == null;
+    }
+
+    private String refusalOf(Player leader, Npc warden, int template) {
+        if (leader.getParty() == null) {
+            return NO_PARTY;
         }
 
-        final Castle castle = npc.getCastle();
+        final Castle castle = warden.getCastle();
         if (castle.getSiege().isInProgress()) {
-            return "36403-04.html";
+            return SIEGE;
+        }
+        if ((warden.isMyLord(leader) || holds(leader, castle)) && !haveAnswered(castle)) {
+            return NO_ANSWER_OF_THE_FORTRESS;
         }
 
-        if ((npc.isMyLord(player)
-                || ((player.getClan() != null)
-                        && (npc.getCastle().getResidenceId() == player.getClan().getCastleId())
-                        && (player.getClan().getCastleId() > 0)))) {
-            final int numFort = ((castle.getResidenceId() == 1) || (castle.getResidenceId() == 5)) ? 2 : 1;
-            final List<Integer> fort = FORTRESS.get(castle.getResidenceId());
-            for (int i = 0; i < numFort; i++) {
-                final Fort fortress = FortManager.getInstance().getFortById(fort.get(i));
-                if (fortress.getFortState() == 0) {
-                    return "36403-05.html";
-                }
-            }
+        final List<Player> party = parties.partyOf(leader);
+        if (!party.stream().allMatch(member -> holds(member, castle))) {
+            return STRANGER_IN_THE_PARTY;
         }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                if ((partyMember.getClan() == null)
-                        || (partyMember.getClan().getCastleId() != castle.getResidenceId())) {
-                    return "36403-02.html";
-                }
-
-                if (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance().getInstanceTime(partyMember, CASTLE_DUNGEON.get(npc.getId()))) {
-                    return "36403-03.html";
-                }
-
-                if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    EntryRefusals.tell(
-                            player,
-                            party,
-                            MessageShown.builder(
-                                            MessageKey
-                                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
-                                    .player(partyMember.getAppearance().getVisibleName())
-                                    .build());
-                    return null;
-                }
-            }
-        }
-
-        enterInstance(player, templateId);
-        return super.onTalk(npc, player);
+        return party.stream().anyMatch(member -> Reentries.lockedNow(member).contains(template)) ? LOCKED : null;
     }
 
-    protected void spawnRaid(InstanceWorld world) {
-        int spawnId;
-        if (world.getStatus() == 0) {
-            spawnId = getRandomEntry(RAIDS1);
-        } else if (world.getStatus() == 1) {
-            spawnId = getRandomEntry(RAIDS2);
-        } else {
-            spawnId = getRandomEntry(RAIDS3);
-        }
-
-        addSpawn(spawnId, RAIDS_LOC, false, 0, false, world.getInstanceId());
+    private static boolean holds(Player player, Castle castle) {
+        return (player.getClan() != null) && (player.getClan().getCastleId() == castle.getResidenceId());
     }
 
-    public static void main(String[] args) {
-        new CastleDungeon();
+    private boolean haveAnswered(Castle castle) {
+        return FORTRESSES.get(castle.getResidenceId()).stream()
+                .noneMatch(fortress -> contracts.answerOf(fortress) == Answer.NONE);
+    }
+
+    private void bringOneOf(int[] bosses, int prison) {
+        spawns.spawn(bosses[ClockBridge.random().nextInt(bosses.length)], PLACE_OF_THE_BOSSES, prison);
     }
 }

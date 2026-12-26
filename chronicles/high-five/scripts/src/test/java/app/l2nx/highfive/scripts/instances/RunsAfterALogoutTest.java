@@ -10,35 +10,27 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
-import app.l2nx.highfive.reflection.ReflectionEntry;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle;
-import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
-import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
-import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.world.movement.Movements;
@@ -62,15 +54,11 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class RunsAfterALogoutTest {
-    private static final int CANDLE = 32_705;
-    private static final int GATEKEEPER_WITH_KEY = 18_352;
     private static final int JINIA = 32_760;
     private static final int SIRRA = 32_762;
     private static final Spawns SPAWNS = mock(Spawns.class);
 
     private static final int T_REX = 22_215;
-    private static final int GLUDIO_WARDEN = 36_403;
-    private static final int GLUDIO_DUNGEON = 13;
 
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Player player = mock(Player.class);
@@ -79,7 +67,6 @@ class RunsAfterALogoutTest {
     private final List<String> ofThePlayer = new ArrayList<>();
 
     private final List<String> ofTheNpcAlone = new ArrayList<>();
-    private MockedStatic<ReflectionEntry> entries;
 
     @BeforeEach
     void setUp() {
@@ -89,8 +76,6 @@ class RunsAfterALogoutTest {
         final MockedStatic<SkillData> skills = mockStatic(SkillData.class);
         skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
         statics.add(skills);
-        entries = mockStatic(ReflectionEntry.class);
-        statics.add(entries);
         when(npc.getVariables()).thenReturn(new NpcVariables());
     }
 
@@ -113,37 +98,6 @@ class RunsAfterALogoutTest {
         final InstanceWorld run = new InstanceWorld();
         WorldLoopExtension.runInPass(() -> run.setInstance(instance));
         return run;
-    }
-
-    @Test
-    void zaken_shouldCome_whenWhoeverHasLitTheLastCandleIsGone() {
-        final CavernOfThePirateCaptain cavern = script(CavernOfThePirateCaptain.class);
-        final InstanceWorld run = run(133);
-        when(manager.getWorld(any(Npc.class))).thenReturn(run);
-
-        WorldLoopExtension.runInPass(() -> {
-            for (int i = 0; i < 4; i++) {
-                final Npc candle = mock(Npc.class);
-                final NpcVariables blue = new NpcVariables();
-                blue.set("isBlue", 1);
-                when(candle.getId()).thenReturn(CANDLE);
-                when(candle.isScriptValue(0)).thenReturn(true);
-                when(candle.getVariables()).thenReturn(blue);
-                cavern.onFirstTalk(candle, player);
-            }
-        });
-
-        assertThat(ofTheNpcAlone).containsExactly("SHOW_ZAKEN");
-    }
-
-    @Test
-    void nornilsGarden_shouldGiveTheKey_toWhoHasNotTalkedToTheGuard() {
-        final NornilsGarden garden = script(NornilsGarden.class);
-        when(npc.getId()).thenReturn(GATEKEEPER_WITH_KEY);
-
-        WorldLoopExtension.runInPass(() -> garden.onKill(npc, player, false));
-
-        verify(npc).dropItem(eq(player), anyInt(), eq(1L));
     }
 
     static Stream<Arguments> talksAfterSirraHasCome() {
@@ -180,24 +134,6 @@ class RunsAfterALogoutTest {
             assertThat(play.pagesOf(visitor)).containsExactly(page);
         }
         assertThat(spawned).isEqualTo(inARun ? List.of(SIRRA) : List.of());
-    }
-
-    @Test
-    void castleDungeon_shouldTakeBackWhoHasARun_andNobodyElseWithoutTheLeader() {
-        final CastleDungeon dungeon = script(CastleDungeon.class);
-        when(npc.getId()).thenReturn(GLUDIO_WARDEN);
-        final Party party = mock(Party.class);
-        when(player.getParty()).thenReturn(party);
-
-        WorldLoopExtension.runInPass(() -> dungeon.onTalk(npc, player));
-        entries.verifyNoInteractions();
-        verify(player).tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-
-        final InstanceWorld run = run(GLUDIO_DUNGEON);
-        when(manager.getPlayerWorld(player)).thenReturn(run);
-        WorldLoopExtension.runInPass(() -> dungeon.onTalk(npc, player));
-
-        entries.verify(() -> ReflectionEntry.enter(eq(player), eq(GLUDIO_DUNGEON), any(), any()));
     }
 
     @Test

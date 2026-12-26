@@ -31,7 +31,7 @@ class InstanceTermsTest {
     private static final Pattern STYLE = Pattern.compile("additionStyle=\"(\\w+)\"");
     private static final Pattern PARENT = Pattern.compile("class \\w+ extends (\\w+)");
     private static final String IDS_OF_TEMPLATES =
-            "(?:INSTANCE_?IDS?|TEMPLATE_IDS?\\w*|CASTLE_DUNGEON)\\b(?: =|\\.put\\()[^;]*\\b%s\\b[^;]*;";
+            "(?:INSTANCE_?IDS?|TEMPLATE_IDS?\\w*)\\b(?: =|\\.put\\()[^;]*\\b%s\\b[^;]*;";
 
     private static final Map<String, String> SOURCES = files(SCRIPTS, ".java")
             .collect(Collectors.toMap(
@@ -92,14 +92,18 @@ class InstanceTermsTest {
         assertThat(scripts).allMatch(source -> locks(source, term.style()));
     }
 
-    /** enterInstance locks only ON_ENTER templates, finishInstance only ON_FINISH ones; the rest lock any style. */
+    /**
+     * enterInstance and enterTogether lock only ON_ENTER templates, finishInstance only ON_FINISH ones; the rest lock any
+     * style.
+     */
     private static boolean locks(String source, String style) {
         return source.contains("Reentries.lockAll(")
                 || source.contains("Reentries::lockRunOf")
                 || source.contains("Reentries.lockRunOf(")
                 || source.contains(".lockAfter(")
                 || source.contains("handleReenterTime(")
-                || (style.equals("ON_ENTER") && source.contains("enterInstance("))
+                || (style.equals("ON_ENTER")
+                        && (source.contains("enterInstance(") || source.contains(".enterTogether(")))
                 || (style.equals("ON_FINISH") && source.contains(" finishInstance("));
     }
 
