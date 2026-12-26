@@ -6,7 +6,6 @@ package app.l2nx.highfive.boot.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -44,6 +43,7 @@ import io.netty.buffer.Unpooled;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.management.ManagementFactory;
 import java.net.Socket;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
@@ -51,16 +51,19 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import javax.management.JMException;
+import javax.management.MBeanServer;
+import javax.management.ObjectName;
 import jdk.jfr.Recording;
 import jdk.jfr.consumer.RecordedClass;
 import jdk.jfr.consumer.RecordedEvent;
@@ -94,120 +97,52 @@ class HighFiveApplicationTest extends HighFiveServerTest {
     class FirstEntry {
         private static final Duration HEAVY = Duration.ofMillis(20);
 
-        /**
-         * The longest the watch may look away from the loop. An initializer shorter than that can pass unseen, and one
-         * that is seen counts at most twice that too long: nothing heavy is missed, and what is called heavy took more
-         * than half of the limit. A watch that reached it aborts the test instead of failing it: it could not judge.
-         */
-        private static final Duration BLIND = Duration.ofMillis(5);
-
         @Autowired
         UnconnectedClients clients;
 
         @Test
-        void enter_shouldInitializeNoHeavyClass_onAClientOfAnyProtocol() {
+        void enter_shouldSpendNoHeavyTimeInClassInitializers_onAClientOfAnyProtocol(@TempDir Path directory)
+                throws IOException {
             final List<Player> players = onLoop(() ->
                     clients.ofEachProtocol().stream().map(FirstEntry::playerOf).toList());
-            // A collection in the middle of the entry stops the loop and the watch together, for about as long as the
-            // watch may look away. After this one the young generation is empty and the entry does not fill it.
+            final InitializerWatch entry = new InitializerWatch(directory.resolve("entry.log"));
+            // A collection in the middle of an initializer counts as its time. After this one the young generation is
+            // empty and the entry does not fill it.
             System.gc();
-            final CompletableFuture<Thread> opened = new CompletableFuture<>();
-            final CompletableFuture<Void> watched = new CompletableFuture<>();
-            final CompletableFuture<Boolean> entered = CompletableFuture.supplyAsync(() -> onLoop(() -> {
-                opened.complete(Thread.currentThread());
-                watched.join();
-                players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
-                final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
-                players.forEach(Player::leaveWorld);
-                Proof.use();
-                return all;
-            }));
-
-            final Map<String, Duration> initialized;
+            final boolean entered;
+            entry.begin();
             try {
-                initialized =
-                        initializersOn(opened.orTimeout(2, TimeUnit.MINUTES).join(), watched, entered);
+                entered = onLoop(() -> {
+                    players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
+                    final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
+                    players.forEach(Player::leaveWorld);
+                    return all;
+                });
             } finally {
-                // The loop does not wait for a watch that has given up, nor lets the players in without one.
-                watched.cancel(false);
+                entry.end();
+            }
+            // Only now: the time of the entry must not hold that of the proof.
+            final InitializerWatch proof = new InitializerWatch(directory.resolve("proof.log"));
+            proof.begin();
+            try {
+                onLoop(() -> {
+                    Proof.use();
+                    return null;
+                });
+            } finally {
+                proof.end();
             }
 
-            assertThat(entered.join()).isTrue();
-            final Map<String, Duration> heavy = initialized.entrySet().stream()
-                    .filter(initializer -> initializer.getValue().compareTo(HEAVY) >= 0)
-                    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-            assertThat(heavy)
-                    .as("the watch has not seen its own heavy class, only %s", initialized)
+            assertThat(entered).isTrue();
+            assertThat(proof.spent())
+                    .as("the watch has not seen its own heavy class: %s", proof.report())
+                    .isGreaterThanOrEqualTo(HEAVY);
+            assertThat(proof.ofLoop)
+                    .as("the watch has not seen its own heavy class: %s", proof.report())
                     .containsKey(Proof.class.getName());
-            assertThat(heavy)
-                    .as("heavy classes the first players had to wait for, each with the longest it can have taken")
-                    .containsOnlyKeys(Proof.class.getName());
-        }
-
-        /**
-         * The longest each static initializer can have stayed on the stack of the thread while it did the work, which
-         * begins when {@code watched} says that the first look is taken. Looked at from outside and not traced by JFR
-         * ({@code jdk.MethodTrace}): that rewrites the classes of the whole JVM, and with it JDK 25.0.2 did not find a
-         * field that is there ({@code NoSuchFieldError}), so that the server did not start.
-         *
-         * <p>It looks without a pause, so that the time between two looks is what one look costs. A stack is taken at
-         * some moment between the reading of the clock before it and the one after it. So an initializer counts from
-         * the reading before the last look that did not show it to the reading after the first look that does not show
-         * it any more: never too short.
-         *
-         * <p>A watch that looked away for {@link #BLIND} or longer has proved nothing, so the test is aborted, not
-         * failed: it says nothing about the server. On a loaded shared runner the watch itself is starved and this is
-         * the usual outcome. On a quiet machine it must not happen: the local full check counts a skipped test of this
-         * module as red.
-         */
-        private static Map<String, Duration> initializersOn(
-                Thread thread, CompletableFuture<Void> watched, CompletableFuture<?> work) {
-            final Map<String, Long> since = new HashMap<>();
-            final Map<String, Duration> lasted = new HashMap<>();
-            Set<String> running = Set.of();
-            // The first look shows the loop still waiting for the watch, so it is not kept. The clock starts after it:
-            // the work begins later than this reading, and no gap counts the time in which nothing was watched.
-            thread.getStackTrace();
-            long earlier = System.nanoTime();
-            long last = earlier;
-            watched.complete(null);
-            long longestGap = 0;
-            int looks = 0;
-            boolean done;
-            do {
-                // Read before the look: the last one shows the loop after the work, so every initializer has ended.
-                done = work.isDone();
-                final StackTraceElement[] stack = thread.getStackTrace();
-                final long now = System.nanoTime();
-                final Set<String> seen = new HashSet<>();
-                for (StackTraceElement frame : stack) {
-                    if (frame.getMethodName().equals("<clinit>")) {
-                        seen.add(frame.getClassName());
-                        since.putIfAbsent(frame.getClassName(), earlier);
-                    }
-                }
-                for (String name : running) {
-                    if (!seen.contains(name)) {
-                        lasted.put(name, Duration.ofNanos(now - since.get(name)));
-                    }
-                }
-                // Two readings back: the look before this one can be as old as the reading before it.
-                longestGap = Math.max(longestGap, now - earlier);
-                running = seen;
-                earlier = last;
-                last = now;
-                looks++;
-            } while (!done);
-            // A work that failed is the failure to report: a gap among its looks would skip the test instead.
-            work.join();
-            final Duration gap = Duration.ofNanos(longestGap);
-            // TODO: replace the outside watch by a means that also judges on a loaded runner (the JVM's own class+init
-            // log and timer).
-            assumeTrue(
-                    gap.compareTo(BLIND) < 0,
-                    "the longest the watch looked away from the loop, in %d looks, was %s: too long to judge any class"
-                            .formatted(looks, gap));
-            return lasted;
+            assertThat(entry.spent())
+                    .as("the first players waited for class initializers: %s", entry.report())
+                    .isLessThan(HEAVY);
         }
 
         static Player playerOf(GameClient client) {
@@ -220,8 +155,8 @@ class HighFiveApplicationTest extends HighFiveServerTest {
         }
 
         /**
-         * Heavy on purpose, and no more than that: the watch never counts an initializer shorter than it was, so one
-         * that works calls this one heavy, and one that does not sees nothing.
+         * Heavy on purpose, and no more than that: the timer never counts an initializer shorter than it was, so a
+         * watch that works shows at least {@link #HEAVY} for this one, and one that does not shows nothing.
          */
         private static final class Proof {
             static {
@@ -232,6 +167,152 @@ class HighFiveApplicationTest extends HighFiveServerTest {
             }
 
             static void use() {}
+        }
+
+        /**
+         * What HotSpot itself says of the class initializers called between {@link #begin} and {@link #end}: its timer
+         * of the time spent in them, and its log {@code class+init} for their names. The thread that initializes
+         * writes both, so a loaded machine cannot starve them, as it starved a watch of the loop's stack from another
+         * thread. JFR has no event for an initializer, and its method trace ({@code jdk.MethodTrace}) rewrote the
+         * classes of the whole JVM, after which the server did not start.
+         *
+         * <p>The timer is read from {@code sun.management}, which is internal: on a JDK without it the test fails, it
+         * does not pass.
+         *
+         * <p>The timer is of the whole JVM: an initializer of another thread in that time counts too, and
+         * {@link #report} names it. Loading and linking a class are counted only where an initializer causes them:
+         * {@link ClassesInPlay} is about loading.
+         */
+        private static final class InitializerWatch {
+            private static final MBeanServer JMX = ManagementFactory.getPlatformMBeanServer();
+            private static final String LOOP = "l2nx-loop-world";
+            private static final Pattern CALLED = Pattern.compile("\\[(?<at>\\d+)ns] \\d+ Initializing '(?<name>[^']+)'"
+                    + "(?<bare>\\(no method\\))? .* by thread \"(?<thread>.*)\"");
+
+            /**
+             * Each class with an initializer that the loop initialized, with the time until the loop initialized its
+             * next class, or until the end.
+             */
+            final Map<String, Duration> ofLoop = new HashMap<>();
+
+            private final List<String> ofOthers = new ArrayList<>();
+            private final Path log;
+            private long began;
+            private long spentBefore;
+            private long spentAfter;
+
+            InitializerWatch(Path log) {
+                this.log = log;
+                try {
+                    final ObjectName internal = new ObjectName("sun.management:type=HotspotInternal");
+                    if (!JMX.isRegistered(internal)) {
+                        JMX.createMBean("sun.management.HotspotInternal", internal);
+                    }
+                } catch (JMException e) {
+                    throw new IllegalStateException("the beans of HotSpot itself could not be registered", e);
+                }
+                // Not kept: the first reading initializes the classes of JMX, which are not of the work.
+                spentInTheJvm();
+            }
+
+            void begin() {
+                vmLog("what=class+init=info", "decorators=timenanos");
+                began = System.nanoTime();
+                spentBefore = spentInTheJvm();
+            }
+
+            void end() throws IOException {
+                spentAfter = spentInTheJvm();
+                final long ended = System.nanoTime();
+                vmLog("what=all=off");
+                read(ended);
+            }
+
+            Duration spent() {
+                return Duration.ofMillis(spentAfter - spentBefore);
+            }
+
+            /** For the message of a failure: the time, then who can have taken it. */
+            String report() {
+                final String longest = ofLoop.entrySet().stream()
+                        .sorted(Map.Entry.<String, Duration>comparingByValue().reversed())
+                        .limit(10)
+                        .map(one -> String.format(
+                                Locale.ROOT, "\n    %.3f ms %s", one.getValue().toNanos() / 1e6, one.getKey()))
+                        .collect(Collectors.joining());
+                return """
+                        %d ms in class initializers, by the timer of the JVM for all its threads.
+                        Classes with an initializer on %s: %d. The ten longest until the next class there or the end:%s
+                        On other threads, which the timer counts too: %s""".formatted(
+                                spent().toMillis(),
+                                LOOP,
+                                ofLoop.size(),
+                                longest,
+                                ofOthers.isEmpty() ? "none" : String.join(", ", ofOthers));
+            }
+
+            private void read(long ended) throws IOException {
+                // The decorator of the log is the clock of System.nanoTime().
+                final List<MatchResult> called = Files.readAllLines(log).stream()
+                        .flatMap(line -> CALLED.matcher(line).results())
+                        .filter(one -> (at(one) >= began) && (at(one) <= ended))
+                        .toList();
+                final List<MatchResult> byLoop = called.stream()
+                        .filter(one -> one.group("thread").equals(LOOP))
+                        .toList();
+                for (int i = 0; i < byLoop.size(); i++) {
+                    final MatchResult one = byLoop.get(i);
+                    if (one.group("bare") == null) {
+                        final long next = (i + 1 < byLoop.size()) ? at(byLoop.get(i + 1)) : ended;
+                        ofLoop.merge(nameOf(one), Duration.ofNanos(next - at(one)), Duration::plus);
+                    }
+                }
+                called.stream()
+                        .filter(one -> (one.group("bare") == null)
+                                && !one.group("thread").equals(LOOP))
+                        .map(one -> "%s on %s".formatted(nameOf(one), one.group("thread")))
+                        .forEach(ofOthers::add);
+            }
+
+            private static long at(MatchResult called) {
+                return Long.parseLong(called.group("at"));
+            }
+
+            private static String nameOf(MatchResult called) {
+                return called.group("name").replace('/', '.');
+            }
+
+            /** Milliseconds in class initializers, since the JVM has started and on all its threads. */
+            private static long spentInTheJvm() {
+                try {
+                    return (Long) JMX.getAttribute(
+                            new ObjectName("sun.management:type=HotspotClassLoading"), "ClassInitializationTime");
+                } catch (JMException e) {
+                    throw new IllegalStateException(
+                            "no timer of class initializers: is java.management/sun.management exported to the tests?",
+                            e);
+                }
+            }
+
+            private void vmLog(String... what) {
+                final List<String> command = Stream.concat(Stream.of("output=\"file=" + log + "\""), Stream.of(what))
+                        .toList();
+                final Object answer;
+                try {
+                    answer = JMX.invoke(
+                            new ObjectName("com.sun.management:type=DiagnosticCommand"),
+                            "vmLog",
+                            new Object[] {command.toArray(String[]::new)},
+                            new String[] {String[].class.getName()});
+                } catch (JMException e) {
+                    throw new IllegalStateException("HotSpot has not taken the log command " + command, e);
+                }
+                // HotSpot answers a command it could not follow with the reason and no exception.
+                if (!answer.toString().isBlank()) {
+                    throw new IllegalStateException(
+                            "HotSpot has not followed the log command %s: %s".formatted(command, answer));
+                }
+            }
         }
     }
 

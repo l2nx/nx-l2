@@ -48,6 +48,8 @@ distributions {
 
 tasks.withType<Test>().configureEach {
     maxHeapSize = "4g"
+    // FirstEntry reads HotSpot's timer of class initializers from a bean in a package the JDK does not export.
+    jvmArgs("--add-exports=java.management/sun.management=ALL-UNNAMED")
     // The server of the tests reads a copy of it: without this a change of the data alone runs none of them.
     inputs.files(fileTree("../datapack") { include("config/**", "data/**") })
         .withPropertyName("datapack")
