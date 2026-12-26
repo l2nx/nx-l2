@@ -330,10 +330,6 @@ public abstract class Inventory extends ItemContainer {
 
     public Item unEquipItemInBodySlot(BodyPart bodyPart) {
         WorldPartition.assertOwner();
-        if (bodyPart == BodyPart.HAIRALL) {
-            setPaperdollItem(PAPERDOLL_HAIR, null);
-        }
-
         final int pdollSlot = BodyPart.getPaperdollIndex(bodyPart);
         if (pdollSlot >= 0) {
             return setPaperdollItem(pdollSlot, null);

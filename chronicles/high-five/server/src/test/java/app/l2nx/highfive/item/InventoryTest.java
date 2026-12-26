@@ -44,6 +44,7 @@ class InventoryTest {
     private static final int SWORD_ID = 20_000_020;
     private static final int ARROW_ID = 20_000_021;
     private static final int SHIELD_ID = 20_000_022;
+    private static final int HAIR_ALL_ID = 20_000_023;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -51,6 +52,8 @@ class InventoryTest {
     private final EtcItem arrow = new EtcItem(new StatSet(Map.of("item_id", ARROW_ID, "name", "Arrow")));
     private final EtcItem shield =
             new EtcItem(new StatSet(Map.of("item_id", SHIELD_ID, "name", "Shield", "bodypart", "lhand")));
+    private final EtcItem hairAll =
+            new EtcItem(new StatSet(Map.of("item_id", HAIR_ALL_ID, "name", "Hat", "bodypart", "hairall")));
 
     @BeforeEach
     void managers() {
@@ -78,6 +81,22 @@ class InventoryTest {
             });
 
             assertThat(actual).isEqualTo(found);
+        }
+
+        @Test
+        void unEquipItemInBodySlot_shouldReturnWhatCameOff_whenItIsWornOnAllOfTheHair() {
+            final Doll doll = new Doll();
+            final Item[] expected = new Item[1];
+            final Item actual = WorldLoopExtension.callInPass(() -> {
+                expected[0] = item(hairAll);
+                doll.put(expected[0]);
+                doll.equipItem(expected[0]);
+                return doll.unEquipItemInBodySlot(BodyPart.HAIRALL);
+            });
+
+            assertThat(actual).isSameAs(expected[0]);
+            final List<Item> stillWorn = WorldLoopExtension.callInPass(() -> doll.getPaperdollItems());
+            assertThat(stillWorn).isEmpty();
         }
     }
 
