@@ -19,10 +19,9 @@ proves nothing, so the test changes, not the fault. Another fault may take the p
 **A scene** goes into the file of its group by the alphabet, takes away what it has put into the world, and passes in a shuffled order
 ([spec 007 §10](../../../docs/specs/007-java-conventions.md#10-scenes-on-the-started-server)). Files of scenes are shared, so the tasks of one file run one after another.
 
-**Who plays what.** The `tests` line of a light task runs its test. A task that needs the started server or a database has only the compiler there. Its test, green and red, is played by the
-check of the batch, or by a run of that one class when the machine allows it. Until then the task is not done.
-
-> 🤖 Machine decision, 2026-12-26: a test with a database is treated as a scene, instead of as a light test: it starts a container too. Not validated by a human.
+**Who plays what.** Each task runs its own tests, those with a database too, and of the scenes only its own group: `boot:test --tests '*SiegeScenes$GuardsOfASiege*'`. Every such run starts
+the whole server. So the faults of one group go into the code together, one run shows the red ones and one the green, as §10 tells it for the held points. A run that finds no test, or tests of another group,
+proves nothing. Task 1.2 changes every scene: the full check of its batch plays them.
 
 **A bug** that a new test finds gets an issue. When the repair is not part of the batch, the point waits for it, and its live scene stays.
 
