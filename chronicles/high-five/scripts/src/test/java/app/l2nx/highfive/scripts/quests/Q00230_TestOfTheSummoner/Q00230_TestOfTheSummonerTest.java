@@ -274,22 +274,33 @@ class Q00230_TestOfTheSummonerTest {
 
     @ParameterizedTest
     @CsvSource({
-        "27102, 3360, 3361, 3363",
-        "27105, 3365, 3366, 3368",
-        "27106, 3375, 3376, 3378",
-        "27104, 3380, 3381, 3383",
-        "27107, 3385, 3386, 3388"
+        "27102, 30635, 3361, 3363",
+        "27105, 30638, 3366, 3368",
+        "27103, 30636, 3371, 3373",
+        "27106, 30639, 3376, 3378",
+        "27104, 30637, 3381, 3383",
+        "27107, 30640, 3386, 3388"
     })
-    void anotherDuel_shouldBeLost_onlyWithTheCrystalOfTheRacer(int opponent, int starting, int inProgress, int defeat) {
+    void lostDuel_shouldBeThatOfTheKiller(int opponent, int summoner, int inProgress, int defeat) {
         startedAt(3);
-        bag.with(starting, 1).with(inProgress, 1);
+        bag.with(inProgress, 1);
 
         lose(KAT, play.npc(opponent));
-        assertThat(bag.content()).containsOnlyKeys(starting, inProgress);
-        bag.with(RACER_IN_PROGRESS, 1);
+        play.talk(player, summoner);
+
+        assertThat(bag.content()).isEqualTo(Map.of(defeat, 1L));
+        assertThat(play.pagesOf(player)).containsExactly(summoner + "-05.html");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"27102, 3371", "27105, 3371", "27103, 3361", "27106, 3371", "27104, 3371", "27107, 3371"})
+    void duel_shouldGoOn_whenTheOpponentOfAnotherKillsTheServitor(int opponent, int inProgress) {
+        startedAt(3);
+        bag.with(inProgress, 1);
+
         lose(KAT, play.npc(opponent));
 
-        assertThat(bag.content()).containsOnlyKeys(RACER_IN_PROGRESS, defeat);
+        assertThat(bag.content()).isEqualTo(Map.of(inProgress, 1L));
     }
 
     @ParameterizedTest

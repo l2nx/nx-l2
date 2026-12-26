@@ -206,8 +206,6 @@ public final class Q00230_TestOfTheSummoner implements Script {
         14479, 14480, 14481, 14482, // Shadow
         14527, 14528, 14529, 14530, // Silhouette
     };
-    // Unicorn Racer's in-progress crystal, required for a defeat in every duel: a known quirk, kept on purpose.
-    private static final int CRYSTAL_ASKED_OF_A_LOSER = 3371;
 
     private static final int REACH_OF_A_DUEL = 1500;
 
@@ -469,14 +467,14 @@ public final class Q00230_TestOfTheSummoner implements Script {
     private void lost(SummonDeath death) {
         final Player player = death.summon().getOwner();
         if (!LocationUtil.checkIfInRange(REACH_OF_A_DUEL, death.killer(), death.summon(), true)
-                || !hasTheQuest(player)
-                || !items.has(player, CRYSTAL_ASKED_OF_A_LOSER)) {
+                || !hasTheQuest(player)) {
             return;
         }
         final int killer = death.killer().getId();
         DUELISTS.stream()
                 .filter(duel -> duel.opponent() == killer)
                 .map(Duel::crystals)
+                .filter(crystals -> items.has(player, crystals.inProgress()))
                 .findFirst()
                 .ifPresent(crystals -> {
                     items.giveQuestItem(player, crystals.defeat(), 1);
