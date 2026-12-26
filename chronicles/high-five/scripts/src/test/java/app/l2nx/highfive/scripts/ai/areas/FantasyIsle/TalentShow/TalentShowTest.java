@@ -56,6 +56,7 @@ class TalentShowTest {
     private static final Duration STEP = Duration.ofMillis(100);
     /** The clock of the test begins at midnight of the game. */
     private static final Duration UNTIL_HALF_PAST_EIGHT = Duration.ofMinutes(205);
+
     private static final Duration WHOLE_SHOW = Duration.ofMinutes(8);
 
     static final List<String> ROUNDS = List.of("""
@@ -267,6 +268,7 @@ class TalentShowTest {
                                 "49.0 music NS22_F",
                                 "264.0 shouts THANK_YOU_VERY_MUCH_LEYLA",
                                 "264.0 walks to -56698 -56430 -2008 32768",
+                                "271.0 shouts NOW_WE_RE_IN_FOR_A_REAL_TREAT",
                                 "276.0 shouts JUST_BACK_FROM_THEIR_WORLD_TOUR_PUT_YOUR_HANDS_TOGETHER_FOR_THE_FANTASY_ISLE_CIRCUS",
                                 "281.0 shouts COME_ON_EVERYONE",
                                 "286.0 walks to -56483 -56665 -2034 32768",
@@ -377,7 +379,8 @@ class TalentShowTest {
         assertThat(performers(STAFF))
                 .hasSize(5)
                 .allSatisfy(one -> assertThat(one.acts)
-                        .containsExactly("5.5 gesture 1", "19.7 shouts WE_LOVE_YOU", "19.7 gesture 1"));
+                        .containsExactly(
+                                "5.5 gesture 1", "12.5 gesture 1", "19.7 shouts WE_LOVE_YOU", "19.7 gesture 1"));
     }
 
     private List<String> playTheFirstShow() {

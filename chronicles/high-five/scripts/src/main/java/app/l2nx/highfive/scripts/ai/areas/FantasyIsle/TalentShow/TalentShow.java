@@ -64,6 +64,7 @@ public final class TalentShow implements Script {
 
     private static final Duration STAFF_STAYS = Duration.ofMillis(20_900);
     private static final Duration UNTIL_THE_STAFF_GESTURES = Duration.ofMillis(5_500);
+    private static final Duration UNTIL_THE_STAFF_GESTURES_AGAIN = Duration.ofMillis(12_500);
     private static final Duration UNTIL_THE_STAFF_SAYS_GOODBYE = Duration.ofMillis(19_700);
 
     private static final List<Round> CIRCUS = List.of(
@@ -249,6 +250,7 @@ public final class TalentShow implements Script {
         shoutAt(host, 264_000, NpcStringId.THANK_YOU_VERY_MUCH_LEYLA);
         walkAt(host, 264_000, HOST_PLACE);
 
+        shoutAt(host, 271_000, NpcStringId.NOW_WE_RE_IN_FOR_A_REAL_TREAT);
         shoutAt(
                 host,
                 276_000,
@@ -357,6 +359,7 @@ public final class TalentShow implements Script {
         final Npc one = bring(npcId, place, STAFF_STAYS);
         final TimerScope turn = timers.with(one);
         turn.after(UNTIL_THE_STAFF_GESTURES, () -> gesture(one));
+        turn.after(UNTIL_THE_STAFF_GESTURES_AGAIN, () -> gesture(one));
         turn.after(UNTIL_THE_STAFF_SAYS_GOODBYE, () -> {
             speech.shout(one, NpcStringId.WE_LOVE_YOU);
             gesture(one);
