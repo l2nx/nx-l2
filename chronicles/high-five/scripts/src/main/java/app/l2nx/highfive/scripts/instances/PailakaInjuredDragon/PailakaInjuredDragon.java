@@ -26,923 +26,491 @@
  */
 package app.l2nx.highfive.scripts.instances.PailakaInjuredDragon;
 
-import app.l2nx.highfive.combat.view.AttackStanceChanged;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Sight;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.script.ZoneVisit;
 import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.Collection;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.random.RandomGenerator;
+import lombok.Builder;
 
 /**
- * Pailaka Injured Dragon instance zone.
  * @author Zoey76, Mobius
  */
-public class PailakaInjuredDragon extends InstanceScript {
-    // NPCs
-    private static final int KETRA_ORC_SUPPORTER_2 = 32512;
+public final class PailakaInjuredDragon implements Script {
+    private static final int TEMPLATE_ID = 45;
 
-    // Monsters
     private static final int LATANA = 18660;
-    private static final int LATANA_SKILL_USE = 18661;
-    private static final int INJURED_DRAGON_CAMERA_1 = 18603;
-    private static final int INJURED_DRAGON_CAMERA_2 = 18604;
-    private static final int INJURED_DRAGON_TARGET = 18605;
+    private static final int SUPPORTER = 32512;
+    private static final int MARK_OF_THE_FILM = 18605;
 
-    // Animals
-    private static final int GRAZING_ANTELOPE = 18637;
-    private static final int GRAZING_BANDERSNATCH = 18643;
-    private static final int GRAZING_FLAVA = 18647;
-    private static final int GRAZING_ELDER_ANTELOPE = 18651;
+    private static final int MARK_OF_THE_STUN = 18661;
+    private static final int CAMERA = 18603;
+    private static final int CAMERA_OF_HER_DEATH = 18604;
 
-    // Guards
-    private static final int VARKA_SILENOS_RECRUIT = 18635;
-    private static final int VARKA_SILENOS_FOOTMAN = 18636;
-    private static final int VARKA_SILENOS_WARRIOR = 18642;
-    private static final int VARKA_SILENOS_OFFICER = 18646;
-    private static final int VARKA_SILENOS_GREAT_MAGUS = 18649;
-    private static final int VARKA_SILENOS_GENERAL = 18650;
-    private static final int VARKA_ELITE_GUARD = 18653;
-    private static final int VARKA_COMMANDER = 18654;
-    private static final int VARKA_HEAD_GUARD = 18655;
-    private static final int PROPHET_GUARD = 18657;
+    private static final int[] ANIMALS = {18637, 18643, 18647, 18651};
+    private static final int INSTANT_SHIELD = 13032;
+    private static final int HEALING_POTION = 13033;
 
-    // Wizards
-    private static final int VARKA_SILENOS_SHAMAN = 18640;
-    private static final int VARKA_SILENOS_PRIEST = 18641;
-    private static final int VARKA_SILENOS_MEDIUM = 18644;
-    private static final int VARKA_SILENOS_MAGUS = 18645;
-    private static final int VARKA_SILENOS_SEER = 18648;
-    private static final int VARKA_SILENOS_GREAT_SEER = 18652;
-    private static final int VARKA_HEAD_MAGUS = 18656;
-    private static final int DISCIPLE_OF_PROPHET = 18658;
-    private static final int VARKA_PROPHET = 18659;
+    private static final int SPEAR = 13052;
+    private static final int ENHANCED_SPEAR = 13053;
+    private static final int FIRST_SCROLL = 13056;
+    private static final int SECOND_SCROLL = 13057;
+    private static final int SCROLL_PERCENT = 25;
 
-    // Skills
-    private static final SkillHolder ANGER = new SkillHolder(5718, 1);
-    private static final SkillHolder PRESENTATION_THE_RISE_OF_LATANA = new SkillHolder(5759, 1);
-    private static final SkillHolder STUN = new SkillHolder(5716, 1);
+    private static final List<Wall> WALLS = List.of(
+            Wall.builder()
+                    .mages(Map.of(18635, 18644, 18636, 18644, 18642, 18641))
+                    .spear(SPEAR)
+                    .scroll(FIRST_SCROLL)
+                    .build(),
+            Wall.builder()
+                    .mages(Map.of(18653, 18640, 18654, 18648, 18646, 18648))
+                    .spear(SPEAR)
+                    .scroll(FIRST_SCROLL)
+                    .build(),
+            Wall.builder()
+                    .mages(Map.of(18649, 18645, 18650, 18645, 18659, 18658))
+                    .spear(ENHANCED_SPEAR)
+                    .scroll(SECOND_SCROLL)
+                    .build(),
+            Wall.builder()
+                    .mages(Map.of(18655, 18656, 18657, 18652))
+                    .spear(ENHANCED_SPEAR)
+                    .scroll(SECOND_SCROLL)
+                    .build());
+    private static final int WIDTH_OF_A_WALL = 700;
+    private static final int BEHIND = 150;
+
+    private static final Map<Integer, Location> BEFORE_THE_WALL = Map.of(
+            200001, new Location(123167, -45743, -3023),
+            200002, new Location(117783, -46398, -2560),
+            200003, new Location(116791, -51556, -2584),
+            200004, new Location(117993, -52505, -2480),
+            200005, new Location(113226, -44080, -2776),
+            200006, new Location(110326, -45016, -2444),
+            200007, new Location(118341, -55951, -2280),
+            200008, new Location(110127, -41562, -2332));
+
     private static final SkillHolder ELECTRIC_FLAME = new SkillHolder(5715, 1);
+    private static final SkillHolder STUN = new SkillHolder(5716, 1);
     private static final SkillHolder FIRE_BREATH = new SkillHolder(5717, 1);
+    private static final SkillHolder ANGER = new SkillHolder(5718, 1);
+    private static final SkillHolder RISE_OF_LATANA = new SkillHolder(5759, 1);
 
-    // Drops
-    private static final int PAILAKA_INSTANT_SHIELD = 13032;
-    private static final int QUICK_HEALING_POTION = 13033;
+    private static final int RETURN_THE_SPEAR = 4;
 
-    // Items
-    private static final int SPEAR_OF_SILENOS = 13052;
-    private static final int ENHANCED_SPEAR_OF_SILENOS = 13053;
-    private static final int WEAPON_UPGRADE_STAGE_1 = 13056;
-    private static final int WEAPON_UPGRADE_STAGE_2 = 13057;
+    private static final Location PLACE_OF_THE_FILM_MARK = new Location(105465, -41817, -1768);
+    private static final Location PLACE_OF_THE_LAST_CAMERA = new Location(105974, -41794, -1784, 32768);
+    private static final Duration FILM_MARK_STAYS = Duration.ofMinutes(1);
 
-    // AI Parameters
-    private static final double HP_ANGER_ACTIVATION = 0.3;
+    private static final Duration BETWEEN_POSES = Duration.ofMillis(1500);
+    private static final Duration BETWEEN_ROUNDS = Duration.ofSeconds(6);
+    private static final Duration AFTER_A_LOGIN = Duration.ofSeconds(3);
 
-    // Locations
-    private static final Location ENTRY_POINT = new Location(125738, -40933, -3770);
-    private static final Location TARGET_POINT = new Location(105465, -41817, -1768);
+    private static final int CLOSE = 100;
+    private static final int CLOSE_CAST_PERCENT = 30;
+    private static final int STUN_PERCENT = 50;
+    private static final int STUN_RANGE = 900;
+    private static final double ANGRY_BELOW = 0.3;
+    private static final Duration ANGRY_AGAIN_AFTER = Duration.ofMinutes(2);
 
-    // Misc
-    private static final int INSTANCE_ID = 45;
-    // @formatter:off
-    // Zones
-    private static final Map<Integer, int[]> NOEXIT_ZONES = new HashMap<>();
+    private static final Film RISE = Film.builder()
+            .pictures(List.of(
+                    at(2010, from(600, 200, 5, 0, 10000).turning(-10, 8).angled(1, 1)),
+                    at(4010, from(400, 200, 5, 4000, 10000).turning(-10, 8).angled(1, 0)),
+                    at(8010, from(300, 195, 4, 1500, 10000).turning(-5, 10).angled(1, 0)),
+                    at(9710, from(130, 2, 5, 0, 10000).angled(0, 1)),
+                    at(11710, from(220, 0, 4, 800, 10000).turning(5, 10)),
+                    at(13710, from(250, 185, 5, 4000, 10000).turning(-5, 10).angled(1, 0)),
+                    at(17710, from(200, 0, 5, 2000, 10000).turning(0, 25)),
+                    at(22240, from(300, -3, 5, 3500, 6000).turning(0, 6))))
+            .cameraStays(Duration.ofSeconds(10))
+            .build();
+    private static final Film ANSWER_TO_A_BLOW = Film.builder()
+            .pictures(List.of(
+                    at(4010, from(250, 0, 6, 0, 10000).turning(2, 0).angled(0, 1)),
+                    at(6010, from(230, 0, 5, 2000, 10000)),
+                    at(8510, from(180, 175, 2, 1500, 10000).turning(0, 10).angled(1, 0)),
+                    at(10010, from(300, 180, 5, 1500, 3000).turning(0, 6).angled(1, 0))))
+            .cameraStays(Duration.ofSeconds(3))
+            .build();
+    private static final Film DEATH = Film.builder()
+            .pictures(List.of(
+                    at(1, from(450, 200, 3, 0, 10000).turning(-15, 20).angled(1, 1)),
+                    at(101, from(350, 200, 5, 5600, 10000).turning(-15, 10).angled(1, 0)),
+                    at(5701, from(360, 200, 5, 1000, 2000).turning(-15, 10).angled(1, 0))))
+            .cameraStays(Duration.ofSeconds(10))
+            .build();
 
-    static {
-        NOEXIT_ZONES.put(200001, new int[] {123167, -45743, -3023});
-        NOEXIT_ZONES.put(200002, new int[] {117783, -46398, -2560});
-        NOEXIT_ZONES.put(200003, new int[] {116791, -51556, -2584});
-        NOEXIT_ZONES.put(200004, new int[] {117993, -52505, -2480});
-        NOEXIT_ZONES.put(200005, new int[] {113226, -44080, -2776});
-        NOEXIT_ZONES.put(200006, new int[] {110326, -45016, -2444});
-        NOEXIT_ZONES.put(200007, new int[] {118341, -55951, -2280});
-        NOEXIT_ZONES.put(200008, new int[] {110127, -41562, -2332});
+    private final ReflectionScope<Object> altar;
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
+    private final Quests quests;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Neighbours neighbours;
+    private final Drops drops;
+    private final Items items;
+    private final Scenes scenes;
+
+    @Builder(toBuilder = true)
+    private record Wall(Map<Integer, Integer> mages, int spear, int scroll) {}
+
+    @Builder(toBuilder = true)
+    private record Film(List<Picture> pictures, Duration cameraStays) {
+        private Duration length() {
+            return pictures.getLast().at();
+        }
     }
-    // @formatter:on
 
-    private PailakaInjuredDragon() {
-        addSpawnId(LATANA, LATANA_SKILL_USE, INJURED_DRAGON_CAMERA_1, INJURED_DRAGON_CAMERA_2);
-        addCreatureSeeId(LATANA, INJURED_DRAGON_CAMERA_1);
-        addAttackId(LATANA);
-        addKillId(LATANA);
-        addKillId(GRAZING_ANTELOPE, GRAZING_BANDERSNATCH, GRAZING_FLAVA, GRAZING_ELDER_ANTELOPE);
-        addKillId(
-                VARKA_SILENOS_FOOTMAN,
-                VARKA_SILENOS_RECRUIT,
-                VARKA_SILENOS_WARRIOR,
-                VARKA_ELITE_GUARD,
-                VARKA_COMMANDER,
-                VARKA_SILENOS_OFFICER,
-                VARKA_SILENOS_GREAT_MAGUS,
-                VARKA_SILENOS_GENERAL,
-                VARKA_PROPHET,
-                VARKA_HEAD_GUARD,
-                PROPHET_GUARD);
-        addEnterZoneId(NOEXIT_ZONES.keySet());
+    @Builder(toBuilder = true)
+    private record Picture(Duration at, CameraMoved view) {}
+
+    private static final class Fight {
+        private boolean begun;
+        private boolean angry;
+        private TimerScope timers;
+        /** Renews her pose while a film runs: the client lets her lie down again whenever it draws her anew. */
+        private TimerScope pose;
+    }
+
+    PailakaInjuredDragon(
+            Reflections reflections,
+            Quests quests,
+            Timers timers,
+            Spawns spawns,
+            Movements movements,
+            NpcAi ai,
+            Casting casting,
+            Neighbours neighbours,
+            Drops drops,
+            Items items,
+            Scenes scenes) {
+        altar = reflections.of(TEMPLATE_ID, Object.class, Object::new);
+        this.quests = quests;
+        this.timers = timers;
+        this.spawns = spawns;
+        this.movements = movements;
+        this.ai = ai;
+        this.casting = casting;
+        this.neighbours = neighbours;
+        this.drops = drops;
+        this.items = items;
+        this.scenes = scenes;
+    }
+
+    private static Picture at(int millis, CameraMoved view) {
+        return new Picture(Duration.ofMillis(millis), view);
+    }
+
+    private static CameraMoved from(int distance, int yaw, int pitch, int travelMillis, int stayMillis) {
+        return CameraMoved.builder()
+                .distance(distance)
+                .yaw(yaw)
+                .pitch(pitch)
+                .travel(Duration.ofMillis(travelMillis))
+                .stay(Duration.ofMillis(stayMillis))
+                .wide(true)
+                .build();
     }
 
     @Override
-    protected void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
+    public void register(ScriptRegistration on) {
+        for (Wall wall : WALLS) {
+            altar.npc(on, toArray(wall.mages().keySet())).kill(kill -> avenge(wall, kill));
         }
+        on.zone(toArray(BEFORE_THE_WALL.keySet())).enter(this::guardTheWall);
+        altar.npc(on, ANIMALS).kill(this::dropAPotion);
 
-        teleportPlayer(player, ENTRY_POINT, world.getInstanceId(), false);
+        altar.npc(on, LATANA)
+                .spawn(this::lieDown)
+                .sees(this::notice)
+                .attack(this::answerTheBlow)
+                .kill(this::endTheFight);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "enter": {
-                enterInstance(player, INSTANCE_ID);
-                break;
-            }
-            case "LATANA_500": {
-                // She stays on the ground until timer 502, which is the shot that lifts her.
-                spawnIntroTarget(npc);
-                startQuestTimer("LATANA_501", 3000, npc, player);
-                break;
-            }
-            case "LATANA_STANCE": {
-                // The client drops the standing pose whenever it redraws the npc,
-                //  and the cinematic camera makes it redraw, so the pose has to be reasserted until the cinematic is
-                // over.
-                keepUpright(npc);
-                if (npc.getVariables().getBoolean("cinematic", false)) {
-                    startQuestTimer("LATANA_STANCE", 1500, npc, player);
-                }
-                break;
-            }
-            case "LATANA_501": {
-                startQuestTimer("LATANA_502", 3000, npc, player);
-                break;
-            }
-            case "LATANA_502": {
-                // Skill 5759 is the one that lifts her, so she goes into combat here and stays up.
-                castOnIntroTarget(npc, PRESENTATION_THE_RISE_OF_LATANA);
-                npc.disableCoreAI(false);
-                addAttackDesire(npc, player, 1);
-                startStanceLoop(npc, player);
-                startQuestTimer("LATANA_503", 9700, npc, player);
-                break;
-            }
-            case "LATANA_503": {
-                keepUpright(npc);
-                castOnIntroTarget(npc, STUN);
-                startQuestTimer("LATANA_504", 6030, npc, player);
-                break;
-            }
-            case "LATANA_504": {
-                keepUpright(npc);
-                startQuestTimer("LATANA_505", 4000, npc, player);
-                break;
-            }
-            case "LATANA_505": {
-                keepUpright(npc);
-                startQuestTimer("LATANA_2000", 1000, npc, player);
-                break;
-            }
-            case "LATANA_600": {
-                startStanceLoop(npc, player);
-                spawnIntroTarget(npc);
-                startQuestTimer("LATANA_602", 2000, npc, player);
-                break;
-            }
-            case "LATANA_602": {
-                // Electric Flame is an aura, Latana casts it on herself.
-                npc.setTarget(npc);
-                npc.doCast(ELECTRIC_FLAME.getSkill());
-                startQuestTimer("LATANA_603", 2500, npc, player);
-                break;
-            }
-            case "LATANA_603": {
-                castOnIntroTarget(npc, STUN);
-                startQuestTimer("LATANA_604", 6030, npc, player);
-                break;
-            }
-            case "LATANA_604": {
-                startQuestTimer("LATANA_2000", 6000, npc, player);
-                break;
-            }
-            case "LATANA_2000": {
-                // Both cinematic paths hand the fight back before this runs, but this loop is the one thing that always
-                // reaches her,
-                //  so it repeats the handover rather than trust a chain of timers.
-                npc.disableCoreAI(false);
-                keepUpright(npc);
-
-                if (player == null) {
-                    startQuestTimer("LATANA_2000", 3000, npc, null);
-                } else {
-                    if (npc.calculateDistance2D(player) < 100) {
-                        if (getRandom(100) < 30) {
-                            npc.setTarget(player);
-                            npc.doCast(ELECTRIC_FLAME.getSkill());
-                        } else {
-                            addAttackDesire(npc, player, 1000);
-                        }
-                    } else if (getRandom(100) < 50) {
-                        // TODO: Implement check.
-                        // if (npc.inMyTerritory(player)) {
-                        final Npc latanSkillUse =
-                                addSpawn(LATANA_SKILL_USE, player, false, 0, false, player.getInstanceId());
-                        latanSkillUse.getVariables().set("param1", npc);
-                        latanSkillUse.getVariables().set("param2", player);
-                        // }
-                    } else {
-                        npc.setTarget(player);
-                        npc.doCast(FIRE_BREATH.getSkill());
-                    }
-
-                    startQuestTimer("LATANA_2000", 6000, npc, player);
-                }
-                break;
-            }
-            case "LATANA_4000": {
-                npc.getVariables().set("i_ai0", false);
-                break;
-            }
-            case "LATANA_9000": {
-                addSpawn(
-                        KETRA_ORC_SUPPORTER_2,
-                        npc.getX() + 100,
-                        npc.getY() + 100,
-                        npc.getZ(),
-                        0,
-                        false,
-                        0,
-                        false,
-                        npc.getInstanceId());
-                npc.decayMe();
-                break;
-            }
-            case "LATANA_SKILL_USE_1002": {
-                startQuestTimer("SCE_BOSS_2ND_SKILL", 2000, npc, player);
-                startQuestTimer("LATANA_SKILL_USE_2002", 5000, npc, player);
-                break;
-            }
-            case "LATANA_SKILL_USE_2002": {
-                npc.deleteMe();
-                break;
-            }
-            // Cameras
-            case "INJURED_DRAGON_CAMERA_1_1000": {
-                player.tell(CameraMoved.of(npc, 600, 200, 5, 0, 10000)
-                        .turning(-10, 8)
-                        .inWidescreen()
-                        .angled(1, 1));
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_1001", 2000, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_1001": {
-                player.tell(CameraMoved.of(npc, 400, 200, 5, 4000, 10000)
-                        .turning(-10, 8)
-                        .inWidescreen()
-                        .angled(1, 0));
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_1002", 4000, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_1002": {
-                player.tell(CameraMoved.of(npc, 300, 195, 4, 1500, 10000)
-                        .turning(-5, 10)
-                        .inWidescreen()
-                        .angled(1, 0));
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_1003", 1700, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_1003": {
-                player.tell(
-                        CameraMoved.of(npc, 130, 2, 5, 0, 10000).inWidescreen().angled(0, 1));
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_1004", 2000, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_1004": {
-                player.tell(CameraMoved.of(npc, 220, 0, 4, 800, 10000)
-                        .turning(5, 10)
-                        .inWidescreen());
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_1005", 2000, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_1005": {
-                player.tell(CameraMoved.of(npc, 250, 185, 5, 4000, 10000)
-                        .turning(-5, 10)
-                        .inWidescreen()
-                        .angled(1, 0));
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_1006", 4000, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_1006": {
-                player.tell(CameraMoved.of(npc, 200, 0, 5, 2000, 10000)
-                        .turning(0, 25)
-                        .inWidescreen());
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_1007", 4530, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_1007": {
-                player.tell(CameraMoved.of(npc, 300, -3, 5, 3500, 6000)
-                        .turning(0, 6)
-                        .inWidescreen());
-                endCinematic(npc);
-                startQuestTimer("INJURED_DRAGON_CAMERA_9999", 10000, npc, null);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_2000": {
-                player.tell(CameraMoved.of(npc, 250, 0, 6, 0, 10000)
-                        .turning(2, 0)
-                        .inWidescreen()
-                        .angled(0, 1));
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_2001", 2000, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_2001": {
-                player.tell(CameraMoved.of(npc, 230, 0, 5, 2000, 10000).inWidescreen());
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_2002", 2500, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_2002": {
-                player.tell(CameraMoved.of(npc, 180, 175, 2, 1500, 10000)
-                        .turning(0, 10)
-                        .inWidescreen()
-                        .angled(1, 0));
-                startQuestTimer("INJURED_DRAGON_CAMERA_1_2003", 1500, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_1_2003": {
-                player.tell(CameraMoved.of(npc, 300, 180, 5, 1500, 3000)
-                        .turning(0, 6)
-                        .inWidescreen()
-                        .angled(1, 0));
-                endCinematic(npc);
-                startQuestTimer("INJURED_DRAGON_CAMERA_9999", 3000, npc, null);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_9999": {
-                npc.deleteMe();
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_2_1000": {
-                final InstanceWorld world = InstanceManager.getInstance().getWorld(npc.getInstanceId());
-                if (world != null) {
-                    final Player plr = world.getAllowed().getFirst();
-                    plr.tell(CameraMoved.of(npc, 450, 200, 3, 0, 10000)
-                            .turning(-15, 20)
-                            .inWidescreen()
-                            .angled(1, 1));
-                    startQuestTimer("INJURED_DRAGON_CAMERA_2_1001", 100, npc, plr);
-                }
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_2_1001": {
-                player.tell(CameraMoved.of(npc, 350, 200, 5, 5600, 10000)
-                        .turning(-15, 10)
-                        .inWidescreen()
-                        .angled(1, 0));
-                startQuestTimer("INJURED_DRAGON_CAMERA_2_1002", 5600, npc, player);
-                break;
-            }
-            case "INJURED_DRAGON_CAMERA_2_1002": {
-                player.tell(CameraMoved.of(npc, 360, 200, 5, 1000, 2000)
-                        .turning(-15, 10)
-                        .inWidescreen()
-                        .angled(1, 0));
-                startQuestTimer("INJURED_DRAGON_CAMERA_9999", 10000, npc, null);
-                break;
-            }
-            case "SCE_BOSS_2ND_SKILL": {
-                // Latana is the one casting. Retail aims at the marker, but the marker is a non attackable Folk, so the
-                // fan would resolve to nothing.
-                //  It stands on the player, so aim there instead.
-                final Npc latana = npc.getVariables().getObject("param1", Npc.class);
-                final Player victim = npc.getVariables().getObject("param2", Player.class);
-                if ((latana != null) && (victim != null) && (latana.calculateDistance2D(npc) <= 900)) {
-                    latana.setTarget(victim);
-                    latana.doCast(STUN.getSkill());
-                }
-                break;
-            }
-            case "SCE_RATANA_CAMERA_START": {
-                final InstanceWorld world = InstanceManager.getInstance().getWorld(npc.getInstanceId());
-                if (world == null) {
-                    break;
-                }
-
-                // The shots are framed from the camera NPC, which stands still, not from the moving boss.
-                final Npc camera = world.getNpc(INJURED_DRAGON_CAMERA_1);
-                if (camera == null) {
-                    break;
-                }
-
-                switch (npc.getScriptValue()) {
-                    case 1: {
-                        startQuestTimer("INJURED_DRAGON_CAMERA_1_1000", 10, camera, player);
-                        break;
-                    }
-                    case 2: {
-                        startQuestTimer("INJURED_DRAGON_CAMERA_1_2000", 10, camera, player);
-                    }
-                }
-                break;
-            }
-        }
-
-        return null;
+    private static int[] toArray(Collection<Integer> ids) {
+        return ids.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        switch (npc.getId()) {
-            case LATANA: {
-                if (!npc.getVariables().getBoolean("i_ai2", false) && creature.isPlayer()) {
-                    final Player player = creature.asPlayer();
-                    final QuestState qs = player.getQuestState(Q00144_PailakaInjuredDragon.class.getSimpleName());
-                    if (qs == null) {
-                        return;
-                    }
+    private void avenge(Wall wall, Kill kill) {
+        final Npc fallen = kill.npc();
+        final Player player = kill.player();
+        if (items.has(player, wall.spear())
+                && !items.has(player, wall.scroll())
+                && (ClockBridge.random().nextInt(100) < SCROLL_PERCENT)) {
+            items.giveQuestItem(player, wall.scroll(), 1);
+        }
 
-                    if (qs.isCond(4)) {
-                        startQuestTimer("LATANA_9000", 1000, npc, player);
-                        npc.getVariables().set("i_ai0", true);
-                    } else {
-                        playSound(player, QuestSound.BS08_A);
-                        npc.setScriptValue(1);
-                        startQuestTimer("SCE_RATANA_CAMERA_START", 2000, npc, player);
-                        startQuestTimer("LATANA_500", 1000, npc, player);
-                        npc.getVariables().set("i_ai2", true);
-                        npc.getVariables().set("fights", player);
-                    }
-                } else if (creature.isPlayer()
-                        && (npc.getVariables().getObject("fights", Player.class) != creature.asPlayer())) {
-                    // The player is back from a new login, which has ended the timers of the fight.
-                    npc.getVariables().set("fights", creature.asPlayer());
-                    startQuestTimer("LATANA_2000", 3000, npc, creature.asPlayer());
-                }
-                break;
-            }
-            case INJURED_DRAGON_CAMERA_1: {
-                if (creature.isPlayer() && !npc.getVariables().getBoolean("i_ai0", false)) {
-                    npc.getVariables().set("i_ai0", true);
-                }
-                break;
-            }
+        final Npc mage =
+                spawns.spawn(wall.mages().get(fallen.getId()), behind(fallen), fallen.getInstanceId(), false, true);
+        ai.attack(mage, player, 1000);
+
+        if (neighbours
+                .of(fallen, WIDTH_OF_A_WALL, toArray(wall.mages().keySet()))
+                .isEmpty()) {
+            neighbours
+                    .of(fallen, WIDTH_OF_A_WALL, toArray(wall.mages().values()))
+                    .forEach(this::vanish);
         }
     }
 
-    @Override
-    public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
-        if (!npc.getVariables().getBoolean("i_ai2", false)) {
-            final QuestState qs = player.getQuestState(Q00144_PailakaInjuredDragon.class.getSimpleName());
-            if (qs == null) {
-                return;
-            }
-
-            if (qs.isCond(4)) {
-                startQuestTimer("LATANA_9000", 1000, npc, player);
-                npc.getVariables().set("i_ai0", true);
-            } else {
-                playSound(player, QuestSound.BS08_A);
-                npc.setScriptValue(2);
-                startQuestTimer("SCE_RATANA_CAMERA_START", 4000, npc, player);
-                startQuestTimer("LATANA_600", 1000, npc, player);
-                npc.getVariables().set("i_ai2", true);
-                npc.getVariables().set("fights", player);
-            }
-        }
-
-        // The blow that kills her is told as well.
-        if (!npc.isDead()
-                && (npc.getCurrentHp() < (npc.getMaxHp() * HP_ANGER_ACTIVATION))
-                && !npc.getVariables().getBoolean("i_ai0", false)) {
-            npc.setTarget(player);
-            npc.doCast(ANGER.getSkill());
-            npc.getVariables().set("i_ai0", true);
-            startQuestTimer("LATANA_4000", 120000, npc, player);
-        }
+    private static Location behind(Npc npc) {
+        final int heading = npc.getSpawn().getHeading();
+        final double back = Math.toRadians(LocationUtil.convertHeadingToDegree(heading) + 180);
+        return new Location(
+                (int) (npc.getX() + (BEHIND * Math.cos(back))),
+                (int) (npc.getY() + (BEHIND * Math.sin(back))),
+                npc.getZ(),
+                heading);
     }
 
-    @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if (creature.isPlayer()
-                && !creature.isDead()
-                && !creature.isTeleporting()
-                && creature.asPlayer().isOnline()) {
-            final InstanceWorld world = InstanceManager.getInstance().getWorld(creature);
-            if ((world != null) && (world.getTemplateId() == INSTANCE_ID)) {
-                // If a player wants to go by a mob wall without kill it, he will be returned back to a spawn point.
-                final int[] zoneTeleport = NOEXIT_ZONES.get(zone.getId());
-                if (zoneTeleport != null) {
-                    for (Npc npc : World.getVisibleObjectsInRange(creature, Npc.class, 700)) {
-                        if (npc.isDead() || npc.isInvisible() || !npc.isMonster()) {
-                            continue;
-                        }
-
-                        creature.getAI().setIntentionIdle();
-                        creature.setInstanceId(world.getInstanceId());
-                        creature.teleToLocation(zoneTeleport[0], zoneTeleport[1], zoneTeleport[2], true);
-                        break;
-                    }
-                }
-            }
-        }
+    private void vanish(Npc mage) {
+        ai.breakOff(mage);
+        spawns.despawn(mage);
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        switch (npc.getId()) {
-            case LATANA: {
-                npc.setLethalable(false);
-                npc.disableCoreAI(true);
-
-                // The template carries her retail walk and run speeds, but retail never issues a pursuit: its combat
-                // loop only asks for melee once the player is already within 100 units, and no handler delegates to the
-                // parent class.
-                //  Immobilizing her is how that reads here, and it puts the AI on the movementDisable path, which casts
-                // at range and melees what comes close.
-                npc.setImmobilized(true);
-                break;
-            }
-            case LATANA_SKILL_USE: {
-                startQuestTimer("LATANA_SKILL_USE_1002", 10, npc, null);
-                final Npc latana = npc.getVariables().getObject("param1", Npc.class);
-                if (latana != null) {
-                    addAttackDesire(latana, (Creature) latana.getTarget(), 10000000);
-                }
-                break;
-            }
-            case INJURED_DRAGON_CAMERA_1: {
-                // startQuestTimer("INJURED_DRAGON_CAMERA_1_3000", 10, npc, null);
-                break;
-            }
-            case INJURED_DRAGON_CAMERA_2: {
-                startQuestTimer("INJURED_DRAGON_CAMERA_2_1000", 1, npc, null);
-                break;
-            }
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case LATANA: {
-                addSpawn(INJURED_DRAGON_CAMERA_2, 105974, -41794, -1784, 32768, false, 0, false, npc.getInstanceId());
-                addSpawn(
-                        KETRA_ORC_SUPPORTER_2,
-                        npc.getX() + 100,
-                        npc.getY() + 100,
-                        npc.getZ(),
-                        0,
-                        false,
-                        0,
-                        false,
-                        npc.getInstanceId());
-                break;
-            }
-            case GRAZING_ANTELOPE:
-            case GRAZING_BANDERSNATCH:
-            case GRAZING_FLAVA:
-            case GRAZING_ELDER_ANTELOPE: {
-                npc.dropItem(
-                        killer, getRandomBoolean() ? PAILAKA_INSTANT_SHIELD : QUICK_HEALING_POTION, getRandom(1, 10));
-                break;
-            }
-            case VARKA_SILENOS_FOOTMAN:
-            case VARKA_SILENOS_RECRUIT: {
-                if (hasQuestItems(killer, SPEAR_OF_SILENOS)
-                        && !hasQuestItems(killer, WEAPON_UPGRADE_STAGE_1)
-                        && (getRandom(100) < 25)) {
-                    giveItems(killer, WEAPON_UPGRADE_STAGE_1, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // Spawns Mage Type silenos behind the one that was killed.
-                spawnMageBehind(npc, killer, VARKA_SILENOS_MEDIUM);
-
-                // Check if all the first row have been killed. Despawn mages.
-                checkIfLastInWall(npc);
-                break;
-            }
-            case VARKA_SILENOS_WARRIOR: {
-                if (hasQuestItems(killer, SPEAR_OF_SILENOS)
-                        && !hasQuestItems(killer, WEAPON_UPGRADE_STAGE_1)
-                        && (getRandom(100) < 25)) {
-                    giveItems(killer, WEAPON_UPGRADE_STAGE_1, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // Spawns Mage Type silenos behind the one that was killed.
-                spawnMageBehind(npc, killer, VARKA_SILENOS_PRIEST);
-
-                // Check if all the first row have been killed. Despawn mages.
-                checkIfLastInWall(npc);
-                break;
-            }
-            case VARKA_ELITE_GUARD: {
-                if (hasQuestItems(killer, SPEAR_OF_SILENOS)
-                        && !hasQuestItems(killer, WEAPON_UPGRADE_STAGE_1)
-                        && (getRandom(100) < 25)) {
-                    giveItems(killer, WEAPON_UPGRADE_STAGE_1, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // Spawns Mage Type silenos behind the one that was killed.
-                spawnMageBehind(npc, killer, VARKA_SILENOS_SHAMAN);
-
-                // Check if all the first row have been killed. Despawn mages.
-                checkIfLastInWall(npc);
-                break;
-            }
-            case VARKA_COMMANDER:
-            case VARKA_SILENOS_OFFICER: {
-                if (hasQuestItems(killer, SPEAR_OF_SILENOS)
-                        && !hasQuestItems(killer, WEAPON_UPGRADE_STAGE_1)
-                        && (getRandom(100) < 25)) {
-                    giveItems(killer, WEAPON_UPGRADE_STAGE_1, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // Spawns Mage Type silenos behind the one that was killed.
-                spawnMageBehind(npc, killer, VARKA_SILENOS_SEER);
-
-                // Check if all the first row have been killed. Despawn mages.
-                checkIfLastInWall(npc);
-                break;
-            }
-            case VARKA_SILENOS_GREAT_MAGUS:
-            case VARKA_SILENOS_GENERAL: {
-                if (hasQuestItems(killer, ENHANCED_SPEAR_OF_SILENOS)
-                        && !hasQuestItems(killer, WEAPON_UPGRADE_STAGE_2)
-                        && (getRandom(100) < 25)) {
-                    giveItems(killer, WEAPON_UPGRADE_STAGE_2, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // Spawns Mage Type silenos behind the one that was killed.
-                spawnMageBehind(npc, killer, VARKA_SILENOS_MAGUS);
-
-                // Check if all the first row have been killed. Despawn mages.
-                checkIfLastInWall(npc);
-                break;
-            }
-            case VARKA_PROPHET: {
-                if (hasQuestItems(killer, ENHANCED_SPEAR_OF_SILENOS)
-                        && !hasQuestItems(killer, WEAPON_UPGRADE_STAGE_2)
-                        && (getRandom(100) < 25)) {
-                    giveItems(killer, WEAPON_UPGRADE_STAGE_2, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // Spawns Mage Type silenos behind the one that was killed.
-                spawnMageBehind(npc, killer, DISCIPLE_OF_PROPHET);
-
-                // Check if all the first row have been killed. Despawn mages.
-                checkIfLastInWall(npc);
-                break;
-            }
-            case VARKA_HEAD_GUARD: {
-                if (hasQuestItems(killer, ENHANCED_SPEAR_OF_SILENOS)
-                        && !hasQuestItems(killer, WEAPON_UPGRADE_STAGE_2)
-                        && (getRandom(100) < 25)) {
-                    giveItems(killer, WEAPON_UPGRADE_STAGE_2, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // Spawns Mage Type silenos behind the one that was killed.
-                spawnMageBehind(npc, killer, VARKA_HEAD_MAGUS);
-
-                // Check if all the first row have been killed. Despawn mages.
-                checkIfLastInWall(npc);
-                break;
-            }
-            case PROPHET_GUARD: {
-                if (hasQuestItems(killer, ENHANCED_SPEAR_OF_SILENOS)
-                        && !hasQuestItems(killer, WEAPON_UPGRADE_STAGE_2)
-                        && (getRandom(100) < 25)) {
-                    giveItems(killer, WEAPON_UPGRADE_STAGE_2, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // Spawns Mage Type silenos behind the one that was killed.
-                spawnMageBehind(npc, killer, VARKA_SILENOS_GREAT_SEER);
-
-                // Check if all the first row have been killed. Despawn mages.
-                checkIfLastInWall(npc);
-                break;
-            }
-        }
-    }
-
-    // Spawns the marker Latana aims her opening skills at, and remembers it on her.
-    private void spawnIntroTarget(Npc latana) {
-        final Npc target = addSpawn(
-                INJURED_DRAGON_TARGET,
-                TARGET_POINT.getX(),
-                TARGET_POINT.getY(),
-                TARGET_POINT.getZ(),
-                0,
-                false,
-                60000,
-                false,
-                latana.getInstanceId());
-        latana.getVariables().set("c_ai1", target);
-    }
-
-    // The cinematic shots are display casts.
-    //  The marker is a non attackable Folk, so a real cast would resolve to an empty target list and every target type
-    // except AURA is dropped in that case.
-    private void castOnIntroTarget(Npc latana, SkillHolder holder) {
-        final Npc target = latana.getVariables().getObject("c_ai1", Npc.class);
-        if ((target == null) || !target.isSpawned()) {
+    private void guardTheWall(ZoneVisit visit) {
+        if (!(visit.creature() instanceof Player player)
+                || player.isDead()
+                || player.isTeleporting()
+                || !player.isOnline()
+                || !altar.isInside(player)) {
             return;
         }
+        World.forFirstVisibleObjectInRange(
+                player,
+                Npc.class,
+                WIDTH_OF_A_WALL,
+                npc -> npc.isMonster() && !npc.isDead() && !npc.isInvisible(),
+                _ -> movements.teleport(player, BEFORE_THE_WALL.get(visit.zoneId())));
+    }
 
-        latana.setTarget(target);
+    private void dropAPotion(Kill kill) {
+        final RandomGenerator random = ClockBridge.random();
+        final int potion = random.nextBoolean() ? INSTANT_SHIELD : HEALING_POTION;
+        drops.drop(kill.npc(), kill.player(), potion, random.nextInt(1, 11));
+    }
+
+    /** She never follows anybody: from far away she casts instead. */
+    private void lieDown(Npc latana) {
+        ai.pause(latana);
+        movements.immobilize(latana);
+    }
+
+    private void notice(Sight sight) {
+        if (!(sight.seen() instanceof Player player)) {
+            return;
+        }
+        final Npc latana = sight.npc();
+        final Fight fight = fights.of(latana);
+        if (!fight.begun) {
+            begin(latana, player, this::rise);
+        } else if (!fight.timers.isRunning()) {
+            fight.timers = timers.with(latana, player);
+            fight.timers.every(AFTER_A_LOGIN, BETWEEN_ROUNDS, () -> fightOn(latana, player));
+        }
+    }
+
+    private void answerTheBlow(Attack attack) {
+        final Npc latana = attack.npc();
+        final Player player = attack.player();
+        final Fight fight = fights.of(latana);
+        if (!fight.begun) {
+            begin(latana, player, this::strikeBack);
+        }
+        if (fight.begun
+                && !fight.angry
+                && !latana.isDead()
+                && (latana.getCurrentHp() < (latana.getMaxHp() * ANGRY_BELOW))) {
+            fight.angry = true;
+            casting.cast(latana, player, ANGER);
+            timers.with(latana).after(ANGRY_AGAIN_AFTER, () -> fight.angry = false);
+        }
+    }
+
+    private void begin(Npc latana, Player player, BiConsumer<Npc, Player> opening) {
+        final Fight fight = fights.of(latana);
+        final QuestProgress progress = quests.of(player, Q00144_PailakaInjuredDragon.class);
+        if (progress.isAtStep(RETURN_THE_SPEAR)) {
+            makeRoomForTheSupporter(latana, player);
+        } else if (progress.isStarted() || progress.isCompleted()) {
+            fight.begun = true;
+            fight.timers = timers.with(latana, player);
+            fight.pose = timers.with(latana, player);
+            player.tell(new SoundPlayed("BS08_A"));
+            opening.accept(latana, player);
+        }
+    }
+
+    private void makeRoomForTheSupporter(Npc latana, Player player) {
+        final Fight fight = fights.of(latana);
+        if ((fight.timers == null) || !fight.timers.isRunning()) {
+            fight.timers = timers.with(latana, player);
+            fight.timers.after(Duration.ofSeconds(1), () -> {
+                bringTheSupporter(latana);
+                spawns.despawn(latana);
+            });
+        }
+    }
+
+    private void bringTheSupporter(Npc latana) {
+        spawns.spawn(
+                SUPPORTER,
+                new Location(latana.getX() + 100, latana.getY() + 100, latana.getZ()),
+                latana.getInstanceId());
+    }
+
+    private void rise(Npc latana, Player player) {
+        showTheFight(RISE, latana, player);
+        final TimerScope fight = fights.of(latana).timers;
+        fight.after(Duration.ofSeconds(1), () -> placeTheMark(latana));
+        fight.after(Duration.ofSeconds(7), () -> {
+            lookAtTheMark(latana, RISE_OF_LATANA);
+            ai.resume(latana);
+            ai.attack(latana, player, 1);
+            keepThePose(latana);
+        });
+        fight.after(Duration.ofMillis(16700), () -> {
+            scenes.takeFightingPose(latana);
+            lookAtTheMark(latana, STUN);
+        });
+        fight.after(Duration.ofMillis(22730), () -> scenes.takeFightingPose(latana));
+        fight.after(Duration.ofMillis(26730), () -> scenes.takeFightingPose(latana));
+        fight.every(Duration.ofMillis(27730), BETWEEN_ROUNDS, () -> fightOn(latana, player));
+    }
+
+    private void strikeBack(Npc latana, Player player) {
+        showTheFight(ANSWER_TO_A_BLOW, latana, player);
+        final TimerScope fight = fights.of(latana).timers;
+        fight.after(Duration.ofSeconds(1), () -> {
+            keepThePose(latana);
+            placeTheMark(latana);
+        });
+        fight.after(Duration.ofSeconds(3), () -> casting.cast(latana, latana, ELECTRIC_FLAME));
+        fight.after(Duration.ofMillis(5500), () -> lookAtTheMark(latana, STUN));
+        fight.every(Duration.ofMillis(17530), BETWEEN_ROUNDS, () -> fightOn(latana, player));
+    }
+
+    private void placeTheMark(Npc latana) {
+        final Npc mark = spawns.spawn(MARK_OF_THE_FILM, PLACE_OF_THE_FILM_MARK, latana.getInstanceId());
+        timers.with(mark).after(FILM_MARK_STAYS, () -> spawns.despawn(mark));
+    }
+
+    /** Only the look of the skill: nobody can attack the mark, so a real cast would find no target. */
+    private void lookAtTheMark(Npc latana, SkillHolder skill) {
+        final Npc mark = altar.find(latana, MARK_OF_THE_FILM);
+        ai.aimAt(latana, mark);
         Replication.emit(
                 latana,
                 SkillAnimationPlayed.of(
                         latana,
-                        target,
-                        holder.getSkillId(),
-                        holder.getSkillLevel(),
-                        holder.getSkill().getHitTime()));
+                        mark,
+                        skill.getSkillId(),
+                        skill.getSkillLevel(),
+                        skill.getSkill().getHitTime()));
     }
 
-    // Latana lies on the ground whenever she is out of combat stance.
-    //  The task keeps the server from calling the stance off, and the packet is what actually puts the client in the
-    // standing pose.
-    //  AbstractAI.clientStartAutoAttack refuses to send it while the core AI is disabled, hence the direct broadcast.
-    private void keepUpright(Npc latana) {
-        AttackStanceTaskManager.getInstance().addAttackStanceTask(latana);
-        Replication.emit(latana, AttackStanceChanged.begun(latana));
+    private void keepThePose(Npc latana) {
+        scenes.takeFightingPose(latana);
+        fights.of(latana).pose.every(BETWEEN_POSES, () -> scenes.takeFightingPose(latana));
     }
 
-    private void startStanceLoop(Npc latana, Player player) {
-        latana.getVariables().set("cinematic", true);
-        keepUpright(latana);
-        startQuestTimer("LATANA_STANCE", 1500, latana, player);
-    }
-
-    // The last camera shot is where the cinematic really ends, so that is where Latana takes over.
-    private void endCinematic(Npc camera) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(camera.getInstanceId());
-        if (world == null) {
+    private void showTheFight(Film film, Npc latana, Player player) {
+        final Npc camera = altar.find(latana, CAMERA);
+        if (camera == null) {
             return;
         }
+        show(film, camera, player);
+        timers.with(camera, latana, player).after(film.length(), () -> {
+            fights.of(latana).pose.cancelAll();
+            ai.resume(latana);
+            scenes.takeFightingPose(latana);
+        });
+    }
 
-        final Npc latana = world.getNpc(LATANA);
-        if (latana != null) {
-            latana.getVariables().set("cinematic", false);
-            latana.disableCoreAI(false);
-            keepUpright(latana);
+    private void show(Film film, Npc camera, Player player) {
+        final TimerScope projector = timers.with(camera, player);
+        for (Picture picture : film.pictures()) {
+            final CameraMoved view =
+                    picture.view().toBuilder().target(camera.getObjectId()).build();
+            projector.after(picture.at(), () -> player.tell(view));
+        }
+        projector.after(
+                film.length(), () -> timers.with(camera).after(film.cameraStays(), () -> spawns.despawn(camera)));
+    }
+
+    private void fightOn(Npc latana, Player player) {
+        ai.resume(latana);
+        scenes.takeFightingPose(latana);
+        final RandomGenerator random = ClockBridge.random();
+        if (latana.calculateDistance2D(player) < CLOSE) {
+            if (random.nextInt(100) < CLOSE_CAST_PERCENT) {
+                casting.cast(latana, player, ELECTRIC_FLAME);
+            } else {
+                ai.attack(latana, player, 1000);
+            }
+        } else if (random.nextInt(100) < STUN_PERCENT) {
+            stun(latana, player);
+        } else {
+            casting.cast(latana, player, FIRE_BREATH);
         }
     }
 
-    // Spawns Mage Type silenos behind the one that was killed. Aggro against the player that kill the mob.
-    private void spawnMageBehind(Npc npc, Player player, int mageId) {
-        final double rads = Math.toRadians(
-                LocationUtil.convertHeadingToDegree(npc.getSpawn().getHeading()) + 180);
-        final int mageX = (int) (npc.getX() + (150 * Math.cos(rads)));
-        final int mageY = (int) (npc.getY() + (150 * Math.sin(rads)));
-        final Npc mageBack = addSpawn(
-                mageId, mageX, mageY, npc.getZ(), npc.getSpawn().getHeading(), false, 0, true, npc.getInstanceId());
-        mageBack.getAI().notifyActionAggression(player, 1000);
+    private void stun(Npc latana, Player player) {
+        final Npc mark = spawns.spawn(MARK_OF_THE_STUN, player.getLocation(), player.getInstanceId());
+        if (latana.getTarget() instanceof Creature enemy) {
+            ai.attack(latana, enemy, 10_000_000);
+        }
+        timers.with(mark, latana, player).after(Duration.ofMillis(2010), () -> {
+            if (latana.calculateDistance2D(mark) <= STUN_RANGE) {
+                casting.cast(latana, player, STUN);
+            }
+        });
+        timers.with(mark).after(Duration.ofMillis(5010), () -> spawns.despawn(mark));
     }
 
-    // This will check if there is other mob alive in this wall of mobs. If all mobs in the first row are dead then
-    // despawn the second row mobs, the mages.
-    private void checkIfLastInWall(Npc npc) {
-        final Collection<Npc> knowns = World.getVisibleObjectsInRange(npc, Npc.class, 700);
-        for (Npc npcs : knowns) {
-            if (npcs.isDead()) {
-                continue;
-            }
-
-            switch (npc.getId()) {
-                case VARKA_SILENOS_FOOTMAN:
-                case VARKA_SILENOS_RECRUIT:
-                case VARKA_SILENOS_WARRIOR: {
-                    switch (npcs.getId()) {
-                        case VARKA_SILENOS_FOOTMAN:
-                        case VARKA_SILENOS_RECRUIT:
-                        case VARKA_SILENOS_WARRIOR: {
-                            return;
-                        }
-                    }
-                    break;
-                }
-                case VARKA_ELITE_GUARD:
-                case VARKA_COMMANDER:
-                case VARKA_SILENOS_OFFICER: {
-                    switch (npcs.getId()) {
-                        case VARKA_ELITE_GUARD:
-                        case VARKA_COMMANDER:
-                        case VARKA_SILENOS_OFFICER: {
-                            return;
-                        }
-                    }
-                    break;
-                }
-                case VARKA_SILENOS_GREAT_MAGUS:
-                case VARKA_SILENOS_GENERAL:
-                case VARKA_PROPHET: {
-                    switch (npcs.getId()) {
-                        case VARKA_SILENOS_GREAT_MAGUS:
-                        case VARKA_SILENOS_GENERAL:
-                        case VARKA_PROPHET: {
-                            return;
-                        }
-                    }
-                    break;
-                }
-                case VARKA_HEAD_GUARD:
-                case PROPHET_GUARD: {
-                    switch (npcs.getId()) {
-                        case VARKA_HEAD_GUARD:
-                        case PROPHET_GUARD: {
-                            return;
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-
-        // We did not find any mob on the first row alive, so despawn the second row mobs.
-        for (Creature npcs : knowns) {
-            if (npcs.isDead()) {
-                continue;
-            }
-
-            switch (npc.getId()) {
-                case VARKA_SILENOS_FOOTMAN:
-                case VARKA_SILENOS_RECRUIT:
-                case VARKA_SILENOS_WARRIOR: {
-                    switch (npcs.getId()) {
-                        case VARKA_SILENOS_MEDIUM:
-                        case VARKA_SILENOS_PRIEST: {
-                            npcs.abortCast();
-                            npcs.deleteMe();
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case VARKA_ELITE_GUARD:
-                case VARKA_COMMANDER:
-                case VARKA_SILENOS_OFFICER: {
-                    switch (npcs.getId()) {
-                        case VARKA_SILENOS_SHAMAN:
-                        case VARKA_SILENOS_SEER: {
-                            npcs.abortCast();
-                            npcs.deleteMe();
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case VARKA_SILENOS_GREAT_MAGUS:
-                case VARKA_SILENOS_GENERAL:
-                case VARKA_PROPHET: {
-                    switch (npcs.getId()) {
-                        case VARKA_SILENOS_MAGUS:
-                        case DISCIPLE_OF_PROPHET: {
-                            npcs.abortCast();
-                            npcs.deleteMe();
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case VARKA_HEAD_GUARD:
-                case PROPHET_GUARD: {
-                    switch (npcs.getId()) {
-                        case VARKA_HEAD_MAGUS:
-                        case VARKA_SILENOS_GREAT_SEER: {
-                            npcs.abortCast();
-                            npcs.deleteMe();
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-    }
-
-    public static void main(String[] args) {
-        new PailakaInjuredDragon();
+    private void endTheFight(Kill kill) {
+        final Npc latana = kill.npc();
+        final Npc camera = spawns.spawn(CAMERA_OF_HER_DEATH, PLACE_OF_THE_LAST_CAMERA, latana.getInstanceId());
+        bringTheSupporter(latana);
+        show(DEATH, camera, altar.members(latana).getFirst());
     }
 }

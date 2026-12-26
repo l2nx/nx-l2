@@ -24,12 +24,10 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.instances.DarkCloudMansion.DarkCloudMansion;
 import app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.IceQueensCastleBattle;
-import app.l2nx.highfive.scripts.instances.PailakaInjuredDragon.PailakaInjuredDragon;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,8 +45,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class FightsToTheEndTest {
-    private static final int LATANA = 18_660;
-
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Player player = mock(Player.class);
     private final Npc npc = mock(Npc.class);
@@ -113,29 +109,6 @@ class FightsToTheEndTest {
 
         assertThat(statusAfterEach.subList(0, 5)).containsOnly(6);
         assertThat(statusAfterEach.get(5)).isNotEqualTo(6);
-    }
-
-    @Test
-    void latana_shouldGoOnWithTheFight_whenThePlayerIsBackFromANewLogin() {
-        final PailakaInjuredDragon pailaka = script(PailakaInjuredDragon.class);
-        final Player back = mock(Player.class);
-        when(npc.getId()).thenReturn(LATANA);
-        for (Player one : List.of(player, back)) {
-            when(one.isPlayer()).thenReturn(true);
-            when(one.asPlayer()).thenReturn(one);
-            when(one.getQuestState(anyString())).thenReturn(mock(QuestState.class));
-        }
-
-        WorldLoopExtension.runInPass(() -> pailaka.onCreatureSee(npc, player));
-        final List<String> first = List.copyOf(timers);
-        timers.clear();
-        WorldLoopExtension.runInPass(() -> pailaka.onCreatureSee(npc, player));
-        final List<String> again = List.copyOf(timers);
-        WorldLoopExtension.runInPass(() -> pailaka.onCreatureSee(npc, back));
-
-        assertThat(first).contains("LATANA_500");
-        assertThat(again).isEmpty();
-        assertThat(timers).containsExactly("LATANA_2000");
     }
 
     @Test
