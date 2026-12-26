@@ -88,9 +88,9 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     final String id = st.nextToken();
                     final int idval = Integer.parseInt(id);
                     createItem(activeChar, activeChar, idval, 1);
+                } else {
+                    activeChar.sendSysMessage("Usage: //create_item <itemId> [amount]");
                 }
-            } catch (StringIndexOutOfBoundsException e) {
-                activeChar.sendSysMessage("Usage: //create_item <itemId> [amount]");
             } catch (NumberFormatException nfe) {
                 activeChar.sendSysMessage("Specify a valid number.");
             }
@@ -112,9 +112,9 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     final String name = st.nextToken();
                     final int idval = getCoinId(name);
                     createItem(activeChar, activeChar, idval, 1);
+                } else {
+                    activeChar.sendSysMessage("Usage: //create_coin <name> [amount]");
                 }
-            } catch (StringIndexOutOfBoundsException e) {
-                activeChar.sendSysMessage("Usage: //create_coin <name> [amount]");
             } catch (NumberFormatException nfe) {
                 activeChar.sendSysMessage("Specify a valid number.");
             }
@@ -140,41 +140,16 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     final String id = st.nextToken();
                     final int idval = Integer.parseInt(id);
                     createItem(activeChar, target.asPlayer(), idval, 1);
+                } else {
+                    activeChar.sendSysMessage("Usage: //give_item_target <itemId> [amount]");
                 }
-            } catch (StringIndexOutOfBoundsException e) {
-                activeChar.sendSysMessage("Usage: //give_item_target <itemId> [amount]");
             } catch (NumberFormatException nfe) {
                 activeChar.sendSysMessage("Specify a valid number.");
             }
 
             AdminHtml.showAdminHtml(activeChar, "itemcreation.htm");
         } else if (command.startsWith("admin_give_item_to_all")) {
-            final String val = command.substring(22);
-            final StringTokenizer st = new StringTokenizer(val);
-            int idval = 0;
-            long numval = 0;
-            if (st.countTokens() == 2) {
-                final String id = st.nextToken();
-                idval = Integer.parseInt(id);
-                final String num = st.nextToken();
-                numval = Long.parseLong(num);
-            } else if (st.countTokens() == 1) {
-                final String id = st.nextToken();
-                idval = Integer.parseInt(id);
-                numval = 1;
-            }
-
-            final ItemTemplate template = ItemData.getInstance().getTemplate(idval);
-            if (template == null) {
-                activeChar.sendSysMessage("This item doesn't exist.");
-                return false;
-            }
-
-            if (!isCreatable(activeChar, template, numval)) {
-                return false;
-            }
-
-            giveToAll(activeChar, template, numval);
+            return giveToAll(activeChar, command.substring(22));
         } else if (command.startsWith("admin_delete_item")) {
             return deleteItem(activeChar, command.substring(17));
         } else if (command.startsWith("admin_use_item")) {
@@ -198,6 +173,37 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 "admin_give_item_to_all",
                 "admin_delete_item",
                 "admin_use_item");
+    }
+
+    private static boolean giveToAll(Player activeChar, String arguments) {
+        final String val = arguments.trim();
+        final StringTokenizer st = new StringTokenizer(val);
+        final int idval;
+        long numval = 1;
+        try {
+            if (st.countTokens() == 2) {
+                idval = Integer.parseInt(st.nextToken());
+                numval = Long.parseLong(st.nextToken());
+            } else {
+                idval = Integer.parseInt(val);
+            }
+        } catch (NumberFormatException e) {
+            activeChar.sendSysMessage("Usage: //give_item_to_all <itemId> [amount]");
+            return false;
+        }
+
+        final ItemTemplate template = ItemData.getInstance().getTemplate(idval);
+        if (template == null) {
+            activeChar.sendSysMessage("This item doesn't exist.");
+            return false;
+        }
+
+        if (!isCreatable(activeChar, template, numval)) {
+            return false;
+        }
+
+        giveToAll(activeChar, template, numval);
+        return true;
     }
 
     private static boolean deleteItem(Player activeChar, String arguments) {

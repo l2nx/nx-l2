@@ -29,6 +29,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -178,6 +179,32 @@ class AdminCreateItemTest {
         }
 
         @ParameterizedTest(name = "[{0}]")
+        @CsvSource({
+            "admin_create_item,               //create_item <itemId> [amount]",
+            "'admin_create_item ',            //create_item <itemId> [amount]",
+            "admin_create_coin,               //create_coin <name> [amount]",
+            "'admin_create_coin ',            //create_coin <name> [amount]",
+            "admin_create_coin adena 1 000,   //create_coin <name> [amount]",
+            "admin_give_item_target,          //give_item_target <itemId> [amount]",
+            "'admin_give_item_target ',       //give_item_target <itemId> [amount]",
+            "admin_give_item_target 57 1 000, //give_item_target <itemId> [amount]",
+            "admin_give_item_to_all,          //give_item_to_all <itemId> [amount]",
+            "'admin_give_item_to_all ',       //give_item_to_all <itemId> [amount]",
+            "admin_give_item_to_all 57 1 000, //give_item_to_all <itemId> [amount]",
+            "admin_give_item_to_all sword,    //give_item_to_all <itemId> [amount]",
+            "admin_give_item_to_all 57 many,  //give_item_to_all <itemId> [amount]",
+        })
+        void onCommand_shouldTellTheUsageAndGiveNothing_whenTheArgumentsAreNoneItKnows(String command, String usage) {
+            amongPlayers(() -> WorldLoopExtension.runInPass(() -> new AdminCreateItem().onCommand(command, master)));
+
+            verify(master).sendSysMessage("Usage: " + usage);
+            final List<Item> given = WorldLoopExtension.callInPass(() -> Stream.of(master, target)
+                    .flatMap(player -> player.getInventory().getItems().stream())
+                    .toList());
+            assertThat(given).isEmpty();
+        }
+
+        @ParameterizedTest(name = "[{0}]")
         @ValueSource(
                 strings = {
                     "admin_delete_item",
@@ -209,11 +236,15 @@ class AdminCreateItemTest {
         }
 
         private void giveToAll(int room) {
+            amongPlayers(() -> run("admin_give_item_to_all 57 400", target, room));
+        }
+
+        private void amongPlayers(Runnable action) {
             when(target.isOnline()).thenReturn(true);
             when(target.getClient()).thenReturn(mock(GameClient.class));
             try (MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
                 world.when(World::getPlayers).thenReturn(List.of(master, target));
-                run("admin_give_item_to_all 57 400", target, room);
+                action.run();
             }
         }
 
