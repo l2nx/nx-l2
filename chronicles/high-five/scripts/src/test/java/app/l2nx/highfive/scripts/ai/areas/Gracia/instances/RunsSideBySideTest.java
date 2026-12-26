@@ -47,7 +47,6 @@ import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.Lives;
@@ -57,7 +56,6 @@ import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.SeedOfDestruction;
-import app.l2nx.highfive.scripts.instances.CrystalCaverns.CrystalCaverns;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -275,37 +273,6 @@ class RunsSideBySideTest {
         final Npc twin = first(KLODEKUS, run);
         WorldLoopExtension.runInPass(() -> hall.onAttack(twin, player, 1, false, null));
         return twin;
-    }
-
-    @Test
-    void crystalCaverns_shouldKeepTheTimeLimitOfARun_whenAnotherRunGoesOnToItsNextRoom() {
-        final Skill any = mock(Skill.class);
-        when(SkillData.getInstance().getSkill(anyInt(), anyInt())).thenReturn(any);
-        final Quest caverns = script(CrystalCaverns.class);
-        final List<Timer> running = timersOf(caverns);
-        final Player first = enter(caverns, 32281);
-        final Player second = enter(caverns, 32281);
-        final Npc firstOracle = goOn(caverns, first, 32275, 22);
-        final Npc secondOracle = goOn(caverns, second, 32275, 22);
-
-        goOn(caverns, first, 32276, 23);
-
-        assertThat(running)
-                .contains(new Timer("Timer31", secondOracle, null), new Timer("Timer3", secondOracle, second))
-                .doesNotContain(new Timer("Timer31", firstOracle, null), new Timer("Timer3", firstOracle, first));
-    }
-
-    /** Wakes the oracle of the steam corridor and asks it for the way: that ends the time for this room and begins the next. */
-    private Npc goOn(Quest caverns, Player player, int oracleId, int status) {
-        final Npc oracle = spawn(oracleId, player.getInstanceId());
-        final Skill heal = mock(Skill.class);
-        when(heal.getId()).thenReturn(1011);
-        WorldLoopExtension.runInPass(() -> {
-            runs.get(player.getInstanceId()).setStatus(status);
-            caverns.onSkillSee(oracle, player, heal, List.of(oracle), false);
-            caverns.onTalk(oracle, player);
-        });
-        return oracle;
     }
 
     /** Those that run: by name the script cancels all of them, with the NPC and the player just the one. */

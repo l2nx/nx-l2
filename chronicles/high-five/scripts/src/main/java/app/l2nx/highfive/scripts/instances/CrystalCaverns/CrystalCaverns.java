@@ -51,12 +51,10 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -90,17 +88,14 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Crystal Caverns instance zone.<br>
- * TODO: 1. Kechi's Henchmans spawn animation is missing.<br>
- * 2. NPC related Traps are not supported by core, so Darnels and Lahm door trap is not working.<br>
- * 3. Need retail spawn for Coral Garden (EmeraldSteam/Square - done).<br>
- * 4. Baylor Raid is missing a lot of things This script takes the best elements of different versions and combines them into one script to get the most optimal and retail-like experience.<br>
+ * TODO: add the Darnel and Lahm door traps when the core supports NPC traps<br>
+ * TODO: add the retail spawn of Coral Garden when retail data is available<br>
+ * TODO: complete the Baylor raid when retail data is available<br>
  * Original sources: theone, L2JEmu, L2JOfficial, L2JFree Contributing authors: TGS, Lantoc, Janiii, Gigiikun, RosT Please maintain consistency between the Crystal Caverns scripts.
  */
-@Slf4j
 public class CrystalCaverns extends InstanceScript {
     protected static class CrystalGolem {
         protected GroundItem foodItem = null;
@@ -110,9 +105,6 @@ public class CrystalCaverns extends InstanceScript {
 
     @SingleWriter
     static class CCWorld extends InstanceWorld {
-        /** The one the running timers of the steam corridor were started with. */
-        private Npc steamTimersOf;
-
         private Map<Npc, Boolean> npcList1 = new HashMap<>();
         private Npc tears;
         private boolean usedInvulSkill = false;
@@ -122,14 +114,10 @@ public class CrystalCaverns extends InstanceScript {
         private List<Npc> copys = new ArrayList<>();
         private Map<Npc, CrystalGolem> crystalGolems = new HashMap<>();
         private int correctGolems = 0;
-        private boolean[] oracleTriggered = {false, false, false};
-        private int kechisHenchmanSpawn = 0;
         private int[] roomsStatus = {0, 0, 0, 0}; // 0: not spawned, 1: spawned, 2: cleared
         private Map<Door, Player> openedDoors = new HashMap<>();
         private final Map<Integer, Map<Npc, Boolean>> roomMobs = new HashMap<>();
-        private Map<Npc, Npc> oracles = new HashMap<>();
         private List<Npc> keyKeepers = new ArrayList<>();
-        private List<Npc> guards = new ArrayList<>();
         private List<Npc> oracle = new ArrayList<>();
 
         // baylor variables
@@ -261,26 +249,6 @@ public class CrystalCaverns extends InstanceScript {
             correctGolems++;
         }
 
-        public boolean isOracleTriggered(int index) {
-            WorldPartition.assertOwner();
-            return oracleTriggered[index];
-        }
-
-        public void setOracleTriggered(int index, boolean value) {
-            WorldPartition.assertOwner();
-            oracleTriggered[index] = value;
-        }
-
-        public int getKechisHenchmanSpawn() {
-            WorldPartition.assertOwner();
-            return kechisHenchmanSpawn;
-        }
-
-        public void incrementKechisHenchmanSpawn() {
-            WorldPartition.assertOwner();
-            kechisHenchmanSpawn++;
-        }
-
         public int getRoomsStatus(int index) {
             WorldPartition.assertOwner();
             return roomsStatus[index];
@@ -311,26 +279,6 @@ public class CrystalCaverns extends InstanceScript {
             openedDoors.remove(key);
         }
 
-        public Map<Npc, Npc> getOracles() {
-            WorldPartition.assertOwner();
-            return Collections.unmodifiableMap(new LinkedHashMap<>(oracles));
-        }
-
-        public void putOracles(Npc key, Npc value) {
-            WorldPartition.assertOwner();
-            oracles.put(key, value);
-        }
-
-        public Npc getOracles(Npc key) {
-            WorldPartition.assertOwner();
-            return oracles.get(key);
-        }
-
-        public void clearOracles() {
-            WorldPartition.assertOwner();
-            oracles.clear();
-        }
-
         public List<Npc> getKeyKeepers() {
             WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(keyKeepers));
@@ -344,11 +292,6 @@ public class CrystalCaverns extends InstanceScript {
         public boolean containsKeyKeepers(Npc element) {
             WorldPartition.assertOwner();
             return keyKeepers.contains(element);
-        }
-
-        public void addGuards(Npc element) {
-            WorldPartition.assertOwner();
-            guards.add(element);
         }
 
         public List<Npc> getOracle() {
@@ -498,18 +441,12 @@ public class CrystalCaverns extends InstanceScript {
             WorldPartition.assertOwner();
             return List.copyOf(roomMobs.get(room).values());
         }
-
-        public void clearRoomMobs() {
-            WorldPartition.assertOwner();
-            roomMobs.clear();
-        }
     }
 
     // Items
     private static final int WHITE_SEED_OF_EVIL_SHARD = 9597;
     private static final int BLACK_SEED_OF_EVIL_SHARD = 9598;
     private static final int CONTAMINATED_CRYSTAL = 9690;
-    private static final int RED_CORAL = 9692;
     private static final int CRYSTAL_FRAGMENT = 9693;
     private static final int SECRET_KEY = 9694;
     private static final int BLUE_CRYSTAL = 9695;
@@ -534,30 +471,23 @@ public class CrystalCaverns extends InstanceScript {
     private static final int GUARDIAN_OF_DARNEL = 22302;
     private static final int TEARS = 25534;
     private static final int TEARS_COPY = 25535;
-    private static final int KECHI = 25532;
-    private static final int KECHIS_HENCHMAN = 25533;
     private static final int BAYLOR = 29099;
     private static final int DARNEL = 25531;
     private static final int ALARM = 18474;
     private static final int[] CGMOBS = {22311, 22312, 22313, 22314, 22315, 22316, 22317};
-    private static final int[] SPAWN = {60000, 120000, 90000, 60000, 50000, 40000}; // Kechi Hencmans spawn times
     private static final int[] MOBLIST = {
-        22279, 22280, 22281, 22282, 22283, 22285, 22286, 22287, 22288, 22289, 22293, 22294, 22295, 22296, 22297, 22305,
-        22306, 22307, 22416, 22418, 22419, 22420
+        22279, 22280, 22281, 22282, 22283, 22285, 22286, 22287, 22288, 22289, 22293, 22294, 22295, 22296, 22297
     };
 
     // Locations
     private static final Location START_LOC = new Location(143348, 148707, -11972);
 
     // Misc
-    private static final int TEMPLATE_ID = 10;
+    static final int TEMPLATE_ID = 10;
     private static final int MIN_LEVEL = 78;
     private static final int DOOR1 = 24220021;
     private static final int DOOR2 = 24220024;
-    private static final int DOOR3 = 24220023;
-    private static final int DOOR4 = 24220061;
     private static final int DOOR5 = 24220025;
-    private static final int DOOR6 = 24220022;
     private static final int[] ZONES = {20105, 20106, 20107};
     // @formatter:off
     private static final int[][] ALARMSPAWN = {
@@ -567,27 +497,6 @@ public class CrystalCaverns extends InstanceScript {
         {152788, 142075, -12738}
     };
 
-    // Oracle order
-    private static final int[][] ordreOracle1 = {
-        {32274, 147090, 152505, -12169, 31613},
-        {32275, 147090, 152575, -12169, 31613},
-        {32274, 147090, 152645, -12169, 31613},
-        {32274, 147090, 152715, -12169, 31613}
-    };
-
-    private static final int[][] ordreOracle2 = {
-        {32274, 149783, 152505, -12169, 31613},
-        // {32274, 149783, 152575, -12169, 31613},
-        {32274, 149783, 152645, -12169, 31613},
-        {32276, 149783, 152715, -12169, 31613}
-    };
-
-    private static final int[][] ordreOracle3 = {
-        {32274, 152461, 152505, -12169, 31613},
-        // {32274, 152461, 152575, -12169, 31613},
-        {32277, 152461, 152645, -12169, 31613},
-        // {32274, 152461, 152715, -12169, 31613}
-    };
     private static int[][] HALL_SPAWNS = {
         {141842, 152556, -11814, 50449},
         {141503, 153395, -11814, 40738},
@@ -737,89 +646,28 @@ public class CrystalCaverns extends InstanceScript {
         {22283, 150273, 141983, -12108, 16043},
         {22294, 150276, 142492, -12108, 13540}
     };
-
-    // Steam Corridor
-    private static int[][] STEAM1_SPAWNS = {
-        {22305, 145260, 152387, -12165, 32767},
-        {22305, 144967, 152390, -12165, 30464},
-        {22305, 145610, 152586, -12165, 17107},
-        {22305, 145620, 152397, -12165, 8191},
-        {22418, 146081, 152847, -12165, 31396},
-        {22418, 146795, 152641, -12165, 33850},
-        // {22308, 145093, 152502, -12165, 31841},
-        // {22308, 146158, 152776, -12165, 30810},
-        // {22308, 146116, 152976, -12133, 32571}
-    };
-    private static int[][] STEAM2_SPAWNS = {
-        {22306, 147740, 152767, -12165, 65043},
-        {22306, 148215, 152828, -12165, 970},
-        {22306, 147743, 152846, -12165, 64147},
-        // {22308, 147849, 152854, -12165, 60534},
-        // {22308, 147754, 152908, -12141, 59827},
-        // {22308, 148194, 152681, -12165, 63620},
-        // {22308, 147767, 152939, -12133, 63381},
-        // {22309, 147737, 152671, -12165, 65320},
-        {22418, 148207, 152725, -12165, 61801},
-        {22419, 149058, 152828, -12165, 64564}
-    };
-
-    private static int[][] STEAM3_SPAWNS = {
-        {22307, 150735, 152316, -12145, 31930},
-        {22307, 150725, 152467, -12165, 33635},
-        {22307, 151058, 152316, -12146, 65342},
-        {22307, 151057, 152461, -12165, 2171},
-        // {22308, 150794, 152455, -12165, 31613},
-        // {22308, 150665, 152383, -12165, 32767},
-        // {22308, 151697, 152621, -12167, 31423},
-        // {22309, 151061, 152581, -12165, 6228},
-        // {22309, 150653, 152253, -12132, 31343},
-        // {22309, 150628, 152431, -12165, 33022},
-        // {22309, 151620, 152487, -12165, 30114},
-        // {22309, 151672, 152544, -12165, 31846},
-        // {22309, 150488, 152350, -12165, 29072},
-        // {22310, 151139, 152238, -12132, 1069}
-    };
-
-    private static int[][] STEAM4_SPAWNS = {
-        // {22308, 151707, 150199, -12165, 32859},
-        // {22308, 152091, 150140, -12165, 32938},
-        // {22308, 149757, 150204, -12138, 65331},
-        // {22308, 149950, 150307, -12132, 62437},
-        // {22308, 149901, 150322, -12132, 62136},
-        // {22309, 150071, 150173, -12165, 64943},
-        {22416, 151636, 150280, -12142, 36869},
-        {22416, 149893, 150232, -12165, 64258},
-        {22416, 149864, 150110, -12165, 65054},
-        {22416, 151926, 150218, -12165, 31613},
-        {22420, 149986, 150051, -12165, 105},
-        {22420, 151970, 149997, -12165, 32170},
-        {22420, 150744, 150006, -12165, 63},
-        // {22417, 149782, 150188, -12151, 64001}
-    };
     // @formatter:on
     private static final int DRAGONSCALETIME = 3000;
     private static final int DRAGONCLAWTIME = 3000;
 
     private CrystalCaverns() {
         addStartNpc(ORACLE_GUIDE_1, ORACLE_GUIDE_4);
-        addTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_3, ORACLE_GUIDE_4, 32275, 32276, 32277);
-        addFirstTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_2, ORACLE_GUIDE_4, CRYSTALLINE_GOLEM, 32274, 32275, 32276, 32277);
+        addTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_3, ORACLE_GUIDE_4);
+        addFirstTalkId(ORACLE_GUIDE_1, ORACLE_GUIDE_2, ORACLE_GUIDE_4, CRYSTALLINE_GOLEM);
         addKillId(
                 TEARS,
                 GATEKEEPER_LOHAN,
-                GATEKEEPER_PROVO,
                 TEROD,
                 WEYLIN,
                 DOLPH,
                 DARNEL,
-                KECHI,
                 GUARDIAN_OF_THE_SQUARE,
                 GUARDIAN_OF_THE_EMERALD,
                 GUARDIAN_OF_DARNEL,
                 TOURMALINE,
                 BAYLOR,
                 ALARM);
-        addSkillSeeId(BAYLOR, 25534, 32275, 32276, 32277);
+        addSkillSeeId(BAYLOR, 25534);
         addTrapActionId(DOOR_OPENING_TRAP[0]);
         addSpellFinishedId(BAYLOR);
         addAttackId(TEARS);
@@ -877,47 +725,6 @@ public class CrystalCaverns extends InstanceScript {
                 if (ClockBridge.wallMillis()
                         < InstanceManager.getInstance().getInstanceTime(partyMember, TEMPLATE_ID)) {
                     final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    private boolean checkOracleConditions(Player player) {
-        if (player.isGM()) {
-            return true;
-        }
-
-        final Party party = player.getParty();
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            return false;
-        }
-
-        if (party.getLeader() != player) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                final Item item = partyMember.getInventory().getItemByItemId(RED_CORAL);
-                if (item == null) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                }
-
-                if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
                     sm.player(partyMember.getAppearance().getVisibleName());
                     EntryRefusals.tell(player, party, sm.build());
                     return false;
@@ -1146,37 +953,6 @@ public class CrystalCaverns extends InstanceScript {
         world.openDoor(24220006);
     }
 
-    protected void runSteamRooms(CCWorld world, int[][] spawnList, int status) {
-        world.setStatus(status);
-
-        final Map<Npc, Boolean> spawned = new HashMap<>();
-        for (int[] spawn : spawnList) {
-            final Npc mob =
-                    addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
-            spawned.put(mob, false);
-        }
-
-        world.putRoomMobs(0, spawned);
-    }
-
-    protected void runSteamOracles(CCWorld world, int[][] oracleOrder) {
-        world.clearOracles();
-        for (int[] oracle : oracleOrder) {
-            world.putOracles(
-                    addSpawn(
-                            oracle[0],
-                            oracle[1],
-                            oracle[2],
-                            oracle[3],
-                            oracle[4],
-                            false,
-                            0,
-                            false,
-                            world.getInstanceId()),
-                    null);
-        }
-    }
-
     protected boolean checkKillProgress(int room, Npc mob, CCWorld world) {
         if (world.isRoomMob(room, mob)) {
             world.setRoomMobDead(room, mob);
@@ -1204,22 +980,6 @@ public class CrystalCaverns extends InstanceScript {
 
             npc.showChatWindow(player);
             return null;
-        } else if ((npc.getId() >= 32275) && (npc.getId() <= 32277)) {
-            final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-            if (tmpworld instanceof CCWorld) {
-                final CCWorld world = (CCWorld) tmpworld;
-                if (!world.isOracleTriggered(npc.getId() - 32275)) {
-                    return "no.htm"; // TODO: Missing HTML.
-                }
-
-                npc.showChatWindow(player);
-                return null;
-            }
-        } else if (npc.getId() == 32274) {
-            final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-            if (tmpworld instanceof CCWorld) {
-                return "no.htm"; // TODO: Missing HTML.
-            }
         } else if (npc.getId() == 32279) {
             final QuestState qs = player.getQuestState(Q00131_BirdInACage.class.getSimpleName());
             return (qs != null) && !qs.isCompleted() ? "32279-01.htm" : "32279.htm";
@@ -1244,14 +1004,8 @@ public class CrystalCaverns extends InstanceScript {
         }
 
         switch (skill.getId()) {
-            case 1011:
-            case 1015:
-            case 1217:
-            case 1218:
-            case 1401:
             case 2360:
-            case 2369:
-            case 5146: {
+            case 2369: {
                 doReturn = false;
                 break;
             }
@@ -1264,18 +1018,7 @@ public class CrystalCaverns extends InstanceScript {
             return;
         }
 
-        if ((npc.getId() >= 32275) && (npc.getId() <= 32277) && (skill.getId() != 2360) && (skill.getId() != 2369)) {
-            final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-            if ((tmpworld instanceof CCWorld) && (getRandom(100) < 15)) {
-                for (Npc oracle : ((CCWorld) tmpworld).getOracles().keySet()) {
-                    if (oracle != npc) {
-                        oracle.decayMe();
-                    }
-                }
-
-                ((CCWorld) tmpworld).setOracleTriggered(npc.getId() - 32275, true);
-            }
-        } else if (npc.isInvul() && (npc.getId() == BAYLOR) && (skill.getId() == 2360) && (caster != null)) {
+        if (npc.isInvul() && (npc.getId() == BAYLOR) && (skill.getId() == 2360) && (caster != null)) {
             if (caster.getParty() == null) {
                 return;
             }
@@ -1410,16 +1153,6 @@ public class CrystalCaverns extends InstanceScript {
         }
     }
 
-    /** Of this group only: another one may be in its own corridor. */
-    private void cancelSteamTimers(CCWorld world) {
-        for (int room = 2; room <= 5; room++) {
-            for (Player player : world.getAllowed()) {
-                cancelQuestTimer("Timer" + room, world.steamTimersOf, player);
-            }
-            cancelQuestTimer("Timer" + room + "1", world.steamTimersOf, null);
-        }
-    }
-
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
@@ -1429,59 +1162,6 @@ public class CrystalCaverns extends InstanceScript {
                 teleportPlayer(player, new Location(149413, 173078, -5014), 0);
             } else if (event.equalsIgnoreCase("TeleportParme")) {
                 teleportPlayer(player, new Location(153689, 142226, -9750), world.getInstanceId());
-            } else if (event.equalsIgnoreCase("Timer2")
-                    || event.equalsIgnoreCase("Timer3")
-                    || event.equalsIgnoreCase("Timer4")
-                    || event.equalsIgnoreCase("Timer5")) {
-                if (player.getInstanceId() == world.getInstanceId()) {
-                    teleportPlayer(player, new Location(144653, 152606, -12126), world.getInstanceId());
-                    player.stopSkillEffects(SkillFinishType.REMOVED, 5239);
-                    SkillData.getInstance().getSkill(5239, 1).applyEffects(player, player);
-                    startQuestTimer("Timer2", 300000, npc, player);
-                }
-            } else if (event.equalsIgnoreCase("Timer21")
-                    || event.equalsIgnoreCase("Timer31")
-                    || event.equalsIgnoreCase("Timer41")
-                    || event.equalsIgnoreCase("Timer51")) {
-                InstanceManager.getInstance().getInstance(world.getInstanceId()).removeNpcs();
-                world.clearRoomMobs();
-                runSteamRooms(world, STEAM1_SPAWNS, 22);
-                world.steamTimersOf = npc;
-                startQuestTimer("Timer21", 300000, npc, null);
-            } else if (event.equalsIgnoreCase("checkKechiAttack")) {
-                if (npc.isInCombat()) {
-                    startQuestTimer("spawnGuards", SPAWN[0], npc, null);
-                    cancelQuestTimer("checkKechiAttack", npc, null);
-                    world.closeDoor(DOOR4);
-                    world.closeDoor(DOOR3);
-                } else {
-                    startQuestTimer("checkKechiAttack", 1000, npc, null);
-                }
-            } else if (event.equalsIgnoreCase("spawnGuards")) {
-                world.incrementKechisHenchmanSpawn();
-                world.addGuards(addSpawn(
-                        KECHIS_HENCHMAN, 153622, 149699, -12131, 56890, false, 0, true, world.getInstanceId()));
-                world.addGuards(addSpawn(
-                        KECHIS_HENCHMAN, 153609, 149622, -12131, 64023, false, 0, true, world.getInstanceId()));
-                world.addGuards(addSpawn(
-                        KECHIS_HENCHMAN, 153606, 149428, -12131, 64541, false, 0, true, world.getInstanceId()));
-                world.addGuards(addSpawn(
-                        KECHIS_HENCHMAN, 153601, 149534, -12131, 64901, false, 0, true, world.getInstanceId()));
-                world.addGuards(
-                        addSpawn(KECHIS_HENCHMAN, 153620, 149354, -12131, 1164, false, 0, true, world.getInstanceId()));
-                world.addGuards(addSpawn(
-                        KECHIS_HENCHMAN, 153637, 149776, -12131, 61733, false, 0, true, world.getInstanceId()));
-                world.addGuards(addSpawn(
-                        KECHIS_HENCHMAN, 153638, 149292, -12131, 64071, false, 0, true, world.getInstanceId()));
-                world.addGuards(addSpawn(
-                        KECHIS_HENCHMAN, 153647, 149857, -12131, 59402, false, 0, true, world.getInstanceId()));
-                world.addGuards(addSpawn(
-                        KECHIS_HENCHMAN, 153661, 149227, -12131, 65275, false, 0, true, world.getInstanceId()));
-                if (world.getKechisHenchmanSpawn() <= 5) {
-                    startQuestTimer("spawnGuards", SPAWN[world.getKechisHenchmanSpawn()], npc, null);
-                } else {
-                    cancelQuestTimer("spawnGuards", npc, null);
-                }
             } else if (event.equalsIgnoreCase("EmeraldSteam")
                     && (world.getStatus() == 0)
                     && world.containsOracle(npc)) {
@@ -1806,31 +1486,8 @@ public class CrystalCaverns extends InstanceScript {
                 addSpawn(32280, 144312, 154420, -11855, 0, false, 0, false, world.getInstanceId());
                 giveRewards(player, npc.getInstanceId(), CLEAR_CRYSTAL, false);
             } else if ((world.getStatus() == 2) && world.containsKeyKeepers(npc)) {
-                if (npc.getId() == GATEKEEPER_LOHAN) {
-                    npc.dropItem(player, 9698, 1);
-                    runEmeraldSquare(world);
-                } else if (npc.getId() == GATEKEEPER_PROVO) {
-                    npc.dropItem(player, 9699, 1);
-                    runSteamRooms(world, STEAM1_SPAWNS, 22);
-                    final Party party = player.getParty();
-                    if (party != null) {
-                        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                            party.collectMembers(members);
-                            for (Player partyMember : members) {
-                                if (partyMember.getInstanceId() == world.getInstanceId()) {
-                                    SkillData.getInstance().getSkill(5239, 1).applyEffects(partyMember, partyMember);
-                                    startTimerAfterDeath("Timer2", 300000, npc, partyMember);
-                                }
-                            }
-                        }
-                    } else {
-                        SkillData.getInstance().getSkill(5239, 1).applyEffects(player, player);
-                        startTimerAfterDeath("Timer2", 300000, npc, player);
-                    }
-
-                    world.steamTimersOf = npc;
-                    startTimerAfterDeath("Timer21", 300000, npc, null);
-                }
+                npc.dropItem(player, 9698, 1);
+                runEmeraldSquare(world);
 
                 for (Npc gk : world.getKeyKeepers()) {
                     if (gk != npc) {
@@ -1891,80 +1548,10 @@ public class CrystalCaverns extends InstanceScript {
                 if (world.areRoomsCleared()) {
                     runDarnel(world);
                 }
-            } else if ((world.getStatus() >= 22) && (world.getStatus() <= 25)) {
-                if (npc.getId() == 22416) {
-                    for (Npc oracle : world.getOracles().keySet()) {
-                        if (world.getOracles(oracle) == npc) {
-                            world.putOracles(oracle, null);
-                        }
-                    }
-                }
-
-                if (checkKillProgress(0, npc, world)) {
-                    world.clearRoomMobs();
-                    int[][] oracleOrder;
-                    switch (world.getStatus()) {
-                        case 22: {
-                            world.closeDoor(DOOR6);
-                            oracleOrder = ordreOracle1;
-                            break;
-                        }
-                        case 23: {
-                            oracleOrder = ordreOracle2;
-                            break;
-                        }
-                        case 24: {
-                            oracleOrder = ordreOracle3;
-                            break;
-                        }
-                        case 25: {
-                            world.setStatus(26);
-                            final Party party = player.getParty();
-                            if (party != null) {
-                                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                                    party.collectMembers(members);
-                                    for (Player partyMember : members) {
-                                        partyMember.stopSkillEffects(SkillFinishType.REMOVED, 5239);
-                                    }
-                                }
-                            }
-
-                            cancelSteamTimers(world);
-                            world.openDoor(DOOR3);
-                            world.openDoor(DOOR4);
-                            final Npc kechi = addSpawn(
-                                    KECHI, 154069, 149525, -12158, 51165, false, 0, false, world.getInstanceId());
-                            startQuestTimer("checkKechiAttack", 1000, kechi, null);
-                            return;
-                        }
-                        default: {
-                            log.warn(
-                                    "CrystalCavern-SteamCorridor: status {} error. OracleOrder not found in {}",
-                                    world.getStatus(),
-                                    world.getInstanceId());
-                            return;
-                        }
-                    }
-
-                    runSteamOracles(world, oracleOrder);
-                }
-            } else if (((world.getStatus() == 9) && (npc.getId() == DARNEL))
-                    || ((world.getStatus() == 26) && (npc.getId() == KECHI))) {
+            } else if ((world.getStatus() == 9) && (npc.getId() == DARNEL)) {
                 InstanceManager.getInstance().getInstance(world.getInstanceId()).setDuration(300000);
-                int bossCry;
-                if (npc.getId() == KECHI) {
-                    bossCry = RED_CRYSTAL;
-                    cancelQuestTimer("spawnGuards", npc, null);
-                    addSpawn(32280, 154077, 149527, -12159, 0, false, 0, false, world.getInstanceId());
-                } else if (npc.getId() == DARNEL) {
-                    bossCry = BLUE_CRYSTAL;
-                    addSpawn(32280, 152761, 145950, -12588, 0, false, 0, false, world.getInstanceId());
-                } else {
-                    // something is wrong
-                    return;
-                }
-
-                giveRewards(player, npc.getInstanceId(), bossCry, false);
+                addSpawn(32280, 152761, 145950, -12588, 0, false, 0, false, world.getInstanceId());
+                giveRewards(player, npc.getInstanceId(), BLUE_CRYSTAL, false);
             }
 
             if (npc.getId() == ALARM) {
@@ -2033,127 +1620,6 @@ public class CrystalCaverns extends InstanceScript {
             final CCWorld world = (CCWorld) tmpworld;
             if (npcId == CRYSTALLINE_GOLEM) {
                 return null;
-            } else if ((npc.getId() >= 32275)
-                    && (npc.getId() <= 32277)
-                    && world.isOracleTriggered(npc.getId() - 32275)) {
-                if (!checkOracleConditions(player)) {
-                    return null;
-                }
-
-                boolean doTeleport = false;
-                Location loc = null;
-                final Party party = player.getParty();
-                doTeleport = true;
-                switch (npc.getId()) {
-                    case 32275: {
-                        if (world.getStatus() == 22) {
-                            runSteamRooms(world, STEAM2_SPAWNS, 23);
-                        }
-
-                        loc = new Location(147529, 152587, -12169);
-                        cancelSteamTimers(world);
-                        if (party != null) {
-                            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                                party.collectMembers(members);
-                                for (Player partyMember : members) {
-                                    if (partyMember.getInstanceId() == world.getInstanceId()) {
-                                        partyMember.stopSkillEffects(SkillFinishType.REMOVED, 5239);
-                                        SkillData.getInstance()
-                                                .getSkill(5239, 2)
-                                                .applyEffects(partyMember, partyMember);
-                                        startQuestTimer("Timer3", 600000, npc, partyMember);
-                                    }
-                                }
-                            }
-                        } else {
-                            player.stopSkillEffects(SkillFinishType.REMOVED, 5239);
-                            SkillData.getInstance().getSkill(5239, 2).applyEffects(player, player);
-                            startQuestTimer("Timer3", 600000, npc, player);
-                        }
-
-                        world.steamTimersOf = npc;
-                        startQuestTimer("Timer31", 600000, npc, null);
-                        break;
-                    }
-                    case 32276: {
-                        if (world.getStatus() == 23) {
-                            runSteamRooms(world, STEAM3_SPAWNS, 24);
-                        }
-
-                        loc = new Location(150194, 152610, -12169);
-                        cancelSteamTimers(world);
-                        if (party != null) {
-                            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                                party.collectMembers(members);
-                                for (Player partyMember : members) {
-                                    if (partyMember.getInstanceId() == world.getInstanceId()) {
-                                        partyMember.stopSkillEffects(SkillFinishType.REMOVED, 5239);
-                                        SkillData.getInstance()
-                                                .getSkill(5239, 4)
-                                                .applyEffects(partyMember, partyMember);
-                                        startQuestTimer("Timer4", 1200000, npc, partyMember);
-                                    }
-                                }
-                            }
-                        } else {
-                            player.stopSkillEffects(SkillFinishType.REMOVED, 5239);
-                            SkillData.getInstance().getSkill(5239, 4).applyEffects(player, player);
-                            startQuestTimer("Timer4", 1200000, npc, player);
-                        }
-
-                        world.steamTimersOf = npc;
-                        startQuestTimer("Timer41", 1200000, npc, null);
-                        break;
-                    }
-                    case 32277: {
-                        if (world.getStatus() == 24) {
-                            runSteamRooms(world, STEAM4_SPAWNS, 25);
-                        }
-
-                        loc = new Location(149743, 149986, -12141);
-                        cancelSteamTimers(world);
-                        if (party != null) {
-                            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                                party.collectMembers(members);
-                                for (Player partyMember : members) {
-                                    if (partyMember.getInstanceId() == world.getInstanceId()) {
-                                        partyMember.stopSkillEffects(SkillFinishType.REMOVED, 5239);
-                                        SkillData.getInstance()
-                                                .getSkill(5239, 3)
-                                                .applyEffects(partyMember, partyMember);
-                                        startQuestTimer("Timer5", 900000, npc, partyMember);
-                                    }
-                                }
-                            }
-                        } else {
-                            player.stopSkillEffects(SkillFinishType.REMOVED, 5239);
-                            SkillData.getInstance().getSkill(5239, 3).applyEffects(player, player);
-                            startQuestTimer("Timer5", 900000, npc, player);
-                        }
-
-                        world.steamTimersOf = npc;
-                        startQuestTimer("Timer51", 900000, npc, null);
-                        break;
-                    }
-                    default: {
-                        // something is wrong
-                        doTeleport = false;
-                    }
-                }
-
-                if (doTeleport && (loc != null)) {
-                    if (party != null) {
-                        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                            party.collectMembers(members);
-                            for (Player partyMember : members) {
-                                Items.charge(ItemProcessType.QUEST, partyMember, RED_CORAL, 1, player);
-                                teleportPlayer(partyMember, loc, npc.getInstanceId());
-                            }
-                        }
-                    } else {
-                        teleportPlayer(player, loc, npc.getInstanceId());
-                    }
-                }
             } else if (npc.getId() == ORACLE_GUIDE_3) {
                 if ((world.getStatus() < 30) && checkBaylorConditions(player)) {
                     world.clearRaiders();
