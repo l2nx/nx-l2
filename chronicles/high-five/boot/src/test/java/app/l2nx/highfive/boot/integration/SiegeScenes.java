@@ -8,9 +8,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
@@ -78,6 +80,8 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.UnconnectedClients;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -765,6 +769,9 @@ abstract class SiegeScenes extends HighFiveServerTest {
         private final AtomicLong nanos = new AtomicLong();
         private MassWork previous;
 
+        @Autowired
+        UnconnectedClients clients;
+
         @BeforeEach
         void letEverythingWait() {
             previous = onLoop(() -> MassWork.swap(
@@ -866,7 +873,8 @@ abstract class SiegeScenes extends HighFiveServerTest {
                 MassWork.finish(player);
 
                 assertThat(player.getInstanceId()).as("the owner").isEqualTo(instance);
-                assertThat(servitor.isInWorldWith(player)).as("is reached").isFalse();
+                assertThat(player.isTeleporting()).as("is on its way").isTrue();
+                assertThat(Parting.isInRoom(servitor)).as("still waits").isTrue();
 
                 player.onTeleported();
                 // It comes in a turn of its own.
@@ -891,7 +899,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
             });
         }
 
-        private static void assertThatWhatFallsLiesWhereThePlayerCameFrom(Consumer<Player> act) {
+        private void assertThatWhatFallsLiesWhereThePlayerCameFrom(Consumer<Player> act) {
             whileItWaitsInAnInstance((player, instance) -> {
                 final Set<GroundItem> before = lying();
 
@@ -906,12 +914,14 @@ abstract class SiegeScenes extends HighFiveServerTest {
             });
         }
 
-        private static void whileItWaitsInAnInstance(BiConsumer<Player, Integer> act) {
+        private void whileItWaitsInAnInstance(BiConsumer<Player, Integer> act) {
             onLoop(() -> {
                 final int instance =
                         InstanceManager.getInstance().createDynamicInstance(0).getId();
-                final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
-                player.setOnline(true);
+                // Without a client it would arrive at once.
+                final GameClient client = clients.ofEachProtocol().getFirst();
+                client.connection().bind(mock(Session.class, withSettings().stubOnly()), client);
+                final Player player = HighFiveApplicationTest.FirstEntry.playerOf(client);
                 player.spawnMe(1, 1, 0);
                 final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(SERVITOR), player);
                 player.setPet(servitor);

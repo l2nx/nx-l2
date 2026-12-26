@@ -550,6 +550,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int GUARD = 18_834;
         private static final Location FIRST_CORNER = new Location(-75_775, 213_415, -7_120);
         private static final Location ON_A_ROUTE = new Location(-75_190, 210_176, -7_418);
+        private static final Location WHERE_IT_TURNS = new Location(-74_750, 210_174, -7_408);
         private static final Location AT_ITS_POST = new Location(-74_934, 213_446, -7_232);
         /** A monster attacks nobody in its first ten seconds. */
         private static final Duration UNTIL_IT_WATCHES = Duration.ofSeconds(12);
@@ -572,14 +573,16 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             inTheSanctum(fight -> {
                 final Npc guard = guardOf(fight, ON_A_ROUTE);
                 fight.play(UNTIL_IT_WATCHES);
-                fight.require("it walks", () -> moves(guard));
+                // On its way it notices nobody, only where it turns.
+                fight.playUntil(() -> guard.isInsideRadius2D(WHERE_IT_TURNS, 50));
                 approach(fight, guard);
-                fight.play(Duration.ofSeconds(8));
+                fight.playUntil(() -> hero(fight).isTeleporting());
+                fight.act(() -> hero(fight).onTeleported());
                 fight.require("it has caught the intruder", () -> isAtTheCorner(fight));
-                fight.play(Duration.ofSeconds(12));
-                final Location[] stood = new Location[1];
-                fight.act(() -> stood[0] = new Location(guard));
-                fight.playUntil(() -> !guard.isInsideRadius2D(stood[0], 50));
+                fight.playUntil(() -> guard.isInsideRadius2D(ON_A_ROUTE, 20));
+                fight.playUntil(() -> guard.isInsideRadius2D(WHERE_IT_TURNS, 20));
+                fight.playUntil(() -> guard.isInsideRadius2D(ON_A_ROUTE, 20));
+                fight.require("it is on the watch again", () -> !guard.isCoreAIDisabled());
             });
         }
 
@@ -620,10 +623,6 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                                 new Location(guard.getX(), guard.getY() + 60, guard.getZ()), guard.getInstanceId(), 0);
                 hero(fight).onTeleported();
             });
-        }
-
-        private static boolean moves(Npc guard) {
-            return guard.isMoving() || !guard.isInsideRadius2D(ON_A_ROUTE, 10);
         }
 
         private static boolean isAtTheCorner(RecordedFight fight) {
@@ -2528,7 +2527,6 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         void party_shouldNotMeetTheRaid_byComingInAgainAndAgain(int guardian, int entries) {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final InstanceWorld[] run = {gather(fight, guardian)};
-                final int template = run[0].getTemplateId();
                 try {
                     final List<String> met = new ArrayList<>();
                     for (int i = 0; i < entries; i++) {
@@ -2542,11 +2540,11 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                         }
                         fight.act(() -> ask(fight, run[0], "leader", "go_out"));
                         fight.play(Duration.ofSeconds(1));
-                        fight.act(() -> run[0] = enter(fight, guardian));
+                        fight.act(() -> run[0] = comeAgain(fight, guardian));
                     }
                     assertThat(met).isEmpty();
                 } finally {
-                    leaveNothing(fight, run[0], template);
+                    leaveNothing(fight, run[0], guardian == GUARDIAN_OF_THE_EAST ? EAST : GREAT);
                 }
             }));
         }
@@ -2563,7 +2561,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                         met = isBeforeTheRaid(fight, run[0]);
                         fight.act(() -> ask(fight, run[0], "leader", "go_out"));
                         fight.play(Duration.ofSeconds(1));
-                        fight.act(() -> run[0] = enter(fight, GUARDIAN_OF_THE_EAST));
+                        fight.act(() -> run[0] = comeAgain(fight, GUARDIAN_OF_THE_EAST));
                     }
                     assertThat(met).isTrue();
                 } finally {
@@ -2662,6 +2660,12 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             return InstanceManager.getInstance().getWorld(leader(fight));
         }
 
+        /** Each way out ends a little aside, so after many of them the party would stand too far apart to be let in. */
+        private static InstanceWorld comeAgain(RecordedFight fight, int guardian) {
+            PARTY.forEach(name -> bring(fight.creature(name), guardian));
+            return Objects.requireNonNull(enter(fight, guardian), "the party is not let in");
+        }
+
         private static void ask(RecordedFight fight, InstanceWorld run, String who, String event) {
             final Player player = fight.creature(who);
             final Npc manager = run.getAliveNpcs().stream()
@@ -2703,8 +2707,10 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
 
         private static boolean isBeforeTheRaid(RecordedFight fight, InstanceWorld run) {
-            return run.getAliveNpcs(AENKINEL_OF_THE_EAST, AENKINEL_OF_THE_GREAT_SEAL).stream()
-                    .anyMatch(boss -> boss.isInsideRadius2D(leader(fight), 650));
+            final boolean[] before = new boolean[1];
+            fight.act(() -> before[0] = run.getAliveNpcs(AENKINEL_OF_THE_EAST, AENKINEL_OF_THE_GREAT_SEAL).stream()
+                    .anyMatch(boss -> boss.isInsideRadius2D(leader(fight), 650)));
+            return before[0];
         }
 
         /** The rooms lie 850 and more from one another. */
@@ -2778,7 +2784,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     for (String name : PARTY) {
                         final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
                         member.setInvul(true);
-                        goblets.newQuestState(member).setState(State.STARTED);
+                        goblets.newQuestState(member).startQuest();
                         fight.give(member, ENTRANCE_PASS, 2);
                         if (party == null) {
                             party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
