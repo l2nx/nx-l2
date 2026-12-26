@@ -321,7 +321,7 @@ class HighFiveApplicationTest extends HighFiveServerTest {
     class Start {
         private static final int MASTER_YOGI = 32_599;
         static final Pattern SCRIPT_LINK = Pattern.compile(
-                "=\"bypass\\s+(?:-h\\s+)?(?:npc_%objectId%_)?(Script [^\"$]*)\"", Pattern.CASE_INSENSITIVE);
+                "=\"bypass\\s+(?:-h\\s+)?(?:npc_%objectId%_)?(Script [^\"$%]*)\"", Pattern.CASE_INSENSITIVE);
 
         @Autowired
         GameProtocolRegistry protocolRegistry;
@@ -407,7 +407,10 @@ class HighFiveApplicationTest extends HighFiveServerTest {
             assertThat(actual).containsExactly("ready, port open", "ReadinessState ACCEPTING_TRAFFIC");
         }
 
-        /** Scripts of the new API only: what the old ones answer is known nowhere. */
+        /**
+         * Scripts of the new API only: what the old ones answer is known nowhere.
+         * Links with a %place% are left to the script's test.
+         */
         @Test
         void everyLinkOfAScript_shouldHaveAHandler() throws Exception {
             final List<FollowScriptLink> links = new ArrayList<>();
