@@ -22,6 +22,8 @@ package app.l2nx.highfive.scripts.quests.lordship;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestSubject;
@@ -30,7 +32,10 @@ import app.l2nx.highfive.script.ScriptRegistration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** The one member of the clan a lord has chosen to act for them. The lord keeps who it is, the confidant needs no quest. */
+/**
+ * The lord's quest keeps who the confidant is, the confidant needs no quest of their own.
+ * Another one can be chosen at any step once the confidant has left the clan.
+ */
 @Component
 @RequiredArgsConstructor
 public class Confidants {
@@ -39,6 +44,7 @@ public class Confidants {
     private static final int REACH_OF_THE_LORD = 200;
 
     private final CastleLords lords;
+    private final IdManager ids;
 
     public void appoint(ScriptRegistration on, QuestRegistration quest, Appointment appointment) {
         on.requirePage(appointment.question());
@@ -71,9 +77,20 @@ public class Confidants {
 
     private boolean mayBeChosen(Player member, Appointment appointment) {
         final QuestProgress progress = lords.questOfLord(member, appointment.castleId(), appointment.quest());
-        return (progress != null)
-                && (progress.isAtStep(appointment.chooseStep())
-                        || (progress.isAtStep(appointment.waitStep()) && !progress.knows(CONFIDANT)));
+        if (progress == null) {
+            return false;
+        }
+        if (progress.knows(CONFIDANT) && hasLeft(member.getClan(), progress)) {
+            return true;
+        }
+        return progress.isAtStep(appointment.chooseStep())
+                || (progress.isAtStep(appointment.waitStep()) && !progress.knows(CONFIDANT));
+    }
+
+    private boolean hasLeft(Clan clan, QuestProgress ofTheLord) {
+        return clan.getMembers().stream()
+                .flatMap(member -> ids.findId(member.getObjectId()).stream())
+                .noneMatch(id -> ofTheLord.isAbout(CONFIDANT, id));
     }
 
     private String pageFor(Player member, Npc chamberlain, Appointment appointment) {
@@ -96,7 +113,9 @@ public class Confidants {
 
         final QuestProgress progress = lords.questOfLord(member, appointment.castleId(), appointment.quest());
         progress.remember(CONFIDANT, member.getCharacterId());
-        progress.advanceTo(appointment.waitStep());
+        if (progress.isAtStep(appointment.chooseStep())) {
+            progress.advanceTo(appointment.waitStep());
+        }
         click.open(appointment.accepted());
     }
 }

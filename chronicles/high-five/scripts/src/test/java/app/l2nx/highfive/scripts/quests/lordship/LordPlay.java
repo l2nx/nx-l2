@@ -22,10 +22,12 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -47,7 +49,9 @@ import app.l2nx.highfive.siege.FortContracts;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
@@ -77,6 +81,9 @@ public final class LordPlay implements AutoCloseable {
 
     private final Castle castle = mock(Castle.class);
     private final Clan clan = mock(Clan.class);
+    private final Map<Player, ClanMember> members = new LinkedHashMap<>();
+    private final List<Player> everybody = new ArrayList<>();
+    private final IdManager ids = mock(IdManager.class);
     private final FortContracts contracts = mock(FortContracts.class);
     private final MockedStatic<ClockBridge> clock;
     private final int castleId;
@@ -137,9 +144,15 @@ public final class LordPlay implements AutoCloseable {
         when(castles.getCastleById(anyInt())).thenReturn(anyOther);
         when(castles.getCastleById(castleId)).thenReturn(castle);
         when(castle.getOwner()).thenReturn(clan);
+        when(clan.getMembers()).thenAnswer(_ -> List.copyOf(members.values()));
+        when(ids.findId(anyInt()))
+                .thenAnswer(call -> everybody.stream()
+                        .filter(player -> player.getObjectId() == call.<Integer>getArgument(0))
+                        .map(Player::getCharacterId)
+                        .findFirst());
 
         lords = new CastleLords(castles, contracts, quests, speech);
-        confidants = new Confidants(lords);
+        confidants = new Confidants(lords, ids);
         ringleaders = new Ringleaders(quests, bag, spawns, ScriptPlay.timers());
         try {
             final Script played = script.apply(this);
@@ -176,17 +189,36 @@ public final class LordPlay implements AutoCloseable {
         when(player.getObjectId()).thenReturn(handle);
         when(player.getCharacterId()).thenReturn(new UUID(0, handle));
         when(player.getClan()).thenReturn(clan);
+        everybody.add(player);
+        if (clan == this.clan) {
+            members.put(player, memberOf(player));
+        }
         return player;
+    }
+
+    private static ClanMember memberOf(Player player) {
+        final ClanMember member = mock(ClanMember.class);
+        when(member.getObjectId()).thenAnswer(_ -> player.getObjectId());
+        when(member.getPlayer()).thenAnswer(_ -> player.isOnline() ? player : null);
+        return member;
     }
 
     public Player member(int handle) {
         return player(handle, clan);
     }
 
-    /** After a restart everybody has another handle, the ids stay. */
     public void swapHandlesOfTheMembers() {
         when(first.getObjectId()).thenReturn(13);
         when(second.getObjectId()).thenReturn(12);
+    }
+
+    public void leavesTheClan(Player member) {
+        when(member.getClan()).thenReturn(null);
+        members.remove(member);
+    }
+
+    public void leavesTheGame(Player member) {
+        when(member.isOnline()).thenReturn(false);
     }
 
     public void lordLeavesTheGame() {

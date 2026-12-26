@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestSubject;
 import app.l2nx.highfive.quest.Quests;
@@ -32,7 +33,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
-/** The freight brought back to Heine, which also counts for the lord of Innadril. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
@@ -56,8 +56,9 @@ class Q00351_BlackSwanTest {
         play = new ScriptPlay(new Q00351_BlackSwan(quests, bag));
         final CastleLords lords =
                 new CastleLords(mock(CastleManager.class), mock(FortContracts.class), quests, mock(Speech.class));
-        WorldLoopExtension.runInPass(() ->
-                ScriptPlay.register(new Q00711_PathToBecomingALordInnadril(quests, lords, new Confidants(lords))));
+        final Confidants confidants = new Confidants(lords, mock(IdManager.class));
+        WorldLoopExtension.runInPass(
+                () -> ScriptPlay.register(new Q00711_PathToBecomingALordInnadril(quests, lords, confidants)));
         lord = player(11);
         follower = player(21);
         when(clan.getLeaderPlayer()).thenReturn(lord);

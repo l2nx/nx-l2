@@ -13,6 +13,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import lombok.Builder;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -29,7 +30,9 @@ class ConfidantsTest {
      * @param underway what the chamberlain says to the confidant later on
      * @param host whom the confidant is sent to
      * @param toOthers what the host says to another member
-     * @param refusal the answer of the host to a yes that does not count
+     * @param refusal the answer of the host to a promise that does not count
+     * @param laterStep the last one that needs the confidant again, {@code null} when none does
+     * @param laterGreeting what the host says to the confidant then
      */
     @Builder(toBuilder = true)
     private record Errand(
@@ -45,7 +48,9 @@ class ConfidantsTest {
             String offer,
             String promise,
             String toOthers,
-            String refusal) {
+            String refusal,
+            Integer laterStep,
+            String laterGreeting) {
         @Override
         public String toString() {
             return "chamberlain " + chamberlain;
@@ -75,6 +80,8 @@ class ConfidantsTest {
                         .promise("30298-03.html")
                         .toOthers(LordPlay.NOTHING_HERE)
                         .refusal("30298-03a.html")
+                        .laterStep(8)
+                        .laterGreeting("30298-04a.html")
                         .build(),
                 Errand.builder()
                         .castle(LordPlay::dion)
@@ -90,6 +97,8 @@ class ConfidantsTest {
                         .promise("31418-03.html")
                         .toOthers(LordPlay.NOTHING_HERE)
                         .refusal("35142-05a.html")
+                        .laterStep(8)
+                        .laterGreeting("31418-04a.html")
                         .build(),
                 Errand.builder()
                         .castle(LordPlay::innadril)
@@ -120,7 +129,13 @@ class ConfidantsTest {
                         .promise("31328-03.html")
                         .toOthers("31328-00.html")
                         .refusal(LordPlay.NOTHING_HERE)
+                        .laterStep(7)
+                        .laterGreeting("31328-00a.html")
                         .build());
+    }
+
+    static Stream<Errand> errandsWithALaterStep() {
+        return errands().filter(errand -> errand.laterStep() != null);
     }
 
     @ParameterizedTest
@@ -276,6 +291,71 @@ class ConfidantsTest {
 
             assertThat(castle.play.pagesOf(castle.first))
                     .containsExactly(errand.question(), errand.yes(), errand.greeting());
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("errands")
+    void whoHasLeftTheClan_shouldBeReplaced(Errand errand) {
+        try (LordPlay castle = errand.withTheFirstChosen()) {
+            castle.leavesTheClan(castle.first);
+
+            castle.play.talk(castle.second, errand.chamberlain());
+            castle.play.click(castle.second, errand.chamberlain(), errand.yes());
+            castle.play.talk(castle.second, errand.host());
+
+            assertThat(castle.play.pagesOf(castle.second))
+                    .containsExactly(errand.question(), errand.yes(), errand.greeting());
+            assertThat(castle.step()).isEqualTo(errand.chooseStep() + 1);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("errandsWithALaterStep")
+    void whoHasLeftTheClanLater_shouldBeReplaced_andTheLordStaysAtTheirStep(Errand errand) {
+        try (LordPlay castle = errand.withTheFirstChosen()) {
+            castle.lordStandsAtWithTheConfidant(errand.laterStep());
+            castle.leavesTheClan(castle.first);
+
+            castle.play.talk(castle.second, errand.chamberlain());
+            castle.play.click(castle.second, errand.chamberlain(), errand.yes());
+            castle.play.talk(castle.second, errand.host());
+
+            assertThat(castle.play.pagesOf(castle.second))
+                    .containsExactly(errand.question(), errand.yes(), errand.laterGreeting());
+            assertThat(castle.step()).isEqualTo(errand.laterStep());
+        }
+    }
+
+    @Test
+    void pagansOfWhoHasLeftTheClan_shouldStillCount() {
+        try (LordPlay castle = LordPlay.rune()) {
+            castle.lordStandsAt(4);
+            castle.play.click(castle.first, 35509, "35509-08.html");
+            castle.lordStandsAtWithTheConfidant(7);
+            castle.kill(castle.first, 22138, 99);
+            castle.leavesTheClan(castle.first);
+
+            castle.play.click(castle.second, 35509, "35509-08.html");
+            castle.play.talk(castle.lord, 31348);
+            castle.kill(castle.second, 22138, 1);
+            castle.play.talk(castle.lord, 31348);
+
+            assertThat(castle.play.pagesOf(castle.lord)).containsExactly("31348-04.html", "31348-07.html");
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("errands")
+    void whoIsNotInTheGame_shouldStayTheConfidant(Errand errand) {
+        try (LordPlay castle = errand.withTheFirstChosen()) {
+            castle.leavesTheGame(castle.first);
+
+            castle.play.talk(castle.second, errand.chamberlain());
+            castle.play.click(castle.second, errand.chamberlain(), errand.yes());
+
+            assertThat(castle.play.pagesOf(castle.second))
+                    .containsExactly(errand.chamberlain() + "-00a.html", errand.lordAbsent());
         }
     }
 }
