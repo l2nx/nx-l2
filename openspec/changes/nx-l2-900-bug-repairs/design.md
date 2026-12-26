@@ -202,6 +202,9 @@ commit was under way. The row may stand then, and `CreateCharacterHandler.create
   until the caller has been told, and ends the mark after that, also when the caller fails: a mark that stays would keep the character out for
   good. A client that logs in again and selects the character waits for its first items, as it waits for any save. The save of the first
   items waits for the end of the mark as well.
+- **The time of deletion** (`updateDeleteTime`) waits for the end of the mark too, then until the character has left memory: an insert made again may
+  have no row yet, and the first save writes the row over it. It waits the same way for any other write of the character, and refuses none.
+- **A deletion** (`deleteCharacter`) is refused while the mark stands and comes again with the next list of characters.
 - **Given up.** When the server stops before the database answers, or refuses the write for another reason, the caller hears
   `CREATION_FAILED` and the mark ends.
 

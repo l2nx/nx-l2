@@ -117,17 +117,21 @@ Rejected: to drop the question for the parasite, since the tracker knows who has
 Who has left the academy with quest 118 or 123 open and is a sponsor now gets the page of their own step. The page with the link to the
 crystals never opens, and the apprentice waits at step 3 to 5.
 
-**Repair.** The call becomes `talkToHelperFirst`, the method that `lord-helpers` adds for a helper who comes before their own quest. Nothing
-else changes, `QuestTalks` least of all. This repair needs that method and comes after that task.
+**Repair.** `talkToHelper` stays for a sponsor who is not on the quest. The four talks of the smith at the player's own steps go through
+`afterTheApprentice`: when an apprentice in need stands near the smith, the sponsor gets the page of the helper, else their own step goes on.
+`QuestTalks` and `QuestRegistration` do not change.
 
-> 🤖 Machine decision, 2026-12-26: while an apprentice in the game needs the sponsor, the smith speaks of the apprentice first, instead of the
-> sponsor's own step. The own step waits until the apprentice has gone on or left the game. The other order would hide the apprentice for good:
-> the steps of the crystals and of the legs need a sponsor of one's own, and who has left the academy has none. Not validated by a human.
+> 🤖 Machine decision, 2026-12-26: the smith speaks of the apprentice before the sponsor's own step only while the apprentice is near. The other order
+> would hide the apprentice for good: the steps of the crystals and of the legs need a sponsor of one's own, and who has left the academy has none. With
+> the apprentice elsewhere nothing can be done for them, and all legs may be in the bag already, so the own step goes on. Not validated by a human.
 
 **Test.** `ClanOathCourseTest`: a sponsor with the quest begun, at each step from 1 to 8, gets the page of the helper, pays the crystals, and the
 apprentice stands at step 6. Red before. Without an apprentice in need the sponsor gets the page of their own step.
 
-Rejected: to ask for the apprentice in each of the four talks of the smith. That is the same rule four times.
+With the apprentice away, a sponsor on the quest gets the page of their own step, and one who is not on it still reads page 09.
+
+Rejected: `talkToHelperFirst`. Its `who` sees the player and not the NPC, so it cannot ask whether the apprentice is near the smith, and it would hide the
+sponsor's own step for as long as the apprentice is in the game.
 
 ## 7. Who has nothing left to trade can quit quest 311 (#852)
 

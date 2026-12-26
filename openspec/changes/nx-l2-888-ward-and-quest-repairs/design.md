@@ -154,7 +154,7 @@ here; the chamberlain says that they are not the lord. Only the empty quest of o
 **After.** `QuestRegistration` gets a second method beside `talkToHelper`, `talkToHelperFirst`, for a helper who comes before their own
 quest as well. `QuestTalks` keeps this with the helpers of the NPC and leaves out the question for the started quest. `talkToHelper` does
 what it does today. `CastleLords.toMember` and `Confidants.appoint` call the new method; nobody else does in this change, so the
-quests 334, 454, 501 and 503 do not change. The clan oaths 118 and 123 call it from `nx-l2-870-quest-repairs` on.
+quests 334, 454, 501 and 503 do not change. The clan oaths 118 and 123 do not call it: `nx-l2-870-quest-repairs` puts the apprentice first in their own talks, only while the apprentice is near.
 
 It hides nothing from anybody. The lord is never a helper (`CastleLords.questOfLord` gives `null` for them), and another member has no step
 of their own that an NPC would answer with more than a refusal. Links need no change: the links of the errands belong to the NPC and not to

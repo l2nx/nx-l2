@@ -457,6 +457,9 @@ What a manager writes goes one of these ways, chosen by what memory holds
     logged and given up, and never holds its readers. A write whose retry is still waiting when the server stops is
     given up too and logged as lost.
   - **When the player waits for the answer,** a failure is reported instead and the player tries again.
+  - **The creation of a character is the exception** ([#843](https://github.com/l2nx/nx-l2/issues/843)): told as a failure, a commit whose answer was
+    lost would leave a character without its first items. An insert whose failure may hide a commit is made again until the database answers, under the
+    mark of the character and on the task executor. A taken name, a full account and a transaction that could not begin are told at once.
 - **The daily reset** of offline characters is one such write under a mark a load waits for. The row records the day
   that lowered its counter (`daily_reset_on`), so a write or a day run twice lowers it once.
 - **Punishments are rows written at once, though memory holds the active ones:** a later update needs the generated key,

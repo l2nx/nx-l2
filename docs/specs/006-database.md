@@ -177,9 +177,12 @@ later, together with the module that owns them.
   fallen (`castle_siege_ruins`, `territory_war_ruins`, `territory_states.catapult_destroyed`) and the headquarters and outposts
   (`castle_siege_headquarters`, `territory_war_headquarters`). The HP of what is only damaged are not stored, it stands whole.
   - The rows are read off the world with each save: a dead gate, a dead tower, a flag that stands. Until the siege stands
-    again after a start, what was loaded answers for it.
+    again after a start, what was loaded answers for it. A territory whose castle has lost its owner is left out of the war
+    and stands whole, since the end of the war would not repair it.
   - The end commits as one transaction: the row goes with the reward of the clans, the date of the next one and the cleared
     registrations. An end that passed while the server was down is made up for once at the start.
+  - A territory war that never began is not made up for: its whole time passed while the server was down, or fewer than two
+    castles had an owner at its hour. The next date is planned and the registrations are cleared.
   - A siege of a fortress does the same with `fort_sieges`, `fort_siege_ruins` and `fort_siege_headquarters`; its commanders
     stand again.
   - A siege of a clan hall needs only `siegable_clan_hall_states.siege_began_at`: it begins anew with the clans that are not

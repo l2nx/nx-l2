@@ -6,30 +6,30 @@ turns red for that reason (design §6).
 
 ## 1. The two certificates
 
-- [ ] 1.1 `QuestProgress.fail` is called `finishQuietly`, and `Q00457_LostAndFound` calls it so (design §2)
-- [ ] 1.2 The quests 147 and 148 on the script API, each with a test of its own; both leave `QuestMasterHandler` (design §3)
+- [x] 1.1 `QuestProgress.fail` is called `finishQuietly`, and `Q00457_LostAndFound` calls it so (design §2)
+- [x] 1.2 The quests 147 and 148 on the script API, each with a test of its own; both leave `QuestMasterHandler` (design §3)
 
 ## 2. Steps for Honor
 
-- [ ] 2.1 `TerritoryWars` in the slice `territory` (design §2)
-- [ ] 2.2 Quest 176 on the script API, with a test of its own; it leaves `QuestMasterHandler` (design §4)
-- [ ] 2.3 `WarQuestStepsTest`: the unchanged `TerritoryWarSuperClass` moves the steps of all three (design §6)
+- [x] 2.1 `TerritoryWars` in the slice `territory` (design §2)
+- [x] 2.2 Quest 176 on the script API, with a test of its own; it leaves `QuestMasterHandler` (design §4)
+- [x] 2.3 `WarQuestStepsTest`: the unchanged `TerritoryWarSuperClass` moves the steps of all three (design §6)
 
 ## 3. The pomanders
 
-- [ ] 3.1 `HolyPomanders` in the slice `subclass` with its test; `Subclasses.replace` calls it in place of the event
+- [x] 3.1 `HolyPomanders` in the slice `subclass` with its test; `Subclasses.replace` calls it in place of the event
       `OnPlayerProfessionCancel`; `SkillTransfer` goes in the same commit (design §5)
-- [ ] 3.2 `PlayerLoadTest`: the replacing of a subclass asks `HolyPomanders` in place of the event `OnPlayerProfessionCancel`
-- [ ] 3.3 The page `skill.md` of the feature map names `HolyPomanders`, `FeatureMapPathsTest` checks it
+- [x] 3.2 `PlayerLoadTest`: the replacing of a subclass asks `HolyPomanders` in place of the event `OnPlayerProfessionCancel`
+- [x] 3.3 The page `skill.md` of the feature map names `HolyPomanders`, `FeatureMapPathsTest` checks it
 
 ## 4. On the merged tree, after groups 1 to 3
 
-- [ ] 4.1 The architecture tests of `chronicles/high-five/boot`: the four scripts leave the frozen list of old scripts and any other of
+- [x] 4.1 The architecture tests of `chronicles/high-five/boot`: the four scripts leave the frozen list of old scripts and any other of
       `archunit-store` they stand in; `MOST_VIOLATIONS` goes down by as many lines, `STATIC_LOOKUPS` and `SINGLE_WRITER_TYPES` are set to the
       numbers found
 - [ ] 4.2 The event `OnPlayerProfessionCancel` goes with its `EventType`, and so do `setPlayerProfessionChangeId` and
       `setPlayerProfessionCancelId` of the old `Quest` (design §5)
-- [ ] 4.3 `CombatScenes.HolyPomanders`: `logIn` calls `entered` of the bean `HolyPomanders` instead of telling `OnPlayerLogin`;
+- [x] 4.3 `CombatScenes.HolyPomanders`: `logIn` calls `entered` of the bean `HolyPomanders` instead of telling `OnPlayerLogin`;
       the healer gets a client first, since a character without one is not checked
 - [ ] 4.4 The quests 147, 148 and 176 recorded before their conversion and with the same cases on this tree
       (`"-Pquest.names=(Q00147|Q00148|Q00176)_.*"`); each difference has its line: was, is, reason

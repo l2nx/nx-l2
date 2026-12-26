@@ -4,7 +4,7 @@ The groups are independent of each other. Each comes after the task that touches
 
 ## 1. Quest 503
 
-- [ ] 1.1 The item 14854 names the handler of the recipes, with a test over all items of `Recipes.xml` (design §1). After task 8.1 of
+- [x] 1.1 The item 14854 names the handler of the recipes, with a test over all items of `Recipes.xml` (design §1). After task 8.1 of
       `nx-l2-900-bug-repairs`
 
 ## 2. Quest 230
@@ -22,19 +22,19 @@ The groups are independent of each other. Each comes after the task that touches
 
 ## 5. Rift Posts
 
-- [ ] 5.1 The link to the Blood Offering leads to the oracle of the remembered priest, with tests (design §5.1). After task 2.2 of
+- [x] 5.1 The link to the Blood Offering leads to the oracle of the remembered priest, with tests (design §5.1). After task 2.2 of
       `nx-l2-384-siege-npc-scripts`
-- [ ] 5.2 The way back sets "inside" by the place of the return, with a test of all 64 places (design §5.2)
+- [x] 5.2 The way back sets "inside" by the place of the return, with a test of all 64 places (design §5.2)
 
 ## 6. Game master commands
 
-- [ ] 6.1 Every piece of `//create_item` gets the enchant level, with a test (design §6.1). After task 1.1 of `nx-l2-900-bug-repairs`
-- [ ] 6.2 `//give_item_to_all` counts by what arrived, with tests at the limit of adena (design §6.2)
+- [x] 6.1 Every piece of `//create_item` gets the enchant level, with a test (design §6.1). After task 1.1 of `nx-l2-900-bug-repairs`
+- [x] 6.2 `//give_item_to_all` counts by what arrived, with tests at the limit of adena (design §6.2)
 
 ## 7. Death
 
-- [ ] 7.1 Both announcements name the player behind the killer, with a test (design §7). After task 10.1 of `nx-l2-900-bug-repairs`
+- [x] 7.1 Both announcements name the player behind the killer, with a test (design §7). After task 10.1 of `nx-l2-900-bug-repairs`
 
 ## 8. Spawns
 
-- [ ] 8.1 A moved spawn point stays in the instance of its spawn, with a test (design §8). After task 5.1 of `nx-l2-900-bug-repairs`
+- [x] 8.1 A moved spawn point stays in the instance of its spawn, with a test (design §8). After task 5.1 of `nx-l2-900-bug-repairs`

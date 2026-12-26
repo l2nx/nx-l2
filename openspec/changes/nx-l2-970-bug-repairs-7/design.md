@@ -105,13 +105,19 @@ needs two castles that have an owner." and changes nothing. During a war it says
 what is not in the same year.
 
 **Repair.** The date moves by the months (`Calendar.add`). The command takes -11 to 11, all that could be taken before, and names these limits when it
-refuses. A date in the past is refused as today.
+refuses. A date in the past is refused as today. While a war runs, `month`, `day`, `hour` and `min` also refuse a date that is not later than its end,
+and the message names that end.
 
 > 🤖 Machine decision, 2026-12-26: `Calendar.add`, instead of a wider limit for the number of the month. It has no code of its own for the end of a
 > month: 31 January and one month is the last day of February, where it was a day in March. Not validated by a human.
 
+> 🤖 Machine decision, 2026-12-26: a date up to the end of the running war is refused, instead of being taken and dropped: the end of the war
+> (`setNextTWDate`) replaces it with the usual date without a word. Whoever changes the hour first may have to set the day before it. Not validated by a
+> human.
+
 **Test.** `AdminTerritoryWarTest`: a war on 10 December and `month 1`: 10 January of the next year; one on 10 January, while it is December, and
-`month -1`: 10 December. Red before. `month 12` is refused and plans nothing.
+`month -1`: 10 December. Red before. `month 12` is refused and plans nothing. During a war a date before its end and one at its end are refused, and the
+message names the end; a date after it is planned.
 
 ## 3. Other commands of a game master (#971)
 

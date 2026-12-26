@@ -4,7 +4,7 @@ Groups 1 to 7 are independent of each other. Within groups 1, 3 and 6 the tasks 
 
 ## 1. Commands of a game master
 
-- [ ] 1.1 `//delete_item` and `//use_item` answer with their usage, with tests (design §1.1). After `nx-l2-900-bug-repairs` and
+- [x] 1.1 `//delete_item` and `//use_item` answer with their usage, with tests (design §1.1). After `nx-l2-900-bug-repairs` and
       `nx-l2-915-bug-repairs-2`
 - [ ] 1.2 `//summon` refuses a count below 1, with a test (design §1.2)
 - [ ] 1.3 `//list_spawns` and `//list_positions` take any number of spaces, with tests (design §1.3). After `nx-l2-888-ward-and-quest-repairs`
@@ -12,10 +12,10 @@ Groups 1 to 7 are independent of each other. Within groups 1, 3 and 6 the tasks 
 
 ## 2. Territory war
 
-- [ ] 2.1 A new flag of a clan takes the place of the older one, with tests (design §2.1). After `nx-l2-941-bug-repairs-4`
-- [ ] 2.2 Every ward that stands is on the list of the war, with tests (design §2.2)
-- [ ] 2.3 Without a war there is no countdown and no end, with tests (design §2.3)
-- [ ] 2.4 `//territory_war_time` during a war sets the date of the next one, with tests (design §2.4)
+- [x] 2.1 A new flag of a clan takes the place of the older one, with tests (design §2.1). After `nx-l2-941-bug-repairs-4`
+- [x] 2.2 Every ward that stands is on the list of the war, with tests (design §2.2)
+- [x] 2.3 Without a war there is no countdown and no end, with tests (design §2.3)
+- [x] 2.4 `//territory_war_time` during a war sets the date of the next one, with tests (design §2.4)
 
 ## 3. Transmog
 
@@ -38,7 +38,7 @@ Groups 1 to 7 are independent of each other. Within groups 1, 3 and 6 the tasks 
 
 ## 7. Seed of Infinity
 
-- [ ] 7.1 The timer of the open day comes again when it was early, with a test (design §7). After `nx-l2-870-quest-repairs`
+- [x] 7.1 The timer of the open day comes again when it was early, with a test (design §7). After `nx-l2-870-quest-repairs`
 
 ## 8. On the merged tree
 

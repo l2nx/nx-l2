@@ -16,13 +16,13 @@ Groups 1 to 5 are independent of each other. Within a group the order is that of
 
 ## 3. Kratei's Cube
 
-- [ ] 3.1 Who is registered for the next match is kept apart from who plays, with tests (design §3.1). After group 2 of
+- [x] 3.1 Who is registered for the next match is kept apart from who plays, with tests (design §3.1). After group 2 of
       `nx-l2-900-bug-repairs`
-- [ ] 3.2 The end of a match goes in portions, with tests (design §3.2)
+- [x] 3.2 The end of a match goes in portions, with tests (design §3.2)
 
 ## 4. Seed of Destruction
 
-- [ ] 4.1 The doors open with the kill that opens the seed, with a test (design §4)
+- [x] 4.1 The doors open with the kill that opens the seed, with a test (design §4)
 
 ## 5. Tests
 

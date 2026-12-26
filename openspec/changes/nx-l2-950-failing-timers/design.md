@@ -15,6 +15,8 @@ An error of a timer takes the same way:
   forget it.
 - `ScriptPlay.timers()` and `ScriptPlay.dates()` get a guard that hands every `Throwable` to it. An assertion of a test inside a timer counts
   as well.
+- A timer or saved date made in an earlier test of the class does not run in a later one and fails nothing there: the mocks of its test are reset by
+  then. `WorldLoopExtension.currentTest()` tells the tests apart, so a test makes its `ScriptPlay.timers()` and `ScriptPlay.dates()` itself.
 - An error in a pass that a test runs by its own means comes out with the next pass. `afterEach` runs one, so none is lost between two tests
   of a class.
 

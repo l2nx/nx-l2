@@ -237,6 +237,7 @@ tools/                data preparation from the operator's own client
     protocol-p267     app.l2nx.load.protocol.p267  client adapter of the High Five client: login c621, then game p267
     protocol-p557     app.l2nx.load.protocol       client adapter of the 557 client, and the login c621 exchange both use
     app               app.l2nx.load.app  command line: settings, load scenarios, run and gate commands
+architecture/         rules over the whole repository, tests only; in the build only with every chronicle (CONTRIBUTING.md, "Code quality")
 build-logic/          Gradle convention plugins
 ```
 

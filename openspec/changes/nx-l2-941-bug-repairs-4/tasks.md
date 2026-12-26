@@ -4,10 +4,10 @@ Groups 1 to 9 are independent of each other. Within a group the order is that of
 
 ## 1. Territory war
 
-- [ ] 1.1 The end cleans up every territory that was in the war, with tests (design §1.1). After task 1.1 of
+- [x] 1.1 The end cleans up every territory that was in the war, with tests (design §1.1). After task 1.1 of
       `nx-l2-888-ward-and-quest-repairs`
-- [ ] 1.2 A war that is moved away closes the channel, with tests (design §1.2)
-- [ ] 1.3 `//territory_war_end` does nothing without a war, with a test (design §1.3)
+- [x] 1.2 A war that is moved away closes the channel, with tests (design §1.2)
+- [x] 1.3 `//territory_war_end` does nothing without a war, with a test (design §1.3)
 - [ ] 1.4 Who carries a ward and has no territory is told that the outpost is no target, with a test (design §1.4)
 
 ## 2. Dark Water Dragon
@@ -16,14 +16,14 @@ Groups 1 to 9 are independent of each other. Within a group the order is that of
 
 ## 3. Kratei's Cube
 
-- [ ] 3.1 Who is in one arena is refused by the others, with tests (design §3.1). After group 3 of `nx-l2-940-bug-repairs-3`
-- [ ] 3.2 The registration ends when the arena is full, and the Entrance Manager says so, with tests (design §3.2)
-- [ ] 3.3 The start goes in portions and the match begins when the last one is in, with tests (design §3.3)
+- [x] 3.1 Who is in one arena is refused by the others, with tests (design §3.1). After group 3 of `nx-l2-940-bug-repairs-3`
+- [x] 3.2 The registration ends when the arena is full, and the Entrance Manager says so, with tests (design §3.2)
+- [x] 3.3 The start goes in portions and the match begins when the last one is in, with tests (design §3.3)
 
 ## 4. Recipes
 
-- [ ] 4.1 One recipe for the item 5008, with a test (design §4.1). After task 1.1 of `nx-l2-915-bug-repairs-2`
-- [ ] 4.2 A recipe nobody knows says so, and the blueprint 3038 is no recipe, with tests (design §4.2)
+- [x] 4.1 One recipe for the item 5008, with a test (design §4.1). After task 1.1 of `nx-l2-915-bug-repairs-2`
+- [x] 4.2 A recipe nobody knows says so, and the blueprint 3038 is no recipe, with tests (design §4.2)
 
 ## 5. Dungeons
 
@@ -34,11 +34,11 @@ Groups 1 to 9 are independent of each other. Within a group the order is that of
 
 ## 6. Settings
 
-- [ ] 6.1 Five waits have an upper bound, with tests and the page of the settings (design §7)
+- [x] 6.1 Five waits have an upper bound, with tests and the page of the settings (design §7)
 
 ## 7. Traps
 
-- [ ] 7.1 A deleted trap has no timer, with a test (design §8)
+- [x] 7.1 A deleted trap has no timer, with a test (design §8)
 
 ## 8. Pailaka, Injured Dragon
 
@@ -47,7 +47,7 @@ Groups 1 to 9 are independent of each other. Within a group the order is that of
 
 ## 9. Teleport lists
 
-- [ ] 9.1 An unknown place is answered with the warning, with a test (design §10)
+- [x] 9.1 An unknown place is answered with the warning, with a test (design §10)
 
 ## 10. On the merged tree, after groups 1 to 9
 

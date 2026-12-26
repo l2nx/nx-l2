@@ -10,12 +10,12 @@ reason (design §8).
 
 ## 2. Scripts that need nothing new
 
-- [ ] 2.1 `FortressSiegeManager` on the script API, with a test of its own (design §4)
-- [ ] 2.2 `OracleTeleport` on the script API, with a test of its own: all 64 ways back (design §5)
+- [x] 2.1 `FortressSiegeManager` on the script API, with a test of its own (design §4)
+- [x] 2.2 `OracleTeleport` on the script API, with a test of its own: all 64 ways back (design §5)
 
 ## 3. The guards
 
-- [ ] 3.1 `SiegeGuards` on the script API, with a test of its own (design §6)
+- [x] 3.1 `SiegeGuards` on the script API, with a test of its own (design §6)
 
 ## 4. The manor
 

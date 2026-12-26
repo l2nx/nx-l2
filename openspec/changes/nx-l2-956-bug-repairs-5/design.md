@@ -149,8 +149,10 @@ Whoever asks for the running war (`getTWStartTimeInMillis`: sieges of fortresses
 planned date. Red before. The rows to be stored (`warRows`) hold both, the one under way and the planned one.
 `AdminTerritoryWarTest`: during a war a day and then an hour are set: the second step keeps the first. Without a war it is as today.
 
-**Noticed.** The page shows the date of the next war while one runs. A date that lies before the end of the running war is passed over, and the usual
-date is taken.
+A date before the end of the running war is refused by the command, which says when that war ends. Kept, it would be over at the end and be dropped
+without a word.
+
+**Noticed.** The page shows the date of the next war while one runs.
 
 ## 3. Transmog (#958)
 

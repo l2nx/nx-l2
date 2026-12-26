@@ -15,6 +15,7 @@ Bugs found while reading the code. None of them was played:
   outpost is no headquarters.
 - Both countdowns say the time that is left, rounded up to whole minutes.
 - `//territory_war_start` says that a war needs two castles with an owner. `//territory_war_time month` goes across a new year.
+  During a war `//territory_war_time` refuses a date that is not later than the end of that war.
 - A raid boss that a game master brings is a temporary one: its manager does not hear of it, and it comes once. `//spawn_misc` leaves out the raid
   bosses that are in the world already.
 - `//create_coin` answers to a name it does not know.
