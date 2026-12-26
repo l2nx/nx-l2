@@ -2,6 +2,8 @@
 
 Where the settings of a server come from, which source wins, and what happens when one is wrong. What a single setting does belongs to the capability it changes.
 
+Parent: `game/configuration`
+
 ## ADDED Requirements
 
 ### Requirement: One order of sources
