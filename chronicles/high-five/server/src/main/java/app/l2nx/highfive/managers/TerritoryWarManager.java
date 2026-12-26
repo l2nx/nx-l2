@@ -1008,6 +1008,8 @@ public class TerritoryWarManager implements Siegable {
         } else if ((nextWar != null) && isUnderWay(nextWar.toEpochMilli())) {
             // The server was down at its hour: it begins late and ends at its time.
             setTWStartTimeInMillis(nextWar.toEpochMilli());
+        } else if ((nextWar != null) && isOver(nextWar.toEpochMilli())) {
+            planTheNextWar();
         } else {
             setNextTWDate();
         }
@@ -1016,6 +1018,10 @@ public class TerritoryWarManager implements Siegable {
     private boolean isUnderWay(long begin) {
         final long now = ClockBridge.wallMillis();
         return (begin <= now) && (now < (begin + settings.length().toMillis()));
+    }
+
+    private boolean isOver(long begin) {
+        return (begin + settings.length().toMillis()) <= ClockBridge.wallMillis();
     }
 
     private void endMissed() {

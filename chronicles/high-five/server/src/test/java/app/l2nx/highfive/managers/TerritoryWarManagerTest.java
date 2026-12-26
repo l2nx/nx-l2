@@ -441,6 +441,7 @@ class TerritoryWarManagerTest {
         private static final Duration UNTIL_THE_CHANNEL_CLOSES = Duration.ofMinutes(10);
 
         private final Player fighter = fighter(1, mock(Clan.class));
+        private final Player mercenary = fighter(2, null);
 
         private void startAfterAMissedWar(Duration untilTheNextWar) {
             final Instant now = now();
@@ -489,6 +490,44 @@ class TerritoryWarManagerTest {
 
                 assertThat(territoryOf(next)).isEqualTo(80 + CASTLE_ID);
             }
+        }
+
+        private void startWithRegistrationsForTheWarOf(Instant planned) {
+            ReflectionTestUtils.setField(manager, "nextWar", planned);
+            try (MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
+                castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    manager.registerClan(CASTLE_ID, fighter.getClan());
+                    manager.registerMerc(CASTLE_ID, mercenary);
+                    manager.takeUp();
+                });
+            }
+        }
+
+        @Test
+        void takeUp_shouldPlanTheNextWarWithoutRegistrations_whenThePlannedOneWasMissed() {
+            final Instant now = now();
+
+            startWithRegistrationsForTheWarOf(now.minus(Duration.ofHours(3)));
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(manager.getRegisteredClans(CASTLE_ID)).isEmpty();
+                assertThat(manager.getRegisteredMercenaries(CASTLE_ID)).isEmpty();
+                assertThat(manager.getPlannedStart()).isAfter(now);
+            });
+        }
+
+        @Test
+        void takeUp_shouldKeepTheRegistrationsAndTheDate_whenThePlannedWarIsAhead() {
+            final Instant tomorrow = now().plus(Duration.ofDays(1));
+
+            startWithRegistrationsForTheWarOf(tomorrow);
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(manager.getRegisteredClans(CASTLE_ID)).containsExactly(fighter.getClan());
+                assertThat(manager.getRegisteredMercenaries(CASTLE_ID)).containsExactly(mercenary.getObjectId());
+                assertThat(manager.getPlannedStart()).isEqualTo(tomorrow);
+            });
         }
     }
 
