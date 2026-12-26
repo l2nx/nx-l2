@@ -495,6 +495,55 @@ class SSQDisciplesNecropolisPastTest {
             verifyNoInteractions(casting, speech);
         }
 
+        @ParameterizedTest(name = "{0} turned on")
+        @ValueSource(ints = {1, 2, 3})
+        void battle_shouldGoOn_untilAllDevicesAreTurnedOn(int devices) {
+            beInTheBattle();
+
+            turnOnOneByOne(devices);
+            clearInvocations(casting, speech);
+            roll = 9;
+            play.pass(Duration.ofSeconds(1));
+
+            verify(casting, times(7)).cast(any(), any(), any());
+            verify(speech, times(2)).shout(any(), any());
+        }
+
+        @Test
+        void battle_shouldEnd_withTheFilmAfterTheFourthDevice() {
+            beInTheBattle();
+
+            turnOnOneByOne(4);
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
+            clearInvocations(casting, speech);
+            roll = 9;
+            play.pass(Duration.ofMinutes(1));
+
+            verifyNoInteractions(casting, speech);
+        }
+
+        @Test
+        void talkAfterTheBattle_shouldOpenTheGateWithTheFilm_butBeginNoBattle() {
+            final Npc gatekeeper = beInTheBattle();
+            turnOnOneByOne(4);
+            clearInvocations(casting, speech, film);
+            doors.clearInvocations();
+
+            play.talk(player, gatekeeper);
+            play.pass(Duration.ofMinutes(1));
+
+            assertOpened(GATE_TO_THE_BATTLE);
+            verify(film).movie(Movie.SSQ_SEALING_EMPEROR_1ST);
+            verifyNoInteractions(casting, speech);
+        }
+
+        private void turnOnOneByOne(int devices) {
+            for (int device = 1; device <= devices; device++) {
+                play.attack(player, deviceWith(1), false);
+                play.pass(Duration.ofSeconds(1));
+            }
+        }
+
         /** The first lines are said. */
         private Npc beInTheBattle() {
             final Npc gatekeeper = enterBeforeTheBattle();
@@ -599,13 +648,6 @@ class SSQDisciplesNecropolisPastTest {
 
             verifyNoInteractions(movements);
         }
-
-        private Attackable deviceWith(double hp) {
-            final Attackable device = inside(SEAL_DEVICE);
-            when(device.getMaxHp()).thenReturn(1_000);
-            when(device.getCurrentHp()).thenReturn(hp);
-            return device;
-        }
     }
 
     @ParameterizedTest(name = "{0}")
@@ -655,6 +697,13 @@ class SSQDisciplesNecropolisPastTest {
 
     private Attackable inside(int npcId) {
         return stage.bring(npcId, stage.dungeon().getId());
+    }
+
+    private Attackable deviceWith(double hp) {
+        final Attackable device = inside(SEAL_DEVICE);
+        when(device.getMaxHp()).thenReturn(1_000);
+        when(device.getCurrentHp()).thenReturn(hp);
+        return device;
     }
 
     private void assertOpened(int doorId) {

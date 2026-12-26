@@ -187,6 +187,7 @@ public final class SSQDisciplesNecropolisPast implements Script {
     private static final class Run {
         private int kills;
         private boolean firstLinesSaid;
+        private boolean battleOver;
         /** {@code null} until the gate is opened. */
         private TimerScope battle;
         /** {@code null} until the last film is shown. */
@@ -260,12 +261,8 @@ public final class SSQDisciplesNecropolisPast implements Script {
         }
         items.takeAll(talk.player(), SACRED_SWORD_OF_EINHASAD);
         final Run run = necropolis.of(talk.npc());
-        if (run.battle != null) {
-            run.battle.cancelAll();
-        }
-        if (run.wayBack != null) {
-            run.wayBack.cancelAll();
-        }
+        stop(run.battle);
+        stop(run.wayBack);
         necropolis.leave(talk.player(), EXIT);
         talk.open("32587-01.html");
     }
@@ -303,7 +300,7 @@ public final class SSQDisciplesNecropolisPast implements Script {
 
     private void beginTheBattle(Npc gatekeeper, Player player) {
         final Run run = necropolis.of(gatekeeper);
-        if (!isRunning(run.battle)) {
+        if (!run.battleOver && !isRunning(run.battle)) {
             run.battle = timers.with(gatekeeper, player);
             run.battle.every(ROUND, () -> fight(gatekeeper, player));
         }
@@ -379,9 +376,17 @@ public final class SSQDisciplesNecropolisPast implements Script {
         }
         scenes.forPlayer(player).movie(Movie.SSQ_SEALING_EMPEROR_2ND);
         final Run run = necropolis.of(device);
+        run.battleOver = true;
+        stop(run.battle);
         if (!isRunning(run.wayBack)) {
             run.wayBack = timers.with(device, player);
             run.wayBack.after(FILM, () -> movements.teleport(player, ENTRANCE));
+        }
+    }
+
+    private static void stop(TimerScope scope) {
+        if (scope != null) {
+            scope.cancelAll();
         }
     }
 
