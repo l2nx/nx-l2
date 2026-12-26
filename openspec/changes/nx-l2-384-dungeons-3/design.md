@@ -89,7 +89,7 @@ never refuses.
 
 **The two gatekeepers.** With the kill of one of them his way begins and the other one is gone. When both are dead before a script hears of the first,
 Lohan's way begins. So the script of Lohan begins at once and lets Provo vanish, and the script of Provo begins only when Lohan stands there alive
-(`scope.find`, `isDead`), and lets him vanish. That takes no state they would have to share.
+(`scope.find`, `isDead`; a Lohan who is gone is not found and counts as dead), and lets him vanish. That takes no state they would have to share.
 
 > 🤖 Machine decision, 2026-12-26: of two gatekeepers who die within the same 2.5 seconds Lohan decides the way, instead of the one who died first. Not
 > validated by a human.
@@ -365,7 +365,7 @@ wandering. One of the nine patterns of `Beleths` by chance says which three are 
 | the kill of one is told, the three are found and the round is not lost | all vanish, row 10 is over |
 
 The timers belong to the run (`scope.timers`), since the body of a dead sample goes before some of them. What a sample is (true, struck, gone) lies on
-it.
+it. How many of the true ones are found belongs to the run: a sample that has vanished is no longer among the NPCs of the reflection.
 
 **The Symbol of Truth** (32291). The first click opens its page, which moves from `data/html/default` into the folder of the script, and gives a
 Contaminated Crystal (9690) to who has none. The talk is the way out, for good, to (139968, 150367, -3111). With the last player inside the mansion

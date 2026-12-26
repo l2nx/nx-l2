@@ -36,8 +36,9 @@ Headers and authors of the files stay. The scripts leave `GraciaLoader`.
 | `ReflectionScope.findAll(WorldObject inside, int... npcIds)` | the NPCs of these ids that stand in the reflection now, in the order they came: those of `InstanceWorld.getNpcs(int...)` that are spawned (`isSpawned`) | the tumors of all four halls with tumors |
 | `TumorHalls`, new, a bean in `ai/areas/Gracia/instances` beside `Marches` | §5 | both Halls of Erosion, later the two Hearts |
 
-**`findAll`, not `countAlive`.** A reflection keeps an NPC on its list when it is gone, and one that was taken away without a death still has its HP. So `countAlive` goes on
-counting a destroyed tumor that has revived. How many tumors are destroyed is `findAll(npc, 32535).size()` everywhere in this change.
+**`findAll`, not `countAlive`.** `countAlive` asks for HP, not whether somebody stands there: one that was taken away without a death and is still on the list of the
+reflection, as while it waits for its return, has its HP. `findAll` asks who stands there now. How many tumors are destroyed is `findAll(npc, 32535).size()` everywhere in
+this change.
 
 **What goes:** `ReflectionScope.parameter`. Its last reader is the quest, which gets the chest in another way (§4). `DestroyedTumors` counts tumors (§7).
 
@@ -182,9 +183,9 @@ When a player comes into the aggression range of a ward 18668, `spring`:
 | The ward | dies by itself | vanishes |
 | Way through a tumor (link `warp` of 32535) | two destroyed ones at least | one |
 
-**HallOfErosionAttack.** A run remembers its timers, whether Cohemenes was struck and whether it is over. "All four" is asked of the destroyed tumors: four of them stand, or none. The living
-cannot tell, since of two that die together the second is dead before the first kill is told. Whether Cohemenes has come is `hall.find(npc, 25634)`: it finds him dead and gone too, so he
-comes once in a run.
+**HallOfErosionAttack.** A run remembers its timers, whether Cohemenes has come, whether he was struck and whether it is over. "All four" is asked of the destroyed tumors: four of them stand, or none. The living
+cannot tell, since of two that die together the second is dead before the first kill is told. That Cohemenes has come is a mark in the state of the run, set as he appears and never
+taken back: a search does not find who is gone. So he comes once in a run.
 
 - **A tumor is killed:** `destroy`. After 20 seconds four coffins (18710) grow at its place, after 180 seconds it is alive again. While another one lives, all inside read
   `THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NIN_ORDER_TO_DRAW_OUT_THE_COWARDLY_COHEMENES_YOU_MUST_DESTROY_ALL_THE_TUMORS`.
@@ -272,7 +273,7 @@ The recorder of the runbook plays quests only, so nothing is recorded here. The 
 | `HallOfSufferingTest` | both rows: each refusal, the way back; the rooms, with the last two kills told apart; half of the HP of a tumor; a heal with and without effect points, which adds hate and sends nobody off; the first blow; a twin falls and gets up, with whom it attacks; both dead, first and second in either order; **the second dies 19 seconds after the first: Tepios comes, nobody gets up**; 500 and 501 apart; guards at 33 %, with a hate of 1 for whom the struck twin hates most, for nobody, and never with an order to attack; a new fight after a pause; the end; two runs side by side |
 | `DestroyedTumorsTest` | each cell of §7, for a leader, a member and a player alone; one and two destroyed tumors, and one beside another that has revived; no tear, one, two and three; outside of any hall |
 | `TumorHallsTest` | 17, 18, 27 and 28 players and the settings; each refusal; one to four monsters at each border of the draws; 2 and 5 tears; the way: who goes, who is too far, dead or no leader; no tear; too few tumors |
-| `HallOfErosionAttackTest` | both ways to the end; Cohemenes only after the fourth, and once, also when two tumors die together; coffins and revival at their times, not after the end; what stays; the lock with the first blow; who has done the quest; two runs side by side |
+| `HallOfErosionAttackTest` | both ways to the end; Cohemenes only after the fourth, and once, also when two tumors die together and when he is gone already; coffins and revival at their times, not after the end; what stays; the lock with the first blow; who has done the quest; two runs side by side |
 | `HallOfErosionDefenceTest` | what it pins today; the calls with their number, distance and route; the march of a monster that has come back to life; the devourer with the fourth kill only; the delay of a coffin; a seed killed before and after the end; won with somebody inside and with nobody |
 
 - **Chances** are played with a `RandomGenerator` of the test bound by `FixedClockBinding`: the last number that hits and the first that misses.
