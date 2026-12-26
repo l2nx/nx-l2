@@ -27,6 +27,8 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.ints.IntSets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,6 +53,12 @@ public final class Transmogs {
         } else {
             unlocked.itemTemplateIds().add(itemTemplateId);
         }
+    }
+
+    /** @return read-only, live unless empty: those the character came with, then the new ones in unlock order */
+    public static IntSet of(Player player) {
+        final Unlocked unlocked = UNLOCKED.get(player);
+        return unlocked == null ? IntSets.EMPTY_SET : IntSets.unmodifiable(unlocked.itemTemplateIds());
     }
 
     public static List<CharacterTransmog> rowsOf(Player player) {

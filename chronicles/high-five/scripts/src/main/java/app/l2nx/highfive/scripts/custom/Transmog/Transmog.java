@@ -26,353 +26,146 @@
  */
 package app.l2nx.highfive.scripts.custom.Transmog;
 
-import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.TransmogManager;
-import app.l2nx.highfive.managers.Transmogs;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.CollectedLooks;
+import app.l2nx.highfive.item.CollectedLooks.Look;
+import app.l2nx.highfive.item.CollectedLooks.Outcome;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.scripts.ScriptText;
-import app.l2nx.highfive.util.HtmlUtil;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
+import java.util.function.BiFunction;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Mobius
  */
-@Slf4j
-public class Transmog extends Script {
-    private static final int NPC = 900009;
-    private static final Map<Integer, Map<Integer, Set<Integer>>> PLAYER_TRANSMOGS = new HashMap<>();
+@RequiredArgsConstructor
+public final class Transmog implements Script {
+    private static final int ZUMZI = 900009;
+    private static final int PLACES = 16;
+    private static final List<BodyPart> PARTS = List.of(
+            BodyPart.R_HAND,
+            BodyPart.L_HAND,
+            BodyPart.LR_HAND,
+            BodyPart.FULL_ARMOR,
+            BodyPart.CHEST,
+            BodyPart.LEGS,
+            BodyPart.GLOVES,
+            BodyPart.FEET,
+            BodyPart.BACK,
+            BodyPart.HAIR,
+            BodyPart.HAIR2,
+            BodyPart.HAIRALL);
 
-    private Transmog() {
-        addStartNpc(NPC);
-        addTalkId(NPC);
-        addFirstTalkId(NPC);
+    private final CollectedLooks looks;
 
-        if (GameSettings.TRANSMOG.get().enabled()) {
-            registerConsumer(
-                    (OnPlayerItemAdd event) -> onPlayerItemAdd(event),
-                    EventType.ON_PLAYER_ITEM_ADD,
-                    ListenerRegisterType.GLOBAL_PLAYERS);
-            registerConsumer(
-                    (OnPlayerLogin event) -> onPlayerLogin(event),
-                    EventType.ON_PLAYER_LOGIN,
-                    ListenerRegisterType.GLOBAL_PLAYERS);
-            registerConsumer(
-                    (OnPlayerLogout event) -> onPlayerLogout(event),
-                    EventType.ON_PLAYER_LOGOUT,
-                    ListenerRegisterType.GLOBAL_PLAYERS);
-        }
+    private final ScriptState<Board> boards = ScriptState.of(Board.class, Board::new);
+
+    private static final class Board {
+        private BodyPart part;
+        private int page;
+        private List<Look> looks;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("menu")) {
-            return "900009-01.html";
-        } else if (event.startsWith("rem")) {
-            final String[] split = event.split("!");
-            final String slot = split[1];
-            final String page = split[2];
-            if (isValidSlot(slot)) {
-                final Item item = player.getInventory().unEquipItemInBodySlot(getBodypart(slot));
-                if (item != null) {
-                    final int transmogId = item.getTransmogId();
-                    if (transmogId > 0) {
-                        if (!Items.charge(
-                                ItemProcessType.FEE,
-                                player,
-                                Inventory.ADENA_ID,
-                                GameSettings.TRANSMOG.get().removePrice(),
-                                player)) {
-                            player.getInventory().equipItem(item);
-                            onEvent(slot + "!" + page, npc, player);
-                            return null;
-                        }
-
-                        item.removeTransmog();
-                        player.tell(ServerTextShown.builder(ScriptText.TRANSMOG_REMOVED)
-                                .text(ItemData.getInstance()
-                                        .getTemplate(transmogId)
-                                        .getName())
-                                .build());
-                    }
-
-                    player.getInventory().equipItem(item);
-                    player.broadcastInfo();
-                } else {
-                    player.tell(ScriptText.TRANSMOG_SLOT_EMPTY);
-                }
-            }
-
-            onEvent(slot + "!" + page, npc, player);
-        } else if (event.startsWith("set")) {
-            final String[] split = event.split("!");
-            final String slot = split[1];
-            final String page = split[2];
-            final int transmogId = Integer.parseInt(split[3]);
-            if (isValidSlot(slot)) {
-                final BodyPart bodypart = getBodypart(slot);
-                final Item item = player.getInventory().unEquipItemInBodySlot(bodypart);
-                if (item != null) {
-                    final ItemTemplate itemTemplate = ItemData.getInstance().getTemplate(transmogId);
-                    if (itemTemplate != null) {
-                        final Map<Integer, Set<Integer>> playerTransmogs =
-                                PLAYER_TRANSMOGS.getOrDefault(player.getObjectId(), Collections.emptyMap());
-                        final Set<Integer> itemIds =
-                                playerTransmogs.getOrDefault(bodypart.getMask(), Collections.emptySet());
-                        if (itemIds.contains(transmogId)) {
-                            if (!Items.charge(
-                                    ItemProcessType.FEE,
-                                    player,
-                                    Inventory.ADENA_ID,
-                                    GameSettings.TRANSMOG.get().givePrice(),
-                                    player)) {
-                                player.getInventory().equipItem(item);
-                                onEvent(slot + "!" + page, npc, player);
-                                return null;
-                            }
-
-                            item.setTransmogId(transmogId);
-                            player.tell(ServerTextShown.builder(ScriptText.TRANSMOG_SET)
-                                    .text(itemTemplate.getName())
-                                    .build());
-                        }
-                    }
-
-                    player.getInventory().equipItem(item);
-                    player.broadcastInfo();
-                } else {
-                    player.tell(ScriptText.TRANSMOG_SLOT_EMPTY);
-                }
-            }
-
-            onEvent(slot + "!" + page, npc, player);
-        } else {
-            final String[] split = event.split("!");
-            final String slot = split[0];
-
-            final Map<Integer, Set<Integer>> playerTransmogs =
-                    PLAYER_TRANSMOGS.getOrDefault(player.getObjectId(), Collections.emptyMap());
-            final Set<Integer> itemIds =
-                    playerTransmogs.getOrDefault(getBodypart(slot).getMask(), Collections.emptySet());
-            if (itemIds.isEmpty()) {
-                return "900009-02.html";
-            }
-
-            final int page = split.length > 1 ? Integer.parseInt(split[1]) : 1;
-            int total = 0;
-            int counter = 0;
-            final int pages = Math.ceilDiv(itemIds.size(), 16);
-            final int maxItem = page * 16;
-            final int minItem = maxItem - 16;
-            String content = HtmCache.getInstance().getHtm(player, "data/scripts/custom/Transmog/900009-03.html");
-            for (Integer itemId : itemIds) {
-                final ItemTemplate itemTemplate = ItemData.getInstance().getTemplate(itemId);
-                if (itemTemplate != null) {
-                    total++;
-                    if ((total < minItem) || (total > maxItem)) {
-                        continue;
-                    }
-
-                    counter++;
-                    final String itemName = itemTemplate.getName();
-                    content = content.replace(
-                            "%" + counter + "%",
-                            "<center><img src=\"" + itemTemplate.getIcon()
-                                    + "\" width=32 height=32><br><a action=\"bypass Script Transmog set!" + slot + "!"
-                                    + page + "!" + itemTemplate.getDisplayId() + "\">" + itemName + "</a></center>");
-                }
-            }
-
-            for (int i = 1; i < 17; i++) {
-                content = content.replace("%" + i + "%", "");
-            }
-
-            content = content.replace("%title%", "Transmog (" + page + " of " + pages + ")");
-            content = content.replace(
-                    "%previous%",
-                    "<a action=\"bypass Script Transmog " + slot + "!" + Math.max(1, (page - 1)) + "\">Previous</a>");
-            content = content.replace(
-                    "%next%",
-                    "<a action=\"bypass Script Transmog " + slot + "!" + Math.min(pages, (page + 1)) + "\">Next</a>");
-            content = content.replace(
-                    "%remove%",
-                    "<a action=\"bypass Script Transmog rem!" + slot + "!" + page + "\">Remove Transmog</a>");
-
-            HtmlUtil.sendCBHtml(player, content);
+    public void register(ScriptRegistration on) {
+        final NpcHooks zumzi = on.npc(ZUMZI)
+                .firstTalk("900009.html")
+                .link("menu", click -> click.open("900009-01.html"))
+                .link("previous", click -> turn(click, -1))
+                .link("next", click -> turn(click, 1))
+                .link("remove", click -> change(click, (player, board) -> looks.remove(player, board.part)));
+        PARTS.forEach(part -> zumzi.link(part.name(), click -> open(click, part, 1)));
+        for (int place = 0; place < PLACES; place++) {
+            final int index = place;
+            zumzi.link(
+                    "look " + (place + 1),
+                    click -> change(
+                            click,
+                            (player, board) -> looks.give(
+                                    player, board.part, board.looks.get(index).id())));
         }
 
-        return super.onEvent(event, npc, player);
+        if (GameSettings.TRANSMOG.get().enabled()) {
+            on.players().itemReceived(this::received);
+        }
     }
 
-    public void onPlayerItemAdd(OnPlayerItemAdd event) {
-        final ItemTemplate itemTemplate = event.item().getTemplate();
-        if ((itemTemplate instanceof EtcItem) || itemTemplate.isForNpc()) {
-            return;
-        }
-
-        final Integer bodypart = itemTemplate.getBodyPart().getMask();
-        if ((bodypart < BodyPart.R_HAND.getMask()) || (bodypart > BodyPart.HAIRALL.getMask())) {
-            return;
-        }
-
-        if (GameSettings.TRANSMOG.get().neverItems().contains(itemTemplate.getId())) {
-            return;
-        }
-
-        final Player player = event.player();
-        final Integer playerObjectId = player.getObjectId();
-        final Map<Integer, Set<Integer>> playerTransmogs =
-                PLAYER_TRANSMOGS.computeIfAbsent(playerObjectId, _ -> new HashMap<>());
-        final Set<Integer> itemIds = playerTransmogs.computeIfAbsent(bodypart, _ -> new HashSet<>());
-        if (itemIds.add(itemTemplate.getDisplayId())) {
-            Transmogs.unlock(player, itemTemplate.getDisplayId());
+    private void received(Player player, Item item) {
+        if (looks.collect(player, item)) {
             player.tell(ServerLineShown.saying(ChatType.WHISPER, "[Transmog]", ScriptText.TRANSMOG_COLLECTED)
-                    .item(itemTemplate.getId())
+                    .item(item.getTemplate().getId())
                     .build());
         }
     }
 
-    private void onPlayerLogin(OnPlayerLogin event) {
-        final Player player = event.player();
-        final Map<Integer, Set<Integer>> playerTransmogs = new HashMap<>();
-
-        try {
-            final StoredCharacter.WorldEntry stored = event.stored();
-            final List<Integer> itemIds = stored == null ? List.of() : stored.transmogItemIds();
-            for (int itemId : itemIds) {
-                final ItemTemplate itemTemplate = ItemData.getInstance().getTemplate(itemId);
-                if (itemTemplate != null) {
-                    final Integer bodypart = itemTemplate.getBodyPart().getMask();
-                    playerTransmogs
-                            .computeIfAbsent(bodypart, _ -> new HashSet<>())
-                            .add(itemId);
-                }
-            }
-        } catch (RuntimeException e) {
-            log.warn("Problem with Transmog: {}", e.getMessage());
-        }
-
-        if (!playerTransmogs.isEmpty()) {
-            PLAYER_TRANSMOGS.put(player.getObjectId(), playerTransmogs);
-        }
+    private void turn(Click click, int pages) {
+        final Board board = boards.of(click.player());
+        open(click, board.part, board.page + pages);
     }
 
-    // A character's own unlocks are saved with the character; the account's are written here.
-    private void onPlayerLogout(OnPlayerLogout event) {
-        final Player player = event.player();
-        final Integer playerObjectId = player.getObjectId();
-        if (GameSettings.TRANSMOG.get().sharedInAccount()) {
-            final List<Integer> itemIds = new ArrayList<>();
-            for (Set<Integer> bodypartItemIds : PLAYER_TRANSMOGS
-                    .getOrDefault(playerObjectId, Collections.emptyMap())
-                    .values()) {
-                itemIds.addAll(bodypartItemIds);
-            }
+    private void change(Click click, BiFunction<Player, Board, Outcome> change) {
+        final Player player = click.player();
+        final Board board = boards.of(player);
+        final Outcome outcome = change.apply(player, board);
+        switch (outcome.result()) {
+            case GIVEN -> tellOf(player, ScriptText.TRANSMOG_SET, outcome.look());
+            case REMOVED -> tellOf(player, ScriptText.TRANSMOG_REMOVED, outcome.look());
+            case NOTHING_WORN -> player.tell(ScriptText.TRANSMOG_SLOT_EMPTY);
+            case NOT_PAID, UNCHANGED -> {}
+        }
+        open(click, board.part, board.page);
+    }
 
-            TransmogManager.getInstance().addForAccount(player.getAccountId(), itemIds);
+    private static void tellOf(Player player, ScriptText text, Look look) {
+        player.tell(ServerTextShown.builder(text).text(look.name()).build());
+    }
+
+    private void open(Click click, BodyPart part, int page) {
+        final List<Look> collected = looks.of(click.player(), part);
+        if (collected.isEmpty()) {
+            click.open("900009-02.html");
+            return;
         }
 
-        PLAYER_TRANSMOGS.remove(playerObjectId);
+        final int pages = Math.ceilDiv(collected.size(), PLACES);
+        final Board board = boards.of(click.player());
+        board.part = part;
+        board.page = Math.clamp(page, 1, pages);
+        // Later pages start one look early, so with 32, 48, ... looks the last one is on no page.
+        board.looks = collected.stream()
+                .skip(Math.max(0, (board.page - 1) * PLACES - 1))
+                .limit(PLACES)
+                .toList();
+        click.openOnBoard(
+                "900009-03.html",
+                Map.of("title", "Transmog (" + board.page + " of " + pages + ")"),
+                placesOf(board.looks));
     }
 
-    private BodyPart getBodypart(String event) {
-        switch (event) {
-            case "R_HAND": {
-                return BodyPart.R_HAND;
-            }
-            case "L_HAND": {
-                return BodyPart.L_HAND;
-            }
-            case "GLOVES": {
-                return BodyPart.GLOVES;
-            }
-            case "CHEST": {
-                return BodyPart.CHEST;
-            }
-            case "LEGS": {
-                return BodyPart.LEGS;
-            }
-            case "FEET": {
-                return BodyPart.FEET;
-            }
-            case "BACK": {
-                return BodyPart.BACK;
-            }
-            case "LR_HAND": {
-                return BodyPart.LR_HAND;
-            }
-            case "FULL_ARMOR": {
-                return BodyPart.FULL_ARMOR;
-            }
-            case "HAIRALL": {
-                return BodyPart.HAIRALL;
-            }
-            case "HAIR2": {
-                return BodyPart.HAIR2;
-            }
-            case "HAIR": {
-                return BodyPart.HAIR;
-            }
-            default: {
-                return BodyPart.NONE;
-            }
+    private static Map<String, String> placesOf(List<Look> looks) {
+        final Map<String, String> places = new HashMap<>();
+        for (int place = 1; place <= PLACES; place++) {
+            places.put(String.valueOf(place), place <= looks.size() ? show(looks.get(place - 1), place) : "");
         }
+        return places;
     }
 
-    private boolean isValidSlot(String slot) {
-        switch (slot) {
-            case "R_HAND":
-            case "L_HAND":
-            case "GLOVES":
-            case "CHEST":
-            case "LEGS":
-            case "FEET":
-            case "BACK":
-            case "LR_HAND":
-            case "FULL_ARMOR":
-            case "HAIRALL":
-            case "HAIR2":
-            case "HAIR": {
-                return true;
-            }
-            default: {
-                return false;
-            }
-        }
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new Transmog();
+    private static String show(Look look, int place) {
+        return "<center><img src=\"" + look.icon()
+                + "\" width=32 height=32><br><a action=\"bypass Script Transmog look " + place + "\">" + look.name()
+                + "</a></center>";
     }
 }
