@@ -22,895 +22,415 @@
  */
 package app.l2nx.highfive.scripts.ai.others.ClassMaster;
 
-import app.l2nx.highfive.clan.ClanGrowth;
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.data.enums.CategoryType;
-import app.l2nx.highfive.data.xml.CategoryData;
-import app.l2nx.highfive.data.xml.ClassListData;
-import app.l2nx.highfive.data.xml.IXmlReader;
-import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.entity.actor.Npc;
+import static java.util.Map.entry;
+
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTutorialMark;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.rank.Ranks;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.PageClick;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.ClassSkills;
-import app.l2nx.highfive.skill.SkillLearningSettings;
-import app.l2nx.highfive.skill.SkillList;
-import app.l2nx.highfive.subclass.ClassTransfers;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
+import app.l2nx.highfive.subclass.ClassMasterServices;
+import app.l2nx.highfive.subclass.ClassMasterTerms;
+import app.l2nx.highfive.subclass.ClassMasterTerms.Offer;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.List;
-import java.util.StringTokenizer;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
-import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Class Master AI.
  * @author Nik, Mobius
  */
-@Slf4j
-public class ClassMaster extends Script implements IXmlReader {
+public final class ClassMaster implements Script {
+    private static final int MR_CAT = 31756;
+    private static final int MISS_QUEEN = 31757;
+    private static final List<Location> PLACES_OF_MR_CAT = List.of(
+            new Location(-116948, 46841, 360, 3355), // Aden
+            new Location(-84336, 242156, -3725, 24500), // Gludio
+            new Location(-84119, 243254, -3725, 8000), // Gludio
+            new Location(-82032, 150160, -3122, 16500), // Gludio
+            new Location(-44979, -113508, -194, 32000), // Rune
+            new Location(-14048, 123184, -3115, 32000), // Gludio
+            new Location(10968, 17540, -4567, 55000), // Oren
+            new Location(11340, 15972, -4577, 14000), // Oren
+            new Location(15584, 142784, -2699, 16500), // Dion
+            new Location(17956, 170536, -3499, 48000), // Dion
+            new Location(44176, -48732, -800, 33000), // Rune
+            new Location(44319, -47640, -792, 50000), // Rune
+            new Location(45472, 49312, -3067, 53000), // Oren
+            new Location(47648, 51296, -2989, 38500), // Oren
+            new Location(81136, 54576, -1517, 32000), // Oren
+            new Location(83076, 147912, -3467, 32000), // Giran
+            new Location(87596, -140674, -1536, 16500), // Schuttgart
+            new Location(87824, -142256, -1336, 7342), // Schuttgart
+            new Location(110592, 220400, -3667, 0), // Innadril
+            new Location(114880, -178144, -827, 0), // Schuttgart
+            new Location(116224, -181728, -1373, 0), // Schuttgart
+            new Location(117200, 75824, -2725, 25000), // Aden
+            new Location(147262, -56450, -2776, 33000), // Goddard
+            new Location(147728, 27408, -2198, 16500), // Aden
+            new Location(147888, -58048, -2979, 49000), // Goddard
+            new Location(148560, -57952, -2974, 53000) // Goddard
+            );
+    private static final List<Location> PLACES_OF_MISS_QUEEN = List.of(
+            new Location(-116902, 46841, 360, 49151), // Aden
+            new Location(-84294, 242204, -3725, 24500), // Gludio
+            new Location(-84047, 243193, -3725, 8000), // Gludio
+            new Location(-81967, 150160, -3122, 16500), // Gludio
+            new Location(-44983, -113554, -194, 32000), // Rune
+            new Location(-14050, 123229, -3115, 32000), // Gludio
+            new Location(10918, 17511, -4567, 55000), // Oren
+            new Location(11353, 16022, -4577, 14000), // Oren
+            new Location(15631, 142778, -2699, 16500), // Dion
+            new Location(17913, 170536, -3499, 48000), // Dion
+            new Location(44176, -48688, -800, 33000), // Rune
+            new Location(44294, -47642, -792, 50000), // Rune
+            new Location(45414, 49296, -3067, 53000), // Oren
+            new Location(47680, 51255, -2989, 38500), // Oren
+            new Location(81126, 54519, -1517, 32000), // Oren
+            new Location(83082, 147845, -3467, 32000), // Giran
+            new Location(87644, -140674, -1536, 16500), // Schuttgart
+            new Location(87856, -142272, -1336, 44000), // Schuttgart
+            new Location(110592, 220443, -3667, 0), // Innadril
+            new Location(114880, -178196, -827, 0), // Schuttgart
+            new Location(116218, -181793, -1379, 0), // Schuttgart
+            new Location(117160, 75784, -2725, 25000), // Aden
+            new Location(147285, -56461, -2776, 11500), // Goddard
+            new Location(147761, 27408, -2198, 16500), // Aden
+            new Location(147924, -58052, -2979, 49000), // Goddard
+            new Location(148514, -57972, -2974, 53000) // Goddard
+            );
 
-    private static final List<Integer> CLASS_MASTERS = new ArrayList<>();
+    private static final int FIRST_GROUP = 0;
+    private static final int SECOND_GROUP = 1;
+    private static final int THIRD_GROUP = 2;
+    private static final int FOURTH_GROUP = 3;
 
-    static {
-        CLASS_MASTERS.add(31756); // Mr. Cat
-        CLASS_MASTERS.add(31757); // Miss Queen
+    private static final int FIRST_TRANSFER_LEVEL = 20;
+    private static final int SECOND_TRANSFER_LEVEL = 40;
+    private static final int THIRD_TRANSFER_LEVEL = 76;
+    private static final int NOBLE_LEVEL = 75;
+    private static final int HIGHEST_CLAN_LEVEL = 10;
+    private static final int MARK = 1001;
+
+    private static final String WELCOME = "test_server_helper001.html";
+    private static final String SECOND_TRANSFER_DONE = "test_server_helper010.html";
+    private static final String THIRD_TRANSFER_DONE = "test_server_helper011.html";
+    private static final String NO_CLAN_LEADER = "pl014.html";
+
+    private static final Map<PlayerClass, String> CHOICES_OF_THE_FIRST_TRANSFER = Map.ofEntries(
+            entry(PlayerClass.FIGHTER, "test_server_helper026a.html"),
+            entry(PlayerClass.MAGE, "test_server_helper026b.html"),
+            entry(PlayerClass.ELVEN_FIGHTER, "test_server_helper026c.html"),
+            entry(PlayerClass.ELVEN_MAGE, "test_server_helper026d.html"),
+            entry(PlayerClass.DARK_FIGHTER, "test_server_helper026e.html"),
+            entry(PlayerClass.DARK_MAGE, "test_server_helper026f.html"),
+            entry(PlayerClass.ORC_FIGHTER, "test_server_helper026g.html"),
+            entry(PlayerClass.ORC_MAGE, "test_server_helper026h.html"),
+            entry(PlayerClass.DWARVEN_FIGHTER, "test_server_helper026i.html"),
+            entry(PlayerClass.MALE_SOLDIER, "test_server_helper026j.html"),
+            entry(PlayerClass.FEMALE_SOLDIER, "test_server_helper026k.html"));
+    private static final Map<PlayerClass, String> CHOICES_OF_THE_SECOND_TRANSFER = Map.ofEntries(
+            entry(PlayerClass.FIGHTER, "test_server_helper012.html"),
+            entry(PlayerClass.WARRIOR, "test_server_helper012a.html"),
+            entry(PlayerClass.KNIGHT, "test_server_helper012b.html"),
+            entry(PlayerClass.ROGUE, "test_server_helper012c.html"),
+            entry(PlayerClass.MAGE, "test_server_helper013.html"),
+            entry(PlayerClass.WIZARD, "test_server_helper013a.html"),
+            entry(PlayerClass.CLERIC, "test_server_helper013b.html"),
+            entry(PlayerClass.ELVEN_FIGHTER, "test_server_helper014.html"),
+            entry(PlayerClass.ELVEN_KNIGHT, "test_server_helper014a.html"),
+            entry(PlayerClass.ELVEN_SCOUT, "test_server_helper014b.html"),
+            entry(PlayerClass.ELVEN_MAGE, "test_server_helper015.html"),
+            entry(PlayerClass.ELVEN_WIZARD, "test_server_helper015a.html"),
+            entry(PlayerClass.ORACLE, "test_server_helper015b.html"),
+            entry(PlayerClass.DARK_FIGHTER, "test_server_helper016.html"),
+            entry(PlayerClass.PALUS_KNIGHT, "test_server_helper016a.html"),
+            entry(PlayerClass.ASSASSIN, "test_server_helper016b.html"),
+            entry(PlayerClass.DARK_MAGE, "test_server_helper017.html"),
+            entry(PlayerClass.DARK_WIZARD, "test_server_helper017a.html"),
+            entry(PlayerClass.SHILLIEN_ORACLE, "test_server_helper017b.html"),
+            entry(PlayerClass.ORC_FIGHTER, "test_server_helper018.html"),
+            entry(PlayerClass.ORC_RAIDER, "test_server_helper018a.html"),
+            entry(PlayerClass.ORC_MONK, "test_server_helper018b.html"),
+            entry(PlayerClass.ORC_MAGE, "test_server_helper019.html"),
+            entry(PlayerClass.ORC_SHAMAN, "test_server_helper019.html"),
+            entry(PlayerClass.DWARVEN_FIGHTER, "test_server_helper020.html"),
+            entry(PlayerClass.ARTISAN, "test_server_helper020b.html"),
+            entry(PlayerClass.SCAVENGER, "test_server_helper020a.html"),
+            entry(PlayerClass.MALE_SOLDIER, "test_server_helper020c.html"),
+            entry(PlayerClass.TROOPER, "test_server_helper020c.html"),
+            entry(PlayerClass.FEMALE_SOLDIER, "test_server_helper020d.html"),
+            entry(PlayerClass.WARDER, "test_server_helper020d.html"));
+
+    private static final String LINE =
+            "<tr><td><img src=L2UI_CT1.ChatBalloon_DF_TopCenter width=276 height=1 /></td></tr>";
+
+    private final ClassMasterTerms terms;
+    private final ClassMasterServices services;
+    private final Spawns spawns;
+
+    private interface Window {
+        void open(String page, Map<String, String> values, Map<String, String> markup);
+
+        default void open(String page) {
+            open(page, Map.of(), Map.of());
+        }
     }
 
-    private boolean enabled;
-    private boolean spawnClassMasters;
-    private boolean showPopupWindow;
-    private final List<ClassChangeData> classChangeData = new ArrayList<>();
-
-    public ClassMaster() {
-        load();
-        addStartNpc(CLASS_MASTERS);
-        addTalkId(CLASS_MASTERS);
-        addFirstTalkId(CLASS_MASTERS);
+    public ClassMaster(ClassMasterTerms terms, ClassMasterServices services, Spawns spawns) {
+        this.terms = terms;
+        this.services = services;
+        this.spawns = spawns;
+        terms.load();
     }
 
     @Override
-    public void load() {
-        classChangeData.clear();
-        parseDatapackFile("config/ClassMaster.xml");
-
-        if (!enabled) {
-            return;
+    public void register(ScriptRegistration on) {
+        on.npc(MR_CAT, MISS_QUEEN)
+                .firstTalk(WELCOME)
+                .link(WELCOME, whenOn(click -> click.open(WELCOME)))
+                .link("setnoble", whenOn(this::makeNoble))
+                .link("firstclass", whenOn(click -> click.open(pageOfTheFirstTransfer(click.player()))))
+                .link("secondclass", whenOn(click -> click.open(pageOfTheSecondTransfer(click.player()))))
+                .link("clanlevel", whenOn(ClassMaster::offerToRaiseTheClan))
+                .link("clanlevelup", whenOn(this::raiseTheClan))
+                .link("learnskills", whenOn(click -> ClassSkills.learnAll(click.player(), true, true, true)));
+        registerTransfers(on);
+        if (terms.isSpawned()) {
+            on.whenLoaded(this::placeTheMasters);
         }
-
-        if (spawnClassMasters) {
-            addSpawn(31756, -116948, 46841, 360, 3355); // Aden
-            addSpawn(31756, -84336, 242156, -3725, 24500); // Gludio
-            addSpawn(31756, -84119, 243254, -3725, 8000); // Gludio
-            addSpawn(31756, -82032, 150160, -3122, 16500); // Gludio
-            addSpawn(31756, -44979, -113508, -194, 32000); // Rune
-            addSpawn(31756, -14048, 123184, -3115, 32000); // Gludio
-            addSpawn(31756, 10968, 17540, -4567, 55000); // Oren
-            addSpawn(31756, 11340, 15972, -4577, 14000); // Oren
-            addSpawn(31756, 15584, 142784, -2699, 16500); // Dion
-            addSpawn(31756, 17956, 170536, -3499, 48000); // Dion
-            addSpawn(31756, 44176, -48732, -800, 33000); // Rune
-            addSpawn(31756, 44319, -47640, -792, 50000); // Rune
-            addSpawn(31756, 45472, 49312, -3067, 53000); // Oren
-            addSpawn(31756, 47648, 51296, -2989, 38500); // Oren
-            addSpawn(31756, 81136, 54576, -1517, 32000); // Oren
-            addSpawn(31756, 83076, 147912, -3467, 32000); // Giran
-            addSpawn(31756, 87596, -140674, -1536, 16500); // Schuttgart
-            addSpawn(31756, 87824, -142256, -1336, 7342); // Schuttgart
-            addSpawn(31756, 110592, 220400, -3667, 0); // Innadril
-            addSpawn(31756, 114880, -178144, -827, 0); // Schuttgart
-            addSpawn(31756, 116224, -181728, -1373, 0); // Schuttgart
-            addSpawn(31756, 117200, 75824, -2725, 25000); // Aden
-            addSpawn(31756, 147262, -56450, -2776, 33000); // Goddard
-            addSpawn(31756, 147728, 27408, -2198, 16500); // Aden
-            addSpawn(31756, 147888, -58048, -2979, 49000); // Goddard
-            addSpawn(31756, 148560, -57952, -2974, 53000); // Goddard
-            addSpawn(31757, -116902, 46841, 360, 49151); // Aden
-            addSpawn(31757, -84294, 242204, -3725, 24500); // Gludio
-            addSpawn(31757, -84047, 243193, -3725, 8000); // Gludio
-            addSpawn(31757, -81967, 150160, -3122, 16500); // Gludio
-            addSpawn(31757, -44983, -113554, -194, 32000); // Rune
-            addSpawn(31757, -14050, 123229, -3115, 32000); // Gludio
-            addSpawn(31757, 10918, 17511, -4567, 55000); // Oren
-            addSpawn(31757, 11353, 16022, -4577, 14000); // Oren
-            addSpawn(31757, 15631, 142778, -2699, 16500); // Dion
-            addSpawn(31757, 17913, 170536, -3499, 48000); // Dion
-            addSpawn(31757, 44176, -48688, -800, 33000); // Rune
-            addSpawn(31757, 44294, -47642, -792, 50000); // Rune
-            addSpawn(31757, 45414, 49296, -3067, 53000); // Oren
-            addSpawn(31757, 47680, 51255, -2989, 38500); // Oren
-            addSpawn(31757, 81126, 54519, -1517, 32000); // Oren
-            addSpawn(31757, 83082, 147845, -3467, 32000); // Giran
-            addSpawn(31757, 87644, -140674, -1536, 16500); // Schuttgart
-            addSpawn(31757, 87856, -142272, -1336, 44000); // Schuttgart
-            addSpawn(31757, 110592, 220443, -3667, 0); // Innadril
-            addSpawn(31757, 114880, -178196, -827, 0); // Schuttgart
-            addSpawn(31757, 116218, -181793, -1379, 0); // Schuttgart
-            addSpawn(31757, 117160, 75784, -2725, 25000); // Aden
-            addSpawn(31757, 147285, -56461, -2776, 11500); // Goddard
-            addSpawn(31757, 147761, 27408, -2198, 16500); // Aden
-            addSpawn(31757, 147924, -58052, -2979, 49000); // Goddard
-            addSpawn(31757, 148514, -57972, -2974, 53000); // Goddard
+        if (terms.reminds()) {
+            on.players()
+                    .entered(this::remind)
+                    .levelChanged(this::remind)
+                    .classTransferred(this::remind)
+                    .markPressed(MARK, this::openTheTransfer);
         }
-
-        log.info("Loaded {} class change options.", classChangeData.size());
     }
 
-    @Override
-    public void parseDocument(Document document, File file) {
-        NamedNodeMap attrs;
-        for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
-            if ("list".equals(n.getNodeName())) {
-                for (Node cm = n.getFirstChild(); cm != null; cm = cm.getNextSibling()) {
-                    attrs = cm.getAttributes();
-                    if ("classMaster".equals(cm.getNodeName())) {
-                        enabled = parseBoolean(attrs, "classChangeEnabled", false);
-                        if (!enabled) {
-                            return;
-                        }
+    private <T> Consumer<T> whenOn(Consumer<T> handler) {
+        return click -> {
+            if (terms.isEnabled()) {
+                handler.accept(click);
+            }
+        };
+    }
 
-                        spawnClassMasters = parseBoolean(attrs, "spawnClassMasters", true);
-                        showPopupWindow = parseBoolean(attrs, "showPopupWindow", false);
-                        for (Node c = cm.getFirstChild(); c != null; c = c.getNextSibling()) {
-                            attrs = c.getAttributes();
-                            if ("classChangeOption".equals(c.getNodeName())) {
-                                final List<CategoryType> appliedCategories = new ArrayList<>();
-                                final List<ItemHolder> requiredItems = new ArrayList<>();
-                                final List<ItemHolder> rewardedItems = new ArrayList<>();
-                                boolean setNoble = false;
-                                boolean setHero = false;
-                                final String optionName = parseString(attrs, "name", "");
-                                for (Node b = c.getFirstChild(); b != null; b = b.getNextSibling()) {
-                                    attrs = b.getAttributes();
-                                    if ("appliesTo".equals(b.getNodeName())) {
-                                        for (Node r = b.getFirstChild(); r != null; r = r.getNextSibling()) {
-                                            attrs = r.getAttributes();
-                                            if ("category".equals(r.getNodeName())) {
-                                                final CategoryType category = CategoryType.findByName(
-                                                        r.getTextContent().trim());
-                                                if (category == null) {
-                                                    throw new IllegalArgumentException("there is no category "
-                                                            + r.getTextContent().trim());
-                                                }
-
-                                                appliedCategories.add(category);
-                                            }
-                                        }
-                                    }
-
-                                    if ("rewards".equals(b.getNodeName())) {
-                                        for (Node r = b.getFirstChild(); r != null; r = r.getNextSibling()) {
-                                            attrs = r.getAttributes();
-                                            if ("item".equals(r.getNodeName())) {
-                                                final int itemId = parseInteger(attrs, "id");
-                                                final int count = parseInteger(attrs, "count", 1);
-                                                rewardedItems.add(new ItemHolder(itemId, count));
-                                            } else if ("setNoble".equals(r.getNodeName())) {
-                                                setNoble = true;
-                                            } else if ("setHero".equals(r.getNodeName())) {
-                                                setHero = true;
-                                            }
-                                        }
-                                    } else if ("conditions".equals(b.getNodeName())) {
-                                        for (Node r = b.getFirstChild(); r != null; r = r.getNextSibling()) {
-                                            attrs = r.getAttributes();
-                                            if ("item".equals(r.getNodeName())) {
-                                                final int itemId = parseInteger(attrs, "id");
-                                                final int count = parseInteger(attrs, "count", 1);
-                                                requiredItems.add(new ItemHolder(itemId, count));
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (appliedCategories.isEmpty()) {
-                                    throw new IllegalArgumentException(
-                                            "the option " + optionName + " applies to no category");
-                                }
-
-                                final ClassChangeData classChangeData =
-                                        new ClassChangeData(optionName, appliedCategories);
-                                classChangeData.setItemsRequired(requiredItems);
-                                classChangeData.setItemsRewarded(rewardedItems);
-                                classChangeData.setRewardHero(setHero);
-                                classChangeData.setRewardNoblesse(setNoble);
-
-                                this.classChangeData.add(classChangeData);
-                            }
-                        }
-                    }
-                }
+    private void registerTransfers(ScriptRegistration on) {
+        transferLink(on, "thirdclass", this::takeTheThirdClass);
+        for (PlayerClass wanted : PlayerClass.values()) {
+            final String link = "setclass " + wanted.getId();
+            transferLink(on, link, (player, window) -> takeTheClass(player, window, wanted));
+            for (int number = 0; number < terms.getOffers().size(); number++) {
+                final Offer offer = terms.getOffers().get(number);
+                transferLink(on, link + " " + number, (player, window) -> takeTheOffer(player, window, wanted, offer));
             }
         }
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "test_server_helper001.html";
+    private void transferLink(ScriptRegistration on, String event, BiConsumer<Player, Window> handler) {
+        on.npc(MR_CAT, MISS_QUEEN).link(event, whenOn((Click click) -> handler.accept(click.player(), click::open)));
+        on.link(event, whenOn((PageClick click) -> {
+            DialogWindows.closeTutorial(click.player());
+            handler.accept(click.player(), click::open);
+        }));
     }
 
-    @Override
-    public String onEvent(String eventValue, Npc npc, Player player) {
-        if (!enabled) {
-            return null;
-        }
-
-        String htmltext = null;
-        String event = eventValue;
-        final StringTokenizer st = new StringTokenizer(event);
-        event = st.nextToken();
-        switch (event) {
-            case "setnoble": {
-                if (Ranks.isNoble(player)) {
-                    htmltext = "test_server_helper025b.html";
-                } else if (player.getLevel() < 75) {
-                    htmltext = "test_server_helper025a.html";
-                } else {
-                    RankChanges.setNoble(player, true);
-                    player.broadcastUserInfo();
-
-                    // TODO: SetOneTimeQuestFlag(talker, 10385, 1);
-                    htmltext = "test_server_helper025.html";
-                }
-                break;
-            }
-            case "firstclass": {
-                htmltext = getFirstOccupationChangeHtml(player);
-                break;
-            }
-            case "secondclass": {
-                htmltext = getSecondOccupationChangeHtml(player);
-                break;
-            }
-            case "thirdclass": {
-                if (player.isInCategory(CategoryType.THIRD_CLASS_GROUP) && (player.getLevel() > 75)) {
-                    if (changeToNextClass(player)) {
-                        player.tell(new SoundPlayed("ItemSound.quest_fanfare_2"));
-                        player.broadcastUserInfo();
-                        htmltext = "test_server_helper021.html";
-                    }
-                } else if (player.isInCategory(CategoryType.FOURTH_CLASS_GROUP)) {
-                    htmltext = "test_server_helper011.html";
-                } else {
-                    htmltext = "test_server_helper024.html";
-                }
-                break;
-            }
-            case "setclass": {
-                if (!st.hasMoreTokens()) {
-                    return null;
-                }
-
-                boolean found = false;
-                for (ClassChangeData classChangeData : this.classChangeData) {
-                    if (classChangeData.isInCategory(player)) {
-                        found = true;
-                    }
-                }
-                if (!found) {
-                    break;
-                }
-
-                final int classId = Integer.parseInt(st.nextToken());
-                boolean canChange = false;
-                if ((player.isInCategory(CategoryType.SECOND_CLASS_GROUP)
-                                || player.isInCategory(CategoryType.FIRST_CLASS_GROUP))
-                        && (player.getLevel() >= 40)) // In retail you can skip first occupation.
-                {
-                    canChange = CategoryData.getInstance().isInCategory(CategoryType.THIRD_CLASS_GROUP, classId)
-                            || (player.isInCategory(CategoryType.FIRST_CLASS_GROUP)
-                                    && CategoryData.getInstance()
-                                            .isInCategory(CategoryType.SECOND_CLASS_GROUP, classId));
-                } else if (player.isInCategory(CategoryType.FIRST_CLASS_GROUP) && (player.getLevel() >= 20)) {
-                    canChange = CategoryData.getInstance().isInCategory(CategoryType.SECOND_CLASS_GROUP, classId);
-                } else if (player.isInCategory(CategoryType.THIRD_CLASS_GROUP) && (player.getLevel() >= 76)) {
-                    canChange = CategoryData.getInstance().isInCategory(CategoryType.FOURTH_CLASS_GROUP, classId);
-                }
-
-                // Validate that the requested class belongs to the player's own class tree, preventing bypass exploits.
-                final PlayerClass targetClass = PlayerClass.getPlayerClass(classId);
-                if (canChange && (targetClass != null) && targetClass.equalsOrChildOf(player.getPlayerClass())) {
-                    int classDataIndex = -1;
-                    if (st.hasMoreTokens()) {
-                        classDataIndex = Integer.parseInt(st.nextToken());
-                    }
-
-                    if (checkIfClassChangeHasOptions(player) && (classDataIndex == -1)) {
-                        htmltext = getHtm(player, "cc_options.html");
-                        htmltext = htmltext.replace(
-                                "%name%",
-                                ClassListData.getInstance().getClass(classId).className());
-                        htmltext = htmltext.replace("%options%", getClassChangeOptions(player, classId));
-                        return htmltext;
-                    }
-
-                    final ClassChangeData data = getClassChangeData(classDataIndex);
-                    if (data != null) {
-                        if (!data.isInCategory(player)) {
-                            return null;
-                        }
-
-                        if (!Items.chargeAll(ItemProcessType.FEE, player, data.getItemsRequired(), npc)) {
-                            player.tell(ScriptText.NOT_ENOUGH_ITEMS);
-                            return null;
-                        }
-
-                        if (!data.getItemsRewarded().isEmpty()) {
-                            for (ItemHolder ri : data.getItemsRewarded()) {
-                                giveItems(player, ri);
-                            }
-                        }
-
-                        if (data.isRewardNoblesse()) {
-                            RankChanges.setNoble(player, true);
-                        }
-
-                        if (data.isRewardHero()) {
-                            RankChanges.setHero(player, true);
-                        }
-                    }
-
-                    ClassTransfers.transfer(player, classId);
-                    final SkillLearningSettings settings = GameSettings.SKILL_LEARNING.get();
-                    if (settings.byItself()) {
-                        ClassSkills.learnAll(player, settings.forgottenScrolls(), true, settings.withoutItems());
-                    }
-
-                    player.broadcastUserInfo();
-                    SkillList.showSoon(player);
-                    player.tell(new SoundPlayed("ItemSound.quest_fanfare_2"));
-                    return "test_server_helper021.html";
-                }
-                break;
-            }
-            case "clanlevel": {
-                htmltext = player.isClanLeader() ? "test_server_helper022.html" : "pl014.html";
-                break;
-            }
-            case "learnskills": {
-                ClassSkills.learnAll(player, true, true, true);
-                break;
-            }
-            case "clanlevelup": {
-                final Clan clan = player.getClan();
-                if ((clan == null) || !player.isClanLeader()) {
-                    htmltext = "pl014.html";
-                    break;
-                }
-
-                if (clan.getLevel() >= 10) {
-                    htmltext = "test_server_helper022a.html";
-                } else {
-                    ClanGrowth.changeLevel(clan, clan.getLevel() + 1);
-                    clan.broadcastClanStatus();
-                    htmltext = "test_server_helper022c.html";
-                }
-                break;
-            }
-            case "test_server_helper001.html": {
-                if ((npc != null) && CLASS_MASTERS.contains(npc.getId())) {
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void placeTheMasters() {
+        PLACES_OF_MR_CAT.forEach(place -> spawns.spawn(MR_CAT, place));
+        PLACES_OF_MISS_QUEEN.forEach(place -> spawns.spawn(MISS_QUEEN, place));
     }
 
-    private String getFirstOccupationChangeHtml(Player player) {
-        String htmltext = null;
-        if (player.isInCategory(CategoryType.FIRST_CLASS_GROUP)) {
-            if (player.getLevel() < 20) {
-                htmltext = "test_server_helper027.html";
-            } else {
-                switch (player.getPlayerClass()) {
-                    case FIGHTER: {
-                        htmltext = "test_server_helper026a.html";
-                        break;
-                    }
-                    case MAGE: {
-                        htmltext = "test_server_helper026b.html";
-                        break;
-                    }
-                    case ELVEN_FIGHTER: {
-                        htmltext = "test_server_helper026c.html";
-                        break;
-                    }
-                    case ELVEN_MAGE: {
-                        htmltext = "test_server_helper026d.html";
-                        break;
-                    }
-                    case DARK_FIGHTER: {
-                        htmltext = "test_server_helper026e.html";
-                        break;
-                    }
-                    case DARK_MAGE: {
-                        htmltext = "test_server_helper026f.html";
-                        break;
-                    }
-                    case ORC_FIGHTER: {
-                        htmltext = "test_server_helper026g.html";
-                        break;
-                    }
-                    case ORC_MAGE: {
-                        htmltext = "test_server_helper026h.html";
-                        break;
-                    }
-                    case DWARVEN_FIGHTER: {
-                        htmltext = "test_server_helper026i.html";
-                        break;
-                    }
-                    case MALE_SOLDIER: {
-                        htmltext = "test_server_helper026j.html";
-                        break;
-                    }
-                    case FEMALE_SOLDIER: {
-                        htmltext = "test_server_helper026k.html";
-                        break;
-                    }
-                }
-            }
-        } else if (player.isInCategory(CategoryType.SECOND_CLASS_GROUP)) {
-            htmltext = "test_server_helper028.html";
-        } else if (player.isInCategory(CategoryType.THIRD_CLASS_GROUP)) {
-            htmltext = "test_server_helper010.html";
-        } else if (player.isInCategory(CategoryType.FOURTH_CLASS_GROUP)) {
-            htmltext = "test_server_helper011.html";
-        }
-
-        return htmltext;
-    }
-
-    private String getSecondOccupationChangeHtml(Player player) {
-        String htmltext = null;
-        if (player.isInCategory(CategoryType.SECOND_CLASS_GROUP)
-                || player.isInCategory(CategoryType.FIRST_CLASS_GROUP)) {
-            if (player.getLevel() < 40) {
-                htmltext = "test_server_helper023.html";
-            } else {
-                switch (player.getPlayerClass()) {
-                    case FIGHTER: {
-                        htmltext = "test_server_helper012.html";
-                        break;
-                    }
-                    case WARRIOR: {
-                        htmltext = "test_server_helper012a.html";
-                        break;
-                    }
-                    case KNIGHT: {
-                        htmltext = "test_server_helper012b.html";
-                        break;
-                    }
-                    case ROGUE: {
-                        htmltext = "test_server_helper012c.html";
-                        break;
-                    }
-                    case MAGE: {
-                        htmltext = "test_server_helper013.html";
-                        break;
-                    }
-                    case WIZARD: {
-                        htmltext = "test_server_helper013a.html";
-                        break;
-                    }
-                    case CLERIC: {
-                        htmltext = "test_server_helper013b.html";
-                        break;
-                    }
-                    case ELVEN_FIGHTER: {
-                        htmltext = "test_server_helper014.html";
-                        break;
-                    }
-                    case ELVEN_KNIGHT: {
-                        htmltext = "test_server_helper014a.html";
-                        break;
-                    }
-                    case ELVEN_SCOUT: {
-                        htmltext = "test_server_helper014b.html";
-                        break;
-                    }
-                    case ELVEN_MAGE: {
-                        htmltext = "test_server_helper015.html";
-                        break;
-                    }
-                    case ELVEN_WIZARD: {
-                        htmltext = "test_server_helper015a.html";
-                        break;
-                    }
-                    case ORACLE: {
-                        htmltext = "test_server_helper015b.html";
-                        break;
-                    }
-                    case DARK_FIGHTER: {
-                        htmltext = "test_server_helper016.html";
-                        break;
-                    }
-                    case PALUS_KNIGHT: {
-                        htmltext = "test_server_helper016a.html";
-                        break;
-                    }
-                    case ASSASSIN: {
-                        htmltext = "test_server_helper016b.html";
-                        break;
-                    }
-                    case DARK_MAGE: {
-                        htmltext = "test_server_helper017.html";
-                        break;
-                    }
-                    case DARK_WIZARD: {
-                        htmltext = "test_server_helper017a.html";
-                        break;
-                    }
-                    case SHILLIEN_ORACLE: {
-                        htmltext = "test_server_helper017b.html";
-                        break;
-                    }
-                    case ORC_FIGHTER: {
-                        htmltext = "test_server_helper018.html";
-                        break;
-                    }
-                    case ORC_RAIDER: {
-                        htmltext = "test_server_helper018a.html";
-                        break;
-                    }
-                    case ORC_MONK: {
-                        htmltext = "test_server_helper018b.html";
-                        break;
-                    }
-                    case ORC_MAGE:
-                    case ORC_SHAMAN: {
-                        htmltext = "test_server_helper019.html";
-                        break;
-                    }
-                    case DWARVEN_FIGHTER: {
-                        htmltext = "test_server_helper020.html";
-                        break;
-                    }
-                    case ARTISAN: {
-                        htmltext = "test_server_helper020b.html";
-                        break;
-                    }
-                    case SCAVENGER: {
-                        htmltext = "test_server_helper020a.html";
-                        break;
-                    }
-                    case MALE_SOLDIER:
-                    case TROOPER: {
-                        htmltext = "test_server_helper020c.html";
-                        break;
-                    }
-                    case FEMALE_SOLDIER:
-                    case WARDER: {
-                        htmltext = "test_server_helper020d.html";
-                        break;
-                    }
-                }
-            }
-        } else if (player.isInCategory(CategoryType.THIRD_CLASS_GROUP)) {
-            htmltext = "test_server_helper010.html";
-        } else if (player.isInCategory(CategoryType.FOURTH_CLASS_GROUP)) {
-            htmltext = "test_server_helper011.html";
+    private void makeNoble(Click click) {
+        if (Ranks.isNoble(click.player())) {
+            click.open("test_server_helper025b.html");
+        } else if (click.player().getLevel() < NOBLE_LEVEL) {
+            click.open("test_server_helper025a.html");
         } else {
-            htmltext = "test_server_helper029.html";
+            services.makeNoble(click.player());
+            click.open("test_server_helper025.html");
         }
-
-        return htmltext;
     }
 
-    private boolean changeToNextClass(Player player) {
-        final PlayerClass newClass = Arrays.stream(PlayerClass.values())
-                .filter(cid -> player.getPlayerClass() == cid.getParent())
-                .findAny()
-                .orElse(null);
-        if (newClass == null) {
-            log.warn("No new classId found for {}", player);
-            return false;
-        } else if (newClass == player.getPlayerClass()) {
-            log.warn("New classId found for {} is exactly the same as the one he currently is!", player);
-            return false;
-        } else if (checkIfClassChangeHasOptions(player)) {
-            String html = getHtm(player, "cc_options.html");
-            html = html.replace(
-                    "%name%",
-                    ClassListData.getInstance().getClass(newClass.getId()).className());
-            html = html.replace("%options%", getClassChangeOptions(player, newClass.getId()));
-            showResult(player, html);
-            return false;
+    private static void offerToRaiseTheClan(Click click) {
+        click.open(click.player().isClanLeader() ? "test_server_helper022.html" : NO_CLAN_LEADER);
+    }
+
+    private void raiseTheClan(Click click) {
+        final Player player = click.player();
+        if (!player.isClanLeader()) {
+            click.open(NO_CLAN_LEADER);
+        } else if (player.getClan().getLevel() >= HIGHEST_CLAN_LEVEL) {
+            click.open("test_server_helper022a.html");
         } else {
-            ClassChangeData data = null;
-            for (ClassChangeData ccd : classChangeData) {
-                if (ccd.isInCategory(player)) {
-                    data = ccd;
-                    break;
-                }
-            }
-
-            if (data != null) {
-                if (!Items.chargeAll(ItemProcessType.FEE, player, data.getItemsRequired(), player)) {
-                    player.tell(ScriptText.NOT_ENOUGH_ITEMS);
-                    return false;
-                }
-
-                if (!data.getItemsRewarded().isEmpty()) {
-                    for (ItemHolder ri : data.getItemsRewarded()) {
-                        giveItems(player, ri);
-                    }
-                }
-
-                if (data.isRewardNoblesse()) {
-                    RankChanges.setNoble(player, true);
-                }
-
-                if (data.isRewardHero()) {
-                    RankChanges.setHero(player, true);
-                }
-            }
-
-            ClassTransfers.transfer(player, newClass.getId());
-            final SkillLearningSettings settings = GameSettings.SKILL_LEARNING.get();
-            if (settings.byItself()) {
-                ClassSkills.learnAll(player, settings.forgottenScrolls(), true, settings.withoutItems());
-            }
-
-            player.broadcastUserInfo();
-            SkillList.showSoon(player);
-            return true;
+            services.raiseClan(player.getClan());
+            click.open("test_server_helper022c.html");
         }
     }
 
-    private void showPopupWindow(Player player) {
-        if (!showPopupWindow) {
+    private static String pageOfTheFirstTransfer(Player player) {
+        return switch (player.getPlayerClass().level()) {
+            case FIRST_GROUP ->
+                (player.getLevel() < FIRST_TRANSFER_LEVEL)
+                        ? "test_server_helper027.html"
+                        : CHOICES_OF_THE_FIRST_TRANSFER.get(player.getPlayerClass());
+            case SECOND_GROUP -> "test_server_helper028.html";
+            case THIRD_GROUP -> SECOND_TRANSFER_DONE;
+            default -> THIRD_TRANSFER_DONE;
+        };
+    }
+
+    private static String pageOfTheSecondTransfer(Player player) {
+        return switch (player.getPlayerClass().level()) {
+            case FIRST_GROUP, SECOND_GROUP ->
+                (player.getLevel() < SECOND_TRANSFER_LEVEL)
+                        ? "test_server_helper023.html"
+                        : CHOICES_OF_THE_SECOND_TRANSFER.get(player.getPlayerClass());
+            case THIRD_GROUP -> SECOND_TRANSFER_DONE;
+            default -> THIRD_TRANSFER_DONE;
+        };
+    }
+
+    private void takeTheThirdClass(Player player, Window window) {
+        final PlayerClass own = player.getPlayerClass();
+        if ((own.level() == THIRD_GROUP) && (player.getLevel() >= THIRD_TRANSFER_LEVEL)) {
+            own.getNextClasses().stream().findFirst().ifPresent(next -> {
+                if (terms.letsChoose(player)) {
+                    showTheOffers(player, window, next);
+                } else {
+                    transfer(
+                            player,
+                            window,
+                            next,
+                            terms.offersFor(player).stream().findFirst().orElse(null));
+                }
+            });
+        } else {
+            window.open((own.level() == FOURTH_GROUP) ? THIRD_TRANSFER_DONE : "test_server_helper024.html");
+        }
+    }
+
+    private void takeTheClass(Player player, Window window, PlayerClass wanted) {
+        if (terms.offersFor(player).isEmpty() || !mayBecome(player, wanted)) {
             return;
         }
 
-        boolean found = false;
-        for (ClassChangeData classChangeData : this.classChangeData) {
-            if (classChangeData.isInCategory(player)) {
-                found = true;
-            }
+        if (terms.letsChoose(player)) {
+            showTheOffers(player, window, wanted);
+        } else {
+            transfer(player, window, wanted, null);
         }
-        if (!found) {
+    }
+
+    private void takeTheOffer(Player player, Window window, PlayerClass wanted, Offer offer) {
+        if (terms.offersFor(player).contains(offer) && mayBecome(player, wanted)) {
+            transfer(player, window, wanted, offer);
+        }
+    }
+
+    private static boolean mayBecome(Player player, PlayerClass wanted) {
+        final PlayerClass own = player.getPlayerClass();
+        final boolean isGroupOpen;
+        if ((own.level() <= SECOND_GROUP) && (player.getLevel() >= SECOND_TRANSFER_LEVEL)) {
+            isGroupOpen = (wanted.level() == THIRD_GROUP)
+                    || ((own.level() == FIRST_GROUP) && (wanted.level() == SECOND_GROUP));
+        } else if ((own.level() == FIRST_GROUP) && (player.getLevel() >= FIRST_TRANSFER_LEVEL)) {
+            isGroupOpen = wanted.level() == SECOND_GROUP;
+        } else if ((own.level() == THIRD_GROUP) && (player.getLevel() >= THIRD_TRANSFER_LEVEL)) {
+            isGroupOpen = wanted.level() == FOURTH_GROUP;
+        } else {
+            isGroupOpen = false;
+        }
+        return isGroupOpen && wanted.equalsOrChildOf(own);
+    }
+
+    private void transfer(Player player, Window window, PlayerClass wanted, @Nullable Offer offer) {
+        if (!services.transfer(player, wanted.getId(), offer)) {
+            player.tell(ScriptText.NOT_ENOUGH_ITEMS);
             return;
         }
 
-        // @formatter:off
-        if ((player.isInCategory(CategoryType.FIRST_CLASS_GROUP) && (player.getLevel() >= 20))
-                || ((player.isInCategory(CategoryType.SECOND_CLASS_GROUP)
-                                || player.isInCategory(CategoryType.FIRST_CLASS_GROUP))
-                        && (player.getLevel() >= 40))
-                || (player.isInCategory(CategoryType.THIRD_CLASS_GROUP) && (player.getLevel() >= 76)))
-        // @formatter:on
-        {
-            player.tell(new TutorialMarkShown(1001));
+        player.tell(new SoundPlayed("ItemSound.quest_fanfare_2"));
+        window.open("test_server_helper021.html");
+    }
+
+    private void showTheOffers(Player player, Window window, PlayerClass wanted) {
+        final String rows = terms.offersFor(player).stream()
+                .map(offer -> rowsOf(offer, wanted))
+                .collect(Collectors.joining());
+        window.open("cc_options.html", Map.of("name", services.classNameOf(wanted.getId())), Map.of("options", rows));
+    }
+
+    private String rowsOf(Offer offer, PlayerClass wanted) {
+        final String link = "bypass -h Script ClassMaster setclass " + wanted.getId() + " "
+                + terms.getOffers().indexOf(offer);
+        final String name = (offer.name() == null) ? ":" : offer.name() + ":";
+        return LINE
+                + "<tr><td><table bgcolor=3f3f3f width=100%>"
+                + "<tr><td align=center><a action=\"" + link + "\">" + name + "</a></td></tr>"
+                + "<tr><td><table width=276>"
+                + "<tr><td>Requirements:</td></tr>" + costOf(offer)
+                + "<tr><td>Rewards:</td></tr>" + rewardsOf(offer)
+                + "</table></td></tr>"
+                + "</table></td></tr>"
+                + LINE;
+    }
+
+    private String costOf(Offer offer) {
+        return offer.cost().isEmpty() ? "<tr><td><font color=LEVEL>Free</font></td></tr>" : rowsOf(offer.cost());
+    }
+
+    private String rewardsOf(Offer offer) {
+        final String rewards = rowsOf(offer.rewards())
+                + (offer.noble() ? "<tr><td><font color=\"LEVEL\">Noblesse status.</font></td></tr>" : "")
+                + (offer.hero() ? "<tr><td><font color=\"LEVEL\">Hero status.</font></td></tr>" : "");
+        return rewards.isEmpty() ? "<tr><td><font color=LEVEL>none</font></td></tr>" : rewards;
+    }
+
+    private String rowsOf(List<ItemHolder> items) {
+        return items.stream()
+                .map(item -> "<tr><td><font color=\"LEVEL\">" + item.getCount() + "</font></td><td>"
+                        + services.itemNameOf(item.getId()) + "</td><td width=30></td></tr>")
+                .collect(Collectors.joining());
+    }
+
+    private void remind(Player player) {
+        if (isReadyForATransfer(player)) {
+            player.tell(new TutorialMarkShown(MARK));
         }
     }
 
-    @RegisterEvent(EventType.ON_PLAYER_PRESS_TUTORIAL_MARK)
-    @RegisterType(ListenerRegisterType.GLOBAL_PLAYERS)
-    public void onPlayerPressTutorialMark(OnPlayerPressTutorialMark event) {
-        final Player player = event.player();
-        if (!showPopupWindow || (event.markId() != 1001)) {
-            return;
-        }
-
-        boolean found = false;
-        for (ClassChangeData classChangeData : this.classChangeData) {
-            if (classChangeData.isInCategory(player)) {
-                found = true;
-            }
-        }
-        if (!found) {
-            return;
-        }
-
-        String html = null;
-        if (player.isInCategory(CategoryType.FIRST_CLASS_GROUP) && (player.getLevel() >= 20)) {
-            html = getHtm(player, getFirstOccupationChangeHtml(player));
-        } else if (player.isInCategory(CategoryType.SECOND_CLASS_GROUP) && (player.getLevel() >= 40)) {
-            html = getHtm(player, getSecondOccupationChangeHtml(player));
-        } else if (player.isInCategory(CategoryType.THIRD_CLASS_GROUP) && (player.getLevel() >= 76)) {
-            html = getHtm(player, "qm_thirdclass.html");
-        }
-
-        if (html != null) {
-            showResult(event.player(), html);
+    private void openTheTransfer(PageClick press) {
+        final Player player = press.player();
+        if (isReadyForATransfer(player)) {
+            press.open(
+                    switch (player.getPlayerClass().level()) {
+                        case FIRST_GROUP -> pageOfTheFirstTransfer(player);
+                        case SECOND_GROUP -> pageOfTheSecondTransfer(player);
+                        default -> "qm_thirdclass.html";
+                    });
         }
     }
 
-    /** The popup opens by itself, and no class master need be near. */
-    @Override
-    public boolean onEventWithoutNpc(String event, Player player) {
-        player.closeTutorialHtml();
-        notifyEvent(event, null, player);
-        return true;
-    }
-
-    @RegisterEvent(EventType.ON_PLAYER_PROFESSION_CHANGE)
-    @RegisterType(ListenerRegisterType.GLOBAL_PLAYERS)
-    public void onPlayerProfessionChange(OnPlayerProfessionChange event) {
-        showPopupWindow(event.player());
-    }
-
-    @RegisterEvent(EventType.ON_PLAYER_LEVEL_CHANGED)
-    @RegisterType(ListenerRegisterType.GLOBAL_PLAYERS)
-    public void onPlayerLevelChanged(OnPlayerLevelChanged event) {
-        showPopupWindow(event.player());
-    }
-
-    @RegisterEvent(EventType.ON_PLAYER_LOGIN)
-    @RegisterType(ListenerRegisterType.GLOBAL_PLAYERS)
-    public void onPlayerLogin(OnPlayerLogin event) {
-        showPopupWindow(event.player());
-    }
-
-    private String getClassChangeOptions(Player player, int selectedClassId) {
-        final StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < classChangeData.size(); i++) {
-            final ClassChangeData option = getClassChangeData(i);
-            if ((option == null) || option.getCategories().stream().noneMatch(player::isInCategory)) {
-                continue;
-            }
-
-            sb.append("<tr><td><img src=L2UI_CT1.ChatBalloon_DF_TopCenter width=276 height=1 /></td></tr>");
-            sb.append("<tr><td><table bgcolor=3f3f3f width=100%>");
-            sb.append("<tr><td align=center><a action=\"bypass -h Script ClassMaster setclass " + selectedClassId + " "
-                    + i + "\">" + option.getName() + ":</a></td></tr>");
-            sb.append("<tr><td><table width=276>");
-            sb.append("<tr><td>Requirements:</td></tr>");
-            if (option.getItemsRequired().isEmpty()) {
-                sb.append("<tr><td><font color=LEVEL>Free</font></td></tr>");
-            } else {
-                option.getItemsRequired()
-                        .forEach(ih -> sb.append("<tr><td><font color=\"LEVEL\">" + ih.getCount() + "</font></td><td>"
-                                + ItemData.getInstance().getTemplate(ih.getId()).getName()
-                                + "</td><td width=30></td></tr>"));
-            }
-            sb.append("<tr><td>Rewards:</td></tr>");
-            if (option.getItemsRewarded().isEmpty()) {
-                if (option.isRewardNoblesse()) {
-                    sb.append("<tr><td><font color=\"LEVEL\">Noblesse status.</font></td></tr>");
-                }
-
-                if (option.isRewardHero()) {
-                    sb.append("<tr><td><font color=\"LEVEL\">Hero status.</font></td></tr>");
-                }
-
-                if (!option.isRewardNoblesse() && !option.isRewardHero()) {
-                    sb.append("<tr><td><font color=LEVEL>none</font></td></tr>");
-                }
-            } else {
-                option.getItemsRewarded()
-                        .forEach(ih -> sb.append("<tr><td><font color=\"LEVEL\">" + ih.getCount() + "</font></td><td>"
-                                + ItemData.getInstance().getTemplate(ih.getId()).getName()
-                                + "</td><td width=30></td></tr>"));
-                if (option.isRewardNoblesse()) {
-                    sb.append("<tr><td><font color=\"LEVEL\">Noblesse status.</font></td></tr>");
-                }
-
-                if (option.isRewardHero()) {
-                    sb.append("<tr><td><font color=\"LEVEL\">Hero status.</font></td></tr>");
-                }
-            }
-
-            sb.append("</table></td></tr>");
-            sb.append("</table></td></tr>");
-            sb.append("<tr><td><img src=L2UI_CT1.ChatBalloon_DF_TopCenter width=276 height=1 /></td></tr>");
-        }
-
-        return sb.toString();
-    }
-
-    private static class ClassChangeData {
-        @Getter
-        private final String name;
-
-        private final List<CategoryType> appliedCategories;
-
-        @Getter
-        @Setter
-        private boolean rewardNoblesse;
-
-        @Getter
-        @Setter
-        private boolean rewardHero;
-
-        @Setter(AccessLevel.PACKAGE)
-        private List<ItemHolder> itemsRequired;
-
-        @Setter(AccessLevel.PACKAGE)
-        private List<ItemHolder> itemsRewarded;
-
-        public ClassChangeData(String name, List<CategoryType> appliedCategories) {
-            this.name = name;
-            this.appliedCategories = appliedCategories != null ? appliedCategories : Collections.emptyList();
-        }
-
-        public List<CategoryType> getCategories() {
-            return appliedCategories != null ? appliedCategories : Collections.emptyList();
-        }
-
-        public boolean isInCategory(Player player) {
-            if (appliedCategories != null) {
-                for (CategoryType category : appliedCategories) {
-                    if (player.isInCategory(category)) {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        public List<ItemHolder> getItemsRequired() {
-            return itemsRequired != null ? itemsRequired : Collections.emptyList();
-        }
-
-        public List<ItemHolder> getItemsRewarded() {
-            return itemsRewarded != null ? itemsRewarded : Collections.emptyList();
-        }
-    }
-
-    private boolean checkIfClassChangeHasOptions(Player player) {
-        boolean showOptions = false;
-
-        for (ClassChangeData ccd : classChangeData) {
-            if (!ccd.getItemsRequired().isEmpty() && ccd.isInCategory(player)) {
-                showOptions = true;
-                break;
-            }
-        }
-
-        if (!showOptions) {
-            int count = 0;
-            for (ClassChangeData ccd : classChangeData) {
-                if (!ccd.getItemsRewarded().isEmpty() && ccd.isInCategory(player)) {
-                    count++;
-                }
-            }
-
-            if (count > 1) {
-                showOptions = true;
-            }
-        }
-
-        return showOptions;
-    }
-
-    private ClassChangeData getClassChangeData(int index) {
-        if ((index >= 0) && (index < classChangeData.size())) {
-            return classChangeData.get(index);
-        }
-
-        return null;
-    }
-
-    public static void main(String[] args) {
-        new ClassMaster();
+    private boolean isReadyForATransfer(Player player) {
+        return !terms.offersFor(player).isEmpty()
+                && switch (player.getPlayerClass().level()) {
+                    case FIRST_GROUP -> player.getLevel() >= FIRST_TRANSFER_LEVEL;
+                    case SECOND_GROUP -> player.getLevel() >= SECOND_TRANSFER_LEVEL;
+                    case THIRD_GROUP -> player.getLevel() >= THIRD_TRANSFER_LEVEL;
+                    default -> false;
+                };
     }
 }
