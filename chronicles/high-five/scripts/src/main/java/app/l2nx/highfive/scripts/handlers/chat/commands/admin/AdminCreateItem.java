@@ -36,7 +36,6 @@ import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
-import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.view.InventoryInspected;
 import app.l2nx.highfive.partition.MassWork.Kind;
@@ -289,9 +288,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
                             || player.getClient().isDetached()) {
                         return;
                     }
-                    final Item given =
-                            ItemTransfers.give(ItemProcessType.REWARD, player, template.getId(), count, activeChar);
-                    if ((given == null) || isAtTheLimit(given)) {
+                    if (give(activeChar, player, template.getId(), count) < count) {
                         without.add(player.getName());
                         return;
                     }
@@ -303,11 +300,6 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     audit.accept("item %d, %d each, to %d players, not or not all of it to %s"
                             .formatted(template.getId(), count, served.size(), without));
                 });
-    }
-
-    private static boolean isAtTheLimit(Item item) {
-        return (item.getId() == Inventory.ADENA_ID)
-                && (item.getCount() >= GameSettings.ITEM.get().maxAdena());
     }
 
     /** Tells the GM why not. */
@@ -337,9 +329,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
         }
 
         ValueDeed.changes(target);
-        final long before = countHeld(target, id);
-        ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
-        final long arrived = countHeld(target, id) - before;
+        final long arrived = give(activeChar, target, id, num);
         if (activeChar != target) {
             target.sendMessage("Admin spawned " + arrived + " " + template.getName() + " in your inventory.");
         }
@@ -363,14 +353,20 @@ public class AdminCreateItem implements IAdminCommandHandler {
 
         ValueDeed.changes(target);
         final long before = countHeld(target, id);
-        final Item item = ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
+        final long portion = template.isStackable() ? num : 1;
+        boolean enchanted = false;
+        for (long given = 0; given < num; given += portion) {
+            final Item item = ItemTransfers.give(ItemProcessType.REWARD, target, id, portion, activeChar);
+            if ((item != null) && item.isEnchantable() && (enchant > 0)) {
+                item.setEnchantLevel(
+                        GameSettings.ENCHANT.get().overEnchantedTakenAway()
+                                ? Math.min(enchant, getMaxEnchant(item))
+                                : enchant);
+                enchanted = true;
+            }
+        }
         final long arrived = countHeld(target, id) - before;
-        if ((item != null) && item.isEnchantable() && (enchant > 0)) {
-            item.setEnchantLevel(
-                    GameSettings.ENCHANT.get().overEnchantedTakenAway()
-                            ? Math.min(enchant, getMaxEnchant(item))
-                            : enchant);
-        } else {
+        if (!enchanted) {
             activeChar.sendMessage("This item is not enchantable, no enchant applied.");
         }
 
@@ -382,6 +378,13 @@ public class AdminCreateItem implements IAdminCommandHandler {
 
         activeChar.sendSysMessage("You have spawned " + arrived + " " + template.getName() + "(" + id + ") in "
                 + target.getName() + " inventory.");
+    }
+
+    /** @return how many have arrived: adena above the limit are lost */
+    private static long give(Player activeChar, Player target, int id, long count) {
+        final long before = countHeld(target, id);
+        ItemTransfers.give(ItemProcessType.REWARD, target, id, count, activeChar);
+        return countHeld(target, id) - before;
     }
 
     /** With the pending stacks: what is given merges into them too. */

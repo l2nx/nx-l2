@@ -4,21 +4,31 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.enchant.EnchantSettings;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemSettings;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntList;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -36,8 +46,10 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.ENCHANT")
 class AdminCreateItemTest {
     private static final int RING = 20_000_301;
+    private static final int SWORD = 20_000_302;
     private static final int MAX_ADENA = 1_000;
 
     private final HeldItems held = new HeldItems();
@@ -46,6 +58,9 @@ class AdminCreateItemTest {
     private final Player target = player("Ann");
     private final ChangedSetting<ItemSettings> settings =
             ChangedSetting.of(GameSettings.ITEM, "max-adena=" + MAX_ADENA);
+    // Off, or the highest enchant level would be read from the scrolls' data file.
+    private final ChangedSetting<EnchantSettings> enchanting =
+            ChangedSetting.of(GameSettings.ENCHANT, "over-enchanted-taken-away=false");
     private final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
 
     AdminCreateItemTest() {
@@ -61,6 +76,7 @@ class AdminCreateItemTest {
     @AfterEach
     void close() {
         pages.close();
+        enchanting.close();
         settings.close();
         held.close();
     }
@@ -118,6 +134,56 @@ class AdminCreateItemTest {
             WorldLoopExtension.runInPass(() -> new AdminCreateItem().onCommand(command, master));
 
             verify(master).sendSysMessage("You have spawned 3 Item 20000301(20000301) in Gm inventory.");
+        }
+
+        @Test
+        void onCommand_shouldEnchantEachNewPiece_whenTheItemDoesNotStack() {
+            final Weapon sword = held.weapon(SWORD, "enchant_enabled", true);
+
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                final Item before = held.hold(master.getInventory(), sword, 1);
+                before.setEnchantLevel(3);
+                new AdminCreateItem().onCommand("admin_create_item " + SWORD + " 3 5", master);
+                return master.getInventory().getItems().stream()
+                        .map(Item::getEnchantLevel)
+                        .toList();
+            });
+
+            assertThat(actual).containsExactlyInAnyOrder(3, 5, 5, 5);
+        }
+
+        @Test
+        void onCommand_shouldTellOnceThatNothingIsEnchanted_whenNoPieceCanBe() {
+            WorldLoopExtension.runInPass(
+                    () -> new AdminCreateItem().onCommand("admin_create_item " + RING + " 3 5", master));
+
+            verify(master).sendMessage("This item is not enchantable, no enchant applied.");
+        }
+
+        @Test
+        void onCommand_shouldCountAPlayerAsServed_whenTheGiftFillsTheBagToTheLimit() {
+            giveToAll(400);
+
+            verify(target).sendMessage("Admin spawned 400 Item 57 in your inventory.");
+            verify(master).sendMessage("1 players rewarded with Item 57");
+        }
+
+        @ParameterizedTest(name = "room for {0}")
+        @ValueSource(ints = {399, 0})
+        void onCommand_shouldNotCountAPlayerAsServed_whenTheBagTakesLessThanTheGift(int room) {
+            giveToAll(room);
+
+            verify(target, never()).sendMessage(anyString());
+            verify(master).sendMessage("0 players rewarded with Item 57");
+        }
+
+        private void giveToAll(int room) {
+            when(target.isOnline()).thenReturn(true);
+            when(target.getClient()).thenReturn(mock(GameClient.class));
+            try (MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
+                world.when(World::getPlayers).thenReturn(List.of(master, target));
+                run("admin_give_item_to_all 57 400", target, room);
+            }
         }
 
         private void run(String command, Player receiver, int room) {

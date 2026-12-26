@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BusyMassWork;
@@ -113,6 +114,7 @@ class CrowdCommandsTest {
         when(player.isOnline()).thenReturn(true);
         when(player.isOnlineInt()).thenReturn(1);
         when(player.getClient()).thenReturn(mock(GameClient.class));
+        when(player.getInventory()).thenReturn(mock(PlayerInventory.class));
         return player;
     }
 
