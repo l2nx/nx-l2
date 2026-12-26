@@ -103,7 +103,6 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
@@ -163,6 +162,7 @@ import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.skill.SkillCheckSettings;
 import app.l2nx.highfive.subclass.ClassTransfers;
+import app.l2nx.highfive.subclass.HolyPomanders;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.teleport.ReturnPlace;
@@ -1512,29 +1512,36 @@ class PlayerLoadTest {
         }
 
         @Test
-        void replace_shouldTellOfTheOldAndTheNewClass_beforeItReturns() {
+        void replace_shouldTakeThePomandersOfTheOldClass_whileItIsStillThere() {
+            final List<List<PlayerClass>> asked = new ArrayList<>();
             final List<Integer> told = new ArrayList<>();
 
-            inWorld(() -> {
-                final Player player =
-                        Player.load(withSubclass(stored(null).toBuilder()).build());
-                player.addListener(new ConsumerEventListener(
-                        player,
-                        EventType.ON_PLAYER_PROFESSION_CANCEL,
-                        (OnPlayerProfessionCancel event) -> told.add(event.classId()),
-                        this));
-                player.addListener(new ConsumerEventListener(
-                        player,
-                        EventType.ON_PLAYER_PROFESSION_CHANGE,
-                        (OnPlayerProfessionChange event) ->
-                                told.add(PlayerClasses.of(event.player()).getActive()),
-                        this));
+            try (MockedStatic<HolyPomanders> pomanders = mockStatic(HolyPomanders.class)) {
+                pomanders
+                        .when(() -> HolyPomanders.takeBack(any(), any()))
+                        .thenAnswer(call -> asked.add(List.of(
+                                call.getArgument(1),
+                                PlayerClasses.of(call.getArgument(0)).get(1).getPlayerClass())));
+                inWorld(() -> {
+                    final Player player =
+                            Player.load(withSubclass(stored(null).toBuilder()).build());
+                    player.addListener(new ConsumerEventListener(
+                            player,
+                            EventType.ON_PLAYER_PROFESSION_CHANGE,
+                            (OnPlayerProfessionChange event) ->
+                                    told.add(PlayerClasses.of(event.player()).getActive()),
+                            this));
 
-                Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
+                    Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
 
-                assertThat(told).containsExactly(PlayerClass.KNIGHT.getId(), PlayerClass.WIZARD.getId());
-                return null;
-            });
+                    assertThat(told).as("told before the call returns").containsExactly(PlayerClass.WIZARD.getId());
+                    return null;
+                });
+            }
+
+            assertThat(asked)
+                    .as("the class asked about, the class at the index then")
+                    .containsExactly(List.of(PlayerClass.KNIGHT, PlayerClass.KNIGHT));
         }
 
         // The list for the client is made in the transfer, and a script that names no base class would leave the old

@@ -404,7 +404,7 @@ for a fee (`FeeDeleteTransferSkills`).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/features/SkillTransfer/SkillTransfer.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/skillTrees/transferSkillTree.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/subclass/HolyPomanders.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/skillTrees/transferSkillTree.xml`
 
 Packets
 

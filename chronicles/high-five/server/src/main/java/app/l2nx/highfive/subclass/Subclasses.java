@@ -39,8 +39,6 @@ import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.managers.RebirthManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -154,7 +152,7 @@ public final class Subclasses {
         }
         final Collection<Skill> skills = firstSkillsOf(classId);
         // In the same step of the world: a save in between would leave the new class with the items of the old one.
-        EventDispatcher.getInstance().notifyEvent(new OnPlayerProfessionCancel(player, replaced.getId()), player);
+        HolyPomanders.takeBack(player, replaced.getPlayerClass());
         step(player, classIndex, classId, () -> {
             // After leaving: what the class in play leaves is kept under its index, which may be this one.
             forget(player, classIndex);
