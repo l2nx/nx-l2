@@ -1183,18 +1183,6 @@
 		<production id="545" count="1" />
 		<statUse name="MP" value="165" />
 	</item>
-	<item id="138" recipeId="5008" name="mk_pata_i" craftLevel="6" type="dwarven" successRate="60">
-		<ingredient id="5008" count="1" />
-		<ingredient id="4103" count="12" />
-		<ingredient id="1890" count="70" />
-		<ingredient id="1888" count="70" />
-		<ingredient id="1885" count="35" />
-		<ingredient id="4042" count="35" />
-		<ingredient id="1459" count="310" />
-		<ingredient id="2132" count="55" />
-		<production id="264" count="1" />
-		<statUse name="MP" value="171" />
-	</item>
 	<item id="139" recipeId="2246" name="mk_bonnet_o'_avadon" craftLevel="6" type="dwarven" successRate="100">
 		<ingredient id="2001" count="11" />
 		<ingredient id="1892" count="1" />

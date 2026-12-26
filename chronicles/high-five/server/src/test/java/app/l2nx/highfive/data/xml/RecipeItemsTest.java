@@ -22,9 +22,7 @@ import org.w3c.dom.NodeList;
 class RecipeItemsTest {
     @Test
     void everyItemOfARecipe_shouldNameTheHandlerOfTheRecipes() throws IOException {
-        final List<Integer> recipeItems = elements(new File("data/Recipes.xml"), "item")
-                .map(recipe -> Integer.valueOf(recipe.getAttribute("recipeId")))
-                .toList();
+        final List<Integer> recipeItems = itemsOfTheRecipes();
         final Set<Integer> teaching = itemsThatTeachARecipe();
 
         assertThat(recipeItems)
@@ -32,6 +30,17 @@ class RecipeItemsTest {
                 .filteredOn(item -> !teaching.contains(item))
                 .as("items without the handler")
                 .isEmpty();
+    }
+
+    @Test
+    void everyItemOfARecipe_shouldBeNamedByOneRecipeOnly() {
+        assertThat(itemsOfTheRecipes()).isNotEmpty().doesNotHaveDuplicates();
+    }
+
+    private static List<Integer> itemsOfTheRecipes() {
+        return elements(new File("data/Recipes.xml"), "item")
+                .map(recipe -> Integer.valueOf(recipe.getAttribute("recipeId")))
+                .toList();
     }
 
     private static Set<Integer> itemsThatTeachARecipe() throws IOException {
