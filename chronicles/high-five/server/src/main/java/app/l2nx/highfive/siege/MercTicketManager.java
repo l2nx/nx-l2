@@ -77,7 +77,6 @@ public class MercTicketManager {
 
     private static final int TYPES_PER_CASTLE = 52;
     private static final int FIRST_NPC_ID = 35_010;
-    private static final int FIRST_NEPHILIM_NPC_ID = 35_060;
 
     private static final int RUN_LENGTH = 10;
 
@@ -97,13 +96,7 @@ public class MercTicketManager {
     public int getTicketCastleId(int itemId) {
         WorldPartition.assertOwner();
         final TicketType type = TICKET_TYPES.get(itemId);
-        // TODO: give every Nephilim ticket a castle when #896 is done; only Gludio's can be used, yet all are sold.
-        if ((type == null)
-                || ((type.npcId() >= FIRST_NEPHILIM_NPC_ID) && (type.castleId() != CastleTickets.GLUDIO.castleId))) {
-            return -1;
-        }
-
-        return type.castleId();
+        return type == null ? -1 : type.castleId();
     }
 
     @StartupPass
@@ -174,8 +167,8 @@ public class MercTicketManager {
     }
 
     /**
-     * A picked-up ticket knows only its mercenary's npc and spot, so every mercenary hired there goes. Commits with the ticket
-     * the move gives back.
+     * A ticket carries no mercenary id, so every mercenary of this npc hired at the spot goes. Commits with the ticket the
+     * move gives back.
      */
     public void deleteMercenary(int npcId, int x, int y, int z) {
         WorldPartition.assertOwner();

@@ -2230,7 +2230,7 @@
 			<height normal="23" />
 		</collision>
 	</npc>
-	<npc id="35060" level="85" type="Folk" name="Nephilim Mercenary">
+	<npc id="35060" level="85" type="Defender" name="Nephilim Mercenary">
 		<!-- Confirmed CT2.5 -->
 		<parameters>
 			<skill name="PhysicalSpecial" id="5112" level="7" /> <!-- Stun -->
@@ -2280,7 +2280,7 @@
 			<height normal="24.5" />
 		</collision>
 	</npc>
-	<npc id="35061" level="82" type="Folk" name="Nephilim Mercenary">
+	<npc id="35061" level="82" type="Defender" name="Nephilim Mercenary">
 		<!-- Confirmed CT2.5 -->
 		<parameters>
 			<skill name="DDMagic" id="5052" level="6" /> <!-- Castle Long AE Fire -->

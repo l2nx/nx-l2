@@ -278,7 +278,6 @@ class MercTicketManagerTest {
     @Nested
     class TicketsOfACastle {
         private static final List<Integer> NPC_IDS = range(35_010, 35_061);
-        private static final int NEPHILIM = 2;
 
         private final Castle castle = mock(Castle.class);
         private final CastleManager castles = mock(CastleManager.class);
@@ -310,10 +309,6 @@ class MercTicketManagerTest {
 
         private static List<Integer> range(int first, int last) {
             return IntStream.rangeClosed(first, last).boxed().toList();
-        }
-
-        private static int knownTickets(int castleId, List<Integer> itemIds) {
-            return castleId == GLUDIO ? itemIds.size() : itemIds.size() - NEPHILIM;
         }
 
         @BeforeEach
@@ -365,9 +360,7 @@ class MercTicketManagerTest {
                 return itemIds.stream().map(manager::getTicketCastleId).toList();
             });
 
-            final int known = knownTickets(castleId, itemIds);
-            assertThat(actual.subList(0, known)).containsOnly(castleId);
-            assertThat(actual.subList(known, itemIds.size())).allMatch(id -> id == -1);
+            assertThat(actual).containsOnly(castleId);
         }
 
         @ParameterizedTest(name = "castle {0}")
@@ -425,7 +418,7 @@ class MercTicketManagerTest {
                         .toList();
             });
 
-            assertThat(actual).isEqualTo(NPC_IDS.subList(0, knownTickets(castleId, itemIds)));
+            assertThat(actual).isEqualTo(NPC_IDS);
         }
 
         private static List<Integer> hiredNpcs(MercTicketManager manager) {
