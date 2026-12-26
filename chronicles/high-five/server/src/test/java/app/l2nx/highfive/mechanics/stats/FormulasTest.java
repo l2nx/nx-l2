@@ -39,6 +39,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -47,6 +48,8 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.CLASS_BALANCE")
 @ResourceLock("GameSettings.COMBAT")
 @ResourceLock("GameSettings.HIGHER_MONSTERS")
+// The first use of BaseStat reads statBonus.xml under ServerConfig.DATAPACK_ROOT.
+@ResourceLock(value = "ServerConfig", mode = ResourceAccessMode.READ)
 class FormulasTest {
 
     @BeforeEach
@@ -57,7 +60,7 @@ class FormulasTest {
 
     @Nested
     class CalcAttributeBonus {
-        /** Without an elemental weapon the question works out six stats. */
+        /** Without an elemental weapon every {@code getAttackElement()} recalculates all six element stats. */
         @Test
         void calcAttributeBonus_shouldAskForTheElementOnce() {
             final Creature attacker = mock(Creature.class);
@@ -73,7 +76,6 @@ class FormulasTest {
 
     @Nested
     class CalcShldUse {
-        /** The setting is the number of rolls out of a hundred that stop the blow altogether. */
         @ParameterizedTest(name = "a roll of {0}: {1}")
         @CsvSource({"9, true", "10, false"})
         void calcShldUse_shouldStopTenBlowsOfAHundredAltogether(int roll, boolean expected) {
@@ -100,7 +102,6 @@ class FormulasTest {
         }
     }
 
-    /** The first number of each list is for the smallest gap, the last one for every larger gap too. */
     @Nested
     class AgainstHigherMonsters {
         private static Attackable monster(int level) {
@@ -161,7 +162,6 @@ class FormulasTest {
         }
     }
 
-    /** What a setting of the class balance names is what it changes, and nothing else. */
     @Nested
     class BalanceOfTheClasses {
         private static final List<String> SETTINGS = List.of(
