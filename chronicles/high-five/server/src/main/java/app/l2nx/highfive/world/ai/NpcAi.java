@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Monsters;
 import app.l2nx.highfive.world.combat.Disposition;
 import org.springframework.stereotype.Component;
 
@@ -91,22 +92,22 @@ public class NpcAi {
 
     /** It attacks nobody for what was done to it before. Who has done it still gets the share when it dies. */
     public void forgetHate(Npc npc) {
-        npc.asAttackable().stopHatingEverybody();
+        Monsters.needed(npc, npc.asAttackable()).stopHatingEverybody();
     }
 
     /** The fight is over and nobody has won it: whoever has wounded the NPC has no share when it dies in another one. */
     public void giveUp(Npc npc) {
-        npc.asAttackable().clearAggroList();
+        Monsters.needed(npc, npc.asAttackable()).clearAggroList();
     }
 
     /** It forgets what this one has done to it. */
     public void forgive(Npc npc, Creature one) {
-        npc.asAttackable().stopHating(one);
+        Monsters.needed(npc, npc.asAttackable()).stopHating(one);
     }
 
     /** @return whom it hates most; {@code null} while it fights nobody */
     public Creature enemyOf(Npc npc) {
-        return npc.asAttackable().getMostHated();
+        return Monsters.needed(npc, npc.asAttackable()).getMostHated();
     }
 
     public Intention intentionOf(Npc npc) {
@@ -119,7 +120,7 @@ public class NpcAi {
 
     /** However far a fight led it from its spawn. */
     public void neverReturn(Npc npc) {
-        npc.asAttackable().setCanReturnToSpawnPoint(false);
+        Monsters.needed(npc, npc.asAttackable()).setCanReturnToSpawnPoint(false);
     }
 
     public void castOnSelf(Npc npc, SkillHolder skill) {
@@ -136,7 +137,7 @@ public class NpcAi {
     /** For a friend: without hate, and only when it can now. It comes near enough first. */
     public void help(Npc npc, Creature friend, SkillHolder skill) {
         npc.setTarget(friend);
-        npc.asAttackable().useMagic(skill.getSkill());
+        Monsters.needed(npc, npc.asAttackable()).useMagic(skill.getSkill());
     }
 
     private static void hate(Npc npc, Creature target, int hate) {

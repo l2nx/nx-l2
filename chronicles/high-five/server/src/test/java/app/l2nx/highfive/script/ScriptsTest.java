@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -194,6 +195,19 @@ class ScriptsTest {
         assertThat(came).containsExactly(new ZoneVisit(traveller, zoneId));
         assertThat(left).containsExactly(new ZoneVisit(traveller, zoneId));
         assertThat(mistakes).singleElement().asString().contains("no zone 7");
+    }
+
+    @Test
+    void requireItem_shouldBeAMistake_whenTheDatapackHasNoSuchItem() {
+        final List<String> mistakes = new ArrayList<>();
+        final Scripts several = ScriptPlay.scriptsWith(new ScriptGuard(meters));
+
+        try (MockedStatic<ItemData> items = mockStatic(ItemData.class)) {
+            items.when(ItemData::getInstance).thenReturn(mock(ItemData.class));
+            WorldLoopExtension.runInPass(() -> several.register(on -> on.requireItem(9_912), "", mistakes));
+        }
+
+        assertThat(mistakes).singleElement().asString().contains("no item 9912");
     }
 
     @Test

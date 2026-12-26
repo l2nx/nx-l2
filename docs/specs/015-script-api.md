@@ -44,7 +44,8 @@ public interface Script {
 
 `on.npc(ids...)` names the NPCs, and the calls after it what the script reacts to at them: `firstTalk`, `talk`, `link`,
 `pages`, `spawn`, `attack`, `kill`, `castFinished`, `aggroRange`, `moveFinished`, `hears`, `refuseSwings`; `on.itemOpened` for an item
-opened by the link of its own page; `on.happened` for a change of the whole world. `on.whenLoaded(code)` runs once every
+opened by the link of its own page; `on.requireItem` for an item the script gives or takes without a hook at it, so that a
+datapack without it stops the start; `on.happened` for a change of the whole world. `on.whenLoaded(code)` runs once every
 script reacts already: the place for the first spawns.
 
 Three scopes narrow a registration. They replace the base classes `Quest`, `InstanceScript`, `Event` and

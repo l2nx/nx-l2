@@ -18,6 +18,7 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Monsters;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.function.Predicate;
@@ -55,7 +56,7 @@ public class Movements {
 
     /** On foot, and it forgets whom it fights. */
     public void goHome(Npc npc) {
-        npc.asAttackable().returnHome();
+        Monsters.needed(npc, npc.asAttackable()).returnHome();
     }
 
     public boolean isAtHome(Npc npc) {

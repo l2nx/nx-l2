@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
@@ -115,14 +116,14 @@ class ConfigReloadTest {
         assertThat(contents()).isEqualTo(expected);
     }
 
-    @Test
-    void swap_shouldNameTheGiftAndPutEverythingBack_whenItIsNoItem() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"l2nx.birthday.gift", "l2nx.fishing.championship.prize-item"})
+    void swap_shouldNameTheSettingAndPutEverythingBack_whenItNamesNoItem(String setting) throws Exception {
         reload.swap(reload.read());
         final Map<String, String> expected = contents();
         final ConfigFiles read = reload.read();
         final StandardEnvironment changed = new StandardEnvironment();
-        changed.getPropertySources()
-                .addFirst(new MapPropertySource("changed", Map.of("l2nx.birthday.gift", 2_000_000_001)));
+        changed.getPropertySources().addFirst(new MapPropertySource("changed", Map.of(setting, 2_000_000_001)));
         final AtomicBoolean inPlace = new AtomicBoolean();
         final ConfigFiles files = new ConfigFiles(
                 read.settings(),
@@ -131,7 +132,7 @@ class ConfigReloadTest {
         when(ItemData.getInstance().getTemplate(2_000_000_001)).thenReturn(null);
 
         assertThatThrownBy(() -> reload.swap(files))
-                .hasMessageContaining("l2nx.birthday.gift")
+                .hasMessageContaining(setting)
                 .hasMessageContaining("2000000001");
 
         assertThat(inPlace).isFalse();

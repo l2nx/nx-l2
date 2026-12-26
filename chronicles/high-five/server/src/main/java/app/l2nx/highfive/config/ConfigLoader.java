@@ -42,6 +42,7 @@ import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
 import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.fishing.FishingSettings;
 import java.util.List;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -76,18 +77,27 @@ public class ConfigLoader {
 
     /** Needs loaded item templates, so at start it runs after the settings, not inside {@link #init()}. */
     public static void checkItemTemplates() {
-        checkItemTemplates(GameSettings.BIRTHDAY.get());
+        checkItemTemplates(GameSettings.BIRTHDAY.get(), GameSettings.FISHING.get());
     }
 
     /** @param read the settings of a reload, which are not in place yet */
     static void checkItemTemplates(ConfigurableEnvironment read) {
-        checkItemTemplates(Binder.get(read).bindOrCreate(GameSettings.BIRTHDAY.prefix(), BirthdaySettings.class));
+        final Binder binder = Binder.get(read);
+        checkItemTemplates(
+                binder.bindOrCreate(GameSettings.BIRTHDAY.prefix(), BirthdaySettings.class),
+                binder.bindOrCreate(GameSettings.FISHING.prefix(), FishingSettings.class));
     }
 
-    private static void checkItemTemplates(BirthdaySettings birthday) {
-        if (ItemData.getInstance().getTemplate(birthday.gift()) == null) {
-            throw new IllegalStateException(
-                    GameSettings.BIRTHDAY.prefix() + ".gift names no item template: " + birthday.gift());
+    private static void checkItemTemplates(BirthdaySettings birthday, FishingSettings fishing) {
+        checkItemTemplate(GameSettings.BIRTHDAY.prefix() + ".gift", birthday.gift());
+        checkItemTemplate(
+                GameSettings.FISHING.prefix() + ".championship.prize-item",
+                fishing.championship().prizeItem());
+    }
+
+    private static void checkItemTemplate(String setting, int itemId) {
+        if (ItemData.getInstance().getTemplate(itemId) == null) {
+            throw new IllegalStateException(setting + " names no item template: " + itemId);
         }
     }
 

@@ -28,12 +28,12 @@ import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Boss;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.script.Monsters;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Supplier;
@@ -137,12 +137,13 @@ public class Spawns {
 
     /** Those that stand around it now. */
     public List<? extends Npc> minionsOf(Npc leader) {
-        return List.copyOf(monster(leader, leader.asMonster()).getMinionList().getSpawnedMinions());
+        return List.copyOf(
+                Monsters.needed(leader, leader.asMonster()).getMinionList().getSpawnedMinions());
     }
 
     /** Of these minions; the script of a boss knows better than the data. The time is asked at each death. */
     public void bringBackAfter(Npc leader, int minionId, Supplier<Duration> time) {
-        monster(leader, leader.asMonster()).getMinionList().comesBackAfter(minionId, () ->
+        Monsters.needed(leader, leader.asMonster()).getMinionList().comesBackAfter(minionId, () ->
                 (int) time.get().toSeconds());
     }
 
@@ -153,31 +154,22 @@ public class Spawns {
 
     /** Counts as one of the guards of a raid without being led by its boss. */
     public void joinRaid(Npc npc) {
-        monster(npc, npc.asAttackable()).setIsRaidMinion(true);
+        Monsters.needed(npc, npc.asAttackable()).setIsRaidMinion(true);
     }
 
     /** They vanish without a death, and none returns to this leader before it appears again. */
     public void dismissMinions(Npc leader) {
-        monster(leader, leader.asMonster()).getMinionList().onMasterDie(true);
+        Monsters.needed(leader, leader.asMonster()).getMinionList().onMasterDie(true);
     }
 
     /** @return {@code null} for one that follows nobody */
     public Npc leaderOf(Npc minion) {
-        return monster(minion, minion.asMonster()).getLeader();
+        return Monsters.needed(minion, minion.asMonster()).getLeader();
     }
 
     /** One more, whether the data give the leader any or not. */
     public Npc spawnMinion(Npc leader, int minionId) {
-        return MinionList.spawnMinion(monster(leader, leader.asMonster()), minionId);
-    }
-
-    // The type of an NPC is free text in the datapack, so the NPC a script names may be no monster.
-    private static <T extends Attackable> T monster(Npc npc, T asked) {
-        if (asked == null) {
-            throw new IllegalStateException("The NPC " + npc.getId() + " has the type "
-                    + npc.getTemplate().getType() + " in the data, the script needs a monster there");
-        }
-        return asked;
+        return MinionList.spawnMinion(Monsters.needed(leader, leader.asMonster()), minionId);
     }
 
     /** Where it appears from now on; it stays where it stands. */

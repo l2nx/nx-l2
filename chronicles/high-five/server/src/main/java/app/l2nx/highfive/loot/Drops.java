@@ -8,6 +8,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.script.Monsters;
 import org.springframework.stereotype.Component;
 
 /** What an NPC of a script throws down alive, beside the drop of its template. */
@@ -20,6 +21,7 @@ public class Drops {
 
     /** What an NPC of the other kind drops when it is killed, with its chances and the rates of the server. */
     public void dropAs(Npc npc, Player looter, int npcId) {
-        npc.asAttackable().doItemDrop(NpcData.getInstance().getTemplate(npcId), looter);
+        Monsters.needed(npc, npc.asAttackable())
+                .doItemDrop(NpcData.getInstance().getTemplate(npcId), looter);
     }
 }

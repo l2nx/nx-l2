@@ -138,14 +138,18 @@ public final class ScriptRegistration {
 
     /** The link of the page of an item that names only this script. */
     public void itemOpened(int itemId, Consumer<ItemOpened> handler) {
-        final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
+        final ItemTemplate item = itemOf(itemId);
         if (item == null) {
-            mistake("no item " + itemId);
             return;
         }
         final Consumer<OnItemTalk> guarded = event ->
                 guard.run(script.name(), "item opened", () -> handler.accept(new ItemOpened(event.player(), pages)));
         listeners.add(new ConsumerEventListener(item, EventType.ON_ITEM_TALK, guarded, script));
+    }
+
+    /** For an item only a handler names: the start finds that the datapack lacks it, not the first player who comes. */
+    public void requireItem(int itemId) {
+        itemOf(itemId);
     }
 
     <E extends IBaseEvent> void listenToZone(int zoneId, EventType type, String hook, Consumer<E> handler) {
@@ -274,6 +278,14 @@ public final class ScriptRegistration {
         if ((link != null) && link.scope().test(npc)) {
             guard.run(script.name(), "link", () -> link.handler().accept(new Click(player, npc, pages)));
         }
+    }
+
+    private ItemTemplate itemOf(int itemId) {
+        final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
+        if (item == null) {
+            mistake("no item " + itemId);
+        }
+        return item;
     }
 
     private NpcTemplate templateOf(int npcId) {

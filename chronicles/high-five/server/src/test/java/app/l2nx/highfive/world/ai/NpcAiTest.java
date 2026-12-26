@@ -5,6 +5,8 @@
 package app.l2nx.highfive.world.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -13,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import org.junit.jupiter.api.Test;
 
@@ -51,6 +54,19 @@ class NpcAiTest {
         when(npc.getMostHated()).thenReturn(enemy);
 
         assertThat(ai.enemyOf(npc)).isSameAs(enemy);
+    }
+
+    @Test
+    void enemyOf_shouldNameTheNpcAndItsType_whenTheDataMakeItNoMonster() {
+        final Npc keeper = mock(Npc.class, RETURNS_DEEP_STUBS);
+        when(keeper.asAttackable()).thenReturn(null);
+        when(keeper.getId()).thenReturn(18_808);
+        when(keeper.getTemplate().getType()).thenReturn("Folk");
+
+        assertThatThrownBy(() -> ai.enemyOf(keeper))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("18808")
+                .hasMessageContaining("Folk");
     }
 
     @Test

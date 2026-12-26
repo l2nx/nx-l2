@@ -122,6 +122,7 @@ public final class Q00511_AwlUnderFoot implements Script {
     public void register(ScriptRegistration on) {
         // The marks are no items of the quest: who gives it up keeps them, and they are paid when it is begun anew.
         final QuestRegistration quest = quests.define(on, 511);
+        on.requireItem(KNIGHTS_EPAULETTE);
 
         for (int warden : FortressWardens.ALL) {
             quest.start(warden)

@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Monsters;
 import java.time.Duration;
 import org.springframework.stereotype.Component;
 
@@ -32,7 +33,7 @@ public class Death {
 
     /** Scripts hear of a kill of this NPC so long after its death, and not after the usual while. */
     public void tellOfTheKillAfter(Npc npc, Duration delay) {
-        npc.asAttackable().setOnKillDelay((int) delay.toMillis());
+        Monsters.needed(npc, npc.asAttackable()).setOnKillDelay((int) delay.toMillis());
     }
 
     /** Nothing hurts the NPC until {@link #allow}; under {@link #survive} it is wounded. A respawn begins without that. */
