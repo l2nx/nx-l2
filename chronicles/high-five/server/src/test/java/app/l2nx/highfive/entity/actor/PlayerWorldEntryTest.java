@@ -21,6 +21,11 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -29,9 +34,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -125,6 +132,45 @@ class PlayerWorldEntryTest {
             });
 
             verify(clan, times(hidden ? 0 : 1)).broadcastToOtherOnlineMembers(any(ViewEvent.class), any());
+        }
+    }
+
+    @Nested
+    @ExtendWith(PlayerInventoryHooksExtension.class)
+    class TakeTerritoryWards {
+        private static final int GLUDIO_WARD = 13560;
+        private static final int SCHUTTGART_WARD = 13568;
+        private static final int OWN_WEAPON = 20_000_231;
+
+        private HeldItems items;
+        private Player carrier;
+
+        @BeforeEach
+        void giveABag() {
+            items = new HeldItems();
+            carrier = items.player(10, 10, 1_000);
+        }
+
+        @AfterEach
+        void closeTheItems() {
+            items.close();
+        }
+
+        @Test
+        void takeTerritoryWards_shouldLeaveOnlyWhatIsTheirOwn_whenWardsAreInTheHandAndInTheBag() {
+            final PlayerInventory bag = carrier.getInventory();
+            WorldLoopExtension.runInPass(() -> {
+                bag.equipItem(items.hold(bag, items.weapon(GLUDIO_WARD, "bodypart", "lrhand"), 1));
+                items.hold(bag, items.weapon(SCHUTTGART_WARD, "bodypart", "lrhand"), 1);
+                items.hold(bag, items.weapon(OWN_WEAPON, "bodypart", "rhand"), 1);
+
+                PlayerWorldEntry.takeTerritoryWards(carrier);
+
+                assertThat(bag.getItems()).extracting(Item::getId).containsExactly(OWN_WEAPON);
+                assertThat(bag.getPaperdollItem(Inventory.PAPERDOLL_RHAND))
+                        .as("in the hand")
+                        .isNull();
+            });
         }
     }
 }

@@ -147,8 +147,10 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public final class PlayerWorldEntry {
     private static final int TRACE_HWINFO_MAX = 10_000;
+    private static final int FIRST_TERRITORY_WARD = 13560;
+    private static final int LAST_TERRITORY_WARD = 13568;
 
-    // Least recently used trace goes first, so a stream of new routes cannot grow the map without bound.
+    // Bounded because the client sends the route that keys it.
     private static final LinkedHashMap<String, ClientHardware> TRACE_HWINFO = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, ClientHardware> eldest) {
@@ -179,8 +181,8 @@ public final class PlayerWorldEntry {
     }
 
     /**
-     * The windows of an entry that show the player to its own client. Nobody else learns of it and nothing outside the player
-     * changes, so a character that never enters can go through them ({@code LoginWarmUp}).
+     * Must tell nobody else and change nothing outside the player: {@code LoginWarmUp} runs it for a character that never
+     * enters.
      */
     public static void showWindows(Player player) {
         WorldPartition.assertOwner();
@@ -231,7 +233,6 @@ public final class PlayerWorldEntry {
     private static void enterWorld(Player player, List<Inet4Address> route) {
         final GameClient client = player.getClient();
 
-        // The legacy client state and hardware-info comparison read each hop as unsigned octets.
         final int[][] tracert = new int[route.size()][];
         for (int i = 0; i < tracert.length; i++) {
             final byte[] octets = route.get(i).getAddress();
@@ -268,7 +269,6 @@ public final class PlayerWorldEntry {
                     player.sendSysMessage("FriendAddOff is default for builder.");
                     player.sendSysMessage("whisperoff is default for builder.");
 
-                    // Hiding goes instead of the settings below, not together with them.
                     break gmStartupProcess;
                 }
 
@@ -383,7 +383,7 @@ public final class PlayerWorldEntry {
                         .text(player.getName())
                         .text(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)
                         .build());
-                player.updateUserInfo(); // for seeing self name color
+                player.updateUserInfo();
             } else if (FactionSides.isEvil(player)) {
                 appearance.setNameColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
@@ -395,7 +395,7 @@ public final class PlayerWorldEntry {
                         .text(player.getName())
                         .text(FactionSystemConfig.FACTION_EVIL_TEAM_NAME)
                         .build());
-                player.updateUserInfo(); // for seeing self name color
+                player.updateUserInfo();
             }
         }
 
@@ -454,7 +454,6 @@ public final class PlayerWorldEntry {
         }
 
         if (player.isAlikeDead()) {
-            // No broadcast needed since the player will already spawn dead to others.
             player.getPort().emit(RestartPoints.offer(player));
         }
 
@@ -496,6 +495,7 @@ public final class PlayerWorldEntry {
                 Items.charge(ItemProcessType.DESTROY, player, 9819, 1, null);
             }
         }
+        takeTerritoryWards(player);
 
         if (GameSettings.CLAN.get().takesCircletsBack()) {
             CastleManager.getInstance().removeCircletsOfOthers(player);
@@ -576,7 +576,6 @@ public final class PlayerWorldEntry {
 
                                 final String trace = sb.toString();
 
-                                // Whether a hardware info packet was received during this session, before any fallback.
                                 final ClientHardware freshHwInfo =
                                         client.isHardwareReported() ? client.getHardwareInfo() : null;
 
@@ -603,7 +602,6 @@ public final class PlayerWorldEntry {
                                     return;
                                 }
 
-                                // A fresh one must arrive this session; otherwise a stored value passes.
                                 final HardwareIdSettings hardwareId = GameSettings.HARDWARE_ID.get();
                                 if (hardwareId.required()
                                         && (hardwareId.fresh() ? (freshHwInfo == null) : (hwInfo == null))) {
@@ -650,9 +648,21 @@ public final class PlayerWorldEntry {
         player.setEnteredWorld();
     }
 
+    /** A stop of the server leaves a ward with its carrier. A logout takes it away, so none of these is carried now. */
+    static void takeTerritoryWards(Player player) {
+        try (Snapshot<Item> wards = ScratchBuffers.empty()) {
+            player.getInventory()
+                    .collectItems(
+                            wards, i -> (i.getId() >= FIRST_TERRITORY_WARD) && (i.getId() <= LAST_TERRITORY_WARD));
+            for (Item ward : wards) {
+                Items.charge(ItemProcessType.DESTROY, player, ward, ward.getCount(), null);
+            }
+        }
+    }
+
     static void notifyClanMembers(Player player) {
         final Clan clan = player.getClan();
-        // Dismissed while entering: the player is told as soon as they are in the world.
+        // A player dismissed while entering still has the clan but is no longer its member.
         if ((clan != null) && clan.isMember(player.getObjectId())) {
             clan.getClanMember(player.getObjectId()).setPlayer(player);
 
