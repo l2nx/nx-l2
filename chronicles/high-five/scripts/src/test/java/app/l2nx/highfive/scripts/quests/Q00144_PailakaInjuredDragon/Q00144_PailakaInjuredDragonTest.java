@@ -87,7 +87,6 @@ class Q00144_PailakaInjuredDragonTest {
         assertThat(stage.pages()).containsExactly("32499-01.htm", story, answer);
     }
 
-    /** Each handover and each kill twice: the second time gives nothing. */
     @Test
     void spear_shouldBeEnhancedTwice_andReturned() {
         when(stage.player.getLevel()).thenReturn(73);
@@ -129,6 +128,7 @@ class Q00144_PailakaInjuredDragonTest {
         verify(stage.quests).rewardExperience(stage.player, 28_000_000, 2_850_000);
         verifyCast(5774, 2);
         verify(stage.reflection).setDuration(PailakaStage.FINISH_MILLIS);
+        verify(stage.reflection).setEmptyDestroyTime(0);
         assertThat(stage.pages())
                 .containsExactly(
                         "32499-04.htm",

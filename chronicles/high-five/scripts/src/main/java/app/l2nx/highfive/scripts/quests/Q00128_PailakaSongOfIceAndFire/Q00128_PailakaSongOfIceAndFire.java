@@ -43,20 +43,17 @@ import lombok.Builder;
  * @author Gnacik, St3eT
  */
 public final class Q00128_PailakaSongOfIceAndFire implements Script {
-    // NPCs
     private static final int ADLER_AT_THE_ENTRANCE = 32497;
     private static final int ADLER_IN_THE_TEMPLE = 32510;
     private static final int SINAI = 32500;
     private static final int INSPECTOR = 32507;
 
-    // Monsters
     private static final int HILLAS = 18610;
     private static final int PAPION = 18609;
     private static final int KINSUS = 18608;
     private static final int GARGOS = 18607;
     private static final int ADIANTUM = 18620;
 
-    // Items
     private static final int SWORD = 13034;
     private static final int ENHANCED_SWORD = 13035;
     private static final int COMPLETE_SWORD = 13036;
@@ -81,7 +78,6 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
 
     private static final Location LAIR_OF_ADIANTUM = new Location(-53297, 185027, -4617, 33486);
 
-    // Steps
     private static final int FIND_A_GUIDE = 1;
     private static final int DEFEAT_HILLAS = 2;
     private static final int ENHANCE_THE_SWORD = 3;
@@ -92,14 +88,12 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
     private static final int DEFEAT_ADIANTUM = 8;
     private static final int MEET_ADLER = 9;
 
-    // Misc
     private static final int QUEST_ID = 128;
     private static final int TEMPLATE_ID = 43;
     private static final int MIN_LEVEL = 36;
     private static final int MAX_LEVEL = 42;
     private static final Duration FAREWELL = Duration.ofMinutes(5);
 
-    /** The sprites of the temple in the order in which each death calls the next one. */
     private static final List<Sprite> SPRITES = List.of(
             Sprite.builder()
                     .npcId(HILLAS)
@@ -145,17 +139,12 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
 
     private final ReflectionScope<Object> temple;
 
-    /**
-     * @param book that has led to it
-     * @param trophies the next book, and the essence the sword needs
-     */
     @Builder(toBuilder = true)
     private record Sprite(
             int npcId, int step, int nextStep, int book, List<Integer> trophies, int nextNpcId, Location nextPlace) {}
 
     Q00128_PailakaSongOfIceAndFire(
             Reflections reflections, Quests quests, Items items, Spawns spawns, Casting casting) {
-        // Nothing is remembered of a visit.
         temple = reflections.of(TEMPLATE_ID, Object.class, Object::new);
         this.quests = quests;
         this.items = items;
@@ -184,7 +173,7 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
                         FIRE_ENHANCER,
                         WATER_ENHANCER);
 
-        // The page of the yes, and 32497-00.htm later, lead into the temple by a link of the instance script.
+        // The links into the temple on 32497-03.htm and 32497-00.htm call the instance script, not this quest.
         quest.start(ADLER_AT_THE_ENTRANCE)
                 .requires(player -> player.getLevel() >= MIN_LEVEL, "32497-05.htm")
                 .requires(player -> player.getLevel() <= MAX_LEVEL, "32497-06.htm")
@@ -322,6 +311,7 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
 
         click.progress().finish();
         temple.endIn(adler, FAREWELL);
+        temple.closeOnceEmpty(adler);
         casting.cast(adler, player, VITALITY);
         quests.rewardExperience(player, 810_000, 50_000);
         items.give(player, PAILAKA_RING, 1);

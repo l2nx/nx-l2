@@ -86,7 +86,6 @@ class Q00128_PailakaSongOfIceAndFireTest {
         assertThat(stage.pages()).containsExactly(offer, answer);
     }
 
-    /** Each handover and each kill twice: the second time gives nothing. */
     @Test
     void sword_shouldGrowWithTheEssences_andStayInTheTemple() {
         when(stage.player.getLevel()).thenReturn(36);
@@ -128,6 +127,7 @@ class Q00128_PailakaSongOfIceAndFireTest {
         verify(stage.quests).rewardExperience(stage.player, 810_000, 50_000);
         verify(stage.casting).cast(any(), eq(stage.player), eq(new SkillHolder(5774, 1)));
         verify(stage.reflection).setDuration(300_000);
+        verify(stage.reflection).setEmptyDestroyTime(0);
         assertThat(stage.pages())
                 .containsExactly(
                         "32497-02.htm",
@@ -150,7 +150,6 @@ class Q00128_PailakaSongOfIceAndFireTest {
                         "32497-07.htm");
     }
 
-    /** A new temple begins with Hillas, whatever the player has done in the one before. */
     @ParameterizedTest(name = "the death of {0}")
     @CsvSource({
         "18610, 18609, -53903, 181484, -4555, 30456",
@@ -200,7 +199,6 @@ class Q00128_PailakaSongOfIceAndFireTest {
         assertThat(stage.pages()).containsExactly(page, page);
     }
 
-    /** The essence is enough: the inspector hands over another sword. */
     @ParameterizedTest(name = "at the step {0}")
     @CsvSource({"3, 32507-03.htm, 32507-04.htm, 13035", "6, 32507-06.htm, 32507-08.htm, 13036"})
     void inspector_shouldEnhanceTheSword_ofWhoHasLostIt(int step, String offer, String link, int sword) {

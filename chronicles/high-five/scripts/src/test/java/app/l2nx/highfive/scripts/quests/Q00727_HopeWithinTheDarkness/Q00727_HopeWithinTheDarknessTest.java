@@ -309,7 +309,6 @@ class Q00727_HopeWithinTheDarknessTest {
         assertThat(waves()).containsExactly(groups);
     }
 
-    /** All members may be outside when the first wave is due. */
     @Test
     void waves_shouldCome_whileNobodyIsInside() {
         enter();
@@ -368,6 +367,7 @@ class Q00727_HopeWithinTheDarknessTest {
 
         assertThat(steps()).containsExactly(3, 3);
         verify(stage.dungeon()).setDuration(300_000);
+        verify(stage.dungeon()).setEmptyDestroyTime(0);
     }
 
     @Test
@@ -422,6 +422,7 @@ class Q00727_HopeWithinTheDarknessTest {
         stage.kill(null, stage.last(KNIGHT));
         stage.pass(UNTIL_IT_COUNTS);
         verify(stage.dungeon()).setDuration(300_000);
+        verify(stage.dungeon()).setEmptyDestroyTime(0);
         stage.pass(Duration.ofMinutes(3));
         stage.pass(Duration.ofMinutes(8));
 

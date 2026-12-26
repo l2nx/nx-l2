@@ -40,7 +40,7 @@ import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** The course the quests take in which a party fights its way to the twins of the Hall of Suffering. */
+/** Common course of the two Hall of Suffering quests. */
 @Component
 @RequiredArgsConstructor
 public class SufferingCourse {
@@ -53,7 +53,7 @@ public class SufferingCourse {
 
     private static final int DEFEAT_THE_TWINS = 1;
 
-    /** The chests stand in a row, the best one for the fastest run first, and so do the pages. */
+    /** Consecutive ids, the fastest run's chest first; the pages 32530-0N follow the same order. */
     private static final int FIRST_CHEST = 13777;
 
     private static final int LAST_CHEST = 13786;
@@ -89,7 +89,6 @@ public class SufferingCourse {
         quest.talk(TEPIOS_IN_THE_HALL).atStep(DEFEAT_THE_TWINS).run(end::talk);
     }
 
-    /** What Tepios does for the parties that have won one of the halls. */
     @RequiredArgsConstructor
     private final class End {
         private final SufferingHall hall;
@@ -104,13 +103,14 @@ public class SufferingCourse {
             } else if (!parties.leadsParty(talk.player())) {
                 talk.open("32530-10.html");
             } else {
-                // First: whoever has the reward belongs to the run no more.
+                // Before the payout: a rewarded member is released, and the lock reaches only those still in the run.
                 Reentries.lockRunOf(tepios);
                 parties.partyOf(talk.player()).stream()
                         .filter(member -> hasPlayed(member, tepios))
                         .toList()
                         .forEach(member -> dismiss(member, tepios, chest));
                 run.endIn(tepios, TIME_TO_LEAVE);
+                run.closeOnceEmpty(tepios);
                 talk.open("32530-0" + (chest - FIRST_CHEST) + ".html");
             }
         }
@@ -126,7 +126,7 @@ public class SufferingCourse {
                     && quests.of(player, script).isStarted();
         }
 
-        /** Once: with the quest begun anew the player would still find the way back into the hall. */
+        /** Releases the player: one who begins the quest anew could otherwise come back and be paid again. */
         private void dismiss(Player player, Npc tepios, int chest) {
             if ((hall.mark() != SufferingHall.NO_MARK) && !items.has(player, hall.mark())) {
                 items.give(player, hall.mark(), 1);

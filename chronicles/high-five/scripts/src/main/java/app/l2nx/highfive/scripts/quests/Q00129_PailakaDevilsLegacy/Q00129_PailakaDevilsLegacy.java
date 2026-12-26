@@ -42,18 +42,15 @@ import java.time.Duration;
  * @author Gnacik, St3eT
  */
 public final class Q00129_PailakaDevilsLegacy implements Script {
-    // NPCs
     private static final int SURVIVOR = 32498;
     private static final int SUPPORTER = 32501;
     private static final int ADVENTURER_WHO_ENHANCES = 32508;
     private static final int ADVENTURER_WITH_THE_REWARD = 32511;
 
-    // Monsters
     private static final int KAMS = 18629;
     private static final int ALKASO = 18631;
     private static final int LEMATAN = 18633;
 
-    // Items
     private static final int SWORD = 13042;
     private static final int ENHANCED_SWORD = 13043;
     private static final int COMPLETE_SWORD = 13044;
@@ -78,7 +75,6 @@ public final class Q00129_PailakaDevilsLegacy implements Script {
 
     private static final SkillHolder VITALITY = new SkillHolder(5774, 2);
 
-    // Steps
     private static final int ENTER_PAILAKA = 1;
     /** Set by the instance script, which the link into Pailaka belongs to. */
     private static final int FIND_A_GUIDE = 2;
@@ -86,7 +82,6 @@ public final class Q00129_PailakaDevilsLegacy implements Script {
     private static final int PURGE_THE_ISLE = 3;
     private static final int RETURN_THE_SWORD = 4;
 
-    // Misc
     private static final int QUEST_ID = 129;
     private static final int TEMPLATE_ID = 44;
     private static final int MIN_LEVEL = 61;
@@ -102,7 +97,6 @@ public final class Q00129_PailakaDevilsLegacy implements Script {
 
     Q00129_PailakaDevilsLegacy(
             Reflections reflections, Quests quests, Items items, PailakaSmith smith, Casting casting) {
-        // Nothing is remembered of a visit.
         isle = reflections.of(TEMPLATE_ID, Object.class, Object::new);
         this.quests = quests;
         this.items = items;
@@ -200,7 +194,6 @@ public final class Q00129_PailakaDevilsLegacy implements Script {
                 });
     }
 
-    /** @param stage of the sword that needs this scroll */
     private void dropScroll(QuestKill kill, int scroll, int stage) {
         final Player player = kill.player();
         if ((smith.stageOf(player, kill.progress(), LEGACY) == stage) && !items.has(player, scroll)) {
@@ -222,6 +215,7 @@ public final class Q00129_PailakaDevilsLegacy implements Script {
 
         talk.progress().finish();
         isle.endIn(adventurer, FAREWELL);
+        isle.closeOnceEmpty(adventurer);
         casting.cast(adventurer, player, VITALITY);
         quests.rewardExperience(player, 10_800_000, 950_000);
         items.reward(player, PAILAKA_BRACELET, 1);

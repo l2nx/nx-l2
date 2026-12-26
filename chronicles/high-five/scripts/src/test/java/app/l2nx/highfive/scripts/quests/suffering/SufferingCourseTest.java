@@ -58,7 +58,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
-/** Two have played the hall together and stand before Tepios. */
 @ParameterizedClass(name = "{0}")
 @MethodSource("halls")
 @ExtendWith(WorldLoopExtension.class)
@@ -100,7 +99,6 @@ class SufferingCourseTest {
     private Player leader;
     private Player member;
 
-    /** Each player has a bag of their own. */
     private static final class Bags extends Items {
         private final Map<Integer, Bag> byPlayer = new HashMap<>();
 
@@ -179,7 +177,6 @@ class SufferingCourseTest {
         statics.forEach(MockedStatic::close);
     }
 
-    /** In the hall and in no party, without the quest. */
     private Player newcomer() {
         final Player player = play.player();
         final int handle = players.size() + 1;
@@ -205,7 +202,6 @@ class SufferingCourseTest {
         }
     }
 
-    /** @return the page Tepios has opened */
     private String talk(Player speaker) {
         play.talk(speaker, tepios);
         return play.pagesOf(speaker).getLast();
@@ -275,6 +271,7 @@ class SufferingCourseTest {
             assertThat(isOnTheQuest(player)).isFalse();
         }
         verify(hall).setDuration(300_000);
+        verify(hall).setEmptyDestroyTime(0);
     }
 
     @ParameterizedTest(name = "chest {0}")
@@ -374,7 +371,6 @@ class SufferingCourseTest {
         hasTheReward(member);
     }
 
-    /** The way back into the hall is open for five minutes. */
     @Test
     void end_shouldRewardOnce_alsoWhoBeginsTheQuestAnew() {
         talk(leader);

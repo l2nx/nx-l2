@@ -79,7 +79,6 @@ class Q00129_PailakaDevilsLegacyTest {
         assertThat(stage.pages()).containsExactly(offer, answer);
     }
 
-    /** Each handover and each kill twice: the second time gives nothing. */
     @Test
     void sword_shouldBeEnhancedTwice_andReturned() {
         when(stage.player.getLevel()).thenReturn(61);
@@ -88,7 +87,6 @@ class Q00129_PailakaDevilsLegacyTest {
         stage.click(SURVIVOR, "32498-04.htm");
         stage.click(SURVIVOR, "32498-05.htm");
         stage.talk(SURVIVOR);
-        // The link into Pailaka belongs to the instance script, which sets the second step.
         stage.advanceTo(2);
         stage.talk(SURVIVOR);
         stage.talk(SUPPORTER);
@@ -124,6 +122,7 @@ class Q00129_PailakaDevilsLegacyTest {
         verify(stage.quests).rewardExperience(stage.player, 10_800_000, 950_000);
         verify(stage.casting).cast(any(), eq(stage.player), eq(new SkillHolder(5774, 2)));
         verify(stage.reflection).setDuration(300_000);
+        verify(stage.reflection).setEmptyDestroyTime(0);
         assertThat(stage.pages())
                 .containsExactly(
                         "32498-02.htm",
@@ -198,7 +197,6 @@ class Q00129_PailakaDevilsLegacyTest {
         assertHeldAt(3, Map.of(COMPLETE_SWORD, 1L));
     }
 
-    /** Who was on the old quest has the sword and the step, and no stage was written down. */
     @ParameterizedTest(name = "with the sword {0}")
     @CsvSource({"13042, 18629, 13046, 32508-02.htm", "13043, 18631, 13047, 32508-04.htm"})
     void stage_shouldBeReadFromTheSword(int sword, int pirate, int scroll, String page) {
@@ -243,7 +241,6 @@ class Q00129_PailakaDevilsLegacyTest {
         assertThat(stage.pages()).containsExactly("32508-07.htm", "32511-02.htm");
     }
 
-    /** He appears only when Lematan is dead: also for who never asked for the sword. */
     @ParameterizedTest(name = "at the step {0}")
     @ValueSource(ints = {2, 3, 4})
     void reward_shouldBePaid_toWhoeverFindsTheAdventurer(int step) {

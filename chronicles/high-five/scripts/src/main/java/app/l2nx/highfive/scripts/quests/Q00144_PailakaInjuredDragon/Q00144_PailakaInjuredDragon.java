@@ -47,7 +47,6 @@ import java.util.List;
  * @author Zoey76, Mobius
  */
 public final class Q00144_PailakaInjuredDragon implements Script {
-    // NPCs
     private static final int SHAMAN = 32499;
     private static final int SUPPORTER = 32502;
     private static final int OFFICER = 32509;
@@ -55,7 +54,6 @@ public final class Q00144_PailakaInjuredDragon implements Script {
 
     private static final int LATANA = 18660;
 
-    // Items
     private static final int INSTANT_SHIELD = 13032;
     private static final int HEALING_POTION = 13033;
     private static final int SPEAR = 13052;
@@ -77,7 +75,6 @@ public final class Q00144_PailakaInjuredDragon implements Script {
             .complete(COMPLETE_SPEAR)
             .build();
 
-    // Skills
     private static final SkillHolder VITALITY = new SkillHolder(5774, 2);
     /** In the order of the links on the page of the officer: "-1" is the first one. */
     private static final List<SkillHolder> BLESSINGS = List.of(
@@ -96,13 +93,11 @@ public final class Q00144_PailakaInjuredDragon implements Script {
 
     private static final Location ENTRY = new Location(125738, -40933, -3770);
 
-    // Steps
     private static final int ENTER_PAILAKA = 1;
     private static final int FIND_THE_ORCS = 2;
     private static final int DEFEAT_LATANA = 3;
     private static final int RETURN_THE_SPEAR = 4;
 
-    // Misc
     private static final int QUEST_ID = 144;
     private static final int TEMPLATE_ID = 45;
     private static final int MIN_LEVEL = 73;
@@ -118,7 +113,6 @@ public final class Q00144_PailakaInjuredDragon implements Script {
 
     Q00144_PailakaInjuredDragon(
             Reflections reflections, Quests quests, Items items, PailakaSmith smith, Casting casting) {
-        // Nothing is remembered of a visit.
         altar = reflections.of(TEMPLATE_ID, Object.class, Object::new);
         this.quests = quests;
         this.items = items;
@@ -285,6 +279,7 @@ public final class Q00144_PailakaInjuredDragon implements Script {
         casting.cast(supporter, player, VITALITY);
         if (altar.isInside(supporter)) {
             altar.endIn(supporter, GameSettings.REFLECTION.get().closesAfter());
+            altar.closeOnceEmpty(supporter);
         }
         click.open("32512-02z.html");
     }

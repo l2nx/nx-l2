@@ -67,37 +67,30 @@ import java.util.stream.IntStream;
  * @author GKR, Mobius
  */
 public final class Q00727_HopeWithinTheDarkness implements Script {
-    // NPCs
     private static final List<Integer> WARDENS = List.of(36403, 36404, 36405, 36406, 36407, 36408, 36409, 36410, 36411);
 
-    // Monsters
     private static final Map<Integer, NpcStringId> THREATS_OF_THE_BOSSES = Map.of(
             25653, NpcStringId.I_LL_RIP_THE_FLESH_FROM_YOUR_BONES,
             25654, NpcStringId.YOU_LL_FLOUNDER_IN_DELUSION_FOR_THE_REST_OF_YOUR_LIFE,
             25655, NpcStringId.THERE_IS_NO_ESCAPE_FROM_THIS_PLACE);
     private static final int[] BOSSES = {25653, 25654, 25655};
-    /** The bosses and those who follow them. */
     private static final int[] INVADERS = {25653, 25654, 25655, 25656, 25657, 25658};
 
-    // Item
     private static final int KNIGHTS_EPAULETTE = 9912;
 
-    /** What the template calls the waves: first their bosses, then those who follow. */
+    /** Spawn group names in the instance templates. */
     private static final List<String> BOSSES_OF_THE_WAVES = List.of("bosses_1", "bosses_2", "bosses_3");
 
     private static final List<String> FOLLOWERS_OF_THE_WAVES =
             List.of("monsters_first_wave", "monsters_second_wave", "monsters_third_wave");
 
     private static final Location ENTRANCE = new Location(48163, -12195, -9140);
-    /** The knight, the ranger, the mage and the warrior. */
     private static final String INVESTIGATORS = "victims";
 
-    // Steps
     private static final int RESCUE_THE_INVESTIGATORS = 1;
     private static final int INSIDE = 2;
     private static final int INVESTIGATORS_ARE_SAFE = 3;
 
-    // Misc
     private static final int FIRST_TEMPLATE = 80;
     private static final int MIN_LEVEL = 80;
     private static final int REACH_OF_THE_LEADER = 1_000;
@@ -164,12 +157,11 @@ public final class Q00727_HopeWithinTheDarkness implements Script {
                     .accept("CastleWarden-05.htm");
             quest.talk(warden).atAnyStep().run(this::talk);
             quest.link(warden, "CastleWarden-14.html").atAnyStep().open();
-            // It stands on the warden's own page too, where everybody can follow it.
+            // Not a quest link: the warden's own page has it too, so anybody can follow it.
             on.npc(warden).link("enter", this::enter);
         }
 
-        investigators.register(
-                on, dungeons, fallen -> dungeons.around(fallen).of(fallen).setStage(Stage.LOST));
+        investigators.register(on, dungeons, this::lose);
         dungeons.npc(on, Investigators.ids()).firstTalk(this::greet).talk(this::leave);
         dungeons.npc(on, BOSSES)
                 .spawn(boss -> speech.say(boss, THREATS_OF_THE_BOSSES.get(boss.getId())))
@@ -217,7 +209,7 @@ public final class Q00727_HopeWithinTheDarkness implements Script {
         dungeon.of(leader).setOutside(outside);
         final int run = leader.getInstanceId();
         dungeon.timers(leader).after(UNTIL_THE_FIRST_WAVE, () -> {
-            // Nobody may be inside at this moment, so the waves hang on the first who comes.
+            // Nobody may be inside by now, so the waves are tied to the knight, not to a player.
             final Npc knight = dungeon.spawnGroup(run, INVESTIGATORS).getFirst();
             sendBosses(knight, 0);
         });
@@ -308,6 +300,12 @@ public final class Q00727_HopeWithinTheDarkness implements Script {
         return wave == (BOSSES_OF_THE_WAVES.size() - 1);
     }
 
+    private void lose(Npc fallen) {
+        final ReflectionScope<Defence> dungeon = dungeons.around(fallen);
+        dungeon.of(fallen).setStage(Stage.LOST);
+        dungeon.closeOnceEmpty(fallen);
+    }
+
     private void invaderDied(Npc invader) {
         dungeons.around(invader).timers(invader).after(UNTIL_A_DEATH_COUNTS, () -> winWhenAllAreDead(invader));
     }
@@ -321,6 +319,7 @@ public final class Q00727_HopeWithinTheDarkness implements Script {
 
         defence.setStage(Stage.WON);
         dungeon.endIn(invader, TIME_TO_LEAVE);
+        dungeon.closeOnceEmpty(invader);
         investigators.thank(invader, dungeon);
         for (Player fighter : dungeons.fightersBeside(invader)) {
             final QuestProgress progress = quests.of(fighter, getClass());
