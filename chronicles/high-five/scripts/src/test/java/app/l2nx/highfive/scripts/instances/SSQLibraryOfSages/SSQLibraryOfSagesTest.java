@@ -23,7 +23,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -76,10 +75,10 @@ class SSQLibraryOfSagesTest {
     private final Instance reflection = mock(Instance.class);
     private final Life life = Lives.begin();
     private final List<Npc> elcadias = new ArrayList<>();
+    private final List<Npc> listed = new ArrayList<>();
     private int fromTheLast;
     private FixedClockBinding clock;
     private MockedStatic<InstanceManager> instances;
-    private MockedStatic<World> world;
     private ScriptPlay play;
     private Player player;
 
@@ -94,9 +93,10 @@ class SSQLibraryOfSagesTest {
         when(manager.lifeOf(LIBRARY)).thenReturn(life);
         when(reflection.getId()).thenReturn(LIBRARY);
         when(reflection.getTemplateId()).thenReturn(TEMPLATE);
+        when(reflection.getNpc(ELCADIA))
+                .thenAnswer(_ -> listed.stream().findFirst().orElse(null));
         instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
-        world = mockStatic(World.class);
 
         play = new ScriptPlay(new SSQLibraryOfSages(new Reflections(), ScriptPlay.timers(), spawns, movements, speech));
         player = play.player();
@@ -120,7 +120,6 @@ class SSQLibraryOfSagesTest {
     @AfterEach
     void tearDown() {
         play.close();
-        world.close();
         instances.close();
         clock.close();
     }
@@ -234,17 +233,14 @@ class SSQLibraryOfSagesTest {
     }
 
     private Npc appear() {
-        final int handle = 500 + elcadias.size();
         final Npc elcadia = inside(ELCADIA);
-        when(elcadia.getObjectId()).thenReturn(handle);
-        world.when(() -> World.findObject(handle)).thenReturn(elcadia);
         elcadias.add(elcadia);
+        listed.add(elcadia);
         return elcadia;
     }
 
     private void vanish(Npc npc) {
-        final int handle = npc.getObjectId();
-        world.when(() -> World.findObject(handle)).thenReturn(null);
+        listed.remove(npc);
         Lives.end(npc);
     }
 

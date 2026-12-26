@@ -23,7 +23,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -70,14 +69,10 @@ public final class SSQLibraryOfSages implements Script {
     private final Movements movements;
     private final Speech speech;
 
-    private final ReflectionScope<Run> library;
-
-    private static final class Run {
-        private int elcadia;
-    }
+    private final ReflectionScope<Object> library;
 
     SSQLibraryOfSages(Reflections reflections, Timers timers, Spawns spawns, Movements movements, Speech speech) {
-        library = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        library = reflections.of(TEMPLATE_ID, Object.class, Object::new);
         this.timers = timers;
         this.spawns = spawns;
         this.movements = movements;
@@ -107,7 +102,6 @@ public final class SSQLibraryOfSages implements Script {
 
     private void bringElcadia(Player player) {
         final Npc elcadia = spawns.spawn(ELCADIA, player.getLocation(), player.getInstanceId());
-        library.of(player).elcadia = elcadia.getObjectId();
         timers.with(elcadia, player)
                 .every(Duration.ofSeconds(3), Duration.ofSeconds(10), () -> accompany(elcadia, player));
     }
@@ -130,7 +124,8 @@ public final class SSQLibraryOfSages implements Script {
     }
 
     private void withElcadia(WorldObject inside, Consumer<Npc> action) {
-        if (World.findObject(library.of(inside).elcadia) instanceof Npc elcadia) {
+        final Npc elcadia = library.find(inside, ELCADIA);
+        if (elcadia != null) {
             action.accept(elcadia);
         }
     }

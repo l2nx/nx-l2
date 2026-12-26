@@ -27,7 +27,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -207,8 +206,6 @@ public final class SSQMonasteryOfSilence implements Script {
     private record TombGuard(int guardian, Location place, int slave, List<Location> slavePlaces) {}
 
     private static final class Run {
-        private int elcadia;
-
         private int deadGuardiansOfTheSeal;
         private int deadGuardiansOfTheTomb;
         /** {@code null} until the movie before Etis is shown. */
@@ -318,7 +315,6 @@ public final class SSQMonasteryOfSilence implements Script {
 
     private void bringElcadia(Player player) {
         final Npc elcadia = spawns.spawn(ELCADIA, placeOf(player), player.getInstanceId());
-        monastery.of(player).elcadia = elcadia.getObjectId();
         final TimerScope company = timers.with(elcadia, player);
         company.every(Duration.ofSeconds(5), () -> runAfter(elcadia, player));
         company.every(Duration.ofSeconds(10), () -> speakOfTheQuests(elcadia, player));
@@ -452,7 +448,8 @@ public final class SSQMonasteryOfSilence implements Script {
     }
 
     private void withElcadia(WorldObject inside, Consumer<Npc> action) {
-        if (World.findObject(monastery.of(inside).elcadia) instanceof Npc elcadia) {
+        final Npc elcadia = monastery.find(inside, ELCADIA);
+        if (elcadia != null) {
             action.accept(elcadia);
         }
     }

@@ -26,7 +26,6 @@ import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -121,7 +120,6 @@ class SSQMonasteryOfSilenceTest {
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private int fromTheLast;
     private FixedClockBinding clock;
-    private MockedStatic<World> world;
     private MockedStatic<Doors> doors;
     private MockedStatic<Q10295_SevenSignsSolinasTomb> tombQuest;
     private MockedStatic<Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal> etisQuest;
@@ -136,7 +134,6 @@ class SSQMonasteryOfSilenceTest {
                 new SystemGameClock(Clock.fixed(WorldLoopExtension.WALL_START, ZoneOffset.UTC)), () -> dice);
         final MockedStatic<InstanceManager> instances = mocked(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
-        world = mocked(World.class);
         doors = mocked(Doors.class);
         tombQuest = mocked(Q10295_SevenSignsSolinasTomb.class);
         etisQuest = mocked(Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.class);
@@ -176,6 +173,11 @@ class SSQMonasteryOfSilenceTest {
         when(reflection.getTemplateId()).thenReturn(TEMPLATE);
         when(reflection.getDoor(anyInt()))
                 .thenAnswer(call -> doorsById.computeIfAbsent(call.getArgument(0), _ -> mock(Door.class)));
+        when(reflection.getNpc(ELCADIA))
+                .thenAnswer(_ -> spawned.stream()
+                        .filter(npc -> npc.getId() == ELCADIA)
+                        .findFirst()
+                        .orElse(null));
         when(run.getAliveNpcs(ETIS))
                 .thenAnswer(_ -> spawned.stream()
                         .filter(npc -> (npc.getId() == ETIS) && !npc.isDead())
@@ -622,17 +624,13 @@ class SSQMonasteryOfSilenceTest {
     }
 
     private Npc appear(int npcId) {
-        final int handle = 500 + spawned.size();
         final Npc npc = inside(npcId);
-        when(npc.getObjectId()).thenReturn(handle);
-        world.when(() -> World.findObject(handle)).thenReturn(npc);
         spawned.add(npc);
         return npc;
     }
 
     private void vanish(Npc npc) {
-        final int handle = npc.getObjectId();
-        world.when(() -> World.findObject(handle)).thenReturn(null);
+        spawned.remove(npc);
         Lives.end(npc);
     }
 
