@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ServerLineShown;
+import app.l2nx.highfive.communityboard.view.BoardClosed;
 import app.l2nx.highfive.communityboard.view.BoardShown;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -62,6 +63,7 @@ import org.mockito.ArgumentCaptor;
 class TransmogTest {
     private static final int ZUMZI = 900_009;
     private static final String BOARD = "900009-03.html";
+    private static final String NO_LOOKS = "900009-02.html";
     private static final Path PAGES = Path.of("data/scripts/custom/Transmog");
     private static final Pattern LOOK =
             Pattern.compile("action=\"bypass Script Transmog look (\\d+)\">Look (\\d+)</a>");
@@ -199,9 +201,12 @@ class TransmogTest {
                     "BACK",
                     "HAIR",
                     "HAIR2",
-                    "HAIRALL"
+                    "HAIRALL",
+                    "ALLDRESS"
                 })
-        void part_shouldOpenItsLooksOnTheBoard(BodyPart part) {
+        void part_shouldHaveALink_andOpenItsLooksOnTheBoard(BodyPart part) throws IOException {
+            assertThat(Files.readString(PAGES.resolve("900009-01.html")))
+                    .contains("<a action=\"bypass Script Transmog " + part + "\">");
             collected(part, 1);
 
             click(part.name());
@@ -215,18 +220,52 @@ class TransmogTest {
         void part_shouldSayThatThereIsNothing_withoutALook() {
             click("CHEST");
 
-            assertThat(play.pagesOf(player)).containsExactly("900009-02.html");
+            assertThat(play.pagesOf(player)).containsExactly(NO_LOOKS);
             verify(player, never()).tell(isA(BoardShown.class));
+        }
+
+        @Test
+        void remove_shouldTakeOffTheOnlyLook_whenItsItemIsGone() throws IOException {
+            assertThat(Files.readString(PAGES.resolve(NO_LOOKS)))
+                    .contains("<a action=\"bypass Script Transmog remove\">Remove Transmog</a>");
+            when(looks.remove(player, BodyPart.LEGS)).thenReturn(new Outcome(Result.REMOVED, look(7)));
+
+            click("LEGS", "remove");
+
+            verify(player)
+                    .tell(ServerTextShown.builder(ScriptText.TRANSMOG_REMOVED)
+                            .text("Look 7")
+                            .build());
+            assertThat(play.pagesOf(player)).containsExactly(NO_LOOKS, NO_LOOKS);
+        }
+
+        @Test
+        void part_shouldCloseTheBoardOfThePreviousPart_withoutALook() {
+            collected(BodyPart.CHEST, 1);
+            when(looks.remove(player, BodyPart.LEGS)).thenReturn(new Outcome(Result.UNCHANGED, null));
+            click("CHEST");
+            verify(player, never()).tell(BoardClosed.INSTANCE);
+
+            click("LEGS");
+
+            verify(player).tell(BoardClosed.INSTANCE);
+            assertThat(play.pagesOf(player)).containsExactly(NO_LOOKS);
+
+            click("remove");
+
+            verify(looks).remove(player, BodyPart.LEGS);
         }
 
         @ParameterizedTest
         @CsvSource({
             "16, 1, 1, 1, 16",
             "17, 1, 2, 1, 16",
-            "17, 2, 2, 16, 17",
-            "32, 2, 2, 16, 31",
-            "33, 2, 3, 16, 31",
-            "33, 3, 3, 32, 33",
+            "17, 2, 2, 17, 17",
+            "32, 1, 2, 1, 16",
+            "32, 2, 2, 17, 32",
+            "33, 1, 3, 1, 16",
+            "33, 2, 3, 17, 32",
+            "33, 3, 3, 33, 33",
         })
         void next_shouldTurnToThePage(int collected, int page, int pages, int first, int last) {
             collected(BodyPart.CHEST, collected);
@@ -243,7 +282,7 @@ class TransmogTest {
 
             click("CHEST", "next", "next");
 
-            assertBoard("Transmog (2 of 2)", 16, 17);
+            assertBoard("Transmog (2 of 2)", 17, 17);
         }
 
         @Test
@@ -251,7 +290,7 @@ class TransmogTest {
             collected(BodyPart.CHEST, 33);
 
             click("CHEST", "next", "next", "previous");
-            assertBoard("Transmog (2 of 3)", 16, 31);
+            assertBoard("Transmog (2 of 3)", 17, 32);
 
             click("previous", "previous");
             assertBoard("Transmog (1 of 3)", 1, 16);
@@ -282,7 +321,7 @@ class TransmogTest {
         }
 
         private void assertSamePageAgain() {
-            assertBoard("Transmog (2 of 3)", 16, 31);
+            assertBoard("Transmog (2 of 3)", 17, 32);
         }
 
         @Test
@@ -290,20 +329,20 @@ class TransmogTest {
             for (int place = 1; place <= 16; place++) {
                 click("look " + place);
 
-                verify(looks).give(player, BodyPart.CHEST, 15 + place);
+                verify(looks).give(player, BodyPart.CHEST, 16 + place);
             }
             assertSamePageAgain();
         }
 
         @Test
         void look_shouldNameTheNewLook() {
-            when(looks.give(player, BodyPart.CHEST, 16)).thenReturn(new Outcome(Result.GIVEN, look(16)));
+            when(looks.give(player, BodyPart.CHEST, 17)).thenReturn(new Outcome(Result.GIVEN, look(17)));
 
             click("look 1");
 
             verify(player)
                     .tell(ServerTextShown.builder(ScriptText.TRANSMOG_SET)
-                            .text("Look 16")
+                            .text("Look 17")
                             .build());
             assertSamePageAgain();
         }
@@ -326,7 +365,7 @@ class TransmogTest {
                 value = Result.class,
                 names = {"NOTHING_WORN", "NOT_PAID", "UNCHANGED"})
         void outcome_shouldOnlySayThatNothingIsWorn(Result result) {
-            when(looks.give(player, BodyPart.CHEST, 16)).thenReturn(new Outcome(result, null));
+            when(looks.give(player, BodyPart.CHEST, 17)).thenReturn(new Outcome(result, null));
             when(looks.remove(player, BodyPart.CHEST)).thenReturn(new Outcome(result, null));
 
             click("look 1", "remove");

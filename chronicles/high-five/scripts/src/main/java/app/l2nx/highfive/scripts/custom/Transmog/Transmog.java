@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.custom.Transmog;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ServerLineShown;
+import app.l2nx.highfive.communityboard.view.BoardClosed;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -67,7 +68,8 @@ public final class Transmog implements Script {
             BodyPart.BACK,
             BodyPart.HAIR,
             BodyPart.HAIR2,
-            BodyPart.HAIRALL);
+            BodyPart.HAIRALL,
+            BodyPart.ALLDRESS);
 
     private final CollectedLooks looks;
 
@@ -134,19 +136,20 @@ public final class Transmog implements Script {
     }
 
     private void open(Click click, BodyPart part, int page) {
+        final Board board = boards.of(click.player());
+        board.part = part;
         final List<Look> collected = looks.of(click.player(), part);
         if (collected.isEmpty()) {
+            // The board may still show another part, and its links would act on this one.
+            click.player().tell(BoardClosed.INSTANCE);
             click.open("900009-02.html");
             return;
         }
 
         final int pages = Math.ceilDiv(collected.size(), PLACES);
-        final Board board = boards.of(click.player());
-        board.part = part;
         board.page = Math.clamp(page, 1, pages);
-        // Later pages start one look early, so with 32, 48, ... looks the last one is on no page.
         board.looks = collected.stream()
-                .skip(Math.max(0, (board.page - 1) * PLACES - 1))
+                .skip((board.page - 1L) * PLACES)
                 .limit(PLACES)
                 .toList();
         click.openOnBoard(
