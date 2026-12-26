@@ -294,12 +294,19 @@ public class AdminSpawn implements IAdminCommandHandler {
     }
 
     /**
+     * A raid boss comes once, whatever respawn its spawn has.
      * @return {@code false} when nobody came, as for the template of a pet, a decoy or a trap; the spawn is not in the table then
      */
     private static boolean bring(Spawn spawn) {
         spawn.init();
         if (spawn.getLastSpawn() == null) {
             return false;
+        }
+
+        if (spawn.getTemplate().isType("RaidBoss")) {
+            spawn.stopRespawn();
+            // The NPC info windows promise a respawn by the delay alone.
+            spawn.setRespawnDelay(0);
         }
 
         SpawnTable.getInstance().addSpawn(spawn);
@@ -606,12 +613,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                 return;
             }
 
-            if (template.isType("RaidBoss")) {
-                spawn.setRespawnMinDelay(43200);
-                spawn.setRespawnMaxDelay(129600);
-                RaidBossSpawnManager.getInstance()
-                        .addNewSpawn(spawn, 0, template.getBaseHpMax(), template.getBaseMpMax());
-            } else if (!bring(spawn)) {
+            if (!bring(spawn)) {
                 activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
                 return;
             }

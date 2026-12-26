@@ -101,6 +101,7 @@ class AdminSpawnTest {
         final int npcId = template.getId();
         final Npc npc = spawnedNpcs.get(template);
         when(spawn.getId()).thenReturn(npcId);
+        when(spawn.getTemplate()).thenReturn(template);
         when(spawn.getLastSpawn()).thenReturn(npc);
     });
 
@@ -719,32 +720,25 @@ class AdminSpawnTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"admin_spawn 25001", "admin_spawn 25001 1"})
-    void spawn_shouldHandARaidBossToItsManager(String command) {
-        final NpcTemplate boss = raidBossTemplate();
-        when(boss.getBaseHpMax()).thenReturn(500f);
-        when(boss.getBaseMpMax()).thenReturn(200f);
-
-        command(command);
-
-        final Spawn spawn = onlySpawn();
-        verify(spawn).setRespawnMinDelay(43_200);
-        verify(spawn).setRespawnMaxDelay(129_600);
-        verify(raidBosses).addNewSpawn(spawn, 0, 500, 200);
-        verify(spawn, never()).init();
-        verifyNoInteractions(spawnTable);
-        verify(player).sendSysMessage("Created Greyclaw Kutus on 7");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"admin_spawnat 25001 1 2 3", "admin_circlespawn 25001 1 100"})
-    void spawnAtAPlace_shouldBringARaidBoss_whenItsManagerDoesNotKnowIt(String command) {
+    @ValueSource(
+            strings = {
+                "admin_spawn 25001",
+                "admin_spawn 25001 1 90",
+                "admin_spawnat 25001 1 2 3",
+                "admin_circlespawn 25001 1 100",
+                "admin_circlespawn 25001 1 100 90 true"
+            })
+    void spawn_shouldBringARaidBossOnce_whenItsManagerDoesNotKnowIt(String command) {
         raidBossTemplate();
 
         command(command);
 
-        verify(onlySpawn()).init();
-        verify(spawnTable).addSpawn(onlySpawn());
+        final Spawn spawn = onlySpawn();
+        final InOrder steps = inOrder(spawn);
+        steps.verify(spawn).init();
+        steps.verify(spawn).stopRespawn();
+        steps.verify(spawn).setRespawnDelay(0);
+        verify(spawnTable).addSpawn(spawn);
         verify(raidBosses, never()).addNewSpawn(any(), anyLong(), anyDouble(), anyDouble());
     }
 
