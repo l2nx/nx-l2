@@ -53,8 +53,11 @@ import app.l2nx.highfive.minigame.view.MatchLeft;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchPointsShown;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shop.Points;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -172,11 +175,6 @@ public class KrateiArena {
     public List<Location> getWatcherLoc() {
         WorldPartition.assertOwner();
         return Collections.unmodifiableList(watcherLoc);
-    }
-
-    public List<KrateisReward> getRewards() {
-        WorldPartition.assertOwner();
-        return Collections.unmodifiableList(rewards);
     }
 
     public StatSet getParams() {
@@ -369,24 +367,34 @@ public class KrateiArena {
             watchers.clear();
         }
 
-        if (!players.isEmpty()) {
-            try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
-                for (Player player : participants) {
-                    respawnEffects(player);
-                    player.teleToLocation(-70381, -70937, -1428, 0, true);
-                    KrateiCube.leave(player);
-                    player.tell(MatchLeft.INSTANCE);
-                    RestartPoints.reopen(player);
-                }
-            }
-
-            checkRewardPlayers();
-        }
-
+        final Map<Player, Integer> ranking = getParticipants();
         players.clear();
         battleNow = false;
         activeNow = false;
         KrateisCubeManager.getInstance().setIsActivate(false);
+
+        // Before anybody is moved: who registers for the next match while waiting for the way out stays registered.
+        ranking.keySet().forEach(KrateiCube::leave);
+        final MatchScoresShown scores = MatchScoresShown.of(MatchPhase.BEGINS, ranking);
+        dueTo(ranking).forEach((player, due) -> {
+            // Not the player's piece: finish() at death would move them out still alive, leaving the body unraised.
+            MassWork.run(Kind.CROWD, () -> moveOut(player, scores));
+            if (due > 0) {
+                MassWork.run(Kind.CROWD, player, () -> reward(player, due));
+            }
+        });
+    }
+
+    private void moveOut(Player player, MatchScoresShown scores) {
+        if (!player.isOnline()) {
+            return;
+        }
+
+        respawnEffects(player);
+        player.teleToLocation(-70381, -70937, -1428, 0, true);
+        player.tell(MatchLeft.INSTANCE);
+        RestartPoints.reopen(player);
+        player.tell(scores);
     }
 
     private void changeWatchers() {
@@ -548,71 +556,60 @@ public class KrateiArena {
         player.broadcastUserInfo();
     }
 
-    private void checkRewardPlayers() {
-        final int participantCount = players.size();
-        final Map<Player, Integer> ranking = getParticipants();
-        final MatchScoresShown scores = MatchScoresShown.of(MatchPhase.BEGINS, ranking);
-        double dif = 0.05;
-        int pos = 0;
-        for (Player ranked : ranking.keySet()) {
-            final KrateiCubePlayer pl = players.get(ranked);
-            if (pl.getPlayer() != null) {
-                pos++;
-                pl.getPlayer().tell(scores);
+    private Map<Player, Integer> dueTo(Map<Player, Integer> ranking) {
+        final Map<Player, Integer> due = new LinkedHashMap<>();
+        double share = 0.05;
+        int position = 0;
+        for (Map.Entry<Player, Integer> ranked : ranking.entrySet()) {
+            position++;
+            final int points = ranked.getValue();
+            int count = 0;
+            if (points >= getParams().getInt("minPoints")) {
+                count = (int) (points * share * (1.0 + ((ranking.size() / position) * 0.04)));
+                share -= 0.0016;
+            }
 
-                if (pl.getPoints() >= getParams().getInt("minPoints")) {
-                    final int count = (int) (pl.getPoints() * dif * (1.0 + ((participantCount / pos) * 0.04)));
-                    dif -= 0.0016;
-                    if (count > 0) {
-                        final int exp = count * getParams().getInt("expModifier");
-                        final int sp = count * getParams().getInt("spModifier");
-                        pl.getPlayer().addExpAndSp(exp, sp);
-                        if (!getRewards().isEmpty()) {
-                            for (KrateisReward reward : getRewards()) {
-                                if (reward != null) {
-                                    long amount = reward.allowMidifier() ? count : reward.amount();
-                                    if (reward.id() == -100) {
-                                        if ((PcCafePoints.of(pl.getPlayer()) + amount)
-                                                > GameSettings.PC_CAFE.get().mostPoints()) {
-                                            amount = GameSettings.PC_CAFE.get().mostPoints()
-                                                    - PcCafePoints.of(pl.getPlayer());
-                                        }
+            due.put(ranked.getKey(), count);
+        }
 
-                                        final MessageShownBuilder sm =
-                                                MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
-                                        sm.number((int) amount);
-                                        pl.getPlayer().tell(sm.build());
-                                        PcCafePoints.set(
-                                                pl.getPlayer(), (int) (PcCafePoints.of(pl.getPlayer()) + amount));
-                                        pl.getPlayer()
-                                                .tell(new PcCafePointsShown(
-                                                        PcCafePoints.of(pl.getPlayer()), (int) amount, 1));
-                                    } else if (reward.id() == -200) {
-                                        if (pl.getPlayer().getClan() != null) {
-                                            pl.getPlayer().getClan().addReputationScore((int) amount);
-                                        }
-                                    } else if (reward.id() == -300) {
-                                        Fame.set(pl.getPlayer(), (int) (Fame.of(pl.getPlayer()) + amount));
-                                        final MessageShownBuilder sm =
-                                                MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION);
-                                        sm.number((int) amount);
-                                        pl.getPlayer().tell(sm.build());
-                                        pl.getPlayer().updateUserInfo();
-                                    } else if (reward.id() > 0) {
-                                        Items.grant(
-                                                ItemProcessType.REWARD,
-                                                pl.getPlayer(),
-                                                reward.id(),
-                                                amount,
-                                                pl.getPlayer());
-                                    }
-                                }
-                            }
-                        }
-                    }
+        return due;
+    }
+
+    private void reward(Player player, int due) {
+        player.addExpAndSp(
+                due * getParams().getInt("expModifier"), due * getParams().getInt("spModifier"));
+        for (KrateisReward reward : rewards) {
+            give(player, reward.id(), reward.allowMidifier() ? due : reward.amount());
+        }
+    }
+
+    private static void give(Player player, int rewardId, long amount) {
+        switch (Points.of(rewardId)) {
+            case PC_CAFE -> givePcCafePoints(player, amount);
+            case CLAN_REPUTATION -> {
+                if (player.getClan() != null) {
+                    player.getClan().addReputationScore((int) amount);
                 }
             }
+            case FAME -> {
+                Fame.set(player, (int) (Fame.of(player) + amount));
+                player.tell(MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION)
+                        .number((int) amount)
+                        .build());
+                player.updateUserInfo();
+            }
+            case null -> Items.grant(ItemProcessType.REWARD, player, rewardId, amount, player);
         }
+    }
+
+    private static void givePcCafePoints(Player player, long amount) {
+        final int before = PcCafePoints.of(player);
+        final int given = (int) Math.min(amount, GameSettings.PC_CAFE.get().mostPoints() - before);
+        player.tell(MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS)
+                .number(given)
+                .build());
+        PcCafePoints.set(player, before + given);
+        player.tell(new PcCafePointsShown(PcCafePoints.of(player), given, 1));
     }
 
     public void addPoints(Player player, boolean isPlayer) {

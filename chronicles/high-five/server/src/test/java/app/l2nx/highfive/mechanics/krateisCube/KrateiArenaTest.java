@@ -34,15 +34,24 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.KrateiCube;
+import app.l2nx.highfive.minigame.view.MatchLeft;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
+import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +62,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
@@ -64,6 +74,9 @@ class KrateiArenaTest {
     private static final Location WAITING = new Location(1, 2, 3);
     private static final Location BATTLE = new Location(4, 5, 6);
     private static final Duration MATCH = Duration.ofMinutes(20);
+    private static final double EXP = 1800;
+    private static final double SP = 180;
+    private static final int COINS = 13067;
 
     private MockedStatic<SpawnTable> spawnTables;
     private MockedStatic<KrateisCubeManager> managers;
@@ -125,23 +138,19 @@ class KrateiArenaTest {
 
         @Test
         void removePlayer_shouldOpenTheWayToTownAgain_whenTheMatchHasStarted() {
-            final AccessLevel access = mock(AccessLevel.class);
-            when(access.allowFixedRes()).thenReturn(true);
             final Player player = fallen();
-            when(player.getAccessLevel()).thenReturn(access);
+            mayReviveAnywhere(player);
             final KrateiArena arena = arenaWith(player, player());
 
-            final Set<RestartPoint> actual;
             try (MockedStatic<Health> _ = mockStatic(Health.class)) {
-                actual = WorldLoopExtension.callInPass(() -> {
+                WorldLoopExtension.runInPass(() -> {
                     gather(arena);
                     arena.startEvent();
                     arena.removePlayer(player);
-                    return RestartPoints.offer(player).restartPoints();
                 });
             }
 
-            assertThat(actual).contains(RestartPoint.TOWN);
+            assertThat(restartPointsOf(player)).contains(RestartPoint.TOWN);
 
             WorldLoopExtension.passAfter(MATCH);
         }
@@ -290,6 +299,204 @@ class KrateiArenaTest {
             }
             assertThat(world.timers(TimeBase.GAME).size()).isEqualTo(idleTimers);
         }
+
+        @Test
+        void endEvent_shouldMoveAndRewardEverybodyInTheirTurn_whenAnotherCrowdHasTheTime() {
+            final Player best = player();
+            final Player second = player();
+            final KrateiArena arena = arenaWith(second, best);
+            fight(arena, Map.of(best, 100, second, 60));
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(arena::endEvent);
+
+                verifyStillInside(best);
+                verifyStillInside(second);
+
+                others.end();
+            }
+
+            final InOrder order = inOrder(best, second);
+            verifyMovedOut(order, best);
+            order.verify(best).addExpAndSp(5 * EXP, 5 * SP);
+            verifyMovedOut(order, second);
+            order.verify(second).addExpAndSp(3 * EXP, 3 * SP);
+        }
+
+        @Test
+        void endEvent_shouldRaiseAndMoveOutOnce_whoDiesWhileWaiting() {
+            final Player player = player();
+            final KrateiArena arena = arenaWith(player, player());
+            fight(arena, Map.of(player, 100));
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    arena.endEvent();
+                    MassWork.finish(player);
+                    when(player.isDead()).thenReturn(true);
+                });
+                verifyNeverMovedOut(player);
+
+                others.end();
+            }
+
+            final InOrder order = inOrder(player);
+            order.verify(player).addExpAndSp(5 * EXP, 5 * SP);
+            order.verify(player).doRevive(100.);
+            verifyMovedOut(order, player);
+            verify(player).addExpAndSp(anyDouble(), anyDouble());
+        }
+
+        @Test
+        void endEvent_shouldRewardOnceAndNotMove_whoLeavesTheGameWhileWaiting() {
+            final Player player = player();
+            final KrateiArena arena = arenaWith(player, player());
+            fight(arena, Map.of(player, 100));
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    arena.endEvent();
+                    MassWork.finish(player);
+                    when(player.isOnline()).thenReturn(false);
+                });
+
+                others.end();
+            }
+
+            verify(player).addExpAndSp(5 * EXP, 5 * SP);
+            verifyNeverMovedOut(player);
+        }
+
+        @Test
+        void endEvent_shouldKeepTheRegistrationForTheNextMatch_whenMadeWhileWaiting() {
+            final Player player = player();
+            final KrateiArena arena = arenaWith(player, player());
+            WorldLoopExtension.runInPass(() -> gather(arena));
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    arena.endEvent();
+                    assertThat(arena.addRegisterPlayer(player)).isTrue();
+                });
+
+                others.end();
+            }
+
+            verifyMovedOut(inOrder(player), player);
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(KrateiCube.arenaOf(player)).isSameAs(arena));
+        }
+
+        @Test
+        void endEvent_shouldOpenTheWayToTownAgain_withTheTurnOfThePlayer() {
+            final Player player = fallen();
+            mayReviveAnywhere(player);
+            final KrateiArena arena = arenaWith(player, player());
+
+            try (MockedStatic<Health> _ = mockStatic(Health.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    gather(arena);
+                    arena.startEvent();
+                });
+            }
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(arena::endEvent);
+                assertThat(restartPointsOf(player)).doesNotContain(RestartPoint.TOWN);
+
+                others.end();
+            }
+
+            assertThat(restartPointsOf(player)).contains(RestartPoint.TOWN);
+        }
+
+        @ParameterizedTest(name = "at least {0} points: {1} for the fourth")
+        @CsvSource({"1, 2", "50, 0"})
+        void endEvent_shouldRewardByRankAndPoints_tiesInTheOrderOfRegistration(int leastPoints, int dueToTheFourth) {
+            final Player fifth = player();
+            final Player second = player();
+            final Player third = player();
+            final Player fourth = player();
+            final Player first = player();
+            final KrateiArena arena = arenaWith(fifth, second, third, fourth, first);
+            WorldLoopExtension.runInPass(() -> arena.getParams().set("minPoints", leastPoints));
+            fight(arena, Map.of(first, 110, second, 60, third, 60, fourth, 49, fifth, 10));
+
+            WorldLoopExtension.runInPass(arena::endEvent);
+
+            verifyRewarded(first, 6);
+            verifyRewarded(second, 3);
+            verifyRewarded(third, 2);
+            verifyRewarded(fourth, dueToTheFourth);
+            verifyRewarded(fifth, 0);
+        }
+
+        @Test
+        void endEvent_shouldGiveEachKindOfReward() {
+            final Player player = player();
+            final Clan clan = mock(Clan.class);
+            when(player.getClan()).thenReturn(clan);
+            final KrateiArena arena = arenaWith(player, player());
+            WorldLoopExtension.runInPass(() -> {
+                arena.setReward(reward(COINS, 1, true));
+                arena.setReward(reward(-100, 7, false));
+                arena.setReward(reward(-200, 1, true));
+                arena.setReward(reward(-300, 9, false));
+            });
+            fight(arena, Map.of(player, 100));
+
+            try (MockedStatic<Items> items = mockStatic(Items.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    arena.endEvent();
+                    assertThat(PcCafePoints.of(player)).isEqualTo(7);
+                    assertThat(Fame.of(player)).isEqualTo(9);
+                });
+
+                items.verify(() -> Items.grant(ItemProcessType.REWARD, player, COINS, 5, player));
+            }
+            verify(clan).addReputationScore(5);
+        }
+
+        private static void fight(KrateiArena arena, Map<Player, Integer> points) {
+            WorldLoopExtension.runInPass(() -> {
+                gather(arena);
+                points.forEach((player, earned) -> {
+                    for (int point = 0; point < earned; point++) {
+                        arena.addPoints(player, false);
+                    }
+                    clearInvocations(player);
+                });
+            });
+        }
+
+        private static KrateisReward reward(int id, long amount, boolean byPoints) {
+            return KrateisReward.builder()
+                    .id(id)
+                    .amount(amount)
+                    .allowMidifier(byPoints)
+                    .build();
+        }
+
+        private static void verifyRewarded(Player player, int due) {
+            if (due == 0) {
+                verify(player, never()).addExpAndSp(anyDouble(), anyDouble());
+            } else {
+                verify(player).addExpAndSp(due * EXP, due * SP);
+            }
+        }
+
+        private static void verifyStillInside(Player player) {
+            verifyNeverMovedOut(player);
+            verify(player, never()).addExpAndSp(anyDouble(), anyDouble());
+        }
+
+        private static void verifyMovedOut(InOrder order, Player player) {
+            order.verify(player).teleToLocation(-70381, -70937, -1428, 0, true);
+            order.verify(player).tell(MatchLeft.INSTANCE);
+        }
+
+        private static void verifyNeverMovedOut(Player player) {
+            verify(player, never()).teleToLocation(anyInt(), anyInt(), anyInt(), anyInt(), anyBoolean());
+        }
     }
 
     @Nested
@@ -429,6 +636,9 @@ class KrateiArenaTest {
         params.set("watcherRotationTime", 20);
         params.set("minPoints", 1);
         params.set("pointPerPlayer", 10);
+        params.set("pointPerMob", 1);
+        params.set("expModifier", (int) EXP);
+        params.set("spModifier", (int) SP);
         return WorldLoopExtension.callInPass(() -> {
             final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, 40);
             arena.addParam(params);
@@ -447,6 +657,16 @@ class KrateiArenaTest {
         return WorldLoopExtension.<Boolean>callInPass(() -> arena.gather(mock(Npc.class)));
     }
 
+    private static void mayReviveAnywhere(Player player) {
+        final AccessLevel access = mock(AccessLevel.class);
+        when(access.allowFixedRes()).thenReturn(true);
+        when(player.getAccessLevel()).thenReturn(access);
+    }
+
+    private static Set<RestartPoint> restartPointsOf(Player player) {
+        return WorldLoopExtension.callInPass(() -> RestartPoints.offer(player).restartPoints());
+    }
+
     private static Player fallen() {
         final Player player = player();
         when(player.isDead()).thenReturn(true);
@@ -455,6 +675,7 @@ class KrateiArenaTest {
 
     private static Player player() {
         final Player player = mock(Player.class);
+        when(player.isOnline()).thenReturn(true);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.getEffectList()).thenReturn(mock(EffectList.class));
         when(player.isInsideRadius3D(any(), anyInt())).thenReturn(true);
