@@ -239,6 +239,11 @@ public final class Q00233_TestOfTheWarSpirit implements Script {
                 .offer("30510-04.htm")
                 .accept("ACCEPT", this::begin);
 
+        quest.giveAgain(items, SEER_SOMAK, VENDETTA_TOTEM, HUNT_TAMLIN_ORCS, SHOW_HEADS);
+        for (int item :
+                List.of(WARSPIRIT_TOTEM, BRAKIS_REMAINS2, TONARS_REMAINS2, HERMODTS_REMAINS2, KIRUNAS_REMAINS2)) {
+            quest.giveAgain(items, SEER_SOMAK, item, SEEK_MARTANKUS);
+        }
         quest.talk(SEER_SOMAK).atAnyStep().run(this::talkToSomak);
         quest.link(SEER_SOMAK, "30510-05.html", "30510-05a.html", "30510-05b.html", "30510-05c.html", "30510-05d.html")
                 .atAnyStep()
@@ -313,7 +318,7 @@ public final class Q00233_TestOfTheWarSpirit implements Script {
             findFirstMissing(kill, KIRUNAS_THIGH_BONE, KIRUNAS_ARM_BONE);
         } else if (roll >= 30) {
             findFirstMissing(kill, KIRUNAS_SPINE, KIRUNAS_RIB_BONE);
-        } else if (roll >= 1) {
+        } else {
             findFirstMissing(kill, KIRUNAS_SKULL);
         }
     }
