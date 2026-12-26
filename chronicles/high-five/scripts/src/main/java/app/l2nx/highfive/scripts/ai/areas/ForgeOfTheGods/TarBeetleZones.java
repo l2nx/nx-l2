@@ -35,8 +35,6 @@ import org.w3c.dom.Node;
 final class TarBeetleZones implements IXmlReader {
     private final List<TarBeetleZone> zones = new ArrayList<>();
 
-    private TarBeetleZones() {}
-
     static List<TarBeetleZone> readAll() {
         final TarBeetleZones reader = new TarBeetleZones();
         reader.load();
@@ -54,7 +52,7 @@ final class TarBeetleZones implements IXmlReader {
             final List<TarPit> pits = new ArrayList<>();
             forEach(zone, "zone", pit -> pits.add(pitOf(pit)));
             zones.add(TarBeetleZone.builder()
-                    .mostBeetles(parseInteger(zone.getAttributes(), "maxNpcCount"))
+                    .mostBeetles(required(zone, "maxNpcCount"))
                     .pits(pits)
                     .build());
         });
@@ -67,18 +65,32 @@ final class TarBeetleZones implements IXmlReader {
     }
 
     private PolygonTerritory territoryOf(Node node) {
-        final int minZ = parseInteger(node.getAttributes(), "minZ");
-        final int maxZ = parseInteger(node.getAttributes(), "maxZ");
+        final int minZ = required(node, "minZ");
+        final int maxZ = required(node, "maxZ");
         final PolygonTerritory territory = new PolygonTerritory(1);
-        forEach(
-                node,
-                "point",
-                point -> territory.add(
-                        parseInteger(point.getAttributes(), "x"),
-                        parseInteger(point.getAttributes(), "y"),
-                        minZ,
-                        maxZ,
-                        0));
+        forEach(node, "point", point -> territory.add(required(point, "x"), required(point, "y"), minZ, maxZ, 0));
         return territory;
+    }
+
+    // The reader only warns about a file that breaks its schema, so a number the schema requires may still be absent.
+    private int required(Node node, String number) {
+        final Integer value = parseInteger(node.getAttributes(), number);
+        if (value == null) {
+            throw new IllegalArgumentException(placeOf(node) + " has no " + number);
+        }
+        return value;
+    }
+
+    /** Nothing in this file has a name: a place is told by its number among those of its kind, up to the root. */
+    private static String placeOf(Node node) {
+        int number = 1;
+        for (Node before = node.getPreviousSibling(); before != null; before = before.getPreviousSibling()) {
+            if (node.getNodeName().equalsIgnoreCase(before.getNodeName())) {
+                number++;
+            }
+        }
+        final String place = node.getNodeName() + " " + number;
+        final Node parent = node.getParentNode();
+        return parent == node.getOwnerDocument().getDocumentElement() ? place : place + " of " + placeOf(parent);
     }
 }

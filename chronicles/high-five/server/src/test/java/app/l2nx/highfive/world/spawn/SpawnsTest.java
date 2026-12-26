@@ -72,6 +72,19 @@ class SpawnsTest {
     }
 
     @Test
+    void minionsOf_shouldNameTheNpcAndItsType_whenTheDataMakeItNoMonster() {
+        final Npc keeper = mock(Npc.class, RETURNS_DEEP_STUBS);
+        when(keeper.asMonster()).thenReturn(null);
+        when(keeper.getId()).thenReturn(20_767);
+        when(keeper.getTemplate().getType()).thenReturn("Folk");
+
+        assertThatThrownBy(() -> spawns.minionsOf(keeper))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("20767")
+                .hasMessageContaining("Folk");
+    }
+
+    @Test
     void spawnMinions_shouldBringTheGroupTheLeaderHasUnderTheName() {
         final Monster leader = mock(Monster.class, RETURNS_DEEP_STUBS);
         when(leader.asMonster()).thenReturn(leader);
