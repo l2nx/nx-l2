@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -84,7 +85,8 @@ class ItemsThatPayTest {
         WorldLoopExtension.runInPass(() -> {
             new ItemData().load();
             EffectMasterHandler.main(new String[0]);
-            loadSkills();
+            // Parsing a skill records its enchant routes, which have a place only while the routes are loaded.
+            EnchantSkillGroupsData.getInstance().loadRoutes(ItemsThatPayTest::loadSkills);
             casting = Arrays.stream(ItemData.getInstance().getAllItems())
                     .filter(ItemsThatPayTest::casts)
                     .toList();

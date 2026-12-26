@@ -120,7 +120,9 @@ class MultisellReaderTest {
             """);
 
         try (HeldItems items = new HeldItems()) {
+            items.template(57);
             items.template(RING, "price", 600);
+            items.template(NECKLACE, "price", 800);
 
             assertThat(reader().read().get(2).getEntries().getFirst().getIngredients())
                     .extracting(Ingredient::getItemCount)

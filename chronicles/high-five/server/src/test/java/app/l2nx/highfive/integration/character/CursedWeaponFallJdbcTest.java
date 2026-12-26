@@ -41,6 +41,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 /** Whenever the server dies, a character has a cursed weapon with all that comes with it or nothing of it. */
 @ResourceLock("GameSettings.ITEM")
 @ResourceLock("GameSettings.CURSED_WEAPON")
+@ResourceLock("ServerConfig")
 class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
     private static final int KARMA = 9_999_999;
     private static final int KARMA_BEFORE = 1_000;

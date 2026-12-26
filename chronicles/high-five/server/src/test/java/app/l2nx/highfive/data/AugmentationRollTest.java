@@ -43,6 +43,7 @@ import org.w3c.dom.NodeList;
 @ExtendWith(ClockBridgeExtension.class)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock("GameSettings.AUGMENTATION")
+@ResourceLock("ServerConfig")
 class AugmentationRollTest {
     private static final int ROLLS = 100;
     private static final int FIRST_BASE_STAT = 16_341;
@@ -50,9 +51,11 @@ class AugmentationRollTest {
 
     private final ChangedSetting<AugmentationSettings> settings = ChangedSetting.of(GameSettings.AUGMENTATION);
     private MockedStatic<OptionData> bridge;
+    private File datapackRoot;
 
     @BeforeEach
     void readTheDatapack() {
+        datapackRoot = ServerConfig.DATAPACK_ROOT;
         ServerConfig.DATAPACK_ROOT = new File(".");
         final OptionData options = mock(OptionData.class);
         when(options.getOptions(anyInt())).thenReturn(mock(Options.class));
@@ -64,6 +67,7 @@ class AugmentationRollTest {
     void restore() {
         bridge.close();
         settings.close();
+        ServerConfig.DATAPACK_ROOT = datapackRoot;
     }
 
     @ParameterizedTest(name = "{0}, life stone {1}: the options of {2} percent")
