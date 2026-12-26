@@ -63,6 +63,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.Teleporter;
+import app.l2nx.highfive.entity.actor.instance.TerritoryWard;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -538,6 +539,22 @@ class HostilityTest {
                         .isFalse();
                 setField(attacker, "clan", targetClan);
                 assertThat(Hostility.attacksOnClick(attacker, door)).isFalse();
+            });
+        }
+
+        @Test
+        void ward_shouldBeAttackedDuringTheWar_whenTheZoneOfItsCastleIsInactive() {
+            final TerritoryWard ward = npc(TerritoryWard.class, Disposition.FEATURE);
+            doReturn(false).when(ward).isInvul();
+            doReturn(castle).when(ward).getCastle();
+            when(castle.getResidenceId()).thenReturn(CASTLE_ID);
+            when(castle.getZone()).thenReturn(mock(SiegeZone.class));
+            when(war.getRegisteredTerritoryId(attacker)).thenReturn(82);
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(Hostility.attacksOnClick(attacker, ward)).isFalse();
+                when(war.isTWInProgress()).thenReturn(true);
+                assertThat(Hostility.attacksOnClick(attacker, ward)).isTrue();
             });
         }
     }

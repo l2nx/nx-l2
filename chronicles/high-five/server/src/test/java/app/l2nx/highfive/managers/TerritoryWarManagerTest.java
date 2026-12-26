@@ -35,12 +35,14 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.managers.TerritoryWarManager.TerritoryNPCSpawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Siegable;
+import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -62,7 +64,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -542,6 +546,7 @@ class TerritoryWarManagerTest {
 
         private final CastleManager castles = mock(CastleManager.class);
         private final FortManager forts = mock(FortManager.class);
+        private final Set<Npc> standingWards = new HashSet<>();
 
         @BeforeEach
         void placeTerritories() {
@@ -578,6 +583,30 @@ class TerritoryWarManagerTest {
         private void dissolveOwner(int castleId) {
             when(castles.getCastleById(castleId).getOwnerId()).thenReturn(0);
             manager.getTerritory(castleId).setOwnerClan(null);
+        }
+
+        private void placeItsWard(int castleId) {
+            final TerritoryNPCSpawn place = manager.getTerritory(castleId).getOwnedWard()[0];
+            place.id = castleId + 80;
+            place.setNPC(ward());
+        }
+
+        private Npc ward() {
+            final Npc ward = mock(Npc.class);
+            final Spawn spawn = mock(Spawn.class);
+            when(ward.getSpawn()).thenReturn(spawn);
+            when(ward.isSpawned()).thenAnswer(_ -> standingWards.contains(ward));
+            when(ward.deleteMe()).thenAnswer(_ -> standingWards.remove(ward));
+            when(spawn.doSpawn(false)).thenAnswer(_ -> {
+                final Npc next = ward();
+                standingWards.add(next);
+                return next;
+            });
+            return ward;
+        }
+
+        private Npc wardOf(int castleId) {
+            return manager.getTerritory(castleId).getOwnedWard()[0].getNpc();
         }
 
         private void playAWar(Runnable course) {
@@ -646,6 +675,49 @@ class TerritoryWarManagerTest {
             assertZones(CASTLE_WITHOUT_OWNER_ID, true, ownSiege);
             verify(headquarters).deleteMe();
             verify(ward).decayMe();
+        }
+
+        @Test
+        void startTerritoryWar_shouldListTheWardOfACastleWithoutOwner_whenItStands() {
+            final TerritoryWarSettings shipped =
+                    Setting.of(TerritoryWarSettings.class).get();
+            ReflectionTestUtils.setField(
+                    manager,
+                    "settings",
+                    new TerritoryWarSettings(
+                            shipped.length(),
+                            shipped.wardCarrierVulnerableInPeaceZone(),
+                            true,
+                            shipped.wardsGoHomeAtTheStart(),
+                            shipped.badges()));
+            WorldLoopExtension.runInPass(() -> {
+                placeItsWard(CASTLE_WITHOUT_OWNER_ID);
+                standingWards.add(wardOf(CASTLE_WITHOUT_OWNER_ID));
+            });
+
+            playAWar(() -> assertThat(manager.getAllTerritoryWards())
+                    .extracting(TerritoryWard::getTerritoryId, TerritoryWard::getOwnerCastleId, TerritoryWard::getNpc)
+                    .containsExactly(tuple(
+                            CASTLE_WITHOUT_OWNER_ID + 80, CASTLE_WITHOUT_OWNER_ID, wardOf(CASTLE_WITHOUT_OWNER_ID))));
+
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(standingWards).containsExactly(wardOf(CASTLE_WITHOUT_OWNER_ID)));
+        }
+
+        @Test
+        void startTerritoryWar_shouldBringAndListOnlyTheWardsOfCastlesWithAnOwner_whenNoneStands() {
+            WorldLoopExtension.runInPass(() -> {
+                placeItsWard(CASTLE_ID);
+                placeItsWard(OTHER_CASTLE_ID);
+                placeItsWard(CASTLE_WITHOUT_OWNER_ID);
+            });
+
+            playAWar(() -> {
+                assertThat(standingWards).containsExactlyInAnyOrder(wardOf(CASTLE_ID), wardOf(OTHER_CASTLE_ID));
+                assertThat(manager.getAllTerritoryWards())
+                        .extracting(TerritoryWard::getNpc)
+                        .containsExactly(wardOf(CASTLE_ID), wardOf(OTHER_CASTLE_ID));
+            });
         }
 
         @Test

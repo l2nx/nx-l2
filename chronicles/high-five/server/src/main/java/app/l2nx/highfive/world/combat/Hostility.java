@@ -360,7 +360,7 @@ public final class Hostility {
     private static boolean attacksWard(Creature attacker, TerritoryWard ward) {
         if (ward.isInvul()
                 || (ward.getCastle() == null)
-                || !ward.getCastle().getZone().isActive()) {
+                || !TerritoryWarManager.getInstance().isTWInProgress()) {
             return false;
         }
         final Player controller = attacker.controller();

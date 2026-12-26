@@ -899,30 +899,13 @@ public class TerritoryWarManager implements Siegable {
                 log.warn("Fort missing! FortId: {}", t.getFortId());
             }
 
-            for (TerritoryNPCSpawn ward : t.getOwnedWard()) {
-                if ((ward.getNpc() != null) && (t.getOwnerClan() != null)) {
-                    if (!ward.getNpc().isSpawned()) {
-                        ward.setNPC(ward.getNpc().getSpawn().doSpawn(false));
-                    }
-
-                    allTerritoryWards.add(new TerritoryWard(
-                            ward.getId(),
-                            ward.getLocation().getX(),
-                            ward.getLocation().getY(),
-                            ward.getLocation().getZ(),
-                            0,
-                            ward.getId() + 13479,
-                            t.getCastleId(),
-                            ward.getNpc()));
-                }
-            }
-
             if (goesOn == null) {
                 t.getQuestDone()[0] = 0; // killed npc
                 t.getQuestDone()[1] = 0; // captured wards
                 t.catapultDestroyed = false;
             }
         }
+        territoryList.values().forEach(this::bringWards);
 
         // Points are keyed by this date: a new one voids all of them, a resumed war keeps its own.
         lastWar = twStart.toInstant();
@@ -943,6 +926,30 @@ public class TerritoryWarManager implements Siegable {
         }
 
         World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_BEGUN));
+    }
+
+    private void bringWards(Territory territory) {
+        for (TerritoryNPCSpawn ward : territory.getOwnedWard()) {
+            if (ward.getNpc() == null) {
+                continue;
+            }
+            if (!ward.getNpc().isSpawned()) {
+                if (territory.getOwnerClan() == null) {
+                    continue;
+                }
+                ward.setNPC(ward.getNpc().getSpawn().doSpawn(false));
+            }
+
+            allTerritoryWards.add(new TerritoryWard(
+                    ward.getId(),
+                    ward.getLocation().getX(),
+                    ward.getLocation().getY(),
+                    ward.getLocation().getZ(),
+                    0,
+                    ward.getId() + 13479,
+                    territory.getCastleId(),
+                    ward.getNpc()));
+        }
     }
 
     /** Damage is not stored: what had fallen falls again, what was only damaged is whole. */
