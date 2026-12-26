@@ -107,6 +107,27 @@ class AdminTerritoryWarTest {
     }
 
     @Nested
+    class TerritoryWarStart {
+        @Test
+        void territoryWarStart_shouldKeepTheBeginningAndSaySo_whenAWarRuns() {
+            when(war.isTWInProgress()).thenReturn(true);
+
+            new AdminTerritoryWar().onCommand("admin_territory_war_start", master);
+
+            verify(war, never()).setTWStartTimeInMillis(anyLong());
+            verify(master).sendSysMessage("A territory war is in progress already.");
+        }
+
+        @Test
+        void territoryWarStart_shouldSetTheBeginningToNow_whenNoWarRuns() {
+            new AdminTerritoryWar().onCommand("admin_territory_war_start", master);
+
+            verify(war).setTWStartTimeInMillis(ClockBridgeExtension.WALL_START.toEpochMilli());
+            verify(master, never()).sendSysMessage(anyString());
+        }
+    }
+
+    @Nested
     class TerritoryWarEnd {
         @Test
         void territoryWarEnd_shouldKeepTheDateAndSaySo_whenNoWarRuns() {

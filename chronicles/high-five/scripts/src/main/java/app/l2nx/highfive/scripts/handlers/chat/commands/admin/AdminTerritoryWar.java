@@ -114,7 +114,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
 
             showSiegeTimePage(activeChar);
         } else if (command.equalsIgnoreCase("admin_territory_war_start")) {
-            TerritoryWarManager.getInstance().setTWStartTimeInMillis(ClockBridge.wallMillis());
+            startWar(activeChar);
         } else if (command.equalsIgnoreCase("admin_territory_war_end")) {
             endWar(activeChar);
         } else if (command.equalsIgnoreCase("admin_territory_wards_list")) {
@@ -172,6 +172,15 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return commandList;
+    }
+
+    private void startWar(Player activeChar) {
+        final TerritoryWarManager war = TerritoryWarManager.getInstance();
+        if (war.isTWInProgress()) {
+            activeChar.sendSysMessage("A territory war is in progress already.");
+        } else {
+            war.setTWStartTimeInMillis(ClockBridge.wallMillis());
+        }
     }
 
     private void endWar(Player activeChar) {
