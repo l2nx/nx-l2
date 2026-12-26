@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.boot.integration.recording.CastRefusals;
@@ -67,10 +68,8 @@ import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.olympiad.AbstractOlympiadGame;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
@@ -94,6 +93,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.MassWork;
@@ -1169,8 +1169,12 @@ abstract class CombatScenes extends HighFiveServerTest {
             return player.getInventory().getInventoryItemCount(item, -1);
         }
 
-        private static void logIn(Player player) {
-            EventDispatcher.getInstance().notifyEvent(new OnPlayerLogin(player, null), player);
+        private void logIn(Player player) {
+            // A character without a client is not checked.
+            final GameClient client = mock(GameClient.class);
+            when(client.port()).thenReturn(ClientPort.DETACHED);
+            player.setClient(client);
+            context.getBean(app.l2nx.highfive.subclass.HolyPomanders.class).entered(player);
         }
     }
 
