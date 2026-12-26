@@ -2,9 +2,9 @@
 
 What the level of the island of Hellbound changes on it: its inhabitants and its doors. The level belongs to the whole server; the glossary has it as `hellbound-level`.
 
-Parent: `game/world`
-
 > 🤖 Machine decision, 2026-12-25: whoever lives on the island at both levels keeps its wounds. How the official server treats them is not known. Not validated by a human.
+
+Parent: `game/world`
 
 ## ADDED Requirements
 

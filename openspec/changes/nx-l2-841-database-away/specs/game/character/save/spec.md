@@ -2,6 +2,8 @@
 
 What the server keeps in memory reaches the database behind the game: when it is saved, what a failure costs, and what players meet while the database does not answer.
 
+Parent: `game/character`
+
 ## ADDED Requirements
 
 ### Requirement: The game goes on without the database

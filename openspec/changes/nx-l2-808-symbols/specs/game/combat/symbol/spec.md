@@ -2,9 +2,9 @@
 
 What a symbol does that a skill has put on the ground: whom it reaches, how long its effect stays and who answers for it. The skill that puts it there is a cast like any other, `game/combat/cast`.
 
-Parent: `game/combat`
-
 > 🤖 Machine decision, 2026-12-24: who counts as an ally, how long the curse stays and that the Anti-Summoning Field spares nobody follow the descriptions of the skills where the data were silent or said otherwise. Not validated by a human.
+
+Parent: `game/combat`
 
 ## ADDED Requirements
 
