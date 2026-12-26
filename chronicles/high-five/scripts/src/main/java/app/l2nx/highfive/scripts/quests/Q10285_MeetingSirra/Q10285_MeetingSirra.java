@@ -38,13 +38,9 @@ import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Meeting Sirra (10285)
- * @author Adry_85
- */
+/** @author Adry_85 */
 @RequiredArgsConstructor
 public final class Q10285_MeetingSirra implements Script {
-    // NPCs
     private static final int RAFFORTY = 32020;
     private static final int FREYAS_STEWARD = 32029;
     private static final int JINIA = 32760;
@@ -52,10 +48,8 @@ public final class Q10285_MeetingSirra implements Script {
     private static final int SIRRA = 32762;
     private static final int JINIA2 = 32781;
 
-    // Misc
     private static final int MIN_LEVEL = 82;
 
-    // Locations
     private static final Location EXIT = new Location(113793, -109342, -845, 0);
     private static final Location GARDEN_OF_FREYA = new Location(103045, -124361, -2768, 0);
     private static final int OPEN_WORLD = 0;
@@ -63,7 +57,7 @@ public final class Q10285_MeetingSirra implements Script {
     private static final NpcStringId SIRRAS_WORDS =
             NpcStringId.THERE_S_NOTHING_YOU_CAN_T_SAY_I_CAN_T_LISTEN_TO_YOU_ANYMORE;
 
-    // JiniaGuildHideout2 sets step 2, IceQueensCastle 10; nobody is set to 9.
+    // IceQueensCastle repeats these step numbers and sets 10; nobody sets 9.
     private static final int GO_TO_THE_HIDEOUT = 1;
     private static final int MEET_JINIA = 2;
     private static final int MEET_KEGOR = 3;

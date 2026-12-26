@@ -38,32 +38,25 @@ import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Reunion with Sirra (10286)
- * @author Adry_85
- */
+/** @author Adry_85 */
 @RequiredArgsConstructor
 public final class Q10286_ReunionWithSirra implements Script {
-    // NPCs
     private static final int RAFFORTY = 32020;
     private static final int JINIA = 32760;
     private static final int SIRRA = 32762;
     private static final int JINIA2 = 32781;
 
-    // Item
     private static final int BLACK_FROZEN_CORE = 15470;
     private static final int CORES = 5;
 
-    // Misc
     private static final int MIN_LEVEL = 82;
 
-    // Location
     private static final Location EXIT = new Location(113793, -109342, -845, 0);
     private static final int OPEN_WORLD = 0;
 
     private static final NpcStringId SIRRAS_WORDS = NpcStringId.YOU_ADVANCED_BRAVELY_BUT_GOT_SUCH_A_TINY_RESULT_HOHOHO;
 
-    // JiniaGuildHideout3 sets step 2, IceQueensCastleBattle 6 and 7.
+    // IceQueensCastleBattle writes steps 5 to 7 as bare numbers.
     private static final int GO_TO_THE_HIDEOUT = 1;
     private static final int HEAR_JINIA = 2;
     private static final int MEET_SIRRA = 3;
@@ -138,7 +131,7 @@ public final class Q10286_ReunionWithSirra implements Script {
         quest.talk(JINIA).atStep(GO_TO_THE_CASTLE).open("32760-07.html");
         quest.link(JINIA, "32760-08.html").atStep(GO_TO_THE_CASTLE).run(click -> {
             movements.teleport(click.player(), EXIT, OPEN_WORLD);
-            click.open("32760-08.html"); // TODO: missing "jinia_npc_q10286_10.htm"
+            click.open("32760-08.html"); // TODO: take jinia_npc_q10286_10.htm when a retail copy is found
         });
     }
 

@@ -39,29 +39,22 @@ import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_Reque
 import app.l2nx.highfive.world.movement.Movements;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Acquisition of Divine Sword (10284)
- * @author Adry_85
- */
+/** @author Adry_85 */
 @RequiredArgsConstructor
 public final class Q10284_AcquisitionOfDivineSword implements Script {
-    // NPCs
     private static final int RAFFORTY = 32020;
     private static final int KRUN = 32653;
     private static final int TARUN = 32654;
     private static final int JINIA = 32760;
 
-    // Misc
     private static final int MIN_LEVEL = 82;
 
-    // Item
     private static final int COLD_RESISTANCE_POTION = 15514;
 
-    // Location
     private static final Location EXIT = new Location(113793, -109342, -845, 0);
     private static final int OPEN_WORLD = 0;
 
-    // JiniaGuildHideout1 sets step 2, MithrilMine 4 to 6; the mine asks for its own steps and pays the reward too.
+    // MithrilMine repeats these step numbers and this quest's reward.
     private static final int GO_TO_THE_HIDEOUT = 1;
     private static final int HEAR_JINIA = 2;
     private static final int GO_TO_THE_MINE = 3;
@@ -169,7 +162,6 @@ public final class Q10284_AcquisitionOfDivineSword implements Script {
         });
     }
 
-    /** Both guards say the same, each on pages of their own. */
     private void registerGuard(QuestRegistration quest, int guard, String pages) {
         quest.talk(guard)
                 .atStep(GO_TO_THE_MINE, CURE_KEGOR, PROTECT_KEGOR)

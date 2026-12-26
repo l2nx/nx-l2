@@ -35,27 +35,19 @@ import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWi
 import app.l2nx.highfive.world.movement.Movements;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Story of Those Left (10287)
- * @author Adry_85
- */
+/** @author Adry_85 */
 @RequiredArgsConstructor
 public final class Q10287_StoryOfThoseLeft implements Script {
-    // NPCs
     private static final int RAFFORTY = 32020;
     private static final int JINIA = 32760;
     private static final int KEGOR = 32761;
 
-    // Misc
     private static final int MIN_LEVEL = 82;
-    /** The links name them by these numbers. */
     private static final int[] FORGOTTEN_SCROLLS = {10549, 10550, 10551, 10552, 10553, 14219};
 
-    // Location
     private static final Location EXIT = new Location(113793, -109342, -845, 0);
     private static final int OPEN_WORLD = 0;
 
-    // JiniaGuildHideout4 sets step 2.
     private static final int GO_TO_THE_HIDEOUT = 1;
     private static final int HEAR_JINIA = 2;
     private static final int HEAR_KEGOR = 3;
@@ -126,7 +118,7 @@ public final class Q10287_StoryOfThoseLeft implements Script {
         quest.talk(JINIA).atStep(CHOOSE_THE_REWARD).open("32760-05.html");
         quest.link(JINIA, "32760-06.html").atStep(CHOOSE_THE_REWARD).run(click -> {
             movements.teleport(click.player(), EXIT, OPEN_WORLD);
-            click.open("32760-06.html"); // TODO: missing "jinia_npc_q10287_06.htm"
+            click.open("32760-06.html"); // TODO: take jinia_npc_q10287_06.htm when a retail copy is found
         });
     }
 

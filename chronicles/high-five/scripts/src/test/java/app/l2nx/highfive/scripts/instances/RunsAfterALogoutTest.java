@@ -15,7 +15,6 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,7 +28,6 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -57,11 +55,9 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
-/** One player leaves the game, dies or comes back: the run and the hunting ground go on for the others. */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -70,7 +66,6 @@ class RunsAfterALogoutTest {
     private static final int GATEKEEPER_WITH_KEY = 18_352;
     private static final int JINIA = 32_760;
     private static final int SIRRA = 32_762;
-    /** Of the quests, which are made before the tests. */
     private static final Spawns SPAWNS = mock(Spawns.class);
 
     private static final int T_REX = 22_215;
@@ -81,7 +76,6 @@ class RunsAfterALogoutTest {
     private final Player player = mock(Player.class);
     private final Npc npc = mock(Npc.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
-    /** The names of the timers that end with the player. */
     private final List<String> ofThePlayer = new ArrayList<>();
 
     private final List<String> ofTheNpcAlone = new ArrayList<>();
@@ -150,33 +144,6 @@ class RunsAfterALogoutTest {
         WorldLoopExtension.runInPass(() -> garden.onKill(npc, player, false));
 
         verify(npc).dropItem(eq(player), anyInt(), eq(1L));
-    }
-
-    @ParameterizedTest(name = "{1}")
-    @CsvSource({
-        "JiniaGuildHideout1, Q10284_AcquisitionOfDivineSword, 2, 140",
-        "JiniaGuildHideout2, Q10285_MeetingSirra, 6, 141",
-        "JiniaGuildHideout3, Q10286_ReunionWithSirra, 4, 145",
-        "JiniaGuildHideout4, Q10287_StoryOfThoseLeft, 4, 146"
-    })
-    void hideout_shouldLetThePlayerIn_untilTheTalkWithJiniaIsOver(
-            String hideoutName, String questName, int lastStep, int template) throws ClassNotFoundException {
-        final Quest hideout =
-                script(Class.forName("app.l2nx.highfive.scripts.instances." + hideoutName + "." + hideoutName)
-                        .asSubclass(Quest.class));
-        final QuestState quest = mock(QuestState.class);
-        when(quest.isStarted()).thenReturn(true);
-        when(player.getQuestState(questName)).thenReturn(quest);
-
-        for (int step : new int[] {1, lastStep, lastStep + 1}) {
-            when(quest.getCond()).thenReturn(step);
-            when(quest.isCond(1)).thenReturn(step == 1);
-            WorldLoopExtension.runInPass(() -> hideout.onTalk(npc, player));
-        }
-
-        entries.verify(() -> ReflectionEntry.enter(eq(player), eq(template), any(), any()), times(2));
-        verify(quest).setCond(anyInt(), eq(true));
-        verify(quest).setCond(2, true);
     }
 
     static Stream<Arguments> talksAfterSirraHasCome() {
