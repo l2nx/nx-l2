@@ -125,18 +125,17 @@ public final class SSQDisciplesNecropolisPast implements Script {
             new Fighter(32720, new SkillHolder(6194, 1)),
             new Fighter(32721, new SkillHolder(6195, 1)));
 
-    // Each of the two says the lines that the client means for the other.
-    private static final NpcStringId FIRST_LINE_OF_ANAKIM =
+    private static final NpcStringId FIRST_LINE_OF_LILITH =
             NpcStringId.YOU_SUCH_A_FOOL_THE_VICTORY_OVER_THIS_WAR_BELONGS_TO_SHILIEN;
-    private static final List<NpcStringId> LINES_OF_ANAKIM = List.of(
+    private static final List<NpcStringId> LINES_OF_LILITH = List.of(
             NpcStringId.HOW_DARE_YOU_TRY_TO_CONTEND_AGAINST_ME_IN_STRENGTH_RIDICULOUS,
             NpcStringId.ANAKIM_IN_THE_NAME_OF_GREAT_SHILIEN_I_WILL_CUT_YOUR_THROAT,
             NpcStringId.YOU_CANNOT_BE_THE_MATCH_OF_LILITH_I_LL_TEACH_YOU_A_LESSON);
-    private static final Appeal FIRST_APPEAL_OF_LILITH = Appeal.builder()
+    private static final Appeal FIRST_APPEAL_OF_ANAKIM = Appeal.builder()
             .shout(NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD)
             .whisper(NpcStringId.MY_POWER_S_WEAKENING_HURRY_AND_TURN_ON_THE_SEALING_DEVICE)
             .build();
-    private static final List<Appeal> APPEALS_OF_LILITH = List.of(
+    private static final List<Appeal> APPEALS_OF_ANAKIM = List.of(
             Appeal.builder()
                     .shout(NpcStringId.DEAR_SHILLIEN_S_OFFSPRINGS_YOU_ARE_NOT_CAPABLE_OF_CONFRONTING_US)
                     .whisper(NpcStringId.ALL_4_SEALING_DEVICES_MUST_BE_TURNED_ON)
@@ -323,15 +322,15 @@ public final class SSQDisciplesNecropolisPast implements Script {
         final Run run = necropolis.of(gatekeeper);
         if (!run.firstLinesSaid) {
             run.firstLinesSaid = true;
-            speech.shout(anakim, FIRST_LINE_OF_ANAKIM);
-            appeal(lilith, player, FIRST_APPEAL_OF_LILITH);
+            appeal(anakim, player, FIRST_APPEAL_OF_ANAKIM);
+            speech.shout(lilith, FIRST_LINE_OF_LILITH);
             return;
         }
         if (happens(CHANCE_OF_A_LINE)) {
-            speech.shout(anakim, oneOf(LINES_OF_ANAKIM));
+            appeal(anakim, player, oneOf(APPEALS_OF_ANAKIM));
         }
         if (happens(CHANCE_OF_A_LINE)) {
-            appeal(lilith, player, oneOf(APPEALS_OF_LILITH));
+            speech.shout(lilith, oneOf(LINES_OF_LILITH));
         }
     }
 
@@ -344,15 +343,15 @@ public final class SSQDisciplesNecropolisPast implements Script {
         }
     }
 
-    private void appeal(Npc lilith, Player player, Appeal appeal) {
-        speech.shout(lilith, appeal.shout());
-        if (!LocationUtil.checkIfInRange(HEARS_A_WHISPER_WITHIN, lilith, player, true)) {
+    private void appeal(Npc anakim, Player player, Appeal appeal) {
+        speech.shout(anakim, appeal.shout());
+        if (!LocationUtil.checkIfInRange(HEARS_A_WHISPER_WITHIN, anakim, player, true)) {
             return;
         }
         if (appeal.whisper() == NpcStringId.DEAR_S1_GIVE_ME_MORE_STRENGTH) {
-            speech.whisper(lilith, player, appeal.whisper(), player.getName());
+            speech.whisper(anakim, player, appeal.whisper(), player.getName());
         } else {
-            speech.whisper(lilith, player, appeal.whisper());
+            speech.whisper(anakim, player, appeal.whisper());
         }
     }
 

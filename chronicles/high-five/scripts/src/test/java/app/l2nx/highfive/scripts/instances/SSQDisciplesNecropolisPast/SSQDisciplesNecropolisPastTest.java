@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -69,6 +70,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.w3c.dom.Document;
 
@@ -349,7 +351,7 @@ class SSQDisciplesNecropolisPastTest {
 
             verify(casting, never()).cast(eq(anakim), any(), any());
             verify(casting, times(6)).cast(any(), any(), any());
-            verify(speech).shout(anakim, NpcStringId.YOU_SUCH_A_FOOL_THE_VICTORY_OVER_THIS_WAR_BELONGS_TO_SHILIEN);
+            verify(speech).shout(anakim, NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD);
         }
 
         @Test
@@ -359,16 +361,17 @@ class SSQDisciplesNecropolisPastTest {
             play.pass(Duration.ofSeconds(1));
             play.pass(Duration.ofSeconds(1));
 
-            verify(speech)
-                    .shout(
-                            stage.last(ANAKIM),
-                            NpcStringId.YOU_SUCH_A_FOOL_THE_VICTORY_OVER_THIS_WAR_BELONGS_TO_SHILIEN);
-            verify(speech).shout(stage.last(LILITH), NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD);
-            verify(speech)
+            final InOrder spoken = inOrder(speech);
+            spoken.verify(speech).shout(stage.last(ANAKIM), NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD);
+            spoken.verify(speech)
                     .whisper(
-                            stage.last(LILITH),
+                            stage.last(ANAKIM),
                             player,
                             NpcStringId.MY_POWER_S_WEAKENING_HURRY_AND_TURN_ON_THE_SEALING_DEVICE);
+            spoken.verify(speech)
+                    .shout(
+                            stage.last(LILITH),
+                            NpcStringId.YOU_SUCH_A_FOOL_THE_VICTORY_OVER_THIS_WAR_BELONGS_TO_SHILIEN);
             verifyNoMoreInteractions(speech);
         }
 
@@ -377,16 +380,17 @@ class SSQDisciplesNecropolisPastTest {
             "0, HOW_DARE_YOU_TRY_TO_CONTEND_AGAINST_ME_IN_STRENGTH_RIDICULOUS, DEAR_SHILLIEN_S_OFFSPRINGS_YOU_ARE_NOT_CAPABLE_OF_CONFRONTING_US, ALL_4_SEALING_DEVICES_MUST_BE_TURNED_ON",
             "1, ANAKIM_IN_THE_NAME_OF_GREAT_SHILIEN_I_WILL_CUT_YOUR_THROAT, I_LL_SHOW_YOU_THE_REAL_POWER_OF_EINHASAD, LILITH_S_ATTACK_IS_GETTING_STRONGER_GO_AHEAD_AND_TURN_IT_ON"
         })
-        void laterLines_shouldComeOneOfThree(int line, NpcStringId anakim, NpcStringId lilith, NpcStringId whisper) {
+        void laterLines_shouldComeOneOfThree(int line, NpcStringId lilith, NpcStringId anakim, NpcStringId whisper) {
             beInTheBattle();
             drawn = line;
             roll = 9;
 
             play.pass(Duration.ofSeconds(1));
 
-            verify(speech).shout(stage.last(ANAKIM), anakim);
-            verify(speech).shout(stage.last(LILITH), lilith);
-            verify(speech).whisper(stage.last(LILITH), player, whisper);
+            final InOrder spoken = inOrder(speech);
+            spoken.verify(speech).shout(stage.last(ANAKIM), anakim);
+            spoken.verify(speech).whisper(stage.last(ANAKIM), player, whisper);
+            spoken.verify(speech).shout(stage.last(LILITH), lilith);
             verifyNoMoreInteractions(speech);
         }
 
@@ -399,12 +403,12 @@ class SSQDisciplesNecropolisPastTest {
             play.pass(Duration.ofSeconds(1));
 
             verify(speech)
-                    .shout(stage.last(ANAKIM), NpcStringId.YOU_CANNOT_BE_THE_MATCH_OF_LILITH_I_LL_TEACH_YOU_A_LESSON);
+                    .shout(stage.last(LILITH), NpcStringId.YOU_CANNOT_BE_THE_MATCH_OF_LILITH_I_LL_TEACH_YOU_A_LESSON);
             verify(speech)
                     .shout(
-                            stage.last(LILITH),
+                            stage.last(ANAKIM),
                             NpcStringId.DEAR_MILITARY_FORCE_OF_LIGHT_GO_DESTROY_THE_OFFSPRINGS_OF_SHILLIEN);
-            verify(speech).whisper(stage.last(LILITH), player, NpcStringId.DEAR_S1_GIVE_ME_MORE_STRENGTH, "Leona");
+            verify(speech).whisper(stage.last(ANAKIM), player, NpcStringId.DEAR_S1_GIVE_ME_MORE_STRENGTH, "Leona");
         }
 
         @Test
@@ -419,13 +423,13 @@ class SSQDisciplesNecropolisPastTest {
 
         @ParameterizedTest(name = "{0} away: {1}")
         @CsvSource({"2000, 1", "2001, 0"})
-        void lilith_shouldWhisper_onlyToAPlayerNearHer(int distance, int whispers) {
+        void anakim_shouldWhisper_onlyToAPlayerNear(int distance, int whispers) {
             play.talk(player, enterBeforeTheBattle());
             when(player.getX()).thenReturn(distance);
 
             play.pass(Duration.ofSeconds(1));
 
-            verify(speech).shout(stage.last(LILITH), NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD);
+            verify(speech).shout(stage.last(ANAKIM), NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD);
             verify(speech, times(whispers)).whisper(any(), any(), any());
         }
 
