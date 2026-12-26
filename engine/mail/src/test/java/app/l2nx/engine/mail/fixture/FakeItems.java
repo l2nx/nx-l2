@@ -24,8 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Live items of online characters, held in memory as a partition would. Tests must seed the same rows they insert
- * into the database.
+ * In-memory live items of online characters. A test with a database seeds here the same rows it inserts there.
  */
 public final class FakeItems implements MailItems {
     public static final int ADENA = 57;

@@ -518,6 +518,19 @@ class SendMailHandlerTest {
         }
 
         @Test
+        void handle_shouldFreeTheReservedItems_whenTheSenderIsInAnotherTransaction() {
+            give(FakeItems.ADENA, 10_000);
+            final FakeItems.Item sword = give(SWORD, 1);
+            participants.occupy(sender.characterId());
+
+            handler(MailSettings.defaults()).handle(sender, mail(List.of(new ItemCount(sword.handle(), 1)), null));
+
+            assertThat(FakeParticipants.port(sender).events())
+                    .containsExactly(MailRefused.of(MailAction.SEND, MailRefusal.BUSY));
+            assertThat(items.pending()).isFalse();
+        }
+
+        @Test
         void handle_shouldReleaseAndEnd_whenApplyingTheCommitThrows() {
             give(FakeItems.ADENA, 10_000);
             final FakeItems.Item sword = give(SWORD, 1);

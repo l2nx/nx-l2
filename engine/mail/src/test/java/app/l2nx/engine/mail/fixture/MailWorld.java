@@ -43,8 +43,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 /**
- * Every loop and executor runs work at once on the caller unless a test swaps them. Each world owns its schema's
- * connection pool, so a test closes the world it made.
+ * Loops and executors run work at once on the caller unless a test swaps them; scheduled tasks wait for
+ * {@code scheduler.runDue()}. Each world owns a connection pool, so a test closes the world it made.
  */
 public final class MailWorld implements AutoCloseable {
     public static final Instant START = Instant.parse("2026-11-01T12:00:00Z");

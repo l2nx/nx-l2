@@ -163,6 +163,7 @@ class CancelAndReturnFlowTest {
 
         @Test
         void handle_shouldRefuseBusy_whenTheSenderIsInAnotherTransaction() {
+            world.give(sender, ARROW, 5);
             final UUID mailId = attachedMail(MailType.PLAYER);
             world.participants.occupy(sender.characterId());
 

@@ -260,6 +260,34 @@ class MailExpiryTest {
         }
 
         @Test
+        void poll_shouldFreeTheOnlineOwnersStack_whenTheOwnerIsInAnotherTransaction() {
+            final MailActor sender = world.online("Sender");
+            world.store(sender, ARROW, 5);
+            final UUID mailId = attachedMail(sender.characterId(), world.character("Receiver"), MailType.PLAYER);
+            world.clock.advanceWall(Duration.ofHours(360));
+            world.participants.occupy(sender.characterId());
+
+            poll();
+
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
+            assertThat(world.items.pending()).isFalse();
+        }
+
+        @Test
+        void poll_shouldFreeTheOnlineOwnersStack_whenTheTransactionFails() {
+            final MailActor sender = world.online("Sender");
+            final FakeItems.Item stack = world.store(sender, ARROW, 5);
+            final UUID mailId = attachedMail(sender.characterId(), world.character("Receiver"), MailType.PLAYER);
+            world.clock.advanceWall(Duration.ofHours(360));
+            world.store.deleteItem(stack.id());
+
+            poll();
+
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
+            assertThat(world.items.pending()).isFalse();
+        }
+
+        @Test
         void poll_shouldGiveAReturnedMailBackToItsOriginalSender_andTellThem() {
             final MailActor original = world.online("Original");
             final UUID returner = world.character("Returner");
