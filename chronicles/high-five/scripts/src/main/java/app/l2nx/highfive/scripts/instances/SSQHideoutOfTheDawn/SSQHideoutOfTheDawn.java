@@ -20,67 +20,49 @@
 package app.l2nx.highfive.scripts.instances.SSQHideoutOfTheDawn;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
 
 /**
- * Hideout of the Dawn instance zone.
  * @author Adry_85
  */
-public class SSQHideoutOfTheDawn extends InstanceScript {
-    // NPCs
+public final class SSQHideoutOfTheDawn implements Script {
     private static final int WOOD = 32593;
     private static final int JAINA = 32617;
 
-    // Location
-    private static final Location WOOD_LOC = new Location(-23758, -8959, -5384);
-    private static final Location JAINA_LOC = new Location(147072, 23743, -1984);
-
-    // Misc
     private static final int TEMPLATE_ID = 113;
+    private static final Location START = new Location(-23758, -8959, -5384);
+    private static final Location EXIT = new Location(147072, 23743, -1984);
 
-    private SSQHideoutOfTheDawn() {
-        addFirstTalkId(JAINA);
-        addStartNpc(WOOD);
-        addTalkId(WOOD, JAINA);
+    private final Movements movements;
+    private final ReflectionScope<Object> hideout;
+
+    SSQHideoutOfTheDawn(Reflections reflections, Movements movements) {
+        hideout = reflections.of(TEMPLATE_ID, Object.class, Object::new);
+        this.movements = movements;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "32617-01.html":
-            case "32617-02a.html": {
-                htmltext = event;
-                break;
-            }
-            case "32617-02.html": {
-                player.setInstanceId(0);
-                player.teleToLocation(JAINA_LOC, true);
-                htmltext = event;
-                break;
-            }
-            case "32593-01.html": {
-                enterInstance(player, TEMPLATE_ID);
-                htmltext = event;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(WOOD).link("32593-01.html", this::letIn);
+        hideout.npc(on, JAINA)
+                .firstTalk("32617.html")
+                .pages("32617-01.html", "32617-02a.html")
+                .link("32617-02.html", this::letOut);
     }
 
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
-        }
-
-        teleportPlayer(player, WOOD_LOC, world.getInstanceId(), false);
+    private void letIn(Click click) {
+        hideout.enter(click.player(), START);
+        click.open("32593-01.html");
     }
 
-    public static void main(String[] args) {
-        new SSQHideoutOfTheDawn();
+    /** The player still belongs to the hideout, and Wood lets them back into the same one. */
+    private void letOut(Click click) {
+        movements.teleportNear(click.player(), EXIT);
+        click.open("32617-02.html");
     }
 }

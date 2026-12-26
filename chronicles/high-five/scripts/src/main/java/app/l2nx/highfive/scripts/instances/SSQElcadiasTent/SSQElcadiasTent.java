@@ -20,76 +20,62 @@
 package app.l2nx.highfive.scripts.instances.SSQElcadiasTent;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.scripts.quests.Q10292_SevenSignsGirlOfDoubt.Q10292_SevenSignsGirlOfDoubt;
 import app.l2nx.highfive.scripts.quests.Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom.Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom;
 import app.l2nx.highfive.scripts.quests.Q10294_SevenSignsToTheMonasteryOfSilence.Q10294_SevenSignsToTheMonasteryOfSilence;
 import app.l2nx.highfive.scripts.quests.Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal;
 
 /**
- * Elcadia's Tent instance zone.
  * @author Adry_85
  */
-public class SSQElcadiasTent extends InstanceScript {
-    // NPCs
+public final class SSQElcadiasTent implements Script {
     private static final int ELCADIA = 32784;
     private static final int GRUFF_LOOKING_MAN = 32862;
 
-    // Locations
-    private static final Location START_LOC = new Location(89797, -238081, -9632);
-    private static final Location EXIT_LOC = new Location(43347, -87923, -2820);
-
-    // Misc
     private static final int TEMPLATE_ID = 158;
+    private static final Location START = new Location(89797, -238081, -9632);
+    private static final Location EXIT = new Location(43347, -87923, -2820);
 
-    private SSQElcadiasTent() {
-        addFirstTalkId(GRUFF_LOOKING_MAN, ELCADIA);
-        addStartNpc(GRUFF_LOOKING_MAN, ELCADIA);
-        addTalkId(GRUFF_LOOKING_MAN, ELCADIA);
+    private static final int MEET_FRANZ = 1;
+
+    private final Quests quests;
+    private final ReflectionScope<Object> tent;
+
+    SSQElcadiasTent(Reflections reflections, Quests quests) {
+        tent = reflections.of(TEMPLATE_ID, Object.class, Object::new);
+        this.quests = quests;
     }
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        if (npc.getId() == GRUFF_LOOKING_MAN) {
-            final QuestState qs10292 = talker.getQuestState(Q10292_SevenSignsGirlOfDoubt.class.getSimpleName());
-            final QuestState qs10293 =
-                    talker.getQuestState(Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom.class.getSimpleName());
-            final QuestState qs10294 =
-                    talker.getQuestState(Q10294_SevenSignsToTheMonasteryOfSilence.class.getSimpleName());
-            if (((qs10292 != null) && (qs10292.getCond() > 1)) //
-                    || ((qs10292 != null) && qs10292.isCompleted() && (qs10293 == null)) //
-                    || ((qs10293 != null) && qs10293.isStarted()) //
-                    || ((qs10293 != null) && qs10293.isCompleted() && (qs10294 == null)) //
-                    || Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.isExpectedInTheTent(talker)) {
-                enterInstance(talker, TEMPLATE_ID);
-            } else {
-                return "32862-01.html";
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(GRUFF_LOOKING_MAN).firstTalk("32862.html").talk(this::letIn);
+        tent.npc(on, ELCADIA).firstTalk("32784.html").talk(talk -> tent.leave(talk.player(), EXIT));
+    }
+
+    private void letIn(Talk talk) {
+        if (isExpected(talk.player())) {
+            tent.enter(talk.player(), START);
         } else {
-            final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(talker);
-            world.removeAllowed(talker);
-            talker.setInstanceId(0);
-            talker.teleToLocation(EXIT_LOC);
+            talk.open("32862-01.html");
         }
-
-        return super.onTalk(npc, talker);
     }
 
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
-        }
-
-        teleportPlayer(player, START_LOC, world.getInstanceId(), false);
-    }
-
-    public static void main(String[] args) {
-        new SSQElcadiasTent();
+    private boolean isExpected(Player player) {
+        final QuestProgress doubt = quests.of(player, Q10292_SevenSignsGirlOfDoubt.class);
+        final QuestProgress book = quests.of(player, Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom.class);
+        final QuestProgress monastery = quests.of(player, Q10294_SevenSignsToTheMonasteryOfSilence.class);
+        return (doubt.isStarted() && !doubt.isAtStep(MEET_FRANZ))
+                || (doubt.isCompleted() && book.mayBegin())
+                || book.isStarted()
+                || (book.isCompleted() && monastery.mayBegin())
+                || Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.isExpectedInTheTent(player);
     }
 }
