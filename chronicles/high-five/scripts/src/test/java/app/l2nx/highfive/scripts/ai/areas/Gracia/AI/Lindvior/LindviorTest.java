@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -19,10 +20,14 @@ import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.Neighbours;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -37,6 +42,8 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class LindviorTest {
     private static final int CAMERA = 18_669;
+    private static final LocalTime VISIT = LocalTime.of(18, 58);
+    private static final Duration DAY = Duration.ofDays(1);
 
     @ParameterizedTest(name = "after {0}: {1}")
     @CsvSource({
@@ -67,5 +74,54 @@ class LindviorTest {
                 verify(spawns, times(1)).find(CAMERA);
             }
         }
+    }
+
+    @ParameterizedTest(name = "loaded on {0} at 02:13: {1}, then {2}")
+    @CsvSource({
+        "MONDAY, TUESDAY, FRIDAY",
+        "TUESDAY, TUESDAY, FRIDAY",
+        "WEDNESDAY, FRIDAY, TUESDAY",
+        "THURSDAY, FRIDAY, TUESDAY",
+        "FRIDAY, FRIDAY, TUESDAY",
+        "SATURDAY, TUESDAY, FRIDAY",
+        "SUNDAY, TUESDAY, FRIDAY"
+    })
+    void visit_shouldBeAnnouncedAtItsTimeAndAtTheNextOne_whenTheScriptIsLoadedOnAnyDayOfTheWeek(
+            DayOfWeek loaded, DayOfWeek first, DayOfWeek second) {
+        WorldLoopExtension.passAfter(untilTheNext(loaded, LocalTime.of(2, 13)));
+        final Spawns spawns = mock(Spawns.class);
+        try (ScriptPlay play = new ScriptPlay(new Lindvior(
+                mock(Neighbours.class), mock(Scenes.class), spawns, mock(Speech.class), ScriptPlay.timers()))) {
+            play.start();
+
+            passDayByDay(play, untilTheNext(first, VISIT).minusMillis(1));
+            verify(spawns, never()).find(CAMERA);
+
+            play.pass(Duration.ofMillis(1));
+            verify(spawns, times(1)).find(CAMERA);
+
+            passDayByDay(play, untilTheNext(second, VISIT).minusMillis(1));
+            verify(spawns, times(1)).find(CAMERA);
+
+            play.pass(Duration.ofMillis(1));
+            verify(spawns, times(2)).find(CAMERA);
+        }
+    }
+
+    private static Duration untilTheNext(DayOfWeek day, LocalTime time) {
+        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
+        final ZonedDateTime thisWeek =
+                now.with(TemporalAdjusters.nextOrSame(day)).with(time);
+        return Duration.between(now, thisWeek.isAfter(now) ? thisWeek : thisWeek.plusWeeks(1));
+    }
+
+    // One pass over several days would let a timer run only once in them.
+    private static void passDayByDay(ScriptPlay play, Duration time) {
+        Duration left = time;
+        while (left.compareTo(DAY) > 0) {
+            play.pass(DAY);
+            left = left.minus(DAY);
+        }
+        play.pass(left);
     }
 }

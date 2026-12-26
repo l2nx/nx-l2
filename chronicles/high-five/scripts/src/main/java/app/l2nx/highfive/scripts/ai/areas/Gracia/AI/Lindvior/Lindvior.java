@@ -59,6 +59,13 @@ public final class Lindvior implements Script {
     private static final int TOMARIS = 32552;
     private static final int ARTIUS = 32559;
     private static final LocalTime TIME = LocalTime.of(18, 58);
+
+    /**
+     * {@link TimerScope} refuses a longer timer, which a restart would lose. The day of a visit comes from the calendar at
+     * every start, so nothing is stored: the script looks at the clock again.
+     */
+    private static final Duration LONGEST_TIMER = Duration.ofDays(1);
+
     private static final int SEEN_FROM = 4_000;
     private static final int LOWEST = 1_100;
     private static final int HIGHEST = 3_100;
@@ -79,11 +86,19 @@ public final class Lindvior implements Script {
     private void awaitTheVisitAfter(ZonedDateTime moment) {
         final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
         // The timer may fire a moment early by the clock on the wall, which would bring the same visit again.
-        final ZonedDateTime visit = visitAfter(now.isAfter(moment) ? now : moment);
-        timers.with(world).after(Duration.between(now, visit), () -> {
-            announce();
-            awaitTheVisitAfter(visit);
-        });
+        await(visitAfter(now.isAfter(moment) ? now : moment));
+    }
+
+    private void await(ZonedDateTime visit) {
+        final Duration left = Duration.between(ZonedDateTime.now(ClockBridge.wallClock()), visit);
+        if (left.compareTo(LONGEST_TIMER) > 0) {
+            timers.with(world).after(LONGEST_TIMER, () -> await(visit));
+        } else {
+            timers.with(world).after(left, () -> {
+                announce();
+                awaitTheVisitAfter(visit);
+            });
+        }
     }
 
     static ZonedDateTime visitAfter(ZonedDateTime moment) {
