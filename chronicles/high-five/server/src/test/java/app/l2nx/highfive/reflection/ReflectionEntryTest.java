@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -215,6 +216,13 @@ class ReflectionEntryTest {
             final GameClient client = mock(GameClient.class, RETURNS_DEEP_STUBS);
             when(client.getFloodProtectors().admits(any())).thenReturn(true);
             when(player.getClient()).thenReturn(client);
+            doAnswer(call -> {
+                        final InstanceWorld run = call.getArgument(0);
+                        when(manager.getWorld(WANTED)).thenReturn(run);
+                        return null;
+                    })
+                    .when(manager)
+                    .addWorld(any());
             partings.when(() -> Parting.sendAway(any(), any(), any())).thenAnswer(call -> {
                 final Predicate<Player> stillDue = call.getArgument(1);
                 final Consumer<Player> piece = call.getArgument(2);
@@ -254,6 +262,21 @@ class ReflectionEntryTest {
             for (Player member : group) {
                 verify(member, times(1)).teleToLocation(PLACE, WANTED, 0);
             }
+        }
+
+        @Test
+        void member_shouldStayOutside_whenTheRunHasClosedBeforeItsTurn() {
+            doAnswer(_ -> {
+                        when(manager.getWorld(WANTED)).thenReturn(null);
+                        return null;
+                    })
+                    .when(second)
+                    .teleToLocation(PLACE, WANTED, 0);
+
+            enter();
+
+            verify(second).teleToLocation(PLACE, WANTED, 0);
+            verify(third, never()).teleToLocation(any(), anyInt(), anyInt());
         }
 
         @Test

@@ -138,7 +138,7 @@ class ReflectionScopeTest {
     }
 
     @Test
-    void enterTogether_shouldAskTheStateOfTheRunForEachMember_alsoWhenItHasClosedBeforeTheTurnOfOne() {
+    void enterTogether_shouldAskTheStateOfTheRunForEachMember() {
         final ReflectionScope<AtomicInteger> entrances =
                 new ReflectionScope<>(137, ScriptState.of(AtomicInteger.class, AtomicInteger::new));
         final Player leader = mock(Player.class);
@@ -158,7 +158,6 @@ class ReflectionScopeTest {
                     _ -> true));
             partings.verify(() -> Parting.sendAway(any(), any(), turn.capture()));
         }
-        when(InstanceManager.getInstance().lifeOf(REFLECTION)).thenAnswer(_ -> Lives.begin());
         WorldLoopExtension.runInPass(() -> turn.getValue().accept(second));
 
         verify(leader).teleToLocation(new Location(1, 0, 0), REFLECTION, 0);

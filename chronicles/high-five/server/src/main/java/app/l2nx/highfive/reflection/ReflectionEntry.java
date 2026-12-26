@@ -106,7 +106,7 @@ public final class ReflectionEntry {
         }
     }
 
-    /** @param place finds the state of the run once; what it returns is asked for each who enters, also after the run has closed */
+    /** @param place finds the state of the run once; what it returns is asked for each who enters */
     static EntryOutcome enterTogether(
             Player leader,
             List<Player> group,
@@ -139,10 +139,15 @@ public final class ReflectionEntry {
             arriveAt(next.get(), run, leader);
             Parting.sendAway(
                     group.stream().filter(member -> member != leader).toList(),
-                    run::isAllowed,
+                    member -> mayStillEnter(member, run),
                     member -> arriveAt(next.get(), run, member));
         });
         return EntryOutcome.NEW;
+    }
+
+    /** The list of who may enter outlives the run. */
+    private static boolean mayStillEnter(Player player, InstanceWorld run) {
+        return (InstanceManager.getInstance().getWorld(run.getInstanceId()) != null) && run.isAllowed(player);
     }
 
     static boolean hasRun(Player player, int templateId) {
