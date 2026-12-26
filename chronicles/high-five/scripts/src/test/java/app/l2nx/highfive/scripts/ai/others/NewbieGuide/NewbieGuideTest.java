@@ -41,6 +41,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class NewbieGuideTest {
     private static final int SOULSHOTS = 5_789;
     private static final int SCROLLS = 8_594;
+    private static final int GUIDE_MISSION = 41;
 
     private final HeldItems items = new HeldItems();
     private final Player novice = items.player(80, 80, 1_000_000);
@@ -103,5 +104,27 @@ class NewbieGuideTest {
 
         gifts.verify(() -> Quest.giveAdena(novice, 1_186, true));
         assertThat(pages).containsExactly("newbie-guide-02.htm", "newbie-guide-08.htm");
+    }
+
+    @Test
+    void errandPaidBefore_shouldGiveNothing() {
+        scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+        when(novice.getLevel()).thenReturn(3);
+        final NewbieGuide guide = mock(NewbieGuide.class, CALLS_REAL_METHODS);
+        QuestProgress.of(novice);
+        final QuestState memory = novice.getQuestState("NewbieGuide");
+        doReturn(memory).when(guide).getQuestState(any(), eq(true));
+        guide.setNRMemo(memory, GUIDE_MISSION);
+        guide.setNRMemoState(memory, GUIDE_MISSION, 21);
+        final QuestState tutorial = mock(QuestState.class);
+        when(tutorial.getMemoStateEx(1)).thenReturn(5);
+        final List<String> pages = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(() ->
+                pages.add(ReflectionTestUtils.invokeMethod(guide, "talkGuide", novice, mock(Npc.class), tutorial)));
+
+        gifts.verifyNoInteractions();
+        assertThat(pages).containsExactly("newbie-guide-08.htm");
+        assertThat(guide.getNRMemoState(memory, GUIDE_MISSION)).isEqualTo(21);
     }
 }

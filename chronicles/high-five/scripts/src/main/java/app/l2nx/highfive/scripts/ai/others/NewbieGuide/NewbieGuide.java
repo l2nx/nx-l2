@@ -1066,7 +1066,7 @@ public final class NewbieGuide extends Script {
     }
 
     private void payFirstErrand(Player talker, QuestState qs) {
-        if (((getNRMemoState(qs, GUIDE_MISSION) % 100) / 10) == 1) {
+        if (((getNRMemoState(qs, GUIDE_MISSION) % 100) / 10) != 0) {
             return;
         }
 
