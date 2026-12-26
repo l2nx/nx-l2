@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <instance id="51" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/instance.xsd">
-	<activityTime val="45" />
+	<activityTime val="30" />
 	<allowSummon val="false" />
-	<emptyDestroyTime val="5" />
+	<emptyDestroyTime val="300" />
 	<reenter additionStyle="NONE">
 		<reset hour="6" minute="30" />
 	</reenter>
+	<spawnlist>
+		<group name="kanabions"> <!-- Savage Kanabion -->
+			<npc id="22467" x="23958" y="-213282" z="-8009" heading="-1" respawn="30" />
+			<npc id="22467" x="23292" y="-212782" z="-8012" heading="-1" respawn="30" />
+			<npc id="22467" x="23844" y="-212781" z="-8009" heading="-1" respawn="30" />
+			<npc id="22467" x="23533" y="-213301" z="-8009" heading="-1" respawn="30" />
+		</group>
+		<group name="rewarder">
+			<npc id="32485" x="23650" y="-213051" z="-8007" heading="0" />
+		</group>
+	</spawnlist>
 </instance>
