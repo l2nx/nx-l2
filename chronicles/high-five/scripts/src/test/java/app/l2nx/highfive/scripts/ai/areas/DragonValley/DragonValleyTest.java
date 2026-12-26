@@ -678,7 +678,14 @@ class DragonValleyTest {
             "TITAN, TITAN, TITAN, 0",
             "TRICKSTER, SWORD_MUSE, JUDICATOR, 1",
             "ARCANA_LORD, ARCANA_LORD, ARCANA_LORD, 3",
-            "HELL_KNIGHT, TITAN, JUDICATOR, 0"
+            "HELL_KNIGHT, ARCHMAGE, DOOMCRYER, 1",
+            "HELL_KNIGHT, DOOMCRYER, ARCHMAGE, 1",
+            "ARCHMAGE, HELL_KNIGHT, DOOMCRYER, 1",
+            "ARCHMAGE, DOOMCRYER, HELL_KNIGHT, 1",
+            "DOOMCRYER, HELL_KNIGHT, ARCHMAGE, 1",
+            "DOOMCRYER, ARCHMAGE, HELL_KNIGHT, 1",
+            "DREADNOUGHT, HELL_KNIGHT, MAESTRO, 2",
+            "ELEMENTAL_MASTER, MAESTRO, FORTUNE_SEEKER, 3"
         })
         void party_shouldBeBoosted_byTheLevelItsSumReaches(
                 PlayerClass first, PlayerClass second, PlayerClass third, int level) {

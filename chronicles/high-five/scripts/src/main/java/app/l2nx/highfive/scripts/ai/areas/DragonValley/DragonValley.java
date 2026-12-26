@@ -100,6 +100,7 @@ public final class DragonValley implements Script {
     private static final int LEAST_MEMBERS = 3;
     private static final int LEAST_LEVEL = 80;
     private static final int REACH_OF_THE_BOOST = 1500;
+    private static final int TENTHS_OF_A_LEVEL = 10;
     private static final int HIGHEST_BOOST = 3;
 
     private final Casting casting;
@@ -222,30 +223,27 @@ public final class DragonValley implements Script {
         final List<Player> near = party.stream()
                 .filter(member -> monster.calculateDistance3D(member) < REACH_OF_THE_BOOST)
                 .toList();
-        // Not DoubleStream.sum(): it compensates rounding, so 0.6 + 0.3 + 0.1, just under 1 here, would give a boost.
-        double points = 0;
-        for (Player member : near) {
-            if (member.getLevel() >= LEAST_LEVEL) {
-                points += pointsOf(member.getPlayerClass());
-            }
-        }
-        final int level = Math.min((int) points, HIGHEST_BOOST);
+        final int tenths = near.stream()
+                .filter(member -> member.getLevel() >= LEAST_LEVEL)
+                .mapToInt(member -> tenthsOf(member.getPlayerClass()))
+                .sum();
+        final int level = Math.min(tenths / TENTHS_OF_A_LEVEL, HIGHEST_BOOST);
         if (level > 0) {
             casting.strikeEach(near, new SkillHolder(MORALE_BOOST, level));
         }
     }
 
-    private static double pointsOf(PlayerClass playerClass) {
+    private static int tenthsOf(PlayerClass playerClass) {
         return switch (playerClass) {
-            case ARCANA_LORD -> 1.5;
-            case ELEMENTAL_MASTER, SPECTRAL_MASTER -> 1.4;
-            case FORTUNE_SEEKER -> 0.9;
-            case EVA_TEMPLAR, SHILLIEN_TEMPLAR -> 0.8;
-            case DREADNOUGHT, MAESTRO -> 0.7;
-            case HELL_KNIGHT, PHOENIX_KNIGHT -> 0.6;
-            case TRICKSTER -> 0.5;
-            case MALE_SOUL_HOUND, FEMALE_SOUL_HOUND, SPECTRAL_DANCER, SWORD_MUSE -> 0.4;
-            case ARCHMAGE, MYSTIC_MUSE, SOULTAKER, STORM_SCREAMER, TITAN -> 0.3;
+            case ARCANA_LORD -> 15;
+            case ELEMENTAL_MASTER, SPECTRAL_MASTER -> 14;
+            case FORTUNE_SEEKER -> 9;
+            case EVA_TEMPLAR, SHILLIEN_TEMPLAR -> 8;
+            case DREADNOUGHT, MAESTRO -> 7;
+            case HELL_KNIGHT, PHOENIX_KNIGHT -> 6;
+            case TRICKSTER -> 5;
+            case MALE_SOUL_HOUND, FEMALE_SOUL_HOUND, SPECTRAL_DANCER, SWORD_MUSE -> 4;
+            case ARCHMAGE, MYSTIC_MUSE, SOULTAKER, STORM_SCREAMER, TITAN -> 3;
             case ADVENTURER,
                     DOMINATOR,
                     DOOMBRINGER,
@@ -255,9 +253,9 @@ public final class DragonValley implements Script {
                     GRAND_KHAVATARI,
                     MOONLIGHT_SENTINEL,
                     SAGITTARIUS,
-                    WIND_RIDER -> 0.2;
-            case DOOMCRYER, JUDICATOR -> 0.1;
-            case CARDINAL, EVA_SAINT, SHILLIEN_SAINT -> -0.6;
+                    WIND_RIDER -> 2;
+            case DOOMCRYER, JUDICATOR -> 1;
+            case CARDINAL, EVA_SAINT, SHILLIEN_SAINT -> -6;
             default -> 0;
         };
     }
