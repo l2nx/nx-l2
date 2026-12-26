@@ -4,22 +4,31 @@
  */
 package app.l2nx.highfive.gracia;
 
+import static app.l2nx.highfive.entity.zone.ZoneTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.entity.LateLeavers;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
+import app.l2nx.highfive.entity.zone.ZoneTestObjects.RecordingZone;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.logging.RecordedLogs;
@@ -62,6 +71,7 @@ class SeedOfInfinityTest {
     private MockedStatic<ClockBridge> clock;
     private MockedStatic<DoorData> doors;
     private MockedStatic<ZoneManager> zones;
+    private ZoneType inside;
 
     @BeforeEach
     void stubWorld() {
@@ -72,8 +82,7 @@ class SeedOfInfinityTest {
         final Door door = mock(Door.class);
         when(door.getTemplate()).thenReturn(mock(DoorTemplate.class));
         when(doorData.getDoor(14240102)).thenReturn(door);
-        final ZoneType inside = mock(ZoneType.class);
-        when(inside.getPlayersInside()).thenReturn(List.of());
+        inside = WorldLoopExtension.callInPass(() -> new RecordingZone(60010));
         final ZoneManager zoneData = mock(ZoneManager.class);
         when(zoneData.getZoneById(60010)).thenReturn(inside);
         zones = mockStatic(ZoneManager.class);
@@ -107,6 +116,80 @@ class SeedOfInfinityTest {
                     .extracting(ILoggingEvent::getFormattedMessage)
                     .contains("The Seed of Infinity is open until " + expectedTime)
                     .noneMatch(message -> message.contains("1970"));
+        }
+    }
+
+    @Nested
+    class Closing {
+        private final Player hunter = player(268_600_201);
+
+        @BeforeEach
+        void openTheSeed() {
+            WorldLoopExtension.runInPass(() -> {
+                seed.begin(3);
+                inside.revalidateInZone(hunter);
+            });
+        }
+
+        private static void verifySentAway(Player player, int times) {
+            verify(player, times(times)).teleToLocation(new Location(-183285, 205996, -12896));
+        }
+
+        @Test
+        void close_shouldSendAwayInTurns_whoIsInNoInstance() {
+            final Player inInstance = player(268_600_202);
+            when(inInstance.getInstanceId()).thenReturn(7);
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    inside.revalidateInZone(inInstance);
+                    seed.begin(4);
+                });
+                verifySentAway(hunter, 0);
+
+                others.end();
+            }
+
+            verifySentAway(hunter, 1);
+            verifySentAway(inInstance, 0);
+        }
+
+        @Test
+        void close_shouldSendNobodyAway_whenTheSeedOpensAgainBeforeTheirTurn() {
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    seed.begin(4);
+                    seed.begin(3);
+                });
+                others.end();
+            }
+
+            verifySentAway(hunter, 0);
+        }
+
+        @Test
+        void close_shouldSendAwayWhoIsInside_whenTheDayOfTheSeedIsOver() {
+            itIs(NOW + OPEN_DURATION);
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(OPEN_DURATION));
+
+            verifySentAway(hunter, 1);
+        }
+
+        @Test
+        void close_shouldSendAwayOnArrival_whoWasTeleportedWithinTheSeed() {
+            when(hunter.isTeleporting()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> {
+                World.setLoading(hunter, true);
+                seed.begin(4);
+                World.setLoading(hunter, false);
+            });
+            verifySentAway(hunter, 0);
+
+            when(hunter.isTeleporting()).thenReturn(false);
+            WorldLoopExtension.runInPass(() -> LateLeavers.arrived(hunter));
+
+            verifySentAway(hunter, 1);
         }
     }
 

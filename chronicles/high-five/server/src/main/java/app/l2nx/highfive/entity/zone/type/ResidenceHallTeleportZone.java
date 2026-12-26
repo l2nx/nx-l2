@@ -22,6 +22,7 @@ package app.l2nx.highfive.entity.zone.type;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
@@ -78,9 +79,10 @@ public class ResidenceHallTeleportZone extends ResidenceTeleportZone {
 
             try (Snapshot<Player> players = ScratchBuffers.empty()) {
                 collectPlayersInside(players);
-                for (Player pc : players) {
-                    pc.teleToLocation(loc, false);
-                }
+                Parting.sendAway(
+                        players,
+                        ResidenceHallTeleportZone.this::isCharacterInZone,
+                        player -> player.teleToLocation(loc, false));
             }
         }
     }

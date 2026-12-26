@@ -33,7 +33,9 @@ import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -167,13 +169,16 @@ public class SeedOfInfinity {
                         TimeUnit.MILLISECONDS);
     }
 
-    private static void close() {
+    private void close() {
         log.info("The Seed of Infinity closes");
         Doors.close(DoorData.getInstance().getDoor(GATE));
-        ZoneManager.getInstance()
-                .getZoneById(INSIDE)
-                .getPlayersInside()
-                .forEach(player -> player.teleToLocation(BEFORE_THE_GATE));
+        final ZoneType inside = ZoneManager.getInstance().getZoneById(INSIDE);
+        Parting.sendAwayWithLateOnes(
+                inside,
+                inside.getPlayersInside(),
+                // Not stage(): the day's timer closes before begin(4). The zone does not tell instances apart.
+                player -> !isOpen() && (player.getInstanceId() == 0) && inside.isCharacterInZone(player),
+                player -> player.teleToLocation(BEFORE_THE_GATE));
     }
 
     /** At one of its places, by chance. */
