@@ -142,6 +142,18 @@ class Q00275_DarkWingedSpiesTest {
     }
 
     @Test
+    void tracker_shouldGiveFiveFangs_eachOfTwo() {
+        callTheTracker();
+        killWithARoll(100, 0, BAT);
+
+        play.kill(player, called.getFirst());
+        play.kill(player, called.getLast());
+
+        assertThat(called).hasSize(2);
+        assertThat(bag.content()).isEqualTo(Map.of(FANG, 23L));
+    }
+
+    @Test
     void tracker_shouldGiveNothing_withoutTheParasite_orWith66Fangs() {
         callTheTracker();
         bag.takeAll(player, PARASITE);

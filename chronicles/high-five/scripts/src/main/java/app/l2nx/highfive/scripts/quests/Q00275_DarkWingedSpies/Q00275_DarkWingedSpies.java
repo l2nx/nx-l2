@@ -124,14 +124,13 @@ public final class Q00275_DarkWingedSpies implements Script {
         final Player player = kill.player();
         if (!trackers.of(kill.npc()).isCalledBy(player)
                 || (items.count(player, DARKWING_BAT_FANG) >= 66)
-                || !items.has(player, VARANGKAS_PARASITE)) {
+                || !items.take(player, VARANGKAS_PARASITE, 1)) {
             return;
         }
 
         if (items.collect(player, kill.npc(), DARKWING_BAT_FANG, 5, MAX_BAT_FANG_COUNT)) {
             complete(kill);
         }
-        items.takeAll(player, VARANGKAS_PARASITE);
     }
 
     private void complete(QuestKill kill) {
