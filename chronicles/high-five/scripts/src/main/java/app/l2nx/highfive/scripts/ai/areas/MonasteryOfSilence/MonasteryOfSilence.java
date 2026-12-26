@@ -23,236 +23,242 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.MonasteryOfSilence;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.EffectType;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import java.util.List;
+import app.l2nx.highfive.script.Approach;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Monastery of Silence AI.
  * @author Kerberos, nonom
  */
-public class MonasteryOfSilence extends Script {
-    // NPCs
-    private static final int CAPTAIN = 18910; // Solina Knight Captain
-    private static final int KNIGHT = 18909; // Solina Knights
-    private static final int SCARECROW = 18912; // Scarecrow
-    private static final int GUIDE = 22789; // Guide Solina
-    private static final int SEEKER = 22790; // Seeker Solina
-    private static final int SAVIOR = 22791; // Savior Solina
-    private static final int ASCETIC = 22793; // Ascetic Solina
-    private static final int[] DIVINITY_CLAN = {
-        22794, // Divinity Judge
-        22795, // Divinity Manager
-    };
+@RequiredArgsConstructor
+public final class MonasteryOfSilence implements Script {
+    private static final int KNIGHT = 18909;
+    private static final int CAPTAIN = 18910;
+    private static final int SCARECROW = 18912;
+    private static final int GUIDE = 22789;
+    private static final int SEEKER = 22790;
+    private static final int SAVIOR = 22791;
+    private static final int ASCETIC = 22793;
+    private static final int DIVINITY_JUDGE = 22794;
+    private static final int DIVINITY_MANAGER = 22795;
 
-    // Skills
-    private static final SkillHolder ORDEAL_STRIKE = new SkillHolder(6303, 1); // Trial of the Coup
-    private static final SkillHolder LEADER_STRIKE = new SkillHolder(6304, 1); // Shock
-    private static final SkillHolder SAVER_STRIKE = new SkillHolder(6305, 1); // Sacred Gnosis
-    private static final SkillHolder SAVER_BLEED = new SkillHolder(6306, 1); // Solina Strike
-    private static final SkillHolder LEARNING_MAGIC = new SkillHolder(6308, 1); // Opus of the Wave
-    private static final SkillHolder STUDENT_CANCEL = new SkillHolder(6310, 1); // Loss of Quest
-    private static final SkillHolder WARRIOR_THRUSTING = new SkillHolder(6311, 1); // Solina Thrust
-    private static final SkillHolder KNIGHT_BLESS = new SkillHolder(6313, 1); // Solina Bless
+    private static final SkillHolder TRIAL_OF_THE_COUP = new SkillHolder(6303, 1);
+    private static final SkillHolder SHOCK = new SkillHolder(6304, 1);
+    private static final SkillHolder SACRED_GNOSIS = new SkillHolder(6305, 1);
+    private static final SkillHolder SOLINA_STRIKE = new SkillHolder(6306, 1);
+    private static final SkillHolder OPUS_OF_THE_WAVE = new SkillHolder(6308, 1);
+    private static final SkillHolder LOSS_OF_QUEST = new SkillHolder(6310, 1);
+    private static final SkillHolder SOLINA_THRUST = new SkillHolder(6311, 1);
+    private static final SkillHolder SOLINA_BLESS = new SkillHolder(6313, 1);
 
-    // Misc
-    private static final NpcStringId[] DIVINITY_MSG = {
-        NpcStringId.S1_WHY_WOULD_YOU_CHOOSE_THE_PATH_OF_DARKNESS, NpcStringId.S1_HOW_DARE_YOU_DEFY_THE_WILL_OF_EINHASAD
-    };
-    private static final NpcStringId[] SOLINA_KNIGHTS_MSG = {
+    private static final int ALWAYS = 100;
+
+    private static final int CHANCE_TO_TRAIN = 30;
+    private static final int CHANCE_OF_A_LINE = 3;
+    private static final int CHANCE_OF_A_THRUST = 10;
+    private static final int CHANCE_OF_A_CALL = 20;
+    private static final int CHANCE_OF_A_TRIAL = 3;
+    private static final int CHANCE_OF_A_GNOSIS = 33;
+    private static final int CHANCE_OF_A_SHOCK = 3;
+    private static final int CHANCE_OF_A_LOSS = 3;
+
+    private static final double LIFE_AT_WHICH_HE_CALLS = 0.5;
+    private static final int TRAINING_GROUND = 400;
+    private static final int HATE_OF_A_SCARECROW = 100;
+    private static final Duration BETWEEN_TRAININGS = Duration.ofSeconds(30);
+    private static final Duration CALM_AFTER_A_LINE = Duration.ofSeconds(10);
+    private static final Duration WATCH = Duration.ofSeconds(20);
+
+    private static final NpcStringId[] LINES_OF_A_CAPTAIN = {
         NpcStringId.PUNISH_ALL_THOSE_WHO_TREAD_FOOTSTEPS_IN_THIS_PLACE,
         NpcStringId.WE_ARE_THE_SWORD_OF_TRUTH_THE_SWORD_OF_SOLINA,
         NpcStringId.WE_RAISE_OUR_BLADES_FOR_THE_GLORY_OF_SOLINA
     };
+    private static final NpcStringId[] LINES_OF_THE_DIVINITY = {
+        NpcStringId.S1_WHY_WOULD_YOU_CHOOSE_THE_PATH_OF_DARKNESS, NpcStringId.S1_HOW_DARE_YOU_DEFY_THE_WILL_OF_EINHASAD
+    };
 
-    private MonasteryOfSilence() {
-        addSkillSeeId(DIVINITY_CLAN);
-        addAttackId(KNIGHT, CAPTAIN, GUIDE, SEEKER, ASCETIC);
-        addNpcHateId(GUIDE, SEEKER, SAVIOR, ASCETIC);
-        addAggroRangeEnterId(GUIDE, SEEKER, SAVIOR, ASCETIC);
-        addSpawnId(SCARECROW);
+    private final Casting casting;
+    private final Death death;
+    private final Neighbours neighbours;
+    private final NpcAi ai;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final ScriptState<Captain> captains = ScriptState.of(Captain.class, Captain::new);
+    private final ScriptState<Ascetic> ascetics = ScriptState.of(Ascetic.class, Ascetic::new);
+
+    private static final class Captain {
+        private boolean isBusy;
+
+        private TimerScope calm;
+    }
+
+    private static final class Ascetic {
+        private boolean isWatching;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "TRAINING": {
-                World.forEachVisibleObjectInRange(npc, Npc.class, 400, character -> {
-                    if ((getRandom(100) < 30) && !character.isDead() && !character.isInCombat()) {
-                        if ((character.getId() == CAPTAIN) && (getRandom(100) < 10) && npc.isScriptValue(0)) {
-                            character.say(ChatType.NPC_GENERAL, getRandomEntry(SOLINA_KNIGHTS_MSG));
-                            character.setScriptValue(1);
-                            startQuestTimer("TIMER", 10000, character, null);
-                        } else if (character.getId() == KNIGHT) {
-                            character.setRunning();
-                            character.asAttackable().addDamageHate(npc, 0, 100);
-                            character.getAI().setIntentionAttack(npc);
-                        }
+    public void register(ScriptRegistration on) {
+        on.npc(SCARECROW).spawn(this::standForTraining);
+        on.npc(CAPTAIN).attack(this::callAKnight);
+        on.npc(KNIGHT).attack(attack -> strikeBack(attack, CHANCE_OF_A_THRUST, SOLINA_THRUST, attack.player()));
+
+        on.npc(GUIDE, SEEKER, SAVIOR, ASCETIC).attacksOnSight(MonasteryOfSilence::isArmed);
+        on.npc(GUIDE)
+                .attack(attack -> strikeBack(attack, CHANCE_OF_A_TRIAL, TRIAL_OF_THE_COUP, attack.player()))
+                .aggroRange(approach -> challenge(approach, CHANCE_OF_A_SHOCK, SHOCK));
+        on.npc(SEEKER)
+                .attack(attack -> strikeBack(attack, CHANCE_OF_A_GNOSIS, SACRED_GNOSIS, attack.npc()))
+                .aggroRange(approach -> challenge(approach, ALWAYS, SOLINA_STRIKE));
+        on.npc(SAVIOR).aggroRange(approach -> challenge(approach, ALWAYS, OPUS_OF_THE_WAVE));
+        on.npc(ASCETIC)
+                .attack(attack -> {
+                    if (hatesThePlayerMost(attack)) {
+                        watch(attack.npc(), attack.player());
                     }
+                })
+                .aggroRange(approach -> {
+                    if (isArmed(approach.player())) {
+                        watch(approach.npc(), approach.player());
+                    }
+                    challenge(approach, CHANCE_OF_A_LOSS, LOSS_OF_QUEST);
                 });
-                break;
-            }
-            case "DO_CAST": {
-                if ((npc != null) && (player != null) && (getRandom(100) < 3)) {
-                    if (npc.checkDoCastConditions(STUDENT_CANCEL.getSkill())) {
-                        npc.setTarget(player);
-                        npc.doCast(STUDENT_CANCEL.getSkill());
-                    }
 
-                    npc.setScriptValue(0);
-                }
-                break;
-            }
-            case "TIMER": {
-                if (npc != null) {
-                    npc.setScriptValue(0);
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+        on.npc(DIVINITY_JUDGE, DIVINITY_MANAGER).skillSeen(this::answerAProvocation);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
-        final Attackable mob = npc.asAttackable();
-
-        switch (npc.getId()) {
-            case KNIGHT: {
-                if ((getRandom(100) < 10)
-                        && (mob.getMostHated() == player)
-                        && mob.checkDoCastConditions(WARRIOR_THRUSTING.getSkill())) {
-                    npc.setTarget(player);
-                    npc.doCast(WARRIOR_THRUSTING.getSkill());
-                }
-                break;
-            }
-            case CAPTAIN: {
-                if (!npc.isDead()
-                        && (getRandom(100) < 20)
-                        && (npc.getCurrentHp() < (npc.getMaxHp() * 0.5))
-                        && npc.isScriptValue(0)) {
-                    if (npc.checkDoCastConditions(KNIGHT_BLESS.getSkill())) {
-                        npc.setTarget(npc);
-                        npc.doCast(KNIGHT_BLESS.getSkill());
-                    }
-
-                    npc.setScriptValue(1);
-                    npc.say(ChatType.GENERAL, NpcStringId.FOR_THE_GLORY_OF_SOLINA);
-                    addAttackDesire(addSpawn(KNIGHT, npc), player);
-                }
-                break;
-            }
-            case GUIDE: {
-                if ((getRandom(100) < 3)
-                        && (mob.getMostHated() == player)
-                        && npc.checkDoCastConditions(ORDEAL_STRIKE.getSkill())) {
-                    npc.setTarget(player);
-                    npc.doCast(ORDEAL_STRIKE.getSkill());
-                }
-                break;
-            }
-            case SEEKER: {
-                if ((getRandom(100) < 33)
-                        && (mob.getMostHated() == player)
-                        && npc.checkDoCastConditions(SAVER_STRIKE.getSkill())) {
-                    npc.setTarget(npc);
-                    npc.doCast(SAVER_STRIKE.getSkill());
-                }
-                break;
-            }
-            case ASCETIC: {
-                if ((mob.getMostHated() == player) && npc.isScriptValue(0)) {
-                    npc.setScriptValue(1);
-                    startQuestTimer("DO_CAST", 20000, npc, player);
-                }
-                break;
-            }
-        }
-    }
-
-    @Override
-    public boolean onNpcHate(Attackable mob, Player player, boolean isSummon) {
+    private static boolean isArmed(Player player) {
         return player.getActiveWeaponInstance() != null;
     }
 
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (player.getActiveWeaponInstance() != null) {
-            SkillHolder skill = null;
-            switch (npc.getId()) {
-                case GUIDE: {
-                    if (getRandom(100) < 3) {
-                        skill = LEADER_STRIKE;
-                    }
-                    break;
-                }
-                case SEEKER: {
-                    skill = SAVER_BLEED;
-                    break;
-                }
-                case SAVIOR: {
-                    skill = LEARNING_MAGIC;
-                    break;
-                }
-                case ASCETIC: {
-                    if (getRandom(100) < 3) {
-                        skill = STUDENT_CANCEL;
-                    }
-
-                    if (npc.isScriptValue(0)) {
-                        npc.setScriptValue(1);
-                        startQuestTimer("DO_CAST", 20000, npc, player);
-                    }
-                    break;
-                }
-            }
-
-            if ((skill != null) && npc.checkDoCastConditions(skill.getSkill())) {
-                npc.setTarget(player);
-                npc.doCast(skill.getSkill());
-            }
-
-            if (!npc.isInCombat()) {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_CANNOT_CARRY_A_WEAPON_WITHOUT_AUTHORIZATION);
-            }
-
-            addAttackDesire(npc, player);
-        }
+    private static boolean happens(int chance) {
+        return ClockBridge.random().nextInt(100) < chance;
     }
 
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (skill.hasEffectType(EffectType.AGGRESSION) && (!targets.isEmpty())) {
-            for (WorldObject obj : targets) {
-                if (obj.equals(npc)) {
-                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(DIVINITY_MSG), caster.getName());
-                    addAttackDesire(npc, caster);
-                    break;
+    private static NpcStringId anyOf(NpcStringId[] lines) {
+        return lines[ClockBridge.random().nextInt(lines.length)];
+    }
+
+    private void standForTraining(Npc scarecrow) {
+        death.prevent(scarecrow);
+        ai.pause(scarecrow);
+        timers.with(scarecrow).every(BETWEEN_TRAININGS, () -> train(scarecrow));
+    }
+
+    private void train(Npc scarecrow) {
+        for (Npc soldier : neighbours.of(scarecrow, TRAINING_GROUND, KNIGHT, CAPTAIN)) {
+            if (soldier.isInCombat()) {
+                continue;
+            }
+            if (soldier.getId() == CAPTAIN) {
+                if (happens(CHANCE_OF_A_LINE)) {
+                    cryOut(soldier);
                 }
+            } else if (happens(CHANCE_TO_TRAIN)) {
+                ai.attack(soldier, scarecrow, HATE_OF_A_SCARECROW);
             }
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.setInvul(true);
-        npc.disableCoreAI(true);
-        cancelQuestTimer("TRAINING", npc, null);
-        startQuestTimer("TRAINING", 30000, npc, null, true);
+    private void cryOut(Npc captain) {
+        speech.say(captain, anyOf(LINES_OF_A_CAPTAIN));
+        final Captain state = captains.of(captain);
+        state.isBusy = true;
+        if (state.calm == null) {
+            state.calm = timers.with(captain);
+        }
+        if (!state.calm.isRunning()) {
+            state.calm.after(CALM_AFTER_A_LINE, () -> state.isBusy = false);
+        }
     }
 
-    public static void main(String[] args) {
-        new MonasteryOfSilence();
+    private void callAKnight(Attack attack) {
+        final Npc captain = attack.npc();
+        final Captain state = captains.of(captain);
+        if (state.isBusy
+                || captain.isDead()
+                || (captain.getCurrentHp() >= (captain.getMaxHp() * LIFE_AT_WHICH_HE_CALLS))
+                || !happens(CHANCE_OF_A_CALL)) {
+            return;
+        }
+        state.isBusy = true;
+        castIfItCan(captain, captain, SOLINA_BLESS);
+        speech.sayInGeneralChat(captain, NpcStringId.FOR_THE_GLORY_OF_SOLINA);
+        ai.attack(spawns.spawn(KNIGHT, captain.getLocation()), attack.player());
+    }
+
+    private void strikeBack(Attack attack, int chance, SkillHolder skill, Creature target) {
+        if (happens(chance) && hatesThePlayerMost(attack)) {
+            castIfItCan(attack.npc(), target, skill);
+        }
+    }
+
+    private boolean hatesThePlayerMost(Attack attack) {
+        return ai.enemyOf(attack.npc()) == attack.player();
+    }
+
+    private void castIfItCan(Npc npc, Creature target, SkillHolder skill) {
+        if (casting.canCast(npc, skill)) {
+            casting.cast(npc, target, skill);
+        }
+    }
+
+    private void challenge(Approach approach, int chance, SkillHolder skill) {
+        final Npc solina = approach.npc();
+        final Player player = approach.player();
+        if (!isArmed(player)) {
+            return;
+        }
+        if (happens(chance)) {
+            castIfItCan(solina, player, skill);
+        }
+        if (!solina.isInCombat()) {
+            speech.say(solina, NpcStringId.YOU_CANNOT_CARRY_A_WEAPON_WITHOUT_AUTHORIZATION);
+        }
+        ai.attack(solina, player);
+    }
+
+    /** A missed roll leaves the flag set, so it watches nobody again in this life. */
+    private void watch(Npc ascetic, Player player) {
+        final Ascetic state = ascetics.of(ascetic);
+        if (state.isWatching) {
+            return;
+        }
+        state.isWatching = true;
+        timers.with(ascetic, player).after(WATCH, () -> {
+            if (happens(CHANCE_OF_A_LOSS)) {
+                castIfItCan(ascetic, player, LOSS_OF_QUEST);
+                state.isWatching = false;
+            }
+        });
+    }
+
+    private void answerAProvocation(SkillSeen seen) {
+        if (seen.skill().hasEffectType(EffectType.AGGRESSION) && seen.targets().contains(seen.npc())) {
+            speech.say(seen.npc(), anyOf(LINES_OF_THE_DIVINITY), seen.caster().getName());
+            ai.attack(seen.npc(), seen.caster());
+        }
     }
 }
