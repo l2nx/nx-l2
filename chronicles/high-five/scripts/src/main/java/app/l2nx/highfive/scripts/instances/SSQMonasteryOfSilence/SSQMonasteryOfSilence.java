@@ -23,533 +23,441 @@
  */
 package app.l2nx.highfive.scripts.instances.SSQMonasteryOfSilence;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.view.Movie;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q10294_SevenSignsToTheMonasteryOfSilence.Q10294_SevenSignsToTheMonasteryOfSilence;
 import app.l2nx.highfive.scripts.quests.Q10295_SevenSignsSolinasTomb.Q10295_SevenSignsSolinasTomb;
 import app.l2nx.highfive.scripts.quests.Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import java.util.function.Consumer;
+import lombok.Builder;
 
 /**
- * Monastery of Silence instance zone.
  * @author Adry_85
  */
-public class SSQMonasteryOfSilence extends InstanceScript {
-    // NPCs
-    private static final int ELCADIA_INSTANCE = 32787;
+public final class SSQMonasteryOfSilence implements Script {
+    private static final int ELCADIA = 32787;
     private static final int ERIS_EVIL_THOUGHTS = 32792;
+    private static final int SOLINAS_EVIL_THOUGHTS = 32793;
     private static final int RELIC_GUARDIAN = 32803;
-    private static final int RELIC_WATCHER1 = 32804;
-    private static final int RELIC_WATCHER2 = 32805;
-    private static final int RELIC_WATCHER3 = 32806;
-    private static final int RELIC_WATCHER4 = 32807;
+    private static final int[] RELIC_WATCHERS = {32804, 32805, 32806, 32807};
     private static final int ODD_GLOBE = 32815;
-    private static final int TELEPORT_CONTROL_DEVICE1 = 32817;
-    private static final int TELEPORT_CONTROL_DEVICE2 = 32818;
-    private static final int TELEPORT_CONTROL_DEVICE3 = 32819;
-    private static final int TELEPORT_CONTROL_DEVICE4 = 32820;
+    private static final int DEVICE_TO_THE_EAST = 32817;
+    private static final int DEVICE_TO_THE_WEST = 32818;
+    private static final int DEVICE_TO_THE_NORTH = 32819;
+    private static final int DEVICE_TO_THE_SOUTH = 32820;
+    private static final int DEVICE_TO_THE_CASKET_ROOM = 32837;
+    private static final int DEVICE_TO_THE_RESTING_PLACE = 32842;
     private static final int TOMB_OF_THE_SAINTESS = 32843;
+    private static final int DEVICE_TO_THE_OFFICE = 32844;
 
-    // Monsters
     private static final int TRAINEE_OF_REST = 27403;
     private static final int SUPPLICANT_OF_REST = 27404;
     private static final int ETIS_VAN_ETINA = 18949;
-    private static final int SOLINAS_GUARDIAN_1 = 18952;
-    private static final int SOLINAS_GUARDIAN_2 = 18953;
-    private static final int SOLINAS_GUARDIAN_3 = 18954;
-    private static final int SOLINAS_GUARDIAN_4 = 18955;
-    private static final int GUARDIAN_OF_THE_TOMB_1 = 18956;
-    private static final int GUARDIAN_OF_THE_TOMB_2 = 18957;
-    private static final int GUARDIAN_OF_THE_TOMB_3 = 18958;
-    private static final int GUARDIAN_OF_THE_TOMB_4 = 18959;
 
-    // Items
-    private static final int SCROLL_OF_ABSTINENCE = 17228;
-    private static final int SHIELD_OF_SACRIFICE = 17229;
-    private static final int SWORD_OF_HOLY_SPIRIT = 17230;
-    private static final int STAFF_OF_BLESSING = 17231;
+    private static final Location ERIS_OFFICE = new Location(120717, -86879, -3424);
+    private static final Location BEFORE_ERIS = new Location(120710, -86971, -3392);
+    private static final Location EXIT = new Location(115983, -87351, -3397);
+    private static final Location CENTRAL_ROOM = new Location(85794, -249788, -8320);
+    private static final Location EAST_WATCHERS_ROOM = new Location(88665, -249784, -8320);
+    private static final Location WEST_WATCHERS_ROOM = new Location(82531, -249405, -8320);
+    private static final Location NORTH_WATCHERS_ROOM = new Location(85792, -252336, -8320);
+    private static final Location SOUTH_WATCHERS_ROOM = new Location(85798, -246566, -8320);
+    private static final Location SOLINAS_TOMB = new Location(45545, -249423, -6788);
+    private static final Location CASKET_ROOM = new Location(56033, -252944, -6792);
+    private static final Location SOLINAS_RESTING_PLACE = new Location(55955, -250394, -6792);
+    private static final Location SPACE = new Location(76736, -241021, -10780);
+    private static final Location ETIS_IN_SPACE = new Location(76625, -240824, -10832);
+    private static final Location ELCADIA_WAITS = new Location(115927, -87005, -3392);
 
-    // Skills
-    private static final SkillHolder[] BUFFS = {
-        new SkillHolder(6725, 1), // Bless the Blood of Elcadia
-        new SkillHolder(6728, 1), // Recharge of Elcadia
-        new SkillHolder(6730, 1), // Greater Battle Heal of Elcadia
+    private static final int[] DOORS_OF_THE_ROOMS = {
+        21100001, 21100002, 21100003, 21100004, 21100005, 21100006, 21100007, 21100008, 21100009, 21100010, 21100011,
+        21100012, 21100013, 21100014, 21100015, 21100016
     };
+    private static final int[] DOORS_BEFORE_THE_TOMB = {21100101, 21100102, 21100103, 21100104};
+    private static final int DOOR_OF_THE_TOMB = 21100018;
 
-    // Locations
-    private static final Location START_LOC = new Location(120717, -86879, -3424);
-    private static final Location EXIT_LOC = new Location(115983, -87351, -3397);
-    private static final Location CENTRAL_ROOM_LOC = new Location(85794, -249788, -8320);
-    private static final Location SOUTH_WATCHERS_ROOM_LOC = new Location(85798, -246566, -8320);
-    private static final Location WEST_WATCHERS_ROOM_LOC = new Location(82531, -249405, -8320);
-    private static final Location EAST_WATCHERS_ROOM_LOC = new Location(88665, -249784, -8320);
-    private static final Location NORTH_WATCHERS_ROOM_LOC = new Location(85792, -252336, -8320);
-    private static final Location BACK_LOC = new Location(120710, -86971, -3392);
-    private static final Location START_LOC_Q10295 = new Location(45545, -249423, -6788);
-    private static final Location CASKET_ROOM_LOC = new Location(56033, -252944, -6792);
-    private static final Location SOLINAS_RESTING_PLACE_LOC = new Location(55955, -250394, -6792);
-    private static final Location DIRECTORS_ROOM_LOC = new Location(120717, -86879, -3424);
-    private static final Location GUARDIAN_OF_THE_TOMB_1_LOC = new Location(55498, -252781, -6752, 0);
-    private static final Location GUARDIAN_OF_THE_TOMB_2_LOC = new Location(55520, -252160, -6752, 0);
-    private static final Location GUARDIAN_OF_THE_TOMB_3_LOC = new Location(56635, -252776, -6752, -32180);
-    private static final Location GUARDIAN_OF_THE_TOMB_4_LOC = new Location(56672, -252156, -6754, 32252);
-    private static final Location SOLINAS_GUARDIAN_1_LOC = new Location(45399, -253051, -6765, 16584);
-    private static final Location SOLINAS_GUARDIAN_2_LOC = new Location(48736, -249632, -6768, -32628);
-    private static final Location SOLINAS_GUARDIAN_3_LOC = new Location(45392, -246303, -6768, -16268);
-    private static final Location SOLINAS_GUARDIAN_4_LOC = new Location(42016, -249648, -6764, 0);
-    private static final Location ELCADIA_LOC = new Location(115927, -87005, -3392);
-    private static final Location SPACE_LOC = new Location(76736, -241021, -10780);
-    private static final Location ETIS_VAN_ETINA_LOC = new Location(76625, -240824, -10832, 0);
-    private static final Location[] SLAVE_SPAWN_1_LOC = {
-        new Location(55680, -252832, -6752),
-        new Location(55825, -252792, -6752),
-        new Location(55687, -252718, -6752),
-        new Location(55824, -252679, -6752),
-    };
-    private static final Location[] SLAVE_SPAWN_2_LOC = {
-        new Location(55672, -252099, -6751),
-        new Location(55810, -252262, -6752),
-        new Location(55824, -252112, -6752),
-        new Location(55669, -252227, -6752),
-    };
-    private static final Location[] SLAVE_SPAWN_3_LOC = {
-        new Location(56480, -252833, -6751),
-        new Location(56481, -252725, -6752),
-        new Location(56368, -252787, -6752),
-        new Location(56368, -252669, -6752),
-    };
-    private static final Location[] SLAVE_SPAWN_4_LOC = {
-        new Location(56463, -252225, -6751),
-        new Location(56469, -252108, -6752),
-        new Location(56336, -252168, -6752),
-        new Location(56336, -252288, -6752),
-    };
+    private static final List<Relic> RELICS = List.of(
+            Relic.builder()
+                    .link("USE_SCROLL")
+                    .device(32838)
+                    .item(17228)
+                    .guardian(18952)
+                    .place(new Location(45399, -253051, -6765, 16584))
+                    .build(),
+            Relic.builder()
+                    .link("USE_SHIELD")
+                    .device(32839)
+                    .item(17229)
+                    .guardian(18953)
+                    .place(new Location(48736, -249632, -6768, -32628))
+                    .build(),
+            Relic.builder()
+                    .link("USE_SWORD")
+                    .device(32840)
+                    .item(17230)
+                    .guardian(18954)
+                    .place(new Location(45392, -246303, -6768, -16268))
+                    .build(),
+            Relic.builder()
+                    .link("USE_STAFF")
+                    .device(32841)
+                    .item(17231)
+                    .guardian(18955)
+                    .place(new Location(42016, -249648, -6764, 0))
+                    .build());
 
-    // NpcString
-    private static final NpcStringId[] ELCADIA_DIALOGS_Q010294 = {
-        NpcStringId.WE_MUST_SEARCH_HIGH_AND_LOW_IN_EVERY_ROOM_FOR_THE_READING_DESK_THAT_CONTAINS_THE_BOOK_WE_SEEK,
-        NpcStringId.REMEMBER_THE_CONTENT_OF_THE_BOOKS_THAT_YOU_FOUND_YOU_CAN_T_TAKE_THEM_OUT_WITH_YOU,
-        NpcStringId.IT_SEEMS_THAT_YOU_CANNOT_REMEMBER_TO_THE_ROOM_OF_THE_WATCHER_WHO_FOUND_THE_BOOK
-    };
+    private static final List<TombGuard> TOMB_GUARDS = List.of(
+            TombGuard.builder()
+                    .guardian(18956)
+                    .place(new Location(55498, -252781, -6752, 0))
+                    .slave(TRAINEE_OF_REST)
+                    .slavePlaces(List.of(
+                            new Location(55680, -252832, -6752),
+                            new Location(55825, -252792, -6752),
+                            new Location(55687, -252718, -6752),
+                            new Location(55824, -252679, -6752)))
+                    .build(),
+            TombGuard.builder()
+                    .guardian(18957)
+                    .place(new Location(55520, -252160, -6752, 0))
+                    .slave(TRAINEE_OF_REST)
+                    .slavePlaces(List.of(
+                            new Location(55672, -252099, -6751),
+                            new Location(55810, -252262, -6752),
+                            new Location(55824, -252112, -6752),
+                            new Location(55669, -252227, -6752)))
+                    .build(),
+            TombGuard.builder()
+                    .guardian(18958)
+                    .place(new Location(56635, -252776, -6752, -32180))
+                    .slave(SUPPLICANT_OF_REST)
+                    .slavePlaces(List.of(
+                            new Location(56480, -252833, -6751),
+                            new Location(56481, -252725, -6752),
+                            new Location(56368, -252787, -6752),
+                            new Location(56368, -252669, -6752)))
+                    .build(),
+            TombGuard.builder()
+                    .guardian(18959)
+                    .place(new Location(56672, -252156, -6754, 32252))
+                    .slave(SUPPLICANT_OF_REST)
+                    .slavePlaces(List.of(
+                            new Location(56463, -252225, -6751),
+                            new Location(56469, -252108, -6752),
+                            new Location(56336, -252168, -6752),
+                            new Location(56336, -252288, -6752)))
+                    .build());
 
-    private static final NpcStringId[] ELCADIA_DIALOGS_Q010295 = {
-        NpcStringId.THE_GUARDIAN_OF_THE_SEAL_DOESN_T_SEEM_TO_GET_INJURED_AT_ALL_UNTIL_THE_BARRIER_IS_DESTROYED,
-        NpcStringId
-                .THE_DEVICE_LOCATED_IN_THE_ROOM_IN_FRONT_OF_THE_GUARDIAN_OF_THE_SEAL_IS_DEFINITELY_THE_BARRIER_THAT_CONTROLS_THE_GUARDIAN_S_POWER,
-        NpcStringId.TO_REMOVE_THE_BARRIER_YOU_MUST_FIND_THE_RELICS_THAT_FIT_THE_BARRIER_AND_ACTIVATE_THE_DEVICE
-    };
+    private static final List<NpcStringId> OF_THE_BOOKS = List.of(
+            NpcStringId.WE_MUST_SEARCH_HIGH_AND_LOW_IN_EVERY_ROOM_FOR_THE_READING_DESK_THAT_CONTAINS_THE_BOOK_WE_SEEK,
+            NpcStringId.REMEMBER_THE_CONTENT_OF_THE_BOOKS_THAT_YOU_FOUND_YOU_CAN_T_TAKE_THEM_OUT_WITH_YOU,
+            NpcStringId.IT_SEEMS_THAT_YOU_CANNOT_REMEMBER_TO_THE_ROOM_OF_THE_WATCHER_WHO_FOUND_THE_BOOK);
+    private static final List<NpcStringId> OF_THE_BARRIER = List.of(
+            NpcStringId.THE_GUARDIAN_OF_THE_SEAL_DOESN_T_SEEM_TO_GET_INJURED_AT_ALL_UNTIL_THE_BARRIER_IS_DESTROYED,
+            NpcStringId
+                    .THE_DEVICE_LOCATED_IN_THE_ROOM_IN_FRONT_OF_THE_GUARDIAN_OF_THE_SEAL_IS_DEFINITELY_THE_BARRIER_THAT_CONTROLS_THE_GUARDIAN_S_POWER,
+            NpcStringId.TO_REMOVE_THE_BARRIER_YOU_MUST_FIND_THE_RELICS_THAT_FIT_THE_BARRIER_AND_ACTIVATE_THE_DEVICE);
 
-    // Misc
     private static final int TEMPLATE_ID = 151;
+    private static final int GUARDIANS_OF_EACH_KIND = 4;
+    private static final Duration UNTIL_THE_DOORS_MOVE = Duration.ofSeconds(1);
+    private static final Duration UNTIL_THE_MOVIE = Duration.ofSeconds(2);
+    private static final Duration MOVIE_BEFORE_ETIS = Duration.ofSeconds(60);
+    private static final Duration MOVIE_AFTER_ETIS = Duration.ofSeconds(63);
 
-    // Doors
-    private static final int TOMB_DOOR = 21100018;
-    private static final int[] DOORS = {
-        21100014, 21100001, 21100006, 21100010, 21100003, 21100008, 21100012, 21100016, 21100002, 21100015, 21100005,
-        21100004, 21100009, 21100007, 21100013, 21100011
-    };
+    private final Quests quests;
+    private final Items items;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Speech speech;
+    private final Scenes scenes;
 
-    private static final int[] FAKE_TOMB_DOORS = {21100101, 21100102, 21100103, 21100104};
+    private final ReflectionScope<Run> monastery;
 
-    private SSQMonasteryOfSilence() {
-        addFirstTalkId(
-                TELEPORT_CONTROL_DEVICE1, TELEPORT_CONTROL_DEVICE2, TELEPORT_CONTROL_DEVICE3, TELEPORT_CONTROL_DEVICE4);
-        addKillId(
-                SOLINAS_GUARDIAN_1,
-                SOLINAS_GUARDIAN_2,
-                SOLINAS_GUARDIAN_3,
-                SOLINAS_GUARDIAN_4,
-                GUARDIAN_OF_THE_TOMB_1,
-                GUARDIAN_OF_THE_TOMB_2,
-                GUARDIAN_OF_THE_TOMB_3,
-                GUARDIAN_OF_THE_TOMB_4,
-                ETIS_VAN_ETINA);
-        addSpawnId(ERIS_EVIL_THOUGHTS, TOMB_OF_THE_SAINTESS);
-        addStartNpc(
-                ODD_GLOBE,
-                TELEPORT_CONTROL_DEVICE1,
-                TELEPORT_CONTROL_DEVICE2,
-                TELEPORT_CONTROL_DEVICE3,
-                TELEPORT_CONTROL_DEVICE4,
-                ERIS_EVIL_THOUGHTS);
-        addTalkId(
-                ODD_GLOBE,
+    @Builder(toBuilder = true)
+    private record Relic(String link, int device, int item, int guardian, Location place) {}
+
+    @Builder(toBuilder = true)
+    private record TombGuard(int guardian, Location place, int slave, List<Location> slavePlaces) {}
+
+    private static final class Run {
+        private int elcadia;
+
+        private int deadGuardiansOfTheSeal;
+        private int deadGuardiansOfTheTomb;
+        /** {@code null} until the movie before Etis is shown. */
+        private TimerScope movieBeforeEtis;
+    }
+
+    SSQMonasteryOfSilence(
+            Reflections reflections,
+            Quests quests,
+            Items items,
+            Timers timers,
+            Spawns spawns,
+            NpcAi ai,
+            Movements movements,
+            Speech speech,
+            Scenes scenes) {
+        monastery = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        this.quests = quests;
+        this.items = items;
+        this.timers = timers;
+        this.spawns = spawns;
+        this.ai = ai;
+        this.movements = movements;
+        this.speech = speech;
+        this.scenes = scenes;
+    }
+
+    @Override
+    public void register(ScriptRegistration on) {
+        on.npc(ODD_GLOBE).talk(this::enter);
+        registerRooms(on);
+        registerWaysToTheTomb(on);
+        registerSeal(on);
+        registerTomb(on);
+        monastery
+                .npc(on, ERIS_EVIL_THOUGHTS)
+                .link("START_MOVIE_Q10296", this::showTheMovieBeforeEtis)
+                .link("TELEPORT_SPACE", click -> goToEtis(click.npc(), click.player()));
+        monastery.npc(on, ETIS_VAN_ETINA).kill(this::etisDied);
+        monastery.npc(on, ERIS_EVIL_THOUGHTS, ELCADIA).link("EXIT", this::leave);
+    }
+
+    private void registerRooms(ScriptRegistration on) {
+        monastery
+                .npc(on, ERIS_EVIL_THOUGHTS)
+                .spawn(eris -> timers.with(eris).after(UNTIL_THE_DOORS_MOVE, () -> openAll(eris, DOORS_OF_THE_ROOMS)))
+                .link("TELE2", click -> takeBothToTheMovie(click, CENTRAL_ROOM, Movie.SSQ2_HOLY_BURIAL_GROUND_OPENING));
+        registerDevice(on, DEVICE_TO_THE_EAST, "EAST", EAST_WATCHERS_ROOM);
+        registerDevice(on, DEVICE_TO_THE_WEST, "WEST", WEST_WATCHERS_ROOM);
+        registerDevice(on, DEVICE_TO_THE_NORTH, "NORTH", NORTH_WATCHERS_ROOM);
+        registerDevice(on, DEVICE_TO_THE_SOUTH, "SOUTH", SOUTH_WATCHERS_ROOM);
+        registerWay(on, "CENTER", CENTRAL_ROOM, RELIC_WATCHERS);
+        registerWay(on, "BACK", BEFORE_ERIS, RELIC_GUARDIAN);
+    }
+
+    private void registerDevice(ScriptRegistration on, int device, String link, Location room) {
+        monastery.npc(on, device).firstTalk(device + ".html");
+        registerWay(on, link, room, device);
+    }
+
+    private void registerWay(ScriptRegistration on, String link, Location place, int... npcIds) {
+        monastery.npc(on, npcIds).link(link, click -> takeBothTo(click.npc(), click.player(), place));
+    }
+
+    private void registerWaysToTheTomb(ScriptRegistration on) {
+        monastery
+                .npc(on, ERIS_EVIL_THOUGHTS)
+                .link("ENTER_Q10295", click -> takeBothToTheMovie(click, SOLINAS_TOMB, Movie.SSQ2_SOLINA_TOMB_OPENING));
+        registerWay(on, "CASKET_ROOM", CASKET_ROOM, ERIS_EVIL_THOUGHTS, DEVICE_TO_THE_CASKET_ROOM);
+        registerWay(
+                on,
+                "SOLINAS_RESTING_PLACE",
+                SOLINAS_RESTING_PLACE,
                 ERIS_EVIL_THOUGHTS,
-                RELIC_GUARDIAN,
-                RELIC_WATCHER1,
-                RELIC_WATCHER2,
-                RELIC_WATCHER3,
-                RELIC_WATCHER4,
-                TELEPORT_CONTROL_DEVICE1,
-                TELEPORT_CONTROL_DEVICE2,
-                TELEPORT_CONTROL_DEVICE3,
-                TELEPORT_CONTROL_DEVICE4,
-                ERIS_EVIL_THOUGHTS);
+                ELCADIA,
+                DEVICE_TO_THE_RESTING_PLACE);
+        registerWay(on, "ERIS_OFFICE", ERIS_OFFICE, SOLINAS_EVIL_THOUGHTS, DEVICE_TO_THE_OFFICE);
+        registerWay(on, "DIRECTORS_ROOM", ERIS_OFFICE, DEVICE_TO_THE_CASKET_ROOM);
     }
 
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
+    private void registerSeal(ScriptRegistration on) {
+        for (Relic relic : RELICS) {
+            monastery.npc(on, relic.device()).link(relic.link(), click -> use(relic, click));
+            monastery.npc(on, relic.guardian()).kill(this::guardianOfTheSealDied);
         }
-
-        teleportPlayer(player, START_LOC, world.getInstanceId(), false);
-        spawnElcadia(player, world);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            switch (event) {
-                case "TELE2": {
-                    teleportPlayer(player, CENTRAL_ROOM_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(CENTRAL_ROOM_LOC, world.getInstanceId(), 0);
-                    startQuestTimer("START_MOVIE", 2000, npc, player);
-                    break;
-                }
-                case "EXIT": {
-                    cancelQuestTimer("FOLLOW", npc, player);
-                    cancelQuestTimer("DIALOG", npc, player);
-                    teleportPlayer(player, EXIT_LOC, 0);
-                    world.getParameters().getObject("elcadia", Npc.class).deleteMe();
-                    break;
-                }
-                case "START_MOVIE": {
-                    playMovie(player, Movie.SSQ2_HOLY_BURIAL_GROUND_OPENING);
-                    break;
-                }
-                case "BACK": {
-                    teleportPlayer(player, BACK_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(BACK_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "EAST": {
-                    teleportPlayer(player, EAST_WATCHERS_ROOM_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(EAST_WATCHERS_ROOM_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "WEST": {
-                    teleportPlayer(player, WEST_WATCHERS_ROOM_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(WEST_WATCHERS_ROOM_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "NORTH": {
-                    teleportPlayer(player, NORTH_WATCHERS_ROOM_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(NORTH_WATCHERS_ROOM_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "SOUTH": {
-                    teleportPlayer(player, SOUTH_WATCHERS_ROOM_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(SOUTH_WATCHERS_ROOM_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "CENTER": {
-                    teleportPlayer(player, CENTRAL_ROOM_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(CENTRAL_ROOM_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "FOLLOW": {
-                    npc.setRunning();
-                    npc.getAI().startFollow(player);
-                    if (player.isInCombat()) {
-                        npc.doCast(getRandomEntry(BUFFS).getSkill());
-                    }
+    private void registerTomb(ScriptRegistration on) {
+        monastery
+                .npc(on, TOMB_OF_THE_SAINTESS)
+                .spawn(tomb ->
+                        timers.with(tomb).after(UNTIL_THE_DOORS_MOVE, () -> closeAll(tomb, DOORS_BEFORE_THE_TOMB)))
+                .link("TOMB_GUARDIAN_SPAWN", this::callTheGuardsOfTheTomb);
+        for (TombGuard guard : TOMB_GUARDS) {
+            monastery.npc(on, guard.guardian()).kill(this::guardianOfTheTombDied);
+        }
+    }
 
-                    startQuestTimer("FOLLOW", 5000, npc, player);
-                    break;
-                }
-                case "DIALOG": {
-                    final QuestState qs10294 =
-                            player.getQuestState(Q10294_SevenSignsToTheMonasteryOfSilence.class.getSimpleName());
-                    if ((qs10294 != null) && qs10294.isStarted()) {
-                        npc.say(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS_Q010294));
-                    }
+    private void enter(Talk talk) {
+        final Player player = talk.player();
+        monastery.enter(player, ERIS_OFFICE);
+        if (monastery.isInside(player)) {
+            withElcadia(player, spawns::despawn);
+            bringElcadia(player);
+        }
+    }
 
-                    if (Q10295_SevenSignsSolinasTomb.isAtTheSeal(player)) {
-                        npc.say(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS_Q010295));
-                    }
+    private void bringElcadia(Player player) {
+        final Npc elcadia = spawns.spawn(ELCADIA, placeOf(player), player.getInstanceId());
+        monastery.of(player).elcadia = elcadia.getObjectId();
+        final TimerScope company = timers.with(elcadia, player);
+        company.every(Duration.ofSeconds(5), () -> runAfter(elcadia, player));
+        company.every(Duration.ofSeconds(10), () -> speakOfTheQuests(elcadia, player));
+    }
 
-                    startQuestTimer("DIALOG", 10000, npc, player);
-                    break;
-                }
-                case "ENTER_Q10295": {
-                    teleportPlayer(player, START_LOC_Q10295, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(START_LOC_Q10295, world.getInstanceId(), 0);
-                    startQuestTimer("START_MOVIE_Q10295", 2000, npc, player);
-                    break;
-                }
-                case "START_MOVIE_Q10295": {
-                    playMovie(player, Movie.SSQ2_SOLINA_TOMB_OPENING);
-                    break;
-                }
-                case "CASKET_ROOM": {
-                    teleportPlayer(player, CASKET_ROOM_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(CASKET_ROOM_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "SOLINAS_RESTING_PLACE": {
-                    teleportPlayer(player, SOLINAS_RESTING_PLACE_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(SOLINAS_RESTING_PLACE_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "ERIS_OFFICE": {
-                    teleportPlayer(player, START_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(START_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "OPEN_DOORS": {
-                    for (int doorId : DOORS) {
-                        world.openDoor(doorId);
-                    }
-                    break;
-                }
-                case "DIRECTORS_ROOM": {
-                    teleportPlayer(player, DIRECTORS_ROOM_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(DIRECTORS_ROOM_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "USE_SCROLL": {
-                    // TODO (Adry_85): Missing area debuff
-                    if (hasQuestItems(player, SCROLL_OF_ABSTINENCE)) {
-                        takeItems(player, SCROLL_OF_ABSTINENCE, 1);
-                        addSpawn(SOLINAS_GUARDIAN_1, SOLINAS_GUARDIAN_1_LOC, false, 0, false, world.getInstanceId());
-                    }
-                    break;
-                }
-                case "USE_SHIELD": {
-                    // TODO (Adry_85): Missing area debuff
-                    if (hasQuestItems(player, SHIELD_OF_SACRIFICE)) {
-                        takeItems(player, SHIELD_OF_SACRIFICE, 1);
-                        addSpawn(SOLINAS_GUARDIAN_2, SOLINAS_GUARDIAN_2_LOC, false, 0, false, world.getInstanceId());
-                    }
-                    break;
-                }
-                case "USE_SWORD": {
-                    // TODO (Adry_85): Missing area debuff
-                    if (hasQuestItems(player, SWORD_OF_HOLY_SPIRIT)) {
-                        takeItems(player, SWORD_OF_HOLY_SPIRIT, 1);
-                        addSpawn(SOLINAS_GUARDIAN_3, SOLINAS_GUARDIAN_3_LOC, false, 0, false, world.getInstanceId());
-                    }
-                    break;
-                }
-                case "USE_STAFF": {
-                    // TODO (Adry_85): Missing area debuff
-                    if (hasQuestItems(player, STAFF_OF_BLESSING)) {
-                        takeItems(player, STAFF_OF_BLESSING, 1);
-                        addSpawn(SOLINAS_GUARDIAN_4, SOLINAS_GUARDIAN_4_LOC, false, 0, false, world.getInstanceId());
-                    }
-                    break;
-                }
-                case "CLOSE_TOMB_DOORS": {
-                    for (int doorId : FAKE_TOMB_DOORS) {
-                        world.closeDoor(doorId);
-                    }
-                    break;
-                }
-                case "TOMB_GUARDIAN_SPAWN": {
-                    for (int doorId : FAKE_TOMB_DOORS) {
-                        world.openDoor(doorId);
-                    }
+    private void runAfter(Npc elcadia, Player player) {
+        movements.run(elcadia);
+        movements.follow(elcadia, player);
+    }
 
-                    addSpawn(
-                            GUARDIAN_OF_THE_TOMB_1, GUARDIAN_OF_THE_TOMB_1_LOC, false, 0, false, world.getInstanceId());
-                    for (Location loc : SLAVE_SPAWN_1_LOC) {
-                        sendSlaveAtPlayer(
-                                addSpawn(TRAINEE_OF_REST, loc, false, 0, false, world.getInstanceId()), player);
-                    }
+    private void speakOfTheQuests(Npc elcadia, Player player) {
+        if (quests.of(player, Q10294_SevenSignsToTheMonasteryOfSilence.class).isStarted()) {
+            sayOneOf(OF_THE_BOOKS, elcadia);
+        }
+        if (Q10295_SevenSignsSolinasTomb.isAtTheSeal(player)) {
+            sayOneOf(OF_THE_BARRIER, elcadia);
+        }
+    }
 
-                    addSpawn(
-                            GUARDIAN_OF_THE_TOMB_2, GUARDIAN_OF_THE_TOMB_2_LOC, false, 0, false, world.getInstanceId());
-                    for (Location LOC : SLAVE_SPAWN_2_LOC) {
-                        sendSlaveAtPlayer(
-                                addSpawn(TRAINEE_OF_REST, LOC, false, 0, false, world.getInstanceId()), player);
-                    }
+    private void sayOneOf(List<NpcStringId> lines, Npc elcadia) {
+        speech.say(elcadia, lines.get(ClockBridge.random().nextInt(lines.size())));
+    }
 
-                    addSpawn(
-                            GUARDIAN_OF_THE_TOMB_3, GUARDIAN_OF_THE_TOMB_3_LOC, false, 0, false, world.getInstanceId());
-                    for (Location LOC : SLAVE_SPAWN_3_LOC) {
-                        sendSlaveAtPlayer(
-                                addSpawn(SUPPLICANT_OF_REST, LOC, false, 0, false, world.getInstanceId()), player);
-                    }
+    private void takeBothToTheMovie(Click click, Location place, Movie movie) {
+        final Player player = click.player();
+        takeBothTo(click.npc(), player, place);
+        timers.with(click.npc(), player).after(UNTIL_THE_MOVIE, () -> show(player, movie));
+    }
 
-                    addSpawn(
-                            GUARDIAN_OF_THE_TOMB_4, GUARDIAN_OF_THE_TOMB_4_LOC, false, 0, false, world.getInstanceId());
-                    for (Location LOC : SLAVE_SPAWN_4_LOC) {
-                        sendSlaveAtPlayer(
-                                addSpawn(SUPPLICANT_OF_REST, LOC, false, 0, false, world.getInstanceId()), player);
-                    }
+    private void takeBothTo(Npc inside, Player player, Location place) {
+        movements.teleport(player, place, inside.getInstanceId());
+        takeElcadiaTo(inside, place);
+    }
 
-                    return "32843-01.html";
-                }
-                case "START_MOVIE_Q10296": {
-                    playMovie(player, Movie.SSQ2_BOSS_OPENING);
-                    startQuestTimer("TELEPORT_SPACE", 60000, npc, player);
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(ELCADIA_LOC, world.getInstanceId(), 0);
-                    break;
-                }
-                case "TELEPORT_SPACE": {
-                    // Who goes to the fight by the link does not wait for the end of the movie.
-                    cancelQuestTimer("TELEPORT_SPACE", npc, player);
-                    teleportPlayer(player, SPACE_LOC, world.getInstanceId());
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(SPACE_LOC, world.getInstanceId(), 0);
-                    if (world.getAliveNpcs(ETIS_VAN_ETINA).isEmpty()) {
-                        addSpawn(ETIS_VAN_ETINA, ETIS_VAN_ETINA_LOC, false, 0, false, world.getInstanceId());
-                    }
-                    break;
-                }
-                case "TELEPORT_TO_PLAYER": {
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(player.getX(), player.getY(), player.getZ(), 0, world.getInstanceId());
-                    break;
-                }
+    private void takeElcadiaTo(Npc inside, Location place) {
+        withElcadia(inside, elcadia -> movements.teleport(elcadia, place, inside.getInstanceId()));
+    }
+
+    /** The player may come back until the monastery closes. */
+    private void leave(Click click) {
+        movements.teleport(click.player(), EXIT, 0);
+        withElcadia(click.npc(), spawns::despawn);
+    }
+
+    private void use(Relic relic, Click click) {
+        // TODO: add the area debuff of the relics when its skill is identified (Adry_85)
+        if (items.take(click.player(), relic.item(), 1)) {
+            spawns.spawn(relic.guardian(), relic.place(), click.npc().getInstanceId());
+        }
+    }
+
+    private void guardianOfTheSealDied(Kill kill) {
+        final Run run = monastery.of(kill.npc());
+        run.deadGuardiansOfTheSeal++;
+        if (run.deadGuardiansOfTheSeal == GUARDIANS_OF_EACH_KIND) {
+            show(kill.player(), Movie.SSQ2_SOLINA_TOMB_CLOSING);
+            Q10295_SevenSignsSolinasTomb.breakTheSeal(kill.player());
+        }
+    }
+
+    private void callTheGuardsOfTheTomb(Click click) {
+        openAll(click.npc(), DOORS_BEFORE_THE_TOMB);
+        final int reflection = click.npc().getInstanceId();
+        for (TombGuard guard : TOMB_GUARDS) {
+            spawns.spawn(guard.guardian(), guard.place(), reflection);
+            for (Location place : guard.slavePlaces()) {
+                ai.attack(spawns.spawn(guard.slave(), place, reflection), click.player());
             }
         }
-
-        return super.onEvent(event, npc, player);
+        click.open("32843-01.html");
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            switch (npc.getId()) {
-                case GUARDIAN_OF_THE_TOMB_1:
-                case GUARDIAN_OF_THE_TOMB_2:
-                case GUARDIAN_OF_THE_TOMB_3:
-                case GUARDIAN_OF_THE_TOMB_4: {
-                    final int deadTombGuardianCount = world.getParameters().getInt("deadTombGuardianCount", 0) + 1;
-                    world.setParameter("deadTombGuardianCount", deadTombGuardianCount);
-                    if (deadTombGuardianCount == 4) {
-                        world.openDoor(TOMB_DOOR);
-                        Q10295_SevenSignsSolinasTomb.openTheTomb(player);
-                    }
-                    break;
-                }
-                case SOLINAS_GUARDIAN_1:
-                case SOLINAS_GUARDIAN_2:
-                case SOLINAS_GUARDIAN_3:
-                case SOLINAS_GUARDIAN_4: {
-                    final int deadSolinaGuardianCount = world.getParameters().getInt("deadSolinaGuardianCount", 0) + 1;
-                    world.setParameter("deadSolinaGuardianCount", deadSolinaGuardianCount);
-                    if (deadSolinaGuardianCount == 4) {
-                        playMovie(player, Movie.SSQ2_SOLINA_TOMB_CLOSING);
-                        Q10295_SevenSignsSolinasTomb.breakTheSeal(player);
-                    }
-                    break;
-                }
-                case ETIS_VAN_ETINA: {
-                    playMovie(player, Movie.SSQ2_BOSS_CLOSING);
-                    final Npc elcadia = world.getParameters().getObject("elcadia", Npc.class);
-                    elcadia.teleToLocation(ELCADIA_LOC, world.getInstanceId(), 0);
-                    // Not with Etis, whose corpse is gone long before.
-                    startQuestTimer("TELEPORT_TO_PLAYER", 63000, elcadia, player);
-                    Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(player);
-                    break;
-                }
-            }
+    private void guardianOfTheTombDied(Kill kill) {
+        final Run run = monastery.of(kill.npc());
+        run.deadGuardiansOfTheTomb++;
+        if (run.deadGuardiansOfTheTomb == GUARDIANS_OF_EACH_KIND) {
+            monastery.openDoor(kill.npc(), DOOR_OF_THE_TOMB);
+            Q10295_SevenSignsSolinasTomb.openTheTomb(kill.player());
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        switch (npc.getId()) {
-            case ERIS_EVIL_THOUGHTS: {
-                startQuestTimer("OPEN_DOORS", 1000, npc, null);
-                break;
-            }
-            case TOMB_OF_THE_SAINTESS: {
-                startQuestTimer("CLOSE_TOMB_DOORS", 1000, npc, null);
-                break;
-            }
+    private void showTheMovieBeforeEtis(Click click) {
+        final Npc eris = click.npc();
+        final Player player = click.player();
+        final Run run = monastery.of(eris);
+        show(player, Movie.SSQ2_BOSS_OPENING);
+        takeElcadiaTo(eris, ELCADIA_WAITS);
+        if ((run.movieBeforeEtis == null) || !run.movieBeforeEtis.isRunning()) {
+            run.movieBeforeEtis = timers.with(eris, player);
+            run.movieBeforeEtis.after(MOVIE_BEFORE_ETIS, () -> goToEtis(eris, player));
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        if (npc.getId() == ODD_GLOBE) {
-            enterInstance(talker, TEMPLATE_ID);
+    private void goToEtis(Npc eris, Player player) {
+        final Run run = monastery.of(eris);
+        if (run.movieBeforeEtis != null) {
+            run.movieBeforeEtis.cancelAll();
         }
-
-        return super.onTalk(npc, talker);
+        takeBothTo(eris, player, SPACE);
+        if (monastery.countAlive(eris, ETIS_VAN_ETINA) == 0) {
+            spawns.spawn(ETIS_VAN_ETINA, ETIS_IN_SPACE, eris.getInstanceId());
+        }
     }
 
-    /**
-     * Sends a freshly spawned tomb slave at the player.<br>
-     * The template of a slave can be a Folk, which is not attackable, so the aggression is only applied when it is.
-     * @param slave the spawned slave
-     * @param player the player to send it at
-     */
-    private void sendSlaveAtPlayer(Npc slave, Player player) {
-        final Attackable mob = slave.asAttackable();
-        if (mob == null) {
-            return;
-        }
-
-        mob.setRunning();
-        mob.addDamageHate(player, 0, 999);
-        mob.getAI().setIntentionAttack(player);
+    private void etisDied(Kill kill) {
+        final Player player = kill.player();
+        show(player, Movie.SSQ2_BOSS_CLOSING);
+        withElcadia(kill.npc(), elcadia -> {
+            final int reflection = elcadia.getInstanceId();
+            movements.teleport(elcadia, ELCADIA_WAITS, reflection);
+            timers.with(elcadia, player)
+                    .after(MOVIE_AFTER_ETIS, () -> movements.teleport(elcadia, placeOf(player), reflection));
+        });
+        Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(player);
     }
 
-    protected void spawnElcadia(Player player, InstanceWorld world) {
-        if (world.getParameters().getObject("elcadia", Npc.class) != null) {
-            world.getParameters().getObject("elcadia", Npc.class).deleteMe();
-        }
-
-        final Npc elcadia = addSpawn(
-                ELCADIA_INSTANCE,
-                player.getX(),
-                player.getY(),
-                player.getZ(),
-                0,
-                false,
-                0,
-                false,
-                world.getInstanceId());
-        world.setParameter("elcadia", elcadia);
-        startQuestTimer("FOLLOW", 5000, elcadia, player);
-        startQuestTimer("DIALOG", 10000, elcadia, player);
+    private void show(Player player, Movie movie) {
+        scenes.forPlayer(player).movie(movie);
     }
 
-    public static void main(String[] args) {
-        new SSQMonasteryOfSilence();
+    private void openAll(Npc inside, int... doorIds) {
+        for (int doorId : doorIds) {
+            monastery.openDoor(inside, doorId);
+        }
+    }
+
+    private void closeAll(Npc inside, int... doorIds) {
+        for (int doorId : doorIds) {
+            monastery.closeDoor(inside, doorId);
+        }
+    }
+
+    private void withElcadia(WorldObject inside, Consumer<Npc> action) {
+        if (World.findObject(monastery.of(inside).elcadia) instanceof Npc elcadia) {
+            action.accept(elcadia);
+        }
+    }
+
+    private static Location placeOf(Player player) {
+        return new Location(player.getX(), player.getY(), player.getZ());
     }
 }
