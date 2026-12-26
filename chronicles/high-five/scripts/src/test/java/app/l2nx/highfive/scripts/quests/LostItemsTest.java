@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.Script;
@@ -170,7 +171,8 @@ class LostItemsTest {
                 ScriptPlay.timers(),
                 mock(NpcAi.class),
                 mock(Movements.class),
-                mock(Speech.class));
+                mock(Speech.class),
+                new Parties());
         final Script witchcraft = new Q00229_TestOfWitchcraft(
                 new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
         final Script lord = new Q00232_TestOfTheLord(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());

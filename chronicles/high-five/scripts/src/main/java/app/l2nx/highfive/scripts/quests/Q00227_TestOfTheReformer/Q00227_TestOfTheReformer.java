@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestKill;
 import app.l2nx.highfive.quest.QuestRegistration;
@@ -188,6 +189,7 @@ public final class Q00227_TestOfTheReformer implements Script {
     private final NpcAi ai;
     private final Movements movements;
     private final Speech speech;
+    private final Parties parties;
 
     private final ScriptState<Undead> undead = ScriptState.of(Undead.class, Undead::new);
 
@@ -624,17 +626,21 @@ public final class Q00227_TestOfTheReformer implements Script {
         }
     }
 
-    /** It takes flight from a blow it feels, unless that one kills it. */
     private void strikeTheWerewolf(Attack hit) {
         final Npc werewolf = hit.npc();
         final boolean unnoticed =
                 (hit.skill() != null) && SKILLS.contains(hit.skill().getId());
         if (!unnoticed
                 && !werewolf.isDead()
-                && quests.of(hit.player(), getClass()).isStarted()) {
+                && quests.of(hit.player(), getClass()).isStarted()
+                && isCalledByThePartyOf(hit.player(), werewolf)) {
             speech.say(werewolf, NpcStringId.COWARDLY_GUY);
             spawns.despawn(werewolf);
         }
+    }
+
+    private boolean isCalledByThePartyOf(Player player, Npc npc) {
+        return parties.partyOf(player).stream().anyMatch(calls.of(npc)::isCalledBy);
     }
 
     private void takeTheLetterOfKakan(QuestTalk talk) {

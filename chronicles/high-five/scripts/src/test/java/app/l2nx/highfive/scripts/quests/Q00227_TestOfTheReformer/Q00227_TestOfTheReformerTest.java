@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -113,8 +114,8 @@ class Q00227_TestOfTheReformerTest {
                 })
                 .when(spawns)
                 .despawn(any());
-        play = new ScriptPlay(
-                new Q00227_TestOfTheReformer(quests, bag, spawns, ScriptPlay.timers(), ai, movements, speech));
+        play = new ScriptPlay(new Q00227_TestOfTheReformer(
+                quests, bag, spawns, ScriptPlay.timers(), ai, movements, speech, new Parties()));
         player = player(11);
     }
 
@@ -383,6 +384,32 @@ class Q00227_TestOfTheReformerTest {
     }
 
     @Test
+    void werewolf_shouldNotFleeFromAStranger_onTheSameQuest() {
+        startedAt(12);
+        play.click(player, resident(KAKAN), "30669-03.html");
+        final Player stranger = player(12);
+        play.startQuest(stranger, NAME, 12);
+
+        play.attack(stranger, called.getLast(), false);
+
+        verify(spawns, never()).despawn(any());
+    }
+
+    @Test
+    void werewolf_shouldFleeFromAMemberOfThePartyOfItsCaller() {
+        startedAt(12);
+        play.click(player, resident(KAKAN), "30669-03.html");
+        final Player member = player(12);
+        play.startQuest(member, NAME, 12);
+        final Party party = partyOf(member, player);
+        when(member.getParty()).thenReturn(party);
+
+        play.attack(member, called.getLast(), false);
+
+        verify(spawns).despawn(called.getLast());
+    }
+
+    @Test
     void enemy_shouldWaitForThePlayer_whoLeavesTheGameAndComesBack() {
         startedAt(6);
         play.talk(player, resident(KATARI));
@@ -521,6 +548,7 @@ class Q00227_TestOfTheReformerTest {
 
     private static Party partyOf(Player first, Player second) {
         final Party party = mock(Party.class);
+        when(party.getMembers()).thenReturn(List.of(first, second));
         doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(first, second)))
                 .when(party)
                 .collectMembers(any());
