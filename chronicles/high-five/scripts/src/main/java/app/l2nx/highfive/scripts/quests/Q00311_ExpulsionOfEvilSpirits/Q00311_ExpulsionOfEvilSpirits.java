@@ -108,6 +108,9 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
     private static final int NO_LIMIT = 0;
     private static final int LOTS_OF_THE_KILLER = 2;
     private static final int CORES_FOR_A_PENDANT = 10;
+    /** The least that multisell 2010 asks for anything. */
+    private static final int AMULETS_FOR_THE_CHEAPEST_TRADE = 24;
+
     private static final int KILLS_TO_A_CORE = 100;
     /** With each kill from that one on a core is likelier by one part. */
     private static final double PARTS_OF_THE_CHANCE = 20;
@@ -186,7 +189,7 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
     }
 
     private void quit(QuestClick click) {
-        if (hasTrophies(click.player())) {
+        if (canTrade(click.player())) {
             click.open("32655-14.html");
         } else {
             click.progress().finishRepeatable();
@@ -196,6 +199,11 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
 
     private boolean hasTrophies(Player player) {
         return items.has(player, RAGNA_ORCS_AMULET) || items.has(player, SOUL_CORE_CONTAINING_EVIL_SPIRIT);
+    }
+
+    private boolean canTrade(Player player) {
+        return (items.count(player, SOUL_CORE_CONTAINING_EVIL_SPIRIT) >= CORES_FOR_A_PENDANT)
+                || (items.count(player, RAGNA_ORCS_AMULET) >= AMULETS_FOR_THE_CHEAPEST_TRADE);
     }
 
     private void hunt(QuestKill kill) {

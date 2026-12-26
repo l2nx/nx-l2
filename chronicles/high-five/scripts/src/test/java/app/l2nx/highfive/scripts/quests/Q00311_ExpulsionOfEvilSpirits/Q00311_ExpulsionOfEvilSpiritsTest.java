@@ -46,12 +46,14 @@ import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.spawn.Spawns;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +66,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -78,6 +82,9 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
     private static final int PENDANT = 14848;
     private static final int SOUL_CORE = 14881;
     private static final int AMULET = 14882;
+    private static final int CHEAPEST_TRADE = 24;
+
+    private static final Path LIST_OF_CHAIREN = Path.of("data/multisell/2010.xml");
     private static final int ALTAR_ZONE = 20201;
     private static final SkillHolder CURSE = new SkillHolder(6148, 1);
     private static final Location WHERE_SHE_FIGHTS = new Location(75_500, -102_500, -900);
@@ -226,20 +233,46 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
         assertThat(bag.content()).isEqualTo(Map.of(SOUL_CORE, 9L, PENDANT, 2L));
     }
 
-    @ParameterizedTest(name = "with one of {0}")
-    @ValueSource(ints = {AMULET, SOUL_CORE})
-    void quitting_shouldWait_whileThereIsSomethingToTrade(int trophy) {
+    @ParameterizedTest(name = "with {1} of {0}")
+    @CsvSource({AMULET + ", " + CHEAPEST_TRADE, SOUL_CORE + ", 10"})
+    void quitting_shouldWait_whileThereIsSomethingToTrade(int trophy, long count) {
         play.startQuest(player, NAME, 1);
-        bag.with(trophy, 1);
+        bag.with(trophy, count);
 
         play.click(player, CHAIREN, "32655-13.html");
         assertThat(play.stepOf(player, NAME)).isEqualTo(1);
-        assertThat(bag.content()).isEqualTo(Map.of(trophy, 1L));
+        assertThat(bag.content()).isEqualTo(Map.of(trophy, count));
         bag.takeAll(player, trophy);
         play.click(player, CHAIREN, "32655-13.html");
         play.talk(player, CHAIREN);
 
         assertThat(play.pagesOf(player)).containsExactly("32655-14.html", "32655-13.html", "32655-01.htm");
+    }
+
+    @Test
+    void quitting_shouldBePossible_withARestThatBuysNothing() {
+        play.startQuest(player, NAME, 1);
+        bag.with(AMULET, CHEAPEST_TRADE - 1).with(SOUL_CORE, 9);
+
+        play.click(player, CHAIREN, "32655-13.html");
+        play.talk(player, CHAIREN);
+
+        assertThat(play.pagesOf(player)).containsExactly("32655-13.html", "32655-01.htm");
+    }
+
+    @Test
+    void cheapestTrade_shouldCostAsManyAmuletsAsTheListOfChairenAsks() throws Exception {
+        final NodeList prices = DocumentBuilderFactory.newInstance()
+                .newDocumentBuilder()
+                .parse(LIST_OF_CHAIREN.toFile())
+                .getElementsByTagName("ingredient");
+
+        assertThat(IntStream.range(0, prices.getLength())
+                        .mapToObj(index -> (Element) prices.item(index))
+                        .filter(price -> Integer.parseInt(price.getAttribute("id")) == AMULET)
+                        .mapToInt(price -> Integer.parseInt(price.getAttribute("count")))
+                        .min())
+                .hasValue(CHEAPEST_TRADE);
     }
 
     @ParameterizedTest(name = "{0} with the chance {1}")
