@@ -23,6 +23,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.teleport.ReturnPlace;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +38,7 @@ import org.mockito.MockedStatic;
 class HandysBlockCheckerManagerTest {
     private static final int ARENA = 0;
     private static final int RED = 0;
+    private static final int LEAVER = 1;
 
     @Nested
     class AddPlayerToArena {
@@ -69,9 +71,16 @@ class HandysBlockCheckerManagerTest {
 
     @Nested
     class OnDisconnect {
+        // The manager outlives the class, and the loop that would end the penalty does not.
+        @AfterEach
+        void takeThePenaltyBack() {
+            WorldLoopExtension.runInPass(
+                    () -> HandysBlockCheckerManager.getInstance().removePenalty(LEAVER));
+        }
+
         @Test
         void onDisconnect_shouldReturnTheCharacterToTheLobbyAtTheNextLogin_whenThePlayerLeavesDuringTheMatch() {
-            final Player leaver = WorldTestObjects.player(1);
+            final Player leaver = WorldTestObjects.player(LEAVER);
             WorldLoopExtension.runInPass(() -> Teams.set(leaver, Team.RED));
             when(leaver.getInventory()).thenReturn(mock(PlayerInventory.class));
 

@@ -52,6 +52,8 @@ class BlockCheckerHandlersTest {
         WorldLoopExtension.runInPass(() -> {
             HandysBlockCheckerManager.getInstance().setArenaFree(ARENA);
             HandysBlockCheckerManager.getInstance().clearPaticipantQueueByArenaId(ARENA);
+            // The manager outlives the class, and the loop that would end the penalty does not.
+            HandysBlockCheckerManager.getInstance().removePenalty(red.getObjectId());
         });
     }
 
