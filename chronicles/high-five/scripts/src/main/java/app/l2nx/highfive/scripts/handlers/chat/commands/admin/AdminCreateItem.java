@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -172,87 +176,9 @@ public class AdminCreateItem implements IAdminCommandHandler {
 
             giveToAll(activeChar, template, numval);
         } else if (command.startsWith("admin_delete_item")) {
-            final String val = command.substring(18);
-            final StringTokenizer st = new StringTokenizer(val);
-            int idval = 0;
-            long numval = 0;
-            if (st.countTokens() == 2) {
-                final String id = st.nextToken();
-                idval = Integer.parseInt(id);
-                final String num = st.nextToken();
-                numval = Long.parseLong(num);
-            } else if (st.countTokens() == 1) {
-                final String id = st.nextToken();
-                idval = Integer.parseInt(id);
-                numval = 1;
-            }
-
-            final Item item = LiveItems.find(idval);
-            if (item == null) {
-                activeChar.sendSysMessage("There is no such item.");
-                return false;
-            }
-            final int ownerId = item.getOwnerId();
-            if (ownerId > 0) {
-                final Player player = World.getPlayer(ownerId);
-                if (player == null) {
-                    activeChar.sendSysMessage("Player is not online.");
-                    return false;
-                }
-
-                ValueDeed.changes(player);
-                if (numval == 0) {
-                    numval = item.getCount();
-                }
-
-                if ((numval < 0)
-                        || !ItemTransfers.take(
-                                ItemProcessType.DESTROY, player.getInventory(), item, numval, activeChar, null)) {
-                    activeChar.sendSysMessage("The player does not hold that many.");
-                    return false;
-                }
-
-                activeChar.tell(InventoryInspected.of(player));
-                activeChar.sendSysMessage("Item deleted.");
-            } else {
-                activeChar.sendSysMessage("Item doesn't have owner.");
-                return false;
-            }
+            return deleteItem(activeChar, command.substring(17));
         } else if (command.startsWith("admin_use_item")) {
-            final String val = command.substring(15);
-            final int idval = Integer.parseInt(val);
-            final Item item = LiveItems.find(idval);
-            if (item == null) {
-                activeChar.sendSysMessage("There is no such item.");
-                return false;
-            }
-            final int ownerId = item.getOwnerId();
-            if (ownerId > 0) {
-                final Player player = World.getPlayer(ownerId);
-                if (player == null) {
-                    activeChar.sendSysMessage("Player is not online.");
-                    return false;
-                }
-
-                ValueDeed.changes(player);
-                // equip
-                if (item.isEquipable()) {
-                    player.useEquippableItem(item, false);
-                } else {
-                    final IItemHandler handler = ItemHandler.getInstance().getHandler(item.getEtcItem());
-                    if (handler != null) {
-                        handler.onItemUse(player, item, false);
-                    }
-                }
-                if (player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
-                    ValueDeed.add("the item is used up and works later, when its cast ends");
-                }
-
-                activeChar.tell(InventoryInspected.of(player));
-            } else {
-                activeChar.sendSysMessage("Item doesn't have owner.");
-                return false;
-            }
+            return useItem(activeChar, command.substring(14));
         }
 
         return true;
@@ -272,6 +198,101 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 "admin_give_item_to_all",
                 "admin_delete_item",
                 "admin_use_item");
+    }
+
+    private static boolean deleteItem(Player activeChar, String arguments) {
+        final String val = arguments.trim();
+        final StringTokenizer st = new StringTokenizer(val);
+        final int idval;
+        long numval = 1;
+        try {
+            if (st.countTokens() == 2) {
+                idval = Integer.parseInt(st.nextToken());
+                numval = Long.parseLong(st.nextToken());
+            } else {
+                idval = Integer.parseInt(val);
+            }
+        } catch (NumberFormatException e) {
+            activeChar.sendSysMessage("Usage: //delete_item <objectId> [count]");
+            return false;
+        }
+
+        final Item item = LiveItems.find(idval);
+        if (item == null) {
+            activeChar.sendSysMessage("There is no such item.");
+            return false;
+        }
+        final int ownerId = item.getOwnerId();
+        if (ownerId > 0) {
+            final Player player = World.getPlayer(ownerId);
+            if (player == null) {
+                activeChar.sendSysMessage("Player is not online.");
+                return false;
+            }
+
+            ValueDeed.changes(player);
+            if (numval == 0) {
+                numval = item.getCount();
+            }
+
+            if ((numval < 0)
+                    || !ItemTransfers.take(
+                            ItemProcessType.DESTROY, player.getInventory(), item, numval, activeChar, null)) {
+                activeChar.sendSysMessage("The player does not hold that many.");
+                return false;
+            }
+
+            activeChar.tell(InventoryInspected.of(player));
+            activeChar.sendSysMessage("Item deleted.");
+        } else {
+            activeChar.sendSysMessage("Item doesn't have owner.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean useItem(Player activeChar, String arguments) {
+        final int idval;
+        try {
+            idval = Integer.parseInt(arguments.trim());
+        } catch (NumberFormatException e) {
+            activeChar.sendSysMessage("Usage: //use_item <objectId>");
+            return false;
+        }
+        final Item item = LiveItems.find(idval);
+        if (item == null) {
+            activeChar.sendSysMessage("There is no such item.");
+            return false;
+        }
+        final int ownerId = item.getOwnerId();
+        if (ownerId > 0) {
+            final Player player = World.getPlayer(ownerId);
+            if (player == null) {
+                activeChar.sendSysMessage("Player is not online.");
+                return false;
+            }
+
+            ValueDeed.changes(player);
+            if (item.isEquipable()) {
+                player.useEquippableItem(item, false);
+            } else {
+                final IItemHandler handler = ItemHandler.getInstance().getHandler(item.getEtcItem());
+                if (handler != null) {
+                    handler.onItemUse(player, item, false);
+                }
+            }
+            if (player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
+                ValueDeed.add("the item is used up and works later, when its cast ends");
+            }
+
+            activeChar.tell(InventoryInspected.of(player));
+        } else {
+            activeChar.sendSysMessage("Item doesn't have owner.");
+            return false;
+        }
+
+        return true;
     }
 
     private static void giveToAll(Player activeChar, ItemTemplate template, long count) {

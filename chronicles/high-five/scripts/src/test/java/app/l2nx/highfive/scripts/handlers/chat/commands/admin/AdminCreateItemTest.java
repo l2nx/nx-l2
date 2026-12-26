@@ -177,6 +177,37 @@ class AdminCreateItemTest {
             verify(master).sendMessage("0 players rewarded with Item 57");
         }
 
+        @ParameterizedTest(name = "[{0}]")
+        @ValueSource(
+                strings = {
+                    "admin_delete_item",
+                    "admin_delete_item ",
+                    "admin_delete_item sword",
+                    "admin_delete_item %d all",
+                    "admin_delete_item %d 1 000",
+                })
+        void onCommand_shouldTellTheUsageOfDeleteItem_whenTheArgumentsAreMissingOrNoNumbers(String command) {
+            assertThat(leftOfTen(command)).isEqualTo(10);
+
+            verify(master).sendSysMessage("Usage: //delete_item <objectId> [count]");
+        }
+
+        @ParameterizedTest(name = "[{0}]")
+        @ValueSource(strings = {"admin_use_item", "admin_use_item ", "admin_use_item sword", "admin_use_item %d 1"})
+        void onCommand_shouldTellTheUsageOfUseItem_whenTheArgumentIsMissingOrNoNumber(String command) {
+            assertThat(leftOfTen(command)).isEqualTo(10);
+
+            verify(master).sendSysMessage("Usage: //use_item <objectId>");
+        }
+
+        private long leftOfTen(String command) {
+            return WorldLoopExtension.callInPass(() -> {
+                final Item stack = held.hold(master.getInventory(), adena, 10);
+                new AdminCreateItem().onCommand(command.formatted(stack.getObjectId()), master);
+                return master.getInventory().getAdena();
+            });
+        }
+
         private void giveToAll(int room) {
             when(target.isOnline()).thenReturn(true);
             when(target.getClient()).thenReturn(mock(GameClient.class));
