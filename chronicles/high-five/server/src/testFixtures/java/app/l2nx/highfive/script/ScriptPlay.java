@@ -376,14 +376,32 @@ public final class ScriptPlay implements AutoCloseable {
         assertThat(mistakes).isEmpty();
     }
 
-    /** The timers for a script under test; one that fails is only logged. */
     public static Timers timers() {
-        return new Timers(new ScriptGuard(new SimpleMeterRegistry()));
+        return new Timers(failingGuard());
     }
 
     /** The dates of the server for a script under test, see {@link ServerValuesFixture}. */
     public static SavedDates dates() {
-        return new SavedDates(new ScriptGuard(new SimpleMeterRegistry()));
+        return new SavedDates(failingGuard());
+    }
+
+    /** What an earlier test left behind is skipped: its mocks are reset by now. */
+    private static ScriptGuard failingGuard() {
+        final int test = WorldLoopExtension.currentTest();
+        return new ScriptGuard(new SimpleMeterRegistry()) {
+            @Override
+            void run(String script, String hook, Runnable handler) {
+                if (test != WorldLoopExtension.currentTest()) {
+                    return;
+                }
+
+                try {
+                    handler.run();
+                } catch (Throwable e) {
+                    WorldLoopExtension.fail(e);
+                }
+            }
+        };
     }
 
     private void play(Runnable action) {

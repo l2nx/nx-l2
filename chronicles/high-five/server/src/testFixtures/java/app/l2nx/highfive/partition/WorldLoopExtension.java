@@ -34,6 +34,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import lombok.Builder;
@@ -78,6 +79,10 @@ public final class WorldLoopExtension
     private static final String WORLD = "world";
     private static final String PREVIOUS = "previous";
 
+    private static final AtomicReference<Throwable> FAILURE = new AtomicReference<>();
+
+    private static final AtomicInteger TEST = new AtomicInteger();
+
     private static volatile World current;
 
     private final boolean perTest;
@@ -114,24 +119,35 @@ public final class WorldLoopExtension
     public static <T> T callInPass(Supplier<T> body) {
         final World world = bound();
         final AtomicReference<T> result = new AtomicReference<>();
-        final AtomicReference<Throwable> failure = new AtomicReference<>();
         world.loop().execute(() -> {
             try {
                 result.set(body.get());
             } catch (Throwable e) {
-                failure.set(e);
+                fail(e);
             }
         });
         world.runPass();
-        if (failure.get() instanceof RuntimeException e) {
-            throw e;
-        } else if (failure.get() instanceof Error e) {
-            throw e;
-        } else if (failure.get() != null) {
-            throw new IllegalStateException(failure.get());
-        }
-
         return result.get();
+    }
+
+    /** Only the first error is kept, until a pass of this extension throws it; {@code Loop.runPass} alone does not. */
+    public static void fail(Throwable error) {
+        FAILURE.compareAndSet(null, error);
+    }
+
+    public static int currentTest() {
+        return TEST.get();
+    }
+
+    private static void throwFailure() {
+        final Throwable failure = FAILURE.getAndSet(null);
+        if (failure instanceof RuntimeException e) {
+            throw e;
+        } else if (failure instanceof Error e) {
+            throw e;
+        } else if (failure != null) {
+            throw new IllegalStateException(failure);
+        }
     }
 
     public static void passAfter(Duration step) {
@@ -201,10 +217,14 @@ public final class WorldLoopExtension
 
     @Override
     public void afterEach(ExtensionContext context) {
-        if (perTest) {
-            unbind(context);
-        } else {
-            runInPass(WorldLoopExtension::letEverybodyIn);
+        try {
+            if (perTest) {
+                unbind(context);
+            } else {
+                runInPass(WorldLoopExtension::letEverybodyIn);
+            }
+        } finally {
+            TEST.incrementAndGet();
         }
     }
 
@@ -321,9 +341,14 @@ public final class WorldLoopExtension
         final World world = context.getStore(NAMESPACE).get(WORLD, World.class);
         world.loop().execute(WorldLoopExtension::dropAggregates);
         world.loop().execute(WorldLoopExtension::emptyTheWorld);
-        world.runPass();
+        try {
+            world.runPass();
+        } finally {
+            restore(context.getStore(NAMESPACE).get(PREVIOUS, Previous.class));
+        }
+    }
 
-        final Previous previous = context.getStore(NAMESPACE).get(PREVIOUS, Previous.class);
+    private static void restore(Previous previous) {
         current = previous.world().orElse(null);
         WorldPartition.swap(previous.loop().orElse(null));
         Replication.swap(previous.replication().orElse(null));
@@ -360,6 +385,7 @@ public final class WorldLoopExtension
         // A test may have run a pass of the resolved loop itself, at a later time than the clock reads.
         void runPass() {
             loop.runPass(Math.max(loop.getPassTime(), clock.gameMillis()));
+            throwFailure();
         }
     }
 

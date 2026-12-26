@@ -44,6 +44,7 @@ import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
+import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -144,6 +145,7 @@ class RunsSideBySideTest {
         skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
         statics.add(skills);
         statics.add(mockStatic(Doors.class));
+        statics.add(mockStatic(Health.class));
         payment = mockStatic(Items.class);
         statics.add(payment);
         GraciaSeedsFixture.startAnew();
@@ -152,6 +154,9 @@ class RunsSideBySideTest {
         final MockedStatic<SeedOfDestructionManager> seedOfDestruction = mockStatic(SeedOfDestructionManager.class);
         seedOfDestruction.when(SeedOfDestructionManager::getInstance).thenReturn(open);
         statics.add(seedOfDestruction);
+        final MockedStatic<WalkingManager> routes = mockStatic(WalkingManager.class);
+        routes.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+        statics.add(routes);
         statics.add(mockStatic(Quest.class, call -> {
             if (!call.getMethod().getName().equals("addSpawn")) {
                 return RETURNS_DEFAULTS.answer(call);
@@ -240,7 +245,6 @@ class RunsSideBySideTest {
     @ParameterizedTest
     @ValueSource(classes = {HallOfSufferingAttack.class, HallOfSufferingDefence.class})
     void hallOfSuffering_shouldGoOnWithTheTwinsOfARun_whenAnotherRunIsWon(Class<? extends Quest> type) {
-        statics.add(mockStatic(Health.class));
         final Quest hall = script(type);
         final List<Timer> running = timersOf(hall);
         final Npc firstTwin = fightTheTwins(hall, enter(hall, 32537));

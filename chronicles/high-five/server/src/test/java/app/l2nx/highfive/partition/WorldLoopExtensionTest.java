@@ -5,6 +5,7 @@
 package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.loop.EngineProperties;
@@ -39,6 +40,28 @@ class WorldLoopExtensionTest {
 
             assertThat(WorldPartition.loop()).isSameAs(world);
             assertThat(ranInLoop).containsExactly(true);
+        }
+
+        @Test
+        void runInPass_shouldThrowTheFirstErrorOnce_whenSomeAreHandedIn() {
+            final IllegalStateException first = new IllegalStateException("first");
+
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> {
+                        WorldLoopExtension.fail(first);
+                        WorldLoopExtension.fail(new IllegalStateException("second"));
+                    }))
+                    .isSameAs(first);
+
+            WorldLoopExtension.runInPass(() -> {});
+        }
+
+        @Test
+        void runInPass_shouldThrowTheErrorOfAnEarlierPass_whenTheTestRanItItself(Loop world) {
+            final IllegalStateException error = new IllegalStateException("own pass");
+            world.execute(() -> WorldLoopExtension.fail(error));
+            world.runPass(world.getPassTime());
+
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> {})).isSameAs(error);
         }
     }
 
@@ -76,6 +99,18 @@ class WorldLoopExtensionTest {
             WorldLoopExtension.passAfter(Duration.ofMillis(100));
 
             assertThat(ran).containsExactly("slow", "next");
+        }
+
+        @Test
+        void passAfter_shouldThrowOnce_whenAnErrorIsHandedIn() {
+            final IllegalStateException error = new IllegalStateException("timer");
+            WorldLoopExtension.runInPass(() ->
+                    WorldPartition.loop().schedule(() -> WorldLoopExtension.fail(error), 100, TimeUnit.MILLISECONDS));
+
+            assertThatThrownBy(() -> WorldLoopExtension.passAfter(Duration.ofMillis(100)))
+                    .isSameAs(error);
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(100));
         }
 
         private static void spendMoreThanTheDeadlineBudget() {
