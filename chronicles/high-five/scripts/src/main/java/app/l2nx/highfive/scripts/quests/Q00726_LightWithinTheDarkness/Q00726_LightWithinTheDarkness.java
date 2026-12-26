@@ -98,7 +98,6 @@ public final class Q00726_LightWithinTheDarkness implements Script {
     private static final int FIRST_TEMPLATE = 89;
     private static final int MIN_LEVEL = 70;
     private static final int REACH_OF_THE_LEADER = 1_000;
-    private static final int REACH_OF_THE_GUIDE = 1_000;
     private static final int EPAULETTES = 152;
     private static final Duration UNTIL_THE_FIRST_WAVE = Duration.ofSeconds(20);
     private static final Duration UNTIL_THE_NEXT_WAVE = Duration.ofMinutes(8);
@@ -275,9 +274,7 @@ public final class Q00726_LightWithinTheDarkness implements Script {
     private void win(Npc guide, Rescue rescue) {
         for (Player fighter : dungeons.fightersBeside(guide)) {
             final QuestProgress progress = quests.of(fighter, getClass());
-            if (progress.isAtStep(RESCUE_THE_INVESTIGATORS)
-                    && !fighter.isDead()
-                    && fighter.isInsideRadius3D(guide, REACH_OF_THE_GUIDE)) {
+            if (progress.isAtStep(RESCUE_THE_INVESTIGATORS)) {
                 progress.advanceTo(INVESTIGATORS_ARE_SAFE);
             }
         }

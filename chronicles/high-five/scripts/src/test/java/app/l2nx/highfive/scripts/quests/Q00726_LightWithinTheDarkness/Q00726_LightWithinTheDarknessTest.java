@@ -338,16 +338,24 @@ class Q00726_LightWithinTheDarknessTest {
         verify(stage.spawns(), never()).despawn(guides.getLast());
     }
 
+    @Test
+    void victory_shouldBeOfEverybodyInside_alsoOfTheDeadAndOfWhoIsFarFromTheGuide() {
+        comeToTheLastWave();
+        when(leader.isInsideRadius3D(any(ILocational.class), anyInt())).thenReturn(false);
+        when(fighter.isDead()).thenReturn(true);
+
+        stage.npcs(LAST_GUIDE).toList().forEach(stage::dieUntold);
+        stage.pass(UNTIL_IT_COUNTS);
+
+        assertThat(steps()).containsExactly(2, 2);
+    }
+
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"dead", "far from the guide", "outside", "not let in"})
+    @ValueSource(strings = {"outside", "not let in"})
     void victory_shouldNotCount_forWhoIs(String what) {
         comeToTheLastWave();
         Player member = fighter;
         switch (what) {
-            case "dead" -> when(fighter.isDead()).thenReturn(true);
-            case "far from the guide" ->
-                when(fighter.isInsideRadius3D(any(ILocational.class), eq(1_000)))
-                        .thenReturn(false);
             case "outside" -> stage.put(fighter, 0);
             default -> {
                 member = stage.player("Latecomer");
