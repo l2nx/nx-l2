@@ -548,27 +548,7 @@ public final class NewbieGuide extends Script {
 
             if (talker.getLevel() < 6) {
                 if ((getNRMemoState(qs, GUIDE_MISSION) % 10) == 1) {
-                    if (talker.getLevel() >= 5) {
-                        giveAdena(talker, 695, true);
-                        addExpAndSp(qs.getPlayer(), 3154, 127);
-                    } else if (talker.getLevel() >= 4) {
-                        giveAdena(talker, 1041, true);
-                        addExpAndSp(qs.getPlayer(), 4870, 195);
-                    } else if (talker.getLevel() >= 3) {
-                        giveAdena(talker, 1186, true);
-                        addExpAndSp(qs.getPlayer(), 5675, 227);
-                    } else {
-                        giveAdena(talker, 1240, true);
-                        addExpAndSp(qs.getPlayer(), 5970, 239);
-                    }
-
-                    if (!haveNRMemo(qs, GUIDE_MISSION)) {
-                        setNRMemo(qs, GUIDE_MISSION);
-                        setNRMemoState(qs, GUIDE_MISSION, 10);
-                    } else {
-                        setNRMemoState(qs, GUIDE_MISSION, getNRMemoState(qs, GUIDE_MISSION) + 10);
-                    }
-
+                    payFirstErrand(talker, qs);
                     hmltext = "newbie-guide-02.htm";
                 } else {
                     switch (npc.getRace()) {
@@ -733,27 +713,7 @@ public final class NewbieGuide extends Script {
         } else {
             if (talker.getLevel() < 6) {
                 if ((getNRMemoState(qs, GUIDE_MISSION) % 10) == 1) {
-                    if (talker.getLevel() >= 5) {
-                        giveAdena(talker, 695, true);
-                        addExpAndSp(qs.getPlayer(), 3154, 127);
-                    } else if (talker.getLevel() >= 4) {
-                        giveAdena(talker, 1041, true);
-                        addExpAndSp(qs.getPlayer(), 4870, 195);
-                    } else if (talker.getLevel() >= 3) {
-                        giveAdena(talker, 1186, true);
-                        addExpAndSp(qs.getPlayer(), 5675, 227);
-                    } else {
-                        giveAdena(talker, 1240, true);
-                        addExpAndSp(qs.getPlayer(), 5970, 239);
-                    }
-
-                    if (!haveNRMemo(qs, GUIDE_MISSION)) {
-                        setNRMemo(qs, GUIDE_MISSION);
-                        setNRMemoState(qs, GUIDE_MISSION, 10);
-                    } else {
-                        setNRMemoState(qs, GUIDE_MISSION, getNRMemoState(qs, GUIDE_MISSION) + 10);
-                    }
-
+                    payFirstErrand(talker, qs);
                     hmltext = "newbie-guide-08.htm";
                 } else {
                     switch (npc.getRace()) {
@@ -1103,6 +1063,33 @@ public final class NewbieGuide extends Script {
         }
 
         return hmltext;
+    }
+
+    private void payFirstErrand(Player talker, QuestState qs) {
+        if (((getNRMemoState(qs, GUIDE_MISSION) % 100) / 10) == 1) {
+            return;
+        }
+
+        if (talker.getLevel() >= 5) {
+            giveAdena(talker, 695, true);
+            addExpAndSp(qs.getPlayer(), 3154, 127);
+        } else if (talker.getLevel() >= 4) {
+            giveAdena(talker, 1041, true);
+            addExpAndSp(qs.getPlayer(), 4870, 195);
+        } else if (talker.getLevel() >= 3) {
+            giveAdena(talker, 1186, true);
+            addExpAndSp(qs.getPlayer(), 5675, 227);
+        } else {
+            giveAdena(talker, 1240, true);
+            addExpAndSp(qs.getPlayer(), 5970, 239);
+        }
+
+        if (!haveNRMemo(qs, GUIDE_MISSION)) {
+            setNRMemo(qs, GUIDE_MISSION);
+            setNRMemoState(qs, GUIDE_MISSION, 10);
+        } else {
+            setNRMemoState(qs, GUIDE_MISSION, getNRMemoState(qs, GUIDE_MISSION) + 10);
+        }
     }
 
     private String eventGuideHumanCnacelot(int event, QuestState qs) {

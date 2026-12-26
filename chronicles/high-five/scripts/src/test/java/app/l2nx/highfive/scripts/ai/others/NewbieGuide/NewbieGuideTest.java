@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.NewbieGuide;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -21,6 +23,9 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.scripts.quests.QuestProgress;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -70,5 +75,33 @@ class NewbieGuideTest {
 
         gifts.verify(() -> Quest.giveItems(any(), eq(SOULSHOTS), eq(200L)));
         gifts.verify(() -> Quest.giveItems(any(), eq(SCROLLS), eq(2L)));
+    }
+
+    @Test
+    void errandDone_shouldBePaidOnce() {
+        final ScriptManager manager = mock(ScriptManager.class);
+        scripts.when(ScriptManager::getInstance).thenReturn(manager);
+        when(novice.getLevel()).thenReturn(3);
+        when(novice.getRace()).thenReturn(Race.HUMAN);
+        when(novice.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+        final Npc npc = mock(Npc.class);
+        when(npc.getRace()).thenReturn(Race.HUMAN);
+        final NewbieGuide guide = mock(NewbieGuide.class, CALLS_REAL_METHODS);
+        when(manager.getScript("NewbieGuide")).thenReturn(guide);
+        QuestProgress.of(novice);
+        final QuestState memory = novice.getQuestState("NewbieGuide");
+        doReturn(memory).when(guide).getQuestState(any(), eq(true));
+        final List<String> pages = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(() -> {
+            NewbieGuide.finishErrand(novice, 1, NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+            for (int i = 0; i < 2; i++) {
+                final QuestState tutorial = mock(QuestState.class);
+                pages.add(ReflectionTestUtils.invokeMethod(guide, "talkGuide", novice, npc, tutorial));
+            }
+        });
+
+        gifts.verify(() -> Quest.giveAdena(novice, 1_186, true));
+        assertThat(pages).containsExactly("newbie-guide-02.htm", "newbie-guide-08.htm");
     }
 }
