@@ -469,9 +469,9 @@ public class TerritoryWarManager implements Siegable {
         return clanFlags.get(clan);
     }
 
-    public void removeClanFlag(Clan clan) {
+    public void removeClanFlag(Clan clan, SiegeFlag flag) {
         WorldPartition.assertOwner();
-        clanFlags.remove(clan);
+        clanFlags.remove(clan, flag);
     }
 
     public TerritoryWard getTerritoryWard(int territoryId) {

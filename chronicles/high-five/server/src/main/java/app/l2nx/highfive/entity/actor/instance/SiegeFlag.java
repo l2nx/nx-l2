@@ -175,7 +175,7 @@ public class SiegeFlag extends Npc implements DamageRule {
                 sc.removeFlag(this);
             }
         } else if (clan != null) {
-            TerritoryWarManager.getInstance().removeClanFlag(clan);
+            TerritoryWarManager.getInstance().removeClanFlag(clan, this);
         }
 
         return true;
