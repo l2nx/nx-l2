@@ -178,13 +178,31 @@ class SinEaterTest {
     }
 
     @Test
-    void anotherSummon_shouldSpeakTheLinesOfTheSinEater_whenTheMinuteIsOver() {
+    void anotherSummon_shouldStaySilent_whenItHasReplacedTheSinEater() {
         appear();
-        final Summon cat = summons.summon(owner, CAT);
+        summons.summon(owner, CAT);
 
         play.pass(MINUTE);
+        verifyNoInteractions(speech);
+        play.pass(MINUTE);
+        verifyNoInteractions(speech);
+    }
 
-        verify(speech).sayBySummon(cat, FIRST_COMPLAINT);
+    @Test
+    void sinEater_shouldBeginAMinuteOfItsOwn_whenItIsCalledAfterAnotherSummon() {
+        appear();
+        summons.summon(owner, CAT);
+        play.pass(MINUTE);
+        play.pass(HALF_A_MINUTE);
+        final Summon next = appear();
+
+        play.pass(MINUTE.minusSeconds(1));
+        verifyNoInteractions(speech);
+        play.pass(Duration.ofSeconds(1));
+        verify(speech, times(1)).sayBySummon(next, FIRST_COMPLAINT);
+        play.pass(MINUTE);
+        verify(speech, times(2)).sayBySummon(next, FIRST_COMPLAINT);
+        verifyNoMoreInteractions(speech);
     }
 
     @Test
@@ -192,13 +210,12 @@ class SinEaterTest {
         appear();
         when(owner.getSummon()).thenReturn(null);
         play.pass(MINUTE);
-
-        summons.summon(owner, CAT);
-        play.pass(MINUTE);
-        verifyNoInteractions(speech);
-
+        play.pass(HALF_A_MINUTE);
         final Summon next = appear();
-        play.pass(MINUTE);
+
+        play.pass(MINUTE.minusSeconds(1));
+        verifyNoInteractions(speech);
+        play.pass(Duration.ofSeconds(1));
         verify(speech).sayBySummon(next, FIRST_COMPLAINT);
     }
 

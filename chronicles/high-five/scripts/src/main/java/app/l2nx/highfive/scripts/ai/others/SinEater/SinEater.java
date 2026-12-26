@@ -126,13 +126,12 @@ public final class SinEater implements Script {
         }
     }
 
-    /** The minutes belong to the owner: any other summon they have by now speaks for the Sin Eater. */
     private void grumble(Player owner, Grumbling grumbling) {
         final Summon summon = owner.getSummon();
-        if (summon == null) {
-            grumbling.minutes.cancelAll();
-        } else {
+        if ((summon != null) && (summon.getId() == SIN_EATER)) {
             speak(summon, MINUTE);
+        } else {
+            grumbling.minutes.cancelAll();
         }
     }
 
