@@ -9,14 +9,25 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
+import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +45,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class Q00024_InhabitantsOfTheForestOfTheDeadTest {
     private static final String NAME = "Q00024_InhabitantsOfTheForestOfTheDead";
     private static final int DORIAN = 31389;
+    private static final int VAMPIRE_DORIAN = 25332;
     private static final int WIZARD = 31522;
     private static final int TOMBSTONE = 31531;
     private static final int MAID = 31532;
@@ -43,17 +55,19 @@ class Q00024_InhabitantsOfTheForestOfTheDeadTest {
     private static final int DOLL = 7151;
     private static final int BOUQUET = 7152;
     private static final int CROSS = 7153;
+    private static final int BROKEN_CROSS = 7154;
     private static final int TOTEM = 7156;
 
     private final Bag bag = new Bag();
     private final Quests quests = spy(new Quests());
+    private final Speech speech = mock(Speech.class);
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void setUp() {
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
-        play = new ScriptPlay(new Q00024_InhabitantsOfTheForestOfTheDead(quests, bag));
+        play = new ScriptPlay(new Q00024_InhabitantsOfTheForestOfTheDead(quests, bag, speech));
         player = play.player();
     }
 
@@ -77,6 +91,65 @@ class Q00024_InhabitantsOfTheForestOfTheDeadTest {
 
         assertThat(bag.content()).isEqualTo(Map.of(CROSS, 1L));
         assertThat(play.stepOf(player, NAME)).isEqualTo(3);
+    }
+
+    @Test
+    void vampire_shouldBreakTheCrossOnce_ofWhoComesIntoHisView() {
+        play.startQuest(player, NAME, 3);
+        bag.with(CROSS, 1);
+        final Npc vampire = play.npc(VAMPIRE_DORIAN);
+
+        sees(vampire, player);
+        sees(vampire, player);
+
+        assertThat(bag.content()).isEqualTo(Map.of(BROKEN_CROSS, 1L));
+        assertThat(play.stepOf(player, NAME)).isEqualTo(4);
+        verify(speech).say(vampire, NpcStringId.THAT_SIGN);
+    }
+
+    @Test
+    void vampire_shouldLeadOn_whoHasLostTheCross() {
+        play.startQuest(player, NAME, 3);
+
+        sees(play.npc(VAMPIRE_DORIAN), player);
+
+        assertThat(bag.content()).isEqualTo(Map.of(BROKEN_CROSS, 1L));
+        assertThat(play.stepOf(player, NAME)).isEqualTo(4);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {2, 4})
+    void vampire_shouldLeaveAlone_whoIsAtAnotherStep(int step) {
+        play.startQuest(player, NAME, step);
+        bag.with(CROSS, 1);
+
+        sees(play.npc(VAMPIRE_DORIAN), player);
+
+        assertThat(bag.content()).isEqualTo(Map.of(CROSS, 1L));
+        assertThat(play.stepOf(player, NAME)).isEqualTo(step);
+        verifyNoInteractions(speech);
+    }
+
+    @Test
+    void vampire_shouldLeaveAlone_whoIsNotOnTheQuest() {
+        sees(play.npc(VAMPIRE_DORIAN), player);
+
+        assertThat(bag.content()).isEmpty();
+        verifyNoInteractions(speech);
+    }
+
+    @Test
+    void vampire_shouldLeaveAloneASummon_whoseOwnerHeDoesNotSee() {
+        play.startQuest(player, NAME, 3);
+        bag.with(CROSS, 1);
+        final Summon summon = mock(Summon.class);
+        when(summon.asPlayer()).thenReturn(player);
+
+        sees(play.npc(VAMPIRE_DORIAN), summon);
+
+        assertThat(bag.content()).isEqualTo(Map.of(CROSS, 1L));
+        assertThat(play.stepOf(player, NAME)).isEqualTo(3);
+        verifyNoInteractions(speech);
     }
 
     @Test
@@ -184,5 +257,13 @@ class Q00024_InhabitantsOfTheForestOfTheDeadTest {
         assertThat(bag.content()).isEqualTo(Map.of(TOTEM, 1L));
         verify(quests).rewardExperience(player, 242_105, 22_529);
         assertThat(play.pagesOf(player)).containsExactly("31522-21.html");
+    }
+
+    private void sees(Npc npc, Creature seen) {
+        WorldLoopExtension.runInPass(() -> npc.getTemplate()
+                .getListeners(EventType.ON_CREATURE_SEE)
+                .forEach(listener -> listener.executeEvent(new OnCreatureSee(npc, seen), null)));
+        // Turns the test red when the script has failed.
+        play.pass(Duration.ZERO);
     }
 }

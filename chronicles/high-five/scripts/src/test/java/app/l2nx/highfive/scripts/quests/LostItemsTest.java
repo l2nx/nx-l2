@@ -114,7 +114,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** A quest item can be destroyed, and that does not lock the quest. */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -133,7 +132,7 @@ class LostItemsTest {
                 new Quests(), bag, mock(Spawns.class), mock(NpcAi.class), mock(Speech.class), ScriptPlay.timers());
         final Script lidiasHeart =
                 new Q00023_LidiasHeart(new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
-        final Script inhabitants = new Q00024_InhabitantsOfTheForestOfTheDead(new Quests(), bag);
+        final Script inhabitants = new Q00024_InhabitantsOfTheForestOfTheDead(new Quests(), bag, mock(Speech.class));
         final Script hiding = new Q00025_HidingBehindTheTruth(
                 new Quests(), bag, mock(Spawns.class), mock(NpcAi.class), mock(Speech.class), ScriptPlay.timers());
         final Script temple = new Q00138_TempleChampionPart2(new Quests(), bag);

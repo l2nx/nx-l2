@@ -181,7 +181,7 @@ class Q00023_LidiasHeartTest {
     @Test
     void violet_shouldPayOnce_andOnlyForTheSpear() {
         WorldLoopExtension.runInPass(
-                () -> ScriptPlay.register(new Q00024_InhabitantsOfTheForestOfTheDead(quests, bag)));
+                () -> ScriptPlay.register(new Q00024_InhabitantsOfTheForestOfTheDead(quests, bag, mock(Speech.class))));
         final Player player = player(10);
 
         play.talk(player, VIOLET);

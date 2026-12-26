@@ -19,34 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00024_InhabitantsOfTheForestOfTheDead;
 
+import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Sight;
 import app.l2nx.highfive.scripts.quests.Q00023_LidiasHeart.Q00023_LidiasHeart;
 import app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth.Q00025_HidingBehindTheTruth;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Inhabitants of the Forest of the Dead (24)
  * @author malyelfik
  */
 @RequiredArgsConstructor
 public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
-    // NPCs
     private static final int DORIAN = 31389;
+    private static final int VAMPIRE_DORIAN = 25332;
     private static final int MYSTERIOUS_WIZARD = 31522;
     private static final int TOMBSTONE = 31531;
     private static final int LIDIA_MAID = 31532;
 
-    // Items
     private static final int LIDIA_LETTER = 7065;
     private static final int LIDIA_HAIRPIN = 7148;
     private static final int SUSPICIOUS_TOTEM_DOLL = 7151;
@@ -55,7 +57,6 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
     private static final int BROKEN_SILVER_CROSS_OF_EINHASAD = 7154;
     private static final int TOTEM = 7156;
 
-    // Monsters
     // @formatter:off
     private static final int[] MOBS = {21557, 21558, 21560, 21563, 21564, 21565, 21566, 21567};
     // @formatter:on
@@ -65,9 +66,7 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
 
     private static final int LAY_THE_FLOWERS = 1;
     private static final int RETURN_TO_DORIAN = 2;
-    /** The other Dorian, the vampire of the night, breaks the cross and leads to the next step. */
     private static final int WATCH_THE_NIGHT = 3;
-
     private static final int TELL_DORIAN = 4;
     private static final int MEET_THE_MAID = 5;
     private static final int READ_THE_LETTER = 6;
@@ -87,6 +86,7 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
 
     private final Quests quests;
     private final Items items;
+    private final Speech speech;
 
     @Override
     public void register(ScriptRegistration on) {
@@ -107,7 +107,7 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
                     click.open("31389-03.htm");
                 });
         registerTheFlowers(quest);
-        registerTheVampires(quest);
+        registerTheVampires(on, quest);
         registerTheMaid(quest);
         registerTheWizard(quest);
     }
@@ -147,8 +147,9 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
         });
     }
 
-    private void registerTheVampires(QuestRegistration quest) {
+    private void registerTheVampires(ScriptRegistration on, QuestRegistration quest) {
         quest.talk(DORIAN).atStep(WATCH_THE_NIGHT).open("31389-14.html");
+        on.npc(VAMPIRE_DORIAN).sees(this::breakTheCross);
         quest.talk(DORIAN).atStep(TELL_DORIAN).open("31389-15.html");
         quest.link(DORIAN, "31389-16.html", "31389-17.html").atStep(TELL_DORIAN).open();
         quest.link(DORIAN, "31389-18.html").atStep(TELL_DORIAN).run(click -> {
@@ -156,7 +157,7 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
             click.open("31389-18.html");
         });
         quest.link(DORIAN, "31389-19.html").atStep(TELL_DORIAN).run(click -> {
-            // Not asked for: nobody could break a second cross for who has lost this one.
+            // Not required: a player who has lost the broken cross cannot get another one.
             items.takeAll(click.player(), BROKEN_SILVER_CROSS_OF_EINHASAD);
             click.progress().advanceTo(MEET_THE_MAID);
             click.open("31389-19.html");
@@ -220,7 +221,7 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
     }
 
     private void registerTheWizard(QuestRegistration quest) {
-        // Also at the next step: who has lost the doll before the wizard saw it goes back to the hunt.
+        // SHOW_THE_DOLL too: a doll lost before the wizard saw it is hunted again.
         quest.kill(MOBS).atStep(HUNT_FOR_A_DOLL, SHOW_THE_DOLL).byKiller().run(this::findADoll);
 
         quest.talk(MYSTERIOUS_WIZARD)
@@ -275,6 +276,21 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
     private boolean mayBegin(Player player) {
         return (player.getLevel() >= MIN_LEVEL)
                 && quests.of(player, Q00023_LidiasHeart.class).isCompleted();
+    }
+
+    private void breakTheCross(Sight sight) {
+        // Not sight.player(), which names the owner of a summon too.
+        if (!(sight.seen() instanceof Player player)) {
+            return;
+        }
+
+        final QuestProgress progress = quests.of(player, getClass());
+        if (progress.isAtStep(WATCH_THE_NIGHT)) {
+            items.takeAll(player, SILVER_CROSS_OF_EINHASAD);
+            items.give(player, BROKEN_SILVER_CROSS_OF_EINHASAD, 1);
+            progress.advanceTo(TELL_DORIAN);
+            speech.say(sight.npc(), NpcStringId.THAT_SIGN);
+        }
     }
 
     private void showTheHairpin(QuestClick click) {
