@@ -452,7 +452,10 @@ public class TerritoryWarManager implements Siegable {
 
     public void addClanFlag(Clan clan, SiegeFlag flag) {
         WorldPartition.assertOwner();
-        clanFlags.put(clan, flag);
+        final SiegeFlag older = clanFlags.put(clan, flag);
+        if (older != null) {
+            older.deleteMe();
+        }
     }
 
     public SiegeFlag getFlagForClan(Clan clan) {

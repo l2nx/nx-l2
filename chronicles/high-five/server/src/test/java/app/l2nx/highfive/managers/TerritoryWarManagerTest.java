@@ -16,6 +16,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -645,6 +646,31 @@ class TerritoryWarManagerTest {
             assertZones(CASTLE_WITHOUT_OWNER_ID, true, ownSiege);
             verify(headquarters).deleteMe();
             verify(ward).decayMe();
+        }
+
+        @Test
+        void addClanFlag_shouldLeaveOneFlagOfTheClan_untilTheWarEnds() {
+            final Clan clan = mock(Clan.class);
+            when(clan.getCastleId()).thenReturn(CASTLE_ID);
+            final SiegeFlag older = mock(SiegeFlag.class);
+            final SiegeFlag newer = mock(SiegeFlag.class);
+            final SiegeFlag ofAnotherClan = mock(SiegeFlag.class);
+            final SiegeFlag outpost = mock(SiegeFlag.class);
+
+            playAWar(() -> {
+                manager.setHQForClan(clan, outpost);
+                manager.addClanFlag(mock(Clan.class), ofAnotherClan);
+                manager.addClanFlag(clan, older);
+                manager.addClanFlag(clan, newer);
+
+                verify(older).deleteMe();
+                assertThat(manager.getFlagForClan(clan)).isSameAs(newer);
+                for (SiegeFlag flag : List.of(newer, ofAnotherClan, outpost)) {
+                    verify(flag, never()).deleteMe();
+                }
+            });
+
+            verify(newer).deleteMe();
         }
     }
 
