@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,43 +23,58 @@
  */
 package app.l2nx.highfive.scripts.ai.others.DivineBeast;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.shape.Shapes;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Simple AI that manages special conditions for Divine Beast summon.
  * @author UnAfraid
  */
-public class DivineBeast extends Script {
+@RequiredArgsConstructor
+public final class DivineBeast implements Script {
     private static final int DIVINE_BEAST = 14870;
-    private static final int TRANSFORMATION_ID = 258;
-    private static final int CHECK_TIME = 2 * 1000;
+    private static final int DIVINE_SUMMONER = 258;
+    private static final Duration BETWEEN_LOOKS = Duration.ofSeconds(2);
 
-    private DivineBeast() {
-        addSummonSpawnId(DIVINE_BEAST);
+    private final Timers timers;
+    private final Spawns spawns;
+
+    private final ScriptState<Watch> watches = ScriptState.of(Watch.class, Watch::new);
+
+    private static final class Watch {
+        private TimerScope looks;
     }
 
     @Override
-    public void onSummonSpawn(Summon summon) {
-        startQuestTimer("VALIDATE_TRANSFORMATION", CHECK_TIME, null, summon.asPlayer(), true);
+    public void register(ScriptRegistration on) {
+        on.summon(DIVINE_BEAST).appears(this::watch);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((player == null) || !player.hasServitor()) {
-            cancelQuestTimer(event, npc, player);
-        } else if (Shapes.idOf(player) != TRANSFORMATION_ID) {
-            cancelQuestTimer(event, npc, player);
-            player.getSummon().unSummon(player);
+    private void watch(Summon beast) {
+        final Player owner = beast.getOwner();
+        final Watch watch = watches.of(owner);
+        // A beast appears again with each teleport of its owner.
+        if ((watch.looks == null) || !watch.looks.isRunning()) {
+            watch.looks = timers.with(owner);
+            watch.looks.every(BETWEEN_LOOKS, () -> look(owner, watch));
         }
-
-        return super.onEvent(event, npc, player);
     }
 
-    public static void main(String[] args) {
-        new DivineBeast();
+    /** Any servitor counts, also one called since the last look. */
+    private void look(Player owner, Watch watch) {
+        if (!owner.hasServitor()) {
+            watch.looks.cancelAll();
+        } else if (Shapes.idOf(owner) != DIVINE_SUMMONER) {
+            watch.looks.cancelAll();
+            spawns.dismiss(owner.getSummon());
+        }
     }
 }
