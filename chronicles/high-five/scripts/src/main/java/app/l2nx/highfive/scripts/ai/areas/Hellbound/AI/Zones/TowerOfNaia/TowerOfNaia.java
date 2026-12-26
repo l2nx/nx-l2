@@ -30,6 +30,7 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -53,6 +54,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 /**
  * Tower Of Naia.
@@ -424,7 +426,7 @@ public class TowerOfNaia extends Script {
             htmltext = null;
             final Party party = player.getParty();
             if (party != null) {
-                removeForeigners(npcId, party);
+                clearRoom(npcId, inside -> inside.getParty() != party);
                 startRoom(npcId);
                 WorldPartition.loop().schedule(new StopRoomTask(npcId), 300000, TimeUnit.MILLISECONDS);
             } else {
@@ -600,7 +602,7 @@ public class TowerOfNaia extends Script {
     }
 
     protected void initRoom(int managerId) {
-        removeAllPlayers(managerId);
+        clearRoom(managerId, _ -> true);
         activeRooms.put(managerId, false);
 
         final int[] doorListA = DOORS.get(managerId);
@@ -704,31 +706,12 @@ public class TowerOfNaia extends Script {
         }
     }
 
-    private void removeForeigners(int managerId, Party party) {
-        if ((party != null)
-                && ZONES.containsKey(managerId)
-                && (ZoneManager.getInstance().getZoneById(ZONES.get(managerId)) != null)) {
-            final ZoneType zone = ZoneManager.getInstance().getZoneById(ZONES.get(managerId));
-            for (Player player : zone.getPlayersInside()) {
-                if (player != null) {
-                    final Party charParty = player.getParty();
-                    if ((charParty == null) || (charParty.getLeaderObjectId() != party.getLeaderObjectId())) {
-                        player.teleToLocation(16110, 243841, 11616);
-                    }
-                }
-            }
-        }
-    }
-
-    private void removeAllPlayers(int managerId) {
-        if (ZONES.containsKey(managerId) && (ZoneManager.getInstance().getZoneById(ZONES.get(managerId)) != null)) {
-            final ZoneType zone = ZoneManager.getInstance().getZoneById(ZONES.get(managerId));
-            for (Player player : zone.getPlayersInside()) {
-                if (player != null) {
-                    player.teleToLocation(16110, 243841, 11616);
-                }
-            }
-        }
+    private static void clearRoom(int managerId, Predicate<Player> hasToGo) {
+        final ZoneType room = ZoneManager.getInstance().getZoneById(ZONES.get(managerId));
+        Parting.sendAway(
+                room.getPlayersInside().stream().filter(hasToGo).toList(),
+                room::isCharacterInZone,
+                player -> player.teleToLocation(16110, 243841, 11616));
     }
 
     private void removeSpores() {

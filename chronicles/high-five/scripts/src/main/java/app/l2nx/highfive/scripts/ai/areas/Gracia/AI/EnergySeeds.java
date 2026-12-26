@@ -32,6 +32,7 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
@@ -332,12 +333,7 @@ public class EnergySeeds extends Script {
                 }
             }
 
-            for (Player ch : ZoneManager.getInstance().getZoneById(SOD_ZONE).getPlayersInside()) {
-                if (ch != null) {
-                    ch.teleToLocation(SOD_EXIT_POINT);
-                }
-            }
-
+            emptySeedOfDestruction();
             stopAI(GraciaSeeds.DESTRUCTION);
         } else if (event.equalsIgnoreCase("DeSpawnTask")) {
             if (npc.isInCombat()) {
@@ -422,6 +418,16 @@ public class EnergySeeds extends Script {
                 seedCollectEvent(caster, npc, spawn.seedId);
             }
         }
+    }
+
+    private void emptySeedOfDestruction() {
+        final ZoneType seed = ZoneManager.getInstance().getZoneById(SOD_ZONE);
+        Parting.sendAwayWithLateOnes(
+                seed,
+                seed.getPlayersInside(),
+                // The zone holds those in an instance as well, such as the battle of quest 693.
+                player -> isClosed(SOD_ZONE) && (player.getInstanceId() == 0) && seed.isCharacterInZone(player),
+                player -> player.teleToLocation(SOD_EXIT_POINT));
     }
 
     private void sendOutAtEntry(int zone, Location exit) {
