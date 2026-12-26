@@ -211,7 +211,7 @@ public class Spawn extends Location {
             newlocx = loc.getX();
             newlocy = loc.getY();
             newlocz = loc.getZ();
-            super.setLocation(loc);
+            super.setXYZ(newlocx, newlocy, newlocz);
             heading(RANDOM_HEADING);
         } else if ((getX() == 0) && (getY() == 0)) {
             log.warn("NPC {} doesn't have spawn location!", npc);
@@ -592,11 +592,13 @@ public class Spawn extends Location {
         super.setInstanceId(instanceId);
     }
 
-    /** NPCs already in the world stay; they come to the new place at their next appearance. */
+    /** NPCs already in the world move only at their next appearance. The spawn keeps its instance, not {@code loc}'s. */
     @Override
     public void setLocation(Location loc) {
         WorldPartition.assertOwner();
+        final int ownInstanceId = instanceId;
         super.setLocation(loc);
+        super.setInstanceId(ownInstanceId);
         randomHeading = false;
         spawnLocation = null;
     }

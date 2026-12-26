@@ -98,17 +98,19 @@ class SpawnTest {
             assertThat(actual).containsExactly(83_400, 147_900, -3_400, 16_384, 5);
         }
 
-        @Test
-        void setLocation_shouldCopyCoordinatesHeadingAndInstance() {
+        @ParameterizedTest(name = "place of the instance {0}")
+        @ValueSource(ints = {5, 0})
+        void setLocation_shouldKeepTheInstance_whenThePlaceNamesAnother(int placeInstanceId) {
             final Spawn spawn = spawn();
-            final Location source = new Location(1, 2, 3, 4, 5);
+            final Location place = new Location(1, 2, 3, 4, placeInstanceId);
 
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
-                spawn.setLocation(source);
+                spawn.setInstanceId(7);
+                spawn.setLocation(place);
                 return List.of(spawn.getX(), spawn.getY(), spawn.getZ(), spawn.getHeading(), spawn.getInstanceId());
             });
 
-            assertThat(actual).containsExactly(1, 2, 3, 4, 5);
+            assertThat(actual).containsExactly(1, 2, 3, 4, 7);
         }
     }
 
@@ -331,6 +333,27 @@ class SpawnTest {
 
             verify(npc).spawnMe(83_400, 147_900, -3_400);
             verify(npc, times(2)).spawnMe(9_064, 253_037, -1_936);
+        }
+
+        @Test
+        void respawnNpc_shouldKeepTheInstance_whenTheSpawnHasATerritory() {
+            final Spawn spawn = spawn();
+            final Npc npc = StandIns.withVitals(mock(Npc.class));
+            final NpcSpawnTerritory territory = mock(NpcSpawnTerritory.class);
+            when(territory.getRandomPoint()).thenReturn(new Location(83_400, 147_900, -3_400));
+
+            final List<Integer> actual;
+            try (MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class)) {
+                zoneManager.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
+                actual = WorldLoopExtension.callInPass(() -> {
+                    spawn.setInstanceId(7);
+                    spawn.setSpawnTerritory(territory);
+                    spawn.respawnNpc(npc);
+                    return List.of(spawn.getX(), spawn.getY(), spawn.getZ(), spawn.getInstanceId());
+                });
+            }
+
+            assertThat(actual).containsExactly(83_400, 147_900, -3_400, 7);
         }
     }
 
