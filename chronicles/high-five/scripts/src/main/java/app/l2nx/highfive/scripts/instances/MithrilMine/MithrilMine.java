@@ -205,7 +205,10 @@ public final class MithrilMine implements Script {
             sword.advanceTo(KEGOR_IS_SAFE);
             final Player player = kill.player();
             final Npc kegor = mine.find(kill.npc(), KEGOR);
-            timers.with(kegor, player).after(Duration.ofSeconds(3), () -> thank(kegor, player));
+            // The mine stays open a little longer than his body lies there.
+            if (kegor != null) {
+                timers.with(kegor, player).after(Duration.ofSeconds(3), () -> thank(kegor, player));
+            }
         }
     }
 

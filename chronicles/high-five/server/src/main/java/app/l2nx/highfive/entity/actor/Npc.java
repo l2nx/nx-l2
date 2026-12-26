@@ -64,6 +64,7 @@ import app.l2nx.highfive.entity.actor.instance.Trainer;
 import app.l2nx.highfive.entity.actor.instance.Warehouse;
 import app.l2nx.highfive.entity.actor.stat.NpcStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -80,6 +81,7 @@ import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.TownManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -1162,6 +1164,13 @@ public class Npc extends Creature {
         CreatureSeeTaskManager.getInstance().add(this);
     }
 
+    private void stopWatchingForCreatures() {
+        if (seenCreatures != null) {
+            CreatureSeeTaskManager.getInstance().remove(this);
+            seenCreatures.clear();
+        }
+    }
+
     private int rangeOfSight() {
         final int aggroRange = getTemplate().getAggroRange();
         return aggroRange > 0 ? aggroRange : GameSettings.PARTY.get().range();
@@ -1224,6 +1233,7 @@ public class Npc extends Creature {
         if ((spawn != null) && !RaidBossSpawnManager.getInstance().isDefined(getId())) {
             spawn.decreaseCount(this);
         }
+        leaveTheInstance();
 
         WalkingManager.getInstance().onDeath(this);
 
@@ -1237,6 +1247,19 @@ public class Npc extends Creature {
         Lives.end(this);
 
         scriptValue = 0;
+    }
+
+    /** An NPC awaiting respawn stays listed: the same object returns, and the end of the run has to stop its spawn. */
+    private void leaveTheInstance() {
+        if ((getInstanceId() == 0) || ((spawn != null) && spawn.isRespawnScheduled())) {
+            return;
+        }
+
+        stopWatchingForCreatures();
+        final Instance instance = InstanceManager.getInstance().getInstance(getInstanceId());
+        if (instance != null) {
+            instance.removeNpc(this);
+        }
     }
 
     /** Full removal from the world, known objects and the World's object map; sends no packets to players. */
@@ -1255,10 +1278,7 @@ public class Npc extends Creature {
 
         ZoneManager.getInstance().getRegion(this).removeFromZones(this);
 
-        if (seenCreatures != null) {
-            CreatureSeeTaskManager.getInstance().remove(this);
-            seenCreatures.clear();
-        }
+        stopWatchingForCreatures();
 
         return super.deleteMe();
     }

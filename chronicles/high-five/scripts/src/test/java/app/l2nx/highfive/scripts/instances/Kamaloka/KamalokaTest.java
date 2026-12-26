@@ -578,6 +578,24 @@ class KamalokaTest {
         }
 
         @Test
+        void rooms_shouldWeakenNobody_whenTheBossIsGone() {
+            final int secondRoom = 22_487;
+            final int smallBoss = 25_616;
+            groups.put("secondRoom", List.of(secondRoom));
+            groups.put("miniboss", List.of(smallBoss));
+            play.click(leader, BATHIS, LABYRINTH_29);
+            final Attackable boss = all(BOSS).getFirst();
+            slay(boss);
+            npcs.remove(boss);
+
+            slay((Attackable) shaman());
+            slay(all(secondRoom).getFirst());
+            slay(all(smallBoss).getFirst());
+
+            verifyNoInteractions(casting);
+        }
+
+        @Test
         void firstRoom_shouldFillAgain_untilItsShamanIsDead() {
             play.click(leader, BATHIS, LABYRINTH_29);
             final Npc shaman = shaman();

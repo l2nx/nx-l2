@@ -8,11 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.chat.Speech;
@@ -65,6 +67,7 @@ class MithrilMineTest {
     private final QuestProgress sword = mock(QuestProgress.class);
     private final Spawns spawns = mock(Spawns.class);
     private final Casting casting = mock(Casting.class);
+    private final Speech speech = mock(Speech.class);
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Instance reflection = mock(Instance.class);
     private final Life life = Lives.begin();
@@ -91,7 +94,7 @@ class MithrilMineTest {
                 mock(NpcAi.class),
                 mock(Movements.class),
                 casting,
-                mock(Speech.class)));
+                speech));
         player = play.player();
         WorldLoopExtension.runInPass(() -> Lives.begin(player));
         when(quests.of(any(), any())).thenReturn(sword);
@@ -203,6 +206,20 @@ class MithrilMineTest {
         play.kill(player, kegor);
 
         verify(reflection).setDuration(1_000);
+    }
+
+    @Test
+    void nobody_shouldSpeak_whenTheLastRaiderDiesAfterKegorIsGone() {
+        bringRaiders();
+        play.kill(player, kegor);
+        WorldLoopExtension.runInPass(() -> Lives.end(kegor));
+        when(reflection.getNpc(KEGOR)).thenReturn(null);
+        clearInvocations(speech);
+
+        raiders.forEach(raider -> play.kill(player, raider));
+        play.pass(Duration.ofSeconds(3));
+
+        verifyNoInteractions(speech);
     }
 
     @Test

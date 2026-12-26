@@ -420,7 +420,10 @@ public final class Kamaloka implements Script {
 
     private void weakenTheBoss(ReflectionScope<Run> labyrinth, Labyrinth row, Npc fallen, int skillId) {
         final Npc boss = labyrinth.find(fallen, row.dungeon().boss());
-        casting.strikeEach(List.of(boss), new SkillHolder(skillId, row.skillLevel()));
+        // The labyrinth stays open for a while after the boss, and its rooms can still fall.
+        if (boss != null) {
+            casting.strikeEach(List.of(boss), new SkillHolder(skillId, row.skillLevel()));
+        }
     }
 
     private boolean leadsAParty(Player player) {

@@ -5,27 +5,39 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
+import app.l2nx.highfive.taskmanagers.RespawnTaskManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -203,6 +215,126 @@ class NpcTest {
                 walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
                 WorldLoopExtension.runInPass(npc::onDecay);
             }
+        }
+    }
+
+    @Nested
+    class InAnInstance {
+        private final List<MockedStatic<?>> statics = new ArrayList<>();
+        private Instance instance;
+
+        @BeforeEach
+        void openTheInstance() {
+            final ZoneManager zones = mock(ZoneManager.class);
+            when(zones.getRegion(any())).thenReturn(mock(ZoneRegion.class));
+            open(ZoneManager.class).when(ZoneManager::getInstance).thenReturn(zones);
+            open(WalkingManager.class).when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+            open(RaidBossSpawnManager.class)
+                    .when(RaidBossSpawnManager::getInstance)
+                    .thenReturn(mock(RaidBossSpawnManager.class));
+            open(RespawnTaskManager.class)
+                    .when(RespawnTaskManager::getInstance)
+                    .thenReturn(mock(RespawnTaskManager.class));
+            instance = WorldLoopExtension.callInPass(
+                    () -> new InstanceManager(ScriptPlay.timers()).createDynamicInstance(0));
+        }
+
+        @AfterEach
+        void close() {
+            statics.forEach(MockedStatic::close);
+        }
+
+        private <T> MockedStatic<T> open(Class<T> type) {
+            final MockedStatic<T> opened = mockStatic(type);
+            statics.add(opened);
+            return opened;
+        }
+
+        private Npc enter() {
+            final Npc npc = new Npc(TestAttackable.template());
+            npc.setInstanceId(instance.getId());
+            Health.fillHpMp(npc);
+            return npc;
+        }
+
+        private List<Npc> alive() {
+            final List<Npc> alive = new ArrayList<>();
+            instance.collectNpcs(Npc.class, true, alive);
+            return alive;
+        }
+
+        @Test
+        void deleteMe_shouldTakeTheNpcOffTheInstance() {
+            WorldLoopExtension.runInPass(() -> {
+                final Npc first = enter();
+                final Npc second = enter();
+                assertThat(alive()).containsExactly(first, second);
+
+                first.deleteMe();
+                assertThat(instance.getNpc(TestAttackable.NPC_ID)).isSameAs(second);
+                assertThat(alive()).containsExactly(second);
+
+                second.deleteMe();
+                assertThat(instance.getNpc(TestAttackable.NPC_ID)).isNull();
+            });
+        }
+
+        @Test
+        void onDecay_shouldTakeTheBodyOffTheInstance() {
+            WorldLoopExtension.runInPass(() -> {
+                final Npc body = enter();
+                Health.setHp(body, 0);
+                body.vitals().setDead(true);
+                assertThat(instance.getNpcs()).containsExactly(body);
+
+                body.onDecay();
+
+                assertThat(instance.getNpcs()).isEmpty();
+            });
+        }
+
+        @Test
+        void onDecay_shouldEndTheWatchForCreatures() {
+            final CreatureSeeTaskManager watchers = mock(CreatureSeeTaskManager.class);
+            open(CreatureSeeTaskManager.class)
+                    .when(CreatureSeeTaskManager::getInstance)
+                    .thenReturn(watchers);
+            final int watchingKind = 18_660;
+            WorldLoopExtension.runInPass(() -> {
+                Npc.addCreatureSeeId(watchingKind);
+                final Npc npc = new Npc(TestAttackable.template()) {
+                    @Override
+                    public int getId() {
+                        return watchingKind;
+                    }
+                };
+                npc.setInstanceId(instance.getId());
+                npc.spawnMe(83_400, 147_900, -3_400);
+                verify(watchers).add(npc);
+
+                npc.onDecay();
+
+                verify(watchers).remove(npc);
+            });
+        }
+
+        @Test
+        void onDecay_shouldKeepTheNpcOnTheInstance_whenItWaitsForItsRespawn() throws ReflectiveOperationException {
+            final Spawn spawn = new Spawn(TestAttackable.template());
+            WorldLoopExtension.runInPass(() -> {
+                spawn.setInstanceId(instance.getId());
+                spawn.setXYZ(83_400, 147_900, -3_400);
+                spawn.setAmount(1);
+                spawn.setRespawnDelay(25);
+                final Npc npc = spawn.doSpawn();
+
+                npc.onDecay();
+                assertThat(spawn.isRespawnScheduled()).isTrue();
+                assertThat(instance.getNpcs()).containsExactly(npc);
+
+                instance.removeNpcs();
+                assertThat(spawn.isRespawnEnabled()).isFalse();
+            });
         }
     }
 
