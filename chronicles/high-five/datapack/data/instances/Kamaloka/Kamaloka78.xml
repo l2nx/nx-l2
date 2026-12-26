@@ -1,9 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<instance id="78" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/instance.xsd">
+<instance id="78" allowRandomWalk="false" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/instance.xsd">
 	<activityTime val="45" />
 	<allowSummon val="false" />
-	<emptyDestroyTime val="5" />
+	<emptyDestroyTime val="300" />
 	<reenter additionStyle="NONE">
 		<reset hour="6" minute="30" />
 	</reenter>
+	<removeBuffs type="WHITELIST">
+		<skill id="4322" />
+		<skill id="4323" />
+		<skill id="4324" />
+		<skill id="4325" />
+		<skill id="4326" />
+		<skill id="4327" />
+		<skill id="4328" />
+		<skill id="4329" />
+		<skill id="4330" />
+		<skill id="4331" />
+		<skill id="5632" />
+		<skill id="5637" />
+		<skill id="5950" />
+	</removeBuffs>
+	<spawnlist>
+		<group name="firstRoom">
+			<!-- Lost Watcher -->
+			<npc id="22501" x="-12381" y="-174973" z="-10955" respawn="25" />
+			<npc id="22501" x="-12413" y="-174905" z="-10955" respawn="25" />
+			<npc id="22501" x="-12377" y="-174838" z="-10953" respawn="25" />
+			<npc id="22501" x="-12316" y="-174903" z="-10953" respawn="25" />
+			<npc id="22501" x="-12326" y="-174786" z="-10953" respawn="25" />
+			<npc id="22501" x="-12330" y="-175024" z="-10953" respawn="25" />
+			<npc id="22501" x="-12211" y="-174900" z="-10955" respawn="25" />
+			<npc id="22501" x="-12238" y="-174849" z="-10953" respawn="25" />
+			<npc id="22501" x="-12233" y="-174954" z="-10953" respawn="25" />
+		</group>
+		<group name="secondRoom">
+			<!-- Lost Beholder -->
+			<npc id="22502" x="-14547" y="-174901" z="-10690" />
+			<npc id="22502" x="-14543" y="-175030" z="-10690" />
+			<npc id="22502" x="-14668" y="-174900" z="-10690" />
+			<npc id="22502" x="-14538" y="-174774" z="-10690" />
+			<npc id="22502" x="-14410" y="-174904" z="-10690" />
+		</group>
+		<group name="miniboss">
+			<!-- Lost Warden -->
+			<npc id="25621" x="-16874" y="-174900" z="-10427" />
+		</group>
+		<group name="boss">
+			<!-- Lost Captain -->
+			<npc id="29144" x="-20659" y="-174903" z="-9983" onKillDelay="100" />
+		</group>
+		<group name="wayOut">
+			<!-- Escape Device -->
+			<npc id="32496" x="-10865" y="-174905" z="-10944" />
+		</group>
+	</spawnlist>
 </instance>
