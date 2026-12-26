@@ -19,96 +19,105 @@
  */
 package app.l2nx.highfive.scripts.custom.EchoCrystals;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.HashMap;
-import java.util.Map;
-import lombok.Getter;
-import org.apache.commons.lang3.StringUtils;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Echo Crystals AI.
  * @author Plim
  */
-public class EchoCrystals extends Script {
-    private static final int[] NPCs = {31042, 31043};
+@RequiredArgsConstructor
+public final class EchoCrystals implements Script {
+    private static final int KANTABILON = 31042;
+    private static final int OCTAVIA = 31043;
+    private static final int PRICE = 200;
 
-    private static final int ADENA = 57;
-    private static final int COST = 200;
+    private static final List<Score> SCORES = List.of(
+            // Theme of Journey
+            Score.builder()
+                    .itemId(4410)
+                    .crystalId(4411)
+                    .done("01")
+                    .noAdena("02")
+                    .noScore("03")
+                    .build(),
+            // Theme of Battle
+            Score.builder()
+                    .itemId(4409)
+                    .crystalId(4412)
+                    .done("04")
+                    .noAdena("05")
+                    .noScore("06")
+                    .build(),
+            // Theme of Love
+            Score.builder()
+                    .itemId(4408)
+                    .crystalId(4413)
+                    .done("07")
+                    .noAdena("08")
+                    .noScore("09")
+                    .build(),
+            // Theme of Solitude
+            Score.builder()
+                    .itemId(4420)
+                    .crystalId(4414)
+                    .done("10")
+                    .noAdena("11")
+                    .noScore("12")
+                    .build(),
+            // Theme of the Feast
+            Score.builder()
+                    .itemId(4421)
+                    .crystalId(4415)
+                    .done("13")
+                    .noAdena("14")
+                    .noScore("15")
+                    .build(),
+            // Theme of Comedy
+            Score.builder()
+                    .itemId(4419)
+                    .crystalId(4417)
+                    .done("16")
+                    .noAdena("05")
+                    .noScore("06")
+                    .build(),
+            // Theme of Celebration
+            Score.builder()
+                    .itemId(4418)
+                    .crystalId(4416)
+                    .done("17")
+                    .noAdena("05")
+                    .noScore("06")
+                    .build());
 
-    private static final Map<Integer, ScoreData> SCORES = new HashMap<>();
+    private final Items items;
 
-    private class ScoreData {
-        @Getter
-        private final int crystalId;
-
-        @Getter
-        private final String okMsg;
-
-        @Getter
-        private final String noAdenaMsg;
-
-        @Getter
-        private final String noScoreMsg;
-
-        public ScoreData(int crystalId, String okMsg, String noAdenaMsg, String noScoreMsg) {
-            super();
-            this.crystalId = crystalId;
-            this.okMsg = okMsg;
-            this.noAdenaMsg = noAdenaMsg;
-            this.noScoreMsg = noScoreMsg;
-        }
-    }
-
-    private EchoCrystals() {
-        // Initialize Map
-        SCORES.put(4410, new ScoreData(4411, "01", "02", "03"));
-        SCORES.put(4409, new ScoreData(4412, "04", "05", "06"));
-        SCORES.put(4408, new ScoreData(4413, "07", "08", "09"));
-        SCORES.put(4420, new ScoreData(4414, "10", "11", "12"));
-        SCORES.put(4421, new ScoreData(4415, "13", "14", "15"));
-        SCORES.put(4419, new ScoreData(4417, "16", "05", "06"));
-        SCORES.put(4418, new ScoreData(4416, "17", "05", "06"));
-
-        for (int npc : NPCs) {
-            addStartNpc(npc);
-            addTalkId(npc);
-        }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = "";
-        if (StringUtils.isNumeric(event)) {
-            final int score = Integer.parseInt(event);
-            final ScoreData scoreEntry = SCORES.get(score);
-            if (scoreEntry != null) {
-                final int crystal = scoreEntry.getCrystalId();
-                final String ok = scoreEntry.getOkMsg();
-                final String noadena = scoreEntry.getNoAdenaMsg();
-                final String noscore = scoreEntry.getNoScoreMsg();
-                if (!hasQuestItems(player, score)) {
-                    htmltext = npc.getId() + "-" + noscore + ".htm";
-                } else if (getQuestItemsCount(player, ADENA) < COST) {
-                    htmltext = npc.getId() + "-" + noadena + ".htm";
-                } else {
-                    takeItems(player, ADENA, COST);
-                    giveItems(player, crystal, 1);
-                    htmltext = npc.getId() + "-" + ok + ".htm";
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    @Builder(toBuilder = true)
+    private record Score(int itemId, int crystalId, String done, String noAdena, String noScore) {}
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        return "1.htm";
+    public void register(ScriptRegistration on) {
+        on.requirePage("1.htm");
+        final NpcHooks maestros = on.npc(KANTABILON, OCTAVIA).talk(talk -> talk.open("1.htm"));
+        SCORES.forEach(score -> maestros.link(String.valueOf(score.itemId()), click -> makeCrystal(click, score)));
     }
 
-    public static void main(String[] args) {
-        new EchoCrystals();
+    private void makeCrystal(Click click, Score score) {
+        final String page;
+        if (!items.has(click.player(), score.itemId())) {
+            page = score.noScore();
+        } else if (items.take(click.player(), Inventory.ADENA_ID, PRICE)) {
+            items.give(click.player(), score.crystalId(), 1);
+            page = score.done();
+        } else {
+            page = score.noAdena();
+        }
+        click.open(click.npc().getId() + "-" + page + ".htm");
     }
 }
