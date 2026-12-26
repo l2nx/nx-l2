@@ -58,6 +58,8 @@ import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
+import app.l2nx.highfive.repository.territory.model.TerritoryWar;
+import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
@@ -520,6 +522,21 @@ class TerritoryWarManagerTest {
     }
 
     @Nested
+    class GetPlannedStart {
+        @Test
+        void getPlannedStart_shouldBeTheBeginningOfTheWarThatGoesOn_whenNoneIsPlanned() {
+            final Instant began = now().minus(Duration.ofHours(1));
+            goDownInTheWarOf(began);
+
+            WorldLoopExtension.runInPass(() -> {
+                manager.takeUp();
+
+                assertThat(manager.getPlannedStart()).isEqualTo(began);
+            });
+        }
+    }
+
+    @Nested
     class EndTerritoryWar {
         @Test
         void endTerritoryWar_shouldForgetTheHeadquarters() {
@@ -870,6 +887,32 @@ class TerritoryWarManagerTest {
                                 MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S,
                                 MessageKey.S1_SECOND_S_TO_THE_END_OF_TERRITORY_WAR,
                                 MessageKey.TERRITORY_WAR_HAS_ENDED);
+            }
+
+            @Test
+            void planWar_shouldSetTheDateOfTheNextWar_whenOneRuns() {
+                listening(() -> {
+                    final Instant hour = reachTheUsualHour(Duration.ZERO);
+                    final Instant next = hour.plus(Duration.ofDays(3));
+
+                    WorldLoopExtension.runInPass(() -> {
+                        manager.planWar(next.toEpochMilli());
+
+                        assertThat(manager.getPlannedStart()).isEqualTo(next);
+                        assertThat(manager.getTWStartTimeInMillis()).isEqualTo(hour.toEpochMilli());
+                        assertThat(manager.warRows())
+                                .containsExactly(
+                                        new TerritoryWar(hour, Course.UNDER_WAY),
+                                        new TerritoryWar(next, Course.PLANNED));
+                    });
+                    passThrough(LENGTH.minus(STEP));
+                    assertThat(isWarOn()).isTrue();
+
+                    passThrough(STEP);
+                    assertThat(isWarOn()).isFalse();
+                    assertThat(WorldLoopExtension.callInPass(manager::getTWStartTimeInMillis))
+                            .isEqualTo(next.toEpochMilli());
+                });
             }
 
             @Test

@@ -27,6 +27,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import java.util.Calendar;
 import java.util.Collection;
+import java.util.Date;
 import java.util.StringTokenizer;
 
 /**
@@ -53,7 +54,9 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
             if (st.hasMoreTokens()) {
                 final long currentTime = ClockBridge.wallMillis();
                 final Calendar cal = ClockBridge.calendar();
-                cal.setTimeInMillis(TerritoryWarManager.getInstance().getTWStartTimeInMillis());
+                final long planned =
+                        TerritoryWarManager.getInstance().getPlannedStart().toEpochMilli();
+                cal.setTimeInMillis(planned);
 
                 final String val = st.nextToken();
                 if ("month".equals(val)) {
@@ -104,8 +107,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
 
                 if (cal.getTimeInMillis() < currentTime) {
                     activeChar.sendSysMessage("Unable to change TW Date!");
-                } else if (cal.getTimeInMillis()
-                        != TerritoryWarManager.getInstance().getTWStartTimeInMillis()) {
+                } else if (cal.getTimeInMillis() != planned) {
                     TerritoryWarManager.getInstance().planWar(cal.getTimeInMillis());
                 }
             }
@@ -187,7 +189,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
         adminReply.setFile(activeChar, "data/html/admin/territorywartime.htm");
         adminReply.replace(
                 "%time%",
-                TerritoryWarManager.getInstance().getTWStart().getTime().toString());
+                Date.from(TerritoryWarManager.getInstance().getPlannedStart()).toString());
         activeChar.showHtml(adminReply);
     }
 

@@ -265,6 +265,12 @@ public class TerritoryWarManager implements Siegable {
         return (Calendar) twStart.clone();
     }
 
+    /** While a war runs, the date of the next one; the beginning of the running war when none is planned. */
+    public Instant getPlannedStart() {
+        WorldPartition.assertOwner();
+        return nextWar == null ? twStart.toInstant() : nextWar;
+    }
+
     public Collection<TerritoryWard> getAllTerritoryWards() {
         WorldPartition.assertOwner();
         return List.copyOf(allTerritoryWards);
@@ -1129,7 +1135,9 @@ public class TerritoryWarManager implements Siegable {
     public void planWar(long time) {
         WorldPartition.assertOwner();
         nextWar = Instant.ofEpochMilli(time);
-        setTWStartTimeInMillis(time);
+        if (!twInProgress) {
+            setTWStartTimeInMillis(time);
+        }
     }
 
     private void tellFighters() {
