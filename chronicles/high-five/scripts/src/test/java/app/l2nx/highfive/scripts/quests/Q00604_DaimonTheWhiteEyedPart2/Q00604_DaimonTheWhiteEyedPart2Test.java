@@ -295,17 +295,30 @@ class Q00604_DaimonTheWhiteEyedPart2Test {
     @Test
     void essence_shouldBeWonAgain_onlyByWhoHasLostIt() {
         play.startQuest(player, NAME, 3);
+        stage.bag.with(ESSENCE, 1);
 
         play.talk(player, EYE_OF_ARGOS);
+        assertHeldAt(3, Map.of(ESSENCE, 1L));
+        stage.bag.takeAll(player, ESSENCE);
         play.click(player, EYE_OF_ARGOS, "31683-07.html");
-        play.talk(player, ALTAR);
-        play.kill(player, DAIMON);
-        play.kill(player, DAIMON);
         play.talk(player, EYE_OF_ARGOS);
+        play.talk(player, EYE_OF_ARGOS);
+        assertHeldAt(3, Map.of(CRYSTAL, 1L));
+        play.talk(player, ALTAR);
+        play.talk(player, EYE_OF_ARGOS);
+        assertHeldAt(3, Map.of());
+        play.kill(player, daimon());
+        play.kill(player, daimon());
 
         assertHeldAt(3, Map.of(ESSENCE, 1L));
         assertThat(play.pagesOf(player))
-                .containsExactly("31683-09.html", "31683-08.html", "31541-04.html", "31683-06.html");
+                .containsExactly(
+                        "31683-06.html",
+                        "31683-08.html",
+                        "31683-09.html",
+                        "31683-09.html",
+                        "31541-02.html",
+                        "31683-09.html");
         verify(stage.bag, never()).reward(any(), anyInt(), anyLong());
     }
 
@@ -345,12 +358,36 @@ class Q00604_DaimonTheWhiteEyedPart2Test {
     }
 
     @Test
-    void crystal_shouldNotBeGivenAgain_atTheHuntForDaimon() {
-        play.startQuest(player, NAME, 2);
+    void crystal_shouldBeGivenAgain_onceDaimonHasLeft() {
+        call();
+        stage.passMinutes(20);
 
         play.talk(player, EYE_OF_ARGOS);
+        play.talk(player, EYE_OF_ARGOS);
+        assertHeldAt(2, Map.of(CRYSTAL, 1L));
+        play.talk(player, ALTAR);
 
+        assertThat(stage.came(DAIMON)).hasSize(2);
         assertHeldAt(2, Map.of());
+        assertThat(play.pagesOf(player))
+                .containsExactly("31541-02.html", "31683-09.html", "31683-09.html", "31541-02.html");
+    }
+
+    @Test
+    void crystal_shouldBeGivenAgain_onlyWhenDaimonMayComeAgain() {
+        call();
+
+        play.talk(player, EYE_OF_ARGOS);
+        assertHeldAt(2, Map.of());
+        when(daimon().isDead()).thenReturn(true);
+        play.die(daimon());
+        play.pass(Duration.ofHours(12).minusMillis(1));
+        play.talk(player, EYE_OF_ARGOS);
+        assertHeldAt(2, Map.of());
+        play.pass(Duration.ofMillis(1));
+        play.talk(player, EYE_OF_ARGOS);
+
+        assertHeldAt(2, Map.of(CRYSTAL, 1L));
     }
 
     @Test

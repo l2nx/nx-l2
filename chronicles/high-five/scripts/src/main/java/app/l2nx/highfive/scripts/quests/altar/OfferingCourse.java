@@ -74,14 +74,13 @@ public class OfferingCourse {
                 items,
                 offering.giver(),
                 offering.offering(),
-                progress -> progress.isAtStep(LAY_THE_OFFERING) || (progress.get(STILL_TO_LAY) == 1),
+                progress ->
+                        progress.isAtStep(LAY_THE_OFFERING) || (progress.get(STILL_TO_LAY) == 1) || !calls.isTaken(),
                 LAY_THE_OFFERING,
                 DEFEAT_THE_BOSS);
         quest.talk(offering.giver()).atStep(LAY_THE_OFFERING).open(pages.reminder());
         quest.talk(offering.giver()).atStep(DEFEAT_THE_BOSS).open(pages.unfinished());
-        quest.talk(offering.giver())
-                .atStep(RETURN)
-                .run(talk -> talk.open(hasTrophy(talk.player(), offering) ? pages.finished() : pages.unfinished()));
+        quest.talk(offering.giver()).atStep(RETURN).run(talk -> askForTheTrophy(talk, offering, calls));
         quest.link(offering.giver(), pages.paid()).atStep(RETURN).run(click -> reward(click, offering));
 
         quest.talk(offering.altar())
@@ -105,6 +104,19 @@ public class OfferingCourse {
         items.take(click.player(), offering.voucher(), 1);
         items.give(click.player(), offering.offering(), 1);
         click.open(offering.pages().accepted());
+    }
+
+    /** A player who has lost the trophy gets the offering again, to call the boss for a new one. */
+    private void askForTheTrophy(QuestTalk talk, Offering offering, BossCalls calls) {
+        if (hasTrophy(talk.player(), offering)) {
+            talk.open(offering.pages().finished());
+            return;
+        }
+
+        if (!calls.isTaken() && !items.owns(talk.player(), offering.offering())) {
+            items.give(talk.player(), offering.offering(), 1);
+        }
+        talk.open(offering.pages().unfinished());
     }
 
     private String firstLook(Player player, Offering offering, BossCalls calls) {

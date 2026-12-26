@@ -180,7 +180,7 @@ class Q00625_TheFinestIngredientsPart2Test {
         play.talk(player, JEREMY);
         play.kill(player, BUMBALUMP);
 
-        assertHeldAt(3, Map.of(MEAT, 1L));
+        assertHeldAt(3, Map.of(FOOD, 1L, MEAT, 1L));
         assertThat(play.pagesOf(player)).containsExactly("31521-09.html", "31521-06.html");
     }
 
