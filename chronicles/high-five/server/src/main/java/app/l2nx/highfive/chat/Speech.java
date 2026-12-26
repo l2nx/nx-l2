@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.chat;
 
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.entity.World;
@@ -49,8 +51,18 @@ public class Speech {
         npc.sayTo(player, ChatType.WHISPER, line);
     }
 
-    /** Heard from farther away. */
     public void shout(Npc npc, NpcStringId line, String... parameters) {
         npc.say(ChatType.NPC_SHOUT, line, parameters);
+    }
+
+    /** Heard in the whole map region of the NPC, however far away. */
+    public void shoutInRegion(Npc npc, NpcStringId line, String... parameters) {
+        final NpcSpoke shout = NpcSpoke.builder()
+                .npcHandle(npc.getObjectId())
+                .npcDisplayId(npc.getTemplate().getDisplayId())
+                .type(ChatType.NPC_SHOUT)
+                .line(NpcLine.localized(line, parameters))
+                .build();
+        Audience.emit(shout, send -> World.forEachPlayerInMapRegion(npc, player -> send.accept(player.getPort())));
     }
 }

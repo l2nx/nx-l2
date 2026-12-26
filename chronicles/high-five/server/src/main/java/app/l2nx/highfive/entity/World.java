@@ -72,15 +72,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Collections handed out are read-only snapshots, since legacy callers mutate the world while iterating them.
- * A loop that calls into game objects or caller predicates walks a snapshot, since a call can move an object between
- * regions, and skips objects taken out meanwhile; only pure filters walk a live region view.
+ * World-wide object and player collections are read-only snapshots: legacy callers mutate the world while iterating.
+ * A walk that calls into game code runs over a copy, since a call can move an object between regions.
  */
 @Slf4j
 @SingleWriter
 public class World {
 
-    /** Gracia border Flying objects not allowed to the east of it. */
+    /** Gracia border: flying objects are not allowed east of it. */
     public static final int GRACIA_MAX_X = -166168;
 
     public static final int GRACIA_MAX_Z = 6105;
@@ -122,12 +121,10 @@ public class World {
     private static final Int2ObjectOpenHashMap<Player> loadingPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allGoodPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allEvilPlayers = new Int2ObjectOpenHashMap<>();
-    // A million things on the ground, the most that operations.md gives the memory for, and beside them the NPCs, the
-    // players and their summons: near the most that a table of 2^21 takes. The map neither grows up to this nor shrinks
-    // below it: to move all it holds in one pass would stop the world.
+    // Presized for a million things on the ground plus NPCs and players: a resize in one pass would stop the world.
     private static final int EXPECTED_OBJECTS = 1_500_000;
     private static final Int2ObjectOpenHashMap<WorldObject> allObjects = new Int2ObjectOpenHashMap<>(EXPECTED_OBJECTS);
-    /** Of {@link #allObjects}. */
+    /** Index over {@link #allObjects}: remove through {@link #forget} only, or the two drift. */
     private static final NpcsByTemplate npcs = new NpcsByTemplate();
     /** Keyed by owner id. */
     private static final Int2ObjectOpenHashMap<Pet> petsInstance = new Int2ObjectOpenHashMap<>();
@@ -137,7 +134,6 @@ public class World {
     private static final WorldRegion[][][] worldRegions = new WorldRegion[REGIONS_X + 1][REGIONS_Y + 1][REGIONS_Z];
     private static final WorldRegion[] NO_REGIONS = {};
 
-    /** Range of a walk without a distance bound; no two points of the world are that far apart. */
     private static final int UNBOUNDED = Integer.MAX_VALUE;
 
     private World() {}
@@ -205,7 +201,6 @@ public class World {
         }
     }
 
-    /** @return whether there was one */
     private static boolean forget(int objectId) {
         final WorldObject forgotten = allObjects.remove(objectId);
         if (forgotten instanceof Npc npc) {
@@ -254,11 +249,11 @@ public class World {
         }
     }
 
-    /** The players whose map region is that of the player, himself included. */
-    public static void forEachPlayerInMapRegion(Player player, Consumer<Player> action) {
+    /** The players whose map region is that of the object; if it is a player, himself included. */
+    public static void forEachPlayerInMapRegion(WorldObject object, Consumer<Player> action) {
         WorldPartition.checkOwner();
         final MapRegionData regions = MapRegionData.getInstance();
-        final int region = regions.getMapRegionLocId(player);
+        final int region = regions.getMapRegionLocId(object);
         for (Player other : getPlayers()) {
             if (regions.getMapRegionLocId(other) == region) {
                 action.accept(other);
@@ -593,10 +588,9 @@ public class World {
     }
 
     /**
-     * What comes in turns and is around the viewer, which should have it in view and has not.
+     * Collects what comes in turns around the viewer and is not yet in its view.
      *
-     * @param into takes the nearest characters, and if there are not so many the nearest things on the ground; the first to be shown
-     *     comes last
+     * @param into takes the first {@code most} to be shown, in the order of {@link #nearestLast}
      */
     static void findUnseen(Player viewer, int most, List<WorldObject> into) {
         if (!viewer.isSpawned()) {
@@ -668,20 +662,12 @@ public class World {
         return collectVisible(object, clazz, false, UNBOUNDED);
     }
 
-    /**
-     * Matches share {@code object}'s instance and exclude it. Returns a mutable list, empty when {@code object} is
-     * null or outside the world.
-     */
     public static <T extends WorldObject> List<T> getVisibleObjectsInRange(
             WorldObject object, Class<T> clazz, int range) {
         WorldPartition.checkOwner();
         return collectVisible(object, clazz, false, range);
     }
 
-    /**
-     * Matches share {@code object}'s instance and exclude it. Returns a mutable list, empty when {@code object} is
-     * null or outside the world.
-     */
     public static <T extends WorldObject> List<T> getVisibleObjects(
             WorldObject object, Class<T> clazz, Predicate<T> predicate) {
         WorldPartition.checkOwner();
@@ -690,10 +676,6 @@ public class World {
         return result;
     }
 
-    /**
-     * Matches share {@code object}'s instance and exclude it. Returns a mutable list, empty when {@code object} is
-     * null or outside the world.
-     */
     public static <T extends WorldObject> List<T> getVisibleObjectsInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate) {
         WorldPartition.checkOwner();
@@ -840,10 +822,6 @@ public class World {
         forEachMatch(object, clazz, UNBOUNDED, c);
     }
 
-    /**
-     * Candidates are collected before the first call of {@code c}, so {@code c} may add, move or remove objects;
-     * one taken out of the world or out of reach meanwhile is skipped.
-     */
     public static <T extends WorldObject> void forEachVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Consumer<T> c) {
         WorldPartition.checkOwner();
@@ -859,39 +837,24 @@ public class World {
         return walkVisible(object, clazz, false, UNBOUNDED, null, World::stopAtFirst);
     }
 
-    /**
-     * First hit in region iteration order, not the closest; {@code null} when none, or when {@code object} is null or
-     * is outside the world.
-     */
     public static <T extends WorldObject> T getFirstVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range) {
         WorldPartition.checkOwner();
         return walkVisible(object, clazz, false, range, null, World::stopAtFirst);
     }
 
-    /**
-     * First hit in region iteration order, not the closest; {@code null} when none, or when {@code object} is null or
-     * is outside the world.
-     */
     public static <T extends WorldObject> T getFirstVisibleObject(
             WorldObject object, Class<T> clazz, Predicate<T> predicate) {
         WorldPartition.checkOwner();
         return visitCandidates(object, clazz, UNBOUNDED, predicate, Predicate::test);
     }
 
-    /**
-     * First hit in region iteration order, not the closest; {@code null} when none, or when {@code object} is null or
-     * is outside the world.
-     */
     public static <T extends WorldObject> T getFirstVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate) {
         WorldPartition.checkOwner();
         return visitCandidates(object, clazz, range, predicate, Predicate::test);
     }
 
-    /**
-     * Acts at most once, on the first hit in region iteration order, not the closest.
-     */
     public static <T extends WorldObject> void forFirstVisibleObject(
             WorldObject object, Class<T> clazz, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -901,9 +864,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once, on the first hit in region iteration order, not the closest.
-     */
     public static <T extends WorldObject> void forFirstVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -913,9 +873,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once, on the first hit in region iteration order, not the closest.
-     */
     public static <T extends WorldObject> void forFirstVisibleObject(
             WorldObject object, Class<T> clazz, Predicate<T> predicate, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -925,9 +882,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once, on the first hit in region iteration order, not the closest.
-     */
     public static <T extends WorldObject> void forFirstVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -947,9 +901,6 @@ public class World {
         return scan.finish(clazz);
     }
 
-    /**
-     * Inspects every candidate; prefer the {@code getFirst*} variant when any match will do. {@code null} when none.
-     */
     public static <T extends WorldObject> T getNearestVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range) {
         WorldPartition.checkOwner();
@@ -959,27 +910,18 @@ public class World {
         return scan.finish(clazz);
     }
 
-    /**
-     * Inspects every candidate; prefer the {@code getFirst*} variant when any match will do. {@code null} when none.
-     */
     public static <T extends WorldObject> T getNearestVisibleObject(
             WorldObject object, Class<T> clazz, Predicate<T> predicate) {
         WorldPartition.checkOwner();
         return nearestMatching(object, clazz, UNBOUNDED, predicate);
     }
 
-    /**
-     * Inspects every candidate; prefer the {@code getFirst*} variant when any match will do. {@code null} when none.
-     */
     public static <T extends WorldObject> T getNearestVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate) {
         WorldPartition.checkOwner();
         return nearestMatching(object, clazz, range, predicate);
     }
 
-    /**
-     * Acts at most once. Inspects every candidate; prefer the {@code forFirst*} variant when any match will do.
-     */
     public static <T extends WorldObject> void forNearestVisibleObject(
             WorldObject object, Class<T> clazz, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -989,9 +931,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once. Inspects every candidate; prefer the {@code forFirst*} variant when any match will do.
-     */
     public static <T extends WorldObject> void forNearestVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -1001,9 +940,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once. Inspects every candidate; prefer the {@code forFirst*} variant when any match will do.
-     */
     public static <T extends WorldObject> void forNearestVisibleObject(
             WorldObject object, Class<T> clazz, Predicate<T> predicate, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -1013,9 +949,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once. Inspects every candidate; prefer the {@code forFirst*} variant when any match will do.
-     */
     public static <T extends WorldObject> void forNearestVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -1036,10 +969,6 @@ public class World {
         return scan.finish(clazz);
     }
 
-    /**
-     * Uniform over all matches via a full scan; prefer the {@code getFirst*} variant when order is irrelevant.
-     * {@code null} when none.
-     */
     public static <T extends WorldObject> T getRandomVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range) {
         WorldPartition.checkOwner();
@@ -1048,30 +977,18 @@ public class World {
         return scan.finish(clazz);
     }
 
-    /**
-     * Uniform over all matches via a full scan; prefer the {@code getFirst*} variant when order is irrelevant.
-     * {@code null} when none.
-     */
     public static <T extends WorldObject> T getRandomVisibleObject(
             WorldObject object, Class<T> clazz, Predicate<T> predicate) {
         WorldPartition.checkOwner();
         return randomMatching(object, clazz, UNBOUNDED, predicate);
     }
 
-    /**
-     * Uniform over all matches via a full scan; prefer the {@code getFirst*} variant when order is irrelevant.
-     * {@code null} when none.
-     */
     public static <T extends WorldObject> T getRandomVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate) {
         WorldPartition.checkOwner();
         return randomMatching(object, clazz, range, predicate);
     }
 
-    /**
-     * Acts at most once. Uniform over all matches via a full scan; prefer the {@code forFirst*} variant when order
-     * is irrelevant.
-     */
     public static <T extends WorldObject> void forRandomVisibleObject(
             WorldObject object, Class<T> clazz, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -1081,10 +998,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once. Uniform over all matches via a full scan; prefer the {@code forFirst*} variant when order
-     * is irrelevant.
-     */
     public static <T extends WorldObject> void forRandomVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -1094,10 +1007,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once. Uniform over all matches via a full scan; prefer the {@code forFirst*} variant when order
-     * is irrelevant.
-     */
     public static <T extends WorldObject> void forRandomVisibleObject(
             WorldObject object, Class<T> clazz, Predicate<T> predicate, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -1107,10 +1016,6 @@ public class World {
         }
     }
 
-    /**
-     * Acts at most once. Uniform over all matches via a full scan; prefer the {@code forFirst*} variant when order
-     * is irrelevant.
-     */
     public static <T extends WorldObject> void forRandomVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate, Consumer<T> action) {
         WorldPartition.checkOwner();
@@ -1120,7 +1025,6 @@ public class World {
         }
     }
 
-    /** To the player and those around it, and no farther: a flash too small to see from a distance. */
     public static <E extends ViewEvent & CrowdEvent> void emitInRange(Player player, E event, int range) {
         WorldPartition.checkOwner();
         try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
@@ -1180,7 +1084,7 @@ public class World {
         return regionAt(x, y, z);
     }
 
-    /** {@code null} where nothing has entered yet: there is no object, door or fence around. */
+    /** {@code null} outside the world, and where neither an object, a door nor a fence has made a region yet. */
     public static WorldRegion findRegion(int x, int y, int z) {
         WorldPartition.checkOwner();
         final int regionX = regionX(x);
@@ -1327,10 +1231,7 @@ public class World {
         }
     }
 
-    /**
-     * Returns true to stop the walk at that match. A {@link #walkVisible} visitor runs during the live walk and only
-     * updates state; a {@link #visitCandidates} visitor runs over collected candidates and may call out.
-     */
+    /** Returns true to stop the walk at that match. */
     @FunctionalInterface
     private interface MatchVisitor<T, S> {
         boolean visit(S state, T match);

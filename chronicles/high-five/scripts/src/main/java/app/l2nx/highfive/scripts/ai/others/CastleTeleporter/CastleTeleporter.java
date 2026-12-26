@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,23 +23,28 @@
  */
 package app.l2nx.highfive.scripts.ai.others.CastleTeleporter;
 
-import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.xml.MapRegionData;
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.Timers;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Castle Teleporter AI.
+ * The Mass Gatekeeper of a castle brings everybody in the room to the inner castle, a while after somebody asks for it.
+ *
  * @author malyelfik
  */
-public class CastleTeleporter extends Script {
-    // Teleporter IDs
-    private static final int[] NPCS = {
+@RequiredArgsConstructor
+public final class CastleTeleporter implements Script {
+    private static final int[] MASS_GATEKEEPERS = {
         35095, // Mass Gatekeeper (Gludio)
         35137, // Mass Gatekeeper (Dion)
         35179, // Mass Gatekeeper (Giran)
@@ -47,54 +56,55 @@ public class CastleTeleporter extends Script {
         35547, // Mass Gatekeeper (Schuttgart)
     };
 
-    private CastleTeleporter() {
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-        addFirstTalkId(NPCS);
+    private static final Duration DELAY = Duration.ofSeconds(30);
+    private static final Duration DELAY_WITHOUT_TOWERS = Duration.ofMinutes(8);
+
+    private final Speech speech;
+    private final Timers timers;
+
+    private final ScriptState<Passage> passages = ScriptState.of(Passage.class, Passage::new);
+
+    private static final class Passage {
+        private boolean isComing;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("TELEPORT_START")) {
-            if (npc.isScriptValue(0)) {
-                final Siege siege = npc.getCastle().getSiege();
-                final int time = (siege.isInProgress() && (siege.getControlTowerCount() == 0)) ? 480000 : 30000;
-                startQuestTimer("TELEPORT_EXECUTE", time, npc, null);
-                npc.setScriptValue(1);
-            }
-
-            return "teleporter-03.html";
-        }
-
-        if (event.equalsIgnoreCase("TELEPORT_EXECUTE")) {
-            final int region = MapRegionData.getInstance().getMapRegionLocId(npc.getX(), npc.getY());
-            final NpcLine line = NpcLine.localized(
-                    NpcStringId.THE_DEFENDERS_OF_S1_CASTLE_WILL_BE_TELEPORTED_TO_THE_INNER_CASTLE,
-                    npc.getCastle().getName());
-            npc.getCastle().oustAllPlayers();
-            npc.setScriptValue(0);
-
-            for (Player pl : World.getPlayers()) {
-                if (region == MapRegionData.getInstance().getMapRegionLocId(pl)) {
-                    npc.sayTo(pl, ChatType.NPC_SHOUT, line);
-                }
-            }
-        }
-
-        return null;
+    public void register(ScriptRegistration on) {
+        on.npc(MASS_GATEKEEPERS).firstTalk(this::welcome).link("TELEPORT_START", this::begin);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final Siege siege = npc.getCastle().getSiege();
-        return npc.isScriptValue(0)
-                ? (siege.isInProgress() && (siege.getControlTowerCount() == 0))
-                        ? "teleporter-02.html"
-                        : "teleporter-01.html"
-                : "teleporter-03.html";
+    private void welcome(Talk talk) {
+        final Npc gatekeeper = talk.npc();
+        if (passages.of(gatekeeper).isComing) {
+            talk.open("teleporter-03.html");
+        } else {
+            talk.open(haveTowersFallen(gatekeeper) ? "teleporter-02.html" : "teleporter-01.html");
+        }
     }
 
-    public static void main(String[] args) {
-        new CastleTeleporter();
+    private void begin(Click click) {
+        final Npc gatekeeper = click.npc();
+        final Passage passage = passages.of(gatekeeper);
+        if (!passage.isComing) {
+            passage.isComing = true;
+            final Duration delay = haveTowersFallen(gatekeeper) ? DELAY_WITHOUT_TOWERS : DELAY;
+            timers.with(gatekeeper).after(delay, () -> bringEverybody(gatekeeper));
+        }
+        click.open("teleporter-03.html");
+    }
+
+    private void bringEverybody(Npc gatekeeper) {
+        final Castle castle = gatekeeper.getCastle();
+        castle.oustAllPlayers();
+        passages.of(gatekeeper).isComing = false;
+        speech.shoutInRegion(
+                gatekeeper,
+                NpcStringId.THE_DEFENDERS_OF_S1_CASTLE_WILL_BE_TELEPORTED_TO_THE_INNER_CASTLE,
+                castle.getName());
+    }
+
+    private static boolean haveTowersFallen(Npc gatekeeper) {
+        final Siege siege = gatekeeper.getCastle().getSiege();
+        return siege.isInProgress() && (siege.getControlTowerCount() == 0);
     }
 }
