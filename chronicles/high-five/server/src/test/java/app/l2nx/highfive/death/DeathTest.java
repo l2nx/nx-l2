@@ -7,20 +7,28 @@ package app.l2nx.highfive.death;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
+import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.data.xml.ExperienceLossData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -29,10 +37,18 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.loot.DeathDrops;
 import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
+import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.mount.Mounts;
@@ -40,11 +56,15 @@ import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pet.Agathions;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.pvp.PvpSettings;
+import app.l2nx.highfive.siege.CombatFlags;
+import app.l2nx.highfive.siege.FortSiegeManager;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import app.l2nx.highfive.vitality.Nevit;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -57,6 +77,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -66,6 +87,7 @@ import org.mockito.MockedStatic;
 @ResourceLock("FakePlayersConfig")
 @ResourceLock("GameSettings.PVP")
 @ResourceLock("GameSettings.DEATH")
+@ResourceLock("GameSettings.CLAN")
 class DeathTest {
     private final ChangedSetting<DeathSettings> settings = ChangedSetting.of(GameSettings.DEATH, "costs-xp=false");
     private final ChangedSetting<PvpSettings> fights = ChangedSetting.of(GameSettings.PVP);
@@ -76,9 +98,7 @@ class DeathTest {
     private final Monster monster = mock(Monster.class);
     private final AntiFeedManager feeding = mock(AntiFeedManager.class);
     private final DecayTaskManager decay = mock(DecayTaskManager.class);
-    /** The karma each step has found. */
     private final List<Integer> karmaOfTheDrop = new ArrayList<>();
-
     private final List<Integer> karmaOfThePenalty = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private MockedStatic<World> world;
@@ -146,7 +166,6 @@ class DeathTest {
             assertThat(karmaOf(dead)).isZero();
         }
 
-        /** Else a murderer would pay as if it had less of it. */
         @Test
         void of_shouldReckonTheDropAndThePenaltyFromTheKarmaBefore() {
             WorldLoopExtension.runInPass(() -> Karma.set(dead, 1_000));
@@ -226,7 +245,6 @@ class DeathTest {
 
     @Nested
     class WhatEndsWithIt {
-        /** Else a resurrection would give back what an earlier death has cost. */
         @Test
         void of_shouldForgetWhatTheDeathBeforeHasCost_alsoWhenNobodyHasKilled() {
             WorldLoopExtension.runInPass(() -> LostExp.load(dead, 1_000));
@@ -321,12 +339,270 @@ class DeathTest {
             verify(decay, times(set ? 1 : 0)).add(dead);
         }
 
-        /** Two who kill each other in turn for the reward are told by the time between the deaths. */
         @Test
         void of_shouldNoteTheTimeOfTheDeath() {
             die(null);
 
             verify(feeding).setLastDeathTime(dead.getObjectId());
+        }
+    }
+
+    @Nested
+    class ThePrice {
+        private static final int CURSED_WEAPON = 8_190;
+        private static final int COMBAT_FLAG = 9_819;
+        private static final int FORT = 101;
+        private static final int LEVEL = 40;
+        private static final int EXP = 150_000;
+        private static final int REPUTATION = 100;
+        private static final int REPUTATION_OF_A_KILL = 10;
+
+        private final ChangedSetting<ClanSettings> clans =
+                ChangedSetting.of(GameSettings.CLAN, "reputation.kill=" + REPUTATION_OF_A_KILL);
+        private final Clan loser = new Clan(11, EntityIds.next(), "Loser");
+        private final Clan winner = new Clan(12, EntityIds.next(), "Winner");
+        private final CursedWeaponsManager cursedWeapons = mock(CursedWeaponsManager.class);
+        private long exp = EXP;
+
+        @BeforeEach
+        void setUp() {
+            settings.to("costs-xp=true");
+            open(CursedWeaponsManager.class)
+                    .when(CursedWeaponsManager::getInstance)
+                    .thenReturn(cursedWeapons);
+            when(feeding.check(any(), any())).thenReturn(true);
+            fourPercentOfALevel();
+            when(dead.getClan()).thenReturn(loser);
+            when(killer.getClan()).thenReturn(winner);
+            when(dead.isAtWarWith(killer)).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> {
+                loser.addReputationScore(REPUTATION);
+                winner.addReputationScore(REPUTATION);
+                loser.setEnemyClan(winner);
+                winner.setEnemyClan(loser);
+            });
+        }
+
+        @AfterEach
+        void restore() {
+            clans.close();
+        }
+
+        private void fourPercentOfALevel() {
+            final ExperienceData levels = mock(ExperienceData.class);
+            when(levels.getMaxLevel()).thenReturn((byte) 85);
+            open(ExperienceData.class).when(ExperienceData::getInstance).thenReturn(levels);
+            final ExperienceLossData losses = mock(ExperienceLossData.class);
+            when(losses.getPercentLost(LEVEL)).thenReturn(4.0);
+            open(ExperienceLossData.class).when(ExperienceLossData::getInstance).thenReturn(losses);
+            final PlayerStat stat = mock(PlayerStat.class);
+            when(stat.getExpForLevel(LEVEL)).thenReturn(100_000L);
+            when(stat.getExpForLevel(LEVEL + 1)).thenReturn(200_000L);
+            when(stat.removeExp(anyLong())).thenAnswer(call -> {
+                exp -= call.<Long>getArgument(0);
+                return true;
+            });
+            when(dead.getStat()).thenReturn(stat);
+            when(dead.getLevel()).thenReturn(LEVEL);
+            when(dead.getExp()).thenAnswer(_ -> exp);
+            when(dead.calcStat(any(), anyDouble())).thenAnswer(call -> call.getArgument(1));
+        }
+
+        private static int reputationOf(Clan clan) {
+            return WorldLoopExtension.callInPass(clan::getReputationScore);
+        }
+
+        private void assertNoReputationMoved() {
+            assertThat(reputationOf(winner)).as("reputation of the winner").isEqualTo(REPUTATION);
+            assertThat(reputationOf(loser)).as("reputation of the loser").isEqualTo(REPUTATION);
+        }
+
+        private void assertNoItemsExperienceOrReputationLost() {
+            assertThat(karmaOfTheDrop).as("deaths that risked the bag").isEmpty();
+            assertThat(EXP - exp).as("lost experience").isZero();
+            assertNoReputationMoved();
+        }
+
+        @Test
+        void of_shouldTakeOnlyTheCursedWeapon_fromItsHolder() {
+            WorldLoopExtension.runInPass(() -> CursedHolders.take(dead, CURSED_WEAPON));
+
+            die(killer);
+
+            verify(cursedWeapons).drop(CURSED_WEAPON, killer);
+            assertNoItemsExperienceOrReputationLost();
+        }
+
+        @Test
+        void of_shouldTakeNothing_whenTheKillerHoldsACursedWeapon() {
+            WorldLoopExtension.runInPass(() -> CursedHolders.take(killer, CURSED_WEAPON));
+
+            die(killer);
+
+            assertNoItemsExperienceOrReputationLost();
+        }
+
+        @ParameterizedTest(name = "territory war: {0}, in a fortress: {1}")
+        @CsvSource({"true, true", "true, false", "false, true", "false, false"})
+        void of_shouldTakeOnlyTheFlag(boolean inAWar, boolean inAFortress) {
+            final TerritoryWarManager war = mock(TerritoryWarManager.class);
+            final FortManager forts = mock(FortManager.class);
+            final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
+            final Fort fort = mock(Fort.class);
+            open(TerritoryWarManager.class)
+                    .when(TerritoryWarManager::getInstance)
+                    .thenReturn(war);
+            open(FortManager.class).when(FortManager::getInstance).thenReturn(forts);
+            open(FortSiegeManager.class).when(FortSiegeManager::getInstance).thenReturn(fortSieges);
+            when(war.isTWInProgress()).thenReturn(inAWar);
+            when(fort.getResidenceId()).thenReturn(FORT);
+            when(forts.getFort(dead)).thenReturn(inAFortress ? fort : null);
+
+            try (HeldItems items = new HeldItems()) {
+                items.giveBag(dead, 80, 20, 1_000);
+                WorldLoopExtension.runInPass(() -> {
+                    items.hold(dead.getInventory(), items.template(COMBAT_FLAG), 1);
+                    CombatFlags.take(dead);
+                });
+
+                die(killer);
+
+                assertThat(WorldLoopExtension.<Long>callInPass(
+                                () -> dead.getInventory().getInventoryItemCount(COMBAT_FLAG, -1)))
+                        .as("flags left in the bag")
+                        .isEqualTo(inAWar || inAFortress ? 1 : 0);
+            }
+
+            verify(war, times(inAWar ? 1 : 0)).dropCombatFlag(dead, true, false);
+            verify(fortSieges, times(!inAWar && inAFortress ? 1 : 0)).dropCombatFlag(dead, FORT);
+            verifyNoInteractions(cursedWeapons);
+            assertNoItemsExperienceOrReputationLost();
+        }
+
+        @ParameterizedTest(name = "in an arena: {0}, in the zone of a siege: {1}")
+        @CsvSource({"false, false, 4000", "false, true, 4000", "true, true, 4000", "true, false, 0"})
+        void of_shouldTakeExperience_exceptInAnArena(boolean inAnArena, boolean inASiege, long lost) {
+            when(dead.isInsideZone(ZoneId.PVP)).thenReturn(inAnArena);
+            when(dead.isInsideZone(ZoneId.SIEGE)).thenReturn(inASiege);
+
+            die(monster);
+
+            assertThat(EXP - exp).isEqualTo(lost);
+        }
+
+        @ParameterizedTest(name = "at war: {0}")
+        @CsvSource({"true, 1000", "false, 4000"})
+        void of_shouldTakeLessExperience_inAWarWithTheKiller(boolean atWar, long lost) {
+            when(dead.isAtWarWith(killer)).thenReturn(atWar);
+
+            die(killer);
+
+            assertThat(EXP - exp).isEqualTo(lost);
+        }
+
+        @Test
+        void of_shouldTakeNoExperience_fromALuckyPlayer() {
+            when(dead.isLucky()).thenReturn(true);
+
+            die(monster);
+
+            assertThat(EXP - exp).isZero();
+        }
+
+        @Test
+        void of_shouldTakeNoExperience_underTheBlessingOfNevit() {
+            open(Nevit.class).when(() -> Nevit.isBlessed(dead)).thenReturn(true);
+
+            die(monster);
+
+            assertThat(EXP - exp).isZero();
+        }
+
+        @Test
+        void of_shouldTakeNoExperience_onAnEvent() {
+            WorldLoopExtension.runInPass(() -> EventPlayers.enter(dead));
+
+            die(monster);
+
+            assertThat(EXP - exp).isZero();
+        }
+
+        @Test
+        void of_shouldTakeNoExperience_whenTheSettingSaysSo() {
+            settings.to("costs-xp=false");
+
+            die(monster);
+
+            assertThat(EXP - exp).isZero();
+        }
+
+        @Test
+        void of_shouldMoveReputation_betweenClansAtWarWithEachOther() {
+            die(killer);
+
+            assertThat(reputationOf(winner)).isEqualTo(REPUTATION + REPUTATION_OF_A_KILL);
+            assertThat(reputationOf(loser)).isEqualTo(REPUTATION - REPUTATION_OF_A_KILL);
+        }
+
+        @Test
+        void of_shouldBringNoReputation_fromAClanThatHasNone() {
+            WorldLoopExtension.runInPass(() -> loser.takeReputationScore(REPUTATION));
+
+            die(killer);
+
+            assertThat(reputationOf(winner)).isEqualTo(REPUTATION);
+        }
+
+        @ParameterizedTest(name = "declared by the clan of the dead: {0}")
+        @ValueSource(booleans = {true, false})
+        void of_shouldMoveNoReputation_whenOnlyOneSideHasDeclaredTheWar(boolean byTheLoser) {
+            WorldLoopExtension.runInPass(
+                    () -> (byTheLoser ? winner : loser).deleteEnemyClan((byTheLoser ? loser : winner).getId()));
+
+            die(killer);
+
+            assertNoReputationMoved();
+        }
+
+        @ParameterizedTest(name = "the dead: {0}")
+        @ValueSource(booleans = {true, false})
+        void of_shouldMoveNoReputation_forAMemberOfAnAcademy(boolean ofTheDead) {
+            when((ofTheDead ? dead : killer).isAcademyMember()).thenReturn(true);
+
+            die(killer);
+
+            assertNoReputationMoved();
+        }
+
+        @ParameterizedTest(name = "the dead: {0}")
+        @ValueSource(booleans = {true, false})
+        void of_shouldMoveNoReputation_whenOneOfThemHasNoClan(boolean theDead) {
+            when((theDead ? dead : killer).getClan()).thenReturn(null);
+
+            die(killer);
+
+            assertNoReputationMoved();
+        }
+
+        @ParameterizedTest
+        @EnumSource(
+                value = ZoneId.class,
+                names = {"PVP", "SIEGE"})
+        void of_shouldMoveNoReputation_inAnArenaOrASiege(ZoneId zone) {
+            when(dead.isInsideZone(zone)).thenReturn(true);
+
+            die(killer);
+
+            assertNoReputationMoved();
+        }
+
+        @Test
+        void of_shouldMoveNoReputation_whenTheKillerIsRefusedForKillingTheSamePlayerTooOften() {
+            when(feeding.check(killer, dead)).thenReturn(false);
+
+            die(killer);
+
+            assertNoReputationMoved();
         }
     }
 
