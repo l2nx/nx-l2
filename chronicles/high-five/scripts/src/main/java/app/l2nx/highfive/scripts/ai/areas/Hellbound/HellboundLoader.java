@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.DemonPrinceFloor.DemonPrinceFloor;
@@ -28,26 +27,13 @@ import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanAre
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Hellbound class-loader.
  * @author Zoey76
  */
 @Slf4j
 public class HellboundLoader {
 
     private static final Class<?>[] SCRIPTS = {
-        // AIs
-
-        // NPCs
-        Shadai.class,
-
-        // Zones
-        TowerOfNaia.class,
-        TullyWorkshop.class,
-
-        // Instances
-        DemonPrinceFloor.class,
-        UrbanArea.class,
-        RankuFloor.class,
+        TowerOfNaia.class, TullyWorkshop.class, DemonPrinceFloor.class, UrbanArea.class, RankuFloor.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {

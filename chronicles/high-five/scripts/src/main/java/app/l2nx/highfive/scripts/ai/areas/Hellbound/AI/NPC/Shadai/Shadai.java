@@ -19,53 +19,41 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai;
 
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Shadai AI.
  * @author GKR
  */
-public class Shadai extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class Shadai implements Script {
     private static final int SHADAI = 32347;
+    private static final Location PLACE_BY_DAY = new Location(16882, 238952, 9776);
+    private static final Location PLACE_BY_NIGHT = new Location(9064, 253037, -1928);
+    private static final Duration BETWEEN_LOOKS = Duration.ofMinutes(1);
 
-    // Locations
-    private static final Location DAY_COORDS = new Location(16882, 238952, 9776);
-    private static final Location NIGHT_COORDS = new Location(9064, 253037, -1928);
-
-    public Shadai() {
-        addSpawnId(SHADAI);
-    }
+    private final Movements movements;
+    private final Spawns spawns;
+    private final Timers timers;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("VALIDATE_POS") && (npc != null)) {
-            Location coords = DAY_COORDS;
-            boolean mustRevalidate = false;
-            if ((npc.getX() != NIGHT_COORDS.getX())
-                    && GameTimeTaskManager.getInstance().isNight()) {
-                coords = NIGHT_COORDS;
-                mustRevalidate = true;
-            } else if ((npc.getX() != DAY_COORDS.getX())
-                    && !GameTimeTaskManager.getInstance().isNight()) {
-                mustRevalidate = true;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(SHADAI).spawn(shadai -> timers.with(shadai).every(BETWEEN_LOOKS, () -> followTheHour(shadai)));
+    }
 
-            if (mustRevalidate) {
-                npc.getSpawn().setLocation(coords);
-                npc.teleToLocation(coords);
-            }
+    private void followTheHour(Npc shadai) {
+        final Location place = GameTime.isNight() ? PLACE_BY_NIGHT : PLACE_BY_DAY;
+        if (shadai.getX() != place.getX()) {
+            spawns.moveSpawnPoint(shadai, place);
+            movements.teleport(shadai, place);
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("VALIDATE_POS", 60000, npc, null, true);
     }
 }
