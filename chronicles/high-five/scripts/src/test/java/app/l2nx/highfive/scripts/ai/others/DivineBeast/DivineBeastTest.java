@@ -50,7 +50,6 @@ class DivineBeastTest {
         play = new ScriptPlay(new DivineBeast(ScriptPlay.timers(), spawns));
         summons = new SummonPlay(play);
         owner = play.player();
-        when(owner.hasServitor()).thenReturn(true);
         WorldLoopExtension.runInPass(() -> Lives.begin(owner));
         beast = summons.summon(owner, DIVINE_BEAST);
         turnInto(DIVINE_SUMMONER);
@@ -96,15 +95,31 @@ class DivineBeastTest {
     }
 
     @Test
-    void look_shouldSendAwayAnotherServitor_calledSinceTheLastLook() {
+    void look_shouldLeaveAnotherServitor_andEndTheLooks() {
         summons.appear(beast);
         leaveTheShape();
-        final Summon cat = summons.summon(owner, CAT);
+        summons.summon(owner, CAT);
+
+        play.pass(LOOK);
+        verifyNoInteractions(spawns);
+
+        summons.summon(owner, DIVINE_BEAST);
+        play.pass(SEVERAL_LOOKS);
+        verifyNoInteractions(spawns);
+    }
+
+    @Test
+    void looks_shouldBeginAgain_withABeastCalledAfterAnotherServitor() {
+        summons.appear(beast);
+        summons.summon(owner, CAT);
+        play.pass(LOOK);
+        final Summon next = summons.summon(owner, DIVINE_BEAST);
+        summons.appear(next);
+        leaveTheShape();
 
         play.pass(LOOK);
 
-        verify(spawns).dismiss(cat);
-        verifyNoMoreInteractions(spawns);
+        verify(spawns).dismiss(next);
     }
 
     @Test
@@ -122,11 +137,10 @@ class DivineBeastTest {
     }
 
     @Test
-    void looks_shouldEnd_whenThereIsNoServitor_andBeginWithTheNextBeast() {
+    void looks_shouldEnd_whenThereIsNoSummon_andBeginWithTheNextBeast() {
         summons.appear(beast);
-        when(owner.hasServitor()).thenReturn(false);
+        when(owner.getSummon()).thenReturn(null);
         play.pass(LOOK);
-        when(owner.hasServitor()).thenReturn(true);
         leaveTheShape();
         final Summon next = summons.summon(owner, DIVINE_BEAST);
 

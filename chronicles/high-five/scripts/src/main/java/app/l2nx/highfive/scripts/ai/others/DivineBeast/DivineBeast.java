@@ -68,13 +68,14 @@ public final class DivineBeast implements Script {
         }
     }
 
-    /** Any servitor counts, also one called since the last look. */
+    /** The owner may have called another servitor since the last look: that one does not depend on the shape. */
     private void look(Player owner, Watch watch) {
-        if (!owner.hasServitor()) {
+        final Summon summon = owner.getSummon();
+        if ((summon == null) || (summon.getId() != DIVINE_BEAST)) {
             watch.looks.cancelAll();
         } else if (Shapes.idOf(owner) != DIVINE_SUMMONER) {
             watch.looks.cancelAll();
-            spawns.dismiss(owner.getSummon());
+            spawns.dismiss(summon);
         }
     }
 }
