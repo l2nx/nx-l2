@@ -7,6 +7,7 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SecretArea;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -61,6 +62,13 @@ class SecretAreaTest {
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         play = new ScriptPlay(new SecretArea(new Reflections(), new Movements()));
         player = play.player();
+        doAnswer(call -> {
+                    final int destination = call.getArgument(1);
+                    when(player.getInstanceId()).thenReturn(destination);
+                    return null;
+                })
+                .when(player)
+                .teleToLocation(any(ILocational.class), anyInt(), anyInt());
     }
 
     @AfterEach
@@ -72,6 +80,7 @@ class SecretAreaTest {
     @Test
     void ginby_shouldLeadIntoARunOfThePlayersOwn() {
         when(manager.createDynamicInstance(SECRET_AREA)).thenReturn(reflection);
+        when(reflection.getTemplateId()).thenReturn(SECRET_AREA);
 
         play.click(player, GINBY, "enter");
 
@@ -95,7 +104,7 @@ class SecretAreaTest {
     }
 
     @Test
-    void ginby_shouldLeadNowhere_whileThePlayerBelongsToAnotherDungeon() {
+    void ginby_shouldLeadNowhereAndShowNoPage_whileThePlayerBelongsToAnotherDungeon() {
         belongTo(ANOTHER_DUNGEON);
         when(reflection.getPlayerCount()).thenReturn(1);
 
@@ -103,7 +112,7 @@ class SecretAreaTest {
 
         verify(player.getPort()).emit(MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE));
         verify(player, never()).teleToLocation(any(ILocational.class), anyInt(), anyInt());
-        assertThat(play.pagesOf(player)).containsExactly("32566-01.html");
+        assertThat(play.pagesOf(player)).isEmpty();
     }
 
     @Test

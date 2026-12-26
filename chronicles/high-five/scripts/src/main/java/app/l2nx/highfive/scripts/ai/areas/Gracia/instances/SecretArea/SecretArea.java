@@ -32,7 +32,7 @@ import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.world.movement.Movements;
 
 /**
- * The "enter" and "exit" links stand on pages of the quests Birth of the Seed and Light Fragment.
+ * Quest pages link here: Birth of the Seed to "enter", Light Fragment to "enter" and "exit".
  *
  * @author Gladicek
  */
@@ -61,7 +61,9 @@ public final class SecretArea implements Script {
 
     private void enter(Click click) {
         area.enter(click.player(), INSIDE);
-        click.open("32566-01.html");
+        if (area.isInside(click.player())) {
+            click.open("32566-01.html");
+        }
     }
 
     private void exit(Click click) {
