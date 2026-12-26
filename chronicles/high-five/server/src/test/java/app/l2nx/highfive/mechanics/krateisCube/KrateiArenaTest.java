@@ -501,6 +501,28 @@ class KrateiArenaTest {
 
     @Nested
     class AddRegisterPlayer {
+        @ParameterizedTest(name = "playing: {0}")
+        @ValueSource(booleans = {false, true})
+        void addRegisterPlayer_shouldRefuseThePlayer_whenInAnotherArena(boolean playing) {
+            final Player player = player();
+            final KrateiArena arena = arenaWith(player, player());
+            final KrateiArena other = arenaWith();
+
+            WorldLoopExtension.runInPass(() -> {
+                if (playing) {
+                    gather(arena);
+                }
+
+                assertThat(other.addRegisterPlayer(player)).isFalse();
+                assertThat(KrateiCube.arenaOf(player)).isSameAs(arena);
+
+                new KrateiCube().leaving(player);
+
+                assertThat(arena.removePlayer(player)).isFalse();
+                assertThat(other.removePlayer(player)).isFalse();
+            });
+        }
+
         @Test
         void addRegisterPlayer_shouldKeepTheRegistrationForTheNextMatch_whenTheRunningOneEnds() {
             final Player playing = player();

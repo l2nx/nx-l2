@@ -234,10 +234,11 @@ public class KrateiArena {
 
     public boolean addRegisterPlayer(Player player) {
         WorldPartition.assertOwner();
-        if (players.containsKey(player) || !registered.add(player)) {
+        if (KrateiCube.arenaOf(player) != null) {
             return false;
         }
 
+        registered.add(player);
         KrateiCube.enter(player, this);
         return true;
     }
