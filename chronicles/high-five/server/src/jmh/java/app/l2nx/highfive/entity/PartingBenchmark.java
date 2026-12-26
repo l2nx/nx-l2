@@ -19,11 +19,19 @@ import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.CrowdConnections;
+import app.l2nx.highfive.network.StateViews;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.system.ReplicationMetrics;
+import app.l2nx.highfive.replication.system.ReplicationProperties;
+import app.l2nx.highfive.replication.system.StateReplication;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -43,6 +51,7 @@ import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
+import org.slf4j.LoggerFactory;
 
 /** A crowd is sent away together, all of it in one go, after everybody has stopped seeing the others. */
 @BenchmarkMode(Mode.SingleShotTime)
@@ -73,6 +82,10 @@ public class PartingBenchmark {
     private final List<Player> sent = new ArrayList<>();
     private Loop previous;
     private MassWork previousWork;
+    private StateReplication previousReplication;
+    // MassWork only logs a piece that fails: without this a parting of nothing but failures would pass for a fast one.
+    private final Logger workLog = (Logger) LoggerFactory.getLogger(MassWork.class);
+    private final ListAppender<ILoggingEvent> logged = new ListAppender<>();
     private long started;
     private long longest;
 
@@ -97,6 +110,19 @@ public class PartingBenchmark {
         LoopBinding.bindToCurrentThread(loop);
         previous = BenchmarkLoop.swap(loop);
         previousWork = MassWork.swap(new MassWork(this::pieces));
+        // Whoever is sent away is stopped, and its stop waits for the viewers in the replication phase.
+        previousReplication = Replication.swap(new StateReplication(
+                ReplicationProperties.builder()
+                        .interval(Duration.ofMillis(50))
+                        .movementInterval(Duration.ofMillis(100))
+                        .appearanceInterval(Duration.ofMillis(100))
+                        .passBudget(Duration.ofMillis(10))
+                        .build(),
+                new ReplicationMetrics(new SimpleMeterRegistry()),
+                System::nanoTime,
+                new StateViews()));
+        logged.start();
+        workLog.addAppender(logged);
         connections = new CrowdConnections(P267Benchmarks.replication(), 267, 8);
         final SplittableRandom random = new SplittableRandom(42L);
         for (int i = 1; i <= crowd; i++) {
@@ -165,6 +191,13 @@ public class PartingBenchmark {
     public void check() {
         connections.drain();
         System.out.printf("%nLONGEST %d %d %s %d us%n", crowd, stay, summons, longest / 1_000);
+        final List<ILoggingEvent> failures = logged.list.stream()
+                .filter(event -> event.getThrowableProxy() != null)
+                .toList();
+        if (!failures.isEmpty()) {
+            throw new IllegalStateException(failures.size() + " pieces of the parting failed, the first with: "
+                    + failures.getFirst().getThrowableProxy().getMessage());
+        }
         for (Player player : sent) {
             if (player.viewerCount() != 0 || !player.clientView().objects().isEmpty()) {
                 throw new IllegalStateException(player.getObjectId() + " is still seen or sees somebody");
@@ -181,6 +214,8 @@ public class PartingBenchmark {
     @TearDown
     public void tearDown() {
         connections.close();
+        workLog.detachAppender(logged);
+        Replication.swap(previousReplication);
         MassWork.swap(previousWork);
         BenchmarkLoop.swap(previous);
     }
