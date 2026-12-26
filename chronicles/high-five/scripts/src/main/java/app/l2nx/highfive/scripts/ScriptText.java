@@ -216,6 +216,7 @@ public enum ScriptText implements TextKey {
     RACE_STARTED,
     RACE_TOO_FAR,
     RACE_WINNER,
+    RECIPE_UNKNOWN,
     RED_FLAG_TAKEN,
     SAME_SEX_MARRIAGE_NOT_ALLOWED,
     SELLER_CHANGED_PRICE,

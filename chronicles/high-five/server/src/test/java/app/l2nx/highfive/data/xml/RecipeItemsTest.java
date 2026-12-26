@@ -10,9 +10,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,8 @@ class RecipeItemsTest {
     @Test
     void everyItemOfARecipe_shouldNameTheHandlerOfTheRecipes() throws IOException {
         final List<Integer> recipeItems = itemsOfTheRecipes();
-        final Set<Integer> teaching = itemsThatTeachARecipe();
+        final Set<Integer> teaching =
+                itemsWithTheHandler().stream().map(RecipeItemsTest::idOf).collect(Collectors.toSet());
 
         assertThat(recipeItems)
                 .isNotEmpty()
@@ -37,22 +38,38 @@ class RecipeItemsTest {
         assertThat(itemsOfTheRecipes()).isNotEmpty().doesNotHaveDuplicates();
     }
 
+    @Test
+    void everyItemWithTheHandlerOfTheRecipes_shouldBeARecipe() throws IOException {
+        final Set<Integer> named = Set.copyOf(itemsOfTheRecipes());
+
+        assertThat(itemsWithTheHandler())
+                .isNotEmpty()
+                .filteredOn(item -> !named.contains(idOf(item)) && !hasValue(item, "etcitem_type", "RECIPE"))
+                .extracting(RecipeItemsTest::idOf)
+                .as("items with the handler that are no recipe")
+                .isEmpty();
+    }
+
     private static List<Integer> itemsOfTheRecipes() {
         return elements(new File("data/Recipes.xml"), "item")
                 .map(recipe -> Integer.valueOf(recipe.getAttribute("recipeId")))
                 .toList();
     }
 
-    private static Set<Integer> itemsThatTeachARecipe() throws IOException {
-        final Set<Integer> items = new HashSet<>();
-        for (File file : itemFiles()) {
-            elements(file, "set")
-                    .filter(set -> "handler".equals(set.getAttribute("name")))
-                    .filter(set -> "Recipes".equals(set.getAttribute("val")))
-                    .map(set -> (Element) set.getParentNode())
-                    .forEach(item -> items.add(Integer.valueOf(item.getAttribute("id"))));
-        }
-        return items;
+    private static List<Element> itemsWithTheHandler() throws IOException {
+        return itemFiles().stream()
+                .flatMap(file -> elements(file, "item"))
+                .filter(item -> hasValue(item, "handler", "Recipes"))
+                .toList();
+    }
+
+    private static boolean hasValue(Element item, String name, String value) {
+        return elements(item.getElementsByTagName("set"))
+                .anyMatch(set -> name.equals(set.getAttribute("name")) && value.equals(set.getAttribute("val")));
+    }
+
+    private static int idOf(Element item) {
+        return Integer.parseInt(item.getAttribute("id"));
     }
 
     private static List<File> itemFiles() throws IOException {
@@ -64,7 +81,10 @@ class RecipeItemsTest {
     }
 
     private static Stream<Element> elements(File file, String name) {
-        final NodeList elements = IXmlReader.parseXml(file).getElementsByTagName(name);
+        return elements(IXmlReader.parseXml(file).getElementsByTagName(name));
+    }
+
+    private static Stream<Element> elements(NodeList elements) {
         return IntStream.range(0, elements.getLength()).mapToObj(elements::item).map(Element.class::cast);
     }
 }

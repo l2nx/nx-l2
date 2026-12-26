@@ -53,6 +53,7 @@ public class Recipes implements IItemHandler {
         final Player player = playable.asPlayer();
         final RecipeList rp = RecipeData.getInstance().getRecipeByItemId(item.getId());
         if (rp == null) {
+            player.tell(ScriptText.RECIPE_UNKNOWN);
             return false;
         }
 

@@ -559,7 +559,6 @@
 		<set name="weight" val="120" />
 		<set name="price" val="1550" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="Recipes" />
 	</item>
 	<item id="3039" type="EtcItem" name="Spellbook: Summon Storm Cubic">
 		<!-- Spellbook needed to learn Summon Storm Cubic. Used by Temple Knights and Warlocks. Required level: 40 -->
