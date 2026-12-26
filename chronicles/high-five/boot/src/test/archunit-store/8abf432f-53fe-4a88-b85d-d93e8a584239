@@ -6,7 +6,7 @@ Field <app.l2nx.highfive.mechanics.script.Quest.registered> is set after the sta
 Field <app.l2nx.highfive.mechanics.script.Quest.registeredItemIds> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.BeastFarm.BeastFarm.FEED_INFO> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.BeastFarm.FeedableBeasts.FEED_INFO> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.TalentShow.HAS_STARTED> is set after the start
+Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.TalentShow.TalentShow.HAS_STARTED> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann.npcInstance> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.SPAWNS> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.spawnedNpcs> is a collection that is changed after the start
