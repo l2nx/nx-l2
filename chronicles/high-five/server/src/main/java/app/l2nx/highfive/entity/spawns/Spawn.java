@@ -63,7 +63,6 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class Spawn extends Location {
     private static final ObjectLinkedOpenHashSet<SevenSignsFestival> SPAWN_LISTENERS = new ObjectLinkedOpenHashSet<>(1);
-    /** The heading a spawn definition gives for "pick one per spawned NPC"; {@link Location} clamps it to 0. */
     private static final int RANDOM_HEADING = -1;
 
     // Hash of a spawn: its creation order, which is the same on every run, unlike an identity hash.
@@ -89,7 +88,6 @@ public class Spawn extends Location {
     private boolean randomWalking = true;
     private int npcSpawnTemplateId = 0;
     private Location spawnLocation = null;
-    /** Spawn group this spawn is a slot of, null for regular spawns */
     private SpawnGroup group = null;
 
     public Spawn(NpcTemplate template) throws ClassNotFoundException, NoSuchMethodException, ClassCastException {
@@ -125,7 +123,6 @@ public class Spawn extends Location {
 
         spawnedNpcs.remove(oldNpc);
 
-        // The scheduled+alive cap prevents duplicate respawns under lag.
         if (respawnEnabled && ((scheduledCount + currentCount) < amount)) {
             scheduledCount++;
 
@@ -173,10 +170,10 @@ public class Spawn extends Location {
         return respawnEnabled ? doSpawn(false) : null;
     }
 
-    /** @return {@code null} when there is nobody to spawn, or its instance is closed */
+    /** @return {@code null} when no NPC appeared, a closed instance included */
     public Npc doSpawn(boolean isSummonSpawn) {
         WorldPartition.assertOwner();
-        // Its instance refuses an NPC that comes too late, and the NPC would stand in the open world instead.
+        // A closed instance refuses the NPC, which would then stand in the open world.
         if ((getInstanceId() > 0) && (InstanceManager.getInstance().getInstance(getInstanceId()) == null)) {
             return null;
         }
@@ -190,11 +187,7 @@ public class Spawn extends Location {
             final Npc npc = constructor.newInstance(template);
             npc.setInstanceId(getInstanceId()); // Must be done before object is spawned into visible world.
             if (isSummonSpawn) {
-                if (isSummonSpawn) {
-                    SummonAnimation.show(npc);
-                } else {
-                    SummonAnimation.end(npc);
-                }
+                SummonAnimation.show(npc);
             }
 
             return initializeNpc(npc);
@@ -235,8 +228,7 @@ public class Spawn extends Location {
 
         final WaterZone water = ZoneManager.getInstance().getZone(newlocx, newlocy, newlocz, WaterZone.class);
 
-        // Rolled on every spawn of a point spawn, with any heading; a territory spawn already picked a random point
-        // inside its territory, which the offset could leave.
+        // Not for a territory spawn: the offset could leave the territory.
         if (RandomSpawnsConfig.ENABLE_RANDOM_MONSTER_SPAWNS
                 && (spawnTerritory == null)
                 && npc.isMonster()
@@ -254,7 +246,7 @@ public class Spawn extends Location {
             final int maxRange = RandomSpawnsConfig.MOB_MAX_SPAWN_RANGE;
             final int randX = newlocx + (minRange < maxRange ? random.nextInt(minRange, maxRange + 1) : minRange);
             final int randY = newlocy + (minRange < maxRange ? random.nextInt(minRange, maxRange + 1) : minRange);
-            if (Geo.canMove(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId()) //
+            if (Geo.canMove(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId())
                     && Geo.canSee(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId())) {
                 newlocx = randX;
                 newlocy = randY;
@@ -397,7 +389,7 @@ public class Spawn extends Location {
         return spawnedNpcs.isEmpty() ? null : spawnedNpcs.get(spawnedNpcs.size() - 1);
     }
 
-    /** Whether somebody who is gone comes back by itself, if the respawn is not stopped then. */
+    /** A scheduled NPC still does not come back if the respawn is stopped by then. */
     public boolean isRespawnScheduled() {
         WorldPartition.assertOwner();
         return scheduledCount > 0;
@@ -507,7 +499,7 @@ public class Spawn extends Location {
         this.randomWalking = randomWalking;
     }
 
-    /** A copy; {@code null} until the first spawn. */
+    /** A copy; {@code null} until a point spawn appears, the first time or again after {@link #setLocation}. */
     public Location getSpawnLocation() {
         WorldPartition.assertOwner();
         return spawnLocation == null ? null : spawnLocation.clone();
@@ -600,11 +592,13 @@ public class Spawn extends Location {
         super.setInstanceId(instanceId);
     }
 
+    /** NPCs already in the world stay; they come to the new place at their next appearance. */
     @Override
     public void setLocation(Location loc) {
         WorldPartition.assertOwner();
         super.setLocation(loc);
         randomHeading = false;
+        spawnLocation = null;
     }
 
     /** Identity: a spawn is world state that moves while hash sets ({@code SpawnTable}) hold it. */

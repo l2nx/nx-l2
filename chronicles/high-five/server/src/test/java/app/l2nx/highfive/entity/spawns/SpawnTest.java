@@ -146,6 +146,7 @@ class SpawnTest {
         private static final int BASE_X = 83_400;
         private static final int BASE_Y = 147_900;
         private static final int BASE_Z = -3_400;
+        private static final int OFFSET = 150;
 
         private boolean savedEnabled;
         private int savedMin;
@@ -243,6 +244,39 @@ class SpawnTest {
                 verify(npc, times(2)).setHeading(heading);
             }
         }
+
+        @Test
+        void respawnNpc_shouldOffsetFromTheFirstPlace_whenTheSpawnWasNotMoved() {
+            fixOffset();
+            final Npc npc = StandIns.withVitals(mock(Npc.class));
+            when(npc.isMonster()).thenReturn(true);
+            final Spawn spawn = spawn();
+
+            respawnTwice(geo(), spawn, npc, () -> spawn.setXYZ(BASE_X, BASE_Y, BASE_Z));
+
+            verify(npc, times(2)).spawnMe(BASE_X + OFFSET, BASE_Y + OFFSET, BASE_Z);
+        }
+
+        @Test
+        void respawnNpc_shouldOffsetFromTheNewPlace_whenTheSpawnWasMoved() {
+            fixOffset();
+            final Npc npc = StandIns.withVitals(mock(Npc.class));
+            when(npc.isMonster()).thenReturn(true);
+            final Spawn spawn = spawn();
+
+            respawnTwice(geo(), spawn, npc, () -> {
+                spawn.setXYZ(BASE_X, BASE_Y, BASE_Z);
+                spawn.respawnNpc(npc);
+                spawn.setLocation(new Location(BASE_X + 5_000, BASE_Y + 5_000, BASE_Z));
+            });
+
+            verify(npc, times(2)).spawnMe(BASE_X + 5_000 + OFFSET, BASE_Y + 5_000 + OFFSET, BASE_Z);
+        }
+
+        private static void fixOffset() {
+            RandomSpawnsConfig.MOB_MIN_SPAWN_RANGE = OFFSET;
+            RandomSpawnsConfig.MOB_MAX_SPAWN_RANGE = OFFSET;
+        }
     }
 
     @Nested
@@ -275,6 +309,28 @@ class SpawnTest {
             }
 
             assertThat(actual).isEqualTo(new Location(83_400, 147_900, -3_400));
+        }
+
+        @Test
+        void respawnNpc_shouldUseTheNewPlace_whenTheSpawnWasMoved() {
+            final Spawn spawn = spawn();
+            final Npc npc = StandIns.withVitals(mock(Npc.class));
+
+            try (MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
+                    MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class)) {
+                zoneManager.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
+                walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    spawn.setXYZ(83_400, 147_900, -3_400);
+                    spawn.respawnNpc(npc);
+                    spawn.setLocation(new Location(9_064, 253_037, -1_936));
+                    spawn.respawnNpc(npc);
+                    spawn.respawnNpc(npc);
+                });
+            }
+
+            verify(npc).spawnMe(83_400, 147_900, -3_400);
+            verify(npc, times(2)).spawnMe(9_064, 253_037, -1_936);
         }
     }
 
