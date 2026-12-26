@@ -7,19 +7,24 @@ package app.l2nx.highfive.siege;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.xml.CastleData;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.CastleManager;
@@ -35,12 +40,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -119,7 +132,7 @@ class MercTicketManagerTest {
                     .isFalse();
         }
 
-        /** Whether the hired of the castle are saved together with the player whose move changes them. */
+        /** The move joins a random aggregate, which stands for the player. */
         private static boolean linkedWithAPlayer(Consumer<MercTicketManager> change) {
             return WorldLoopExtension.callInPass(() -> {
                 final MercTicketManager manager = new MercTicketManager(
@@ -175,7 +188,6 @@ class MercTicketManagerTest {
 
     @Nested
     class DeleteTickets {
-        /** Its mercenary fights already: who picks it up now would have both. */
         @Test
         void deleteTickets_shouldSpendTheTicketsAtOnce_whenTheirTurnToGoComesLater() {
             final GroundItem ticket = mock(GroundItem.class);
@@ -260,6 +272,207 @@ class MercTicketManagerTest {
                 assertThat(lying).hasSize(2);
                 lying.forEach(ticket -> verify(ticket).decayMe());
             }
+        }
+    }
+
+    @Nested
+    class TicketsOfACastle {
+        private static final List<Integer> NPC_IDS = range(35_010, 35_061);
+        private static final int NEPHILIM = 2;
+
+        private final Castle castle = mock(Castle.class);
+        private final CastleManager castles = mock(CastleManager.class);
+        private final SiegeGuardManager guards = mock(SiegeGuardManager.class);
+        private final Siege siege = mock(Siege.class);
+        private final List<Integer> laidItemIds = new ArrayList<>();
+        private final List<AutoCloseable> bridges = new ArrayList<>();
+
+        static Stream<Arguments> castles() {
+            return Stream.of(
+                    castle(1, 10, 3960, 3969, 6115, 6124, 6038, 6047, 6175, 6184, 6235, 6244, 6295, 6296),
+                    castle(2, 15, 3973, 3982, 6125, 6134, 6051, 6060, 6185, 6194, 6245, 6254, 6297, 6298),
+                    castle(3, 10, 3986, 3995, 6135, 6144, 6064, 6073, 6195, 6204, 6255, 6264, 6299, 6300),
+                    castle(4, 10, 3999, 4008, 6145, 6154, 6077, 6086, 6205, 6214, 6265, 6274, 6301, 6302),
+                    castle(5, 20, 4012, 4021, 6155, 6164, 6090, 6099, 6215, 6224, 6275, 6284, 6303, 6304),
+                    castle(6, 20, 5205, 5214, 6165, 6174, 6105, 6114, 6225, 6234, 6285, 6294, 6305, 6306),
+                    castle(7, 20, 6779, 6788, 6802, 6811, 6792, 6801, 6812, 6821, 6822, 6831, 6832, 6833),
+                    castle(8, 20, 7973, 7982, 7998, 8007, 7988, 7997, 8008, 8017, 8018, 8027, 8028, 8029),
+                    castle(9, 20, 7918, 7927, 7941, 7950, 7931, 7940, 7951, 7960, 7961, 7970, 7971, 7972));
+        }
+
+        private static Arguments castle(int castleId, int typeLimit, int... firstAndLastItemIds) {
+            final List<Integer> itemIds = new ArrayList<>();
+            for (int i = 0; i < firstAndLastItemIds.length; i += 2) {
+                itemIds.addAll(range(firstAndLastItemIds[i], firstAndLastItemIds[i + 1]));
+            }
+            return Arguments.of(castleId, typeLimit, itemIds);
+        }
+
+        private static List<Integer> range(int first, int last) {
+            return IntStream.rangeClosed(first, last).boxed().toList();
+        }
+
+        private static int knownTickets(int castleId, List<Integer> itemIds) {
+            return castleId == GLUDIO ? itemIds.size() : itemIds.size() - NEPHILIM;
+        }
+
+        @BeforeEach
+        void bindManagers() {
+            when(castle.getSiege()).thenReturn(siege);
+            when(siege.getSiegeGuardManager()).thenReturn(guards);
+            when(castles.getCastle(any(Player.class))).thenReturn(castle);
+            when(castles.getCastle(anyInt(), anyInt(), anyInt())).thenReturn(castle);
+
+            final MockedStatic<CastleManager> castleBridge = mockStatic(CastleManager.class);
+            castleBridge.when(CastleManager::getInstance).thenReturn(castles);
+            bridges.add(castleBridge);
+            final NpcData npcs = mock(NpcData.class);
+            final MockedStatic<NpcData> npcBridge = mockStatic(NpcData.class);
+            npcBridge.when(NpcData::getInstance).thenReturn(npcs);
+            bridges.add(npcBridge);
+            final IdManager ids = mock(IdManager.class);
+            final MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
+            idBridge.when(IdManager::getInstance).thenReturn(ids);
+            bridges.add(idBridge);
+            bridges.add(mockStatic(GroundItem.class));
+            bridges.add(mockConstruction(
+                    Item.class,
+                    (_, context) ->
+                            laidItemIds.add((Integer) context.arguments().getFirst())));
+        }
+
+        @AfterEach
+        void releaseManagers() throws Exception {
+            for (AutoCloseable bridge : bridges) {
+                bridge.close();
+            }
+        }
+
+        private static GroundItem ticket(int itemId) {
+            final GroundItem ticket = mock(GroundItem.class, withSettings().stubOnly());
+            when(ticket.getId()).thenReturn(itemId);
+            when(ticket.getX()).thenReturn(X);
+            when(ticket.getY()).thenReturn(Y);
+            when(ticket.getZ()).thenReturn(Z);
+            return ticket;
+        }
+
+        @ParameterizedTest(name = "castle {0}")
+        @MethodSource("castles")
+        void getTicketCastleId_shouldBeTheCastleOfTheTicket(int castleId, int typeLimit, List<Integer> itemIds) {
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                final MercTicketManager manager = manager();
+                return itemIds.stream().map(manager::getTicketCastleId).toList();
+            });
+
+            final int known = knownTickets(castleId, itemIds);
+            assertThat(actual.subList(0, known)).containsOnly(castleId);
+            assertThat(actual.subList(known, itemIds.size())).allMatch(id -> id == -1);
+        }
+
+        @ParameterizedTest(name = "castle {0}")
+        @MethodSource("castles")
+        void addTicket_shouldHireTheNpcOfTheTicket(int castleId, int typeLimit, List<Integer> itemIds) {
+            final Player lord = mock(Player.class);
+
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                final MercTicketManager manager = manager();
+                return itemIds.stream()
+                        .map(itemId -> manager.addTicket(itemId, lord))
+                        .toList();
+            });
+
+            assertThat(actual).isEqualTo(NPC_IDS);
+            final ArgumentCaptor<Integer> hired = ArgumentCaptor.forClass(Integer.class);
+            verify(guards, times(NPC_IDS.size())).hireMerc(eq(0), eq(0), eq(0), eq(0), hired.capture());
+            assertThat(hired.getAllValues()).isEqualTo(NPC_IDS);
+            assertThat(laidItemIds).isEqualTo(itemIds);
+        }
+
+        @ParameterizedTest(name = "castle {0}")
+        @MethodSource("castles")
+        void isAtTypeLimit_shouldBeTrueOnlyFromTheLimitOfTheCastleOn(
+                int castleId, int typeLimit, List<Integer> itemIds) {
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> itemIds.stream()
+                    .filter(itemId -> !isAtTypeLimit(itemId, typeLimit - 1) && isAtTypeLimit(itemId, typeLimit))
+                    .toList());
+
+            assertThat(actual).isEqualTo(itemIds);
+        }
+
+        private boolean isAtTypeLimit(int itemId, int lying) {
+            final MercTicketManager manager = manager();
+            final Set<GroundItem> dropped = (Set<GroundItem>) ReflectionTestUtils.getField(manager, "droppedTickets");
+            IntStream.range(0, lying).forEach(_ -> dropped.add(ticket(itemId)));
+            return manager.isAtTypeLimit(itemId);
+        }
+
+        @ParameterizedTest(name = "castle {0}")
+        @MethodSource("castles")
+        void removeTicket_shouldDismissTheNpcOfTheTicket(int castleId, int typeLimit, List<Integer> itemIds) {
+            when(castles.getCastleById(castleId)).thenReturn(castle);
+
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                final MercTicketManager manager = manager();
+                NPC_IDS.forEach(npcId -> manager.saveMercenary(mercenary(npcId, X)));
+                return itemIds.stream()
+                        .flatMap(itemId -> {
+                            final List<Integer> dismissed = new ArrayList<>(hiredNpcs(manager));
+                            manager.removeTicket(ticket(itemId));
+                            dismissed.removeAll(hiredNpcs(manager));
+                            return dismissed.stream();
+                        })
+                        .toList();
+            });
+
+            assertThat(actual).isEqualTo(NPC_IDS.subList(0, knownTickets(castleId, itemIds)));
+        }
+
+        private static List<Integer> hiredNpcs(MercTicketManager manager) {
+            return manager.findMercenaries(GLUDIO).stream()
+                    .map(CastleMercenary::npcId)
+                    .toList();
+        }
+
+        @ParameterizedTest(name = "castle {0}")
+        @MethodSource("castles")
+        void load_shouldLayTheTicketOfTheCastleForEachNpc(int castleId, int typeLimit, List<Integer> itemIds) {
+            final List<CastleMercenary> hired =
+                    NPC_IDS.stream().map(npcId -> mercenary(npcId, X)).toList();
+            when(repository.findAllInHiringOrder()).thenReturn(hired);
+            when(castle.getResidenceId()).thenReturn(castleId);
+            final CastleData data = mock(CastleData.class);
+            when(data.getCastle(castleId))
+                    .thenReturn(CastleTemplate.builder()
+                            .maxMercenaries(NPC_IDS.size())
+                            .build());
+
+            try (MockedStatic<CastleData> dataBridge = mockStatic(CastleData.class)) {
+                dataBridge.when(CastleData::getInstance).thenReturn(data);
+                WorldLoopExtension.callInPass(() -> {
+                    manager().load();
+                    return null;
+                });
+            }
+
+            assertThat(laidItemIds).isEqualTo(itemIds);
+        }
+
+        @Test
+        void addTicket_shouldHireNobody_whenTheItemIsNoTicket() {
+            final int noTicket = 57;
+            final Player lord = mock(Player.class);
+
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final MercTicketManager manager = manager();
+                return List.of(
+                        manager.getTicketCastleId(noTicket),
+                        manager.isAtTypeLimit(noTicket),
+                        manager.addTicket(noTicket, lord));
+            });
+
+            assertThat(actual).containsExactly(-1, true, -1);
+            assertThat(laidItemIds).isEmpty();
         }
     }
 }

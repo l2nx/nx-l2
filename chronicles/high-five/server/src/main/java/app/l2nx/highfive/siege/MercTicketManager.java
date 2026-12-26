@@ -52,6 +52,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
@@ -74,115 +75,14 @@ public class MercTicketManager {
     private final Set<GroundItem> spentTickets = new ReferenceOpenHashSet<>();
     private final InTurns turns = new InTurns();
 
-    // TODO: move all these values into siege.properties
-    // @formatter:off
-    private static final int[] MAX_MERC_PER_TYPE = {
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-                10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-                10, // Gludio
-        15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
-                15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, // Dion
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-                10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, // Giran
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-                10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, // Oren
-        20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-                20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, // Aden
-        20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-                20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-                20, // Innadril
-        20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-                20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-                20, // Goddard
-        20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-                20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, // Rune
-        20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-                20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-                20 // Schuttgart
-    };
+    private static final int TYPES_PER_CASTLE = 52;
+    private static final int FIRST_NPC_ID = 35_010;
+    private static final int FIRST_NEPHILIM_NPC_ID = 35_060;
 
-    private static final int[] ITEM_IDS = {
-        3960, 3961, 3962, 3963, 3964, 3965, 3966, 3967, 3968, 3969, 6115, 6116, 6117, 6118, 6119, 6120, 6121, 6122,
-                6123, 6124, 6038, 6039, 6040, 6041, 6042, 6043, 6044, 6045, 6046, 6047, 6175, 6176, 6177, 6178, 6179,
-                6180, 6181, 6182, 6183, 6184, 6235, 6236, 6237, 6238, 6239, 6240, 6241, 6242, 6243, 6244, 6295,
-                6296, // Gludio
-        3973, 3974, 3975, 3976, 3977, 3978, 3979, 3980, 3981, 3982, 6125, 6126, 6127, 6128, 6129, 6130, 6131, 6132,
-                6133, 6134, 6051, 6052, 6053, 6054, 6055, 6056, 6057, 6058, 6059, 6060, 6185, 6186, 6187, 6188, 6189,
-                6190, 6191, 6192, 6193, 6194, 6245, 6246, 6247, 6248, 6249, 6250, 6251, 6252, 6253, 6254, 6297,
-                6298, // Dion
-        3986, 3987, 3988, 3989, 3990, 3991, 3992, 3993, 3994, 3995, 6135, 6136, 6137, 6138, 6139, 6140, 6141, 6142,
-                6143, 6144, 6064, 6065, 6066, 6067, 6068, 6069, 6070, 6071, 6072, 6073, 6195, 6196, 6197, 6198, 6199,
-                6200, 6201, 6202, 6203, 6204, 6255, 6256, 6257, 6258, 6259, 6260, 6261, 6262, 6263, 6264, 6299,
-                6300, // Giran
-        3999, 4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 6145, 6146, 6147, 6148, 6149, 6150, 6151, 6152,
-                6153, 6154, 6077, 6078, 6079, 6080, 6081, 6082, 6083, 6084, 6085, 6086, 6205, 6206, 6207, 6208, 6209,
-                6210, 6211, 6212, 6213, 6214, 6265, 6266, 6267, 6268, 6269, 6270, 6271, 6272, 6273, 6274, 6301,
-                6302, // Oren
-        4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 6155, 6156, 6157, 6158, 6159, 6160, 6161, 6162,
-                6163, 6164, 6090, 6091, 6092, 6093, 6094, 6095, 6096, 6097, 6098, 6099, 6215, 6216, 6217, 6218, 6219,
-                6220, 6221, 6222, 6223, 6224, 6275, 6276, 6277, 6278, 6279, 6280, 6281, 6282, 6283, 6284, 6303,
-                6304, // Aden
-        5205, 5206, 5207, 5208, 5209, 5210, 5211, 5212, 5213, 5214, 6165, 6166, 6167, 6168, 6169, 6170, 6171, 6172,
-                6173, 6174, 6105, 6106, 6107, 6108, 6109, 6110, 6111, 6112, 6113, 6114, 6225, 6226, 6227, 6228, 6229,
-                6230, 6231, 6232, 6233, 6234, 6285, 6286, 6287, 6288, 6289, 6290, 6291, 6292, 6293, 6294, 6305,
-                6306, // Innadril
-        6779, 6780, 6781, 6782, 6783, 6784, 6785, 6786, 6787, 6788, 6802, 6803, 6804, 6805, 6806, 6807, 6808, 6809,
-                6810, 6811, 6792, 6793, 6794, 6795, 6796, 6797, 6798, 6799, 6800, 6801, 6812, 6813, 6814, 6815, 6816,
-                6817, 6818, 6819, 6820, 6821, 6822, 6823, 6824, 6825, 6826, 6827, 6828, 6829, 6830, 6831, 6832,
-                6833, // Goddard
-        7973, 7974, 7975, 7976, 7977, 7978, 7979, 7980, 7981, 7982, 7998, 7999, 8000, 8001, 8002, 8003, 8004, 8005,
-                8006, 8007, 7988, 7989, 7990, 7991, 7992, 7993, 7994, 7995, 7996, 7997, 8008, 8009, 8010, 8011, 8012,
-                8013, 8014, 8015, 8016, 8017, 8018, 8019, 8020, 8021, 8022, 8023, 8024, 8025, 8026, 8027, 8028,
-                8029, // Rune
-        7918, 7919, 7920, 7921, 7922, 7923, 7924, 7925, 7926, 7927, 7941, 7942, 7943, 7944, 7945, 7946, 7947, 7948,
-                7949, 7950, 7931, 7932, 7933, 7934, 7935, 7936, 7937, 7938, 7939, 7940, 7951, 7952, 7953, 7954, 7955,
-                7956, 7957, 7958, 7959, 7960, 7961, 7962, 7963, 7964, 7965, 7966, 7967, 7968, 7969, 7970, 7971,
-                7972 // Schuttgart
-    };
+    private static final int RUN_LENGTH = 10;
 
-    private static final int[] NPC_IDS = {
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Gludio
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Dion
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Giran
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Oren
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Aden
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Innadril
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Goddard
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Rune
-        35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35018, 35019, 35020, 35021, 35022, 35023, 35024, 35025,
-                35026, 35027, 35028, 35029, 35030, 35031, 35032, 35033, 35034, 35035, 35036, 35037, 35038, 35039, 35040,
-                35041, 35042, 35043, 35044, 35045, 35046, 35047, 35048, 35049, 35050, 35051, 35052, 35053, 35054, 35055,
-                35056, 35057, 35058, 35059, 35060, 35061, // Schuttgart
-    };
-    // @formatter:on
+    private static final Int2ObjectMap<TicketType> TICKET_TYPES = ticketTypes();
 
-    private static final int GUARDIAN_TYPES_COUNT = 52;
-
-    // The hired mercenaries per castle in hiring order; a castle without one has no entry.
     private final Int2ObjectMap<List<CastleMercenary>> mercenaries = new Int2ObjectLinkedOpenHashMap<>();
 
     private final CastleMercenaryRepository mercenaryRepository;
@@ -196,23 +96,16 @@ public class MercTicketManager {
 
     public int getTicketCastleId(int itemId) {
         WorldPartition.assertOwner();
-        for (int i = 0; i < 9; i++) {
-            for (int i2 = 0; i2 < 50; i2 += 10) {
-                if ((itemId >= ITEM_IDS[i2 + (i * GUARDIAN_TYPES_COUNT)])
-                        && (itemId <= ITEM_IDS[i2 + 9 + (i * GUARDIAN_TYPES_COUNT)])) {
-                    return i + 1;
-                }
-            }
-
-            if ((itemId >= ITEM_IDS[50]) && (itemId <= ITEM_IDS[51])) {
-                return i + 1;
-            }
+        final TicketType type = TICKET_TYPES.get(itemId);
+        // TODO: give every Nephilim ticket a castle when #896 is done; only Gludio's can be used, yet all are sold.
+        if ((type == null)
+                || ((type.npcId() >= FIRST_NEPHILIM_NPC_ID) && (type.castleId() != CastleTickets.GLUDIO.castleId))) {
+            return -1;
         }
 
-        return -1;
+        return type.castleId();
     }
 
-    /** Reads the hired mercenaries once; the rows read become the first saved-rows of each castle's aggregate. */
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
@@ -234,36 +127,27 @@ public class MercTicketManager {
                                     () -> mercenaryRepository.findAllByCastleId(castleId)))));
         }
 
-        int itemId;
         final int[] mercPlaced = new int[20];
-
-        // Restricts the search to the castle's own tickets: other castles' tickets can spawn the same NPC.
-        int startindex = 0;
-
         for (CastleMercenary mercenary : stored) {
             final int x = mercenary.x();
             final int y = mercenary.y();
             final int z = mercenary.z();
             final Castle castle = CastleManager.getInstance().getCastle(x, y, z);
-            if (castle != null) {
-                if (mercPlaced[castle.getResidenceId() - 1] >= getMaxAllowedMerc(castle.getResidenceId())) {
-                    continue;
-                }
-
-                startindex = GUARDIAN_TYPES_COUNT * (castle.getResidenceId() - 1);
-                mercPlaced[castle.getResidenceId() - 1] += 1;
+            if ((castle == null)
+                    || (mercPlaced[castle.getResidenceId() - 1] >= getMaxAllowedMerc(castle.getResidenceId()))) {
+                continue;
             }
 
-            for (int i = startindex; i < (startindex + GUARDIAN_TYPES_COUNT); i++) {
-                if (NPC_IDS[i] == mercenary.npcId()) {
-                    if ((castle != null) && !castle.getSiege().isInProgress()) {
-                        itemId = ITEM_IDS[i];
-
-                        droppedTickets.add(GroundItem.lay(new Item(itemId), null, x, y, z));
-                    }
-                    break;
-                }
+            mercPlaced[castle.getResidenceId() - 1] += 1;
+            if (castle.getSiege().isInProgress()) {
+                continue;
             }
+
+            // Other castles' tickets can spawn the same NPC.
+            TICKET_TYPES.values().stream()
+                    .filter(type -> (type.castleId() == castle.getResidenceId()) && (type.npcId() == mercenary.npcId()))
+                    .findFirst()
+                    .ifPresent(type -> droppedTickets.add(GroundItem.lay(new Item(type.itemId()), null, x, y, z)));
         }
 
         log.info("Loaded {} Mercenary Tickets", droppedTickets.size());
@@ -313,16 +197,8 @@ public class MercTicketManager {
 
     public boolean isAtTypeLimit(int itemId) {
         WorldPartition.assertOwner();
-        int limit = -1;
-
-        for (int i = 0; i < ITEM_IDS.length; i++) {
-            if (ITEM_IDS[i] == itemId) {
-                limit = MAX_MERC_PER_TYPE[i];
-                break;
-            }
-        }
-
-        if (limit <= 0) {
+        final TicketType type = TICKET_TYPES.get(itemId);
+        if (type == null) {
             return true;
         }
 
@@ -333,7 +209,7 @@ public class MercTicketManager {
             }
         }
 
-        return count >= limit;
+        return count >= type.limit();
     }
 
     public boolean isAtCasleLimit(int itemId) {
@@ -381,7 +257,8 @@ public class MercTicketManager {
     public int addTicket(int itemId, Player player) {
         WorldPartition.assertOwner();
         final Castle castle = CastleManager.getInstance().getCastle(player);
-        if (castle == null) {
+        final TicketType type = TICKET_TYPES.get(itemId);
+        if ((castle == null) || (type == null)) {
             return -1;
         }
 
@@ -389,19 +266,10 @@ public class MercTicketManager {
         final int y = player.getY();
         final int z = player.getZ();
         final int heading = player.getHeading();
-        for (int i = 0; i < ITEM_IDS.length; i++) {
-            if (ITEM_IDS[i] == itemId) {
-                spawnMercenary(NPC_IDS[i], x, y, z, 3000);
-
-                castle.getSiege().getSiegeGuardManager().hireMerc(x, y, z, heading, NPC_IDS[i]);
-
-                droppedTickets.add(GroundItem.lay(new Item(itemId), null, x, y, z));
-
-                return NPC_IDS[i];
-            }
-        }
-
-        return -1;
+        spawnMercenary(type.npcId(), x, y, z, 3000);
+        castle.getSiege().getSiegeGuardManager().hireMerc(x, y, z, heading, type.npcId());
+        droppedTickets.add(GroundItem.lay(new Item(itemId), null, x, y, z));
+        return type.npcId();
     }
 
     private void spawnMercenary(int npcId, int x, int y, int z, int despawnDelay) {
@@ -441,24 +309,16 @@ public class MercTicketManager {
     public void removeTicket(GroundItem item) {
         WorldPartition.assertOwner();
         final int itemId = item.getId();
-        int npcId = -1;
-
-        for (int i = 0; i < ITEM_IDS.length; i++) {
-            if (ITEM_IDS[i] == itemId) {
-                npcId = NPC_IDS[i];
-                break;
-            }
-        }
-
+        final TicketType type = TICKET_TYPES.get(itemId);
         final Castle castle = CastleManager.getInstance().getCastleById(getTicketCastleId(itemId));
-        if ((npcId > 0) && (castle != null)) {
-            deleteMercenary(npcId, item.getX(), item.getY(), item.getZ());
+        if ((type != null) && (castle != null)) {
+            deleteMercenary(type.npcId(), item.getX(), item.getY(), item.getZ());
         }
 
         droppedTickets.remove(item);
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static MercTicketManager getInstance() {
         WorldPartition.assertOwner();
         final MercTicketManager current = instance;
@@ -466,5 +326,49 @@ public class MercTicketManager {
             throw new IllegalStateException("MercTicketManager is used before the Spring context created it.");
         }
         return current;
+    }
+
+    private static Int2ObjectMap<TicketType> ticketTypes() {
+        final Int2ObjectMap<TicketType> types = new Int2ObjectLinkedOpenHashMap<>();
+        for (CastleTickets castle : CastleTickets.values()) {
+            for (int type = 0; type < TYPES_PER_CASTLE; type++) {
+                final int itemId = castle.firstItemIds[type / RUN_LENGTH] + (type % RUN_LENGTH);
+                types.put(
+                        itemId,
+                        TicketType.builder()
+                                .itemId(itemId)
+                                .castleId(castle.castleId)
+                                .npcId(FIRST_NPC_ID + type)
+                                .limit(castle.limitPerType)
+                                .build());
+            }
+        }
+        return types;
+    }
+
+    @Builder(toBuilder = true)
+    private record TicketType(int itemId, int castleId, int npcId, int limit) {}
+
+    // TODO: move the table into a datapack file when a reader and a schema for it exist.
+    private enum CastleTickets {
+        GLUDIO(1, 10, 3960, 6115, 6038, 6175, 6235, 6295),
+        DION(2, 15, 3973, 6125, 6051, 6185, 6245, 6297),
+        GIRAN(3, 10, 3986, 6135, 6064, 6195, 6255, 6299),
+        OREN(4, 10, 3999, 6145, 6077, 6205, 6265, 6301),
+        ADEN(5, 20, 4012, 6155, 6090, 6215, 6275, 6303),
+        INNADRIL(6, 20, 5205, 6165, 6105, 6225, 6285, 6305),
+        GODDARD(7, 20, 6779, 6802, 6792, 6812, 6822, 6832),
+        RUNE(8, 20, 7973, 7998, 7988, 8008, 8018, 8028),
+        SCHUTTGART(9, 20, 7918, 7941, 7931, 7951, 7961, 7971);
+
+        private final int castleId;
+        private final int limitPerType;
+        private final int[] firstItemIds;
+
+        CastleTickets(int castleId, int limitPerType, int... firstItemIds) {
+            this.castleId = castleId;
+            this.limitPerType = limitPerType;
+            this.firstItemIds = firstItemIds;
+        }
     }
 }

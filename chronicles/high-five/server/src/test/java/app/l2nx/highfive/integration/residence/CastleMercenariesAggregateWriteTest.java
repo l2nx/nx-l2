@@ -18,6 +18,7 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.CastleMercenariesAggregate;
@@ -60,6 +61,7 @@ class CastleMercenariesAggregateWriteTest extends RepositoryTest {
     void storeMercenaries() {
         final Castle castle = mock(Castle.class);
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
+        when(castle.getSiege()).thenReturn(mock(Siege.class));
         final CastleManager castles = mock(CastleManager.class);
         when(castles.getCastles()).thenReturn(List.of(castle));
         when(castles.getCastle(anyInt(), anyInt(), anyInt())).thenReturn(castle);
