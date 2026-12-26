@@ -50,13 +50,14 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.locks.LockSupport;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -93,6 +94,13 @@ class HighFiveApplicationTest extends HighFiveServerTest {
     class FirstEntry {
         private static final Duration HEAVY = Duration.ofMillis(20);
 
+        /**
+         * The longest the watch may look away from the loop. An initializer shorter than that can pass unseen, and one
+         * that is seen counts at most twice that too long: nothing heavy is missed, and what is called heavy took more
+         * than half of the limit.
+         */
+        private static final Duration BLIND = Duration.ofMillis(5);
+
         @Autowired
         UnconnectedClients clients;
 
@@ -100,9 +108,14 @@ class HighFiveApplicationTest extends HighFiveServerTest {
         void enter_shouldInitializeNoHeavyClass_onAClientOfAnyProtocol() {
             final List<Player> players = onLoop(() ->
                     clients.ofEachProtocol().stream().map(FirstEntry::playerOf).toList());
+            // A collection in the middle of the entry stops the loop and the watch together, for about as long as the
+            // watch may look away. After this one the young generation is empty and the entry does not fill it.
+            System.gc();
             final CompletableFuture<Thread> opened = new CompletableFuture<>();
+            final CompletableFuture<Void> watched = new CompletableFuture<>();
             final CompletableFuture<Boolean> entered = CompletableFuture.supplyAsync(() -> onLoop(() -> {
                 opened.complete(Thread.currentThread());
+                watched.join();
                 players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
                 final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
                 players.forEach(Player::leaveWorld);
@@ -110,40 +123,79 @@ class HighFiveApplicationTest extends HighFiveServerTest {
                 return all;
             }));
 
-            final Map<String, Duration> initialized =
-                    initializersOn(opened.orTimeout(2, TimeUnit.MINUTES).join(), entered);
+            final Map<String, Duration> initialized;
+            try {
+                initialized =
+                        initializersOn(opened.orTimeout(2, TimeUnit.MINUTES).join(), watched, entered);
+            } finally {
+                // The loop does not wait for a watch that has given up, nor lets the players in without one.
+                watched.cancel(false);
+            }
 
             assertThat(entered.join()).isTrue();
-            final List<String> heavy = initialized.entrySet().stream()
+            final Map<String, Duration> heavy = initialized.entrySet().stream()
                     .filter(initializer -> initializer.getValue().compareTo(HEAVY) >= 0)
-                    .map(Map.Entry::getKey)
-                    .toList();
+                    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
             assertThat(heavy)
                     .as("the watch has not seen its own heavy class, only %s", initialized)
-                    .contains(Proof.class.getName());
+                    .containsKey(Proof.class.getName());
             assertThat(heavy)
-                    .as("heavy classes the first players had to wait for, of %s", initialized)
-                    .containsExactly(Proof.class.getName());
+                    .as("heavy classes the first players had to wait for, each with the longest it can have taken")
+                    .containsOnlyKeys(Proof.class.getName());
         }
 
         /**
-         * How long each static initializer stayed on the stack of the thread while it did the work. Looked at from outside
-         * and not traced by JFR ({@code jdk.MethodTrace}): that rewrites the classes of the whole JVM, and with it JDK
-         * 25.0.2 did not find a field that is there ({@code NoSuchFieldError}), so that the server did not start.
+         * The longest each static initializer can have stayed on the stack of the thread while it did the work, which
+         * begins when {@code watched} says that the first look is taken. Looked at from outside and not traced by JFR
+         * ({@code jdk.MethodTrace}): that rewrites the classes of the whole JVM, and with it JDK 25.0.2 did not find a
+         * field that is there ({@code NoSuchFieldError}), so that the server did not start.
+         *
+         * <p>It looks without a pause, so that the time between two looks is what one look costs. A stack is taken at
+         * some moment between the reading of the clock before it and the one after it. So an initializer counts from
+         * the reading before the last look that did not show it to the reading after the first look that does not show
+         * it any more: never too short. A watch that looked away for {@link #BLIND} or longer has proved nothing and
+         * fails by itself.
          */
-        private static Map<String, Duration> initializersOn(Thread thread, Future<?> work) {
+        private static Map<String, Duration> initializersOn(
+                Thread thread, CompletableFuture<Void> watched, Future<?> work) {
             final Map<String, Long> since = new HashMap<>();
             final Map<String, Duration> lasted = new HashMap<>();
-            while (!work.isDone()) {
+            Set<String> running = Set.of();
+            long earlier = System.nanoTime();
+            long last = earlier;
+            long longestGap = 0;
+            int looks = 0;
+            boolean done;
+            do {
+                // Read before the look: the last one shows the loop after the work, so every initializer has ended.
+                done = work.isDone();
+                final StackTraceElement[] stack = thread.getStackTrace();
                 final long now = System.nanoTime();
-                for (StackTraceElement frame : thread.getStackTrace()) {
+                watched.complete(null);
+                final Set<String> seen = new HashSet<>();
+                for (StackTraceElement frame : stack) {
                     if (frame.getMethodName().equals("<clinit>")) {
-                        final long start = since.computeIfAbsent(frame.getClassName(), name -> now);
-                        lasted.put(frame.getClassName(), Duration.ofNanos(now - start));
+                        seen.add(frame.getClassName());
+                        since.putIfAbsent(frame.getClassName(), earlier);
                     }
                 }
-                LockSupport.parkNanos(Duration.ofMillis(1).toNanos());
-            }
+                for (String name : running) {
+                    if (!seen.contains(name)) {
+                        lasted.put(name, Duration.ofNanos(now - since.get(name)));
+                    }
+                }
+                // Two readings back: the look before this one can be as old as the reading before it.
+                longestGap = Math.max(longestGap, now - earlier);
+                running = seen;
+                earlier = last;
+                last = now;
+                looks++;
+            } while (!done);
+            assertThat(Duration.ofNanos(longestGap))
+                    .as(
+                            "the longest the watch looked away from the loop, in %d looks: too long to judge any class",
+                            looks)
+                    .isLessThan(BLIND);
             return lasted;
         }
 
@@ -156,10 +208,13 @@ class HighFiveApplicationTest extends HighFiveServerTest {
             return player;
         }
 
-        /** Heavy on purpose: a watch that does not see it sees nothing. */
+        /**
+         * Heavy on purpose, and no more than that: the watch never counts an initializer shorter than it was, so one
+         * that works calls this one heavy, and one that does not sees nothing.
+         */
         private static final class Proof {
             static {
-                final long end = System.nanoTime() + HEAVY.multipliedBy(5).toNanos();
+                final long end = System.nanoTime() + HEAVY.toNanos();
                 while (System.nanoTime() < end) {
                     Thread.onSpinWait();
                 }
