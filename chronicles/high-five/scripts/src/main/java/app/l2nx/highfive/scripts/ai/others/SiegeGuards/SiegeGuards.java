@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -24,12 +28,17 @@ package app.l2nx.highfive.scripts.ai.others.SiegeGuards;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Mobius
  */
-public class SiegeGuards extends Script {
+@RequiredArgsConstructor
+public final class SiegeGuards implements Script {
     // @formatter:off
     // NPCs
     private static final int[] CASTLE_GUARDS = {
@@ -366,23 +375,22 @@ public class SiegeGuards extends Script {
     };
     // @formatter:on
 
-    public SiegeGuards() {
-        addSpawnId(CASTLE_GUARDS);
-        addSpawnId(FORT_GUARDS);
-        addSpawnId(MERCENARIES);
-        addSpawnId(STATIONARY_MERCENARIES);
-    }
+    private final NpcAi ai;
+    private final Movements movements;
 
     @Override
-    public void onSpawn(Npc npc) {
-        npc.setRandomWalking(false);
-        final WeaponType attack = npc.getTemplate().getBaseAttackType();
-        if ((attack != WeaponType.SWORD) && (attack != WeaponType.POLE)) {
-            npc.setImmobilized(true);
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(CASTLE_GUARDS).spawn(this::takePost);
+        on.npc(FORT_GUARDS).spawn(this::takePost);
+        on.npc(MERCENARIES).spawn(this::takePost);
+        on.npc(STATIONARY_MERCENARIES).spawn(this::takePost);
     }
 
-    public static void main(String[] args) {
-        new SiegeGuards();
+    private void takePost(Npc guard) {
+        ai.letWander(guard, false);
+        final WeaponType attack = guard.getTemplate().getBaseAttackType();
+        if ((attack != WeaponType.SWORD) && (attack != WeaponType.POLE)) {
+            movements.immobilize(guard);
+        }
     }
 }
