@@ -210,8 +210,9 @@ public class EffectZoneBenchmark {
 
     @TearDown(Level.Invocation)
     public void check() {
-        // The loop leaves the zones to the next pass that did not fit into what one pass gives its timers.
-        if (last.isAffectedBySkill(FIRST_SKILL) != playerNear) {
+        // The loop leaves the zones to the next pass that did not fit into what one pass gives its timers. A pass takes
+        // one zone at least, and a JVM that has not warmed up few more.
+        for (int more = 0; (more < scene.zones) && (last.isAffectedBySkill(FIRST_SKILL) != playerNear); more++) {
             loop.runPass(clock.gameMillis());
         }
         if (last.isAffectedBySkill(FIRST_SKILL) != playerNear) {
