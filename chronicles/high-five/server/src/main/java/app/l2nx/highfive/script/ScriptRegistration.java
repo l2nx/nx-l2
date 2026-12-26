@@ -12,7 +12,9 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
@@ -143,6 +145,11 @@ public final class ScriptRegistration {
         return new ZoneHooks(this, zoneIds);
     }
 
+    /** For all players, so a script that its setting turns off should not call this. */
+    public PlayerHooks players() {
+        return new PlayerHooks(this);
+    }
+
     /** @param event the fixed text of the link after the name of the script; it works on a page of no NPC only */
     public void link(String event, Consumer<PageClick> handler) {
         if (linksOfNoNpc.putIfAbsent(event, handler) != null) {
@@ -156,9 +163,11 @@ public final class ScriptRegistration {
         if (item == null) {
             return;
         }
-        final Consumer<OnItemTalk> guarded = event ->
-                guard.run(script.name(), "item opened", () -> handler.accept(new ItemOpened(event.player(), pages)));
-        listeners.add(new ConsumerEventListener(item, EventType.ON_ITEM_TALK, guarded, script));
+        listenAt(
+                item,
+                EventType.ON_ITEM_TALK,
+                "item opened",
+                (OnItemTalk opened) -> handler.accept(new ItemOpened(opened.player(), pages)));
     }
 
     /** For an item only a handler names: the start finds that the datapack lacks it, not the first player who comes. */
@@ -172,8 +181,11 @@ public final class ScriptRegistration {
             mistake("no zone " + zoneId);
             return;
         }
-        final Consumer<E> guarded = event -> guard.run(script.name(), hook, () -> handler.accept(event));
-        listeners.add(new ConsumerEventListener(zone, type, guarded, script));
+        listenAt(zone, type, hook, handler);
+    }
+
+    <E extends IBaseEvent> void listenToPlayers(EventType type, String hook, Consumer<E> handler) {
+        listenAt(Containers.Players(), type, hook, handler);
     }
 
     void addTalk(int npcId, Predicate<Npc> scope, Consumer<Talk> handler) {
@@ -193,9 +205,14 @@ public final class ScriptRegistration {
     <E extends IBaseEvent> void listen(int npcId, EventType type, String hook, Consumer<E> handler) {
         final NpcTemplate template = templateOf(npcId);
         if (template != null) {
-            final Consumer<E> guarded = event -> guard.run(script.name(), hook, () -> handler.accept(event));
-            listeners.add(new ConsumerEventListener(template, type, guarded, script));
+            listenAt(template, type, hook, handler);
         }
+    }
+
+    private <E extends IBaseEvent> void listenAt(
+            ListenersContainer container, EventType type, String hook, Consumer<E> handler) {
+        final Consumer<E> guarded = event -> guard.run(script.name(), hook, () -> handler.accept(event));
+        listeners.add(new ConsumerEventListener(container, type, guarded, script));
     }
 
     /** @param allows asked before it happens; when it fails, it happens */
@@ -244,6 +261,10 @@ public final class ScriptRegistration {
 
     Talk talkOf(Player player, Npc npc) {
         return new Talk(player, npc, pages);
+    }
+
+    PageClick pageClickOf(Player player) {
+        return new PageClick(player, pages);
     }
 
     /** Pages that end in {@code .htm} open in the quest window from now on. */
@@ -297,7 +318,7 @@ public final class ScriptRegistration {
     void click(Player player, String event) {
         final Consumer<PageClick> handler = linksOfNoNpc.get(event);
         if (handler != null) {
-            guard.run(script.name(), "link", () -> handler.accept(new PageClick(player, pages)));
+            guard.run(script.name(), "link", () -> handler.accept(pageClickOf(player)));
         }
     }
 
