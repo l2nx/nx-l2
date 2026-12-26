@@ -60,8 +60,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -79,6 +81,8 @@ public class KrateiArena {
     private final int minPlayers;
     private final int maxPlayers;
     private KrateisMatchManager manager = null;
+    private final Set<Player> registered = new LinkedHashSet<>();
+
     private final Map<Player, KrateiCubePlayer> players = new LinkedHashMap<>();
     private final List<Skill> buffList = new ArrayList<>();
     private final List<Door> doorListA = new ArrayList<>();
@@ -130,11 +134,6 @@ public class KrateiArena {
         return maxLevel;
     }
 
-    public int getMinPlayers() {
-        WorldPartition.assertOwner();
-        return minPlayers;
-    }
-
     public int getMaxPlayers() {
         WorldPartition.assertOwner();
         return maxPlayers;
@@ -143,11 +142,6 @@ public class KrateiArena {
     public KrateisMatchManager getManager() {
         WorldPartition.assertOwner();
         return manager;
-    }
-
-    public Map<Player, KrateiCubePlayer> getPlayers() {
-        WorldPartition.assertOwner();
-        return Collections.unmodifiableMap(new LinkedHashMap<>(players));
     }
 
     public List<Skill> getBuffList() {
@@ -200,11 +194,6 @@ public class KrateiArena {
         return activeNow;
     }
 
-    public void setIsBattleNow(boolean value) {
-        WorldPartition.assertOwner();
-        battleNow = value;
-    }
-
     public void setReward(KrateisReward ucReward) {
         WorldPartition.assertOwner();
         rewards.add(ucReward);
@@ -247,21 +236,17 @@ public class KrateiArena {
 
     public boolean addRegisterPlayer(Player player) {
         WorldPartition.assertOwner();
-        if (!players.containsKey(player)) {
-            final KrateiCubePlayer pl = players.computeIfAbsent(player, _ -> new KrateiCubePlayer(player));
-            players.put(player, pl);
-            pl.setIsRegister(true);
-            KrateiCube.enter(player, this);
-            return true;
+        if (players.containsKey(player) || !registered.add(player)) {
+            return false;
         }
 
-        return false;
+        KrateiCube.enter(player, this);
+        return true;
     }
 
     public boolean removePlayer(Player player) {
         WorldPartition.assertOwner();
-        if (players.containsKey(player)) {
-            players.remove(player);
+        if (registered.remove(player) || (players.remove(player) != null)) {
             KrateiCube.leave(player);
             RestartPoints.reopen(player);
             return true;
@@ -270,9 +255,43 @@ public class KrateiArena {
         return false;
     }
 
-    public boolean isRegisterPlayer(Player player) {
+    public boolean isPlaying(Player player) {
         WorldPartition.assertOwner();
         return players.containsKey(player);
+    }
+
+    /**
+     * Once {@code minPlayers} have registered, drops those far from the manager and makes players of the rest.
+     *
+     * @return whether there is a match, which takes two near; without one the rest stay registered
+     */
+    public boolean gather(Npc entranceManager) {
+        WorldPartition.assertOwner();
+        if (registered.size() < minPlayers) {
+            return false;
+        }
+
+        final int range = GameSettings.PARTY.get().range();
+        try (ScratchBuffers.Snapshot<Player> candidates = ScratchBuffers.snapshot(registered)) {
+            for (Player player : candidates) {
+                if (!player.isInsideRadius3D(entranceManager, range)) {
+                    removePlayer(player);
+                }
+            }
+        }
+
+        if (registered.size() < 2) {
+            return false;
+        }
+
+        registered.forEach(player -> players.put(player, new KrateiCubePlayer(player)));
+        registered.clear();
+        battleNow = true;
+        try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
+            participants.forEach(this::teleportToWaitingRoom);
+        }
+        waitTimeInfo();
+        return true;
     }
 
     public void startEvent() {
@@ -440,34 +459,9 @@ public class KrateiArena {
         }
     }
 
-    public void teleportToBattle(Player player) {
-        WorldPartition.assertOwner();
-        if (player != null) {
-            if (players.containsKey(player)) {
-                player.teleToLocation(
-                        getBattleLoc()
-                                .get(ClockBridge.random().nextInt(getBattleLoc().size())),
-                        true);
-            }
-        } else {
-            try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
-                for (Player pl : participants) {
-                    teleportToWaitingRoom(pl, false);
-                }
-            }
-        }
-    }
-
-    public void teleportToWaitingRoom(Player player, boolean restoreEffects) {
-        WorldPartition.assertOwner();
-        if (players.containsKey(player)) {
-            if (restoreEffects) {
-                respawnEffects(player);
-            }
-
-            player.teleToLocation(
-                    getWaitLoc().get(ClockBridge.random().nextInt(getWaitLoc().size())), true);
-        }
+    private void teleportToWaitingRoom(Player player) {
+        player.teleToLocation(
+                getWaitLoc().get(ClockBridge.random().nextInt(getWaitLoc().size())), true);
     }
 
     private void changeDoorStatus() {
@@ -660,11 +654,8 @@ public class KrateiArena {
         }
     }
 
-    public void waitTimeInfo() {
-        WorldPartition.assertOwner();
-        if (!players.isEmpty()) {
-            WorldPartition.loop().schedule(new MessageTask(10, 0), 0, TimeUnit.MILLISECONDS);
-        }
+    private void waitTimeInfo() {
+        WorldPartition.loop().schedule(new MessageTask(10, 0), 0, TimeUnit.MILLISECONDS);
     }
 
     @SingleWriter
@@ -730,8 +721,7 @@ public class KrateiArena {
         @Override
         public void run() {
             WorldPartition.assertOwner();
-            final KrateiCubePlayer entry = players.get(player);
-            if (battleNow && (entry != null) && entry.isInside() && (time > 0)) {
+            if (battleNow && players.containsKey(player) && (time > 0)) {
                 player.tell(MessageShown.builder(
                                 MessageKey.RESURRECTION_WILL_TAKE_PLACE_IN_THE_WAITING_ROOM_AFTER_S1_SECONDS)
                         .number(time)
@@ -741,11 +731,7 @@ public class KrateiArena {
                     WorldPartition.loop().schedule(new RespawnTask(player, time), 1000, TimeUnit.MILLISECONDS);
                 } else {
                     respawnEffects(player);
-                    player.teleToLocation(
-                            getWaitLoc()
-                                    .get(ClockBridge.random()
-                                            .nextInt(getWaitLoc().size())),
-                            true);
+                    teleportToWaitingRoom(player);
                 }
             }
         }

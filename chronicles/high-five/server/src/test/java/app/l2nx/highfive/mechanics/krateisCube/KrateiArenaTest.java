@@ -5,10 +5,10 @@
 package app.l2nx.highfive.mechanics.krateisCube;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -21,6 +21,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.RestartPoint;
 import app.l2nx.highfive.combat.RestartPoints;
@@ -29,16 +31,18 @@ import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.KrateiCube;
+import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,6 +76,12 @@ class KrateiArenaTest {
         managers.when(KrateisCubeManager::getInstance).thenReturn(mock(KrateisCubeManager.class));
     }
 
+    // The tests share a loop, and one of them counts its timers.
+    @AfterEach
+    void letTheCountdownToTheMatchEnd() {
+        passSeconds(11);
+    }
+
     @AfterEach
     void releaseSpawns() {
         managers.close();
@@ -98,12 +108,28 @@ class KrateiArenaTest {
         }
 
         @Test
+        void removePlayer_shouldTakeTheRegistrationBack_whileAMatchRuns() {
+            final Player next = player();
+            final KrateiArena arena = arenaWith(player(), player());
+
+            WorldLoopExtension.runInPass(() -> {
+                gather(arena);
+                arena.addRegisterPlayer(next);
+
+                assertThat(arena.removePlayer(next)).isTrue();
+
+                assertThat(KrateiCube.arenaOf(next)).isNull();
+                assertThat(arena.addRegisterPlayer(next)).isTrue();
+            });
+        }
+
+        @Test
         void removePlayer_shouldOpenTheWayToTownAgain_whenTheMatchHasStarted() {
             final AccessLevel access = mock(AccessLevel.class);
             when(access.allowFixedRes()).thenReturn(true);
             final Player player = fallen();
             when(player.getAccessLevel()).thenReturn(access);
-            final KrateiArena arena = arenaWith(player);
+            final KrateiArena arena = arenaWith(player, player());
 
             final Set<RestartPoint> actual;
             try (MockedStatic<Health> _ = mockStatic(Health.class)) {
@@ -131,7 +157,7 @@ class KrateiArenaTest {
                 final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, 40);
                 arena.addRegisterPlayer(player);
                 new KrateiCube().leaving(player);
-                return arena.isRegisterPlayer(player);
+                return arena.removePlayer(player);
             });
 
             assertThat(actual).isFalse();
@@ -139,43 +165,81 @@ class KrateiArenaTest {
     }
 
     @Nested
-    class GetPlayers {
+    class Gather {
         @Test
-        void getPlayers_shouldKeepTheRegistrationOrder() {
-            final List<Player> expected = new ArrayList<>();
-            for (int i = 0; i < 32; i++) {
-                expected.add(mock(Player.class));
-            }
+        void gather_shouldMakePlayersOfThoseRegistered_inTheOrderOfRegistration() {
+            final Player first = player();
+            final Player second = player();
+            final Player third = player();
+            final RecordingPort port = new RecordingPort();
+            when(third.getPort()).thenReturn(port);
+            final KrateiArena arena = arenaWith(first, second, third);
+            assertThat(isPlaying(arena, first)).isFalse();
 
-            final List<Player> actual = WorldLoopExtension.callInPass(() -> {
-                final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, 40);
-                expected.forEach(arena::addRegisterPlayer);
-                return List.copyOf(arena.getPlayers().keySet());
-            });
+            assertThat(tryToGather(arena)).isTrue();
+            passSeconds(1);
 
-            assertThat(actual).isEqualTo(expected);
+            assertThat(isPlaying(arena, first)).isTrue();
+            final InOrder order = inOrder(first, second, third);
+            order.verify(first).teleToLocation(WAITING, true);
+            order.verify(second).teleToLocation(WAITING, true);
+            order.verify(third).teleToLocation(WAITING, true);
+            assertThat(port.events())
+                    .contains(MessageShown.builder(MessageKey.THE_MATCH_WILL_START_IN_S1_SECOND_S)
+                            .number(10)
+                            .build());
         }
 
         @Test
-        void getPlayers_shouldReturnACopy_whenAPlayerLeavesAfterwards() {
-            final Player player = mock(Player.class);
+        void gather_shouldTakeWhoIsTooFarAwayOffTheList() {
+            final Player far = farAway();
+            final Player near = player();
+            final KrateiArena arena = arenaWith(far, near, player());
 
-            final Map<Player, KrateiCubePlayer> actual = WorldLoopExtension.callInPass(() -> {
-                final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, 40);
-                arena.addRegisterPlayer(player);
-                final Map<Player, KrateiCubePlayer> players = arena.getPlayers();
-                arena.removePlayer(player);
-                return players;
-            });
+            assertThat(tryToGather(arena)).isTrue();
 
-            assertThat(actual).containsOnlyKeys(player);
+            assertThat(isPlaying(arena, near)).isTrue();
+            assertThat(isPlaying(arena, far)).isFalse();
+            assertThat(arenaOf(far)).isNull();
+            verify(far, never()).teleToLocation(any(Location.class), anyBoolean());
         }
 
         @Test
-        void getPlayers_shouldBeReadOnly() {
-            assertThatThrownBy(() -> WorldLoopExtension.runInPass(() ->
-                            new KrateiArena(1, 0, 70, 85, 2, 40).getPlayers().clear()))
-                    .isInstanceOf(UnsupportedOperationException.class);
+        void gather_shouldKeepTheLastOneRegistered_whenNobodyElseHasCome() {
+            final Player far = farAway();
+            final Player near = player();
+            final KrateiArena arena = arenaWith(far, near);
+
+            assertThat(tryToGather(arena)).isFalse();
+
+            assertThat(arenaOf(far)).isNull();
+            assertThat(arenaOf(near)).isSameAs(arena);
+            assertThat(isPlaying(arena, near)).isFalse();
+            verify(near, never()).teleToLocation(any(Location.class), anyBoolean());
+        }
+
+        @Test
+        void gather_shouldLeaveEverybodyRegistered_whenTooFewAre() {
+            final Player far = farAway();
+            final KrateiArena arena = arenaWith(far);
+
+            assertThat(tryToGather(arena)).isFalse();
+
+            assertThat(arenaOf(far)).isSameAs(arena);
+        }
+
+        private static boolean isPlaying(KrateiArena arena, Player player) {
+            return WorldLoopExtension.<Boolean>callInPass(() -> arena.isPlaying(player));
+        }
+
+        private static KrateiArena arenaOf(Player player) {
+            return WorldLoopExtension.callInPass(() -> KrateiCube.arenaOf(player));
+        }
+
+        private static Player farAway() {
+            final Player player = player();
+            when(player.isInsideRadius3D(any(), anyInt())).thenReturn(false);
+            return player;
         }
     }
 
@@ -184,7 +248,7 @@ class KrateiArenaTest {
         @Test
         void endEvent_shouldRaiseTheFallenAndMoveThemOutForGood_whenTheCountdownStillRuns() {
             final Player fallen = fallen();
-            final KrateiArena arena = arenaWith(fallen);
+            final KrateiArena arena = arenaWith(fallen, player());
             WorldLoopExtension.runInPass(() -> {
                 gather(arena);
                 arena.setRespawnTask(fallen);
@@ -229,12 +293,67 @@ class KrateiArenaTest {
     }
 
     @Nested
+    class AddRegisterPlayer {
+        @Test
+        void addRegisterPlayer_shouldKeepTheRegistrationForTheNextMatch_whenTheRunningOneEnds() {
+            final Player playing = player();
+            final Player next = player();
+            final KrateiArena arena = arenaWith(playing, player());
+
+            WorldLoopExtension.runInPass(() -> {
+                gather(arena);
+                arena.addRegisterPlayer(next);
+                clearInvocations(next);
+                arena.endEvent();
+            });
+
+            verifyNoInteractions(next);
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(KrateiCube.arenaOf(next)).isSameAs(arena);
+                arena.addRegisterPlayer(playing);
+                gather(arena);
+            });
+            verify(next).teleToLocation(WAITING, true);
+        }
+
+        @Test
+        void addRegisterPlayer_shouldShowNothingOfTheRunningMatch() {
+            final RecordingPort shownToPlaying = new RecordingPort();
+            final RecordingPort shownToNext = new RecordingPort();
+            final Player playing = player();
+            when(playing.getPort()).thenReturn(shownToPlaying);
+            final Player next = player();
+            when(next.getPort()).thenReturn(shownToNext);
+            final KrateiArena arena = arenaWith(playing, player());
+
+            try (MockedStatic<Health> _ = mockStatic(Health.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    gather(arena);
+                    arena.startEvent();
+                    arena.addRegisterPlayer(next);
+                    arena.addPoints(playing, true);
+                });
+                WorldLoopExtension.passAfter(MATCH.minusSeconds(11));
+                passSeconds(11);
+            }
+
+            assertThat(shownToPlaying.events())
+                    .hasAtLeastOneElementOfType(MatchScoresShown.class)
+                    .contains(MessageShown.builder(MessageKey.THE_GAME_WILL_END_IN_S1_SECOND_S_2)
+                            .number(10)
+                            .build());
+            assertThat(shownToNext.events()).isEmpty();
+            verify(next, never()).tell(any(ViewEvent.class));
+        }
+    }
+
+    @Nested
     class SetRespawnTask {
         @ParameterizedTest(name = "started: {0}")
         @ValueSource(booleans = {false, true})
         void setRespawnTask_shouldRaiseThePlayerInTheWaitingRoom_whenTheArenaIsTakenByAMatch(boolean started) {
             final Player fallen = fallen();
-            final KrateiArena arena = arenaWith(fallen);
+            final KrateiArena arena = arenaWith(fallen, player());
 
             try (MockedStatic<Health> _ = mockStatic(Health.class)) {
                 WorldLoopExtension.runInPass(() -> {
@@ -257,9 +376,10 @@ class KrateiArenaTest {
         @Test
         void setRespawnTask_shouldLeaveThePlayerAlone_whenThePlayerHasLeftTheArena() {
             final Player fallen = fallen();
-            final KrateiArena arena = arenaWith(fallen);
+            final KrateiArena arena = arenaWith(fallen, player());
             WorldLoopExtension.runInPass(() -> {
                 gather(arena);
+                clearInvocations(fallen);
                 arena.setRespawnTask(fallen);
             });
             passSeconds(3);
@@ -273,7 +393,7 @@ class KrateiArenaTest {
         @Test
         void setRespawnTask_shouldLeaveThePlayerAlone_whenThePlayersAreNotGatheredYet() {
             final Player fallen = fallen();
-            final KrateiArena arena = arenaWith(fallen);
+            final KrateiArena arena = arenaWith(fallen, player());
 
             WorldLoopExtension.runInPass(() -> arena.setRespawnTask(fallen));
             passSeconds(30);
@@ -284,7 +404,7 @@ class KrateiArenaTest {
         @Test
         void setRespawnTask_shouldLeaveThePlayerAlone_whenThePlayerIsRegisteredForTheNextMatch() {
             final Player fallen = fallen();
-            final KrateiArena arena = arenaWith(fallen());
+            final KrateiArena arena = arenaWith(player(), player());
             WorldLoopExtension.runInPass(() -> {
                 gather(arena);
                 arena.addRegisterPlayer(fallen);
@@ -308,6 +428,7 @@ class KrateiArenaTest {
         params.set("doorRotationTime", 20);
         params.set("watcherRotationTime", 20);
         params.set("minPoints", 1);
+        params.set("pointPerPlayer", 10);
         return WorldLoopExtension.callInPass(() -> {
             final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, 40);
             arena.addParam(params);
@@ -319,15 +440,24 @@ class KrateiArenaTest {
     }
 
     private static void gather(KrateiArena arena) {
-        arena.getPlayers().values().forEach(player -> player.setIsInside(true));
-        arena.setIsBattleNow(true);
+        assertThat(arena.gather(mock(Npc.class))).isTrue();
+    }
+
+    private static boolean tryToGather(KrateiArena arena) {
+        return WorldLoopExtension.<Boolean>callInPass(() -> arena.gather(mock(Npc.class)));
     }
 
     private static Player fallen() {
+        final Player player = player();
+        when(player.isDead()).thenReturn(true);
+        return player;
+    }
+
+    private static Player player() {
         final Player player = mock(Player.class);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.getEffectList()).thenReturn(mock(EffectList.class));
-        when(player.isDead()).thenReturn(true);
+        when(player.isInsideRadius3D(any(), anyInt())).thenReturn(true);
         return player;
     }
 

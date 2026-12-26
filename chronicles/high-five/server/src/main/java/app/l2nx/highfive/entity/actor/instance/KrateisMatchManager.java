@@ -59,7 +59,7 @@ public class KrateisMatchManager extends Folk {
         WorldPartition.assertOwner();
         final KrateiArena arena = KrateisCubeManager.getInstance().getArenaId(getArenaId());
         if (command.startsWith("TeleToArena")) {
-            if ((arena != null) && arena.isRegisterPlayer(player)) {
+            if ((arena != null) && arena.isPlaying(player)) {
                 if (arena.isActiveNow()) {
                     player.teleToLocation(
                             arena.getBattleLoc()
@@ -75,7 +75,7 @@ public class KrateisMatchManager extends Folk {
                 player.teleToLocation(-70381, -70937, -1428, 0, true);
             }
         } else if (command.startsWith("TeleFromArena")) {
-            if ((arena != null) && arena.isRegisterPlayer(player)) {
+            if ((arena != null) && arena.isPlaying(player)) {
                 arena.removePlayer(player);
                 player.stopAllEffects();
                 player.tell(MatchLeft.INSTANCE);

@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.IXmlReader;
@@ -34,10 +33,8 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
-import app.l2nx.highfive.mechanics.krateisCube.KrateiCubePlayer;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiMsgType;
 import app.l2nx.highfive.mechanics.krateisCube.KrateisReward;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -47,9 +44,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -296,44 +291,8 @@ public class KrateisCubeManager implements IXmlReader {
 
         boolean isActive = false;
         for (KrateiArena arena : arenas.values()) {
-            if ((arena != null) && (arena.getPlayers().size() >= arena.getMinPlayers())) {
-                int count = 0;
-                final List<Player> invalidPlayers = new ArrayList<>();
-                for (KrateiCubePlayer pl : arena.getPlayers().values()) {
-                    if ((pl != null) && pl.isRegister()) {
-                        if (pl.getPlayer()
-                                .isInsideRadius3D(
-                                        manager, GameSettings.PARTY.get().range())) {
-                            pl.setIsInside(true);
-                            pl.setIsRegister(false);
-                            count++;
-                        } else {
-                            invalidPlayers.add(pl.getPlayer());
-                        }
-                    }
-                }
-
-                if (!invalidPlayers.isEmpty()) {
-                    for (Player pl : invalidPlayers) {
-                        arena.removePlayer(pl);
-                    }
-                }
-
-                invalidPlayers.clear();
-
-                if (count > 1) {
-                    arena.setIsBattleNow(true);
-                    arena.teleportToBattle(null);
-                    arena.waitTimeInfo();
-                    isActive = true;
-                } else {
-                    for (KrateiCubePlayer pl : arena.getPlayers().values()) {
-                        if ((pl != null) && pl.isInside()) {
-                            pl.setIsInside(false);
-                            pl.setIsRegister(true);
-                        }
-                    }
-                }
+            if (arena.gather(manager)) {
+                isActive = true;
             }
         }
 

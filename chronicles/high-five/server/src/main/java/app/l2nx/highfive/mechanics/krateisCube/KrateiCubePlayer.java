@@ -32,8 +32,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 @SingleWriter
 public class KrateiCubePlayer {
     private final Player player;
-    private boolean inside = false;
-    private boolean register = false;
     private int points = 0;
 
     public KrateiCubePlayer(Player player) {
@@ -45,29 +43,9 @@ public class KrateiCubePlayer {
         return player;
     }
 
-    public boolean isInside() {
-        WorldPartition.assertOwner();
-        return inside;
-    }
-
-    public boolean isRegister() {
-        WorldPartition.assertOwner();
-        return register;
-    }
-
     public int getPoints() {
         WorldPartition.assertOwner();
         return points;
-    }
-
-    public void setIsRegister(boolean value) {
-        WorldPartition.assertOwner();
-        register = value;
-    }
-
-    public void setIsInside(boolean value) {
-        WorldPartition.assertOwner();
-        inside = value;
     }
 
     public void addPoints(int points) {
