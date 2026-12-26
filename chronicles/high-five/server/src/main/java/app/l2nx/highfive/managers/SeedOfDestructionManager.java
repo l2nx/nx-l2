@@ -151,11 +151,13 @@ public class SeedOfDestructionManager {
             }
 
             saveData();
-            final Quest esQuest = ScriptManager.getInstance().getScript(ENERGY_SEEDS);
-            if (esQuest == null) {
-                log.warn("Missing EnergySeeds Quest!");
-            } else {
-                esQuest.notifyEvent("StartSoDAi", null, null);
+            if (soDState == 2) {
+                final Quest esQuest = ScriptManager.getInstance().getScript(ENERGY_SEEDS);
+                if (esQuest == null) {
+                    log.warn("Missing EnergySeeds Quest!");
+                } else {
+                    esQuest.notifyEvent("StartSoDAi", null, null);
+                }
             }
         }
     }
