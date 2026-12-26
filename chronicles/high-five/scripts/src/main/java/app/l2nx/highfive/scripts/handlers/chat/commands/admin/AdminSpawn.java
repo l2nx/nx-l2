@@ -123,7 +123,7 @@ public class AdminSpawn implements IAdminCommandHandler {
             case "admin_spawn", "admin_spawn_monster", "admin_spawn_once" ->
                 spawnByIdOrName(activeChar, command, arguments, !name.equals("admin_spawn_once"));
             case "admin_list_spawns", "admin_list_positions" ->
-                listSpawns(activeChar, command.split(" "), name.equals("admin_list_positions"));
+                listSpawns(activeChar, command.split(" +"), name.equals("admin_list_positions"));
             case "admin_topspawncount", "admin_top_spawn_count" -> showTopSpawnCount(activeChar, arguments);
             case "admin_circlespawn" -> spawnCircle(activeChar, arguments);
         }
@@ -313,6 +313,21 @@ public class AdminSpawn implements IAdminCommandHandler {
 
         activeChar.sendSysMessage("The count must be from 1 to " + MOST_AT_ONCE + ".");
         return true;
+    }
+
+    private static boolean refusesRaidBoss(Player activeChar, NpcTemplate template, int count) {
+        // TODO: check GrandBossManager too when a game master spawns a GrandBoss
+        if (RaidBossSpawnManager.getInstance().isDefined(template.getId())) {
+            activeChar.sendSysMessage("You cannot spawn another instance of " + template.getName() + ".");
+            return true;
+        }
+
+        if (template.isType("RaidBoss") && (count > 1)) {
+            activeChar.sendSysMessage("There can be only one " + template.getName() + ": the count must be 1.");
+            return true;
+        }
+
+        return false;
     }
 
     private void spawnAt(Player activeChar, StringTokenizer arguments) {
@@ -583,26 +598,25 @@ public class AdminSpawn implements IAdminCommandHandler {
                 spawn.setInstanceId(0);
             }
 
-            // TODO: check GrandBossSpawnManager too when a game master spawns a GrandBoss
-            if (RaidBossSpawnManager.getInstance().isDefined(spawn.getId())) {
-                activeChar.sendSysMessage("You cannot spawn another instance of " + template.getName() + ".");
-            } else {
-                if (template.isType("RaidBoss")) {
-                    spawn.setRespawnMinDelay(43200);
-                    spawn.setRespawnMaxDelay(129600);
-                    RaidBossSpawnManager.getInstance()
-                            .addNewSpawn(spawn, 0, template.getBaseHpMax(), template.getBaseMpMax());
-                } else if (!bring(spawn)) {
-                    activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
-                    return;
-                }
-
-                if (!permanent || (respawnTime <= 0)) {
-                    spawn.stopRespawn();
-                }
-
-                activeChar.sendSysMessage("Created " + template.getName() + " on " + target.getObjectId());
+            if (refusesRaidBoss(activeChar, template, mobCount)) {
+                return;
             }
+
+            if (template.isType("RaidBoss")) {
+                spawn.setRespawnMinDelay(43200);
+                spawn.setRespawnMaxDelay(129600);
+                RaidBossSpawnManager.getInstance()
+                        .addNewSpawn(spawn, 0, template.getBaseHpMax(), template.getBaseMpMax());
+            } else if (!bring(spawn)) {
+                activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
+                return;
+            }
+
+            if (!permanent || (respawnTime <= 0)) {
+                spawn.stopRespawn();
+            }
+
+            activeChar.sendSysMessage("Created " + template.getName() + " on " + target.getObjectId());
         } catch (Exception e) {
             activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
         }

@@ -712,14 +712,20 @@ class AdminSpawnTest {
         verify(player, never()).sendSysMessage(anyString());
     }
 
-    @Test
-    void spawn_shouldHandARaidBossToItsManager() {
+    private NpcTemplate raidBossTemplate() {
         final NpcTemplate boss = template(RAID_BOSS, "Greyclaw Kutus");
         when(boss.isType("RaidBoss")).thenReturn(true);
+        return boss;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"admin_spawn 25001", "admin_spawn 25001 1"})
+    void spawn_shouldHandARaidBossToItsManager(String command) {
+        final NpcTemplate boss = raidBossTemplate();
         when(boss.getBaseHpMax()).thenReturn(500f);
         when(boss.getBaseMpMax()).thenReturn(200f);
 
-        command("admin_spawn 25001");
+        command(command);
 
         final Spawn spawn = onlySpawn();
         verify(spawn).setRespawnMinDelay(43_200);
@@ -728,6 +734,18 @@ class AdminSpawnTest {
         verify(spawn, never()).init();
         verifyNoInteractions(spawnTable);
         verify(player).sendSysMessage("Created Greyclaw Kutus on 7");
+    }
+
+    @Test
+    void spawn_shouldRefuseSeveralOfARaidBoss() {
+        raidBossTemplate();
+
+        command("admin_spawn 25001 5");
+
+        verify(player).sendSysMessage("There can be only one Greyclaw Kutus: the count must be 1.");
+        verify(player, times(1)).sendSysMessage(anyString());
+        verify(raidBosses, never()).addNewSpawn(any(), anyLong(), anyDouble(), anyDouble());
+        verifyNoInteractions(spawnTable);
     }
 
     @Test
@@ -786,7 +804,9 @@ class AdminSpawnTest {
         "admin_list_spawns 20001, 1 2 3",
         "admin_list_spawns Gremlin, 1 2 3",
         "admin_list_spawns 20001 99999999999, 1 2 3",
-        "admin_list_positions 20001, 10 20 30"
+        "admin_list_positions 20001, 10 20 30",
+        "admin_list_spawns  20001, 1 2 3",
+        "admin_list_positions  20001, 10 20 30"
     })
     void listSpawns_shouldListThePlacesOfTheNpc(String command, String place) {
         aGremlinAwayFromItsSpawn_andASpawnWithoutOne();
@@ -817,7 +837,9 @@ class AdminSpawnTest {
         "admin_list_spawns 20001 1, 1, 2, 3",
         "admin_list_spawns Gremlin 2, 4, 5, 6",
         "admin_list_positions 20001 1, 10, 20, 30",
-        "admin_list_positions 20001 2, 4, 5, 6"
+        "admin_list_positions 20001 2, 4, 5, 6",
+        "admin_list_spawns  20001  1, 1, 2, 3",
+        "admin_list_positions  20001  1, 10, 20, 30"
     })
     void listSpawns_shouldTakeTheGameMasterThere_whenItGetsANumberOfTheList(String command, int x, int y, int z) {
         aGremlinAwayFromItsSpawn_andASpawnWithoutOne();
