@@ -86,7 +86,7 @@ public class TeleportHolder {
      * @return instance of {@link TeleportLocation} if found otherwise {@code null}
      */
     public TeleportLocation getLocation(int locationId) {
-        return locations.get(locationId);
+        return (locationId >= 0) && (locationId < locations.size()) ? locations.get(locationId) : null;
     }
 
     /**

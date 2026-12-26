@@ -56,6 +56,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -136,7 +137,11 @@ class TeleportHolderTest {
 
     /** @return whether the player has arrived */
     private boolean teleports(TeleportHolder list) {
-        WorldLoopExtension.runInPass(() -> list.doTeleport(player, gatekeeper, 0));
+        return teleports(list, 0);
+    }
+
+    private boolean teleports(TeleportHolder list, int place) {
+        WorldLoopExtension.runInPass(() -> list.doTeleport(player, gatekeeper, place));
         return mockingDetails(player).getInvocations().stream()
                 .anyMatch(call -> call.getMethod().getName().equals("teleToLocation"));
     }
@@ -224,6 +229,15 @@ class TeleportHolderTest {
         given.accept(this);
 
         assertThat(teleports(listOf(TeleportType.NORMAL, Inventory.ADENA_ID, PRICE)))
+                .isFalse();
+
+        assertThat(count(Inventory.ADENA_ID)).isEqualTo(10_000);
+    }
+
+    @ParameterizedTest(name = "place {0}")
+    @ValueSource(ints = {-1, 1})
+    void teleport_shouldTakeNothing_whenTheListDoesNotHaveThePlace(int place) {
+        assertThat(teleports(listOf(TeleportType.NORMAL, Inventory.ADENA_ID, PRICE), place))
                 .isFalse();
 
         assertThat(count(Inventory.ADENA_ID)).isEqualTo(10_000);
