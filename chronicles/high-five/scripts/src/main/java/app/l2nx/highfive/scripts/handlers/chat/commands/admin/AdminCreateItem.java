@@ -103,11 +103,9 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 if (st.countTokens() == 2) {
                     final String name = st.nextToken();
                     final int idval = getCoinId(name);
-                    if (idval > 0) {
-                        final String num = st.nextToken();
-                        final long numval = Long.parseLong(num);
-                        createItem(activeChar, activeChar, idval, numval);
-                    }
+                    final String num = st.nextToken();
+                    final long numval = Long.parseLong(num);
+                    createItem(activeChar, activeChar, idval, numval);
                 } else if (st.countTokens() == 1) {
                     final String name = st.nextToken();
                     final int idval = getCoinId(name);

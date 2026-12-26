@@ -204,6 +204,17 @@ class AdminCreateItemTest {
             assertThat(given).isEmpty();
         }
 
+        @Test
+        void onCommand_shouldTellThatTheItemDoesNotExistAndGiveNothing_whenTheCoinWithACountIsUnknown() {
+            final List<Item> actual = WorldLoopExtension.callInPass(() -> {
+                new AdminCreateItem().onCommand("admin_create_coin doubloon 10", master);
+                return List.copyOf(master.getInventory().getItems());
+            });
+
+            verify(master).sendSysMessage("This item doesn't exist.");
+            assertThat(actual).isEmpty();
+        }
+
         @ParameterizedTest(name = "[{0}]")
         @ValueSource(
                 strings = {
