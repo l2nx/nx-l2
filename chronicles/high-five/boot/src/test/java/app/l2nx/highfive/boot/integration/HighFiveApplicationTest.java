@@ -48,23 +48,21 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import jdk.jfr.Event;
-import jdk.jfr.Name;
 import jdk.jfr.Recording;
 import jdk.jfr.consumer.RecordedClass;
 import jdk.jfr.consumer.RecordedEvent;
-import jdk.jfr.consumer.RecordedMethod;
 import jdk.jfr.consumer.RecordingFile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -89,76 +87,64 @@ class HighFiveApplicationTest extends HighFiveServerTest {
         (byte) 0xC8, (byte) 0x27, (byte) 0x93, (byte) 0x01, (byte) 0xA1, (byte) 0x6C, (byte) 0x31, (byte) 0x97
     };
 
-    static {
-        FirstEntry.watchClasses();
-    }
-
     /** Before every other test: whoever comes first pays for what the start of the server left out. */
     @Nested
     @Order(0)
     class FirstEntry {
         private static final Duration HEAVY = Duration.ofMillis(20);
 
-        private static final Recording CLASSES = new Recording();
-
         @Autowired
         UnconnectedClients clients;
 
-        // Before the server starts: one class that failed to initialize, and the JVM refuses to watch any of those
-        // there are.
-        static void watchClasses() {
-            try {
-                Class.forName(Proof.class.getName(), false, FirstEntry.class.getClassLoader());
-            } catch (ClassNotFoundException e) {
-                throw new IllegalStateException(e);
-            }
-            CLASSES.enable("jdk.MethodTrace")
-                    .with("filter", "::<clinit>")
-                    .withThreshold(HEAVY)
-                    .withoutStackTrace();
-            CLASSES.start();
-        }
-
         @Test
-        void enter_shouldInitializeNoHeavyClass_onAClientOfAnyProtocol(@TempDir Path directory) throws Exception {
-            final Path file = directory.resolve("classes.jfr");
+        void enter_shouldInitializeNoHeavyClass_onAClientOfAnyProtocol() {
             final List<Player> players = onLoop(() ->
                     clients.ofEachProtocol().stream().map(FirstEntry::playerOf).toList());
-            try (CLASSES) {
-                final boolean entered = onLoop(() -> {
-                    new Opened().commit();
-                    players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
-                    final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
-                    players.forEach(Player::leaveWorld);
-                    Proof.use();
-                    return all;
-                });
-                assertThat(entered).isTrue();
-                CLASSES.dump(file);
-            }
+            final CompletableFuture<Thread> opened = new CompletableFuture<>();
+            final CompletableFuture<Boolean> entered = CompletableFuture.supplyAsync(() -> onLoop(() -> {
+                opened.complete(Thread.currentThread());
+                players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
+                final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
+                players.forEach(Player::leaveWorld);
+                Proof.use();
+                return all;
+            }));
 
-            final List<RecordedEvent> events = RecordingFile.readAllEvents(file);
-            // By the clock of the recording: the whole entry takes less than 0.1 s, so another clock must not judge it.
-            final Optional<Instant> opened = events.stream()
-                    .filter(event -> event.getEventType().getName().equals(Opened.NAME))
-                    .map(RecordedEvent::getStartTime)
-                    .findFirst();
-            final List<String> initialized = opened.stream()
-                    .flatMap(since -> events.stream()
-                            .filter(event -> event.getEventType().getName().equals("jdk.MethodTrace"))
-                            .filter(event -> event.getStartTime().isAfter(since)))
-                    .filter(event -> event.getThread().getJavaName().equals("l2nx-loop-world"))
-                    .map(event ->
-                            event.<RecordedMethod>getValue("method").getType().getName())
+            final Map<String, Duration> initialized =
+                    initializersOn(opened.orTimeout(2, TimeUnit.MINUTES).join(), entered);
+
+            assertThat(entered.join()).isTrue();
+            final List<String> heavy = initialized.entrySet().stream()
+                    .filter(initializer -> initializer.getValue().compareTo(HEAVY) >= 0)
+                    .map(Map.Entry::getKey)
                     .toList();
-            assertThat(initialized)
-                    .as(
-                            "the watch has seen nothing, not even its own heavy class: %d events, the mark of the entry %s",
-                            events.size(), opened)
+            assertThat(heavy)
+                    .as("the watch has not seen its own heavy class, only %s", initialized)
                     .contains(Proof.class.getName());
-            assertThat(initialized)
-                    .as("heavy classes the first players had to wait for")
+            assertThat(heavy)
+                    .as("heavy classes the first players had to wait for, of %s", initialized)
                     .containsExactly(Proof.class.getName());
+        }
+
+        /**
+         * How long each static initializer stayed on the stack of the thread while it did the work. Looked at from outside
+         * and not traced by JFR ({@code jdk.MethodTrace}): that rewrites the classes of the whole JVM, and with it JDK
+         * 25.0.2 did not find a field that is there ({@code NoSuchFieldError}), so that the server did not start.
+         */
+        private static Map<String, Duration> initializersOn(Thread thread, Future<?> work) {
+            final Map<String, Long> since = new HashMap<>();
+            final Map<String, Duration> lasted = new HashMap<>();
+            while (!work.isDone()) {
+                final long now = System.nanoTime();
+                for (StackTraceElement frame : thread.getStackTrace()) {
+                    if (frame.getMethodName().equals("<clinit>")) {
+                        final long start = since.computeIfAbsent(frame.getClassName(), name -> now);
+                        lasted.put(frame.getClassName(), Duration.ofNanos(now - start));
+                    }
+                }
+                LockSupport.parkNanos(Duration.ofMillis(1).toNanos());
+            }
+            return lasted;
         }
 
         static Player playerOf(GameClient client) {
@@ -170,16 +156,10 @@ class HighFiveApplicationTest extends HighFiveServerTest {
             return player;
         }
 
-        /** The begin of the entry in the recording itself. */
-        @Name(Opened.NAME)
-        private static final class Opened extends Event {
-            static final String NAME = "l2nx.test.Opened";
-        }
-
-        /** Heavy on purpose: without it in the recording the test would see nothing. */
+        /** Heavy on purpose: a watch that does not see it sees nothing. */
         private static final class Proof {
             static {
-                final long end = System.nanoTime() + HEAVY.multipliedBy(2).toNanos();
+                final long end = System.nanoTime() + HEAVY.multipliedBy(5).toNanos();
                 while (System.nanoTime() < end) {
                     Thread.onSpinWait();
                 }
