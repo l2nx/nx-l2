@@ -210,6 +210,8 @@ public class Trap extends Npc {
     @Override
     public boolean deleteMe() {
         WorldPartition.assertOwner();
+        stopLookingAround();
+
         if (owner != null) {
             owner.setTrap(null);
             owner = null;
@@ -328,10 +330,7 @@ public class Trap extends Npc {
 
     public void triggerTrap(Creature target) {
         WorldPartition.assertOwner();
-        if (trapTask != null) {
-            trapTask.cancel(true);
-            trapTask = null;
-        }
+        stopLookingAround();
 
         triggered = true;
         broadcastInfo();
@@ -354,10 +353,7 @@ public class Trap extends Npc {
 
     public void unSummon() {
         WorldPartition.assertOwner();
-        if (trapTask != null) {
-            trapTask.cancel(true);
-            trapTask = null;
-        }
+        stopLookingAround();
 
         if (owner != null) {
             owner.setTrap(null);
@@ -367,6 +363,13 @@ public class Trap extends Npc {
         if (isSpawned() && !isDead()) {
             ZoneManager.getInstance().getRegion(this).removeFromZones(this);
             deleteMe();
+        }
+    }
+
+    private void stopLookingAround() {
+        if (trapTask != null) {
+            trapTask.cancel(true);
+            trapTask = null;
         }
     }
 
