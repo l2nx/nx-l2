@@ -640,7 +640,9 @@ public class TerritoryWarManager implements Siegable {
             return interrupted.ruins();
         }
         return twInProgress
-                ? gates().filter(Door::isDead)
+                ? territoryList.values().stream()
+                        .flatMap(TerritoryWarManager::gatesOf)
+                        .filter(Door::isDead)
                         .map(door ->
                                 TerritoryWarRuin.builder().doorId(door.getId()).build())
                         .toList()
@@ -675,10 +677,11 @@ public class TerritoryWarManager implements Siegable {
                 .build();
     }
 
-    private static Stream<Door> gates() {
+    private static Stream<Door> gatesOf(Territory territory) {
+        final Castle castle = CastleManager.getInstance().getCastleById(territory.getCastleId());
+        final Fort fort = FortManager.getInstance().getFortById(territory.getFortId());
         return Stream.concat(
-                CastleManager.getInstance().getCastles().stream().flatMap(castle -> castle.getDoors().stream()),
-                FortManager.getInstance().getForts().stream().flatMap(fort -> fort.getDoors().stream()));
+                castle.getDoors().stream(), Stream.ofNullable(fort).flatMap(own -> own.getDoors().stream()));
     }
 
     /** A mercenary whose character is no longer stored has no row. */
@@ -866,7 +869,7 @@ public class TerritoryWarManager implements Siegable {
 
         final InterruptedWar goesOn = interrupted;
         interrupted = null;
-        if (activeTerritoryList.size() < 2) {
+        if ((goesOn == null) && (activeTerritoryList.size() < 2)) {
             return;
         }
 
@@ -952,12 +955,15 @@ public class TerritoryWarManager implements Siegable {
         }
     }
 
-    /** Damage is not stored: what had fallen falls again, what was only damaged is whole. */
+    /**
+     * Damage is not stored: what had fallen falls again, what was only damaged is whole. A territory that lost its owner
+     * before the restart is left out: the end of the war would not repair its castle.
+     */
     private void restore(InterruptedWar war) {
         final Set<Integer> fallen =
                 war.ruins().stream().map(TerritoryWarRuin::doorId).collect(Collectors.toSet());
-        gates().filter(door -> fallen.contains(door.getId())).forEach(Door::destroy);
-        for (Territory territory : territoryList.values()) {
+        for (Territory territory : atWar) {
+            gatesOf(territory).filter(door -> fallen.contains(door.getId())).forEach(Door::destroy);
             if (territory.catapultDestroyed) {
                 territoryCatapultDestroyed(territory.getCastleId());
             }
@@ -1087,10 +1093,13 @@ public class TerritoryWarManager implements Siegable {
 
         clanFlags.clear();
 
-        registered = new TerritoryRegistrations();
-
-        setNextTWDate();
+        planTheNextWar();
         World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_ENDED));
+    }
+
+    private void planTheNextWar() {
+        registered = new TerritoryRegistrations();
+        setNextTWDate();
     }
 
     public void setNextTWDate() {
@@ -1108,7 +1117,8 @@ public class TerritoryWarManager implements Siegable {
             cal.set(Calendar.HOUR_OF_DAY, hasOwnedCastle ? 20 : 22);
             cal.set(Calendar.MINUTE, 0);
             cal.set(Calendar.SECOND, 0);
-            if (cal.before(ClockBridge.calendar())) {
+            cal.set(Calendar.MILLISECOND, 0);
+            if (!cal.after(ClockBridge.calendar())) {
                 cal.add(Calendar.WEEK_OF_YEAR, 2);
             }
         }
@@ -1204,18 +1214,26 @@ public class TerritoryWarManager implements Siegable {
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining + settings.length().toMillis()) > 0) {
-                    fighting = registered;
-                    registrationOver = true;
-                    startTerritoryWar();
-                    scheduledEndTWTask =
-                            WorldPartition.loop().schedule(new ScheduleEndTWTask(), 1000, TimeUnit.MILLISECONDS);
-                    scheduledRewardOnlineTask = WorldPartition.loop()
-                            .scheduleAtFixedRate(new RewardOnlineParticipants(), 60000, 60000, TimeUnit.MILLISECONDS);
+                    beginOrPlanTheNext();
                 }
             } catch (Exception e) {
                 log.error("", e);
             }
         }
+    }
+
+    private void beginOrPlanTheNext() {
+        fighting = registered;
+        registrationOver = true;
+        startTerritoryWar();
+        if (!twInProgress) {
+            fighting = null;
+            planTheNextWar();
+            return;
+        }
+        scheduledEndTWTask = WorldPartition.loop().schedule(new ScheduleEndTWTask(), 1000, TimeUnit.MILLISECONDS);
+        scheduledRewardOnlineTask = WorldPartition.loop()
+                .scheduleAtFixedRate(new RewardOnlineParticipants(), 60000, 60000, TimeUnit.MILLISECONDS);
     }
 
     private class ScheduleEndTWTask implements Runnable {

@@ -29,7 +29,10 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -55,19 +58,28 @@ import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
+import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import app.l2nx.highfive.territory.model.WarPoints;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -105,6 +117,30 @@ class TerritoryWarManagerTest {
                 mock(TerritoryWarHeadquartersRepository.class),
                 mock(JdbcAggregateOperations.class),
                 Setting.of(TerritoryWarSettings.class).get());
+    }
+
+    @AfterEach
+    void stopItsTimers() {
+        // The loop is that of all tests here: a war left planned would begin in one of the next.
+        Stream.of(manager.scheduledStartTWTask, manager.scheduledEndTWTask, manager.scheduledRewardOnlineTask)
+                .filter(Objects::nonNull)
+                .forEach(task -> task.cancel(false));
+    }
+
+    private void goDownInTheWarOf(Instant began) {
+        goDownInTheWarOf(began, List.of());
+    }
+
+    private void goDownInTheWarOf(Instant began, List<TerritoryWarRuin> ruins) {
+        ReflectionTestUtils.setField(manager, "lastWar", began);
+        ReflectionTestUtils.setField(
+                manager,
+                "interrupted",
+                InterruptedWar.builder().ruins(ruins).headquarters(List.of()).build());
+    }
+
+    private static Instant now() {
+        return Instant.ofEpochMilli(WorldLoopExtension.callInPass(ClockBridge::wallMillis));
     }
 
     private static Player fighter(int objectId, Clan clan) {
@@ -310,14 +346,15 @@ class TerritoryWarManagerTest {
 
     @Nested
     class CalcReward {
-        private static final Instant WAR = WorldLoopExtension.WALL_START.minus(Duration.ofHours(1));
         private static final int TERRITORY = CASTLE_ID + 80;
+
+        private final Instant war = now().minus(Duration.ofHours(1));
 
         private final Player fighter = mock(Player.class);
 
         @BeforeEach
         void endAWar() {
-            lastWarBeganAt(WAR);
+            lastWarBeganAt(war);
             final Int2ObjectMap<Territory> territories =
                     (Int2ObjectMap<Territory>) ReflectionTestUtils.getField(manager, "territoryList");
             WorldLoopExtension.runInPass(() -> {
@@ -330,7 +367,7 @@ class TerritoryWarManagerTest {
                 WarPoints.KEY.attach(
                         fighter,
                         WarPoints.builder()
-                                .warStartedAt(WAR)
+                                .warStartedAt(war)
                                 .territoryId(TERRITORY)
                                 .playerKills(60)
                                 .quests(1)
@@ -359,34 +396,28 @@ class TerritoryWarManagerTest {
         @Test
         void calcReward_shouldCountWhatWasDoneBefore_whenTheServerStartsAgainInTheMiddleOfAWar() {
             final int[] before = reward();
-            ReflectionTestUtils.setField(
-                    manager,
-                    "interrupted",
-                    InterruptedWar.builder()
-                            .ruins(List.of())
-                            .headquarters(List.of())
-                            .build());
+            goDownInTheWarOf(war);
 
             WorldLoopExtension.runInPass(manager::takeUp);
 
             assertThat(WorldLoopExtension.callInPass(manager::getTWStartTimeInMillis))
-                    .isEqualTo(WAR.toEpochMilli());
+                    .isEqualTo(war.toEpochMilli());
             assertThat(reward()).isEqualTo(before);
         }
 
         @Test
         void takeUp_shouldBeginLate_whenTheServerWasDownAtTheHourOfTheWar() {
-            ReflectionTestUtils.setField(manager, "nextWar", WAR);
+            ReflectionTestUtils.setField(manager, "nextWar", war);
 
             WorldLoopExtension.runInPass(manager::takeUp);
 
             assertThat(WorldLoopExtension.callInPass(manager::getTWStartTimeInMillis))
-                    .isEqualTo(WAR.toEpochMilli());
+                    .isEqualTo(war.toEpochMilli());
         }
 
         @Test
         void calcReward_shouldGiveNothing_forAnEarlierWar() {
-            lastWarBeganAt(WAR.plus(Duration.ofDays(14)));
+            lastWarBeganAt(war.plus(Duration.ofDays(14)));
 
             assertThat(reward()).containsExactly(0, 0);
         }
@@ -407,16 +438,9 @@ class TerritoryWarManagerTest {
         private final Player fighter = fighter(1, mock(Clan.class));
 
         private void startAfterAMissedWar(Duration untilTheNextWar) {
-            final Instant now = Instant.ofEpochMilli(WorldLoopExtension.callInPass(ClockBridge::wallMillis));
-            ReflectionTestUtils.setField(manager, "lastWar", now.minus(Duration.ofDays(14)));
+            final Instant now = now();
             ReflectionTestUtils.setField(manager, "nextWar", now.plus(untilTheNextWar));
-            ReflectionTestUtils.setField(
-                    manager,
-                    "interrupted",
-                    InterruptedWar.builder()
-                            .ruins(List.of())
-                            .headquarters(List.of())
-                            .build());
+            goDownInTheWarOf(now.minus(Duration.ofDays(14)));
             WorldLoopExtension.runInPass(() -> {
                 manager.registerClan(CASTLE_ID, fighter.getClan());
                 manager.takeUp();
@@ -610,15 +634,21 @@ class TerritoryWarManagerTest {
         }
 
         private void playAWar(Runnable course) {
+            withManagers(() -> {
+                WorldLoopExtension.runInPass(manager::startTerritoryWar);
+                WorldLoopExtension.runInPass(course);
+                WorldLoopExtension.runInPass(manager::endTerritoryWar);
+            });
+        }
+
+        private void withManagers(Runnable body) {
             try (MockedStatic<CastleManager> castleManager = mockStatic(CastleManager.class);
                     MockedStatic<FortManager> fortManager = mockStatic(FortManager.class);
                     MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
                 castleManager.when(CastleManager::getInstance).thenReturn(castles);
                 fortManager.when(FortManager::getInstance).thenReturn(forts);
                 scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
-                WorldLoopExtension.runInPass(manager::startTerritoryWar);
-                WorldLoopExtension.runInPass(course);
-                WorldLoopExtension.runInPass(manager::endTerritoryWar);
+                body.run();
             }
         }
 
@@ -743,6 +773,157 @@ class TerritoryWarManagerTest {
             });
 
             verify(newer).deleteMe();
+        }
+
+        @Nested
+        class AtItsHour {
+            private static final Duration LENGTH = Duration.ofHours(2);
+            private static final Duration STEP = Duration.ofSeconds(10);
+
+            private final List<MessageKey> told = new ArrayList<>();
+
+            @BeforeEach
+            void listen() {
+                when(castles.hasOwnedCastle()).thenReturn(true);
+                doAnswer(call -> told.add(call.<MessageShown>getArgument(0).key()))
+                        .when(manager)
+                        .announceToParticipants(any(), anyInt(), anyInt());
+            }
+
+            private void listening(Runnable body) {
+                withManagers(() -> {
+                    try (MockedStatic<World> world = mockStatic(World.class)) {
+                        world.when(() -> World.broadcastToAllOnlinePlayers(any(MessageShown.class)))
+                                .thenAnswer(call -> told.add(
+                                        call.<MessageShown>getArgument(0).key()));
+                        body.run();
+                    }
+                });
+            }
+
+            private Instant reachTheUsualHour(Duration late) {
+                final Duration ahead = Duration.ofSeconds(30);
+                final ZonedDateTime saturday =
+                        now().atZone(ZoneOffset.UTC).plusDays(1).with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY));
+                final Instant hour =
+                        saturday.truncatedTo(ChronoUnit.DAYS).withHour(20).toInstant();
+                WorldLoopExtension.passAfter(Duration.between(now(), hour.minus(ahead)));
+                WorldLoopExtension.runInPass(() -> manager.planWar(hour.toEpochMilli()));
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                WorldLoopExtension.passAfter(ahead.minusSeconds(1).plus(late));
+                return hour;
+            }
+
+            private void passThrough(Duration time) {
+                for (Duration left = time; left.isPositive(); left = left.minus(STEP)) {
+                    WorldLoopExtension.passAfter(STEP);
+                }
+            }
+
+            private boolean isWarOn() {
+                return WorldLoopExtension.callInPass(manager::isTWInProgress);
+            }
+
+            @ParameterizedTest
+            @ValueSource(longs = {0, 1})
+            void startTask_shouldPlanTheNextWarAndEndNothing_whenOnlyOneCastleHasAnOwner(long millisLate) {
+                WorldLoopExtension.runInPass(() -> {
+                    dissolveOwner(OTHER_CASTLE_ID);
+                    manager.registerClan(CASTLE_WITHOUT_OWNER_ID, mock(Clan.class));
+                });
+
+                listening(() -> {
+                    final Instant hour = reachTheUsualHour(Duration.ofMillis(millisLate));
+
+                    WorldLoopExtension.runInPass(() -> {
+                        assertThat(manager.isTWInProgress()).isFalse();
+                        assertThat(manager.isTWChannelOpen()).isFalse();
+                        assertThat(manager.getRegisteredClans(CASTLE_WITHOUT_OWNER_ID))
+                                .isEmpty();
+                        assertThat(Instant.ofEpochMilli(manager.getTWStartTimeInMillis()))
+                                .isEqualTo(hour.plus(Duration.ofDays(14)));
+                    });
+                    passThrough(LENGTH.plus(STEP));
+                });
+
+                assertThat(told).containsExactly(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_1_MINUTE);
+            }
+
+            @Test
+            void startTask_shouldCountDownToTheEnd_whenTwoCastlesHaveAnOwner() {
+                listening(() -> {
+                    reachTheUsualHour(Duration.ZERO);
+                    passThrough(LENGTH.minus(STEP));
+                    assertThat(isWarOn()).isTrue();
+
+                    passThrough(STEP);
+                    assertThat(isWarOn()).isFalse();
+                });
+
+                assertThat(told)
+                        .containsExactly(
+                                MessageKey.THE_TERRITORY_WAR_BEGINS_IN_1_MINUTE,
+                                MessageKey.TERRITORY_WAR_HAS_BEGUN,
+                                MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S,
+                                MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S,
+                                MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S,
+                                MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S,
+                                MessageKey.S1_SECOND_S_TO_THE_END_OF_TERRITORY_WAR,
+                                MessageKey.TERRITORY_WAR_HAS_ENDED);
+            }
+
+            @Test
+            void takeUp_shouldGoOnWithTheWarUntilItsHour_whenOneCastleIsLeft() {
+                final Duration played = Duration.ofHours(1);
+                goDownInTheWarOf(now().minus(played));
+                WorldLoopExtension.runInPass(() -> dissolveOwner(OTHER_CASTLE_ID));
+
+                listening(() -> {
+                    WorldLoopExtension.runInPass(manager::takeUp);
+                    passThrough(LENGTH.minus(played).minus(STEP));
+                    assertThat(isWarOn()).isTrue();
+                    WorldLoopExtension.runInPass(() -> assertZones(CASTLE_ID, true, manager));
+
+                    passThrough(STEP);
+                    assertThat(isWarOn()).isFalse();
+                });
+
+                assertThat(told)
+                        .startsWith(MessageKey.TERRITORY_WAR_HAS_BEGUN)
+                        .endsWith(MessageKey.TERRITORY_WAR_HAS_ENDED);
+            }
+
+            @Test
+            void takeUp_shouldLeaveTheGatesOfACastleThatLostItsOwnerWhole_whenTheyHadFallenInTheWar() {
+                final Door gateAtWar = gateOf(CASTLE_ID, 1);
+                final Door gateWithoutOwner = gateOf(OTHER_CASTLE_ID, 2);
+                goDownInTheWarOf(
+                        now().minus(Duration.ofHours(1)), List.of(new TerritoryWarRuin(1), new TerritoryWarRuin(2)));
+                WorldLoopExtension.runInPass(() -> {
+                    ReflectionTestUtils.setField(manager.getTerritory(OTHER_CASTLE_ID), "catapultDestroyed", true);
+                    dissolveOwner(OTHER_CASTLE_ID);
+                });
+
+                listening(() -> {
+                    try (MockedStatic<Doors> doors = mockStatic(Doors.class)) {
+                        WorldLoopExtension.runInPass(manager::takeUp);
+                        passThrough(STEP);
+
+                        assertThat(isWarOn()).isTrue();
+                        verify(gateAtWar).destroy();
+                        verify(gateWithoutOwner, never()).destroy();
+                        doors.verify(() -> Doors.open(gateWithoutOwner), never());
+                    }
+                });
+            }
+
+            private Door gateOf(int castleId, int doorId) {
+                final Door gate = mock(Door.class);
+                when(gate.getId()).thenReturn(doorId);
+                final Castle castle = castles.getCastleById(castleId);
+                when(castle.getDoors()).thenReturn(List.of(gate));
+                return gate;
+            }
         }
     }
 
