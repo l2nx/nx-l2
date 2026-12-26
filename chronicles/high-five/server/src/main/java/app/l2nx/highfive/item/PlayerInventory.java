@@ -230,8 +230,8 @@ public class PlayerInventory extends Inventory {
                 adenaInstance = addedItem;
             }
 
-            if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, owner)) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(owner, addedItem), owner);
+            if (actor != null) {
+                tellOfReceipt(addedItem);
             }
         }
 
@@ -247,12 +247,25 @@ public class PlayerInventory extends Inventory {
                 adenaInstance = item;
             }
 
-            if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, owner)) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(owner, item), owner);
+            if (actor != null) {
+                tellOfReceipt(item);
             }
         }
 
         return item;
+    }
+
+    @Override
+    public void addCommitted(Item item) {
+        WorldPartition.assertOwner();
+        super.addCommitted(item);
+        tellOfReceipt(item);
+    }
+
+    private void tellOfReceipt(Item item) {
+        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, owner)) {
+            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(owner, item), owner);
+        }
     }
 
     @Override

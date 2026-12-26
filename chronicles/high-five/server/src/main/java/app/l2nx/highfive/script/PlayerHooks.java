@@ -60,8 +60,8 @@ public final class PlayerHooks {
     }
 
     /**
-     * In the pass after it, so the item may be gone again. Not told of a transfer into a stack already held, of an item added
-     * without an actor, and of what a committed transaction brings, as from a mail.
+     * In the pass after it, so the item may be gone again. Not told of an item that joins a stack already held by a
+     * transfer or a committed transaction (as from a mail), nor of one {@code addItem} takes in without an actor.
      */
     public PlayerHooks itemReceived(BiConsumer<Player, Item> handler) {
         on.listenToPlayers(

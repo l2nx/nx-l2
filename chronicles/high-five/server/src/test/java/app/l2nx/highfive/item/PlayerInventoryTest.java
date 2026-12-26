@@ -32,6 +32,10 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenersContainer;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -287,6 +291,70 @@ class PlayerInventoryTest {
             });
 
             assertThat(actual).isEqualTo(70);
+        }
+    }
+
+    @Nested
+    class Receipt {
+        private final Player owner = mock(Player.class);
+        private final PlayerInventory inventory = new PlayerInventory(owner);
+        private final EventDispatcher events = mock(EventDispatcher.class);
+
+        @BeforeEach
+        void somebodyListens() {
+            when(events.hasListener(EventType.ON_PLAYER_ITEM_ADD, owner)).thenReturn(true);
+        }
+
+        @Test
+        void addCommitted_shouldTellTheListenersOnce() {
+            whileListening(() -> {
+                final Item received = item(ring);
+
+                inventory.addCommitted(received);
+
+                verify(events).notifyEventAsync(new OnPlayerItemAdd(owner, received), owner);
+            });
+        }
+
+        @Test
+        void addItem_shouldTellTheListenersOnce_whenItHasAnActor() {
+            whileListening(() -> {
+                final Item received = item(ring);
+
+                inventory.addItem(ItemProcessType.TRANSFER, received, owner, null);
+
+                verify(events).notifyEventAsync(new OnPlayerItemAdd(owner, received), owner);
+            });
+        }
+
+        @Test
+        void restore_shouldNotTellTheListeners() {
+            final ItemEntity stored = ItemEntity.builder()
+                    .id(EntityIds.next())
+                    .itemTemplateId(RING_ID)
+                    .count(1)
+                    .location(ItemLocation.INVENTORY)
+                    .locationSlot(0)
+                    .build();
+            final ItemData data = mock(ItemData.class);
+            when(data.getTemplate(RING_ID)).thenReturn(ring);
+
+            try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
+                itemData.when(ItemData::getInstance).thenReturn(data);
+                whileListening(() -> {
+                    inventory.restore(List.of(stored));
+                    assertThat(inventory.getInventoryItemCount(RING_ID, -1)).isOne();
+                });
+            }
+
+            verify(events, never()).notifyEventAsync(any(), any(ListenersContainer.class));
+        }
+
+        private void whileListening(Runnable change) {
+            try (MockedStatic<EventDispatcher> dispatcher = mockStatic(EventDispatcher.class)) {
+                dispatcher.when(EventDispatcher::getInstance).thenReturn(events);
+                WorldLoopExtension.runInPass(change::run);
+            }
         }
     }
 
