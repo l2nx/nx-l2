@@ -63,6 +63,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.Cooldowns;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -96,6 +97,10 @@ public class Duel {
 
     // Everybody who waits for the start: who agreed, though some leave their party until then, and who joined since.
     private final Set<Player> waiting = new LinkedHashSet<>();
+
+    // The last blow took their skills and their regeneration. A fallen member of the winners is a winner too.
+    private final Set<Player> frozen = new ReferenceOpenHashSet<>();
+
     private boolean relationsDue;
     private final Party partyA;
     private final Party partyB;
@@ -458,10 +463,18 @@ public class Duel {
     }
 
     private void letGo(Player player) {
-        if (Duels.end(player, id)) {
+        Duels.end(player, id);
+        if (frozen.remove(player)) {
             Cooldowns.turnSkillsOn(player);
             player.getStatus().startHpMpRegeneration();
         }
+    }
+
+    /** The duel is over for this player, before its ordinary end. */
+    private void dismiss(Player player) {
+        letGo(player);
+        Teams.set(player, Team.NONE);
+        player.tell(new DuelEnded(partyDuel));
     }
 
     private void release(Player player) {
@@ -846,9 +859,13 @@ public class Duel {
         return DuelResult.CONTINUE;
     }
 
+    private boolean isDecided() {
+        return (surrenderRequest != 0) || finished || Duels.isWinner(playerA) || Duels.isWinner(playerB);
+    }
+
     public void doSurrender(Player player) {
         WorldPartition.assertOwner();
-        if (surrenderRequest != 0) {
+        if (isDecided()) {
             return;
         }
 
@@ -900,6 +917,7 @@ public class Duel {
 
     public void onPlayerDefeat(Player player) {
         WorldPartition.assertOwner();
+        frozen.add(player);
         Duels.defeat(player);
 
         if (partyDuel) {
@@ -946,7 +964,12 @@ public class Duel {
             try (ScratchBuffers.Snapshot<PlayerCondition> saved = ScratchBuffers.snapshot(playerConditions.values())) {
                 for (PlayerCondition cond : saved) {
                     cond.teleportBack();
-                    letGo(cond.getPlayer());
+                }
+            }
+            // Who joined a party after the conditions were saved has none, and fights all the same.
+            for (Player duelist : waiting) {
+                if (Duels.isInDuel(duelist) && (Duels.duelOf(duelist) == id)) {
+                    dismiss(duelist);
                 }
             }
 
@@ -958,7 +981,7 @@ public class Duel {
                 cond.teleportBack();
             }
 
-            letGo(player);
+            dismiss(player);
         }
     }
 

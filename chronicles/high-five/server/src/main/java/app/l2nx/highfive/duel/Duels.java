@@ -106,19 +106,12 @@ public final class Duels {
         moveTo(player, Duelist.Stage.INTERRUPTED);
     }
 
-    /**
-     * The duel lets the player go, before its start too. A player who fights in another duel stays in that one.
-     *
-     * @return whether the player has lost and stands frozen
-     */
-    public static boolean end(Player player, int duel) {
+    /** The duel lets the player go, before its start too. A player who fights in another duel stays in that one. */
+    public static void end(Player player, int duel) {
         DUEL_AGREED.detach(player);
-        if (!isInDuel(player) || (duelOf(player) != duel)) {
-            return false;
+        if (isInDuel(player) && (duelOf(player) == duel)) {
+            change(player, null);
         }
-        final boolean frozen = isDefeated(player);
-        change(player, null);
-        return frozen;
     }
 
     /** @return {@code null} when the player can be challenged */

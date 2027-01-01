@@ -235,7 +235,9 @@ public final class DamageCases {
 
     private static void restore(Creature creature) {
         if (creature instanceof Player player) {
-            if (Duels.end(player, DUEL)) {
+            final boolean frozen = Duels.isDefeated(player);
+            Duels.end(player, DUEL);
+            if (frozen) {
                 Cooldowns.turnSkillsOn(player);
                 player.getStatus().startHpMpRegeneration();
             }

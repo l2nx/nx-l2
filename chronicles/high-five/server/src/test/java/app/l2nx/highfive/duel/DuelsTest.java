@@ -86,18 +86,14 @@ class DuelsTest {
 
     @Nested
     class End {
-        /** The blow that defeated them has frozen them. */
         @Test
-        void end_shouldSayThatOnlyADefeatedDuelistStandsFrozen() {
+        void end_shouldLetTheDefeatedDuelistGo() {
             WorldLoopExtension.runInPass(() -> {
                 Duels.begin(one, 1);
                 Duels.defeat(one);
-                assertThat(Duels.end(one, 1)).isTrue();
-                assertThat(Duels.isEngaged(one)).isFalse();
+                Duels.end(one, 1);
 
-                Duels.begin(one, 1);
-                Duels.win(one);
-                assertThat(Duels.end(one, 1)).isFalse();
+                assertThat(Duels.isEngaged(one)).isFalse();
             });
         }
 
