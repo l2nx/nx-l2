@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
  */
-package app.l2nx.highfive.scripts.ai.areas.Gracia.AI;
+package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
