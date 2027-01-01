@@ -208,7 +208,7 @@ public class PailakaDevilsLegacy extends InstanceScript {
                     break;
                 }
                 case "TELEPORT": {
-                    player.teleToLocation(TELEPORT);
+                    bringBackToTheEntrance(player, world);
                     break;
                 }
                 case "DELETE": {
@@ -219,6 +219,13 @@ public class PailakaDevilsLegacy extends InstanceScript {
         }
 
         return htmltext;
+    }
+
+    /** Who has left the run within the second stays where it is. */
+    private void bringBackToTheEntrance(Player player, InstanceWorld world) {
+        if (player.getInstanceId() == world.getInstanceId()) {
+            teleportPlayer(player, TELEPORT, world.getInstanceId());
+        }
     }
 
     @Override
