@@ -32,6 +32,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Clan board.
@@ -74,14 +75,14 @@ public class ClanBoard implements IWriteBoardHandler {
                 }
             }
         } else if (command.startsWith("_bbsclan_clanhome")) {
-            CommunityBoardHandler.getInstance().addBypass(player, "Clan Home", command);
             if (command.equals("_bbsclan_clanhome")) {
+                CommunityBoardHandler.getInstance().addBypass(player, "Clan Home", command);
                 clanHome(player);
             } else if (command.startsWith("_bbsclan_clanhome;")) {
                 try {
                     clanHome(player, Integer.parseInt(command.split(";")[1]));
                 } catch (Exception e) {
-                    clanHome(player);
+                    onCommand("_bbsclan_clanhome", player);
                     log.warn("{} send invalid clan home bypass {}!", player, command);
                 }
             }
@@ -89,13 +90,11 @@ public class ClanBoard implements IWriteBoardHandler {
             CommunityBoardHandler.getInstance().addBypass(player, "Clan Edit", command);
             clanNotice(player, player.getClanId());
         } else if (command.startsWith("_bbsclan_clannotice_enable")) {
-            CommunityBoardHandler.getInstance().addBypass(player, "Clan Notice Enable", command);
             switchNotice(player, true);
-            clanNotice(player, player.getClanId());
+            showNotice(player);
         } else if (command.startsWith("_bbsclan_clannotice_disable")) {
-            CommunityBoardHandler.getInstance().addBypass(player, "Clan Notice Disable", command);
             switchNotice(player, false);
-            clanNotice(player, player.getClanId());
+            showNotice(player);
         } else {
             CommunityBoardHandler.separateAndSend(
                     "<html><body><br><br><center>Command " + command
@@ -117,9 +116,16 @@ public class ClanBoard implements IWriteBoardHandler {
         clan.setNoticeEnabled(enabled);
     }
 
+    /** By the link of the clan page, or a favorite made of it would switch the notice each time. */
+    private void showNotice(Player player) {
+        onCommand("_bbsclan_clannotice_edit;" + player.getClanId() + ";cnotice", player);
+    }
+
     private void clanNotice(Player player, int clanId) {
         final Clan cl = ClanTable.getInstance().getClan(clanId);
-        if (cl != null) {
+        if (cl == null) {
+            onCommand("_bbsclan_clanlist", player);
+        } else {
             if (cl.getLevel() < 2) {
                 player.tell(
                         MessageKey
@@ -297,12 +303,24 @@ public class ClanBoard implements IWriteBoardHandler {
             return;
         }
 
-        clanHome(player, clan.getId());
+        clanHome(player, clan);
     }
 
     private void clanHome(Player player, int clanId) {
-        final Clan cl = ClanTable.getInstance().getClan(clanId);
-        if (cl != null) {
+        final Clan clan = ClanTable.getInstance().getClan(clanId);
+        if (clan != null) {
+            CommunityBoardHandler.getInstance()
+                    .addBypass(player, "Clan Home> " + clan.getName(), "_bbsclan_clanhome;" + clanId);
+        }
+
+        clanHome(player, clan);
+    }
+
+    /** @param cl {@code null} for one that is gone, or of a player without a clan */
+    private void clanHome(Player player, @Nullable Clan cl) {
+        if (cl == null) {
+            onCommand("_bbsclan_clanlist", player);
+        } else {
             if (cl.getLevel() < 2) {
                 player.tell(
                         MessageKey
@@ -315,11 +333,11 @@ public class ClanBoard implements IWriteBoardHandler {
                                         + " align=left><a action=\"bypass _bbshome\">HOME</a> &nbsp;&gt; <a"
                                         + " action=\"bypass _bbsclan_clanlist\"> CLAN COMMUNITY </a> &nbsp;&gt; <a"
                                         + " action=\"bypass _bbsclan_clanhome;",
-                                String.valueOf(clanId),
+                                String.valueOf(cl.getId()),
                                 "\"> &amp;$802; </a></td></tr></table><table border=0 cellspacing=0 cellpadding=0"
                                         + " width=610 bgcolor=434343><tr><td height=10></td></tr><tr><td"
                                         + " fixWIDTH=5></td><td fixwidth=600><a action=\"bypass _bbsclan_clannotice_edit;",
-                                String.valueOf(clanId),
+                                String.valueOf(cl.getId()),
                                 ";cnotice\">[CLAN NOTICE]</a>&nbsp;&nbsp;</td><td fixWIDTH=5></td></tr><tr><td"
                                         + " height=10></td></tr></table><table border=0 cellspacing=0 cellpadding=0"
                                         + " width=610><tr><td height=10></td></tr><tr><td fixWIDTH=5></td><td fixwidth=290"
