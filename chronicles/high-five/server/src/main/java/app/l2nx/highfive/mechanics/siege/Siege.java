@@ -56,9 +56,7 @@ import app.l2nx.highfive.managers.CastleSiegeAggregate;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwnerChange;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -75,6 +73,8 @@ import app.l2nx.highfive.repository.siege.model.CastleSiege;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin.Structure;
+import app.l2nx.highfive.siege.CastleSiegeBegan;
+import app.l2nx.highfive.siege.CastleSiegeEnded;
 import app.l2nx.highfive.siege.MercTicketManager;
 import app.l2nx.highfive.siege.SiegeGuardManager;
 import app.l2nx.highfive.siege.SiegeManager;
@@ -476,10 +476,7 @@ public class Siege implements Siegable {
         castle.getZone().updateZoneStatusForCharactersInside();
         castle.getZone().setSiegeInstance(null);
 
-        // Notify to scripts.
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_FINISH, castle)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeFinish(this), castle);
-        }
+        DomainEvents.publish(new CastleSiegeEnded(castle.getResidenceId()));
     }
 
     private void removeDefender(SiegeClan sc) {
@@ -826,10 +823,7 @@ public class Siege implements Siegable {
                 ClockBridge.gameMillis() - calledAt,
                 sentAway);
 
-        // Notify to scripts.
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_START, castle)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeStart(this), castle);
-        }
+        DomainEvents.publish(new CastleSiegeBegan(castle.getResidenceId()));
         if (stopped) {
             stopped = false;
             endSiege();

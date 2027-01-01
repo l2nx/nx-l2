@@ -38,12 +38,16 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.DomainEvents;
+import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.siege.model.CastleSiege;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin.Structure;
+import app.l2nx.highfive.siege.CastleSiegeBegan;
+import app.l2nx.highfive.siege.CastleSiegeEnded;
 import app.l2nx.highfive.siege.MercTicketManager;
 import app.l2nx.highfive.siege.SiegeManager;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -262,6 +266,20 @@ class SiegeCourseTest {
         }
 
         @Test
+        void endSiege_shouldTellOfTheBeginFirst_whenAGmStopsItBeforeTheLastEnemyIsOut() {
+            final List<WorldFact> told = listenToTheWorld();
+            WorldLoopExtension.runInPass(() -> {
+                siege.startSiege();
+                siege.endSiege();
+            });
+            assertThat(told).isEmpty();
+
+            others.end();
+
+            assertThat(told).containsExactly(new CastleSiegeBegan(CASTLE_ID), new CastleSiegeEnded(CASTLE_ID));
+        }
+
+        @Test
         void startSiege_shouldBeginAgain_afterASiegeThatEndedInPortions() {
             WorldLoopExtension.runInPass(siege::startSiege);
             others.end();
@@ -299,6 +317,25 @@ class SiegeCourseTest {
         verify(zone).setActive(false);
         verify(zone).setSiegeInstance(null);
         verifyOnlyTheStrangerWasSentAway(2);
+    }
+
+    @Test
+    void siege_shouldTellTheWorld_onceOfItsBeginAndOnceOfItsEnd() {
+        final List<WorldFact> told = listenToTheWorld();
+
+        WorldLoopExtension.runInPass(siege::startSiege);
+        assertThat(told).containsExactly(new CastleSiegeBegan(CASTLE_ID));
+
+        WorldLoopExtension.runInPass(siege::endSiege);
+        assertThat(told).containsExactly(new CastleSiegeBegan(CASTLE_ID), new CastleSiegeEnded(CASTLE_ID));
+    }
+
+    private List<WorldFact> listenToTheWorld() {
+        final List<WorldFact> told = new ArrayList<>();
+        final MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class);
+        events.when(() -> DomainEvents.publish(any(WorldFact.class))).thenAnswer(call -> told.add(call.getArgument(0)));
+        bridges.add(events);
+        return told;
     }
 
     @Test

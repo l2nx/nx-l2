@@ -69,9 +69,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlaye
 import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwnerChange;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import lombok.Getter;
@@ -88,9 +86,7 @@ public enum EventType {
     ON_ATTACKABLE_KILL(OnAttackableKill.class, void.class),
 
     // Castle events
-    ON_CASTLE_SIEGE_FINISH(OnCastleSiegeFinish.class, void.class),
     ON_CASTLE_SIEGE_OWNER_CHANGE(OnCastleSiegeOwnerChange.class, void.class),
-    ON_CASTLE_SIEGE_START(OnCastleSiegeStart.class, void.class),
 
     // Creature events
     ON_CREATURE_ATTACK_AVOID(OnCreatureAttackAvoid.class, void.class, void.class),

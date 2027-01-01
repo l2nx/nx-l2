@@ -103,8 +103,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonSpa
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.AnnotationEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
@@ -2209,50 +2207,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     protected List<AbstractEventListener> setItemTalkId(Consumer<OnItemTalk> callback, Collection<Integer> npcIds) {
         return registerConsumer(callback, EventType.ON_ITEM_TALK, ListenerRegisterType.ITEM, npcIds);
-    }
-
-    /**
-     * Provides instant callback operation when castle siege begins
-     * @param callback
-     * @param castleIds
-     * @return
-     */
-    protected List<AbstractEventListener> setCastleSiegeStartId(
-            Consumer<OnCastleSiegeStart> callback, int... castleIds) {
-        return registerConsumer(callback, EventType.ON_CASTLE_SIEGE_START, ListenerRegisterType.CASTLE, castleIds);
-    }
-
-    /**
-     * Provides instant callback operation when castle siege begins
-     * @param callback
-     * @param castleIds
-     * @return
-     */
-    protected List<AbstractEventListener> setCastleSiegeStartId(
-            Consumer<OnCastleSiegeStart> callback, Collection<Integer> castleIds) {
-        return registerConsumer(callback, EventType.ON_CASTLE_SIEGE_START, ListenerRegisterType.CASTLE, castleIds);
-    }
-
-    /**
-     * Provides instant callback operation when castle siege ends
-     * @param callback
-     * @param castleIds
-     * @return
-     */
-    protected List<AbstractEventListener> setCastleSiegeFinishId(
-            Consumer<OnCastleSiegeFinish> callback, int... castleIds) {
-        return registerConsumer(callback, EventType.ON_CASTLE_SIEGE_FINISH, ListenerRegisterType.CASTLE, castleIds);
-    }
-
-    /**
-     * Provides instant callback operation when castle siege ends
-     * @param callback
-     * @param castleIds
-     * @return
-     */
-    protected List<AbstractEventListener> setCastleSiegeFinishId(
-            Consumer<OnCastleSiegeFinish> callback, Collection<Integer> castleIds) {
-        return registerConsumer(callback, EventType.ON_CASTLE_SIEGE_FINISH, ListenerRegisterType.CASTLE, castleIds);
     }
 
     /**

@@ -26,332 +26,300 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Approach;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.ServerValue;
-import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.siege.CastleSiegeBegan;
+import app.l2nx.highfive.siege.CastleSiegeEnded;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Venom AI on Rune Castle.
+ * The raid boss in the dungeon of Rune Castle. In a siege he fights for the throne once the towers have fallen.
+ *
  * @author nonom, MELERIX
  */
-public class Venom extends Script {
-    private static final int CASTLE = 8; // Rune
+@RequiredArgsConstructor
+public final class Venom implements Script {
+    private static final int RUNE_CASTLE = 8;
 
     private static final int VENOM = 29054;
-    private static final int TELEPORT_CUBE = 29055;
-    private static final int DUNGEON_KEEPER = 35506;
+    private static final int TELEPORT_CUBIC = 29055;
+    private static final int DUNGEON_GATEKEEPER = 35506;
 
-    private static final byte ALIVE = 0;
-    private static final byte DEAD = 1;
+    private static final long ALIVE = 0;
+    private static final long DEAD = 1;
     private static final ServerValue STATUS = ServerValue.named("Venom", "status");
 
-    private static final int HOURS_BEFORE = 24;
+    private static final Duration OPEN_BEFORE_A_SIEGE = Duration.ofHours(24);
+    private static final Duration CUBIC_STAYS = Duration.ofMinutes(2);
+    private static final Duration UNTIL_THE_NEXT_LOOK_AT_THE_TOWERS = Duration.ofSeconds(30);
+    private static final Duration UNTIL_THE_NEXT_LOOK_AT_HIS_PLACE = Duration.ofSeconds(10);
+    /** A siege makes them ready again. */
+    private static final Duration WITHOUT_TELEPORTS = Duration.ofDays(365);
 
-    private static final Location[] TARGET_TELEPORTS = {
-        new Location(12860, -49158, 976),
-        new Location(14878, -51339, 1024),
-        new Location(15674, -49970, 864),
-        new Location(15696, -48326, 864),
-        new Location(14873, -46956, 1024),
-        new Location(12157, -49135, -1088),
-        new Location(12875, -46392, -288),
-        new Location(14087, -46706, -288),
-        new Location(14086, -51593, -288),
-        new Location(12864, -51898, -288),
-        new Location(15538, -49153, -1056),
-        new Location(17001, -49149, -1064)
-    };
-
-    private static final Location TRHONE = new Location(11025, -49152, -537);
-    private static final Location DUNGEON = new Location(11882, -49216, -3008);
-    private static final Location TELEPORT = new Location(12589, -49044, -3008);
-    private static final Location CUBE = new Location(12047, -49211, -3009);
+    private static final Location THRONE = new Location(11025, -49152, -537);
+    private static final Location LAIR = new Location(11882, -49216, -3008);
+    private static final Location DUNGEON_ENTRANCE = new Location(12589, -49044, -3008);
+    private static final Location CUBIC_PLACE = new Location(12047, -49211, -3009);
 
     private static final SkillHolder VENOM_STRIKE = new SkillHolder(4993, 1);
     private static final SkillHolder SONIC_STORM = new SkillHolder(4994, 1);
     private static final SkillHolder VENOM_TELEPORT = new SkillHolder(4995, 1);
     private static final SkillHolder RANGE_TELEPORT = new SkillHolder(4996, 1);
+    private static final int RANGE_OF_THE_TELEPORT = 250;
+    private static final int MOST_NOTICED = 10;
 
-    private Npc venom;
-    private Npc massymore;
+    /** Where a teleport of his throws somebody, and how far from there at most along each axis. */
+    private record Landing(Location place, int spread) {}
 
-    private Location loc;
+    private static final List<Landing> LANDINGS = List.of(
+            new Landing(new Location(12860, -49158, 976), 650),
+            new Landing(new Location(14878, -51339, 1024), 100),
+            new Landing(new Location(15674, -49970, 864), 100),
+            new Landing(new Location(15696, -48326, 864), 100),
+            new Landing(new Location(14873, -46956, 1024), 100),
+            new Landing(new Location(12157, -49135, -1088), 650),
+            new Landing(new Location(12875, -46392, -288), 200),
+            new Landing(new Location(14087, -46706, -288), 200),
+            new Landing(new Location(14086, -51593, -288), 200),
+            new Landing(new Location(12864, -51898, -288), 200),
+            new Landing(new Location(15538, -49153, -1056), 200));
 
-    private boolean aggroMode = false;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Speech speech;
 
-    // @formatter:off
-    private static final int[] TARGET_TELEPORTS_OFFSET = {650, 100, 100, 100, 100, 650, 200, 200, 200, 200, 200, 650};
-    // @formatter:on
+    private final ScriptState<SiegeFight> fights = ScriptState.of(SiegeFight.class, SiegeFight::new);
 
-    private static List<Player> targets = new ArrayList<>();
+    private static final class SiegeFight {
+        /** {@code null} before his first siege. */
+        private TimerScope looks;
 
-    private Venom() {
-        addStartNpc(DUNGEON_KEEPER, TELEPORT_CUBE);
-        addFirstTalkId(DUNGEON_KEEPER, TELEPORT_CUBE);
-        addTalkId(DUNGEON_KEEPER, TELEPORT_CUBE);
-        addSpawnId(VENOM, DUNGEON_KEEPER);
-        addSpellFinishedId(VENOM);
-        addAttackId(VENOM);
-        addKillId(VENOM);
-        addAggroRangeEnterId(VENOM);
-        setCastleSiegeStartId(this::onSiegeStart, CASTLE);
-        setCastleSiegeFinishId(this::onSiegeFinish, CASTLE);
-    }
-
-    /** On the last day before a siege, whenever the server was started. */
-    private static boolean isPrisonOpen() {
-        final long now = ClockBridge.wallMillis();
-        final long siege =
-                CastleManager.getInstance().getCastleById(CASTLE).getSiegeDate().getTimeInMillis();
-        return (now > (siege - (HOURS_BEFORE * 3600000L))) && (now < siege);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
+        /** The handles of the players; one he notices twice stands here twice. */
+        private final List<Integer> noticed = new ArrayList<>(MOST_NOTICED);
     }
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        switch (npc.getId()) {
-            case TELEPORT_CUBE: {
-                talker.teleToLocation(TeleportWhereType.TOWN);
-                break;
+    public void register(ScriptRegistration on) {
+        on.npc(VENOM)
+                .spawn(this::appeared)
+                .aggroRange(this::approached)
+                .attack(this::struck)
+                .castFinished(this::hasCast)
+                .died(this::stopLooking)
+                .kill(this::slain);
+        on.npc(DUNGEON_GATEKEEPER)
+                .spawn(this::leaveWithTheDead)
+                .firstTalk("35506.html")
+                .talk(this::askForTheDungeon);
+        on.npc(TELEPORT_CUBIC).firstTalk("29055.html").talk(talk -> movements.toTown(talk.player()));
+        on.requirePage("35506-02.html");
+        on.happened(CastleSiegeBegan.class, siege -> {
+            if (siege.castleId() == RUNE_CASTLE) {
+                beginSiege();
             }
-            case DUNGEON_KEEPER: {
-                if (isPrisonOpen()) {
-                    talker.teleToLocation(TELEPORT);
-                } else {
-                    return "35506-02.html";
-                }
-                break;
+        });
+        on.happened(CastleSiegeEnded.class, siege -> {
+            if (siege.castleId() == RUNE_CASTLE) {
+                endSiege();
             }
-        }
-
-        return super.onTalk(npc, talker);
+        });
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "tower_check": {
-                if (CastleManager.getInstance().getCastleById(CASTLE).getSiege().getControlTowerCount() <= 1) {
-                    changeLocation(MoveTo.THRONE);
-                    massymore.say(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId
-                                    .OH_NO_THE_DEFENSES_HAVE_FAILED_IT_IS_TOO_DANGEROUS_TO_REMAIN_INSIDE_THE_CASTLE_FLEE_EVERY_MAN_FOR_HIMSELF);
-                    cancelQuestTimer("tower_check", npc, null);
-                    startQuestTimer("raid_check", 10000, npc, null, true);
-                }
-                break;
-            }
-            case "raid_check": {
-                if (!npc.isInsideZone(ZoneId.SIEGE) && !npc.isTeleporting()) {
-                    npc.teleToLocation(loc);
-                }
-                break;
-            }
-            case "cube_despawn": {
-                if (npc != null) {
-                    npc.deleteMe();
-                }
-                break;
-            }
-        }
-
-        return event;
-    }
-
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (isSummon) {
+    private void appeared(Npc venom) {
+        if (leaveWithTheDead(venom)) {
             return;
         }
+        holdTeleportsBack(venom);
+        ai.neverReturn(venom);
+        speech.shout(
+                venom,
+                NpcStringId
+                        .WHO_DARES_TO_COVET_THE_THRONE_OF_OUR_CASTLE_LEAVE_IMMEDIATELY_OR_YOU_WILL_PAY_THE_PRICE_OF_YOUR_AUDACITY_WITH_YOUR_VERY_OWN_BLOOD);
+    }
 
-        if (aggroMode && (targets.size() < 10) && (getRandom(3) < 1) && !player.isDead()) {
-            targets.add(player);
+    /** @return whether he is dead, so that nobody stays in the dungeon until the next siege is over */
+    private boolean leaveWithTheDead(Npc npc) {
+        final boolean dead = STATUS.get() == DEAD;
+        if (dead) {
+            spawns.despawn(npc);
+        }
+        return dead;
+    }
+
+    private void holdTeleportsBack(Npc venom) {
+        casting.holdBack(venom, VENOM_TELEPORT, WITHOUT_TELEPORTS);
+        casting.holdBack(venom, RANGE_TELEPORT, WITHOUT_TELEPORTS);
+    }
+
+    private void askForTheDungeon(Talk talk) {
+        final long untilTheSiege = talk.npc().getCastle().getSiegeDate().getTimeInMillis() - ClockBridge.wallMillis();
+        if ((untilTheSiege > 0) && (untilTheSiege < OPEN_BEFORE_A_SIEGE.toMillis())) {
+            movements.teleport(talk.player(), DUNGEON_ENTRANCE);
+        } else {
+            talk.open("35506-02.html");
         }
     }
 
-    public void onSiegeStart(OnCastleSiegeStart event) {
-        aggroMode = true;
-        if ((venom != null) && !venom.isDead()) {
-            Health.fillHpMp(venom);
-            Cooldowns.end(venom, VENOM_TELEPORT.getSkill());
-            Cooldowns.end(venom, RANGE_TELEPORT.getSkill());
-            startQuestTimer("tower_check", 30000, venom, null, true);
+    private void slain(Kill kill) {
+        STATUS.set(DEAD);
+        speech.shout(kill.npc(), NpcStringId.IT_S_NOT_OVER_YET_IT_WON_T_BE_OVER_LIKE_THIS_NEVER);
+        if (!isInASiege(kill.npc())) {
+            final Npc cubic = spawns.spawn(TELEPORT_CUBIC, CUBIC_PLACE);
+            timers.with(cubic).after(CUBIC_STAYS, () -> spawns.despawn(cubic));
         }
     }
 
-    public void onSiegeFinish(OnCastleSiegeFinish event) {
-        aggroMode = false;
-        cancelQuestTimer("tower_check", venom, null);
-        cancelQuestTimer("raid_check", venom, null);
+    private static boolean isInASiege(Npc venom) {
+        return venom.getCastle().getSiege().isInProgress();
+    }
 
+    private void beginSiege() {
+        final Npc venom = spawns.find(VENOM);
+        if ((venom == null) || venom.isDead()) {
+            return;
+        }
+        Health.fillHpMp(venom);
+        casting.makeReady(venom, VENOM_TELEPORT);
+        casting.makeReady(venom, RANGE_TELEPORT);
+        stopLooking(venom);
+        final TimerScope looks = timers.with(venom);
+        fights.of(venom).looks = looks;
+        looks.every(UNTIL_THE_NEXT_LOOK_AT_THE_TOWERS, () -> lookAtTheTowers(venom, looks));
+    }
+
+    private void lookAtTheTowers(Npc venom, TimerScope looks) {
+        if (venom.getCastle().getSiege().getControlTowerCount() > 1) {
+            return;
+        }
+        looks.cancelAll();
+        movements.teleport(venom, THRONE);
+        final Npc gatekeeper = spawns.find(DUNGEON_GATEKEEPER);
+        if (gatekeeper != null) {
+            speech.shout(
+                    gatekeeper,
+                    NpcStringId
+                            .OH_NO_THE_DEFENSES_HAVE_FAILED_IT_IS_TOO_DANGEROUS_TO_REMAIN_INSIDE_THE_CASTLE_FLEE_EVERY_MAN_FOR_HIMSELF);
+        }
+        looks.every(UNTIL_THE_NEXT_LOOK_AT_HIS_PLACE, () -> lookAtHisPlace(venom));
+    }
+
+    private void lookAtHisPlace(Npc venom) {
+        if (!venom.isInsideZone(ZoneId.SIEGE) && !venom.isTeleporting()) {
+            movements.teleport(venom, THRONE);
+        }
+    }
+
+    private void stopLooking(Npc venom) {
+        final TimerScope looks = fights.of(venom).looks;
+        if (looks != null) {
+            looks.cancelAll();
+        }
+    }
+
+    private void endSiege() {
         // Before he comes: a dead one is sent away as soon as he appears.
         STATUS.set(ALIVE);
-        changeLocation(MoveTo.PRISON);
-        Cooldowns.holdBack(venom, VENOM_TELEPORT.getSkill());
-        Cooldowns.holdBack(venom, RANGE_TELEPORT.getSkill());
+        final Npc venom = spawns.find(VENOM);
+        if ((venom == null) || venom.isDead()) {
+            spawns.spawn(VENOM, LAIR);
+            return;
+        }
+        stopLooking(venom);
+        ai.giveUp(venom);
+        movements.teleport(venom, LAIR);
+        holdTeleportsBack(venom);
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        switch (skill.getId()) {
-            case 4222: {
-                npc.teleToLocation(loc);
-                break;
-            }
-            case 4995: {
-                teleportTarget(player);
-                npc.asAttackable().stopHating(player);
-                break;
-            }
-            case 4996: {
-                teleportTarget(player);
-                npc.asAttackable().stopHating(player);
-                if ((targets != null) && !targets.isEmpty()) {
-                    for (Player target : targets) {
-                        final long x = player.getX() - target.getX();
-                        final long y = player.getY() - target.getY();
-                        final long z = player.getZ() - target.getZ();
-                        final long range = 250;
-                        if (((x * x) + (y * y) + (z * z)) <= (range * range)) {
-                            teleportTarget(target);
-                            npc.asAttackable().stopHating(target);
-                        }
-                    }
-
-                    targets.clear();
-                }
-                break;
-            }
+    private void approached(Approach approach) {
+        final List<Integer> noticed = fights.of(approach.npc()).noticed;
+        if (!approach.bySummon()
+                && isInASiege(approach.npc())
+                && (noticed.size() < MOST_NOTICED)
+                && !approach.player().isDead()
+                && (ClockBridge.random().nextInt(3) < 1)) {
+            noticed.add(approach.player().getObjectId());
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        switch (npc.getId()) {
-            case DUNGEON_KEEPER: {
-                massymore = npc;
-                break;
-            }
-            case VENOM: {
-                venom = npc;
-                loc = venom.getLocation();
-                Cooldowns.holdBack(venom, VENOM_TELEPORT.getSkill());
-                Cooldowns.holdBack(venom, RANGE_TELEPORT.getSkill());
-                venom.doRevive();
-                npc.say(
-                        ChatType.NPC_SHOUT,
-                        NpcStringId
-                                .WHO_DARES_TO_COVET_THE_THRONE_OF_OUR_CASTLE_LEAVE_IMMEDIATELY_OR_YOU_WILL_PAY_THE_PRICE_OF_YOUR_AUDACITY_WITH_YOUR_VERY_OWN_BLOOD);
-                venom.asAttackable().setCanReturnToSpawnPoint(false);
-                if (STATUS.get() == DEAD) {
-                    venom.deleteMe();
-                }
-                break;
-            }
-        }
-
-        if (STATUS.get() == DEAD) {
-            npc.deleteMe();
-        } else {
-            npc.doRevive();
+    /** Each skill is asked for only when the one before has not come. */
+    private void struck(Attack hit) {
+        final Npc venom = hit.npc();
+        final Player player = hit.player();
+        final boolean inASiege = isInASiege(venom);
+        if (inASiege && comesTrue(25)) {
+            casting.cast(venom, player, VENOM_TELEPORT);
+        } else if (inASiege
+                && (venom.getCurrentHp() < (venom.getMaxHp() / 3))
+                && comesTrue(25)
+                && !venom.isCastingNow()) {
+            casting.cast(venom, player, RANGE_TELEPORT);
+        } else if ((venom.calculateDistance2D(player) > 300) && comesTrue(10) && !venom.isCastingNow()) {
+            casting.cast(venom, player, VENOM_STRIKE);
+        } else if (comesTrue(10) && !venom.isCastingNow()) {
+            casting.cast(venom, player, SONIC_STORM);
         }
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final double distance = npc.calculateDistance2D(attacker);
-        if (aggroMode && (getRandom(100) < 25)) {
-            npc.setTarget(attacker);
-            npc.doCast(VENOM_TELEPORT.getSkill());
-        } else if (aggroMode
-                && (npc.getCurrentHp() < (npc.getMaxHp() / 3))
-                && (getRandom(100) < 25)
-                && !npc.isCastingNow()) {
-            npc.setTarget(attacker);
-            npc.doCast(RANGE_TELEPORT.getSkill());
-        } else if ((distance > 300) && (getRandom(100) < 10) && !npc.isCastingNow()) {
-            npc.setTarget(attacker);
-            npc.doCast(VENOM_STRIKE.getSkill());
-        } else if ((getRandom(100) < 10) && !npc.isCastingNow()) {
-            npc.setTarget(attacker);
-            npc.doCast(SONIC_STORM.getSkill());
+    private static boolean comesTrue(int percent) {
+        return ClockBridge.random().nextInt(100) < percent;
+    }
+
+    private void hasCast(Cast cast) {
+        final int skillId = cast.skill().getId();
+        if (skillId == VENOM_TELEPORT.getSkillId()) {
+            throwOut(cast.npc(), cast.target());
+        } else if (skillId == RANGE_TELEPORT.getSkillId()) {
+            throwOut(cast.npc(), cast.target());
+            throwOutWhomHeHasNoticed(cast.npc(), cast.target());
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        STATUS.set(DEAD);
-        npc.say(ChatType.NPC_SHOUT, NpcStringId.IT_S_NOT_OVER_YET_IT_WON_T_BE_OVER_LIKE_THIS_NEVER);
-        if (!CastleManager.getInstance().getCastleById(CASTLE).getSiege().isInProgress()) {
-            final Npc cube = addSpawn(TELEPORT_CUBE, CUBE, false, 0);
-            startQuestTimer("cube_despawn", 120000, cube, null);
-        }
-
-        cancelQuestTimer("raid_check", npc, null);
-    }
-
-    /**
-     * Alters the Venom location
-     * @param loc enum
-     */
-    private void changeLocation(MoveTo loc) {
-        switch (loc) {
-            case THRONE: {
-                venom.teleToLocation(TRHONE, false);
-                break;
-            }
-            case PRISON: {
-                if ((venom == null) || venom.isDead() || venom.isDecayed()) {
-                    venom = addSpawn(VENOM, DUNGEON, false, 0);
-                } else {
-                    venom.asAttackable().clearAggroList();
-                    venom.teleToLocation(DUNGEON, false);
-                }
-
-                cancelQuestTimer("raid_check", venom, null);
-                cancelQuestTimer("tower_check", venom, null);
-                break;
+    /** Around the place the first one has come to by now. */
+    private void throwOutWhomHeHasNoticed(Npc venom, Player first) {
+        final List<Integer> noticed = fights.of(venom).noticed;
+        for (int handle : noticed) {
+            final Player player = World.getPlayer(handle);
+            if ((player != null) && (first.calculateDistance3D(player) <= RANGE_OF_THE_TELEPORT)) {
+                throwOut(venom, player);
             }
         }
-
-        this.loc = venom.getLocation();
+        noticed.clear();
     }
 
-    private void teleportTarget(Player player) {
-        if ((player != null) && !player.isDead()) {
-            final int rnd = getRandom(11);
-            player.teleToLocation(TARGET_TELEPORTS[rnd], TARGET_TELEPORTS_OFFSET[rnd]);
-            player.getAI().setIntentionIdle();
+    private void throwOut(Npc venom, Player player) {
+        if (!player.isDead()) {
+            final Landing landing = LANDINGS.get(ClockBridge.random().nextInt(LANDINGS.size()));
+            movements.teleportNear(player, landing.place(), landing.spread());
         }
-    }
-
-    private enum MoveTo {
-        THRONE,
-        PRISON
-    }
-
-    public static void main(String[] args) {
-        new Venom();
+        ai.forgive(venom, player);
     }
 }

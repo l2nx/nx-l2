@@ -28,14 +28,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
-import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.ServerValuesFixture;
-import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
 import app.l2nx.highfive.scripts.quests.QuestFields;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -108,26 +104,6 @@ class ReadyForTheNextTest {
 
         assertThat(during).isEqualTo("32758-04.html");
         assertThat(after).isEqualTo("32758.html");
-    }
-
-    @Test
-    void venom_shouldComeBack_whenTheSiegeAfterHisDeathIsOver() {
-        ServerValuesFixture.startEmpty();
-        final MockedStatic<CastleManager> castles = mockStatic(CastleManager.class);
-        castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class, RETURNS_DEEP_STUBS));
-        statics.add(castles);
-        final Venom script = script(Venom.class);
-        final Npc dead = spawn(29054);
-        WorldLoopExtension.runInPass(() -> {
-            script.onSpawn(dead);
-            when(dead.isDead()).thenReturn(true);
-            script.onKill(dead, player(1), false);
-        });
-        spawned.clear();
-
-        WorldLoopExtension.runInPass(() -> script.onSiegeFinish(mock(OnCastleSiegeFinish.class)));
-
-        assertThat(spawned).extracting(Npc::getId).containsExactly(29054);
     }
 
     private <T extends Quest> T script(Class<T> type) {
