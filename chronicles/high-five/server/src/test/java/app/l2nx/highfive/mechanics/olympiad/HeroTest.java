@@ -23,18 +23,22 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.RankChanges;
+import app.l2nx.highfive.entity.actor.holders.player.ClassInfoHolder;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
@@ -49,6 +53,7 @@ import app.l2nx.highfive.repository.olympiad.HeroDiaryRepository;
 import app.l2nx.highfive.repository.olympiad.HeroRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.model.HeroRow;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
 import app.l2nx.highfive.util.StatSet;
 import java.lang.reflect.Field;
 import java.time.Clock;
@@ -62,6 +67,8 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,6 +101,7 @@ class HeroTest {
 
     private final HeroRepository heroRows = mock(HeroRepository.class);
     private final HeroDiaryRepository diary = mock(HeroDiaryRepository.class);
+    private final OlympiadFightRepository fights = mock(OlympiadFightRepository.class);
     private final ItemRepository items = mock(ItemRepository.class);
     private final ClanTable clanTable = mock(ClanTable.class);
     private final IdManager ids = mock(IdManager.class);
@@ -122,7 +130,7 @@ class HeroTest {
         hero = new Hero(
                 heroRows,
                 diary,
-                mock(OlympiadFightRepository.class),
+                fights,
                 items,
                 new BackgroundQueries(offLoop::add, scheduler),
                 worldMail,
@@ -337,6 +345,49 @@ class HeroTest {
             verify(items).deleteExceptStaff(anyCollection(), eq(expected));
         }
 
+        @Test
+        void computeNewHeroes_shouldShowAFormerHeroWithTheClanOfToday() {
+            final StatSet actual = chosenAgain(Optional.of(clan("B", 12)));
+
+            assertThat(actual.getString(Hero.CLAN_NAME)).isEqualTo("B");
+            assertThat(actual.getInt(Hero.CLAN_CREST)).isEqualTo(12);
+        }
+
+        @Test
+        void computeNewHeroes_shouldShowAFormerHeroWithoutAClan_whenItHasLeft() {
+            final StatSet actual = chosenAgain(Optional.empty());
+
+            assertThat(actual.contains(Hero.CLAN_NAME)).isFalse();
+            assertThat(actual.getInt(Hero.CLAN_CREST)).isZero();
+        }
+
+        /** A hero of an earlier period, who was in clan A when the server started. */
+        private StatSet chosenAgain(Optional<Clan> clanOfToday) {
+            final Optional<Clan> former = Optional.of(clan("A", 11));
+            when(heroRows.findAll())
+                    .thenReturn(List.of(HeroRow.builder()
+                            .characterId(UUID.randomUUID())
+                            .classId(88)
+                            .heroCount(1)
+                            .build()));
+            when(ids.handleOf(any())).thenReturn(CHARACTER_ID);
+            when(clanTable.findClanOfMember(CHARACTER_ID)).thenReturn(former);
+            WorldLoopExtension.runInPass(hero::load);
+            when(clanTable.findClanOfMember(CHARACTER_ID)).thenReturn(clanOfToday);
+
+            return WorldLoopExtension.callInPass(() -> {
+                hero.computeNewHeroes(List.of(chosen(CHARACTER_ID)));
+                return hero.getHeroes().get(CHARACTER_ID);
+            });
+        }
+
+        private static Clan clan(String name, int crest) {
+            final Clan clan = mock(Clan.class);
+            when(clan.getName()).thenReturn(name);
+            when(clan.getCrestId()).thenReturn(crest);
+            return clan;
+        }
+
         private static StatSet chosen(int objectId) {
             final StatSet chosen = new StatSet();
             chosen.set(Olympiad.CHAR_ID, objectId);
@@ -493,6 +544,64 @@ class HeroTest {
             });
 
             verifyNoInteractions(player);
+        }
+
+        @Test
+        void showHeroFights_shouldBeginWithTheLatestMatch() {
+            final HtmCache pages = mock(HtmCache.class);
+            when(pages.getHtm(any(), any())).thenReturn("<html>%list%|%buttprev%|%buttnext%</html>");
+            bind(HtmCache.class, HtmCache::getInstance, pages);
+            final ClassListData classes = mock(ClassListData.class);
+            when(classes.getClass(anyInt()))
+                    .thenReturn(ClassInfoHolder.builder().className("Duelist").build());
+            bind(ClassListData.class, ClassListData::getInstance, classes);
+            final CharInfoTable names = CharInfoTable.getInstance();
+            when(names.getNameById(anyInt())).thenAnswer(call -> "Rival" + call.getArgument(0));
+            when(heroRows.findAll())
+                    .thenReturn(List.of(HeroRow.builder()
+                            .characterId(UUID.randomUUID())
+                            .classId(88)
+                            .heroCount(1)
+                            .played(true)
+                            .build()));
+            when(ids.handleOf(any())).thenReturn(CHARACTER_ID);
+            when(fights.findByCharacterStartedBefore(eq(CHARACTER_ID), any()))
+                    .thenReturn(IntStream.rangeClosed(1, 21)
+                            .mapToObj(rival -> OlympiadFight.builder()
+                                    .firstObjectId(CHARACTER_ID)
+                                    .secondObjectId(rival)
+                                    .winner(1)
+                                    .startedAt(Instant.EPOCH.plus(Duration.ofDays(rival)))
+                                    .build())
+                            .toList());
+            WorldLoopExtension.runInPass(hero::load);
+
+            final String first = fightsPage(1);
+            final String second = fightsPage(2);
+
+            assertThat(rivals(first))
+                    .containsExactlyElementsOf(IntStream.iterate(21, rival -> rival > 1, rival -> rival - 1)
+                            .boxed()
+                            .toList());
+            assertThat(first).contains("Prev").doesNotContain("Next");
+            assertThat(rivals(second)).containsExactly(1);
+            assertThat(second).contains("Next").doesNotContain("Prev");
+        }
+
+        private String fightsPage(int page) {
+            final Player player = mock(Player.class);
+            WorldLoopExtension.runInPass(() -> hero.showHeroFights(player, 88, CHARACTER_ID, page));
+            final ArgumentCaptor<HtmlDialog> shown = ArgumentCaptor.captor();
+            verify(player).showHtml(shown.capture());
+            return shown.getValue().getHtml();
+        }
+
+        private static List<Integer> rivals(String page) {
+            return Pattern.compile("vs Rival(\\d+)")
+                    .matcher(page)
+                    .results()
+                    .map(found -> Integer.valueOf(found.group(1)))
+                    .toList();
         }
     }
 }

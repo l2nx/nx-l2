@@ -331,7 +331,8 @@ public class Hero implements CharacterRowHolder {
         int losses = 0;
         int draws = 0;
 
-        for (OlympiadFight row : rows) {
+        // The page shows them in this order, the latest first.
+        for (OlympiadFight row : rows.reversed()) {
             final int charOneId = row.firstObjectId();
             final int charOneClass = row.firstClassId();
             final int charTwoId = row.secondObjectId();
@@ -654,15 +655,11 @@ public class Hero implements CharacterRowHolder {
         updateHeroes();
     }
 
-    /** A new hero of the period joins the heroes of all time. */
+    /** The heroes of the period get the clan they have now; a new one joins the heroes of all time. */
     private void updateHeroes() {
         for (Entry<Integer, StatSet> entry : heroes.entrySet()) {
-            final int heroId = entry.getKey();
-            if (!completeHeroes.containsKey(heroId)) {
-                final StatSet hero = entry.getValue();
-                processHeros(heroId, hero);
-                completeHeroes.put(heroId, hero);
-            }
+            processHeros(entry.getKey(), entry.getValue());
+            completeHeroes.putIfAbsent(entry.getKey(), entry.getValue());
         }
     }
 
