@@ -87,10 +87,13 @@ public final class Breath {
         if (player.isTeleporting()) {
             return;
         }
-        final double hp = Math.max(1, player.getMaxHp() / 100.0);
-        player.reduceCurrentHp(hp, player, false, false, null);
-        player.tell(MessageShown.builder(MessageKey.YOU_HAVE_TAKEN_S1_DAMAGE_BECAUSE_YOU_WERE_UNABLE_TO_BREATHE)
-                .number((int) hp)
-                .build());
+        final double before = player.getCurrentHp();
+        player.reduceCurrentHp(Math.max(1, player.getMaxHp() / 100.0), player, false, false, null);
+        final int lost = (int) Math.round(before - player.getCurrentHp());
+        if (lost > 0) {
+            player.tell(MessageShown.builder(MessageKey.YOU_HAVE_TAKEN_S1_DAMAGE_BECAUSE_YOU_WERE_UNABLE_TO_BREATHE)
+                    .number(lost)
+                    .build());
+        }
     }
 }

@@ -87,10 +87,14 @@ public final class Falls {
 
     private static void land(Player player, Fall fall) {
         if ((fall.damage > 0) && !player.isInvul()) {
-            player.reduceCurrentHp(Math.min(fall.damage, player.getCurrentHp() - 1), null, false, true, null);
-            player.tell(MessageShown.builder(MessageKey.YOU_RECEIVED_S1_FALLING_DAMAGE)
-                    .number(fall.damage)
-                    .build());
+            final double before = player.getCurrentHp();
+            player.reduceCurrentHp(Math.min(fall.damage, before - 1), null, false, true, null);
+            final int lost = (int) Math.round(before - player.getCurrentHp());
+            if (lost > 0) {
+                player.tell(MessageShown.builder(MessageKey.YOU_RECEIVED_S1_FALLING_DAMAGE)
+                        .number(lost)
+                        .build());
+            }
         }
         fall.damage = 0;
     }

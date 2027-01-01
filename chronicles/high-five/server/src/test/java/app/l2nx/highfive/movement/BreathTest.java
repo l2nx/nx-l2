@@ -9,12 +9,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,31 @@ class BreathTest {
         WorldLoopExtension.passAfter(Duration.ofSeconds(60));
 
         verify(player, times(hurt)).reduceCurrentHp(eq(50d), any(), anyBoolean(), anyBoolean(), any());
+    }
+
+    @Test
+    void breath_shouldNameTheHpThatWasLost() {
+        when(player.getMaxHp()).thenReturn(5_000);
+        when(player.getCurrentHp()).thenReturn(1_000d, 950d);
+        WorldLoopExtension.runInPass(() -> Perils.holdBreath(player));
+
+        WorldLoopExtension.passAfter(Duration.ofSeconds(60));
+
+        verify(player)
+                .tell(MessageShown.builder(MessageKey.YOU_HAVE_TAKEN_S1_DAMAGE_BECAUSE_YOU_WERE_UNABLE_TO_BREATHE)
+                        .number(50)
+                        .build());
+    }
+
+    @Test
+    void breath_shouldSayNothing_whenNoHpWasLost() {
+        when(player.getMaxHp()).thenReturn(5_000);
+        when(player.getCurrentHp()).thenReturn(1_000d);
+        WorldLoopExtension.runInPass(() -> Perils.holdBreath(player));
+
+        WorldLoopExtension.passAfter(Duration.ofSeconds(60));
+
+        verify(player, never()).tell(any(MessageShown.class));
     }
 
     @Test
