@@ -207,6 +207,7 @@ public final class SSQMonasteryOfSilence implements Script {
 
     private static final class Run {
         private int deadGuardiansOfTheSeal;
+        private boolean guardsOfTheTombCalled;
         private int deadGuardiansOfTheTomb;
         /** {@code null} until the movie before Etis is shown. */
         private TimerScope movieBeforeEtis;
@@ -377,6 +378,13 @@ public final class SSQMonasteryOfSilence implements Script {
 
     private void callTheGuardsOfTheTomb(Click click) {
         openAll(click.npc(), DOORS_BEFORE_THE_TOMB);
+        click.open("32843-01.html");
+        final Run run = monastery.of(click.npc());
+        if (run.guardsOfTheTombCalled) {
+            return;
+        }
+
+        run.guardsOfTheTombCalled = true;
         final int reflection = click.npc().getInstanceId();
         for (TombGuard guard : TOMB_GUARDS) {
             spawns.spawn(guard.guardian(), guard.place(), reflection);
@@ -384,7 +392,6 @@ public final class SSQMonasteryOfSilence implements Script {
                 ai.attack(spawns.spawn(guard.slave(), place, reflection), click.player());
             }
         }
-        click.open("32843-01.html");
     }
 
     private void guardianOfTheTombDied(Kill kill) {

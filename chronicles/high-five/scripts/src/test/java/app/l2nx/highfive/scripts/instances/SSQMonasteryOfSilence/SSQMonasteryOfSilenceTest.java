@@ -467,6 +467,15 @@ class SSQMonasteryOfSilenceTest {
     }
 
     @Test
+    void tomb_shouldCallItsGuardsOnce_andOpenItsPageEachTime() {
+        play.click(player, inside(TOMB_OF_THE_SAINTESS), "TOMB_GUARDIAN_SPAWN");
+        play.click(player, inside(TOMB_OF_THE_SAINTESS), "TOMB_GUARDIAN_SPAWN");
+
+        assertThat(spawned).hasSize(20);
+        assertThat(play.pagesOf(player)).containsExactly("32843-01.html", "32843-01.html");
+    }
+
+    @Test
     void slavesOfTheTomb_shouldAttackThePlayer_andItsGuardiansWait() {
         play.click(player, inside(TOMB_OF_THE_SAINTESS), "TOMB_GUARDIAN_SPAWN");
 
