@@ -44,6 +44,7 @@ import app.l2nx.highfive.playerevent.EventPlayers;
 import java.util.List;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 
 @Slf4j
 @SingleWriter
@@ -68,18 +69,9 @@ public class UCManager extends Folk {
                     return;
                 }
 
-                if ((OlympiadManager.getInstance().isRegistered(player)
-                        || OlympiadMatches.isInArena(player)
-                        || EventPlayers.isOn(player)
-                        || EventPlayers.isRegistered(player))) {
-                    player.tell(
-                            MessageKey
-                                    .YOU_CANNOT_BE_SIMULTANEOUSLY_REGISTERED_FOR_PVP_MATCHES_SUCH_AS_THE_OLYMPIAD_UNDERGROUND_COLISEUM_AERIAL_CLEFT_KRATEI_S_CUBE_AND_HANDY_S_BLOCK_CHECKERS);
-                    return;
-                }
-
-                if (CursedHolders.isHolder(player)) {
-                    player.tell(MessageKey.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON);
+                final MessageKey refusal = refusal(player);
+                if (refusal != null) {
+                    player.tell(refusal);
                     return;
                 }
 
@@ -96,7 +88,7 @@ public class UCManager extends Folk {
                     return;
                 }
 
-                if (party.getUCState() instanceof UCWaiting) {
+                if (party.getUCState() != null) {
                     html.setFile(player, "data/html/undergroundColiseum/alreadyRegistered.htm");
                     player.showHtml(html);
                     return;
@@ -109,21 +101,19 @@ public class UCManager extends Folk {
                     return;
                 }
 
-                if ((arena.getTeam(0).getParty() != null) || (arena.getTeam(1).getParty() != null)) {
-                    if ((arena.getTeam(0).getParty() == party)
-                            || (arena.getTeam(1).getParty() == party)) {
-                        html.setFile(player, "data/html/undergroundColiseum/alreadyRegistered.htm");
-                        player.showHtml(html);
-                        return;
-                    }
-                }
-
                 int realCount = 0;
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player member : members) {
                         if (member == null) {
                             continue;
+                        }
+
+                        final MessageKey refusalOfMember = refusal(member);
+                        if (refusalOfMember != null) {
+                            player.tell(refusalOfMember);
+                            member.tell(refusalOfMember);
+                            return;
                         }
 
                         if (member.getPlayerClass().level() < 2) {
@@ -247,6 +237,19 @@ public class UCManager extends Folk {
         } else {
             super.onBypassFeedback(player, command);
         }
+    }
+
+    /** @return why the player cannot fight in the Coliseum now, {@code null} when it can */
+    private static @Nullable MessageKey refusal(Player player) {
+        if (OlympiadManager.getInstance().isRegistered(player)
+                || OlympiadMatches.isInArena(player)
+                || EventPlayers.isRegistered(player)) {
+            return MessageKey
+                    .YOU_CANNOT_BE_SIMULTANEOUSLY_REGISTERED_FOR_PVP_MATCHES_SUCH_AS_THE_OLYMPIAD_UNDERGROUND_COLISEUM_AERIAL_CLEFT_KRATEI_S_CUBE_AND_HANDY_S_BLOCK_CHECKERS;
+        }
+        return CursedHolders.isHolder(player)
+                ? MessageKey.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON
+                : null;
     }
 
     @Override
