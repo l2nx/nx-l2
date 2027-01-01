@@ -98,7 +98,7 @@ public class Minigame extends Script {
                 room.setParticipant(player);
                 room.setStarted(true);
                 for (int i = 0; i < 9; i++) {
-                    room.getOrder()[i] = getRandom(8);
+                    room.getOrder()[i] = getRandom(9);
                 }
 
                 startQuestTimer("hurry_up", 120000, npc, null);
@@ -196,16 +196,11 @@ public class Minigame extends Script {
         if (npc.getTarget() == null) {
             htmltext = miniGameStarted ? "32758-08.html" : "32758.html";
         } else if (npc.getTarget() == talker) {
-            if (miniGameStarted) {
-                htmltext = "32758-07.html";
-            } else {
-                final int attemptNumber = room.getAttemptNumber();
-                if (attemptNumber == 2) {
-                    htmltext = "32758-02.html";
-                } else if (attemptNumber == 3) {
-                    htmltext = "32758-03.html";
-                }
-            }
+            htmltext = switch (room.getAttemptNumber()) {
+                case 2 -> "32758-02.html";
+                case 3 -> "32758-03.html";
+                default -> "32758-07.html";
+            };
         } else {
             htmltext = "32758-04.html";
         }
@@ -271,6 +266,7 @@ public class Minigame extends Script {
                             room.burnThemAll();
                             startQuestTimer("off", 2000, room.getManager(), null);
                             room.setAttemptNumber(room.getAttemptNumber() + 1);
+                            room.setCurrentPot(0);
                         }
                         break;
                     }

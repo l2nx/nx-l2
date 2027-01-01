@@ -423,6 +423,11 @@ public final class Q00230_TestOfTheSummoner implements Script {
     private void struck(Attack hit, Duel duel) {
         final Npc opponent = hit.npc();
         final Bout bout = bouts.of(opponent);
+        final Summon summon = hit.summon();
+        if (hit.bySummon() && (summon == null)) {
+            // Told a moment after the blow, and the summon has gone meanwhile.
+            return;
+        }
         if (bout.challenger != 0) {
             if (!hit.isBySummon(bout.challenger)) {
                 foul(hit, duel);
@@ -434,9 +439,8 @@ public final class Q00230_TestOfTheSummoner implements Script {
             bout.strikers.add(owner);
             return;
         }
-        final Summon summon = hit.summon();
         // Of the blow that kills it is told with the opponent dead already: no bout begins then.
-        if ((summon == null) || opponent.isDead()) {
+        if (opponent.isDead()) {
             return;
         }
         if (bout.strikers.contains(owner)) {

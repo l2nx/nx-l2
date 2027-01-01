@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 /** A dinosaur that turns away from its enemies hates nobody and still knows who has wounded it. */
@@ -106,6 +109,21 @@ class PrimevalIsleTest {
         WorldLoopExtension.runInPass(() -> isle.onAggroRangeEnter(dinosaur, player, false));
 
         verifyTheWoundsAreRemembered();
+    }
+
+    @ParameterizedTest(name = "{0} % HP, Berserk of level {1}: {2}")
+    @CsvSource({"50, 1, 3", "20, 1, 1", "20, 2, 5"})
+    void onSpellFinished_shouldMakeATyrannosaurusAngrierTheWeakerItIs(double hp, int level, int anger) {
+        final Skill berserk = mock(Skill.class);
+        when(berserk.getId()).thenReturn(5087);
+        when(berserk.getLevel()).thenReturn(level);
+        when(dinosaur.isInCombat()).thenReturn(true);
+        when(dinosaur.getCurrentHp()).thenReturn(hp);
+        when(dinosaur.getMaxHp()).thenReturn(100);
+
+        WorldLoopExtension.runInPass(() -> isle.onSpellFinished(dinosaur, null, berserk));
+
+        verify(dinosaur).setScriptValue(anger);
     }
 
     private void verifyTheWoundsAreRemembered() {

@@ -33,8 +33,10 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +46,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -204,6 +207,43 @@ class MinigameTest {
         assertThat(listeners).isEmpty();
     }
 
+    @Test
+    void restart_shouldDrawFromAllBurners() {
+        items.when(() -> Quest.getRandom(anyInt())).thenAnswer(call -> call.<Integer>getArgument(0) - 1);
+        run(Game.OWN);
+
+        tick(1);
+
+        verify(burners.getLast()).setDisplayEffect(1);
+    }
+
+    @Test
+    void wrongTorch_shouldBeginTheNextAttemptWithTheFirstBurnerOfTheOrder() {
+        drawOneAfterTheOther();
+        run(Game.OWN);
+        tick(POTS + 1);
+        light(burners.getFirst());
+        light(burners.getLast());
+
+        burners.forEach(this::light);
+
+        verify(sumiel).say(ChatType.NPC_GENERAL, NpcStringId.AH_IS_THIS_FAILURE_BUT_IT_LOOKS_LIKE_I_CAN_KEEP_GOING);
+        verify(sumiel).say(ChatType.NPC_GENERAL, NpcStringId.OH_YOU_VE_SUCCEEDED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 32758-07.html", "1, 32758-02.html", "2, 32758-03.html"})
+    void firstTalk_shouldTellWhichAttemptItIs(int failures, String page) {
+        run(Game.OWN);
+        tick(POTS + 1);
+        for (int i = 0; i < failures; i++) {
+            lightAWrongOne();
+        }
+
+        assertThat(WorldLoopExtension.callInPass(() -> minigame.onFirstTalk(sumiel, player)))
+                .isEqualTo(page);
+    }
+
     /** @return who plays it */
     private Player run(Game game) {
         if (game == Game.NONE) {
@@ -229,13 +269,22 @@ class MinigameTest {
 
     /** The order is the first burner all along: nothing is drawn here. */
     private void lightAWrongOne() {
+        light(burners.getLast());
+    }
+
+    private void drawOneAfterTheOther() {
+        final Iterator<Integer> order = IntStream.range(0, POTS).iterator();
+        items.when(() -> Quest.getRandom(anyInt())).thenAnswer(_ -> order.next());
+    }
+
+    private void light(Npc burner) {
         final Skill light = mock(Skill.class);
         when(light.getId()).thenReturn(TORCH_LIGHT);
         when(player.asPlayer()).thenReturn(player);
         WorldLoopExtension.runInPass(() -> minigame.onSkillUse(OnCreatureSkillUse.builder()
                 .caster(player)
                 .skill(light)
-                .targets(List.of(burners.getLast()))
+                .targets(List.of(burner))
                 .build()));
     }
 

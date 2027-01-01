@@ -619,7 +619,7 @@ public final class NewbieGuide extends Script {
                             break;
                         }
                         case ORC: {
-                            addRadar(qs.getPlayer(), 46808, -113184, -112);
+                            addRadar(qs.getPlayer(), -46808, -113184, -112);
                             hmltext = "newbie-guide-05f.htm";
                             break;
                         }
@@ -629,7 +629,7 @@ public final class NewbieGuide extends Script {
                             break;
                         }
                         case KAMAEL: {
-                            addRadar(qs.getPlayer(), 115717, -183488, -1483);
+                            addRadar(qs.getPlayer(), -118080, 42835, 720);
                             hmltext = "newbie-guide-05h.htm";
                             break;
                         }

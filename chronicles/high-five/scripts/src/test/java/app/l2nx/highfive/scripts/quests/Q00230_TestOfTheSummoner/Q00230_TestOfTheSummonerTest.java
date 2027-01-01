@@ -227,6 +227,20 @@ class Q00230_TestOfTheSummonerTest {
     }
 
     @Test
+    void duel_shouldGoOn_whenABlowIsToldAfterTheChallengerHasGone() {
+        startedAt(3);
+        bag.with(STARTING, 1);
+        final Attackable pako = play.npc(PAKO);
+        play.attack(player, pako, true);
+
+        when(player.getSummon()).thenReturn(null);
+        play.attack(player, pako, true);
+
+        assertThat(bag.content()).containsOnlyKeys(IN_PROGRESS);
+        verify(spawns, never()).despawn(any());
+    }
+
+    @Test
     void duel_shouldNotBegin_whenThePlayerStrikesFirst() {
         startedAt(3);
         bag.with(STARTING, 1);

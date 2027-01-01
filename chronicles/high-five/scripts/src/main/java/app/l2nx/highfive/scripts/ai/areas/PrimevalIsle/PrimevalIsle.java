@@ -133,37 +133,22 @@ public class PrimevalIsle extends Script {
             }
         }
 
-        if (npc.isInCombat()) {
+        final double hp = (npc.getCurrentHp() / npc.getMaxHp()) * 100;
+        if (npc.isInCombat() && (skill.getId() == SELFBUFF1.getSkillId()) && (hp < 60)) {
+            if (hp >= 30) {
+                npc.setScriptValue(3);
+            } else {
+                // Both are levels of one skill.
+                npc.setScriptValue(skill.getLevel() == SELFBUFF2.getSkillLevel() ? 5 : 1);
+            }
+
             final Attackable mob = npc.asAttackable();
             final Creature target = mob.getMostHated();
-            if (((npc.getCurrentHp() / npc.getMaxHp()) * 100) < 60) {
-                if (skill.getId() == SELFBUFF1.getSkillId()) {
-                    npc.setScriptValue(3);
-                    if (target != null) {
-                        npc.setTarget(target);
-                        mob.setRunning();
-                        mob.addDamageHate(target, 0, 555);
-                        mob.getAI().setIntentionAttack(target);
-                    }
-                }
-            } else if (((npc.getCurrentHp() / npc.getMaxHp()) * 100) < 30) {
-                if (skill.getId() == SELFBUFF1.getSkillId()) {
-                    npc.setScriptValue(1);
-                    if (target != null) {
-                        npc.setTarget(target);
-                        mob.setRunning();
-                        mob.addDamageHate(target, 0, 555);
-                        mob.getAI().setIntentionAttack(target);
-                    }
-                } else if (skill.getId() == SELFBUFF2.getSkillId()) {
-                    npc.setScriptValue(5);
-                    if (target != null) {
-                        npc.setTarget(target);
-                        mob.setRunning();
-                        mob.addDamageHate(target, 0, 555);
-                        mob.getAI().setIntentionAttack(target);
-                    }
-                }
+            if (target != null) {
+                npc.setTarget(target);
+                mob.setRunning();
+                mob.addDamageHate(target, 0, 555);
+                mob.getAI().setIntentionAttack(target);
             }
         }
     }

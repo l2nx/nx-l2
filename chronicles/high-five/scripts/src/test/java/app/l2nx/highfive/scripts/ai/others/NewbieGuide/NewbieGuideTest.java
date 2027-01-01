@@ -35,6 +35,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -150,6 +152,18 @@ class NewbieGuideTest {
 
         gifts.verify(() -> Quest.giveAdena(novice, 12_928, true));
         assertThat(memoryOf(guide)).isEqualTo(11_100);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ORC, newbie-guide-05f.htm, -46808, -113184, -112", "KAMAEL, newbie-guide-05h.htm, -118080, 42835, 720"
+    })
+    void firstTalk_shouldPointToTheOneOnThePage(Race race, String page, int x, int y, int z) {
+        final NewbieGuide guide = guideWhoRemembers(1_100);
+        when(novice.getRace()).thenReturn(race);
+
+        assertThat(talkOnce(guide)).isEqualTo(page);
+
+        gifts.verify(() -> Quest.addRadar(novice, x, y, z));
     }
 
     /** A Human Fighter of level 6 meets him for the first time. */
