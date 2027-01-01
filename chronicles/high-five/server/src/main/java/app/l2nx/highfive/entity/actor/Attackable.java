@@ -84,11 +84,12 @@ import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
+import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -483,16 +484,6 @@ public class Attackable extends Npc {
         }
     }
 
-    private static class PartyContainer {
-        public Party party;
-        public long damage;
-
-        public PartyContainer(Party party, long damage) {
-            this.party = party;
-            this.damage = damage;
-        }
-    }
-
     /**
      * Rewards run later, in the side-effect phase, so everything they read is snapshotted here: by then the death, or
      * a script deleting the corpse, has cleared the aggro list and over-hit and lowered the maximum HP.
@@ -525,8 +516,6 @@ public class Attackable extends Npc {
     }
 
     private void distributeRewards(DeathRewards death) {
-        final Creature lastAttacker = death.lastAttacker();
-
         final Object2ObjectLinkedOpenHashMap<Player, DamageDoneInfo> rewards = new Object2ObjectLinkedOpenHashMap<>();
 
         Player maxDealer = null;
@@ -552,64 +541,22 @@ public class Attackable extends Npc {
                 final DamageDoneInfo reward = rewards.computeIfAbsent(attacker, DamageDoneInfo::new);
                 reward.addDamage(damage);
 
-                if (reward.getDamage() > maxDamage) {
+                if ((reward.getDamage() > maxDamage) && attacker.isOnline()) {
                     maxDealer = attacker;
                     maxDamage = reward.getDamage();
                 }
             }
         }
 
-        final List<PartyContainer> damagingParties = new ArrayList<>();
-        for (Creature attacker : death.damage().keySet()) {
-            long totalMemberDamage = 0;
-            final Party party = attacker.getParty();
-            if (party == null) {
-                continue;
-            }
-
-            PartyContainer found = null;
-            for (int i = 0, damagingPartiesSize = damagingParties.size(); i < damagingPartiesSize; i++) {
-                final PartyContainer p = damagingParties.get(i);
-                if (p.party == party) {
-                    found = p;
-                    break;
-                }
-            }
-
-            final PartyContainer container = found != null ? found : new PartyContainer(party, 0L);
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player e : members) {
-                    final Long memberDamage = death.damage().get(e);
-                    if (memberDamage == null) {
-                        continue;
-                    }
-
-                    if (memberDamage > 1) {
-                        totalMemberDamage += memberDamage;
-                    }
-                }
-            }
-
-            container.damage = totalMemberDamage;
-
-            if (found == null) {
-                damagingParties.add(container);
-            }
-        }
-
-        final PartyContainer mostDamageParty;
-        damagingParties.sort(Comparator.comparingLong(c -> -c.damage));
-        mostDamageParty = !damagingParties.isEmpty() ? damagingParties.get(0) : null;
-
-        if ((mostDamageParty != null) && (mostDamageParty.damage > maxDamage)) {
-            Player leader = mostDamageParty.party.getLeader();
-            doItemDrop(leader);
-            EventDropManager.getInstance().doEventDrop(leader, this);
+        final Party party = partyThatDealtMoreThan(maxDamage, death.damage());
+        final Creature receiver;
+        if (party != null) {
+            receiver = party.getLeader();
         } else {
-            doItemDrop((maxDealer != null) && maxDealer.isOnline() ? maxDealer : lastAttacker);
-            EventDropManager.getInstance().doEventDrop(lastAttacker, this);
+            receiver = maxDealer != null ? maxDealer : stillInTheGame(death.lastAttacker());
         }
+        doItemDrop(receiver);
+        EventDropManager.getInstance().doEventDrop(receiver, this);
 
         if (!death.rewardExpSp()) {
             return;
@@ -625,6 +572,28 @@ public class Attackable extends Npc {
                 }
             }
         }
+    }
+
+    /** @return the one that has dealt the most, with its servitors; {@code null} when none has dealt more than that */
+    private static Party partyThatDealtMoreThan(long damage, Map<Creature, Long> dealt) {
+        final Reference2LongLinkedOpenHashMap<Party> ofParties = new Reference2LongLinkedOpenHashMap<>();
+        for (Map.Entry<Creature, Long> entry : dealt.entrySet()) {
+            final Creature dealer = inTheGame(entry.getKey().controller());
+            final Party party = dealer == null ? null : dealer.getParty();
+            if ((party != null) && (entry.getValue() > 1)) {
+                ofParties.addTo(party, entry.getValue());
+            }
+        }
+
+        Party first = null;
+        long most = damage;
+        for (Reference2LongMap.Entry<Party> entry : ofParties.reference2LongEntrySet()) {
+            if (entry.getLongValue() > most) {
+                first = entry.getKey();
+                most = entry.getLongValue();
+            }
+        }
+        return first;
     }
 
     private void payReward(
@@ -672,7 +641,6 @@ public class Attackable extends Npc {
             }
         } else {
             long partyDmg = 0;
-            double partyMul = 1;
             int partyLvl = 0;
 
             final List<Player> rewardedMembers = new ArrayList<>();
@@ -715,10 +683,6 @@ public class Attackable extends Npc {
                 }
             }
 
-            if (partyDmg < totalDamage) {
-                partyMul = ((double) partyDmg / totalDamage);
-            }
-
             final double[] expSp = calculateExpAndSp(partyLvl, partyDmg, totalDamage);
             double exp = expSp[0];
             double sp = expSp[1];
@@ -727,9 +691,6 @@ public class Attackable extends Npc {
                 exp *= GameSettings.CHAMPION.get().rewards().experience();
                 sp *= GameSettings.CHAMPION.get().rewards().experience();
             }
-
-            exp *= partyMul;
-            sp *= partyMul;
 
             final Creature overhitAttacker = death.overhitAttacker();
             if (overhitAttacker != null) {
@@ -803,8 +764,9 @@ public class Attackable extends Npc {
             if (info.getDamage() <= damage) {
                 continue;
             }
-            final Creature dealer = inTheGame(info.getAttacker());
-            if (calculateDistance3D(dealer) < GameSettings.PARTY.get().range()) {
+            final Creature dealer = stillInTheGame(info.getAttacker());
+            if ((dealer != null)
+                    && (calculateDistance3D(dealer) < GameSettings.PARTY.get().range())) {
                 damage = info.getDamage();
                 damageDealer = dealer;
             }
@@ -975,6 +937,13 @@ public class Attackable extends Npc {
         }
         final Player back = World.getPlayer(player.getObjectId());
         return back == null ? player : back;
+    }
+
+    /** @return as {@link #inTheGame}; {@code null} when the player, or the one it serves, has left the game */
+    private static Creature stillInTheGame(Creature attacker) {
+        final Creature one = inTheGame(attacker);
+        final Player player = one == null ? null : one.controller();
+        return (player == null) || player.isOnline() ? one : null;
     }
 
     /** The other has the damage and the hate of this one from now on, once: a servant that has fallen counts for its owner anyway. */
