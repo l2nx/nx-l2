@@ -209,7 +209,7 @@ public class UrbanArea extends InstanceScript {
             ((QuestGuard) npc).setPassive(true);
             npc.setDisposition(Disposition.PEACEFUL);
             STONE.getSkill().applyEffects(npc, npc);
-            startQuestTimer("rebuff", 357000, npc, null);
+            startQuestTimer("rebuff", 357000, npc, null, true);
         } else if ((npc.getId() == TOWN_GUARD) || (npc.getId() == KEYMASTER)) {
             npc.setBusy(false);
             npc.setBusyMessage(null);
@@ -338,12 +338,7 @@ public class UrbanArea extends InstanceScript {
                 }
 
                 if (InstanceManager.getInstance().getPlayerWorld(partyMember) != null) {
-                    EntryRefusals.tell(
-                            player,
-                            party,
-                            MessageShown.builder(MessageKey.IN_ANOTHER_INSTANCE_ZONE)
-                                    .player(partyMember.getAppearance().getVisibleName())
-                                    .build());
+                    EntryRefusals.tell(player, party, MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE));
                     return false;
                 }
             }
