@@ -164,10 +164,10 @@ Whoever vanishes goes after the next ones have come (`spawns.despawn`). A spore 
 
 **While they gather** the challenge looks every 3 seconds:
 
-- ten or more have arrived, or the challenge has no handle any more: all that are left vanish, the Epidos appears at the place, heading 0, and the challenge is over;
+- ten or more have arrived, or none of the spores lives any more: all that are left vanish, the Epidos appears at the place, heading 0, and the challenge is over;
 - else each living one that stands at its spawn point (`movements.isAtHome`) vanishes and is counted as arrived.
 
-The kill of a spore of an element takes its handle out of the challenge; that of a basic one is not heard, and its handle stays.
+The kill of a spore of an element takes its handle out of the challenge; that of a basic one is not heard, and its handle stays; who gathers is asked of those who live.
 
 **Given up:** no kill is heard. 60 seconds later all spores vanish, and the challenge is over.
 
