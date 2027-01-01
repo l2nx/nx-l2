@@ -5,6 +5,7 @@
 package app.l2nx.highfive.scripts.instances.NornilsGarden;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -62,6 +63,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.random.RandomGenerator;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -71,7 +74,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -551,6 +556,47 @@ class NornilsGardenTest {
                 pages.add(device.getId() + "-0" + (letter + 2) + ".html");
             }
             play.click(kamael, device, "check");
+        }
+
+        static Stream<Arguments> lettersOfThePasswords() {
+            return Stream.of(32_260, 32_261, 32_262).flatMap(device -> {
+                final int letters = device == 32_262 ? 4 : 3;
+                return IntStream.rangeClosed(1, letters).mapToObj(letter -> arguments(device, letters, letter));
+            });
+        }
+
+        @ParameterizedTest(name = "device {0}: letter {2} of {1} is wrong")
+        @MethodSource("lettersOfThePasswords")
+        void door_shouldStayShut_whenOneLetterIsWrong(int deviceId, int letters, int wrong) {
+            enter();
+            final Npc device = inside(deviceId);
+
+            play.click(kamael, device, deviceId + "-02.html");
+            for (int letter = 1; letter <= letters; letter++) {
+                final String page = deviceId + "-0" + (letter + 2) + ".html";
+                play.click(kamael, device, letter == wrong ? page : String.valueOf(letter));
+            }
+            play.click(kamael, device, "check");
+
+            assertThat(play.pagesOf(kamael)).last().isEqualTo(deviceId + "-00.html");
+            assertThat(opened).isEmpty();
+        }
+
+        @ParameterizedTest(name = "device {0}: letter {2} typed {1} times")
+        @MethodSource("lettersOfThePasswords")
+        void letter_shouldCountOnlyInItsPlace(int deviceId, int letters, int letter) {
+            enter();
+            final Npc device = inside(deviceId);
+
+            play.click(kamael, device, deviceId + "-02.html");
+            for (int i = 0; i < letters; i++) {
+                play.click(kamael, device, String.valueOf(letter));
+                assertThat(play.pagesOf(kamael)).last().isEqualTo(deviceId + "-0" + (letter + 2) + ".html");
+            }
+            play.click(kamael, device, "check");
+
+            assertThat(play.pagesOf(kamael)).last().isEqualTo(deviceId + "-00.html");
+            assertThat(opened).isEmpty();
         }
 
         @ParameterizedTest(name = "{0}")

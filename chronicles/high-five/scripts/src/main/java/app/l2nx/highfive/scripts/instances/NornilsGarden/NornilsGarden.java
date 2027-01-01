@@ -154,6 +154,7 @@ public final class NornilsGarden implements Script {
     }
 
     private static final class Password {
+        /** How many are typed in their places, from the first one on. */
         private int letters;
     }
 
@@ -226,7 +227,9 @@ public final class NornilsGarden implements Script {
                 .link("check", click -> check(click, door))
                 .pages(page(device, 0));
         for (int letter = 1; letter <= door.letters(); letter++) {
-            hooks.link(String.valueOf(letter), this::addLetter).pages(page(device, letter + 2));
+            final int number = letter;
+            hooks.link(String.valueOf(number), click -> addLetter(click, number))
+                    .pages(page(device, number + 2));
         }
     }
 
@@ -361,10 +364,10 @@ public final class NornilsGarden implements Script {
         }
     }
 
-    private void addLetter(Click click) {
+    private void addLetter(Click click, int number) {
         final Password password = passwords.of(click.player());
-        password.letters++;
-        click.open(page(click.npc().getId(), password.letters + 2));
+        password.letters = number == password.letters + 1 ? number : 0;
+        click.open(page(click.npc().getId(), number + 2));
     }
 
     private void check(Click click, PasswordDoor door) {
