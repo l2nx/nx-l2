@@ -231,8 +231,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     }
                 }
             } else if (command.toLowerCase(Locale.ROOT).startsWith("olybuff")) {
-                final int buffCount = OlympiadMatches.buffsLeft(player);
-                if (buffCount <= 0) {
+                if (OlympiadMatches.buffsLeft(player) <= 0) {
                     return false;
                 }
 
@@ -254,42 +253,32 @@ public class OlympiadManagerLink implements IBypassHandler {
                     return false;
                 }
 
-                final HtmlDialog html = new HtmlDialog(target.getObjectId());
+                final Skill skill = ALLOWED_BUFFS[index].getSkill();
+                if (skill != null) {
+                    target.setTarget(player);
 
-                if (buffCount > 0) {
-                    final Skill skill = ALLOWED_BUFFS[index].getSkill();
-                    if (skill != null) {
-                        target.setTarget(player);
+                    OlympiadMatches.useBuff(player);
 
-                        OlympiadMatches.useBuff(player);
-
+                    Replication.emit(
+                            target, SkillAnimationPlayed.of(target, player, skill.getId(), skill.getLevel(), 0));
+                    skill.applyEffects(player, player);
+                    final Summon summon = player.getSummon();
+                    if (summon != null) {
                         Replication.emit(
-                                target, SkillAnimationPlayed.of(target, player, skill.getId(), skill.getLevel(), 0));
-                        skill.applyEffects(player, player);
-                        final Summon summon = player.getSummon();
-                        if (summon != null) {
-                            Replication.emit(
-                                    target,
-                                    SkillAnimationPlayed.of(target, summon, skill.getId(), skill.getLevel(), 0));
-                            skill.applyEffects(summon, summon);
-                        }
+                                target, SkillAnimationPlayed.of(target, summon, skill.getId(), skill.getLevel(), 0));
+                        skill.applyEffects(summon, summon);
                     }
                 }
 
-                if (buffCount > 0) {
-                    html.setFile(
-                            player,
-                            buffCount == settings.match().buffs()
-                                    ? Olympiad.OLYMPIAD_HTML_PATH + "olympiad_buffs.htm"
-                                    : Olympiad.OLYMPIAD_HTML_PATH + "olympiad_5buffs.htm");
-                    html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                    player.showHtml(html);
-                } else {
-                    html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "olympiad_nobuffs.htm");
-                    html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                    player.showHtml(html);
-                    target.decayMe();
-                }
+                final boolean anyLeft = OlympiadMatches.buffsLeft(player) > 0;
+                final HtmlDialog html = new HtmlDialog(target.getObjectId());
+                html.setFile(
+                        player,
+                        anyLeft
+                                ? Olympiad.OLYMPIAD_HTML_PATH + "olympiad_5buffs.htm"
+                                : Olympiad.OLYMPIAD_HTML_PATH + "olympiad_nobuffs.htm");
+                html.replace("%objectId%", String.valueOf(target.getObjectId()));
+                player.showHtml(html);
             } else if (command.toLowerCase(Locale.ROOT).startsWith("olympiad")) {
                 final int val = Integer.parseInt(command.substring(9, 10));
                 final HtmlDialog reply = new HtmlDialog(target.getObjectId());
