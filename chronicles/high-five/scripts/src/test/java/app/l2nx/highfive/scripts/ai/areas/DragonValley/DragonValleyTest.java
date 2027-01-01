@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -360,6 +361,28 @@ class DragonValleyTest {
 
     @Nested
     class GhostExplodes {
+        private boolean castBegins = true;
+        private boolean casts;
+        private int begun;
+
+        @BeforeEach
+        void castAndPause() {
+            when(casting.cast(any(), argThat(skill -> skill.getSkillId() == SELF_DESTRUCTION)))
+                    .thenAnswer(_ -> {
+                        casts = castBegins;
+                        begun += castBegins ? 1 : 0;
+                        return castBegins;
+                    });
+            when(casting.isCasting(any(), argThat(skill -> skill.getSkillId() == SELF_DESTRUCTION)))
+                    .thenAnswer(_ -> casts);
+            doAnswer(call -> when(call.<Npc>getArgument(0).isCoreAIDisabled()).thenReturn(true))
+                    .when(ai)
+                    .pause(any());
+            doAnswer(call -> when(call.<Npc>getArgument(0).isCoreAIDisabled()).thenReturn(false))
+                    .when(ai)
+                    .resume(any());
+        }
+
         private Attackable callGhost(boolean bySummon) {
             dice.of100 = 0;
             play.attack(player, npc(NECROMANCER), bySummon);
@@ -368,7 +391,7 @@ class DragonValleyTest {
 
         private void assertExploded(Attackable ghost, int times) {
             verify(ai, times(times)).pause(ghost);
-            verify(casting, times(times)).cast(eq(ghost), argThat(skill -> skill.getSkillId() == SELF_DESTRUCTION));
+            assertThat(begun).isEqualTo(times);
         }
 
         @Test
@@ -396,6 +419,49 @@ class DragonValleyTest {
             play.pass(LOOK);
 
             assertExploded(ghost, 1);
+        }
+
+        @Test
+        void ghost_shouldFightOnAndTryAgain_whenTheCastDoesNotBegin() {
+            final Attackable ghost = callGhost(false);
+            when(ghost.calculateDistance3D(player)).thenReturn(249.0);
+            castBegins = false;
+            play.pass(LOOK);
+            assertExploded(ghost, 0);
+
+            castBegins = true;
+            play.pass(LOOK);
+
+            assertExploded(ghost, 1);
+        }
+
+        @Test
+        void ghost_shouldFightForOneLookAndTryAgain_afterACastThatDidNotKillIt() {
+            final Attackable ghost = callGhost(false);
+            when(ghost.calculateDistance3D(player)).thenReturn(249.0);
+            play.pass(LOOK);
+            play.pass(LOOK);
+            verify(ai, never()).resume(ghost);
+
+            casts = false;
+            play.pass(LOOK);
+            verify(ai).resume(ghost);
+            assertExploded(ghost, 1);
+
+            play.pass(LOOK);
+            assertExploded(ghost, 2);
+        }
+
+        @Test
+        void ghost_shouldFightOn_whenTheEnemyLeavesTheWorldDuringTheCast() {
+            final Attackable ghost = callGhost(false);
+            when(ghost.calculateDistance3D(player)).thenReturn(249.0);
+            play.pass(LOOK);
+
+            byHandle.remove(player.getObjectId());
+            play.pass(LOOK);
+
+            verify(ai).resume(ghost);
         }
 
         @Test

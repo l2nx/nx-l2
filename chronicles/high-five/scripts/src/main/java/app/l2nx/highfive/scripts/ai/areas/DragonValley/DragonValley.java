@@ -167,6 +167,7 @@ public final class DragonValley implements Script {
         return new Location(npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading());
     }
 
+    /** It fights on until a blast begins, and again after one that came to nothing: nobody was in reach, or it was broken off. */
     private void explodeNear(Npc ghost, int enemyHandle) {
         final TimerScope looks = timers.with(ghost);
         looks.every(BETWEEN_TWO_LOOKS, () -> {
@@ -175,10 +176,20 @@ public final class DragonValley implements Script {
             final boolean enemyIsGone = (enemy == null) && (World.getPlayer(enemyHandle) == null);
             if (ghost.isDead() || enemyIsGone) {
                 looks.cancelAll();
-            } else if ((enemy != null) && (ghost.calculateDistance3D(enemy) < REACH_OF_THE_EXPLOSION)) {
-                looks.cancelAll();
+                ai.resume(ghost);
+                return;
+            }
+            if (casting.isCasting(ghost, SELF_DESTRUCTION)) {
+                return;
+            }
+
+            if (ghost.isCoreAIDisabled()) {
+                // No blast with this look: out of its reach, the ghost has to come nearer first.
+                ai.resume(ghost);
+            } else if ((enemy != null)
+                    && (ghost.calculateDistance3D(enemy) < REACH_OF_THE_EXPLOSION)
+                    && casting.cast(ghost, SELF_DESTRUCTION)) {
                 ai.pause(ghost);
-                casting.cast(ghost, SELF_DESTRUCTION);
             }
         });
     }
