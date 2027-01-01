@@ -23,42 +23,50 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PrimevalIsle;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.handler.ItemHandler;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.quest.PartyDraw;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Approach;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Sight;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import org.apache.commons.lang3.ArrayUtils;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Primeval Isle AI.
+ * How the dinosaurs of the Primeval Isle fight, flee and lie in wait, its eggs and its stinging plants.
+ *
  * @author St3eT
  */
-public class PrimevalIsle extends Script {
-    // NPC
-    private static final int EGG = 18344; // Ancient Egg
-    private static final int SAILREN = 29065; // Sailren
-    private static final int ORNIT = 22742; // Ornithomimus
-    private static final int DEINO = 22743; // Deinonychus
-    private static final int[] SPRIGNANT = {
-        18345, // Sprigant (Anesthesia)
-        18346, // Sprigant (Deadly Poison)
-    };
+@RequiredArgsConstructor
+public final class PrimevalIsle implements Script {
+    private static final int ANCIENT_EGG = 18344;
+    private static final int SPRIGANT_ANESTHESIA = 18345;
+    private static final int SPRIGANT_DEADLY_POISON = 18346;
+    private static final int SAILREN = 29065;
+    private static final int ORNITHOMIMUS = 22742;
+    private static final int DEINONYCHUS = 22743;
     private static final int[] MONSTERS = {
         22196, // Velociraptor
         22198, // Velociraptor
@@ -75,358 +83,282 @@ public class PrimevalIsle extends Script {
         22225, // Deinonychus
         22226, // Pachycephalosaurus
         22227, // Wild Strider
-        22742, // Ornithomimus
-        22743, // Deinonychus
+        ORNITHOMIMUS,
+        DEINONYCHUS,
     };
-    private static final int[] TREX = {
-        22215, // Tyrannosaurus
-        22216, // Tyrannosaurus
-        22217, // Tyrannosaurus
-    };
-    private static final int[] VEGETABLE = {
-        22200, // Ornithomimus
-        22201, // Ornithomimus
-        22202, // Ornithomimus
-        22203, // Deinonychus
-        22204, // Deinonychus
-        22205, // Deinonychus
-        22224, // Ornithomimus
-        22225, // Deinonychus
-    };
+    private static final int[] TYRANNOSAURS = {22215, 22216, 22217};
+    private static final Set<Integer> PREY = Set.of(
+            22200, // Ornithomimus
+            22201, // Ornithomimus
+            22202, // Ornithomimus
+            22203, // Deinonychus
+            22204, // Deinonychus
+            22205, // Deinonychus
+            22224, // Ornithomimus
+            22225 // Deinonychus
+            );
 
-    // Item
-    private static final int DEINONYCHUS = 14828; // Deinonychus Mesozoic Stone
+    private static final int DEINONYCHUS_MESOZOIC_STONE = 14828;
 
-    // Skill
-    private static final SkillHolder ANESTHESIA = new SkillHolder(5085, 1); // Anesthesia
-    private static final SkillHolder DEADLY_POISON = new SkillHolder(5086, 1); // Deadly Poison
-    private static final SkillHolder SELFBUFF1 = new SkillHolder(5087, 1); // Berserk
-    private static final SkillHolder SELFBUFF2 = new SkillHolder(5087, 2); // Berserk
-    private static final SkillHolder LONGRANGEDMAGIC1 = new SkillHolder(5120, 1); // Stun
-    private static final SkillHolder PHYSICALSPECIAL1 = new SkillHolder(5083, 4); // Stun
-    private static final SkillHolder PHYSICALSPECIAL2 = new SkillHolder(5081, 4); // Silence
-    private static final SkillHolder PHYSICALSPECIAL3 = new SkillHolder(5082, 4); // NPC Spinning, Slashing Trick
-    private static final SkillHolder CREW_SKILL = new SkillHolder(6172, 1); // Presentation - Tyranno
-    private static final SkillHolder INVIN_BUFF_ON = new SkillHolder(5225, 1); // Invincible
+    private static final SkillHolder ANESTHESIA = new SkillHolder(5085, 1);
+    private static final SkillHolder DEADLY_POISON = new SkillHolder(5086, 1);
+    private static final SkillHolder BERSERK = new SkillHolder(5087, 2);
+    private static final SkillHolder STUN_FROM_AFAR = new SkillHolder(5120, 1);
+    private static final SkillHolder STUN = new SkillHolder(5083, 4);
+    private static final SkillHolder SILENCE = new SkillHolder(5081, 4);
+    private static final SkillHolder SPINNING_SLASH = new SkillHolder(5082, 4);
+    private static final SkillHolder BITE = new SkillHolder(6172, 1);
 
-    private PrimevalIsle() {
-        addSpawnId(TREX);
-        addSpawnId(SPRIGNANT);
-        addSpawnId(MONSTERS);
-        addAggroRangeEnterId(TREX);
-        addSpellFinishedId(TREX);
-        addAttackId(EGG);
-        addAttackId(TREX);
-        addAttackId(MONSTERS);
-        addKillId(EGG, SAILREN, DEINO, ORNIT);
-        addCreatureSeeId(TREX);
-        addCreatureSeeId(MONSTERS);
+    private static final int WAY_OF_A_FLIGHT = 3_000;
+    private static final int RANGE_OF_THE_EGG = 500;
+    private static final int REACH_OF_THE_AMBUSH = 800;
+    private static final int TOO_FAR_FOR_ITS_TEETH = 100;
+    private static final Duration STINGS_EVERY = Duration.ofSeconds(15);
+    private static final Duration UNTIL_THE_AMBUSH = Duration.ofSeconds(6);
+    private static final Duration UNTIL_THE_NEXT_LOOK = Duration.ofMinutes(30);
+    private static final Duration LINE_STAYS = Duration.ofSeconds(6);
+
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Speech speech;
+    private final Neighbours neighbours;
+    private final Items items;
+
+    private final ScriptState<Dinosaur> dinosaurs = ScriptState.of(Dinosaur.class, Dinosaur::new);
+    private final ScriptState<Tyrannosaur> tyrannosaurs = ScriptState.of(Tyrannosaur.class, Tyrannosaur::new);
+    private final ScriptState<Egg> eggs = ScriptState.of(Egg.class, Egg::new);
+
+    private static final class Dinosaur {
+        private boolean fled;
+        private boolean strengthened;
+        private int factorOfChances = 1;
+    }
+
+    private static final class Tyrannosaur {
+        private boolean hasNoticedSomebody;
+    }
+
+    private static final class Egg {
+        private boolean broken;
     }
 
     @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if (skill.getId() == CREW_SKILL.getSkillId()) {
-            startQuestTimer("START_INVUL", 4000, npc, null);
-            final Npc target = npc.getTarget().asNpc();
-            if (target != null) {
-                target.doDie(npc);
+    public void register(ScriptRegistration on) {
+        on.npc(MONSTERS).sees(this::monsterSees).attack(this::monsterStruck);
+        on.npc(TYRANNOSAURS)
+                .spawn(this::tyrannosaurAppeared)
+                .sees(this::tyrannosaurSees)
+                .aggroRange(this::notice)
+                .attack(this::tyrannosaurStruck);
+        on.npc(SPRIGANT_ANESTHESIA).spawn(sprigant -> sting(sprigant, ANESTHESIA));
+        on.npc(SPRIGANT_DEADLY_POISON).spawn(sprigant -> sting(sprigant, DEADLY_POISON));
+        on.npc(ANCIENT_EGG).attack(this::eggStruck).kill(this::findStoneRarely);
+        on.npc(ORNITHOMIMUS).kill(kill -> {
+            if (dinosaurs.of(kill.npc()).fled) {
+                findStoneRarely(kill);
             }
-        }
-
-        final double hp = (npc.getCurrentHp() / npc.getMaxHp()) * 100;
-        if (npc.isInCombat() && (skill.getId() == SELFBUFF1.getSkillId()) && (hp < 60)) {
-            if (hp >= 30) {
-                npc.setScriptValue(3);
-            } else {
-                // Both are levels of one skill.
-                npc.setScriptValue(skill.getLevel() == SELFBUFF2.getSkillLevel() ? 5 : 1);
+        });
+        on.npc(SAILREN).kill(kill -> {
+            final Player finder = PartyDraw.draw(kill.player(), kill.npc(), _ -> true);
+            if (finder != null) {
+                findStone(finder);
             }
-
-            final Attackable mob = npc.asAttackable();
-            final Creature target = mob.getMostHated();
-            if (target != null) {
-                npc.setTarget(target);
-                mob.setRunning();
-                mob.addDamageHate(target, 0, 555);
-                mob.getAI().setIntentionAttack(target);
-            }
-        }
+        });
+        on.requireItem(DEINONYCHUS_MESOZOIC_STONE);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "USE_SKILL": {
-                if ((npc != null) && !npc.isDead()) {
-                    npc.doCast((npc.getId() == SPRIGNANT[0] ? ANESTHESIA.getSkill() : DEADLY_POISON.getSkill()));
-                    startQuestTimer("USE_SKILL", 15000, npc, null);
-                }
-                break;
-            }
-            case "GHOST_DESPAWN": {
-                if ((npc != null) && !npc.isDead()) {
-                    if (!npc.isInCombat()) {
-                        npc.deleteMe();
-                    } else {
-                        startQuestTimer("GHOST_DESPAWN", 1800000, npc, null);
-                    }
-                }
-                break;
-            }
-            case "TREX_ATTACK": {
-                npc.setScriptValue(0);
-                final Player prey = World.getPlayer(npc.getVariables().getInt("prey", 0));
-                if ((prey != null) && prey.isInsideRadius3D(npc, 800)) {
-                    npc.setTarget(prey);
-                    npc.doCast(LONGRANGEDMAGIC1.getSkill());
-                    addAttackDesire(npc, prey);
-                }
-                break;
-            }
-            case "START_INVUL": {
-                if ((npc != null) && !npc.isDead()) {
-                    npc.doCast(INVIN_BUFF_ON.getSkill());
-                    startQuestTimer("START_INVUL_2", 30000, npc, null);
-                }
-                break;
-            }
-            case "START_INVUL_2": {
-                if ((npc != null) && !npc.isDead()) {
-                    INVIN_BUFF_ON.getSkill().applyEffects(npc, npc);
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    /** The data count so: a chance of 0 comes true once in a hundred. */
+    private static boolean comesTrue(int chance) {
+        return ClockBridge.random().nextInt(100) <= chance;
     }
 
-    @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        if (ArrayUtils.contains(MONSTERS, npc.getId())) {
-            if (creature.isPlayer()) {
-                final Attackable mob = npc.asAttackable();
-                final int agType = npc.getTemplate().getParameters().getInt("ag_type", 0);
-                final int probPhysicalSpecial1 =
-                        npc.getTemplate().getParameters().getInt("ProbPhysicalSpecial1", 0);
-                final int probPhysicalSpecial2 =
-                        npc.getTemplate().getParameters().getInt("ProbPhysicalSpecial2", 0);
-                final SkillHolder physicalSpecial1 =
-                        npc.getTemplate().getParameters().getObject("PhysicalSpecial1", SkillHolder.class);
-                final SkillHolder physicalSpecial2 =
-                        npc.getTemplate().getParameters().getObject("PhysicalSpecial2", SkillHolder.class);
-
-                if (((getRandom(100) < 30) && (npc.getId() == DEINO))
-                        || ((npc.getId() == ORNIT) && npc.isScriptValue(0))) {
-                    mob.stopHatingEverybody();
-                    npc.setScriptValue(1);
-                    npc.setRunning();
-
-                    final int distance = 3000;
-                    final int heading = LocationUtil.calculateHeadingFrom(creature, npc);
-                    final double angle = LocationUtil.convertHeadingToDegree(heading);
-                    final double radian = Math.toRadians(angle);
-                    final double sin = Math.sin(radian);
-                    final double cos = Math.cos(radian);
-                    final int newX = (int) (npc.getX() + (cos * distance));
-                    final int newY = (int) (npc.getY() + (sin * distance));
-                    final Location loc = Geo.reachable(npc, newX, newY, npc.getZ());
-                    npc.getAI().setIntentionMoveTo(loc);
-                } else if (agType == 1) {
-                    if (getRandom(100)
-                            <= (probPhysicalSpecial1 * npc.getVariables().getInt("SKILL_MULTIPLER"))) {
-                        if (!npc.isSkillDisabled(physicalSpecial1.getSkill())) {
-                            npc.setTarget(creature);
-                            npc.doCast(physicalSpecial1.getSkill());
-                        }
-                    } else if ((getRandom(100)
-                                    <= (probPhysicalSpecial2
-                                            * npc.getVariables().getInt("SKILL_MULTIPLER")))
-                            && !npc.isSkillDisabled(physicalSpecial2.getSkill())) {
-                        npc.setTarget(creature);
-                        npc.doCast(physicalSpecial2.getSkill());
-                    }
-                }
-            }
-        } else if (ArrayUtils.contains(VEGETABLE, creature.getId())) {
-            npc.setTarget(creature);
-            npc.doCast(CREW_SKILL.getSkill());
-            npc.setRunning();
-            npc.getAI().setIntentionAttack(creature);
-        }
+    private static double hpPercentOf(Npc npc) {
+        return (npc.getCurrentHp() / npc.getMaxHp()) * 100;
     }
 
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (npc.isScriptValue(0)) {
-            npc.setScriptValue(1);
-            npc.say(ChatType.NPC_GENERAL, "?");
-            npc.asAttackable().stopHatingEverybody();
-            // Without the player, whose logout would end the ambushes of this one.
-            npc.getVariables().set("prey", player.getObjectId());
-            startQuestTimer("TREX_ATTACK", 6000, npc, null);
-        }
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.getId() == EGG) {
-            if ((getRandom(100) <= 80) && npc.isScriptValue(0)) {
-                npc.setScriptValue(1);
-                final Playable playable = isSummon ? attacker.getSummon() : attacker;
-                World.forEachVisibleObjectInRange(npc, Attackable.class, 500, monster -> {
-                    if ((getRandomBoolean())) {
-                        addAttackDesire(monster, playable);
-                    }
-                });
-            }
-        } else if (ArrayUtils.contains(TREX, npc.getId())) {
-            final Attackable mob = npc.asAttackable();
-            final Creature target = mob.getMostHated();
-
-            if (((npc.getCurrentHp() / npc.getMaxHp()) * 100) <= 30) {
-                if (npc.isScriptValue(3)) {
-                    if (!npc.isSkillDisabled(SELFBUFF1.getSkill())) {
-                        npc.doCast(SELFBUFF1.getSkill());
-                    }
-                } else if (npc.isScriptValue(1) && !npc.isSkillDisabled(SELFBUFF2.getSkill())) {
-                    npc.doCast(SELFBUFF2.getSkill());
-                }
-            } else if ((((npc.getCurrentHp() / npc.getMaxHp()) * 100) <= 60)
-                    && (npc.isScriptValue(3))
-                    && !npc.isSkillDisabled(SELFBUFF1.getSkill())) {
-                npc.doCast(SELFBUFF1.getSkill());
-            }
-
-            if (LocationUtil.calculateDistance(npc, attacker, true, false) > 100) {
-                if (!npc.isSkillDisabled(LONGRANGEDMAGIC1.getSkill())
-                        && (getRandom(100) <= (10 * npc.getScriptValue()))) {
-                    npc.setTarget(attacker);
-                    npc.doCast(LONGRANGEDMAGIC1.getSkill());
-                }
-            } else {
-                if (!npc.isSkillDisabled(LONGRANGEDMAGIC1.getSkill())
-                        && (getRandom(100) <= (10 * npc.getScriptValue()))) {
-                    npc.setTarget(target);
-                    npc.doCast(LONGRANGEDMAGIC1.getSkill());
-                }
-
-                if (!npc.isSkillDisabled(PHYSICALSPECIAL1.getSkill())
-                        && (getRandom(100) <= (5 * npc.getScriptValue()))) {
-                    npc.setTarget(target);
-                    npc.doCast(PHYSICALSPECIAL1.getSkill());
-                }
-
-                if (!npc.isSkillDisabled(PHYSICALSPECIAL2.getSkill())
-                        && (getRandom(100) <= (3 * npc.getScriptValue()))) {
-                    npc.setTarget(target);
-                    npc.doCast(PHYSICALSPECIAL2.getSkill());
-                }
-
-                if (!npc.isSkillDisabled(PHYSICALSPECIAL3.getSkill())
-                        && (getRandom(100) <= (5 * npc.getScriptValue()))) {
-                    npc.setTarget(target);
-                    npc.doCast(PHYSICALSPECIAL3.getSkill());
-                }
-            }
-        } else {
-            Creature target = null;
-            final int probPhysicalSpecial1 = npc.getTemplate().getParameters().getInt("ProbPhysicalSpecial1", 0);
-            final int probPhysicalSpecial2 = npc.getTemplate().getParameters().getInt("ProbPhysicalSpecial2", 0);
-            final SkillHolder selfRangeBuff1 =
-                    npc.getTemplate().getParameters().getObject("SelfRangeBuff1", SkillHolder.class);
-            final SkillHolder physicalSpecial1 =
-                    npc.getTemplate().getParameters().getObject("PhysicalSpecial1", SkillHolder.class);
-            final SkillHolder physicalSpecial2 =
-                    npc.getTemplate().getParameters().getObject("PhysicalSpecial2", SkillHolder.class);
-
-            if (((npc.getCurrentHp() / npc.getMaxHp()) * 100) <= 50) {
-                npc.getVariables().set("SKILL_MULTIPLER", 2);
-            } else {
-                npc.getVariables().set("SKILL_MULTIPLER", 1);
-            }
-
-            if ((((npc.getCurrentHp() / npc.getMaxHp()) * 100) <= 30)
-                    && (npc.getVariables().getInt("SELFBUFF_USED") == 0)) {
-                final Attackable mob = npc.asAttackable();
-                target = mob.getMostHated();
-                mob.stopHatingEverybody();
-                if (!npc.isSkillDisabled(selfRangeBuff1.getSkill())) {
-                    npc.getVariables().set("SELFBUFF_USED", 1);
-                    npc.doCast(selfRangeBuff1.getSkill());
-                    npc.setRunning();
-                    npc.getAI().setIntentionAttack(target);
-                }
-            }
-
-            if (target != null) {
-                if ((getRandom(100)
-                                <= (probPhysicalSpecial1 * npc.getVariables().getInt("SKILL_MULTIPLER")))
-                        && !npc.isSkillDisabled(physicalSpecial1.getSkill())) {
-                    npc.setTarget(target);
-                    npc.doCast(physicalSpecial1.getSkill());
-                }
-
-                if ((getRandom(100)
-                                <= (probPhysicalSpecial2 * npc.getVariables().getInt("SKILL_MULTIPLER")))
-                        && !npc.isSkillDisabled(physicalSpecial2.getSkill())) {
-                    npc.setTarget(target);
-                    npc.doCast(physicalSpecial2.getSkill());
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if ((npc.getId() == DEINO) || ((npc.getId() == ORNIT) && !npc.isScriptValue(1))) {
+    private void monsterSees(Sight sight) {
+        if (!(sight.seen() instanceof Player player)) {
             return;
         }
+        final Npc monster = sight.npc();
+        final Dinosaur dinosaur = dinosaurs.of(monster);
+        if (isFrightened(monster, dinosaur)) {
+            dinosaur.fled = true;
+            ai.forgetHate(monster);
+            movements.fleeFrom(monster, player.getLocation(), WAY_OF_A_FLIGHT);
+            return;
+        }
+        final StatSet data = monster.getTemplate().getParameters();
+        if (data.getInt("ag_type", 0) != 1) {
+            return;
+        }
+        if (comesTrue(data.getInt("ProbPhysicalSpecial1", 0) * dinosaur.factorOfChances)) {
+            castWhenReady(monster, player, data.getObject("PhysicalSpecial1", SkillHolder.class));
+        } else if (comesTrue(data.getInt("ProbPhysicalSpecial2", 0) * dinosaur.factorOfChances)) {
+            castWhenReady(monster, player, data.getObject("PhysicalSpecial2", SkillHolder.class));
+        }
+    }
 
-        if ((npc.getId() == SAILREN) || (getRandom(100) < 3)) {
-            final Player player = npc.getId() == SAILREN ? PartyDraw.draw(killer, npc, _ -> true) : killer;
-            if (player == null) {
+    private static boolean isFrightened(Npc monster, Dinosaur dinosaur) {
+        return switch (monster.getId()) {
+            case DEINONYCHUS -> ClockBridge.random().nextInt(100) < 30;
+            case ORNITHOMIMUS -> !dinosaur.fled;
+            default -> false;
+        };
+    }
+
+    private void castWhenReady(Npc npc, Creature target, SkillHolder skill) {
+        if (casting.canCast(npc, skill)) {
+            casting.cast(npc, target, skill);
+        }
+    }
+
+    private void monsterStruck(Attack hit) {
+        final Npc monster = hit.npc();
+        final Dinosaur dinosaur = dinosaurs.of(monster);
+        dinosaur.factorOfChances = hpPercentOf(monster) <= 50 ? 2 : 1;
+        if (!dinosaur.strengthened && (hpPercentOf(monster) <= 30)) {
+            strengthen(monster, dinosaur);
+        }
+    }
+
+    private void strengthen(Npc monster, Dinosaur dinosaur) {
+        final StatSet data = monster.getTemplate().getParameters();
+        final Creature enemy = ai.enemyOf(monster);
+        ai.forgetHate(monster);
+        final SkillHolder haste = data.getObject("SelfRangeBuff1", SkillHolder.class);
+        if (casting.canCast(monster, haste)) {
+            dinosaur.strengthened = true;
+            casting.cast(monster, haste);
+            movements.run(monster);
+        }
+        if (enemy == null) {
+            return;
+        }
+        if (comesTrue(data.getInt("ProbPhysicalSpecial1", 0) * dinosaur.factorOfChances)) {
+            castWhenReady(monster, enemy, data.getObject("PhysicalSpecial1", SkillHolder.class));
+        }
+        if (comesTrue(data.getInt("ProbPhysicalSpecial2", 0) * dinosaur.factorOfChances)) {
+            castWhenReady(monster, enemy, data.getObject("PhysicalSpecial2", SkillHolder.class));
+        }
+    }
+
+    private void tyrannosaurAppeared(Npc tyrannosaur) {
+        final StatSet data = tyrannosaur.getTemplate().getParameters();
+        if (data.getInt("CollectGhost", 0) == 1) {
+            vanishAfter(tyrannosaur, Duration.ofMinutes(data.getInt("CollectGhostDespawnTime", 30)));
+        }
+    }
+
+    private void vanishAfter(Npc tyrannosaur, Duration delay) {
+        timers.with(tyrannosaur).after(delay, () -> {
+            if (tyrannosaur.isDead()) {
                 return;
             }
-            if (player.isInventoryUnder80(false)) {
-                giveItems(player, DEINONYCHUS, 1);
-                final Item summonItem = player.getInventory().getItemByItemId(DEINONYCHUS);
-                final IItemHandler handler = ItemHandler.getInstance().getHandler(summonItem.getEtcItem());
-                if ((handler != null) && !player.hasPet()) {
-                    handler.onItemUse(player, summonItem, true);
-                }
-
-                player.tell(
-                        ScreenLineShown.of(NpcStringId.LIFE_STONE_FROM_THE_BEGINNING_ACQUIRED, Duration.ofSeconds(6)));
+            if (tyrannosaur.isInCombat()) {
+                vanishAfter(tyrannosaur, UNTIL_THE_NEXT_LOOK);
             } else {
-                player.tell(ScreenLineShown.of(
-                        NpcStringId
-                                .WHEN_INVENTORY_WEIGHT_NUMBER_ARE_MORE_THAN_80_THE_LIFE_STONE_FROM_THE_BEGINNING_CANNOT_BE_ACQUIRED,
-                        Duration.ofSeconds(6)));
+                spawns.despawn(tyrannosaur);
             }
+        });
+    }
+
+    private void tyrannosaurSees(Sight sight) {
+        if ((sight.seen() instanceof Npc prey) && PREY.contains(prey.getId())) {
+            casting.cast(sight.npc(), prey, BITE);
+            movements.run(sight.npc());
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        if (ArrayUtils.contains(SPRIGNANT, npc.getId())) {
-            cancelQuestTimer("USE_SKILL", npc, null);
-            startQuestTimer("USE_SKILL", 15000, npc, null);
-        } else if (ArrayUtils.contains(TREX, npc.getId())) {
-            final int collectGhost = npc.getTemplate().getParameters().getInt("CollectGhost", 0);
-            final int collectDespawn = npc.getTemplate().getParameters().getInt("CollectGhostDespawnTime", 30);
+    private void notice(Approach approach) {
+        final Npc tyrannosaur = approach.npc();
+        final Tyrannosaur state = tyrannosaurs.of(tyrannosaur);
+        if (state.hasNoticedSomebody) {
+            return;
+        }
+        state.hasNoticedSomebody = true;
+        speech.wonder(tyrannosaur);
+        ai.forgetHate(tyrannosaur);
+        final int prey = approach.player().getObjectId();
+        timers.with(tyrannosaur).after(UNTIL_THE_AMBUSH, () -> ambush(tyrannosaur, state, prey));
+    }
 
-            if (collectGhost == 1) {
-                cancelQuestTimer("GHOST_DESPAWN", npc, null);
-                startQuestTimer("GHOST_DESPAWN", collectDespawn * 60000, npc, null);
+    private void ambush(Npc tyrannosaur, Tyrannosaur state, int handle) {
+        state.hasNoticedSomebody = false;
+        final Player prey = World.getPlayer(handle);
+        if ((prey != null) && prey.isInsideRadius3D(tyrannosaur, REACH_OF_THE_AMBUSH)) {
+            casting.cast(tyrannosaur, prey, STUN_FROM_AFAR);
+            ai.attack(tyrannosaur, prey);
+        }
+    }
+
+    private void tyrannosaurStruck(Attack hit) {
+        final Npc tyrannosaur = hit.npc();
+        final int anger = tyrannosaurs.of(tyrannosaur).hasNoticedSomebody ? 1 : 0;
+        if ((anger == 1) && (hpPercentOf(tyrannosaur) <= 30) && casting.canCast(tyrannosaur, BERSERK)) {
+            casting.cast(tyrannosaur, BERSERK);
+        }
+
+        if (tyrannosaur.calculateDistance3D(hit.player()) > TOO_FAR_FOR_ITS_TEETH) {
+            castByChance(tyrannosaur, hit.player(), STUN_FROM_AFAR, 10 * anger);
+            return;
+        }
+        final Creature enemy = ai.enemyOf(tyrannosaur);
+        castByChance(tyrannosaur, enemy, STUN_FROM_AFAR, 10 * anger);
+        castByChance(tyrannosaur, enemy, STUN, 5 * anger);
+        castByChance(tyrannosaur, enemy, SILENCE, 3 * anger);
+        castByChance(tyrannosaur, enemy, SPINNING_SLASH, 5 * anger);
+    }
+
+    private void castByChance(Npc npc, Creature target, SkillHolder skill, int chance) {
+        if (comesTrue(chance)) {
+            castWhenReady(npc, target, skill);
+        }
+    }
+
+    private void sting(Npc sprigant, SkillHolder skill) {
+        timers.with(sprigant).every(STINGS_EVERY, () -> {
+            if (!sprigant.isDead()) {
+                casting.cast(sprigant, skill);
             }
+        });
+    }
+
+    private void eggStruck(Attack hit) {
+        final Egg egg = eggs.of(hit.npc());
+        if (egg.broken || !comesTrue(80)) {
+            return;
+        }
+        egg.broken = true;
+        final Playable attacker = hit.attacker();
+        neighbours.forEach(hit.npc(), RANGE_OF_THE_EGG, Attackable.class, monster -> {
+            if (ClockBridge.random().nextBoolean()) {
+                ai.attack(monster, attacker);
+            }
+        });
+    }
+
+    private void findStoneRarely(Kill kill) {
+        if (ClockBridge.random().nextInt(100) < 3) {
+            findStone(kill.player());
+        }
+    }
+
+    private void findStone(Player player) {
+        if (player.isInventoryUnder80(false)) {
+            items.give(player, DEINONYCHUS_MESOZOIC_STONE, 1);
+            if (!player.hasPet()) {
+                items.use(player, DEINONYCHUS_MESOZOIC_STONE);
+            }
+            player.tell(ScreenLineShown.of(NpcStringId.LIFE_STONE_FROM_THE_BEGINNING_ACQUIRED, LINE_STAYS));
         } else {
-            npc.getVariables().set("SELFBUFF_USED", 0);
-            npc.getVariables().set("SKILL_MULTIPLER", 1);
+            player.tell(ScreenLineShown.of(
+                    NpcStringId
+                            .WHEN_INVENTORY_WEIGHT_NUMBER_ARE_MORE_THAN_80_THE_LIFE_STONE_FROM_THE_BEGINNING_CANNOT_BE_ACQUIRED,
+                    LINE_STAYS));
         }
-    }
-
-    public static void main(String[] args) {
-        new PrimevalIsle();
     }
 }

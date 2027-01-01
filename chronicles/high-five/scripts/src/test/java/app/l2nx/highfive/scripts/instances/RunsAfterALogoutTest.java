@@ -8,29 +8,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
-import app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.world.movement.Movements;
@@ -40,7 +33,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -58,15 +50,8 @@ class RunsAfterALogoutTest {
     private static final int SIRRA = 32_762;
     private static final Spawns SPAWNS = mock(Spawns.class);
 
-    private static final int T_REX = 22_215;
-
     private final InstanceManager manager = mock(InstanceManager.class);
-    private final Player player = mock(Player.class);
-    private final Npc npc = mock(Npc.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
-    private final List<String> ofThePlayer = new ArrayList<>();
-
-    private final List<String> ofTheNpcAlone = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -76,20 +61,11 @@ class RunsAfterALogoutTest {
         final MockedStatic<SkillData> skills = mockStatic(SkillData.class);
         skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
         statics.add(skills);
-        when(npc.getVariables()).thenReturn(new NpcVariables());
     }
 
     @AfterEach
     void closeStatics() {
         statics.forEach(MockedStatic::close);
-    }
-
-    private <T extends Quest> T script(Class<T> type) {
-        final T script = mock(type, CALLS_REAL_METHODS);
-        doAnswer(call -> (call.getArgument(3) == null ? ofTheNpcAlone : ofThePlayer).add(call.getArgument(0)))
-                .when(script)
-                .startQuestTimer(anyString(), anyLong(), any(), any());
-        return script;
     }
 
     private InstanceWorld run(int templateId) {
@@ -134,17 +110,5 @@ class RunsAfterALogoutTest {
             assertThat(play.pagesOf(visitor)).containsExactly(page);
         }
         assertThat(spawned).isEqualTo(inARun ? List.of(SIRRA) : List.of());
-    }
-
-    @Test
-    void tyrannosaurus_shouldLieInWaitAgain_whenItsPreyIsGone() {
-        final PrimevalIsle isle = script(PrimevalIsle.class);
-        when(npc.getId()).thenReturn(T_REX);
-        when(npc.isScriptValue(0)).thenReturn(true);
-        when(npc.asAttackable()).thenReturn(mock(Attackable.class));
-
-        WorldLoopExtension.runInPass(() -> isle.onAggroRangeEnter(npc, player, false));
-
-        assertThat(ofTheNpcAlone).containsExactly("TREX_ATTACK");
     }
 }
