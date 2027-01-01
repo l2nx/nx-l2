@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -52,7 +53,11 @@ public class AddHate extends AbstractEffect {
         if (val > 0) {
             effected.asAttackable().addDamageHate(effector, 0, (int) val);
         } else if (val < 0) {
-            effected.asAttackable().reduceHate(effector, (int) -val);
+            final Attackable monster = effected.asAttackable();
+            final long hate = monster.getHating(effector);
+            if (hate > 0) {
+                monster.reduceHate(effector, Math.max((long) val, -hate));
+            }
         }
     }
 }
