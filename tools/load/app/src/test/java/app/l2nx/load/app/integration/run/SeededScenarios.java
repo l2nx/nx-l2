@@ -159,11 +159,12 @@ abstract class SeededScenarios {
         awaitScrapes();
     }
 
+    /** Slower than the stand that measures: these scenarios run beside other tests, and one late scrape leaves a report without meters. */
     private String prometheusConfig() {
         return """
             global:
-              scrape_interval: 1s
-              scrape_timeout: 1s
+              scrape_interval: 5s
+              scrape_timeout: 5s
             scrape_configs:
               - job_name: game
                 metrics_path: /actuator/prometheus
