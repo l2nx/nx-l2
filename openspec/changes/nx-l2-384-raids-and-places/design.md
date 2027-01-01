@@ -144,13 +144,13 @@ The pages of the four statues, of 31452 to 31454, 31919, 31920 and of the gateke
 
 ## 4. AndreasVanHalter
 
-**The raid** lies on the boss (29062): whether it is quiet, in the ritual or in the fight; the guards slain; the last blow (game time), at first
+**The raid** lies on the boss (29062): whether it is quiet, in the ritual or in the fight; the guards slain; the last blow or the begin of the ritual (game time), at first
 the moment he appeared; the handles of those the ritual brought.
 
 | When | What happens |
 | --- | --- |
 | he appears | the doors 19160014 and 19160015 open, 19160016 and 19160017 close. Every minute he is looked at |
-| the kill of a guard (22175, 22176, 22188, 22189) is told while he lives and the raid is quiet | one more; with the 16th the ritual begins |
+| the kill of a guard (22175, 22176, 22188, 22189) is told while he lives and the raid is quiet | one more; with the 16th the ritual begins, and the 5 hours begin anew |
 | a blow at the living boss | the last blow is now, and he is kept from hiding, below |
 | the look finds no blow for 5 hours, and he is not striking | quiet again with no guard slain, the 5 hours begin anew, whoever the ritual brought vanishes, the doors as when he appears, and he gives up the fight (`ai.giveUp`) |
 | his kill is told | whoever the ritual brought vanishes, the doors as when he appears |
@@ -235,7 +235,7 @@ its chances, 1 at first.
 | a Deinonychus (22743) sees a player, 30 %; an Ornithomimus (22742) that has not fled yet, always | it forgets whom it hates and runs 3,000 straight away from the player (`movements.fleeFrom`). It has fled |
 | any other with `ag_type` 1 sees a player | chance of the first skill by the factor: with it the monster casts it at the player when it is ready, and that is all. Without it the same with the second |
 | a blow | the factor is 2 at half of its HP and below, else 1 |
-| a blow at 30 % of its HP and below, until it has strengthened itself | it forgets whom it hates. When `SelfRangeBuff1` is ready it casts that, runs, and has strengthened itself. Then at whom it hated most: each of the two skills with its chance by the factor, when ready |
+| a blow at 30 % of its HP and below, until it has strengthened itself | it forgets whom it hates. When `SelfRangeBuff1` is ready it casts that, runs, and has strengthened itself, also when it is muted and nothing comes of the cast. Then at whom it hated most: each of the two skills with its chance by the factor, when ready |
 
 **The tyrannosaurs** (22215, 22216, 22217).
 
@@ -268,9 +268,12 @@ could not begin either: it asks for the value 3, which only its own end would se
 | --- | --- |
 | at 60 % of its HP and below, no Berserk on it | it casts Berserk, level 1, when ready |
 | at 30 % and below, no Berserk of level 2 on it | it casts Berserk, level 2, when ready; once that cast has begun, level 1 ends (`casting.end`) |
+| above 60 %, a Berserk on it | the Berserk ends (`casting.end`), and it is a calm one again. The same when somebody comes into its range or its view |
 
+- On its way it stops first (`movements.halt`), as the AI of an NPC does: an NPC that moves begins no cast.
 - One blow brings a Berserk or the other skills, not both. While it casts Berserk (`casting.isCasting`) it begins no other skill, neither at a blow nor when it attacks after the 6 seconds:
-  another cast would take the place of this one.
+  another cast would take the place of this one. Nor does it bite prey that comes into view then.
+- Berserk has no duration, so it ends only where the script ends it. No timer asks whether the wounds have healed: nobody is there then to see it.
 - Level 1 has to end first: a toggle of the same number that is on already is not laid a second time (`Hits.hit`).
 - How angry it is, is read from the effect (`casting.levelOn(npc, 5087)`), as `BaylorsLair` does it: no event for a cast at itself, and nothing more to remember.
 - Under Berserk it notices nobody: no "?", and it forgets nobody.

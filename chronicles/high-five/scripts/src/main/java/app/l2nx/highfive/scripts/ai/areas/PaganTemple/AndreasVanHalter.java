@@ -26,341 +26,236 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PaganTemple;
 
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.script.Monsters;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Andreas Van Halter raid AI: balcony cleanup -> door swap -> ritual cinematic -> boss combat.
+ * The raid boss of the Pagan Temple. Whoever has slain enough guards opens the altar; after a ritual he can be fought.
+ *
  * @author Altur
  */
-public class AndreasVanHalter extends Script {
-    // NPCs
-    private static final int BOSS = 29062;
+@RequiredArgsConstructor
+public final class AndreasVanHalter implements Script {
+    private static final int ANDREAS = 29062;
     private static final int RITUAL_OFFERING = 32038;
     private static final int ALTAR_GATEKEEPER = 32051;
-    private static final int CAMERA_DUMMY = 13014;
-    private static final int CAPTAIN_ROYAL_GUARD_A = 22175;
-    private static final int CAPTAIN_ROYAL_GUARD_B = 22188;
-    private static final int ROYAL_GUARD_BALCONY = 22176;
-    private static final int ROYAL_GUARD_AID = 22189;
+    private static final int CAMERA = 13014;
+    private static final Set<Integer> KINDS_OF_THE_RITUAL = Set.of(RITUAL_OFFERING, ALTAR_GATEKEEPER, CAMERA);
+    /** Some 20 of them can be reached near the altar, so nobody has to wait until they are back. */
+    private static final int[] GUARDS = {22175, 22176, 22188, 22189};
 
-    private static final int[] BALCONY_MOBS = {
-        CAPTAIN_ROYAL_GUARD_A, CAPTAIN_ROYAL_GUARD_B, ROYAL_GUARD_BALCONY, ROYAL_GUARD_AID
-    };
+    private static final int GUARDS_TO_SLAY = 16;
 
-    // Doors (retail HighFive Pagan Temple altar 3rd floor).
-    private static final int BALCONY_DOOR_1 = 19160014;
-    private static final int BALCONY_DOOR_2 = 19160015;
-    private static final int ALTAR_DOOR_1 = 19160016;
-    private static final int ALTAR_DOOR_2 = 19160017;
+    private static final List<Integer> DOORS_TO_THE_BALCONY = List.of(19160014, 19160015);
+    private static final int RIGHT_ALTAR_DOOR = 19160016;
+    private static final int LEFT_ALTAR_DOOR = 19160017;
+    private static final List<Integer> DOORS_TO_THE_ALTAR = List.of(RIGHT_ALTAR_DOOR, LEFT_ALTAR_DOOR);
 
-    // Locations (retail PTS confirmed).
-    private static final Location RITUAL_VICTIM_SPAWN = new Location(-16384, -53197, -10439, 15992);
-    private static final Location CAMERA_SPAWN = new Location(-16362, -53754, -10439);
-    private static final Location BOSS_FALLBACK = new Location(-16393, -53433, -10439);
-    private static final Location BALCONY_DOOR_1_FALLBACK = new Location(-15690, -54030, -10439);
-    private static final Location BALCONY_DOOR_2_FALLBACK = new Location(-17150, -54064, -10439);
-    private static final Location[] ALTAR_GATEKEEPER_SPAWNS = {
-        new Location(-17248, -54832, -10424, 16384),
-        new Location(-15547, -54835, -10424, 16384),
-        new Location(-18116, -54831, -10579, 16384),
-        new Location(-14645, -54836, -10577, 16384)
-    };
+    private static final Location OFFERING_PLACE = new Location(-16384, -53197, -10439, 15992);
+    private static final Location CAMERA_PLACE = new Location(-16362, -53754, -10439);
+    private static final List<Location> GATEKEEPER_PLACES = List.of(
+            new Location(-17248, -54832, -10424, 16384),
+            new Location(-15547, -54835, -10424, 16384),
+            new Location(-18116, -54831, -10579, 16384),
+            new Location(-14645, -54836, -10577, 16384));
 
-    // Skill (retail PTS Curse Poison lvl 7 cast on the ritual offering NPC).
-    private static final SkillHolder RITUAL_SKILL = new SkillHolder(1168, 7);
+    /** Below the floor of the altar, where somebody has led him towards the balcony. */
+    private static final int TOO_LOW = -10500;
 
-    // 16 kills triggers the ritual without waiting for respawns (~80% of the 20 mobs reachable near the altar).
-    private static final int BALCONY_KILLS_THRESHOLD = 16;
-    private static final long RAID_RESET_DELAY = 5 * 60 * 60 * 1000L;
-    // Z below altar floor (-10439) means the boss was dragged toward the balcony floor (-10594).
-    private static final int ANTI_GLITCH_Z = -10500;
-    private static final int ANTI_GLITCH_DOOR_RANGE = 200;
+    private static final Location FROM_BELOW = new Location(-16393, -53433, -10439);
+    private static final Location FROM_THE_RIGHT_DOOR = new Location(-15690, -54030, -10439);
+    private static final Location FROM_THE_LEFT_DOOR = new Location(-17150, -54064, -10439);
+    private static final int TOO_NEAR_A_DOOR = 200;
 
-    // State
-    private static final int STATUS_DORMANT = 0;
-    private static final int STATUS_CINEMATIC = 1;
-    private static final int STATUS_FIGHT = 2;
+    private static final int TOWARDS_THE_OFFERING = 16384;
+    private static final SkillHolder CURSE_OF_THE_RITUAL = new SkillHolder(1168, 7);
 
-    private int status = STATUS_DORMANT;
-    private int balconyKills;
-    private long lastAttack;
-    private Npc boss;
-    private Npc camera;
-    private Npc ritualVictim;
-    private final List<Npc> spawned = new ArrayList<>();
+    private static final Duration UNTIL_THE_NEXT_LOOK = Duration.ofMinutes(1);
+    private static final Duration PATIENCE = Duration.ofHours(5);
+    private static final Duration UNTIL_THE_CURSE = Duration.ofSeconds(3);
+    private static final Duration CAMERA_STAYS = Duration.ofSeconds(30);
 
-    private AndreasVanHalter() {
-        addSpawnId(BOSS);
-        addAttackId(BOSS);
-        addKillId(BOSS);
-        addKillId(BALCONY_MOBS);
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+
+    private final ScriptState<Raid> raids = ScriptState.of(Raid.class, Raid::new);
+
+    private static final class Raid {
+        /** No ritual yet: the guards count. */
+        private boolean quiet = true;
+
+        private int guardsSlain;
+        /** A blow at him or the begin of the ritual; until then the moment he appeared. */
+        private long lastSignOfLife = ClockBridge.gameMillis();
+
+        /** The handles of those the ritual has brought. */
+        private final List<Integer> brought = new ArrayList<>();
     }
 
     @Override
-    public void onSpawn(Npc npc) {
-        if (npc.getId() != BOSS) {
+    public void register(ScriptRegistration on) {
+        on.npc(ANDREAS).spawn(this::appeared).attack(this::struck).kill(this::slain);
+        on.npc(GUARDS).kill(_ -> guardSlain());
+    }
+
+    private void appeared(Npc andreas) {
+        // Five hours without a blow count from here.
+        raids.of(andreas);
+        shutTheAltar();
+        timers.with(andreas).every(UNTIL_THE_NEXT_LOOK, () -> look(andreas));
+    }
+
+    private static void shutTheAltar() {
+        DOORS_TO_THE_BALCONY.forEach(door -> Doors.open(Doors.get(door)));
+        DOORS_TO_THE_ALTAR.forEach(door -> Doors.close(Doors.get(door)));
+    }
+
+    private void look(Npc andreas) {
+        final Raid raid = raids.of(andreas);
+        if (andreas.isDead()
+                || andreas.isAttackingNow()
+                || ((ClockBridge.gameMillis() - raid.lastSignOfLife) < PATIENCE.toMillis())) {
             return;
         }
-        boss = npc;
-        status = STATUS_DORMANT;
-        balconyKills = 0;
-        lastAttack = ClockBridge.gameMillis();
-
-        openDoor(BALCONY_DOOR_1);
-        openDoor(BALCONY_DOOR_2);
-        closeDoor(ALTAR_DOOR_1);
-        closeDoor(ALTAR_DOOR_2);
-
-        startQuestTimer("RESET_CHECK", 60_000, npc, null, true);
+        raid.quiet = true;
+        raid.guardsSlain = 0;
+        raid.lastSignOfLife = ClockBridge.gameMillis();
+        clearAway(raid);
+        shutTheAltar();
+        ai.giveUp(andreas);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if ((npc.getId() != BOSS) || (attacker == null) || npc.isDead()) {
+    private void clearAway(Raid raid) {
+        for (int handle : raid.brought) {
+            if ((World.findObject(handle) instanceof Npc npc) && KINDS_OF_THE_RITUAL.contains(npc.getId())) {
+                sendAway(npc);
+            }
+        }
+        raid.brought.clear();
+    }
+
+    /** A body stays as long as any other. */
+    private void sendAway(Npc npc) {
+        if (!npc.isDead()) {
+            spawns.despawn(npc);
+        }
+    }
+
+    private void slain(Kill kill) {
+        clearAway(raids.of(kill.npc()));
+        shutTheAltar();
+    }
+
+    private void struck(Attack hit) {
+        final Npc andreas = hit.npc();
+        if (andreas.isDead()) {
             return;
         }
-        lastAttack = ClockBridge.gameMillis();
+        raids.of(andreas).lastSignOfLife = ClockBridge.gameMillis();
+        if (andreas.getZ() <= TOO_LOW) {
+            movements.teleport(andreas, FROM_BELOW);
+        } else if (isNear(andreas, RIGHT_ALTAR_DOOR)) {
+            movements.teleport(andreas, FROM_THE_RIGHT_DOOR);
+        } else if (isNear(andreas, LEFT_ALTAR_DOOR)) {
+            movements.teleport(andreas, FROM_THE_LEFT_DOOR);
+        }
+    }
 
-        if (npc.getZ() <= ANTI_GLITCH_Z) {
-            npc.teleToLocation(BOSS_FALLBACK, false);
+    private static boolean isNear(Npc andreas, int door) {
+        return andreas.calculateDistance2D(Doors.get(door)) <= TOO_NEAR_A_DOOR;
+    }
+
+    private void guardSlain() {
+        final Npc andreas = spawns.find(ANDREAS);
+        if ((andreas == null) || andreas.isDead()) {
             return;
         }
+        final Raid raid = raids.of(andreas);
+        if (raid.quiet && (++raid.guardsSlain == GUARDS_TO_SLAY)) {
+            raid.quiet = false;
+            raid.lastSignOfLife = ClockBridge.gameMillis();
+            beginRitual(andreas, raid);
+        }
+    }
 
-        final Door altar1 = DoorData.getInstance().getDoor(ALTAR_DOOR_1);
-        if ((altar1 != null) && (npc.calculateDistance2D(altar1) <= ANTI_GLITCH_DOOR_RANGE)) {
-            npc.teleToLocation(BALCONY_DOOR_1_FALLBACK, false);
+    private void beginRitual(Npc andreas, Raid raid) {
+        DOORS_TO_THE_BALCONY.forEach(door -> Doors.close(Doors.get(door)));
+        DOORS_TO_THE_ALTAR.forEach(door -> Doors.open(Doors.get(door)));
+        GATEKEEPER_PLACES.forEach(place -> bring(raid, ALTAR_GATEKEEPER, place));
+        final Npc offering = bring(raid, RITUAL_OFFERING, OFFERING_PLACE);
+        timers.with(andreas).after(UNTIL_THE_CURSE, () -> curse(andreas, raid, offering));
+    }
+
+    private Npc bring(Raid raid, int npcId, Location place) {
+        final Npc brought = spawns.spawn(npcId, place);
+        raid.brought.add(brought.getObjectId());
+        return brought;
+    }
+
+    private void curse(Npc andreas, Raid raid, Npc offering) {
+        if (andreas.isDead()) {
             return;
         }
-
-        final Door altar2 = DoorData.getInstance().getDoor(ALTAR_DOOR_2);
-        if ((altar2 != null) && (npc.calculateDistance2D(altar2) <= ANTI_GLITCH_DOOR_RANGE)) {
-            npc.teleToLocation(BALCONY_DOOR_2_FALLBACK, false);
-        }
+        movements.turn(andreas, TOWARDS_THE_OFFERING);
+        final Npc camera = bring(raid, CAMERA, CAMERA_PLACE);
+        timers.with(camera).after(CAMERA_STAYS, () -> spawns.despawn(camera));
+        casting.cast(andreas, offering, CURSE_OF_THE_RITUAL);
+        movements.immobilize(andreas);
+        Replication.emit(andreas, SoundPlayedAt.effectFrom(andreas, andreas.getLocation(), "BS04_A"));
+        show(andreas, CameraMoved.of(camera, 1500, 88, 89, 0, 5000));
+        film(andreas, offering, camera);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.getId() == BOSS) {
-            cleanupRaid();
-            return;
-        }
-
-        if (status != STATUS_DORMANT) {
-            return;
-        }
-
-        if (++balconyKills == BALCONY_KILLS_THRESHOLD) {
-            triggerRitual();
-        }
-    }
-
-    private void triggerRitual() {
-        if ((boss == null) || boss.isDead()) {
-            return;
-        }
-        status = STATUS_CINEMATIC;
-
-        closeDoor(BALCONY_DOOR_1);
-        closeDoor(BALCONY_DOOR_2);
-        openDoor(ALTAR_DOOR_1);
-        openDoor(ALTAR_DOOR_2);
-
-        for (Location loc : ALTAR_GATEKEEPER_SPAWNS) {
-            final Npc gatekeeper = addSpawn(ALTAR_GATEKEEPER, loc, false, 0);
-            if (gatekeeper != null) {
-                spawned.add(gatekeeper);
+    private void film(Npc andreas, Npc offering, Npc camera) {
+        final TimerScope film = timers.with(andreas, camera);
+        film.after(Duration.ofMillis(300), () -> {
+            if (!offering.isDead()) {
+                Replication.emit(offering, GestureShown.of(offering, 1));
+                Health.setHp(offering, 0);
             }
-        }
-
-        ritualVictim = addSpawn(RITUAL_OFFERING, RITUAL_VICTIM_SPAWN, false, 0);
-        if (ritualVictim != null) {
-            spawned.add(ritualVictim);
-        }
-
-        startQuestTimer("CINEMATIC_1", 3000, boss, null);
+            show(andreas, CameraMoved.of(camera, 1500, 88, 89, 0, 5000));
+        });
+        film.after(Duration.ofMillis(600), () -> {
+            sendAway(offering);
+            show(andreas, CameraMoved.of(camera, 450, 88, 3, 5500, 5000));
+        });
+        film.after(Duration.ofSeconds(10), () -> show(andreas, CameraMoved.of(camera, 500, 88, 4, 5000, 5000)));
+        film.after(Duration.ofSeconds(15), () -> show(andreas, CameraMoved.of(camera, 3000, 88, 4, 6000, 5000)));
+        film.after(Duration.ofSeconds(21), () -> {
+            movements.letGo(andreas);
+            spawns.despawn(camera);
+        });
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event == null) {
-            return null;
-        }
-        switch (event) {
-            case "CINEMATIC_1": {
-                if ((boss == null) || boss.isDead() || (ritualVictim == null)) {
-                    return null;
-                }
-
-                boss.setHeading(16384);
-                camera = addSpawn(CAMERA_DUMMY, CAMERA_SPAWN, false, 30_000);
-
-                if (camera != null) {
-                    spawned.add(camera);
-                }
-
-                boss.setTarget(ritualVictim);
-                boss.doCast(RITUAL_SKILL.getSkill());
-                boss.setImmobilized(true);
-                broadcastCinematic(SoundPlayedAt.effectFrom(boss, boss.getLocation(), "BS04_A"));
-
-                if (camera != null) {
-                    broadcastCinematic(
-                            CameraMoved.of(camera, 1500, 88, 89, 0, 5000).inWidescreen());
-                }
-
-                startQuestTimer("CINEMATIC_2", 300, boss, null);
-                break;
-            }
-            case "CINEMATIC_2": {
-                if ((ritualVictim != null) && !ritualVictim.isDead()) {
-                    Replication.emit(ritualVictim, GestureShown.of(ritualVictim, 1));
-                    Health.setHp(ritualVictim, 0);
-                }
-
-                if (camera != null) {
-                    broadcastCinematic(
-                            CameraMoved.of(camera, 1500, 88, 89, 0, 5000).inWidescreen());
-                }
-
-                startQuestTimer("CINEMATIC_3", 300, boss, null);
-                break;
-            }
-            case "CINEMATIC_3": {
-                if ((ritualVictim != null) && !ritualVictim.isDead()) {
-                    ritualVictim.deleteMe();
-                }
-                ritualVictim = null;
-
-                if (camera != null) {
-                    broadcastCinematic(
-                            CameraMoved.of(camera, 450, 88, 3, 5500, 5000).inWidescreen());
-                }
-
-                startQuestTimer("CINEMATIC_4", 9400, boss, null);
-                break;
-            }
-            case "CINEMATIC_4": {
-                if (camera != null) {
-                    broadcastCinematic(
-                            CameraMoved.of(camera, 500, 88, 4, 5000, 5000).inWidescreen());
-                }
-
-                startQuestTimer("CINEMATIC_5", 5000, boss, null);
-                break;
-            }
-            case "CINEMATIC_5": {
-                if (camera != null) {
-                    broadcastCinematic(
-                            CameraMoved.of(camera, 3000, 88, 4, 6000, 5000).inWidescreen());
-                }
-
-                startQuestTimer("CINEMATIC_END", 6000, boss, null);
-                break;
-            }
-            case "CINEMATIC_END": {
-                // Acolyte minions (29063/29064) are spawned automatically from the boss <minions> stats.
-                if (boss != null) {
-                    boss.setImmobilized(false);
-                }
-
-                if (camera != null) {
-                    camera.deleteMe();
-                    camera = null;
-                }
-
-                status = STATUS_FIGHT;
-                break;
-            }
-            case "RESET_CHECK": {
-                if ((boss != null)
-                        && !boss.isDead()
-                        && !boss.isAttackingNow()
-                        && ((ClockBridge.gameMillis() - lastAttack) >= RAID_RESET_DELAY)) {
-                    resetRaid();
-                }
-                break;
-            }
-        }
-        return super.onEvent(event, npc, player);
-    }
-
-    private void resetRaid() {
-        status = STATUS_DORMANT;
-        balconyKills = 0;
-        lastAttack = ClockBridge.gameMillis();
-        despawnEphemeral();
-        openDoor(BALCONY_DOOR_1);
-        openDoor(BALCONY_DOOR_2);
-        closeDoor(ALTAR_DOOR_1);
-        closeDoor(ALTAR_DOOR_2);
-        // Last: the temple is put back also when the data give the boss a type that is no monster.
-        Monsters.needed(boss, boss.asAttackable()).clearAggroList();
-    }
-
-    private void cleanupRaid() {
-        status = STATUS_DORMANT;
-        balconyKills = 0;
-        despawnEphemeral();
-        openDoor(BALCONY_DOOR_1);
-        openDoor(BALCONY_DOOR_2);
-        closeDoor(ALTAR_DOOR_1);
-        closeDoor(ALTAR_DOOR_2);
-        cancelQuestTimer("RESET_CHECK", boss, null);
-        boss = null;
-    }
-
-    private void despawnEphemeral() {
-        for (Npc npc : spawned) {
-            if ((npc != null) && !npc.isDead()) {
-                npc.deleteMe();
-            }
-        }
-        spawned.clear();
-        camera = null;
-        ritualVictim = null;
-    }
-
-    private <E extends ViewEvent & CrowdEvent> void broadcastCinematic(E event) {
-        if (boss == null) {
-            return;
-        }
-
-        Replication.emit(boss, event);
-    }
-
-    private static void openDoor(int doorId) {
-        final Door door = DoorData.getInstance().getDoor(doorId);
-        if ((door != null) && !door.isOpen()) {
-            Doors.open(door);
-        }
-    }
-
-    private static void closeDoor(int doorId) {
-        final Door door = DoorData.getInstance().getDoor(doorId);
-        if ((door != null) && door.isOpen()) {
-            Doors.close(door);
-        }
-    }
-
-    public static void main(String[] args) {
-        new AndreasVanHalter();
+    private static void show(Npc andreas, CameraMoved picture) {
+        Replication.emit(andreas, picture.inWidescreen());
     }
 }
