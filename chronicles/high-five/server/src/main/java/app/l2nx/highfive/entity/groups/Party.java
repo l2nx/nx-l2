@@ -379,6 +379,10 @@ public class Party extends AbstractPlayerGroup {
                 final Player leader = getLeader();
                 if (leader != null) {
                     leader.setParty(null);
+                    // Still so when the one who left had joined after the sign-up.
+                    if (leader.isFestivalParticipant()) {
+                        SevenSignsFestival.getInstance().updateParticipants(leader, null);
+                    }
                     if (Duels.isInDuel(leader)) {
                         DuelManager.getInstance().onRemoveFromParty(leader);
                     }

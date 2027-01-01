@@ -411,8 +411,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
             {-76274, 109468, -4895, -1, 18021},
             {-76274, 109635, -4895, -1, 18021},
             {-76274, 109795, -4895, -1, 18021},
-            {-76351, 110500, -4895, -1, 18056},
-            {-76528, 110500, -4895, -1, 18056},
+            {-76351, 110500, -4895, -1, 18026},
+            {-76528, 110500, -4895, -1, 18026},
         },
         {
             /* 53 and Below */
@@ -437,8 +437,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
             {-76513, 114158, -4895, -1, 18041},
             {-76683, 114158, -4895, -1, 18041},
             {-76857, 114158, -4895, -1, 18041},
-            {-76535, 113357, -4895, -1, 18056},
-            {-76535, 113190, -4895, -1, 18056},
+            {-76535, 113357, -4895, -1, 18046},
+            {-76535, 113190, -4895, -1, 18046},
         },
         {
             /* No Level Limit */
@@ -839,7 +839,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
         }
 
         final int identifier = npcId % 10;
-        return ((identifier == 4) || (identifier == 9));
+        return ((identifier == 1) || (identifier == 6));
     }
 
     /**
@@ -1144,7 +1144,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
                 return playerFestivalInfo;
             }
 
-            participants = duskFestivalParticipants.get(++festivalId);
+            participants = duskFestivalParticipants.get(festivalId);
             if ((participants != null) && participants.contains(player.getObjectId())) {
                 playerFestivalInfo[0] = SevenSigns.CABAL_DUSK;
                 playerFestivalInfo[1] = festivalId;
@@ -1201,26 +1201,47 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
     public void setParticipants(int oracle, int festivalId, Party festivalParty) {
         WorldPartition.assertOwner();
-        List<Integer> participants = null;
-        if (festivalParty != null) {
-            participants = new ArrayList<>(festivalParty.getMemberCount());
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                festivalParty.collectMembers(members);
-                for (Player player : members) {
-                    if (player == null) {
-                        continue;
-                    }
+        putParticipants(oracle, festivalId, festivalParty == null ? List.of() : memberHandles(festivalParty));
+    }
 
-                    participants.add(player.getObjectId());
+    /** A place that nobody holds has no key: the next festival starts when a key is there. */
+    private void putParticipants(int oracle, int festivalId, List<Integer> participants) {
+        final Map<Integer, List<Integer>> places =
+                oracle == SevenSigns.CABAL_DAWN ? dawnFestivalParticipants : duskFestivalParticipants;
+        if (participants.isEmpty()) {
+            places.remove(festivalId);
+        } else {
+            places.put(festivalId, participants);
+        }
+    }
+
+    private static List<Integer> memberHandles(Party party) {
+        final List<Integer> handles = new ArrayList<>(party.getMemberCount());
+        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+            party.collectMembers(members);
+            for (Player player : members) {
+                if (player == null) {
+                    continue;
                 }
+
+                handles.add(player.getObjectId());
             }
         }
+        return handles;
+    }
 
-        if (oracle == SevenSigns.CABAL_DAWN) {
-            dawnFestivalParticipants.put(festivalId, participants);
-        } else {
-            duskFestivalParticipants.put(festivalId, participants);
+    /**
+     * Who keeps the place when somebody leaves, in the order of the party. Who joined after the sign-up comes onto the
+     * list at the guide only, where the level is asked; a party of one is about to end.
+     */
+    private static List<Integer> staying(List<Integer> signedUp, Party party) {
+        if ((party == null) || (party.getMemberCount() <= 1)) {
+            return List.of();
         }
+
+        final List<Integer> staying = memberHandles(party);
+        staying.retainAll(signedUp);
+        return staying;
     }
 
     public void updateParticipants(Player player, Party festivalParty) {
@@ -1233,23 +1254,19 @@ public class SevenSignsFestival implements CharacterRowHolder {
         final int oracle = playerFestInfo[0];
         final int festivalId = playerFestInfo[1];
         if (festivalId > -1) {
+            final List<Integer> signedUp = getParticipants(oracle, festivalId);
+            final List<Integer> staying = staying(signedUp, festivalParty);
             if (festivalInitialized) {
                 final DarknessFestival festivalInst = managerInstance.getFestivalInstance(oracle, festivalId);
-                if (festivalParty == null) {
-                    for (int partyMemberObjId : getParticipants(oracle, festivalId)) {
-                        final Player partyMember = World.getPlayer(partyMemberObjId);
-                        if (partyMember == null) {
-                            continue;
-                        }
-
-                        festivalInst.relocatePlayer(partyMember, true);
+                for (int participantObjId : signedUp) {
+                    final Player participant = World.getPlayer(participantObjId);
+                    if ((participant != null) && !staying.contains(participantObjId)) {
+                        festivalInst.relocatePlayer(participant, true);
                     }
-                } else {
-                    festivalInst.relocatePlayer(player, true);
                 }
             }
 
-            setParticipants(oracle, festivalId, festivalParty);
+            putParticipants(oracle, festivalId, staying);
 
             // Check on disconnect if min player in party
             if ((festivalParty != null)
@@ -2040,7 +2057,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
         protected void festivalEnd() {
             if ((participants != null) && !participants.isEmpty()) {
-                for (int participantObjId : participants) {
+                for (int participantObjId : originalLocations.keySet()) {
                     try {
                         final Player participant = World.getPlayer(participantObjId);
                         if (participant == null) {
@@ -2082,10 +2099,15 @@ public class SevenSignsFestival implements CharacterRowHolder {
             }
         }
 
+        /** Only who was taken into the room and is still there has a place to go back to. */
         public void relocatePlayer(Player participant, boolean isRemoving) {
             WorldPartition.assertOwner();
+            final FestivalSpawn origPosition = originalLocations.get(participant.getObjectId());
+            if (origPosition == null) {
+                return;
+            }
+
             try {
-                final FestivalSpawn origPosition = originalLocations.get(participant.getObjectId());
                 if (isRemoving) {
                     originalLocations.remove(participant.getObjectId());
                 }

@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,7 @@ import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -39,6 +41,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -329,6 +332,23 @@ class PartyTest {
             assertThat(actual).isZero();
             verify(leader).setParty(null);
             verify(second).setParty(null);
+        }
+
+        @Test
+        void removePartyMember_shouldTellTheFestivalOfTheLastOne_whenOnlyThisOneIsSignedUp() {
+            when(second.isFestivalParticipant()).thenReturn(true);
+            final SevenSignsFestival festival = mock(SevenSignsFestival.class);
+
+            try (MockedStatic<SevenSignsFestival> festivals = mockStatic(SevenSignsFestival.class)) {
+                festivals.when(SevenSignsFestival::getInstance).thenReturn(festival);
+                WorldLoopExtension.runInPass(() -> {
+                    final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+                    party.addPartyMember(second);
+                    party.removePartyMember(second, PartyMessageType.LEFT);
+                });
+            }
+
+            verify(festival).updateParticipants(second, null);
         }
     }
 

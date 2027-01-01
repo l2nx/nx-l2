@@ -6,7 +6,9 @@ package app.l2nx.highfive.mechanics.sevensigns;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -14,23 +16,30 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.TransactionRecorder;
@@ -43,6 +52,7 @@ import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -51,6 +61,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +75,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
@@ -485,6 +498,296 @@ class SevenSignsFestivalTest {
             });
 
             assertThatThrownBy(() -> participants.add(PARTICIPANT)).isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class IsFestivalArcher {
+        @ParameterizedTest
+        @MethodSource("firstWaves")
+        void isFestivalArcher_shouldNameTheLastFourOfTheFirstWave(int[][] wave) {
+            assertThat(List.of(wave))
+                    .filteredOn(spawn -> SevenSignsFestival.isFestivalArcher(spawn[4]))
+                    .containsExactly(Arrays.copyOfRange(wave, wave.length - 4, wave.length));
+        }
+
+        static Stream<Arguments> firstWaves() {
+            return IntStream.range(0, SevenSignsFestival.FESTIVAL_COUNT)
+                    .boxed()
+                    .flatMap(room -> Stream.of(
+                            argumentSet("Dawn " + room, (Object) SevenSignsFestival.FESTIVAL_DAWN_PRIMARY_SPAWNS[room]),
+                            argumentSet(
+                                    "Dusk " + room, (Object) SevenSignsFestival.FESTIVAL_DUSK_PRIMARY_SPAWNS[room])));
+        }
+    }
+
+    @Nested
+    class SecondWave {
+        @ParameterizedTest
+        @CsvSource({"0, 18011, 18016", "1, 18021, 18026", "2, 18031, 18036", "3, 18041, 18046", "4, 18051, 18056"})
+        void secondWave_shouldBringSixArchersAndFourMarksmenOfTheRoom_forBothCabals(
+                int room, int archer, int marksman) {
+            final Map<Integer, Long> expected = Map.of(archer, 6L, marksman, 4L);
+
+            assertThat(monstersOf(SevenSignsFestival.FESTIVAL_DAWN_SECONDARY_SPAWNS[room]))
+                    .as("Dawn")
+                    .isEqualTo(expected);
+            assertThat(monstersOf(SevenSignsFestival.FESTIVAL_DUSK_SECONDARY_SPAWNS[room]))
+                    .as("Dusk")
+                    .isEqualTo(expected);
+        }
+
+        private static Map<Integer, Long> monstersOf(int[][] wave) {
+            return Stream.of(wave).collect(Collectors.groupingBy(spawn -> spawn[4], Collectors.counting()));
+        }
+    }
+
+    @Nested
+    class SignedUpParty {
+        private static final String TOWN = "town";
+        private static final int DAWN = SevenSigns.CABAL_DAWN;
+
+        /** Where a player was sent: the x of the place it came from, or the town. */
+        record Move(Player player, Object to) {}
+
+        private final List<Move> moves = new ArrayList<>();
+        private final List<Player> known = new ArrayList<>();
+        private final List<Player> members = new ArrayList<>();
+        private final Party party = mock(Party.class);
+        private long closeSignup;
+
+        @BeforeEach
+        void startTheManager() {
+            items.template(OFFERING, "is_stackable", true);
+            when(party.getMemberCount()).thenAnswer(_ -> members.size());
+            doAnswer(call -> call.<List<Player>>getArgument(0).addAll(members))
+                    .when(party)
+                    .collectMembers(any());
+            closeSignup = start() + MANAGER_START + SIGNUP;
+        }
+
+        @AfterEach
+        void emptyTheWorld() {
+            WorldLoopExtension.runInPass(() -> known.forEach(World::removeObject));
+        }
+
+        @ParameterizedTest
+        @MethodSource("rooms")
+        void getFestivalForPlayer_shouldFindThePlayersOfEachRoom(int cabal, int room) {
+            final Player leader = join();
+
+            final int[] actual = WorldLoopExtension.callInPass(() -> {
+                festival.setParticipants(cabal, room, party);
+                return festival.getFestivalForPlayer(leader);
+            });
+
+            assertThat(actual).containsExactly(cabal, room);
+        }
+
+        static Stream<Arguments> rooms() {
+            return IntStream.range(0, SevenSignsFestival.FESTIVAL_COUNT)
+                    .boxed()
+                    .flatMap(room -> Stream.of(
+                            argumentSet("Dawn " + room, SevenSigns.CABAL_DAWN, room),
+                            argumentSet("Dusk " + room, SevenSigns.CABAL_DUSK, room)));
+        }
+
+        @Test
+        void getFestivalForPlayer_shouldFindNoRoom_whenThePlayerIsNotSignedUp() {
+            final Player stranger = player();
+
+            assertThat(WorldLoopExtension.callInPass(() -> festival.getFestivalForPlayer(stranger)))
+                    .containsExactly(-1, -1);
+        }
+
+        @Test
+        void festivalEnd_shouldMoveNobodyAgain_whenThePartySurrendered() {
+            final List<Player> signedUp = List.of(join(), join(), join());
+            enterTheRoom();
+
+            WorldLoopExtension.runInPass(() -> festival.updateParticipants(signedUp.getFirst(), null));
+            at(closeSignup + LENGTH);
+
+            assertThat(moves).containsExactlyInAnyOrderElementsOf(broughtBack(signedUp));
+            assertThat(WorldLoopExtension.callInPass(() -> festival.getPreviousParticipants(DAWN, 0)))
+                    .as("who may register the score")
+                    .isEqualTo(handles(signedUp));
+        }
+
+        @Test
+        void festivalEnd_shouldBringBackWhoIsStillInTheRoom_whenOneLeftBefore() {
+            final List<Player> signedUp = List.of(join(), join(), join());
+            enterTheRoom();
+
+            leave(signedUp.getLast());
+            assertThat(moves).as("when one left").isEqualTo(broughtBack(List.of(signedUp.getLast())));
+            at(closeSignup + LENGTH);
+
+            assertThat(moves).containsExactlyInAnyOrderElementsOf(broughtBack(signedUp));
+            verify(signedUp.getFirst()).tell(ServerText.FESTIVAL_ENDED);
+            verify(signedUp.getLast(), never()).tell(ServerText.FESTIVAL_ENDED);
+        }
+
+        @Test
+        void updateParticipants_shouldKeepWhoSignedUp_inTheOrderOfTheParty() {
+            final Player leader = join();
+            final Player second = join();
+            final Player third = join();
+            signUpTheParty();
+            join();
+
+            Collections.swap(members, 0, 1);
+            leave(third);
+
+            assertThat(participants()).isEqualTo(handles(List.of(second, leader)));
+        }
+
+        @Test
+        void updateParticipants_shouldMoveOnlyWhoSignedUp_whenSomebodyJoinedDuringTheFestival() {
+            final List<Player> signedUp = List.of(join(), join(), join());
+            enterTheRoom();
+            join();
+
+            leave(signedUp.getLast());
+            assertThat(participants()).isEqualTo(handles(signedUp.subList(0, 2)));
+            WorldLoopExtension.runInPass(() -> festival.updateParticipants(signedUp.getFirst(), null));
+
+            assertThat(moves).containsExactlyInAnyOrderElementsOf(broughtBack(signedUp));
+        }
+
+        @Test
+        void updateParticipants_shouldFreeThePlace_whenNobodyWhoSignedUpIsLeft() {
+            final Player leader = join();
+            final Player second = join();
+            signUpTheParty();
+            join();
+            join();
+
+            leave(leader);
+            leave(second);
+
+            assertThat(participants()).isNull();
+        }
+
+        @Test
+        void setParticipants_shouldTakeTheMembersOfNow_whenThePartySignsUpAgain() {
+            join();
+            join();
+            signUpTheParty();
+            join();
+
+            signUpTheParty();
+
+            assertThat(participants()).isEqualTo(handles(members));
+        }
+
+        @Test
+        void updateParticipants_shouldFreeThePlace_whenThePartyBreaksUpBeforeTheFestival() {
+            final Player leader = join();
+            final Player second = join();
+            signUpTheParty();
+
+            leave(second);
+
+            assertThat(participants()).isNull();
+            assertThat(WorldLoopExtension.callInPass(() -> festival.isParticipant(leader)))
+                    .as("the last one signed up")
+                    .isFalse();
+        }
+
+        @Test
+        void updateParticipants_shouldBringBothBackOnce_whenThePartyBreaksUpDuringTheFestival() {
+            final List<Player> signedUp = List.of(join(), join());
+            enterTheRoom();
+
+            leave(signedUp.getLast());
+            assertThat(moves).as("when the party broke up").containsExactlyInAnyOrderElementsOf(broughtBack(signedUp));
+            at(closeSignup + LENGTH);
+
+            assertThat(moves).as("after the festival").hasSize(2);
+        }
+
+        @Test
+        void updateParticipants_shouldKeepThePlace_whenTwoAreLeft() {
+            join();
+            join();
+            final Player third = join();
+            signUpTheParty();
+
+            leave(third);
+
+            assertThat(participants()).isEqualTo(handles(members));
+        }
+
+        @Test
+        void cycle_shouldWaitAnotherSignup_whenTheOnlyPartyBrokeUp() {
+            final long retry = closeSignup + CYCLE - SIGNUP;
+            join();
+            final Player second = join();
+            signUpTheParty();
+            leave(second);
+
+            at(closeSignup + 1);
+            assertThat(initialized()).as("when the sign-up closes").isFalse();
+            signUp();
+            at(retry);
+
+            assertThat(initialized()).as("after another sign-up").isTrue();
+        }
+
+        private void enterTheRoom() {
+            signUpTheParty();
+            at(closeSignup);
+            assertThat(moves).as("taken into the room").hasSameSizeAs(members);
+            moves.clear();
+        }
+
+        private void signUpTheParty() {
+            WorldLoopExtension.runInPass(() -> festival.setParticipants(DAWN, 0, party));
+        }
+
+        // As Party does it: who leaves is out of the members when the festival is told.
+        private void leave(Player player) {
+            members.remove(player);
+            WorldLoopExtension.runInPass(() -> festival.updateParticipants(player, party));
+        }
+
+        private List<Integer> participants() {
+            return WorldLoopExtension.callInPass(() -> festival.getParticipants(DAWN, 0));
+        }
+
+        private Player join() {
+            final Player player = player();
+            members.add(player);
+            return player;
+        }
+
+        private Player player() {
+            final int x = 1000 * (known.size() + 1);
+            final Player player = WorldLoopExtension.callInPass(() -> {
+                final Player created = items.player(80, 80, 1_000_000);
+                when(created.getX()).thenReturn(x);
+                when(created.getAI()).thenReturn(mock(PlayerAI.class));
+                World.addObject(created);
+                return created;
+            });
+            doAnswer(call -> moves.add(
+                            new Move(player, call.<ILocational>getArgument(0).getX())))
+                    .when(player)
+                    .teleToLocation(any(ILocational.class), anyBoolean());
+            doAnswer(_ -> moves.add(new Move(player, TOWN))).when(player).teleToLocation(any(TeleportWhereType.class));
+            known.add(player);
+            return player;
+        }
+
+        private static List<Move> broughtBack(List<Player> players) {
+            return players.stream()
+                    .map(player -> new Move(player, player.getX()))
+                    .toList();
+        }
+
+        private static List<Integer> handles(List<Player> players) {
+            return players.stream().map(Player::getObjectId).toList();
         }
     }
 
