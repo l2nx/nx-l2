@@ -6,26 +6,34 @@ package app.l2nx.highfive.mechanics.undergroundColiseum;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.data.SpawnTable;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.UCTower;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -133,5 +141,77 @@ class UCTeamTest {
         });
 
         assertThat(actual).containsExactly(red.getParty(), next.getParty(), UCTeam.NOT_DECIDED, 0);
+    }
+
+    @Nested
+    class DeleteTower {
+        private final MockedConstruction<UCTower> towers =
+                mockConstruction(UCTower.class, (tower, built) -> StandIns.withVitals(tower));
+        private final MockedStatic<NpcData> npcs = mockStatic(NpcData.class);
+
+        @BeforeEach
+        void nameTheTower() {
+            final NpcData data = mock(NpcData.class);
+            when(data.getTemplate(anyInt())).thenReturn(mock(NpcTemplate.class));
+            npcs.when(NpcData::getInstance).thenReturn(data);
+        }
+
+        @AfterEach
+        void release() {
+            npcs.close();
+            towers.close();
+        }
+
+        private void startWithTowers() {
+            startTheFight();
+            blueTeam.spawnTower();
+            redTeam.spawnTower();
+        }
+
+        @Test
+        void deleteTower_shouldEndTheMatch_whenNobodyOfTheTeamStands() {
+            when(blue.isDead()).thenReturn(true);
+
+            final List<Byte> decided = WorldLoopExtension.callInPass(() -> {
+                startWithTowers();
+                blueTeam.onKill(blue, red);
+                blueTeam.deleteTower();
+                return decided();
+            });
+
+            assertThat(decided).containsExactly(UCTeam.FAIL, UCTeam.WIN);
+        }
+
+        @Test
+        void deleteTower_shouldLeaveTheMatchOpenUntilTheLastDeath_whenSomebodyStands() {
+            final List<Byte> afterTheFall = WorldLoopExtension.callInPass(() -> {
+                startWithTowers();
+                blueTeam.deleteTower();
+                return decided();
+            });
+            when(blue.isDead()).thenReturn(true);
+
+            final List<Byte> afterTheDeath = WorldLoopExtension.callInPass(() -> {
+                blueTeam.onKill(blue, red);
+                return decided();
+            });
+
+            assertThat(afterTheFall).containsOnly(UCTeam.NOT_DECIDED);
+            assertThat(afterTheDeath).containsExactly(UCTeam.FAIL, UCTeam.WIN);
+        }
+
+        @Test
+        void deleteTower_shouldLeaveTheResultToTheKills_whenTheTimeIsUp() {
+            when(red.isDead()).thenReturn(true);
+
+            final List<Byte> decided = WorldLoopExtension.callInPass(() -> {
+                startWithTowers();
+                redTeam.onKill(red, blue);
+                arena.generateWinner();
+                return decided();
+            });
+
+            assertThat(decided).containsExactly(UCTeam.WIN, UCTeam.FAIL);
+        }
     }
 }

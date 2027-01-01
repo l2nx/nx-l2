@@ -149,7 +149,30 @@ public class UCTeam {
         if (tower != null) {
             tower.deleteMe();
             tower = null;
+            // The end of the match takes the towers away too.
+            if (!isDecided()) {
+                loseIfNobodyStands();
+            }
         }
+    }
+
+    private boolean isDecided() {
+        return (status != NOT_DECIDED) || (getOtherTeam().getStatus() != NOT_DECIDED);
+    }
+
+    private void loseIfNobodyStands() {
+        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+            getParty().collectMembers(members);
+            for (Player member : members) {
+                if ((member != null) && !member.isDead()) {
+                    return;
+                }
+            }
+        }
+
+        setStatus(FAIL);
+        getOtherTeam().setStatus(WIN);
+        baseArena.runTaskNow();
     }
 
     public void onKill(Player player, Player killer) {
@@ -167,13 +190,12 @@ public class UCTeam {
             return;
         }
 
-        final UCTeam otherTeam = getOtherTeam();
         // Decided already: the end of the match runs after this pass.
-        if ((status != NOT_DECIDED) || (otherTeam.getStatus() != NOT_DECIDED)) {
+        if (isDecided()) {
             return;
         }
 
-        otherTeam.increaseKillCount();
+        getOtherTeam().increaseKillCount();
         UndergroundColiseum.countDeath(player);
         UndergroundColiseum.countKill(killer);
 
@@ -184,21 +206,7 @@ public class UCTeam {
         }
 
         if (tower == null) {
-            boolean flag = true;
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                getParty().collectMembers(members);
-                for (Player member : members) {
-                    if ((member != null) && !member.isDead()) {
-                        flag = false;
-                    }
-                }
-            }
-
-            if (flag) {
-                setStatus(FAIL);
-                otherTeam.setStatus(WIN);
-                baseArena.runTaskNow();
-            }
+            loseIfNobodyStands();
             return;
         }
 
