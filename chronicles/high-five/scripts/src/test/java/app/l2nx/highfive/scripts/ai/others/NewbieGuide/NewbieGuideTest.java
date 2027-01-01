@@ -6,11 +6,14 @@ package app.l2nx.highfive.scripts.ai.others.NewbieGuide;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.chat.NpcStringId;
@@ -126,5 +129,53 @@ class NewbieGuideTest {
         gifts.verifyNoInteractions();
         assertThat(pages).containsExactly("newbie-guide-08.htm");
         assertThat(guide.getNRMemoState(memory, GUIDE_MISSION)).isEqualTo(21);
+    }
+
+    @Test
+    void firstTalk_shouldSendToGuardCaptainGilbert_whenHisErrandIsNotDone() {
+        final NewbieGuide guide = guideWhoRemembers(100);
+
+        assertThat(talkOnce(guide)).isEqualTo("newbie-guide-04a.htm");
+
+        gifts.verify(() -> Quest.giveAdena(any(), anyLong(), anyBoolean()), never());
+        assertThat(memoryOf(guide)).isEqualTo(100);
+    }
+
+    @Test
+    void firstTalk_shouldPayTheErrandOfGuardCaptainGilbertOnce() {
+        final NewbieGuide guide = guideWhoRemembers(1_100);
+
+        assertThat(talkOnce(guide)).isEqualTo("newbie-guide-05a.htm");
+        assertThat(talkOnce(guide)).isEqualTo("newbie-guide-09g.htm");
+
+        gifts.verify(() -> Quest.giveAdena(novice, 12_928, true));
+        assertThat(memoryOf(guide)).isEqualTo(11_100);
+    }
+
+    /** A Human Fighter of level 6 meets him for the first time. */
+    private NewbieGuide guideWhoRemembers(int errands) {
+        scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+        when(novice.getLevel()).thenReturn(6);
+        when(novice.getRace()).thenReturn(Race.HUMAN);
+        when(novice.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+        final NewbieGuide guide = mock(NewbieGuide.class, CALLS_REAL_METHODS);
+        QuestProgress.of(novice);
+        final QuestState memory = novice.getQuestState("NewbieGuide");
+        doReturn(memory).when(guide).getQuestState(any(), eq(true));
+        guide.setNRMemo(memory, GUIDE_MISSION);
+        guide.setNRMemoState(memory, GUIDE_MISSION, errands);
+        return guide;
+    }
+
+    private int memoryOf(NewbieGuide guide) {
+        return guide.getNRMemoState(novice.getQuestState("NewbieGuide"), GUIDE_MISSION);
+    }
+
+    private String talkOnce(NewbieGuide guide) {
+        final Npc npc = mock(Npc.class);
+        when(npc.getRace()).thenReturn(Race.HUMAN);
+        final QuestState tutorial = mock(QuestState.class);
+        return WorldLoopExtension.callInPass(
+                () -> ReflectionTestUtils.<String>invokeMethod(guide, "talkGuide", novice, npc, tutorial));
     }
 }

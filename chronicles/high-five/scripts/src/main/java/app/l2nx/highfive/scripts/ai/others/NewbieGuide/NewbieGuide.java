@@ -591,7 +591,7 @@ public final class NewbieGuide extends Script {
                 }
             } else if (talker.getLevel() < 10) {
                 if ((((getNRMemoState(qs, GUIDE_MISSION) % 1000) / 100) == 1)
-                        && (((getNRMemoState(qs, GUIDE_MISSION) % 10000) / 100) == 1)) {
+                        && (((getNRMemoState(qs, GUIDE_MISSION) % 10000) / 1000) == 1)) {
                     switch (talker.getRace()) {
                         case HUMAN: {
                             if (!talker.isMageClass()) {
@@ -656,7 +656,7 @@ public final class NewbieGuide extends Script {
                         setNRMemoState(qs, GUIDE_MISSION, getNRMemoState(qs, GUIDE_MISSION) + 10000);
                     }
                 } else if ((((getNRMemoState(qs, GUIDE_MISSION) % 1000) / 100) == 1)
-                        && (((getNRMemoState(qs, GUIDE_MISSION) % 10000) / 100) != 1)) {
+                        && (((getNRMemoState(qs, GUIDE_MISSION) % 10000) / 1000) != 1)) {
                     switch (npc.getRace()) {
                         case HUMAN: {
                             addRadar(qs.getPlayer(), -82236, 241573, -3728);
