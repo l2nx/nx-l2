@@ -5,6 +5,12 @@
 package app.l2nx.network.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.PipelineNames;
@@ -22,10 +28,10 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelOutboundHandlerAdapter;
-import io.netty.channel.ChannelPromise;
 import io.netty.channel.SimpleChannelInboundHandler;
-import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.channel.group.ChannelGroupFuture;
+import io.netty.channel.group.DefaultChannelGroup;
+import io.netty.util.concurrent.GlobalEventExecutor;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -41,6 +47,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedConstruction;
 
 class NetworkServerTest {
     private final NetworkProperties properties = NetworkProperties.defaults().toBuilder()
@@ -182,47 +189,30 @@ class NetworkServerTest {
 
         @Test
         void close_shouldGiveTheFarewellsAndTheForcedCloseOneWait() {
-            server = bind();
-            final EmbeddedChannel stuck = stuck();
-            server.clients().add(stuck);
-            final Duration wait = Duration.ofSeconds(1);
-            final long start = System.nanoTime();
-            try {
-                server.close(channel -> {}, wait);
+            final List<String> steps = new CopyOnWriteArrayList<>();
+            server = bindWithAClientWhoStays(steps);
 
-                assertThat(Duration.ofNanos(System.nanoTime() - start))
-                        .isLessThan(wait.multipliedBy(3).dividedBy(2));
-            } finally {
-                server.clients().remove(stuck);
-            }
+            server.close(channel -> steps.add("farewell"), Duration.ofMillis(200));
+
+            assertThat(steps).containsExactly("farewell", "wait for the clients", "no time left for the forced close");
         }
 
         @Test
         void close_shouldSendTheFarewellsOfEveryServerFirst_andWaitForThemTogether() {
-            server = bind();
-            second = bind();
-            final EmbeddedChannel first = stuck();
-            final EmbeddedChannel other = stuck();
-            server.clients().add(first);
-            second.clients().add(other);
-            final Duration wait = Duration.ofSeconds(1);
-            final List<Duration> farewells = new CopyOnWriteArrayList<>();
-            final long start = System.nanoTime();
-            try {
-                NetworkServer.close(
-                        List.of(server, second),
-                        channel -> farewells.add(Duration.ofNanos(System.nanoTime() - start)),
-                        wait);
+            final List<String> steps = new CopyOnWriteArrayList<>();
+            server = bindWithAClientWhoStays(steps);
+            second = bindWithAClientWhoStays(steps);
 
-                assertThat(Duration.ofNanos(System.nanoTime() - start))
-                        .isLessThan(wait.multipliedBy(3).dividedBy(2));
-                assertThat(farewells)
-                        .hasSize(2)
-                        .allSatisfy(sent -> assertThat(sent).isLessThan(wait.dividedBy(2)));
-            } finally {
-                server.clients().remove(first);
-                second.clients().remove(other);
-            }
+            NetworkServer.close(List.of(server, second), channel -> steps.add("farewell"), Duration.ofMillis(200));
+
+            assertThat(steps)
+                    .containsExactly(
+                            "farewell",
+                            "farewell",
+                            "wait for the clients",
+                            "no time left for the forced close",
+                            "no time left for the clients",
+                            "no time left for the forced close");
         }
 
         @Test
@@ -246,12 +236,37 @@ class NetworkServerTest {
         }
     }
 
-    // Never closes, so both the farewell wait and the forced close wait run out.
-    private static EmbeddedChannel stuck() {
-        return new EmbeddedChannel(new ChannelOutboundHandlerAdapter() {
-            @Override
-            public void close(ChannelHandlerContext ctx, ChannelPromise promise) {}
+    /**
+     * Each wait for its client runs out. What a wait was given is told instead of measured: a busy machine makes every wait longer, but the
+     * first one always uses up the whole budget.
+     */
+    private NetworkServer bindWithAClientWhoStays(List<String> steps) {
+        final Channel client = mock(Channel.class);
+        try (MockedConstruction<DefaultChannelGroup> ignored =
+                mockConstruction(DefaultChannelGroup.class, (group, _) -> {
+                    final ChannelGroupFuture leaving = runsOut(steps, "the clients");
+                    final ChannelGroupFuture closing = runsOut(steps, "the forced close");
+                    when(group.newCloseFuture()).thenReturn(leaving);
+                    when(group.close()).thenReturn(closing);
+                    doAnswer(call -> {
+                                call.<Consumer<Channel>>getArgument(0).accept(client);
+                                return null;
+                            })
+                            .when(group)
+                            .forEach(any());
+                })) {
+            return bind();
+        }
+    }
+
+    private static ChannelGroupFuture runsOut(List<String> steps, String what) {
+        final ChannelGroupFuture future = mock(ChannelGroupFuture.class);
+        when(future.awaitUninterruptibly(anyLong())).thenAnswer(call -> {
+            final long millis = call.getArgument(0);
+            steps.add((millis > 0 ? "wait for " : "no time left for ") + what);
+            return GlobalEventExecutor.INSTANCE.newPromise().awaitUninterruptibly(millis);
         });
+        return future;
     }
 
     private void awaitClients(int count) throws InterruptedException {
