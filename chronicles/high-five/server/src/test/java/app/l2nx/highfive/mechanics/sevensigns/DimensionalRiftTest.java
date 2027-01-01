@@ -267,6 +267,19 @@ class DimensionalRiftTest {
         }
 
         @Test
+        void party_shouldStayLonger_whenItBeginsWithTheBoss() {
+            final DimensionalRiftRoom first = roomNumber(BOSS_ROOM);
+            rooms.put(1, first);
+            enter();
+
+            passTheTimeOfARoom();
+            assertThat(WorldLoopExtension.callInPass(first::isPartyInside)).isTrue();
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(JUMP_MIN_SECONDS / 2));
+            assertThat(WorldLoopExtension.callInPass(first::isPartyInside)).isFalse();
+        }
+
+        @Test
         void party_shouldLeave_whenNobodyIsAliveAtTheJump() {
             final DimensionalRift rift = enter();
             onTheLoop(it -> members.forEach(it::memberDead), rift);
@@ -374,8 +387,8 @@ class DimensionalRiftTest {
         }
 
         @ParameterizedTest(name = "member {0} asks for {1} jumps: rooms seen {2}")
-        @CsvSource({"1, 1, 2", "1, 9, 4", "2, 1, 1"})
-        void leader_shouldJumpBeforeTheTime_butNotMoreOftenThanAllowed(int asking, int times, int seen) {
+        @CsvSource({"1, 1, 2", "1, 9, 2", "2, 1, 1"})
+        void leader_shouldJumpBeforeTheTime_onceInAVisit(int asking, int times, int seen) {
             final DimensionalRift rift = enter();
 
             for (int i = 0; i < times; i++) {
@@ -384,6 +397,22 @@ class DimensionalRiftTest {
 
             assertThat(way.get(members.getFirst())).hasSize(seen).doesNotHaveDuplicates();
             assertThat(occupied()).hasSize(1);
+        }
+
+        @Test
+        void party_shouldSeeFourRooms_whenTheLeaderChoseOneJump() {
+            rooms.remove(BOSS_ROOM);
+            final DimensionalRift rift = enter();
+
+            onTheLoop(it -> it.manualTeleport(members.getFirst(), null), rift);
+            for (int i = 0; i < 3; i++) {
+                passTheTimeOfARoom();
+            }
+
+            assertThat(way.get(members.getFirst()))
+                    .hasSize(5)
+                    .doesNotHaveDuplicates()
+                    .endsWith(WAITING_ROOM);
         }
 
         @ParameterizedTest(name = "member {0}: inside {1}")

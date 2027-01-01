@@ -67,6 +67,7 @@ public class DimensionalRift {
     private final Set<Player> left = new LinkedHashSet<>();
 
     private boolean bossRoom = false;
+    private boolean jumpChosen = false;
 
     public DimensionalRift(Party party, byte type, byte room) {
         DimensionalRiftManager.getInstance().getRoom(type, room).setPartyInside(true);
@@ -96,6 +97,7 @@ public class DimensionalRift {
             }
         }
 
+        checkBossRoom(room);
         createSpawnTimer(currentRoom);
         createTeleporterTimer(true);
     }
@@ -248,14 +250,14 @@ public class DimensionalRift {
             return;
         }
 
-        // Check if the maximum jump limit has been reached.
-        if (currentJump >= getMaxJumps()) {
+        // The party chooses one of its jumps itself.
+        if (jumpChosen || (currentJump >= getMaxJumps())) {
             DimensionalRiftManager.getInstance()
                     .showHtmlFile(player, "data/html/seven_signs/rift/AlreadyTeleported.htm", npc);
             return;
         }
 
-        // Increase the jump counter.
+        jumpChosen = true;
         currentJump++;
 
         DimensionalRiftManager.getInstance()
