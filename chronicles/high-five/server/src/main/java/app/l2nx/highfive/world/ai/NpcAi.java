@@ -60,6 +60,17 @@ public class NpcAi {
         hate(npc, target, DETERMINED);
     }
 
+    /**
+     * Adds to the hate the NPC has for the target already. What it does about it is up to itself.
+     *
+     * @param target {@code null} for nobody
+     */
+    public void hate(Npc npc, Creature target, int hate) {
+        if (npc.isAttackable()) {
+            npc.asAttackable().addDamageHate(target, 0, hate);
+        }
+    }
+
     /** Whom its next skill is meant for. */
     public void aimAt(Npc npc, Creature target) {
         npc.setTarget(target);
@@ -138,11 +149,5 @@ public class NpcAi {
     public void help(Npc npc, Creature friend, SkillHolder skill) {
         npc.setTarget(friend);
         Monsters.needed(npc, npc.asAttackable()).useMagic(skill.getSkill());
-    }
-
-    private static void hate(Npc npc, Creature target, int hate) {
-        if (npc.isAttackable()) {
-            npc.asAttackable().addDamageHate(target, 0, hate);
-        }
     }
 }

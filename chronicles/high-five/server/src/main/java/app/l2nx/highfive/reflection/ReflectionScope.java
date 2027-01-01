@@ -55,6 +55,11 @@ public final class ReflectionScope<R> {
         return reflectionOf(inside).getNpc(npcId);
     }
 
+    /** The NPCs of these kinds that stand in it now, in the order they came. */
+    public List<Npc> findAll(WorldObject inside, int... npcIds) {
+        return worldOf(inside).getNpcs(npcIds).stream().filter(Npc::isSpawned).toList();
+    }
+
     /**
      * Those who were let in and have not left for good, in the order of their entry: who is outside for now is one of them, who is
      * offline is not.

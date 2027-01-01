@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.world.combat;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.SceneProtection;
 import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -60,6 +61,37 @@ public class Death {
     /** Blows wound the NPC, and others may heal it, but none kills it; under {@link #prevent} no blow does anything. */
     public void survive(Npc npc) {
         Unkillable.begin(npc);
+    }
+
+    /**
+     * The NPC lies there as if dead until {@link #getUp} or {@link #killFallen}: nobody gets anything for it, no script hears of a death,
+     * and the body stays. Nothing for one that is dead.
+     */
+    public void fall(Npc npc) {
+        if (npc.isDead()) {
+            return;
+        }
+        Health.setHp(npc, 0);
+        npc.vitals().setDead(true);
+        npc.abortCast();
+        npc.setTarget(null);
+        npc.stopMove(null);
+        npc.getStatus().stopHpMpRegeneration();
+        npc.stopAllEffectsExceptThoseThatLastThroughDeath();
+        npc.broadcastStatusUpdate();
+        npc.getAI().notifyActionDeath();
+    }
+
+    /** One that has fallen lives again. */
+    public void getUp(Npc npc, double hp) {
+        npc.doRevive();
+        Health.setHp(npc, hp);
+    }
+
+    /** The real death of one that has fallen. */
+    public void killFallen(Npc npc, Creature killer) {
+        npc.vitals().setDead(false);
+        npc.doDie(killer);
     }
 
     /** Nobody gets the credit. In portions, since everybody around sees each of them fall. */

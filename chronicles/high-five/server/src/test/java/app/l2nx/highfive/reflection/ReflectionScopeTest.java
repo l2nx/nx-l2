@@ -249,6 +249,37 @@ class ReflectionScopeTest {
     }
 
     @Test
+    void findAll_shouldBeTheNpcsOfTheIds_thatStandInThisReflection_inTheOrderTheyCame() {
+        final Npc first = standing(7);
+        final Npc second = standing(8);
+        final Npc third = standing(7);
+        final Npc takenAway = npc(7, 100);
+        final Npc ofAnotherKind = standing(9);
+
+        WorldLoopExtension.runInPass(() -> {
+            runWith(REFLECTION, first, takenAway, second, ofAnotherKind, third);
+            runWith(6, standing(7));
+
+            assertThat(scope.findAll(inside, 8, 7)).containsExactly(first, second, third);
+            assertThat(scope.findAll(inside, 10)).isEmpty();
+        });
+    }
+
+    private static void runWith(int reflection, Npc... npcs) {
+        final Instance hall = new Instance(reflection);
+        List.of(npcs).forEach(hall::addNpc);
+        final InstanceWorld run = new InstanceWorld();
+        run.setInstance(hall);
+        when(InstanceManager.getInstance().getWorld(reflection)).thenReturn(run);
+    }
+
+    private static Npc standing(int id) {
+        final Npc npc = npc(id, 100);
+        when(npc.isSpawned()).thenReturn(true);
+        return npc;
+    }
+
+    @Test
     void status_shouldBeThatOfTheReflectionTheObjectIsIn() {
         final Npc insideAnother = mock(Npc.class);
         final InstanceWorld another = mock(InstanceWorld.class);
