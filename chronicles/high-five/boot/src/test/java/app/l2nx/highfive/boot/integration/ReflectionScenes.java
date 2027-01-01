@@ -5,6 +5,8 @@
 package app.l2nx.highfive.boot.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.boot.integration.recording.Ground;
@@ -29,6 +31,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -38,6 +41,7 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
+import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -52,6 +56,7 @@ import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.sevensigns.RiftSettings;
+import app.l2nx.highfive.siege.FortContracts.Answer;
 import java.awt.Point;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -355,6 +360,10 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int PATHFINDER_TO_ZAKEN = 32_713;
         private static final int CANDLE = 32_705;
         private static final int CANDLES = 36;
+        private static final int WARDEN_OF_GLUDIO = 36_403;
+        private static final int GLUDIO = 1;
+        private static final int PRISON_OF_GLUDIO = 13;
+        private static final int[] FIRST_PRISONERS = {25_546, 25_549, 25_552};
 
         @ParameterizedTest(name = "{0}")
         @CsvSource({
@@ -422,6 +431,60 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.act(() -> leaveNothing(fight, run[0]));
                 }
             }));
+        }
+
+        /** For the clan that holds the castle, once its fortresses have answered. */
+        @Test
+        void prisonOfACastle_shouldLetInThePartyOfItsClan() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Npc warden = World.getNpc(WARDEN_OF_GLUDIO);
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 80, 0);
+                    final Player mate = fight.player("mate", PlayerClass.WARRIOR, 80, 0);
+                    final Clan clan = PlayerScenes.Deaths.clanOf(hero, 1_002, 0);
+                    when(clan.getCastleId()).thenReturn(GLUDIO);
+                    when(clan.isMember(anyInt())).thenReturn(true);
+                    mate.setClan(clan);
+                    hero.setParty(new Party(hero, PartyDistributionType.FINDERS_KEEPERS));
+                    mate.joinParty(hero.getParty());
+                    for (Player player : List.of(hero, mate)) {
+                        player.teleToLocation(warden.getLocation());
+                        player.onTeleported();
+                    }
+                    talk("CastleDungeon", warden, hero);
+                    assertThat(hero.getInstanceId())
+                            .as("before the fortresses have answered")
+                            .isZero();
+                    letTheFortressesSay(Answer.REFUSED);
+                    talk("CastleDungeon", warden, hero);
+                    hero.onTeleported();
+                    mate.onTeleported();
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("the prison is open", () -> run[0].getTemplateId() == PRISON_OF_GLUDIO);
+                    fight.require(
+                            "for the mate too",
+                            () -> fight.<Player>creature("mate").getInstanceId() == run[0].getInstanceId());
+                    fight.require(
+                            "one of the first prisoners waits",
+                            () -> run[0].getAliveNpcs(FIRST_PRISONERS).size() == 1);
+                } finally {
+                    fight.act(() -> {
+                        letTheFortressesSay(Answer.NONE);
+                        hero(fight).setClan(null);
+                        fight.<Player>creature("mate").setClan(null);
+                        leaveNothing(fight, run[0]);
+                    });
+                }
+            }));
+        }
+
+        private static void letTheFortressesSay(Answer answer) {
+            for (int fortress : new int[] {101, 102}) {
+                FortManager.getInstance().getFortById(fortress).setFortState(answer.ordinal(), 0);
+            }
         }
 
         private static void leaveNothing(RecordedFight fight, InstanceWorld run) {
@@ -1300,6 +1363,60 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
         private void follow(String link, Npc npc, Player player) {
             context.getBean(Scripts.class).click(QUEST, link, player, npc);
+        }
+    }
+
+    /** Who saves the kindred of Fafurion from its tormentors gets the scale that the fight against Tears asks for. */
+    @Nested
+    @Order(3)
+    class RescueOfTheKindredOfFafurion {
+        private static final int DARK_WATER_DRAGON = 22_267;
+        private static final int KINDRED = 18_482;
+        private static final int WATER_DRAGON_SCALE = 9_691;
+        /** The dragon with its shades, the kindred with its tormentors: none of them has a place in the world. */
+        private static final Set<Integer> COMPANY = Set.of(DARK_WATER_DRAGON, 22_268, 22_269, KINDRED, 22_270, 22_271);
+
+        @Test
+        void kindred_shouldLeaveAScale_whenItLivesForTwoMinutes() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 82, 0);
+                    hero.setInvul(true);
+                    final Npc dragon = Quest.addSpawn(DARK_WATER_DRAGON, hero.getLocation());
+                    dragon.reduceCurrentHp(dragon.getMaxHp() + 1, hero, null);
+                });
+                try {
+                    fight.play(Duration.ofSeconds(8));
+                    fight.act(() -> Objects.requireNonNull(World.getNearestVisibleObjectInRange(
+                                    hero(fight), Npc.class, 1_000, npc -> npc.getId() == KINDRED))
+                            .setInvul(true));
+                    fight.require("not at once", () -> scales(hero(fight)) == 0);
+                    fight.play(Duration.ofMinutes(2));
+                    fight.require("the kindred has left its scale", () -> scales(hero(fight)) == 1);
+                } finally {
+                    fight.act(() -> sweep(hero(fight)));
+                }
+            }));
+        }
+
+        /** The scenes behind it stand in the same place. */
+        private static void sweep(Player hero) {
+            for (WorldObject left : List.copyOf(World.getVisibleObjects())) {
+                if ((left instanceof Npc npc) && COMPANY.contains(npc.getId())) {
+                    npc.deleteMe();
+                } else if ((left instanceof GroundItem) && hero.isInsideRadius2D(left, 1_000)) {
+                    left.decayMe();
+                }
+            }
+        }
+
+        /** In the bag or on the ground. */
+        private static long scales(Player hero) {
+            return hero.getInventory().getInventoryItemCount(WATER_DRAGON_SCALE, -1)
+                    + World.getVisibleObjects().stream()
+                            .filter(object ->
+                                    (object instanceof GroundItem item) && (item.getId() == WATER_DRAGON_SCALE))
+                            .count();
         }
     }
 
