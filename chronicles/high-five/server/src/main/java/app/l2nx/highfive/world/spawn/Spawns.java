@@ -31,8 +31,10 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Boss;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.geo.Geo;
@@ -131,6 +133,20 @@ public class Spawns {
         trap.setHeading(place.getHeading());
         trap.spawnMe(place.getX(), place.getY(), place.getZ());
         return trap;
+    }
+
+    /**
+     * With the animation of a summoning, in the reflection that the place names. It belongs to no place: after a fight it stays where it is,
+     * and nothing holds it near the place it came at.
+     */
+    public Monster summonWithoutHome(int npcId, Location place) {
+        final Monster monster = new Monster(NpcData.getInstance().getTemplate(npcId));
+        Health.fillHpMp(monster);
+        monster.setHeading(place.getHeading());
+        monster.setInstanceId(place.getInstanceId());
+        SummonAnimation.show(monster);
+        monster.spawnMe(place.getX(), place.getY(), place.getZ());
+        return monster;
     }
 
     /** @param group of minions, as the parameters of the leader in the datapack name it */

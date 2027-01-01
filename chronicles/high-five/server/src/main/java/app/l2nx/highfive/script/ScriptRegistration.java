@@ -84,7 +84,7 @@ public final class ScriptRegistration {
 
     /**
      * The script hears of it in the pass it happens in, after the quests and the scripts whose names come before its own. Who moves
-     * hundreds of NPCs for it does so with {@link app.l2nx.highfive.partition.InTurns}.
+     * hundreds of NPCs for it does so with {@link #runInTurn(String, Runnable)}.
      */
     public <F extends WorldFact> void happened(Class<F> type, Consumer<F> handler) {
         if (!factsHeard.add(type)) {
@@ -252,6 +252,11 @@ public final class ScriptRegistration {
         }
         reactions.add(() -> events.listen(
                 type, npcId, heard -> guard.run(script.name(), "script event", () -> handler.accept(heard))));
+    }
+
+    /** One of hundreds of NPCs comes or goes, as a piece of {@link MassWork}; the pieces keep their order. */
+    public void runInTurn(String hook, Runnable piece) {
+        MassWork.run(MassWork.Kind.HOUR, () -> guard.run(script.name(), hook, piece));
     }
 
     /** What each of a crowd gets of a boss, as a piece of {@link MassWork}: before the player dies or leaves at the latest. */

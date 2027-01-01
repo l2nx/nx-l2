@@ -24,6 +24,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -41,6 +42,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -133,36 +135,65 @@ class SpawnsTest {
     @Execution(ExecutionMode.SAME_THREAD)
     @ResourceLock(ClockBridgeExtension.LOCK)
     @ResourceLock(WorldLoopExtension.LOCK)
-    class LayTrap {
+    class WithoutASpawn {
         private static final int TRAP = 18_378;
+        private static final int MONSTER = 22_746;
+
+        // Once for the world both tests share: a second one would give out the same ids again.
+        @BeforeAll
+        static void giveOutIds() {
+            new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
+        }
 
         @Test
         void layTrap_shouldLayATrapOfNobodyThatNothingHurtsOrEnds() {
-            new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-            final NpcTemplate template = new NpcTemplate(new StatSet(Map.of("id", TRAP, "baseHpMax", 1_000)));
+            inAWorldThatKnows(TRAP, () -> {
+                final int reflection = new InstanceManager(ScriptPlay.timers())
+                        .createDynamicInstance(0)
+                        .getId();
+
+                final Trap trap = spawns.layTrap(TRAP, new Location(143_680, 142_608, -11_886, 500), reflection);
+
+                assertThat(World.findObject(trap.getObjectId())).isSameAs(trap);
+                assertThat(trap.getLocation()).isEqualTo(new Location(143_680, 142_608, -11_886, 500, reflection));
+                assertThat(trap.getOwner()).isNull();
+                assertThat(trap.hasLifeTime()).isFalse();
+                assertThat(trap.isInvul()).isTrue();
+                assertThat(trap.vitals().hp()).isEqualTo(trap.getMaxHp());
+            });
+        }
+
+        @Test
+        void summonWithoutHome_shouldBringAMonsterInFullHealthThatBelongsToNoPlace() {
+            inAWorldThatKnows(MONSTER, () -> {
+                final Location place = new Location(-180_450, 185_507, -10_544, 500);
+
+                final Npc monster = spawns.summonWithoutHome(MONSTER, place);
+
+                assertThat(World.findObject(monster.getObjectId())).isSameAs(monster);
+                assertThat(monster.getId()).isEqualTo(MONSTER);
+                assertThat(monster.isMonster()).isTrue();
+                assertThat(monster.getLocation()).isEqualTo(place);
+                assertThat(monster.getSpawn()).isNull();
+                assertThat(monster.vitals().hp()).isEqualTo(monster.getMaxHp());
+                assertThat(monster.vitals().mp()).isEqualTo(monster.getMaxMp());
+                assertThat(SummonAnimation.isShown(monster)).isTrue();
+            });
+        }
+
+        private static void inAWorldThatKnows(int npcId, Runnable test) {
+            final NpcTemplate template =
+                    new NpcTemplate(new StatSet(Map.of("id", npcId, "baseHpMax", 1_000, "baseMpMax", 500)));
             template.setSkills(Map.of());
             template.setParameters(new StatSet());
             final NpcData data = mock(NpcData.class);
-            when(data.getTemplate(TRAP)).thenReturn(template);
+            when(data.getTemplate(npcId)).thenReturn(template);
 
             try (MockedStatic<NpcData> npcs = mockStatic(NpcData.class);
                     MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class, RETURNS_DEEP_STUBS);
                     MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class, RETURNS_DEEP_STUBS)) {
                 npcs.when(NpcData::getInstance).thenReturn(data);
-                WorldLoopExtension.runInPass(() -> {
-                    final int reflection = new InstanceManager(ScriptPlay.timers())
-                            .createDynamicInstance(0)
-                            .getId();
-
-                    final Trap trap = spawns.layTrap(TRAP, new Location(143_680, 142_608, -11_886, 500), reflection);
-
-                    assertThat(World.findObject(trap.getObjectId())).isSameAs(trap);
-                    assertThat(trap.getLocation()).isEqualTo(new Location(143_680, 142_608, -11_886, 500, reflection));
-                    assertThat(trap.getOwner()).isNull();
-                    assertThat(trap.hasLifeTime()).isFalse();
-                    assertThat(trap.isInvul()).isTrue();
-                    assertThat(trap.vitals().hp()).isEqualTo(trap.getMaxHp());
-                });
+                WorldLoopExtension.runInPass(test);
             }
         }
     }

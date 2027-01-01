@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -284,6 +285,32 @@ class ScriptsTest {
         });
 
         assertThat(calls).containsExactly(new CallForHelp(helper, caller, attacker, true));
+    }
+
+    @Test
+    void runInTurn_shouldWaitForACrowd_andCountAFailureForTheScript() {
+        final Killing script = new Killing("Seeds", 0);
+        final ScriptRegistration on =
+                new ScriptRegistration(script, null, new ScriptGuard(meters), null, null, new ArrayList<>());
+
+        try (BusyMassWork crowd = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> {
+                on.runInTurn("growth", () -> {
+                    throw new IllegalStateException("broken piece");
+                });
+                on.runInTurn("growth", () -> heard.add("grown"));
+            });
+            assertThat(heard).isEmpty();
+
+            crowd.end();
+        }
+
+        assertThat(heard).containsExactly("grown");
+        assertThat(meters.get("l2nx.script.failures")
+                        .tag("script", "Seeds")
+                        .counter()
+                        .count())
+                .isEqualTo(1);
     }
 
     private void click(int npcId, String event) {
