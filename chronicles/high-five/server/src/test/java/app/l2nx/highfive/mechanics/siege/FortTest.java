@@ -5,7 +5,10 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -13,26 +16,42 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.holders.FortSpawn;
 import app.l2nx.highfive.data.holders.FortTemplate;
+import app.l2nx.highfive.data.holders.SpawnPoint;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.FortData;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.StaticObjectData;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
+import app.l2nx.highfive.taskmanagers.RespawnTaskManager;
+import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -131,6 +150,182 @@ class FortTest {
             });
 
             assertThat(actual).containsExactly(-1, false);
+        }
+    }
+
+    /** A script sends an envoy away when the fortress has answered, or when its castle has no lord. */
+    @Nested
+    class Garrison {
+        private static final int ENVOY = 36_393;
+        private static final int COMMANDER = 36_100;
+
+        private final List<MockedStatic<?>> statics = new ArrayList<>();
+        private Fort fort;
+
+        @BeforeEach
+        void build() {
+            final FortTemplate places = FortTemplate.builder()
+                    .id(FORT_ID)
+                    .name(FORT_NAME)
+                    .spawn(FortSpawn.builder()
+                            .type(3)
+                            .npcId(ENVOY)
+                            .spawnPoint(new SpawnPoint(-52_680, 156_525, -2_051, 30_000))
+                            .castleId(CONTRACTED_CASTLE)
+                            .build())
+                    .spawn(FortSpawn.builder()
+                            .type(1)
+                            .npcId(COMMANDER)
+                            .spawnPoint(new SpawnPoint(-52_700, 156_500, -2_051, 0))
+                            .build())
+                    .build();
+            when(FortData.getInstance().getFort(FORT_ID)).thenReturn(places);
+            when(ZoneManager.getInstance().getRegion(any())).thenReturn(mock(ZoneRegion.class));
+            final NpcData npcs = mock(NpcData.class);
+            when(npcs.getTemplate(anyInt())).thenAnswer(call -> template(call.getArgument(0)));
+            open(NpcData.class).when(NpcData::getInstance).thenReturn(npcs);
+            open(WalkingManager.class).when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+            open(RaidBossSpawnManager.class)
+                    .when(RaidBossSpawnManager::getInstance)
+                    .thenReturn(mock(RaidBossSpawnManager.class));
+            final RespawnTaskManager respawns = mock(RespawnTaskManager.class);
+            doAnswer(call -> respawnAt(call.getArgument(0), call.getArgument(1)))
+                    .when(respawns)
+                    .add(any(), anyLong());
+            open(RespawnTaskManager.class).when(RespawnTaskManager::getInstance).thenReturn(respawns);
+
+            fort = WorldLoopExtension.callInPass(FortTest::unowned);
+        }
+
+        @AfterEach
+        void close() {
+            WorldLoopExtension.runInPass(() -> World.getVisibleObjects().forEach(World::removeObject));
+            statics.forEach(MockedStatic::close);
+        }
+
+        private <T> MockedStatic<T> open(Class<T> type) {
+            final MockedStatic<T> opened = mockStatic(type);
+            statics.add(opened);
+            return opened;
+        }
+
+        private static NpcTemplate template(int npcId) {
+            final NpcTemplate template = new NpcTemplate(new StatSet(Map.of("id", npcId, "baseHpMax", 1_000)));
+            template.setSkills(Map.of());
+            template.setParameters(new StatSet());
+            return template;
+        }
+
+        private static ScheduledFuture<?> respawnAt(Npc npc, long time) {
+            return WorldPartition.loop()
+                    .schedule(
+                            () -> npc.getSpawn().respawnNpc(npc),
+                            time - ClockBridge.gameMillis(),
+                            TimeUnit.MILLISECONDS);
+        }
+
+        private static List<Npc> standing(int npcId) {
+            return WorldLoopExtension.callInPass(() -> World.getVisibleObjects().stream()
+                    .filter(Npc.class::isInstance)
+                    .map(Npc.class::cast)
+                    .filter(npc -> npc.getId() == npcId)
+                    .toList());
+        }
+
+        private static void sendAway(int npcId) {
+            final Npc npc = standing(npcId).getFirst();
+            WorldLoopExtension.runInPass(npc::deleteMe);
+        }
+
+        private void capture() {
+            WorldLoopExtension.runInPass(() -> {
+                fort.setFortState(0, 0);
+                fort.spawnSpecialEnvoys();
+            });
+        }
+
+        private void decide() {
+            WorldLoopExtension.runInPass(() -> fort.setFortState(1, CONTRACTED_CASTLE));
+        }
+
+        @Test
+        void setFortState_shouldLetTheEnvoyGoForGood_whenTheFortressHasDecided() {
+            capture();
+            assertThat(standing(ENVOY)).hasSize(1);
+
+            decide();
+            sendAway(ENVOY);
+            WorldLoopExtension.passAfter(Duration.ofMinutes(2));
+
+            assertThat(standing(ENVOY)).isEmpty();
+        }
+
+        @Test
+        void envoy_shouldTryAgainEachMinute_whileTheFortressIsUndecided() {
+            capture();
+
+            for (int visit = 0; visit < 2; visit++) {
+                sendAway(ENVOY);
+                assertThat(standing(ENVOY)).isEmpty();
+                WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+                assertThat(standing(ENVOY)).hasSize(1);
+            }
+        }
+
+        @Test
+        void spawnSpecialEnvoys_shouldBringNoSecondOne_whenTheFirstIsOnItsWay() {
+            capture();
+            sendAway(ENVOY);
+
+            capture();
+            WorldLoopExtension.passAfter(Duration.ofMinutes(2));
+
+            assertThat(standing(ENVOY)).hasSize(1);
+        }
+
+        @Test
+        void spawnSpecialEnvoys_shouldBringAnotherOne_inPlaceOfTheOneThatStands() {
+            capture();
+            final Npc former = standing(ENVOY).getFirst();
+
+            capture();
+            WorldLoopExtension.passAfter(Duration.ofMinutes(2));
+
+            assertThat(standing(ENVOY)).hasSize(1).doesNotContain(former);
+        }
+
+        @Test
+        void spawnSpecialEnvoys_shouldBringTheEnvoyAgain_whenTheLastOneHasLeftForGood() {
+            capture();
+            decide();
+            sendAway(ENVOY);
+
+            capture();
+
+            assertThat(standing(ENVOY)).hasSize(1);
+        }
+
+        /** They stand since the start of the server. */
+        @Test
+        void spawnNpcCommanders_shouldBringOnlyWhoDoesNotStand() {
+            WorldLoopExtension.runInPass(fort::spawnNpcCommanders);
+            assertThat(standing(COMMANDER)).hasSize(1);
+
+            WorldLoopExtension.runInPass(fort::despawnNpcCommanders);
+            assertThat(standing(COMMANDER)).isEmpty();
+
+            WorldLoopExtension.runInPass(fort::spawnNpcCommanders);
+            assertThat(standing(COMMANDER)).hasSize(1);
+        }
+
+        @Test
+        void commander_shouldComeBackAfterAMinute() {
+            sendAway(COMMANDER);
+            assertThat(standing(COMMANDER)).isEmpty();
+
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+
+            assertThat(standing(COMMANDER)).hasSize(1);
         }
     }
 

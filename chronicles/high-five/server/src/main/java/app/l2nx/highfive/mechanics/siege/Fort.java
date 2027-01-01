@@ -48,6 +48,7 @@ import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
@@ -704,6 +705,10 @@ public class Fort extends AbstractResidence {
         WorldPartition.assertOwner();
         fortState = state;
         contractedCastleId = castleId;
+        // Until then an envoy that has gone comes again: its castle may have had no lord.
+        if (state != 0) {
+            specialEnvoys.forEach(Spawn::stopRespawn);
+        }
     }
 
     public int getCastleIdByAmbassador(int npcId) {
@@ -764,15 +769,20 @@ public class Fort extends AbstractResidence {
         despawnAll(npcCommanders);
     }
 
+    /** One that still stands came to the former owner: another one comes, with an hour of its own. */
     public void spawnSpecialEnvoys() {
         WorldPartition.assertOwner();
+        despawnAll(specialEnvoys);
         spawnAll(specialEnvoys);
     }
 
+    /** Who stands already is left alone, and who comes back by its respawn is waited for. */
     private static void spawnAll(List<Spawn> spawns) {
         try (Snapshot<Spawn> walk = ScratchBuffers.snapshot(spawns)) {
             for (Spawn spawnDat : walk) {
-                spawnDat.doSpawn(false);
+                if ((spawnDat.getLastSpawn() == null) && !spawnDat.isRespawnScheduled()) {
+                    spawnDat.doSpawn(false);
+                }
                 spawnDat.startRespawn();
             }
         }
@@ -782,7 +792,10 @@ public class Fort extends AbstractResidence {
         try (Snapshot<Spawn> walk = ScratchBuffers.snapshot(spawns)) {
             for (Spawn spawnDat : walk) {
                 spawnDat.stopRespawn();
-                spawnDat.getLastSpawn().deleteMe();
+                final Npc standing = spawnDat.getLastSpawn();
+                if (standing != null) {
+                    standing.deleteMe();
+                }
             }
         }
     }
