@@ -65,6 +65,8 @@ public class UCArena {
     private final List<UCWaiting> waitingList = new ArrayList<>();
     private final List<UCReward> rewards = new ArrayList<>();
     private boolean battleNow = false;
+    // From the start of the fight until the teams are brought back; battleNow is true during the countdown too.
+    private boolean fought;
 
     public UCArena(int id, int curator, int minLevel, int maxLevel) {
         this.id = id;
@@ -180,11 +182,15 @@ public class UCArena {
                 taskFuture = null;
             }
 
-            generateWinner();
-            removeTeams();
+            if (fought) {
+                generateWinner();
+                removeTeams();
+            }
             for (UCTeam team : teams) {
                 team.cleanUp();
             }
+            waitingList.forEach(waiting -> waiting.setParty(false));
+            waitingList.clear();
 
             for (UCPoint point : points) {
                 point.actionDoors(false);
@@ -330,7 +336,7 @@ public class UCArena {
                     NpcStringId.THE_MATCH_IS_AUTOMATICALLY_CANCELED_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_ADMISSION_MANAGER,
                     Duration.ofSeconds(5)));
             for (UCTeam team : teams) {
-                team.setParty(null);
+                team.cleanUp();
                 team.setRegisterTime(0);
             }
 
@@ -379,6 +385,7 @@ public class UCArena {
 
     public void startFight() {
         WorldPartition.assertOwner();
+        fought = true;
         for (UCTeam team : teams) {
             team.spawnTower();
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -394,6 +401,7 @@ public class UCArena {
 
     public void removeTeams() {
         WorldPartition.assertOwner();
+        fought = false;
         for (UCTeam team : teams) {
             if (team.getParty() != null) {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
