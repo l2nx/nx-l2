@@ -30,6 +30,7 @@ import app.l2nx.highfive.matching.view.RoomMemberChanged.Change;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.PartyChanged;
 import app.l2nx.highfive.party.PartyJoined;
 import app.l2nx.highfive.party.PartyLeaderChanged;
 import app.l2nx.highfive.party.PartyLeft;
@@ -209,27 +210,55 @@ public class MatchingRooms implements PlayerLifecycle {
     }
 
     private static void handOver(MatchingRoom room, Player next) {
-        final Player former = room.owner();
         room.handOver(next);
-        Replication.tell(room.members(), RoomWindows.change(Change.CHANGED, room, next));
-        Replication.tell(room.members(), RoomWindows.change(Change.CHANGED, room, former));
+        room.members().forEach(member -> tellStanding(room, member));
         Replication.tell(room.members(), MessageShown.of(MessageKey.THE_LEADER_OF_THE_PARTY_ROOM_HAS_CHANGED));
+    }
+
+    private static void tellStanding(MatchingRoom room, Player member) {
+        Replication.tell(room.members(), RoomWindows.change(Change.CHANGED, room, member));
+        // The buttons of the window follow the list alone.
+        member.tell(RoomWindows.members(room, member));
+    }
+
+    /**
+     * Of whom the standing has changed, now that the player has come into the party or gone out of it. An owner stays the owner:
+     * it is the others of the party who are seen in another way.
+     */
+    private static void tellStandings(MatchingRoom room, Player player, Party party) {
+        if (room.owner() != player) {
+            tellStanding(room, player);
+            return;
+        }
+        room.members().stream()
+                .filter(member -> (member != player) && (member.getParty() == party))
+                .forEach(member -> tellStanding(room, member));
     }
 
     /** Who joins the party of somebody in a room comes into the room too, as long as it has a place. */
     @EventListener
     void on(PartyJoined joined) {
         final Player player = joined.player();
-        final MatchingRoom room = roomOf(joined.inviter());
-        if (room == null) {
+        final MatchingRoom own = roomOf(player);
+        if (own != null) {
+            tellStandings(own, player, player.getParty());
             return;
         }
-        if ((roomOf(player) == null) && !room.isFull()) {
+        final MatchingRoom room = roomOf(joined.inviter());
+        if ((room != null) && !room.isFull()) {
             room.add(player);
             join(player, room);
-        }
-        if (roomOf(player) == room) {
             Replication.tell(room.members(), RoomWindows.change(Change.CHANGED, room, player));
+        }
+    }
+
+    @EventListener
+    void on(PartyChanged changed) {
+        final Player player = changed.player();
+        final MatchingRoom room = roomOf(player);
+        // Also published when somebody joins or another leads the party, which have events of their own.
+        if ((room != null) && (player.getParty() != changed.party())) {
+            tellStandings(room, player, changed.party());
         }
     }
 

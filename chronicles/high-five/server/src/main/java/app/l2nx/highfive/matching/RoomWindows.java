@@ -25,9 +25,13 @@ public final class RoomWindows {
     /** The whole window for a member. */
     public static void show(MatchingRoom room, Player viewer) {
         viewer.tell(room(room));
-        viewer.tell(new RoomMembersShown(
+        viewer.tell(members(room, viewer));
+    }
+
+    static RoomMembersShown members(MatchingRoom room, Player viewer) {
+        return new RoomMembersShown(
                 standing(room, viewer),
-                room.members().stream().map(member -> member(room, member)).toList()));
+                room.members().stream().map(member -> member(room, member)).toList());
     }
 
     static RoomShown room(MatchingRoom room) {
