@@ -175,13 +175,13 @@ class SiegeSidesTest {
 
         WorldLoopExtension.runInPass(() -> {
             when(newcomer.getClan()).thenReturn(clan);
-            SiegeSides.clanChanged(newcomer);
+            SiegeSides.sideChanged(newcomer);
         });
         assertThat(fameAfterFiveMinutes(newcomer)).isEqualTo(125);
 
         WorldLoopExtension.runInPass(() -> {
             when(newcomer.getClan()).thenReturn(null);
-            SiegeSides.clanChanged(newcomer);
+            SiegeSides.sideChanged(newcomer);
         });
         assertThat(fameAfterFiveMinutes(newcomer)).isEqualTo(125);
     }

@@ -105,6 +105,16 @@ class SiegeTest {
                         .toList());
     }
 
+    @Test
+    void isUnderWay_shouldCountTheSiegeTheServerWentDownIn_beforeItGoesOn() {
+        assertThat(WorldLoopExtension.callInPass(siege::isUnderWay)).isFalse();
+
+        when(sieges.getInterrupted(CASTLE_ID)).thenReturn(mock(InterruptedSiege.class));
+
+        assertThat(WorldLoopExtension.callInPass(siege::isUnderWay)).isTrue();
+        assertThat(WorldLoopExtension.callInPass(siege::isInProgress)).isFalse();
+    }
+
     @Nested
     class RemoveDissolvedClan {
         @ParameterizedTest(name = "clan {0}")

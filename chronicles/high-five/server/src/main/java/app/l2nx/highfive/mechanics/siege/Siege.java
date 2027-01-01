@@ -1660,6 +1660,12 @@ public class Siege implements Siegable {
         return inProgress;
     }
 
+    /** In progress, or the server went down in it and it goes on in a moment. */
+    public boolean isUnderWay() {
+        WorldPartition.assertOwner();
+        return inProgress || (SiegeManager.getInstance().getInterrupted(castle.getResidenceId()) != null);
+    }
+
     public boolean isRegistrationOver() {
         WorldPartition.assertOwner();
         return registrationOver;

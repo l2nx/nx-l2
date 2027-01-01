@@ -15,6 +15,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -47,6 +49,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
+import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
@@ -63,6 +66,7 @@ import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import app.l2nx.highfive.territory.model.WarPoints;
@@ -80,6 +84,7 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -96,6 +101,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -654,6 +660,7 @@ class TerritoryWarManagerTest {
 
             final Castle castle = mock(Castle.class);
             when(castle.getZone()).thenReturn(new SiegeZone(castleId));
+            when(castle.getSiege()).thenReturn(mock(Siege.class));
             when(castles.getCastleById(castleId)).thenReturn(castle);
             final Fort fort = mock(Fort.class);
             when(fort.getZone()).thenReturn(new SiegeZone(fortId));
@@ -697,6 +704,45 @@ class TerritoryWarManagerTest {
 
         private Fort fortOf(int castleId) {
             return forts.getFortById(FORT_OF_CASTLE + castleId);
+        }
+
+        private Door gateOf(int castleId, int doorId) {
+            final Door gate = mock(Door.class);
+            when(gate.getId()).thenReturn(doorId);
+            final Castle castle = castles.getCastleById(castleId);
+            when(castle.getDoors()).thenReturn(List.of(gate));
+            return gate;
+        }
+
+        private SiegeZone zoneOfTheBesieged(boolean castle) {
+            return castle
+                    ? castles.getCastleById(CASTLE_ID).getZone()
+                    : fortOf(CASTLE_ID).getZone();
+        }
+
+        @SuppressWarnings("unchecked")
+        private static Map<Integer, Creature> charactersOf(SiegeZone zone) {
+            return (Map<Integer, Creature>) ReflectionTestUtils.getField(zone, "characters");
+        }
+
+        private void besiege(boolean castle, Siegable ownSiege) {
+            if (castle) {
+                final Siege siege = castles.getCastleById(CASTLE_ID).getSiege();
+                when(siege.isUnderWay()).thenReturn(true);
+            } else {
+                final FortSiege siege = fortOf(CASTLE_ID).getSiege();
+                when(siege.isUnderWay()).thenReturn(true);
+            }
+            zoneOfTheBesieged(castle).setSiegeInstance(ownSiege);
+            zoneOfTheBesieged(castle).setActive(true);
+        }
+
+        private void verifyGatesReset(boolean ofTheCastle, boolean reset) {
+            if (ofTheCastle) {
+                verify(castles.getCastleById(CASTLE_ID), times(reset ? 1 : 0)).spawnDoor();
+            } else {
+                verify(fortOf(CASTLE_ID), times(reset ? 1 : 0)).resetDoors();
+            }
         }
 
         private void playAWar(Runnable course) {
@@ -785,17 +831,102 @@ class TerritoryWarManagerTest {
             verify(fortOf(CASTLE_WITHOUT_OWNER_ID), never()).resetDoors();
         }
 
-        @Test
-        void endTerritoryWar_shouldLeaveTheGatesOfAFort_whenItsOwnSiegeIsInProgress() {
-            final Fort fort = fortOf(CASTLE_ID);
-            final FortSiege ownSiege = fort.getSiege();
+        @ParameterizedTest(name = "the castle: {0}")
+        @ValueSource(booleans = {true, false})
+        void startTerritoryWar_shouldLeaveAResidenceAlone_whenItsOwnSiegeIsInProgress(boolean castle) {
+            final Siegable ownSiege = mock(Siegable.class);
+            final int itsGuard = castle ? GUARD_OF_THE_CASTLE : GUARD_OF_THE_FORT;
+            final int otherGuard = castle ? GUARD_OF_THE_FORT : GUARD_OF_THE_CASTLE;
+            WorldLoopExtension.runInPass(() -> besiege(castle, ownSiege));
+
+            withManagers(() -> {
+                WorldLoopExtension.runInPass(manager::startTerritoryWar);
+
+                assertThat(standing).containsExactlyInAnyOrder(itsGuard, otherGuard, otherGuard);
+                verifyGatesReset(castle, false);
+                verifyGatesReset(!castle, true);
+                assertThat(List.of(zoneOfTheBesieged(castle), zoneOfTheBesieged(!castle)))
+                        .extracting("activeSiege", "siege")
+                        .containsExactly(tuple(true, ownSiege), tuple(true, manager));
+                assertZones(OTHER_CASTLE_ID, true, manager);
+            });
+        }
+
+        @ParameterizedTest(name = "the castle: {0}")
+        @ValueSource(booleans = {true, false})
+        void endTerritoryWar_shouldLeaveAResidenceToItsOwnSiege_whenThatBeganInTheWar(boolean castle) {
+            final Siegable ownSiege = mock(Siegable.class);
 
             playAWar(() -> {
-                clearInvocations(fort);
-                when(ownSiege.isInProgress()).thenReturn(true);
+                clearInvocations(castles.getCastleById(CASTLE_ID), fortOf(CASTLE_ID));
+                besiege(castle, ownSiege);
             });
 
-            verify(fort, never()).resetDoors();
+            assertThat(standing).isEmpty();
+            verifyGatesReset(castle, false);
+            verifyGatesReset(!castle, true);
+            assertThat(List.of(zoneOfTheBesieged(castle), zoneOfTheBesieged(!castle)))
+                    .extracting("activeSiege", "siege")
+                    .containsExactly(tuple(true, ownSiege), tuple(false, null));
+            assertZones(OTHER_CASTLE_ID, false, null);
+        }
+
+        @ParameterizedTest(name = "the castle: {0}")
+        @ValueSource(booleans = {true, false})
+        void endTerritoryWar_shouldLeaveWhoStandsInAnotherSiege_toTheSideOfThatSiege(boolean castle) {
+            final Player inside = mock(Player.class);
+
+            try (MockedStatic<SiegeSides> sides = mockStatic(SiegeSides.class)) {
+                playAWar(() -> {
+                    besiege(castle, mock(Siegable.class));
+                    charactersOf(zoneOfTheBesieged(castle)).put(1, inside);
+                    charactersOf(zoneOfTheBesieged(!castle)).put(2, mock(Player.class));
+                });
+
+                final InOrder order = inOrder(SiegeSides.class);
+                order.verify(sides, SiegeSides::territoryWarEnded);
+                order.verify(sides, () -> SiegeSides.sideChanged(inside));
+                sides.verify(() -> SiegeSides.sideChanged(any()), times(1));
+            }
+        }
+
+        @ParameterizedTest(name = "its own siege is in progress: {0}")
+        @ValueSource(booleans = {true, false})
+        void territoryCatapultDestroyed_shouldOpenTheGates_onlyWithoutASiegeOfTheCastle(boolean besieged) {
+            final Door gate = gateOf(CASTLE_ID, 1);
+
+            playAWar(() -> {
+                if (besieged) {
+                    besiege(true, mock(Siegable.class));
+                }
+                try (MockedStatic<Doors> doors = mockStatic(Doors.class)) {
+                    manager.territoryCatapultDestroyed(CASTLE_ID);
+
+                    doors.verify(() -> Doors.open(gate), times(besieged ? 0 : 1));
+                }
+                assertThat(standing)
+                        .as("the guard of this castle has left")
+                        .containsExactlyInAnyOrder(GUARD_OF_THE_CASTLE, GUARD_OF_THE_FORT, GUARD_OF_THE_FORT);
+            });
+        }
+
+        @Test
+        void ruinRows_shouldLeaveOutTheGates_whichFellInAnotherSiege() {
+            final Door gateOfTheCastle = gateOf(CASTLE_ID, 1);
+            final Door gateOfTheFort = mock(Door.class);
+            when(gateOfTheFort.getId()).thenReturn(2);
+            when(fortOf(CASTLE_ID).getDoors()).thenReturn(List.of(gateOfTheFort));
+            final Door gateAtWar = gateOf(OTHER_CASTLE_ID, 3);
+            for (Door gate : List.of(gateOfTheCastle, gateOfTheFort, gateAtWar)) {
+                when(gate.isDead()).thenReturn(true);
+            }
+
+            playAWar(() -> {
+                besiege(true, mock(Siegable.class));
+                besiege(false, mock(Siegable.class));
+
+                assertThat(manager.ruinRows()).containsExactly(new TerritoryWarRuin(3));
+            });
         }
 
         @Test
@@ -1103,14 +1234,6 @@ class TerritoryWarManagerTest {
                         doors.verify(() -> Doors.open(gateWithoutOwner), never());
                     }
                 });
-            }
-
-            private Door gateOf(int castleId, int doorId) {
-                final Door gate = mock(Door.class);
-                when(gate.getId()).thenReturn(doorId);
-                final Castle castle = castles.getCastleById(castleId);
-                when(castle.getDoors()).thenReturn(List.of(gate));
-                return gate;
             }
         }
     }

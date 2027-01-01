@@ -138,6 +138,16 @@ class FortSiegeTest {
         bridges.add(bridge);
     }
 
+    @Test
+    void isUnderWay_shouldCountTheSiegeTheServerWentDownIn_beforeItGoesOn() {
+        assertThat(WorldLoopExtension.callInPass(siege::isUnderWay)).isFalse();
+
+        when(fortSieges.getInterrupted(FORT_ID)).thenReturn(mock(InterruptedFortSiege.class));
+
+        assertThat(WorldLoopExtension.callInPass(siege::isUnderWay)).isTrue();
+        assertThat(WorldLoopExtension.callInPass(siege::isInProgress)).isFalse();
+    }
+
     @Nested
     class AddAttacker {
         @Test

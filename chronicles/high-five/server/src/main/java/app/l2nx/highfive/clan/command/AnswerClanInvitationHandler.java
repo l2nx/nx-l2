@@ -99,7 +99,7 @@ class AnswerClanInvitationHandler implements ContextCommandHandler<Player, Answe
         ClanWindows.tellChanged(clan);
         ClanWindows.show(player);
         player.broadcastUserInfo();
-        SiegeSides.clanChanged(player);
+        SiegeSides.sideChanged(player);
         RelationUpdates.changedBothWays(player);
     }
 

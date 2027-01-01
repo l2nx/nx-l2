@@ -83,8 +83,8 @@ public final class SiegeSides {
         tellWhenItShowsAnother(player, before);
     }
 
-    /** It has joined a clan or left one, perhaps in the middle of a siege. */
-    public static void clanChanged(Player player) {
+    /** By a clan it has joined or left, or by the end of a territory war over the siege it stands in. */
+    public static void sideChanged(Player player) {
         if (RUNNING.isEmpty() && (territoryWar == null)) {
             return;
         }

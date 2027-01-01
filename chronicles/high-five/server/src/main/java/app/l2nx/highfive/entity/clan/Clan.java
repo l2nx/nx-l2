@@ -575,7 +575,7 @@ public class Clan {
         // Of the items the clan, its residences and the social class allowed.
         player.checkItemRestriction();
         player.broadcastUserInfo();
-        SiegeSides.clanChanged(player);
+        SiegeSides.sideChanged(player);
         RelationUpdates.changedBothWays(player);
     }
 

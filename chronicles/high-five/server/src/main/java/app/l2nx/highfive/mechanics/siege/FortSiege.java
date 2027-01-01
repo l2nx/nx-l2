@@ -1117,6 +1117,12 @@ public class FortSiege implements Siegable {
         return inProgress;
     }
 
+    /** In progress, or the server went down in it and it goes on in a moment. */
+    public boolean isUnderWay() {
+        WorldPartition.assertOwner();
+        return inProgress || (FortSiegeManager.getInstance().getInterrupted(fort.getResidenceId()) != null);
+    }
+
     @Override
     public SiegeClan getAttackerClan(int clanId) {
         WorldPartition.assertOwner();

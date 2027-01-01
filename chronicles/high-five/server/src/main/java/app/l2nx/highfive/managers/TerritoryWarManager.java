@@ -50,6 +50,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -61,6 +62,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.InTurns;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
@@ -370,8 +373,9 @@ public class TerritoryWarManager implements Siegable {
             territoryList.get(castleId).sendNpcsAway(OF_THE_CASTLE);
         }
 
-        for (Door door : CastleManager.getInstance().getCastleById(castleId).getDoors()) {
-            Doors.open(door);
+        final Castle castle = CastleManager.getInstance().getCastleById(castleId);
+        if (!castle.getSiege().isUnderWay()) {
+            castle.getDoors().forEach(Doors::open);
         }
     }
 
@@ -472,9 +476,9 @@ public class TerritoryWarManager implements Siegable {
     public void removeClanFlag(Clan clan, SiegeFlag flag) {
         WorldPartition.assertOwner();
         clanFlags.remove(clan, flag);
-        // Not by the castle of the clan: it can be lost in the war.
         // Else a game master could revive the body into one unknown to the war.
         flag.deleteMe();
+        // Not by the castle of the clan: it can be lost in the war.
         for (Territory territory : territoryList.values()) {
             if (territory.getHQ() == flag) {
                 territory.setHQ(null);
@@ -691,11 +695,23 @@ public class TerritoryWarManager implements Siegable {
                 .build();
     }
 
+    private static Castle castleOf(Territory territory) {
+        return CastleManager.getInstance().getCastleById(territory.getCastleId());
+    }
+
+    private static Fort fortOf(Territory territory) {
+        return FortManager.getInstance().getFortById(territory.getFortId());
+    }
+
+    /** Those of a castle or a fort in its own siege are not of the war. */
     private static Stream<Door> gatesOf(Territory territory) {
-        final Castle castle = CastleManager.getInstance().getCastleById(territory.getCastleId());
-        final Fort fort = FortManager.getInstance().getFortById(territory.getFortId());
+        final Castle castle = castleOf(territory);
+        final Fort fort = fortOf(territory);
         return Stream.concat(
-                castle.getDoors().stream(), Stream.ofNullable(fort).flatMap(own -> own.getDoors().stream()));
+                Stream.of(castle).filter(own -> !own.getSiege().isUnderWay()).flatMap(own -> own.getDoors().stream()),
+                Stream.ofNullable(fort)
+                        .filter(own -> !own.getSiege().isUnderWay())
+                        .flatMap(own -> own.getDoors().stream()));
     }
 
     /** A mercenary whose character is no longer stored has no row. */
@@ -775,11 +791,9 @@ public class TerritoryWarManager implements Siegable {
 
         for (Territory t : territoryList.values()) {
             final int castleId = t.getCastleId();
-            if (CastleManager.getInstance().getCastleById(castleId).getOwnerId() > 0) {
-                t.setOwnerClan(ClanTable.getInstance()
-                        .getClan(CastleManager.getInstance()
-                                .getCastleById(castleId)
-                                .getOwnerId()));
+            final int ownerId = castleOf(t).getOwnerId();
+            if (ownerId > 0) {
+                t.setOwnerClan(ClanTable.getInstance().getClan(ownerId));
             }
 
             // A territory without a stored state still holds its own ward.
@@ -871,7 +885,7 @@ public class TerritoryWarManager implements Siegable {
 
         final List<Territory> activeTerritoryList = new ArrayList<>();
         for (Territory t : territoryList.values()) {
-            final Castle castle = CastleManager.getInstance().getCastleById(t.getCastleId());
+            final Castle castle = castleOf(t);
             if (castle != null) {
                 if (castle.getOwnerId() > 0) {
                     activeTerritoryList.add(t);
@@ -893,27 +907,28 @@ public class TerritoryWarManager implements Siegable {
         tellFighters();
 
         for (Territory t : activeTerritoryList) {
-            final Castle castle = CastleManager.getInstance().getCastleById(t.getCastleId());
-            final Fort fort = FortManager.getInstance().getFortById(t.getFortId());
+            final Castle castle = castleOf(t);
+            final Fort fort = fortOf(t);
 
-            if (castle != null) {
+            // One in the middle of its own siege stays out of the war, whose end that siege would not survive.
+            if (castle == null) {
+                log.warn("Castle missing! CastleId: {}", t.getCastleId());
+            } else if (!castle.getSiege().isUnderWay()) {
                 t.bringNpcs(OF_THE_CASTLE);
                 castle.spawnDoor();
                 castle.getZone().setSiegeInstance(this);
                 castle.getZone().setActive(true);
                 castle.getZone().updateZoneStatusForCharactersInside();
-            } else {
-                log.warn("Castle missing! CastleId: {}", t.getCastleId());
             }
 
-            if (fort != null) {
+            if (fort == null) {
+                log.warn("Fort missing! FortId: {}", t.getFortId());
+            } else if (!fort.getSiege().isUnderWay()) {
                 t.bringNpcs(OF_THE_FORT);
                 fort.resetDoors();
                 fort.getZone().setSiegeInstance(this);
                 fort.getZone().setActive(true);
                 fort.getZone().updateZoneStatusForCharactersInside();
-            } else {
-                log.warn("Fort missing! FortId: {}", t.getFortId());
             }
 
             if (goesOn == null) {
@@ -1066,26 +1081,32 @@ public class TerritoryWarManager implements Siegable {
         }
 
         for (Territory t : atWar) {
-            final Castle castle = CastleManager.getInstance().getCastleById(t.getCastleId());
-            final Fort fort = FortManager.getInstance().getFortById(t.getFortId());
-            if (castle != null) {
+            final Castle castle = castleOf(t);
+            final Fort fort = fortOf(t);
+            t.sendNpcsAway(OF_THE_CASTLE);
+            t.sendNpcsAway(OF_THE_FORT);
+
+            // Its own siege can have begun in the middle of the war.
+            if (castle == null) {
+                log.warn("Castle missing! CastleId: {}", t.getCastleId());
+            } else if (!castle.getSiege().isUnderWay()) {
                 castle.spawnDoor();
-                t.sendNpcsAway(OF_THE_CASTLE);
                 castle.getZone().setActive(false);
                 castle.getZone().updateZoneStatusForCharactersInside();
                 castle.getZone().setSiegeInstance(null);
             } else {
-                log.warn("Castle missing! CastleId: {}", t.getCastleId());
+                leaveToItsOwnSiege(castle.getZone());
             }
 
-            if (fort != null) {
-                resetGatesAfterTheWar(fort);
-                t.sendNpcsAway(OF_THE_FORT);
+            if (fort == null) {
+                log.warn("Fort missing! FortId: {}", t.getFortId());
+            } else if (!fort.getSiege().isUnderWay()) {
+                fort.resetDoors();
                 fort.getZone().setActive(false);
                 fort.getZone().updateZoneStatusForCharactersInside();
                 fort.getZone().setSiegeInstance(null);
             } else {
-                log.warn("Fort missing! FortId: {}", t.getFortId());
+                leaveToItsOwnSiege(fort.getZone());
             }
         }
         atWar = List.of();
@@ -1118,10 +1139,10 @@ public class TerritoryWarManager implements Siegable {
         World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_ENDED));
     }
 
-    private static void resetGatesAfterTheWar(Fort fort) {
-        // Its own siege goes on with the gates as they are and repairs them at its end.
-        if (!fort.getSiege().isInProgress()) {
-            fort.resetDoors();
+    /** Whoever stands there has had the side of the war until now. */
+    private static void leaveToItsOwnSiege(SiegeZone zone) {
+        for (Player player : zone.getPlayersInside()) {
+            MassWork.run(Kind.CROWD, () -> SiegeSides.sideChanged(player));
         }
     }
 
