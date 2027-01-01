@@ -181,6 +181,10 @@
 	<boss id="25697" x="-174800" y="186738" z="-15100" heading="49504" respawnDelay="86400" respawnRandom="21600" /> <!-- Torumba (85) -->
 	<boss id="25698" x="-213004" y="175631" z="-11978" heading="16380" respawnDelay="86400" respawnRandom="21600" /> <!-- Dopagen (85) -->
 	<boss id="25701" x="112798" y="-76800" z="-10" heading="-15544" respawnDelay="86400" respawnRandom="43200" /> <!-- Anays (84) -->
+	<boss id="29030" x="189964" y="-116820" z="-1624" heading="0" respawnDelay="604800" respawnRandom="0" /> <!-- Fenril Hound Kerinne (84) -->
+	<boss id="29033" x="193260" y="-116820" z="-1444" heading="0" respawnDelay="604800" respawnRandom="0" /> <!-- Fenril Hound Freki (84) -->
+	<boss id="29036" x="189388" y="-109476" z="-1064" heading="0" respawnDelay="604800" respawnRandom="0" /> <!-- Fenril Hound Uruz (84) -->
+	<boss id="29037" x="192156" y="-108980" z="-1060" heading="0" respawnDelay="604800" respawnRandom="0" /> <!-- Fenril Hound Kinaz (84) -->
 	<boss id="29040" x="189400" y="-105702" z="-782" heading="0" respawnDelay="604800" respawnRandom="0" /> <!-- Wings of Flame Ixion (84) TODO: Check if respawn time should be stored into DB to be restored on restart (original record haven't dbsaving={death_time;parameters}	and boss_respawn_set=yes parameters) -->
 	<boss id="29054" x="11882" y="-49216" z="-3008" heading="0" respawnDelay="0" respawnRandom="0" /> <!-- Venom (75) -->
 	<boss id="29062" x="-16382" y="-53450" z="-10432" heading="43200" respawnDelay="86400" respawnRandom="43200" /> <!-- Andreas Van Halter (80) - AI handles ritual cinematic + door swap on balcony cleanup -->

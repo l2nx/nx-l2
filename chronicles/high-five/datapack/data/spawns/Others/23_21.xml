@@ -348,7 +348,6 @@
 		<npc id="22862" x="124639" y="111106" z="-3112" heading="51410" respawnDelay="60" /> <!-- Drakos Hunter -->
 		<npc id="22862" x="125203" y="110509" z="-3080" heading="39888" respawnDelay="60" /> <!-- Drakos Hunter -->
 		<npc id="22862" x="125589" y="110960" z="-3096" heading="4719" respawnDelay="60" /> <!-- Drakos Hunter -->
-		<npc id="25721" x="121876" y="114727" z="-3728" heading="19188" respawnDelay="60" /> <!-- Blackdagger Wing -->
 		<npc id="30758" x="102069" y="103120" z="-3504" heading="6000" respawnDelay="60" /> <!-- Athrea -->
 		<npc id="30832" x="105745" y="114255" z="-3136" heading="49152" respawnDelay="60" /> <!-- Hardin -->
 		<npc id="30833" x="104870" y="113221" z="-3184" heading="4096" respawnDelay="60" /> <!-- Kaspar -->
