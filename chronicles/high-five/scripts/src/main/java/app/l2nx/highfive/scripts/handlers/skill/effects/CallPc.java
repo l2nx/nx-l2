@@ -82,11 +82,8 @@ public class CallPc extends AbstractEffect {
         final Player player = effector.asPlayer();
         if (player != null) {
             if (checkSummonTargetStatus(target, player)) {
-                final List<ItemHolder> price = List.of(new ItemHolder(itemId, itemCount));
-                if (!Items.chargeAll(ItemProcessType.FEE, target, price, player)) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_REQUIRED_FOR_SUMMONING);
-                    sm.item(itemId);
-                    target.tell(sm.build());
+                if (target.getInventory().getInventoryItemCount(itemId, -1) < itemCount) {
+                    tellWhatIsRequired(target);
                     return;
                 }
 
@@ -99,7 +96,7 @@ public class CallPc extends AbstractEffect {
         }
     }
 
-    private static void ask(Player target, Player summoner) {
+    private void ask(Player target, Player summoner) {
         final Location place = summoner.getLocation();
         Questions.ask(
                 target,
@@ -110,11 +107,27 @@ public class CallPc extends AbstractEffect {
                         .param(new MessageParam.Place(summoner.getX(), summoner.getY(), summoner.getZ()))
                         .time(TIME_TO_ANSWER)
                         .answered(yes -> {
-                            if (yes && checkSummonTargetStatus(target, summoner)) {
+                            if (yes && checkSummonTargetStatus(target, summoner) && pays(target, summoner)) {
                                 target.teleToLocation(place, true);
                             }
                         })
                         .build());
+    }
+
+    private boolean pays(Player target, Player summoner) {
+        final List<ItemHolder> price = List.of(new ItemHolder(itemId, itemCount));
+        if (Items.chargeAll(ItemProcessType.FEE, target, price, summoner)) {
+            return true;
+        }
+
+        tellWhatIsRequired(target);
+        return false;
+    }
+
+    private void tellWhatIsRequired(Player target) {
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_REQUIRED_FOR_SUMMONING);
+        sm.item(itemId);
+        target.tell(sm.build());
     }
 
     public static boolean checkSummonTargetStatus(Player target, Player activeChar) {
