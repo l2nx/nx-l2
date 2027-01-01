@@ -932,10 +932,7 @@ public class Formulas {
         }
 
         final int degreeside = (int) target.calcStat(Stat.SHIELD_DEFENCE_ANGLE, 0, null, null) + 120;
-        if ((degreeside < 360)
-                && (Math.abs(target.calculateDirectionTo(attacker)
-                                - LocationUtil.convertHeadingToDegree(target.getHeading()))
-                        > (degreeside / 2))) {
+        if ((degreeside < 360) && (degreesFromTheFront(target, attacker) > (degreeside / 2))) {
             return 0;
         }
 
@@ -969,6 +966,13 @@ public class Formulas {
         }
 
         return shldSuccess;
+    }
+
+    /** @return 0 where the target looks, 180 behind it */
+    private static double degreesFromTheFront(Damageable target, Creature attacker) {
+        final double difference = Math.abs(
+                target.calculateDirectionTo(attacker) - LocationUtil.convertHeadingToDegree(target.getHeading()));
+        return Math.min(difference, 360 - difference);
     }
 
     public static byte calcShldUse(Creature attacker, Damageable target, Skill skill) {
