@@ -343,7 +343,6 @@ abstract class RaidScenes extends HighFiveServerTest {
         @ParameterizedTest(name = "{2}")
         @CsvSource({
             "136, 29047, Frintezza",
-            "110, 29163, Tiat",
             "139, 29179, Freya",
             "144, 29180, Freya for the strong",
             "133, 29176, Zaken by day",

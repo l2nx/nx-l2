@@ -186,12 +186,14 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `InstanceManager.getInstance(id).removeNpcs()` | `dungeon.clear(reflection)` |
 | `npc.getSpawn().stopRespawn()` | `spawns.neverBringBack(npc)` |
 | the same in a loop over the spawns of a room the script has kept | `dungeon.neverBringBack(npc, ids)`: whose body is gone already stays away too |
+| `npc.asAttackable().setSeeThroughSilentMove(true)` | `spawns.noticeSilentMove(npc)`; for one that does so at every place its data say `seesThroughSilentMove` |
 | `world.getAliveNpcs(..)`, `world.spawnGroup(..)`, `world.closeDoor(..)`, `world.timers()` | the same of the scope: `countAlive`, `spawnGroup`, `closeDoor`, `timers`, each with something that is inside |
 | `world.getNpcs(ids)`; a list of NPCs kept beside the reflection, or their number in `world.setParameter(..)` | `dungeon.findAll(npc, ids)`: who stands there now, in the order they came; `countAlive` also counts one with HP that was taken away and waits for its return |
 | `npc.vitals().setDead(true)` without `doDie`, as in `bossSimpleDie`: a boss lies there and may get up again | `death.fall(npc)`, then `death.getUp(npc, hp)` or, for the real death, `death.killFallen(npc, killer)` |
 | `addDamageHate(target, 0, hate)` without an order to attack | `ai.hate(npc, target, hate)`; with the order `ai.attack(npc, target, hate)` |
 | the entry, the wards and the tumors of a hall of the Seed of Infinity, in each script | `TumorHalls`: `enter`, `spring`, `destroy`, `revive`, `lead` |
 | `door.setMeshIndex(2)` and `door.setTargetable(false)`: a door that a skill has to find | `dungeon.hideDoor(npc, doorId)`; the data of the door say `stealth="true"` and `targetable="false"` |
+| `door.setIsAttackableDoor(true)`: a door players may break in one run | `dungeon.makeBreakable(npc, doorIds)` |
 | a scene or a spell for those in the dungeon | `dungeon.playersInside(npc)`; `members` counts those who are outside for now, too |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
@@ -219,7 +221,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | tags written into a page by `replace` | `click.open(page, values, markup)`: values are shown as text, markup as it is; `click.openOnBoard(..)` for the board |
 | a listener for the login, the level, the class, a question mark or a received item of any player | `on.players().entered(..)`, `.levelChanged(..)`, `.classTransferred(..)`, `.markPressed(number, ..)`, `.itemReceived(..)` |
 | a list of the NPCs of a room and a count of the dead | `Pack`: `add(npcs)`, `fell(npc)` is `true` for the last one, `standing()` are the handles of those who still stand |
-| `addTrap`, `addTrapActionId` | `spawns.layTrap(npcId, place, reflection)`, `on.npc(..).disarmed(..)` |
+| `addTrap`, `addTrapActionId` | `spawns.layTrap(npcId, place, reflection)`, `on.npc(..).disarmed(..)`; a group of a template cannot bring a trap |
 | a search for `GroundItem` around the NPC, `deleteMe()` on it | `drops.nearest(npc, radius, item)`, `drops.takeAway(item)` |
 | the start time of an instance kept in the world of the script | `dungeon.age(npc)` |
 | `world.getStatus()` of an old script | `dungeon.status(npc)`, until the other script is converted |

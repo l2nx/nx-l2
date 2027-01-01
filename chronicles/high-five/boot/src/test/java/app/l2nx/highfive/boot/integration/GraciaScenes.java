@@ -42,6 +42,8 @@ import java.awt.Rectangle;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,6 +53,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import org.apache.commons.lang3.ObjectUtils;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -61,6 +64,29 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /** The seeds of Gracia and the halls that lead to them. */
 abstract class GraciaScenes extends HighFiveServerTest {
+    private static final int ALENOS = 32_526;
+
+    void askAlenos(Player leader) {
+        talk("SeedOfDestruction", new Npc(NpcData.getInstance().getTemplate(ALENOS)), leader);
+    }
+
+    /** As a game master, who needs no command channel. */
+    void enterAlone(Player player) {
+        player.setAccessLevel(100);
+        askAlenos(player);
+        player.onTeleported();
+        player.setAccessLevel(0);
+    }
+
+    /** @return the first of them, who leads the party */
+    private static Player gather(RecordedFight fight, List<String> names) {
+        final Player leader = fight.creature(names.getFirst());
+        final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+        leader.setParty(party);
+        names.stream().skip(1).forEach(name -> fight.<Player>creature(name).joinParty(party));
+        return leader;
+    }
+
     /** #661: the goal of the approach lay inside the door, and the door barred the way to it. */
     @Nested
     @Order(3)
@@ -134,9 +160,14 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     final Player hero =
                             fight.player("hero", by.equals("skill") ? PlayerClass.MAGE : PlayerClass.WARRIOR, 0);
                     hero.setInvul(true);
-                    door[0] = goal == Goal.SHIELD
-                            ? ShieldsOfTheSeedOfDestruction.enter(hero)
-                            : DoorData.getInstance().getDoor(goal.door);
+                    if (goal == Goal.SHIELD) {
+                        enterAlone(hero);
+                        door[0] = InstanceManager.getInstance()
+                                .getInstance(hero.getInstanceId())
+                                .getDoor(goal.door);
+                    } else {
+                        door[0] = DoorData.getInstance().getDoor(goal.door);
+                    }
                     door[0].setIsAttackableDoor(true);
                     fight.name("door", door[0]);
                     hero.teleToLocation(start.getX(), start.getY(), start.getZ());
@@ -349,8 +380,9 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     CHANNEL.forEach(name ->
                             fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
-                    final CommandChannel channel = new CommandChannel(gather(fight, 0));
-                    channel.addParty(gather(fight, PARTY).getParty());
+                    final CommandChannel channel = new CommandChannel(gather(fight, CHANNEL.subList(0, PARTY)));
+                    channel.addParty(
+                            gather(fight, CHANNEL.subList(PARTY, 2 * PARTY)).getParty());
                     raiders(fight).skip(1).forEach(AttacksOnTheHallOfErosion::takeTheQuest);
                     ask(fight);
                 });
@@ -380,15 +412,6 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     });
                 }
             }));
-        }
-
-        private static Player gather(RecordedFight fight, int first) {
-            final Player leader = fight.creature(CHANNEL.get(first));
-            final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
-            leader.setParty(party);
-            CHANNEL.subList(first + 1, first + PARTY)
-                    .forEach(name -> fight.<Player>creature(name).joinParty(party));
-            return leader;
         }
 
         private static void takeTheQuest(Player player) {
@@ -550,8 +573,9 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     seed[0] = GraciaSeeds.of(GraciaSeed.INFINITY);
                     CHANNEL.forEach(name ->
                             fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
-                    final CommandChannel channel = new CommandChannel(gather(fight, 0));
-                    channel.addParty(gather(fight, PARTY).getParty());
+                    final CommandChannel channel = new CommandChannel(gather(fight, CHANNEL.subList(0, PARTY)));
+                    channel.addParty(
+                            gather(fight, CHANNEL.subList(PARTY, 2 * PARTY)).getParty());
                     ask(fight);
                     run[0] = InstanceManager.getInstance().getWorld(leader(fight));
                 });
@@ -585,15 +609,6 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     });
                 }
             }));
-        }
-
-        private static Player gather(RecordedFight fight, int first) {
-            final Player leader = fight.creature(CHANNEL.get(first));
-            final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
-            leader.setParty(party);
-            CHANNEL.subList(first + 1, first + PARTY)
-                    .forEach(name -> fight.<Player>creature(name).joinParty(party));
-            return leader;
         }
 
         private void ask(RecordedFight fight) {
@@ -644,6 +659,107 @@ abstract class GraciaScenes extends HighFiveServerTest {
 
         private static boolean isClosed(InstanceWorld run) {
             return InstanceManager.getInstance().getInstance(run.getInstanceId()) == null;
+        }
+    }
+
+    /** The four battles of quest 693, each won by a party of two. */
+    @Nested
+    @Order(3)
+    class BattlesAgainstTheMountedTroops {
+        private static final int EDRIC = 32_527;
+        private static final int MACHINE = 18_703;
+        private static final int[] TROOPS =
+                IntStream.rangeClosed(18_783, 18_790).toArray();
+        private static final int[] DOORS = {12_240_001, 12_240_002};
+        private static final String QUEST = "Q00693_DefeatingDragonkinRemnants";
+        private static final List<String> PARTY = List.of("leader", "member");
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({
+            "chamberlains, 123, 18786, 12",
+            "soldiers, 124, 18786, 18",
+            "warriors, 125, 18785, 18",
+            "greatWarriors, 126, 18783, 19"
+        })
+        void party_shouldWinTheBattle_onceADay(String troop, int template, int doorman, int fighters) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    PARTY.forEach(name ->
+                            fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
+                    gather(fight, PARTY);
+                    players(fight)
+                            .forEach(player -> ScriptManager.getInstance()
+                                    .getScript(QUEST)
+                                    .newQuestState(player)
+                                    .startQuest());
+                    choose(fight, troop);
+                    run[0] = InstanceManager.getInstance().getWorld(fight.creature("leader"));
+                });
+                try {
+                    fight.require(
+                            "both are in",
+                            () -> (run[0].getTemplateId() == template)
+                                    && players(fight)
+                                            .allMatch(player -> player.getInstanceId() == run[0].getInstanceId()));
+                    fight.require(
+                            "the troop is there",
+                            () -> run[0].getAliveNpcs(TROOPS).size() == fighters);
+                    fight.require("the second hall is shut", () -> doors(run[0]).noneMatch(Door::isOpen));
+                    slay(fight, run[0], doorman);
+                    fight.require("the doorman held it", () -> doors(run[0]).allMatch(Door::isOpen));
+                    slay(fight, run[0], MACHINE);
+                    fight.require(
+                            "nobody of the troop is left",
+                            () -> run[0].getAliveNpcs(TROOPS).isEmpty());
+                    fight.require(
+                            "both have won",
+                            () -> players(fight)
+                                    .allMatch(player ->
+                                            player.getQuestState(QUEST).getInt("won") == 1));
+
+                    fight.play(Duration.ofMinutes(5));
+                    fight.act(() -> players(fight).forEach(Player::onTeleported));
+                    fight.require(
+                            "five minutes later both are outside",
+                            () -> players(fight).allMatch(player -> player.getInstanceId() == 0));
+                    fight.act(() -> choose(fight, troop));
+                    fight.require(
+                            "nobody fights again on the same day",
+                            () -> players(fight).allMatch(player -> player.getInstanceId() == 0));
+                } finally {
+                    fight.act(() -> players(fight).forEach(player -> {
+                        InstanceManager.getInstance().destroyInstance(player.getInstanceId());
+                        InstanceManager.getInstance().deleteInstanceTime(player, template);
+                        forget(player);
+                    }));
+                }
+            }));
+        }
+
+        private void choose(RecordedFight fight, String troop) {
+            click("MountedTroop", troop, new Npc(NpcData.getInstance().getTemplate(EDRIC)), fight.creature("leader"));
+            players(fight).forEach(Player::onTeleported);
+        }
+
+        private static Stream<Player> players(RecordedFight fight) {
+            return PARTY.stream().map(fight::creature);
+        }
+
+        private static Stream<Door> doors(InstanceWorld run) {
+            return IntStream.of(DOORS)
+                    .mapToObj(id -> InstanceManager.getInstance()
+                            .getInstance(run.getInstanceId())
+                            .getDoor(id));
+        }
+
+        private static void slay(RecordedFight fight, InstanceWorld run, int npcId) {
+            fight.act(() -> {
+                final Npc npc = run.getAliveNpcs(npcId).getFirst();
+                npc.reduceCurrentHp(npc.getMaxHp() + 1, fight.<Player>creature("leader"), null);
+            });
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
         }
     }
 
@@ -1016,14 +1132,251 @@ abstract class GraciaScenes extends HighFiveServerTest {
         }
     }
 
+    /** A command channel of four parties goes through the fortress once, from Alenos to the way out. */
+    @Nested
+    @Order(3)
+    class RunsOfTheSeedOfDestruction {
+        private static final int TEMPLATE = 110;
+        private static final int MOVING_DEVICE = 32_601;
+        private static final int OBELISK = 18_776;
+        private static final int GREAT_DEVICE = 18_777;
+        private static final int DEVICE_OF_THE_THRONE = 18_778;
+        private static final int PORTAL = 18_696;
+        private static final int TIAT = 29_163;
+        private static final int BODYGUARD = 29_162;
+        private static final int[] KINDS_OF_THE_ENTRANCE = {22_541, 22_550, 22_551, 22_552, 22_596};
+        private static final Location SQUARE = new Location(-245_802, 220_528, -12_104);
+        private static final Location BEFORE_THE_THRONE = new Location(-251_450, 212_500, -12_020);
+        private static final Location BEHIND_ITS_DOOR = new Location(-250_940, 211_668, -11_950);
+        private static final Location BEFORE_TIAT = new Location(-250_400, 208_200, -11_960);
+        private static final int PARTY = 9;
+        private static final List<String> CHANNEL = IntStream.range(0, 4 * PARTY)
+                .mapToObj(number -> "raider" + number)
+                .toList();
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+        private static final Duration STEP = Duration.ofMillis(100);
+        private static final Duration LONGEST_PASS = Duration.ofMillis(50);
+        // TODO: no exception any more when the monsters of a group come one by one (#384).
+        /** 57 monsters, or 48 in two groups, appear in one pass before the eyes of the whole channel. */
+        private static final Set<String> BRING_A_CROWD_AT_ONCE = Set.of("a blow at the Obelisk", "the fortress");
+
+        /** What one run has shown so far. */
+        private static final class Watched {
+            private final Map<String, Duration> longestPasses = new LinkedHashMap<>();
+            private final Set<Integer> known = new HashSet<>();
+            /** Who has come since the last question, also those who are gone again. */
+            private int newcomers;
+        }
+
+        /** Another program may take the time of one run, hardly of the same stage in both. */
+        @Test
+        void channel_shouldSlayTiat_whileNoPassOfTheWorldTakesTooLong() {
+            final Map<String, Duration> passes = goThrough();
+            goThrough().forEach((stage, longest) -> passes.merge(stage, longest, ObjectUtils::min));
+
+            passes.keySet().removeAll(BRING_A_CROWD_AT_ONCE);
+            assertThat(passes)
+                    .allSatisfy((stage, longest) ->
+                            assertThat(longest).as("the longest pass: " + stage).isLessThan(LONGEST_PASS));
+        }
+
+        private Map<String, Duration> goThrough() {
+            final Watched watched = new Watched();
+            onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                final SeedState[] seed = new SeedState[1];
+                fight.act(() -> {
+                    seed[0] = GraciaSeeds.of(GraciaSeed.DESTRUCTION);
+                    CHANNEL.forEach(name ->
+                            fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
+                    final CommandChannel channel = new CommandChannel(gather(fight, CHANNEL.subList(0, PARTY)));
+                    IntStream.of(PARTY, 2 * PARTY, 3 * PARTY)
+                            .mapToObj(first -> gather(fight, CHANNEL.subList(first, first + PARTY)))
+                            .forEach(other -> channel.addParty(other.getParty()));
+                });
+                try {
+                    play(fight, watched, "the entry", Duration.ofSeconds(1), () -> {
+                        askAlenos(leader(fight));
+                        run[0] = InstanceManager.getInstance().getWorld(leader(fight));
+                    });
+                    fight.require(
+                            "everybody is in",
+                            () -> raiders(fight).allMatch(raider -> raider.getInstanceId() == run[0].getInstanceId()));
+                    fightToTheThrone(fight, run[0], watched);
+                    slayTiat(fight, run[0], watched);
+                    fight.require(
+                            "the kill counts for the seed",
+                            () -> GraciaSeeds.of(GraciaSeed.DESTRUCTION).kills() == seed[0].kills() + 1);
+                    leave(fight, run[0], watched);
+                } finally {
+                    fight.act(() -> {
+                        GraciaSeeds.set(GraciaSeed.DESTRUCTION, seed[0]);
+                        raiders(fight).forEach(raider -> {
+                            InstanceManager.getInstance().destroyInstance(raider.getInstanceId());
+                            InstanceManager.getInstance().deleteInstanceTime(raider, TEMPLATE);
+                            forget(raider);
+                        });
+                    });
+                }
+            }));
+            return watched.longestPasses;
+        }
+
+        private void fightToTheThrone(RecordedFight fight, InstanceWorld run, Watched watched) {
+            requireNewcomers(watched, 38);
+            slayAll(fight, run, watched, "the square", KINDS_OF_THE_ENTRANCE);
+            requireNewcomers(watched, 60);
+            fight.require("the square is open", () -> isOpen(run, 12_240_001));
+            clickTheMovingDevice(fight, run, watched, "the moving device");
+            fight.require(
+                    "it leads everybody to the square",
+                    () -> raiders(fight).allMatch(raider -> raider.isInsideRadius2D(SQUARE, 300)));
+            play(fight, watched, "a blow at the Obelisk", STEP, () -> strike(fight, run.getNpc(OBELISK), 0.1));
+            requireNewcomers(watched, 57);
+            fight.require("the corridors are shut", () -> !isOpen(run, 12_240_003));
+            slayAll(fight, run, watched, "the corridors", OBELISK);
+            requireNewcomers(watched, 196 + 26);
+            fight.require("the corridors are open", () -> isOpen(run, 12_240_003));
+            slayAll(fight, run, watched, "the fortress", GREAT_DEVICE);
+            requireNewcomers(watched, 235);
+            fight.require("the fortress is open", () -> isOpen(run, 12_240_027));
+            slayAll(fight, run, watched, "the throne", DEVICE_OF_THE_THRONE);
+            fight.require("the throne is open", () -> isOpen(run, 12_240_031));
+        }
+
+        private void slayTiat(RecordedFight fight, InstanceWorld run, Watched watched) {
+            bringEverybody(fight, run, BEFORE_THE_THRONE);
+            play(fight, watched, "before Tiat", Duration.ofSeconds(56), () -> {
+                leader(fight).setXYZ(BEHIND_ITS_DOOR);
+                leader(fight).revalidateZone(true);
+            });
+            requireNewcomers(watched, 49);
+            bringEverybody(fight, run, BEFORE_TIAT);
+            play(
+                    fight,
+                    watched,
+                    "Tiat is wounded",
+                    Duration.ofSeconds(31),
+                    () -> strike(fight, run.getNpc(TIAT), 0.51));
+            fight.require(
+                    "she opens more portals", () -> run.getAliveNpcs(PORTAL).size() == 6);
+            play(
+                    fight,
+                    watched,
+                    "a bodyguard falls",
+                    UNTIL_A_DEATH_IS_TOLD,
+                    () -> strike(fight, run.getNpc(BODYGUARD), 1));
+            fight.require(
+                    "the bodyguard is back", () -> run.getAliveNpcs(BODYGUARD).size() == 4);
+            play(fight, watched, "Tiat falls", UNTIL_A_DEATH_IS_TOLD, () -> strike(fight, run.getNpc(TIAT), 1));
+            fight.require(
+                    "only the way out is left",
+                    () -> run.getNpcs().stream().map(Npc::getId).toList().equals(List.of(MOVING_DEVICE)));
+        }
+
+        private void leave(RecordedFight fight, InstanceWorld run, Watched watched) {
+            clickTheMovingDevice(fight, run, watched, "the way out");
+            play(fight, watched, "the way out", Duration.ofMinutes(2), () -> {});
+            fight.require("everybody is outside", () -> raiders(fight).allMatch(raider -> raider.getInstanceId() == 0));
+            fight.require(
+                    "and the fortress is closed",
+                    () -> InstanceManager.getInstance().getInstance(run.getInstanceId()) == null);
+            fight.act(() -> askAlenos(leader(fight)));
+            fight.require(
+                    "nobody comes again before the next reset",
+                    () -> leader(fight).getInstanceId() == 0);
+        }
+
+        private void clickTheMovingDevice(RecordedFight fight, InstanceWorld run, Watched watched, String stage) {
+            raiders(fight)
+                    .forEach(raider -> play(
+                            fight,
+                            watched,
+                            stage,
+                            STEP,
+                            () -> talk("SeedOfDestruction", run.getNpc(MOVING_DEVICE), raider)));
+        }
+
+        /** One by one: how long the fight itself takes is not the question here. */
+        private void slayAll(RecordedFight fight, InstanceWorld run, Watched watched, String stage, int... npcIds) {
+            final List<Npc> standing = new ArrayList<>();
+            fight.act(() -> standing.addAll(run.getAliveNpcs(npcIds)));
+            standing.forEach(npc -> play(fight, watched, stage, STEP, () -> strike(fight, npc, 1)));
+            play(fight, watched, stage, UNTIL_A_DEATH_IS_TOLD, () -> {});
+        }
+
+        private static void strike(RecordedFight fight, Npc npc, double partOfItsLife) {
+            npc.reduceCurrentHp((npc.getMaxHp() * partOfItsLife) + 1, leader(fight), null);
+        }
+
+        private static void requireNewcomers(Watched watched, int expected) {
+            assertThat(watched.newcomers).as("newcomers").isEqualTo(expected);
+            watched.newcomers = 0;
+        }
+
+        private static boolean isOpen(InstanceWorld run, int door) {
+            return InstanceManager.getInstance()
+                    .getInstance(run.getInstanceId())
+                    .getDoor(door)
+                    .isOpen();
+        }
+
+        /** Begins with this piece, and remembers the longest pass. */
+        private void play(RecordedFight fight, Watched watched, String stage, Duration time, Runnable piece) {
+            watch(watched, stage, () -> fight.act(piece));
+            for (long step = 0; step < time.dividedBy(STEP); step++) {
+                watch(watched, stage, () -> fight.play(STEP));
+                fight.act(() -> {
+                    raiders(fight).filter(Player::isTeleporting).forEach(Player::onTeleported);
+                    lookAround(fight, watched);
+                });
+            }
+        }
+
+        private static void watch(Watched watched, String stage, Runnable pass) {
+            final long begin = System.nanoTime();
+            pass.run();
+            watched.longestPasses.merge(stage, Duration.ofNanos(System.nanoTime() - begin), ObjectUtils::max);
+        }
+
+        private static void lookAround(RecordedFight fight, Watched watched) {
+            final InstanceWorld run = InstanceManager.getInstance().getWorld(leader(fight));
+            if (run != null) {
+                run.getNpcs().stream()
+                        .filter(npc -> watched.known.add(npc.getObjectId()))
+                        .forEach(_ -> watched.newcomers++);
+            }
+        }
+
+        /** Nobody asks how long that takes: here they come all at once. */
+        private static void bringEverybody(RecordedFight fight, InstanceWorld run, Location place) {
+            fight.act(() -> raiders(fight).forEach(raider -> {
+                raider.teleToLocation(place, run.getInstanceId(), 0);
+                raider.onTeleported();
+            }));
+            fight.play(Duration.ofSeconds(3));
+        }
+
+        private static Stream<Player> raiders(RecordedFight fight) {
+            return CHANNEL.stream().map(fight::creature);
+        }
+
+        private static Player leader(RecordedFight fight) {
+            return fight.creature(CHANNEL.getFirst());
+        }
+    }
+
     /** Monsters choose no door: it is the players and their summons who break the shields. */
     @Nested
     @Order(3)
     class ShieldsOfTheSeedOfDestruction {
-        private static final int ALENOS = 32_526;
         private static final int SHIELD = 12_240_005;
         /** Behind the first, it covers the other half of the passage. */
         private static final int SECOND_SHIELD = 12_240_006;
+
+        private static final int OBELISK = 18_776;
+        private static final int[] KINDS_OF_THE_ENTRANCE = {22_541, 22_550, 22_551, 22_552, 22_596};
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
 
         private static final int MONSTER = 20_148;
         private static final int KAT = 14_111;
@@ -1044,13 +1397,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
                         new Rectangle(-241_140, 196_608, 50, 217_964 - 196_608),
                         new Rectangle(-241_140, 218_246, 50, 229_376 - 218_246)));
 
-        private static Door enter(Player player) {
-            player.setAccessLevel(100);
-            ScriptManager.getInstance()
-                    .getScript("SeedOfDestruction")
-                    .onTalk(new Npc(NpcData.getInstance().getTemplate(ALENOS)), player);
-            player.onTeleported();
-            player.setAccessLevel(0);
+        private Door enter(Player player) {
+            enterAlone(player);
             return shield(player, SHIELD);
         }
 
@@ -1058,6 +1406,27 @@ abstract class GraciaScenes extends HighFiveServerTest {
             return InstanceManager.getInstance()
                     .getInstance(player.getInstanceId())
                     .getDoor(id);
+        }
+
+        /** The shields can be struck from then on. Nobody else is in the fortress afterwards. */
+        private static void comeToTheCorridors(RecordedFight fight) {
+            final Player hero = fight.creature("hero");
+            fight.act(() -> hero.setInvul(true));
+            slay(fight, KINDS_OF_THE_ENTRANCE);
+            slay(fight, OBELISK);
+            fight.act(() -> {
+                InstanceManager.getInstance().getInstance(hero.getInstanceId()).removeNpcs();
+                hero.setInvul(false);
+            });
+        }
+
+        private static void slay(RecordedFight fight, int... npcIds) {
+            final Player hero = fight.creature("hero");
+            fight.act(() -> InstanceManager.getInstance()
+                    .getWorld(hero)
+                    .getAliveNpcs(npcIds)
+                    .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero, null)));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
         }
 
         private static boolean isWhole(Door shield) {
@@ -1101,15 +1470,19 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     shield[1] = enter(neighbour);
                     fight.name("shield", shield[0]);
                     runs.addAll(List.of(hero.getInstanceId(), neighbour.getInstanceId()));
-                    hero.teleToLocation(BEFORE_THE_SHIELD, WAY, FLOOR);
-                    hero.onTeleported();
-                    final Attackable monster = Quest.addSpawn(
-                                    MONSTER, BEHIND_IT, WAY, FLOOR, 0, false, 0, false, hero.getInstanceId())
-                            .asAttackable();
-                    monster.addDamageHate(hero, 0, 100_000);
-                    monster.getAI().setIntentionAttack(hero);
                 });
                 try {
+                    comeToTheCorridors(fight);
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        hero.teleToLocation(BEFORE_THE_SHIELD, WAY, FLOOR);
+                        hero.onTeleported();
+                        final Attackable monster = Quest.addSpawn(
+                                        MONSTER, BEHIND_IT, WAY, FLOOR, 0, false, 0, false, hero.getInstanceId())
+                                .asAttackable();
+                        monster.addDamageHate(hero, 0, 100_000);
+                        monster.getAI().setIntentionAttack(hero);
+                    });
                     fight.play(SOME_SWINGS);
                     fight.require("the monster has not reached the hero", () -> isUnhurt(fight));
                     fight.require("nobody has struck the shield", () -> isWhole(shield[0]));
