@@ -49,6 +49,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -86,6 +87,9 @@ public class Instance {
     private final IntLinkedOpenHashSet players = new IntLinkedOpenHashSet();
 
     private final ObjectLinkedOpenHashSet<Npc> npcs = new ObjectLinkedOpenHashSet<>();
+
+    // Who was called before the last time and has not come yet does not come any more.
+    private int timesEmptied;
 
     private final Int2ObjectLinkedOpenHashMap<Door> doors = new Int2ObjectLinkedOpenHashMap<>();
 
@@ -471,9 +475,13 @@ public class Instance {
         }
     }
 
-    /** In portions, as each looks at everything around it. None comes back, and who is spawned from now on stays. */
+    /**
+     * In portions, as each looks at everything around it. None comes back, who still waits for its turn in
+     * {@link #spawnGroupInTurn} does not come, and who is spawned from now on stays.
+     */
     public void removeNpcs() {
         WorldPartition.assertOwner();
+        timesEmptied++;
         final List<Npc> leaving = List.copyOf(npcs);
         npcs.clear();
         for (Npc mob : leaving) {
@@ -514,17 +522,42 @@ public class Instance {
     public List<Npc> spawnGroup(String groupName) {
         WorldPartition.assertOwner();
         final List<Npc> spawnedNpcs = new ArrayList<>();
-        for (InstanceNpc npc : template.npcs()) {
-            if (npc.group().equals(groupName)) {
-                try {
-                    spawnedNpcs.add(spawn(npc));
-                } catch (Exception e) {
-                    log.warn("Problem with Instance: {}", e.toString());
-                }
-            }
-        }
-
+        npcsOf(groupName).forEach(npc -> bring(npc, spawnedNpcs::add));
         return spawnedNpcs;
+    }
+
+    /**
+     * As {@link #spawnGroup}, but each NPC is a piece of mass work: for more than a pass has time for.
+     *
+     * @param run with its end nobody comes any more
+     * @param each gets each of them as soon as it stands
+     */
+    public void spawnGroupInTurn(String groupName, TimerScope run, Consumer<Npc> each) {
+        WorldPartition.assertOwner();
+        final int called = timesEmptied;
+        npcsOf(groupName)
+                .forEach(npc -> run.inTurn(each, () -> {
+                    if (called == timesEmptied) {
+                        bring(npc, each);
+                    }
+                }));
+    }
+
+    private List<InstanceNpc> npcsOf(String groupName) {
+        return template.npcs().stream()
+                .filter(npc -> npc.group().equals(groupName))
+                .toList();
+    }
+
+    private void bring(InstanceNpc npc, Consumer<Npc> each) {
+        final Npc spawned;
+        try {
+            spawned = spawn(npc);
+        } catch (Exception e) {
+            log.warn("Problem with Instance: {}", e.toString());
+            return;
+        }
+        each.accept(spawned);
     }
 
     private Npc spawn(InstanceNpc npc) throws ReflectiveOperationException {

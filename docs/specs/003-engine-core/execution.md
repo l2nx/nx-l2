@@ -381,6 +381,10 @@ since a read-only table needs none; managers as slice services in the same step,
     that is cancelled between its time and its turn stays cancelled, and each waits once.
   - The NPCs of an instance that closes leave in portions. While one waits for its turn nothing can hurt it: for its script the
     run is over, and its death would still count.
+  - A script brings a group of more than about twenty NPCs of an instance by `ReflectionScope.spawnGroupInTurn`
+    ([#384](https://github.com/l2nx/nx-l2/issues/384)): 57 before the eyes of 36 players took a pass of 52 to 72 ms. What needs the whole
+    group, a door that opens or the count of the fallen, is a piece behind it (`TimerScope.inTurn`). Who still waits when the
+    instance closes or is cleared does not come.
   - The tick of a zone that puts effects on a crowd takes ten people at a time and looks at the clock between them. Rejected:
     a hundred, which did not.
   - `l2nx.mass.work.waiting{kind}` counts what waits; over a second is a warning.

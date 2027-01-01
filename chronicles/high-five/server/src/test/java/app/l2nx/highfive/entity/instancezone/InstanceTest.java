@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,19 +23,29 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.instancezone.InstanceTemplate.InstanceNpc;
+import app.l2nx.highfive.entity.instancezone.InstanceTemplate.InstanceTemplateBuilder;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedConstruction;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -230,6 +241,125 @@ class InstanceTest {
                 verify(next, never()).deleteMe();
                 assertThat(WorldLoopExtension.callInPass(instance::getNpcs)).containsExactly(next);
             }
+        }
+    }
+
+    /** Each of them takes the whole share of an interval, so one comes with each. */
+    @Nested
+    class SpawnGroupInTurn {
+        private static final int WITHOUT_A_TEMPLATE = 99;
+
+        private final List<Integer> came = new ArrayList<>();
+        private final Life life = Lives.begin();
+        private MockedConstruction<Spawn> spawns;
+        private MassWork previous;
+        private long nanos;
+
+        @BeforeEach
+        void setUp() {
+            previous = MassWork.swap(new MassWork(() -> nanos));
+            spawns = mockConstruction(Spawn.class, (spawn, made) -> {
+                final int npcId = (int) made.arguments().getFirst();
+                if (npcId == WITHOUT_A_TEMPLATE) {
+                    when(spawn.doSpawn(false)).thenThrow(new IllegalStateException("no template"));
+                } else {
+                    final Npc npc = npc(npcId, 100);
+                    when(spawn.doSpawn(false)).thenReturn(npc);
+                }
+            });
+        }
+
+        @AfterEach
+        void tearDown() {
+            spawns.close();
+            MassWork.swap(previous);
+        }
+
+        private static InstanceTemplate template(int... npcIds) {
+            final InstanceTemplateBuilder template = InstanceTemplate.NONE.toBuilder();
+            IntStream.of(npcIds)
+                    .mapToObj(npcId -> InstanceNpc.builder().group("hall").npcId(npcId))
+                    .forEach(npc -> template.npc(npc.build()));
+            return template.npc(InstanceNpc.builder().group("another").npcId(50).build())
+                    .build();
+        }
+
+        private void bringTheHallOf(Instance run, Life ofTheRun) {
+            run.spawnGroupInTurn("hall", ScriptPlay.timers().with(ofTheRun), npc -> {
+                came.add(npc.getId());
+                takeTheShare();
+            });
+        }
+
+        private void takeTheShare() {
+            nanos += Duration.ofMillis(5).toNanos();
+        }
+
+        private void nextInterval() {
+            WorldLoopExtension.passAfter(Duration.ofMillis(10));
+        }
+
+        @Test
+        void spawnGroupInTurn_shouldBringAsManyInAPassAsItsBudgetAllows_inTheOrderOfTheTemplate() {
+            WorldLoopExtension.runInPass(() -> {
+                instance.apply(template(1, 2, 3));
+                bringTheHallOf(instance, life);
+            });
+            assertThat(came).containsExactly(1);
+
+            nextInterval();
+            assertThat(came).containsExactly(1, 2);
+            nextInterval();
+            nextInterval();
+
+            assertThat(came).containsExactly(1, 2, 3);
+        }
+
+        @Test
+        void spawnGroupInTurn_shouldBringNobodyMore_onceTheRunIsOver_andTheOtherRunGoesOn() {
+            final Instance neighbour = new Instance(INSTANCE_ID + 1);
+            WorldLoopExtension.runInPass(() -> {
+                instance.apply(template(1, 2));
+                neighbour.apply(template(11, 12));
+                bringTheHallOf(instance, life);
+                bringTheHallOf(neighbour, Lives.begin());
+                Lives.end(life);
+            });
+
+            nextInterval();
+            nextInterval();
+            nextInterval();
+
+            assertThat(came).containsExactly(1, 11, 12);
+        }
+
+        /** Everybody of the run has to go, also who would have come a moment later. */
+        @Test
+        void removeNpcs_shouldKeepAwayWhoStillWaits_butNobodyWhoIsCalledAfterwards() {
+            WorldLoopExtension.runInPass(() -> {
+                instance.apply(template(1, 2));
+                bringTheHallOf(instance, life);
+                instance.removeNpcs();
+                instance.spawnGroupInTurn("another", ScriptPlay.timers().with(life), npc -> came.add(npc.getId()));
+            });
+
+            nextInterval();
+            nextInterval();
+
+            assertThat(came).containsExactly(1, 50);
+        }
+
+        @Test
+        void spawnGroupInTurn_shouldBringTheOthers_whenOneCannotCome() {
+            WorldLoopExtension.runInPass(() -> {
+                instance.apply(template(1, WITHOUT_A_TEMPLATE, 3));
+                bringTheHallOf(instance, life);
+            });
+
+            nextInterval();
+            nextInterval();
+
+            assertThat(came).containsExactly(1, 3);
         }
     }
 

@@ -23,6 +23,7 @@ import app.l2nx.highfive.script.TimerScope;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
@@ -84,7 +85,20 @@ public final class ReflectionScope<R> {
 
     /** For a timer that may run while nobody is inside. */
     public List<Npc> spawnGroup(int reflection, String group) {
-        return InstanceManager.getInstance().getWorld(reflection).spawnGroup(group);
+        return worldOf(reflection).spawnGroup(group);
+    }
+
+    /**
+     * As {@link #spawnGroup(int, String)}, one by one in the order of the template: a group of more than about twenty takes too long for
+     * one pass of the world. Nobody comes any more once the run is over or {@link #clear} was asked. What needs the whole group is a
+     * piece behind it, with {@link TimerScope#inTurn(Runnable)} of {@link #timers}: also the count of a kill, or the last who has come so
+     * far would be taken for the last of the group.
+     *
+     * @param each gets each of them as soon as it stands
+     */
+    public void spawnGroupInTurn(int reflection, String group, Consumer<Npc> each) {
+        final InstanceManager reflections = InstanceManager.getInstance();
+        reflections.getInstance(reflection).spawnGroupInTurn(group, reflections.timersOf(reflection), each);
     }
 
     /** Every NPC goes, and none of them comes back. */
@@ -108,7 +122,11 @@ public final class ReflectionScope<R> {
     }
 
     private static InstanceWorld worldOf(WorldObject inside) {
-        return InstanceManager.getInstance().getWorld(inside.getInstanceId());
+        return worldOf(inside.getInstanceId());
+    }
+
+    private static InstanceWorld worldOf(int reflection) {
+        return InstanceManager.getInstance().getWorld(reflection);
     }
 
     public void openDoor(WorldObject inside, int doorId) {

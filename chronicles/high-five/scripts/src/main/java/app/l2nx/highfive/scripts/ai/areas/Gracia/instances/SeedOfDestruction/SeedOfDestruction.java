@@ -214,7 +214,7 @@ public final class SeedOfDestruction implements Script {
         on.npc(ALENOS).talk(this::leadIn);
         dungeon.npc(on, MOVING_DEVICE).firstTalk(this::greet).talk(this::move);
 
-        dungeon.npc(on, WARRIORS).kill(kill -> countTheFallen(kill.npc()));
+        dungeon.npc(on, WARRIORS).kill(kill -> countInTurn(kill.npc()));
         dungeon.npc(on, OBELISK, GREAT_DEVICE, DEVICE_OF_THE_THRONE).spawn(ai::pause);
         dungeon.npc(on, OBELISK)
                 .attack(blow -> defendTheObelisk(blow.npc()))
@@ -262,7 +262,7 @@ public final class SeedOfDestruction implements Script {
         dungeon.closeDoor(leader, DOOR_TO_THE_FORTRESS);
         dungeon.closeDoor(leader, DOOR_TO_THE_THRONE);
         final int reflection = leader.getInstanceId();
-        dungeon.of(leader).pack.add(bring(reflection, "entranceHall"));
+        bringPack(reflection, "entranceHall", dungeon.of(leader).pack);
         bring(reflection, "entranceRoom");
         bringFixed(reflection, "entranceWalls");
     }
@@ -292,18 +292,28 @@ public final class SeedOfDestruction implements Script {
                 : null;
     }
 
-    /** Whoever can strike notices silent movement here. */
-    private List<Npc> bring(int reflection, String group) {
-        final List<Npc> npcs = dungeon.spawnGroup(reflection, group);
-        npcs.stream().filter(Npc::isAttackable).forEach(spawns::noticeSilentMove);
-        return npcs;
+    /** One by one: the large groups are too many for one pass of the world. */
+    private void bring(int reflection, String group) {
+        bring(reflection, group, _ -> {});
     }
 
     /** They do not leave their places. */
-    private List<Npc> bringFixed(int reflection, String group) {
-        final List<Npc> npcs = bring(reflection, group);
-        npcs.forEach(movements::immobilize);
-        return npcs;
+    private void bringFixed(int reflection, String group) {
+        bring(reflection, group, movements::immobilize);
+    }
+
+    private void bringPack(int reflection, String group, Pack pack) {
+        bring(reflection, group, npc -> pack.add(List.of(npc)));
+    }
+
+    /** Whoever can strike notices silent movement here. */
+    private void bring(int reflection, String group, Consumer<Npc> each) {
+        dungeon.spawnGroupInTurn(reflection, group, npc -> {
+            if (npc.isAttackable()) {
+                spawns.noticeSilentMove(npc);
+            }
+            each.accept(npc);
+        });
     }
 
     private void greet(Talk talk) {
@@ -325,6 +335,11 @@ public final class SeedOfDestruction implements Script {
         }
     }
 
+    /** Behind those of its pack who are still to come: none of them may be missed when the last who stands there falls. */
+    private void countInTurn(Npc fallen) {
+        dungeon.timers(fallen).inTurn(() -> countTheFallen(fallen));
+    }
+
     private void countTheFallen(Npc fallen) {
         final Run run = dungeon.of(fallen);
         if (!run.pack.fell(fallen)) {
@@ -342,7 +357,7 @@ public final class SeedOfDestruction implements Script {
         show(inside, NpcStringId.THE_ENEMIES_HAVE_ATTACKED_EVERYONE_COME_OUT_AND_FIGHT_URGH);
         open(inside, DOORS_TO_THE_SQUARE);
         bringFixed(inside.getInstanceId(), "square");
-        run.pack.add(bring(inside.getInstanceId(), "squareMonsters"));
+        bringPack(inside.getInstanceId(), "squareMonsters", run.pack);
     }
 
     private void show(WorldObject inside, NpcStringId line) {
@@ -374,24 +389,15 @@ public final class SeedOfDestruction implements Script {
 
         run.stage = Stage.CORRIDORS;
         final int reflection = obelisk.getInstanceId();
-        inTurns(
-                obelisk,
-                () -> bringFixed(reflection, "corridorWalls"),
-                () -> bring(reflection, "corridors"),
-                () -> TRAPS.forEach(trap -> spawns.layTrap(trap.npcId(), trap.place(), reflection)),
-                () -> {
-                    open(obelisk, DOORS_TO_THE_CORRIDORS);
-                    dungeon.makeBreakable(obelisk, SHIELDS_OF_THE_CORRIDORS);
-                    show(obelisk, NpcStringId.OBELISK_HAS_COLLAPSED_DON_T_LET_THE_ENEMIES_JUMP_AROUND_WILDLY_ANYMORE);
-                });
-    }
-
-    /** Each piece at the next turn of the world that has time for it, in this order: together they bring too many for one. */
-    private void inTurns(Npc inside, Runnable... pieces) {
-        final TimerScope run = dungeon.timers(inside);
-        for (Runnable piece : pieces) {
-            run.after(Duration.ZERO, piece);
-        }
+        bringFixed(reflection, "corridorWalls");
+        bring(reflection, "corridors");
+        final TimerScope turns = dungeon.timers(obelisk);
+        TRAPS.forEach(trap -> turns.inTurn(() -> spawns.layTrap(trap.npcId(), trap.place(), reflection)));
+        turns.inTurn(() -> {
+            open(obelisk, DOORS_TO_THE_CORRIDORS);
+            dungeon.makeBreakable(obelisk, SHIELDS_OF_THE_CORRIDORS);
+            show(obelisk, NpcStringId.OBELISK_HAS_COLLAPSED_DON_T_LET_THE_ENEMIES_JUMP_AROUND_WILDLY_ANYMORE);
+        });
     }
 
     private void countTheDevice(Npc device, Stage stage, int needed, Consumer<Npc> goOn) {
@@ -409,19 +415,17 @@ public final class SeedOfDestruction implements Script {
     private void openTheFortress(Npc device) {
         dungeon.of(device).stage = Stage.FORTRESS;
         final int reflection = device.getInstanceId();
-        inTurns(
-                device,
-                () -> bring(reflection, "squareHalf"),
-                () -> bringFixed(reflection, "scoutWalls"),
-                () -> bring(reflection, "scoutPass"),
-                () -> bring(reflection, "beforeTheFortress"),
-                () -> bringFixed(reflection, "fortressWalls"),
-                () -> bring(reflection, "fortress"),
-                () -> {
-                    open(device, DOOR_TO_THE_FORTRESS);
-                    dungeon.makeBreakable(device, GATES_OF_THE_FORTRESS);
-                    show(device, NpcStringId.ENEMIES_ARE_TRYING_TO_DESTROY_THE_FORTRESS_EVERYONE_DEFEND_THE_FORTRESS);
-                });
+        bring(reflection, "squareHalf");
+        bringFixed(reflection, "scoutWalls");
+        bring(reflection, "scoutPass");
+        bring(reflection, "beforeTheFortress");
+        bringFixed(reflection, "fortressWalls");
+        bring(reflection, "fortress");
+        dungeon.timers(device).inTurn(() -> {
+            open(device, DOOR_TO_THE_FORTRESS);
+            dungeon.makeBreakable(device, GATES_OF_THE_FORTRESS);
+            show(device, NpcStringId.ENEMIES_ARE_TRYING_TO_DESTROY_THE_FORTRESS_EVERYONE_DEFEND_THE_FORTRESS);
+        });
     }
 
     private void openTheThrone(Npc device) {
@@ -453,7 +457,8 @@ public final class SeedOfDestruction implements Script {
     }
 
     private void openPortals(int reflection, String group) {
-        bringFixed(reflection, group).forEach(portal -> {
+        bring(reflection, group, portal -> {
+            movements.immobilize(portal);
             ai.pause(portal);
             timers.with(portal).every(BETWEEN_TWO_WARRIORS, () -> bringAWarrior(portal));
         });

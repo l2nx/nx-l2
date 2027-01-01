@@ -188,6 +188,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | the same in a loop over the spawns of a room the script has kept | `dungeon.neverBringBack(npc, ids)`: whose body is gone already stays away too |
 | `npc.asAttackable().setSeeThroughSilentMove(true)` | `spawns.noticeSilentMove(npc)`; for one that does so at every place its data say `seesThroughSilentMove` |
 | `world.getAliveNpcs(..)`, `world.spawnGroup(..)`, `world.closeDoor(..)`, `world.timers()` | the same of the scope: `countAlive`, `spawnGroup`, `closeDoor`, `timers`, each with something that is inside |
+| `spawnGroup` of more than about twenty, which takes too long for one pass | `dungeon.spawnGroupInTurn(reflection, group, npc -> ..)`; what needs all of them, also the count of a kill for a `Pack`, is a piece behind them: `dungeon.timers(npc).inTurn(..)` |
 | `world.getNpcs(ids)`; a list of NPCs kept beside the reflection, or their number in `world.setParameter(..)` | `dungeon.findAll(npc, ids)`: who stands there now, in the order they came; `countAlive` also counts one with HP that was taken away and waits for its return |
 | `npc.vitals().setDead(true)` without `doDie`, as in `bossSimpleDie`: a boss lies there and may get up again | `death.fall(npc)`, then `death.getUp(npc, hp)` or, for the real death, `death.killFallen(npc, killer)` |
 | `addDamageHate(target, 0, hate)` without an order to attack | `ai.hate(npc, target, hate)`; with the order `ai.attack(npc, target, hate)` |

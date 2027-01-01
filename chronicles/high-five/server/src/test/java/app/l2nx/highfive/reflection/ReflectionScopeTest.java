@@ -30,6 +30,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -231,6 +232,17 @@ class ReflectionScopeTest {
         scope.closeOnceEmpty(inside);
 
         verify(reflection).setEmptyDestroyTime(0);
+    }
+
+    @Test
+    void spawnGroupInTurn_shouldCallTheGroupForAsLongAsTheRunLasts() {
+        final TimerScope run = mock(TimerScope.class);
+        final Consumer<Npc> each = _ -> {};
+        when(InstanceManager.getInstance().timersOf(REFLECTION)).thenReturn(run);
+
+        scope.spawnGroupInTurn(REFLECTION, "hall", each);
+
+        verify(reflection).spawnGroupInTurn("hall", run, each);
     }
 
     @Test

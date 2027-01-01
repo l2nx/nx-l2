@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.Movie;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.reflection.Reentries;
@@ -56,6 +57,7 @@ import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Scene;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.quests.warden.DungeonStage;
 import app.l2nx.highfive.world.ai.NpcAi;
@@ -71,6 +73,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -175,10 +178,11 @@ class SeedOfDestructionTest {
     private final ScriptZone roomOfTheThrone = mock(ScriptZone.class);
 
     private final List<Called> called = new ArrayList<>();
-    /** What happens as soon as the group has come. */
-    private final Map<String, Runnable> atGroup = new HashMap<>();
-
     private final Map<Called, List<Npc>> brought = new HashMap<>();
+    /** What the arrival of each NPC takes, of a clock that stands still otherwise. */
+    private Duration arrival = Duration.ZERO;
+
+    private long nanos;
     /** By the run and the number of the door. */
     private final Map<List<Integer>, Door> doors = new HashMap<>();
 
@@ -196,6 +200,8 @@ class SeedOfDestructionTest {
         bindings.add(
                 FixedClockBinding.bind(new ManualGameClock(WorldLoopExtension.WALL_START, ZoneOffset.UTC), () -> dice));
         bindings.add(ChangedSetting.of(GameSettings.GRACIA, "destruction.min-players=2"));
+        final MassWork previous = MassWork.swap(new MassWork(() -> nanos));
+        bindings.add(() -> MassWork.swap(previous));
         locks = bind(mockStatic(Reentries.class));
         final MockedStatic<Doors> doorMoves = bind(mockStatic(Doors.class));
         doorMoves.when(() -> Doors.open(any())).thenAnswer(call -> openDoors.add(call.getArgument(0)));
@@ -230,16 +236,24 @@ class SeedOfDestructionTest {
     private Instance fortress(InstanceManager manager) {
         final Instance fortress = manager.createDynamicInstance(TEMPLATE);
         final int run = fortress.getId();
-        when(fortress.spawnGroup(anyString())).thenAnswer(call -> {
-            final Called group = new Called(run, call.getArgument(0));
-            called.add(group);
-            atGroup.getOrDefault(group.group(), () -> {}).run();
-            final List<Npc> npcs = IntStream.of(GROUPS.get(group.group()))
-                    .mapToObj(npcId -> (Npc) stand(stage.bring(npcId, run)))
-                    .toList();
-            brought.put(group, npcs);
-            return npcs;
-        });
+        doAnswer(call -> {
+                    final Called group = new Called(run, call.getArgument(0));
+                    final TimerScope turns = call.getArgument(1);
+                    final Consumer<Npc> each = call.getArgument(2);
+                    final List<Npc> npcs = new ArrayList<>();
+                    called.add(group);
+                    brought.put(group, npcs);
+                    IntStream.of(GROUPS.get(group.group()))
+                            .forEach(npcId -> turns.inTurn(() -> {
+                                final Npc npc = stand(stage.bring(npcId, run));
+                                npcs.add(npc);
+                                each.accept(npc);
+                                nanos += arrival.toNanos();
+                            }));
+                    return null;
+                })
+                .when(fortress)
+                .spawnGroupInTurn(anyString(), any(), any());
         IntStream.rangeClosed(12_240_001, 12_240_031).forEach(id -> {
             final Door door = mock(Door.class);
             when(door.isOpen()).thenAnswer(_ -> openDoors.contains(door));
@@ -566,7 +580,7 @@ class SeedOfDestructionTest {
             assertThat(linesTo(member))
                     .contains(NpcStringId.OBELISK_HAS_COLLAPSED_DON_T_LET_THE_ENEMIES_JUMP_AROUND_WILDLY_ANYMORE);
             final InOrder order = inOrder(fortressOf(run), spawns, leader.getPort());
-            order.verify(fortressOf(run)).spawnGroup("corridors");
+            order.verify(fortressOf(run)).spawnGroupInTurn(eq("corridors"), any(), any());
             order.verify(spawns).layTrap(18_720, new Location(-245_888, 213_056, -12_376), run);
             order.verify(spawns).layTrap(18_758, new Location(-242_176, 206_976, -12_768), run);
             order.verify(leader.getPort()).emitShared(any());
@@ -594,7 +608,7 @@ class SeedOfDestructionTest {
             assertThat(linesTo(member))
                     .contains(NpcStringId.ENEMIES_ARE_TRYING_TO_DESTROY_THE_FORTRESS_EVERYONE_DEFEND_THE_FORTRESS);
             final InOrder order = inOrder(fortressOf(run), leader.getPort());
-            order.verify(fortressOf(run)).spawnGroup("fortress");
+            order.verify(fortressOf(run)).spawnGroupInTurn(eq("fortress"), any(), any());
             order.verify(leader.getPort()).emitShared(any());
         }
 
@@ -634,17 +648,67 @@ class SeedOfDestructionTest {
             assertThat(actual).containsExactly(expected);
         }
 
+        /** Whoever comes takes all the time there is for it in a pass, so the next one comes with the next turn. */
+        private void comeOneByOne() {
+            arrival = Duration.ofMillis(5);
+        }
+
+        private void nextTurn() {
+            pass(10);
+        }
+
+        @Test
+        void square_shouldStayShut_whileOneOfTheHallIsStillToCome() {
+            comeOneByOne();
+            final int run = enter();
+            final List<Npc> hall = group(run, "entranceHall");
+            assertThat(hall).hasSize(1);
+            stage.kill(leader, (Attackable) hall.getFirst());
+
+            nextTurn();
+            nextTurn();
+            assertThat(hall).hasSize(2);
+            assertDoors(run, false, DOORS_TO_THE_SQUARE);
+            stage.kill(leader, (Attackable) hall.getLast());
+            IntStream.range(0, 5).forEach(_ -> nextTurn());
+
+            assertDoors(run, true, DOORS_TO_THE_SQUARE);
+        }
+
+        @Test
+        void corridors_shouldStayShut_untilTheLastOfThemIsThere() {
+            final int run = enter();
+            comeToTheSquare(run);
+            comeOneByOne();
+            play.attack(leader, last(run, OBELISK), false);
+            stage.kill(leader, last(run, OBELISK));
+
+            while (group(run, "corridors").size() < GROUPS.get("corridors").length) {
+                assertDoors(run, false, DOORS_TO_THE_CORRIDORS);
+                nextTurn();
+            }
+            nextTurn();
+
+            assertDoors(run, true, DOORS_TO_THE_CORRIDORS);
+        }
+
         @Test
         void nobodyElse_shouldCome_whenTheRunClosesInBetween() {
             final int run = enter();
-            atGroup.put(
-                    "corridorWalls",
+            comeToTheSquare(run);
+            comeOneByOne();
+            breakTheObelisk(run);
+            nextTurn();
+            nextTurn();
+            assertThat(group(run, "corridorWalls")).hasSize(1);
+
+            WorldLoopExtension.runInPass(
                     () -> Lives.end(InstanceManager.getInstance().lifeOf(run)));
+            IntStream.range(0, 5).forEach(_ -> nextTurn());
 
-            comeToTheCorridors(run);
-
-            assertThat(groups(run)).endsWith("corridorWalls");
+            assertThat(group(run, "corridors")).isEmpty();
             verify(spawns, never()).layTrap(anyInt(), any(), anyInt());
+            assertDoors(run, false, DOORS_TO_THE_CORRIDORS);
             assertThat(linesTo(leader)).hasSize(1);
         }
 

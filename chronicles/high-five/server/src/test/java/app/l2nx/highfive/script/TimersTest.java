@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -149,6 +151,68 @@ class TimersTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void inTurn_shouldRunThePiecesInTheirOrder_afterAnotherCrowd() {
+        final TimerScope scope = WorldLoopExtension.callInPass(() -> timers.with(npc));
+        try (BusyMassWork others = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> {
+                scope.inTurn(() -> ran.add("first"));
+                timers.with(npc).inTurn(() -> ran.add("second"));
+
+                assertThat(ran).isEmpty();
+                assertThat(scope.isRunning()).isTrue();
+            });
+
+            others.end();
+        }
+
+        assertThat(ran).containsExactly("first", "second");
+        assertThat(WorldLoopExtension.callInPass(scope::isRunning)).isFalse();
+    }
+
+    @ParameterizedTest(name = "the life of the owner ends: {0}")
+    @ValueSource(booleans = {true, false})
+    void inTurn_shouldNotRun_whatStillWaitsAtTheEnd(boolean endsTheLife) {
+        final TimerScope scope = WorldLoopExtension.callInPass(() -> timers.with(npc));
+        try (BusyMassWork others = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> {
+                scope.inTurn(() -> ran.add("late"));
+                if (endsTheLife) {
+                    Lives.end(npc);
+                    scope.inTurn(() -> ran.add("after the end"));
+                } else {
+                    scope.cancelAll();
+                }
+            });
+
+            others.end();
+        }
+
+        assertThat(ran).isEmpty();
+    }
+
+    @ParameterizedTest
+    @MethodSource("failures")
+    void failureOfAPiece_shouldBeCountedForTheScript_andLeaveTheOtherPieces(Runnable broken) {
+        WorldLoopExtension.runInPass(() -> {
+            final TimerScope scope = timers.with(npc);
+            scope.inTurn(broken);
+            scope.inTurn(() -> ran.add("other"));
+        });
+
+        assertThat(ran).containsExactly("other");
+        assertThat(failuresOf("TimersTest")).isEqualTo(1);
+    }
+
+    @Test
+    void failureOfAPiece_shouldNameTheScriptItWorksFor() {
+        WorldLoopExtension.runInPass(() -> timers.with(npc).inTurn(OfAScript.CODE, () -> {
+            throw new IllegalStateException("broken piece");
+        }));
+
+        assertThat(failuresOf("OfAScript")).isEqualTo(1);
+    }
+
     @ParameterizedTest
     @MethodSource("failures")
     void failure_shouldBeCountedForTheScript_andLeaveTheOtherTimers(Runnable broken) {
@@ -160,11 +224,14 @@ class TimersTest {
         pass(1);
 
         assertThat(ran).containsExactly("other");
-        assertThat(meters.get("l2nx.script.failures")
-                        .tag("script", "TimersTest")
-                        .counter()
-                        .count())
-                .isEqualTo(1);
+        assertThat(failuresOf("TimersTest")).isEqualTo(1);
+    }
+
+    private double failuresOf(String script) {
+        return meters.get("l2nx.script.failures")
+                .tag("script", script)
+                .counter()
+                .count();
     }
 
     private static List<Runnable> failures() {
@@ -183,4 +250,11 @@ class TimersTest {
     private static void pass(int seconds) {
         WorldLoopExtension.passAfter(Duration.ofSeconds(seconds));
     }
+}
+
+/** A class of its own, as each script is one. */
+final class OfAScript {
+    static final Runnable CODE = () -> {};
+
+    private OfAScript() {}
 }

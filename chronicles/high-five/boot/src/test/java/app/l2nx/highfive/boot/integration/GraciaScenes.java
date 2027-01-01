@@ -1155,10 +1155,10 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 .toList();
         private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
         private static final Duration STEP = Duration.ofMillis(100);
+        /** From one pass to the next: a crowd has its share of each such interval, as on a server. */
+        private static final Duration INTERVAL = Duration.ofMillis(10);
+
         private static final Duration LONGEST_PASS = Duration.ofMillis(50);
-        // TODO: no exception any more when the monsters of a group come one by one (#384).
-        /** 57 monsters, or 48 in two groups, appear in one pass before the eyes of the whole channel. */
-        private static final Set<String> BRING_A_CROWD_AT_ONCE = Set.of("a blow at the Obelisk", "the fortress");
 
         /** What one run has shown so far. */
         private static final class Watched {
@@ -1174,7 +1174,6 @@ abstract class GraciaScenes extends HighFiveServerTest {
             final Map<String, Duration> passes = goThrough();
             goThrough().forEach((stage, longest) -> passes.merge(stage, longest, ObjectUtils::min));
 
-            passes.keySet().removeAll(BRING_A_CROWD_AT_ONCE);
             assertThat(passes)
                     .allSatisfy((stage, longest) ->
                             assertThat(longest).as("the longest pass: " + stage).isLessThan(LONGEST_PASS));
@@ -1231,7 +1230,12 @@ abstract class GraciaScenes extends HighFiveServerTest {
             fight.require(
                     "it leads everybody to the square",
                     () -> raiders(fight).allMatch(raider -> raider.isInsideRadius2D(SQUARE, 300)));
-            play(fight, watched, "a blow at the Obelisk", STEP, () -> strike(fight, run.getNpc(OBELISK), 0.1));
+            play(
+                    fight,
+                    watched,
+                    "a blow at the Obelisk",
+                    Duration.ofSeconds(1),
+                    () -> strike(fight, run.getNpc(OBELISK), 0.1));
             requireNewcomers(watched, 57);
             fight.require("the corridors are shut", () -> !isOpen(run, 12_240_003));
             slayAll(fight, run, watched, "the corridors", OBELISK);
@@ -1325,7 +1329,9 @@ abstract class GraciaScenes extends HighFiveServerTest {
         private void play(RecordedFight fight, Watched watched, String stage, Duration time, Runnable piece) {
             watch(watched, stage, () -> fight.act(piece));
             for (long step = 0; step < time.dividedBy(STEP); step++) {
-                watch(watched, stage, () -> fight.play(STEP));
+                for (long pass = 0; pass < STEP.dividedBy(INTERVAL); pass++) {
+                    watch(watched, stage, () -> fight.play(INTERVAL, INTERVAL));
+                }
                 fight.act(() -> {
                     raiders(fight).filter(Player::isTeleporting).forEach(Player::onTeleported);
                     lookAround(fight, watched);

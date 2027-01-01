@@ -558,9 +558,14 @@ public final class RecordedFight {
     }
 
     public void play(Duration time) {
-        for (long left = time.toMillis(); left > 0; left -= STEP_MILLIS) {
-            clock.millis += STEP_MILLIS;
-            playedMillis += STEP_MILLIS;
+        play(time, Duration.ofMillis(STEP_MILLIS));
+    }
+
+    /** @param step from one pass to the next, a part of a second */
+    public void play(Duration time, Duration step) {
+        for (long left = time.toMillis(); left > 0; left -= step.toMillis()) {
+            clock.millis += step.toMillis();
+            playedMillis += step.toMillis();
             if (playedMillis % SECOND == 0) {
                 loop.execute(this::everySecond);
             }
