@@ -23,6 +23,7 @@ package app.l2nx.highfive.matching.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.matching.MatchingRoom;
 import app.l2nx.highfive.matching.MatchingRooms;
@@ -57,8 +58,12 @@ class InviteToPartyRoomHandler implements ContextCommandHandler<Player, InviteTo
             return;
         }
         final Player invited = World.getPlayer(command.name());
-        if (invited == null) {
+        if ((invited == null) || HiddenGameMasters.isHiddenFrom(invited, player)) {
             player.tell(MessageKey.PLAYER_NOT_ONLINE);
+            return;
+        }
+        if (invited == player) {
+            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return;
         }
         if (PlayerRequests.ask(player, invited, new RoomInvitation(room.id()))) {

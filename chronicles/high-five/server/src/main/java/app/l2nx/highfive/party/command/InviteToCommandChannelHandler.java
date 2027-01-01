@@ -24,6 +24,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -46,7 +47,7 @@ class InviteToCommandChannelHandler implements ContextCommandHandler<Player, Inv
     @Override
     public void handle(Player player, InviteToCommandChannel command) {
         final Player other = World.getPlayer(command.name());
-        if (other == null) {
+        if ((other == null) || HiddenGameMasters.isHiddenFrom(other, player)) {
             player.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
             return;
         }

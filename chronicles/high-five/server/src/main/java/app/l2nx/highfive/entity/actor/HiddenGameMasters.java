@@ -41,6 +41,11 @@ public final class HiddenGameMasters {
         return HIDDEN.get(player) != null;
     }
 
+    /** Game masters see each other. */
+    public static boolean isHiddenFrom(Player player, Player viewer) {
+        return isHidden(player) && !player.isVisibleFor(viewer);
+    }
+
     /**
      * Hiding means invisible, invulnerable and silenced; applies to game masters only.
      *

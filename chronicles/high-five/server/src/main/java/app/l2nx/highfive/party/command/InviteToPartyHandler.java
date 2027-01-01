@@ -27,6 +27,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
@@ -49,7 +50,7 @@ class InviteToPartyHandler implements ContextCommandHandler<Player, InviteToPart
     @Override
     public void handle(Player inviter, InviteToParty command) {
         final Player invited = World.getPlayer(command.name());
-        if (invited == null) {
+        if ((invited == null) || HiddenGameMasters.isHiddenFrom(invited, inviter)) {
             inviter.tell(MessageKey.YOU_MUST_FIRST_SELECT_A_USER_TO_INVITE_TO_YOUR_PARTY);
             return;
         }
