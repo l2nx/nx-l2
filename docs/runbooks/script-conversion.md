@@ -211,7 +211,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a link on a page of no NPC: the community board, a tutorial window | `on.link("event", click -> ..)`; on a page of an NPC it is refused |
 | tags written into a page by `replace` | `click.open(page, values, markup)`: values are shown as text, markup as it is; `click.openOnBoard(..)` for the board |
 | a listener for the login, the level, the class, a question mark or a received item of any player | `on.players().entered(..)`, `.levelChanged(..)`, `.classTransferred(..)`, `.markPressed(number, ..)`, `.itemReceived(..)` |
-| a list of the NPCs of a room and a count of the dead | `Pack`: `add(npcs)`, and `fell(npc)` is `true` for the last one |
+| a list of the NPCs of a room and a count of the dead | `Pack`: `add(npcs)`, `fell(npc)` is `true` for the last one, `standing()` are the handles of those who still stand |
 | `addTrap`, `addTrapActionId` | `spawns.layTrap(npcId, place, reflection)`, `on.npc(..).disarmed(..)` |
 | a search for `GroundItem` around the NPC, `deleteMe()` on it | `drops.nearest(npc, radius, item)`, `drops.takeAway(item)` |
 | the start time of an instance kept in the world of the script | `dungeon.age(npc)` |

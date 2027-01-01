@@ -259,10 +259,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             }
         }
 
-        private static void ask(RecordedFight fight, int npc, String event, String name) {
-            ScriptManager.getInstance()
-                    .getScript("TowerOfNaia")
-                    .onEvent(event, World.getNpc(npc), fight.creature(name));
+        private void ask(RecordedFight fight, int npc, String link, String name) {
+            click("TowerOfNaia", link, World.getNpc(npc), fight.creature(name));
             for (String each : List.of("hero", "mate", "stranger")) {
                 arrive(fight, each);
             }
