@@ -445,7 +445,7 @@ public class Pet extends Summon {
                 owner.tell(ServerText.PET_BODY_DISAPPEARED);
             }
         }
-        CharSummonTable.getInstance().setPetRestored(getOwner().getObjectId(), getControlObjectId(), false);
+        CharSummonTable.getInstance().setPetRestored(getOwner(), getControlObjectId(), false);
     }
 
     @Override
@@ -559,6 +559,10 @@ public class Pet extends Summon {
     public void setRestoreSummon(boolean value) {
         WorldPartition.assertOwner();
         restoreSummon = value;
+        // Its owner leaves without it: a living one is stored when it is sent away, a dead one stays where it lies.
+        if (value && isDead() && GameSettings.SUMMON.get().petReturns()) {
+            CharSummonTable.getInstance().setPetRestored(getOwner(), getControlObjectId(), true);
+        }
     }
 
     @Override
@@ -574,7 +578,7 @@ public class Pet extends Summon {
         }
 
         // First: a pet still listed here after a failure would keep its owner from calling another.
-        CharSummonTable.getInstance().setPetRestored(getOwner().getObjectId(), getControlObjectId(), restoreSummon);
+        CharSummonTable.getInstance().setPetRestored(getOwner(), getControlObjectId(), restoreSummon);
 
         final Item itemInst = getControlItem();
         if (itemInst != null) {

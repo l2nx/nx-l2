@@ -86,12 +86,17 @@ public class CharSummonTable {
         return servitors.containsKey(ownerId);
     }
 
-    public void setPetRestored(int ownerId, int controlObjectId, boolean restore) {
+    public void setPetRestored(Player owner, int controlObjectId, boolean restore) {
         WorldPartition.assertOwner();
-        if (restore) {
-            pets.put(ownerId, controlObjectId);
-        } else {
-            pets.remove(ownerId);
+        if (!restore) {
+            pets.remove(owner.getObjectId());
+            return;
+        }
+
+        pets.put(owner.getObjectId(), controlObjectId);
+        // A servitor that has missed its return would come back in place of the pet.
+        if (servitors.containsKey(owner.getObjectId())) {
+            removeServitor(owner);
         }
     }
 
@@ -201,14 +206,21 @@ public class CharSummonTable {
             return;
         }
 
-        servitors.put(summon.getOwner().getObjectId(), summon.getReferenceSkill());
+        final Player owner = summon.getOwner();
+        final int skillId = summon.getReferenceSkill();
+        // One of another skill has missed its return, and after a restart it could come back in place of this one.
+        if (servitors.getOrDefault(owner.getObjectId(), skillId) != skillId) {
+            StoredServitors.forget(owner);
+        }
+
+        servitors.put(owner.getObjectId(), skillId);
         final CharacterSummon row = CharacterSummon.builder()
-                .id(new CharacterSummon.Key(summon.getOwner().getCharacterId(), summon.getReferenceSkill()))
+                .id(new CharacterSummon.Key(owner.getCharacterId(), skillId))
                 .currentHp((int) Math.round(summon.getCurrentHp()))
                 .currentMp((int) Math.round(summon.getCurrentMp()))
                 .lifeRemainingMs(summon.getLifeTimeRemaining())
                 .build();
-        StoredServitors.keep(summon.getOwner(), row);
+        StoredServitors.keep(owner, row);
     }
 
     /** @param savedAt the pet's {@code effectsSavedAtGameMs} */

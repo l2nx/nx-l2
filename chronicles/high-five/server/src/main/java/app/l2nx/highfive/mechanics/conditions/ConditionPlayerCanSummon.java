@@ -19,15 +19,12 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.pet.SummonSettings;
 import app.l2nx.highfive.teleport.ArrivalProtection;
 
 /**
@@ -49,14 +46,7 @@ public class ConditionPlayerCanSummon extends Condition {
         }
 
         boolean canSummon = true;
-        final SummonSettings settings = GameSettings.SUMMON.get();
-        if (settings.servitorReturns() && CharSummonTable.getInstance().hasServitor(player.getObjectId())) {
-            player.tell(MessageKey.YOU_MAY_NOT_USE_MULTIPLE_PETS_OR_SERVITORS_AT_THE_SAME_TIME);
-            canSummon = false;
-        } else if (settings.petReturns() && CharSummonTable.getInstance().hasPet(player.getObjectId())) {
-            player.tell(MessageKey.YOU_MAY_NOT_USE_MULTIPLE_PETS_OR_SERVITORS_AT_THE_SAME_TIME);
-            canSummon = false;
-        } else if (player.hasSummon()) {
+        if (player.hasSummon()) {
             player.tell(MessageKey.YOU_MAY_NOT_USE_MULTIPLE_PETS_OR_SERVITORS_AT_THE_SAME_TIME);
             canSummon = false;
         } else if (player.isFlyingMounted() || player.isMounted()) {
