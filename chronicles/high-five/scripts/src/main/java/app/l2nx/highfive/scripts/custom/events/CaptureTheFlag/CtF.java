@@ -1127,16 +1127,16 @@ public class CtF extends Event {
     public void onPlayerDeath(OnCreatureDeath event) {
         if (event.target().isPlayer()) {
             final Player killedPlayer = event.target().asPlayer();
-            final Player killer = event.attacker().asPlayer();
+            final Player killer = EventListeners.killerAmong(PLAYER_SCORES.keySet(), event);
 
             // Confirm Blue team kill.
-            if ((Teams.of(killer) == Team.BLUE) && (Teams.of(killedPlayer) == Team.RED)) {
+            if ((killer != null) && (Teams.of(killer) == Team.BLUE) && (Teams.of(killedPlayer) == Team.RED)) {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
             }
 
             // Confirm Red team kill.
-            if ((Teams.of(killer) == Team.RED) && (Teams.of(killedPlayer) == Team.BLUE)) {
+            if ((killer != null) && (Teams.of(killer) == Team.RED) && (Teams.of(killedPlayer) == Team.BLUE)) {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
 
@@ -1150,10 +1150,16 @@ public class CtF extends Event {
             if (playerIsCarrier(killedPlayer)) {
                 removeFlagCarrier(killedPlayer);
                 enemyTeamFlag(killedPlayer);
-                PVP_WORLD.tell(onScreen(ScriptText.CTF_CARRIER_KILLED, 7)
-                        .player(killer.getName())
-                        .player(killedPlayer.getName())
-                        .build());
+                if (killer == null) {
+                    Replication.tell(
+                            getParticipantEnemyTeam(killedPlayer),
+                            onScreen(ScriptText.CTF_FLAG_BACK, 7).build());
+                } else {
+                    PVP_WORLD.tell(onScreen(ScriptText.CTF_CARRIER_KILLED, 7)
+                            .player(killer.getName())
+                            .player(killedPlayer.getName())
+                            .build());
+                }
             }
 
             // Auto release after 10 seconds.

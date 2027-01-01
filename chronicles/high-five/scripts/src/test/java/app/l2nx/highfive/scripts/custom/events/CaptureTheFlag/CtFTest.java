@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.scripts.custom.events.CaptureTheFlag;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -19,6 +20,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
@@ -30,6 +32,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -63,6 +67,27 @@ class CtFTest {
             verify(told.getPort()).emitShared(any());
             verifyNoMoreInteractions(told.getPort());
         }
+    }
+
+    /** A death by nobody or by the hand of somebody who has never registered. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void onPlayerDeath_shouldBringTheFlagBackAndRaiseTheCarrier_whenNoParticipantHasKilledIt(boolean byAStranger) {
+        final CtF event = mock(CtF.class, CALLS_REAL_METHODS);
+        doNothing().when(event).startQuestTimer(anyString(), anyLong(), any(), any());
+        ReflectionTestUtils.setField(CtF.class, "PVP_WORLD", mock(InstanceWorld.class));
+        final Player stranger = byAStranger ? player("Stranger", Team.RED) : null;
+        final Player enemy = player("Enemy", Team.RED);
+        redTeam.add(enemy);
+        final Player carrier = player("Carrier", Team.BLUE);
+        when(carrier.getInventory()).thenReturn(mock(PlayerInventory.class));
+        ReflectionTestUtils.setField(CtF.class, "BLUE_TEAM_CARRIER", carrier);
+
+        WorldLoopExtension.runInPass(() -> event.onPlayerDeath(new OnCreatureDeath(stranger, carrier)));
+
+        assertThat(ReflectionTestUtils.getField(CtF.class, "BLUE_TEAM_CARRIER")).isNull();
+        verify(enemy.getPort()).emitShared(any());
+        verify(event).startQuestTimer("ResurrectPlayer", 10_000, null, carrier);
     }
 
     private static Player player(String name, Team team) {

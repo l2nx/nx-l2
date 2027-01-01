@@ -545,11 +545,13 @@ public class Deathmatch extends Event {
     public void onPlayerDeath(OnCreatureDeath event) {
         if (event.target().isPlayer()) {
             final Player killedPlayer = event.target().asPlayer();
-            final Player killer = event.attacker().asPlayer();
+            final Player killer = EventListeners.killerAmong(PLAYER_SCORES.keySet(), event);
 
             // Confirm player kill.
-            PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
-            PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
+            if (killer != null) {
+                PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
+                PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
+            }
 
             // Auto release after 10 seconds.
             startQuestTimer("ResurrectPlayer", 10000, null, killedPlayer);

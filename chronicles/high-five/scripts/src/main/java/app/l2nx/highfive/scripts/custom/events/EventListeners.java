@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.script.Event;
+import java.util.Collection;
 import java.util.function.Consumer;
 
 /** What an event listens for on each of its participants. */
@@ -44,6 +45,12 @@ public final class EventListeners {
 
     public static void addDeath(Player player, Event event, Consumer<OnCreatureDeath> onDeath) {
         player.addListener(new ConsumerEventListener(player, EventType.ON_CREATURE_DEATH, onDeath, event));
+    }
+
+    /** @return {@code null} when none of the participants has caused the death */
+    public static Player killerAmong(Collection<Player> participants, OnCreatureDeath death) {
+        final Player killer = death.attacker() == null ? null : death.attacker().asPlayer();
+        return participants.contains(killer) ? killer : null;
     }
 
     /** Those of everybody else stay. */

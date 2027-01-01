@@ -780,10 +780,10 @@ public class TvT extends Event {
     public void onPlayerDeath(OnCreatureDeath event) {
         if (event.target().isPlayer()) {
             final Player killedPlayer = event.target().asPlayer();
-            final Player killer = event.attacker().asPlayer();
+            final Player killer = EventListeners.killerAmong(PLAYER_SCORES.keySet(), event);
 
             // Confirm Blue team kill.
-            if ((Teams.of(killer) == Team.BLUE) && (Teams.of(killedPlayer) == Team.RED)) {
+            if ((killer != null) && (Teams.of(killer) == Team.BLUE) && (Teams.of(killedPlayer) == Team.RED)) {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 BLUE_SCORE++;
                 broadcastScoreMessage();
@@ -791,7 +791,7 @@ public class TvT extends Event {
             }
 
             // Confirm Red team kill.
-            if ((Teams.of(killer) == Team.RED) && (Teams.of(killedPlayer) == Team.BLUE)) {
+            if ((killer != null) && (Teams.of(killer) == Team.RED) && (Teams.of(killedPlayer) == Team.BLUE)) {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 RED_SCORE++;
                 broadcastScoreMessage();
