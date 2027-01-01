@@ -60,6 +60,7 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
@@ -319,7 +320,7 @@ class RestartPointsTest {
 
         @Test
         void choose_shouldLeaveAFighterOfTheUndergroundColiseumThere() {
-            inTheWorld(() -> UndergroundColiseum.enterArena(player));
+            inTheWorld(() -> UndergroundColiseum.enterPoint(player, mock(UCTeam.class)));
 
             offerAndChoose(RestartPoint.TOWN);
 

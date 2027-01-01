@@ -49,6 +49,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 @SingleWriter
 public class UCArena {
@@ -305,39 +306,19 @@ public class UCArena {
     }
 
     private void startIfReady() {
-        boolean isValid = true;
-        for (UCTeam team : teams) {
-            if (team.getParty() == null) {
-                isValid = false;
-                continue;
-            }
-
-            if (team.getParty().getMemberCount()
-                    < GameSettings.UNDERGROUND_COLISEUM.get().partySize()) {
-                isValid = false;
-                continue;
-            }
-
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                team.getParty().collectMembers(members);
-                for (Player pl : members) {
-                    if ((pl != null)
-                            && (pl.calculateDistance3D(manager)
-                                    > GameSettings.PARTY.get().range())) {
-                        isValid = false;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (!isValid) {
+        final List<UCTeam> ready = Stream.of(teams).filter(this::isReady).toList();
+        if (ready.size() < teams.length) {
             broadcastToAll(ScreenLineShown.of(
                     NpcStringId.THE_MATCH_IS_AUTOMATICALLY_CANCELED_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_ADMISSION_MANAGER,
                     Duration.ofSeconds(5)));
             for (UCTeam team : teams) {
+                final UCWaiting waiting = new UCWaiting(team.getParty(), this, team.getRegisterTime());
                 team.cleanUp();
                 team.setRegisterTime(0);
+                if (ready.contains(team)) {
+                    waitingList.addFirst(waiting);
+                    waiting.setParty(true);
+                }
             }
 
             battleNow = false;
@@ -348,6 +329,19 @@ public class UCArena {
         runNewTask(true);
         splitMembersAndTeleport();
         startFight();
+    }
+
+    /** The party is large enough and around the manager. */
+    private boolean isReady(UCTeam team) {
+        if (!team.hasEnoughMembers()) {
+            return false;
+        }
+
+        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+            team.getParty().collectMembers(members);
+            final int range = GameSettings.PARTY.get().range();
+            return members.stream().allMatch(member -> member.calculateDistance3D(manager) <= range);
+        }
     }
 
     public void splitMembersAndTeleport() {
@@ -367,7 +361,7 @@ public class UCArena {
                     party.collectMembers(members);
                     for (Player player : members) {
                         if (player != null) {
-                            UndergroundColiseum.enterPoint(player);
+                            team.takeIn(player);
                             positions[i].teleportPlayer(player);
                             i++;
                             if (i >= 3) {
@@ -403,27 +397,18 @@ public class UCArena {
         WorldPartition.assertOwner();
         fought = false;
         for (UCTeam team : teams) {
-            if (team.getParty() != null) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    team.getParty().collectMembers(members);
-                    for (Player player : members) {
-                        if (player == null) {
-                            continue;
-                        }
+            for (Player player : team.letOut()) {
+                Teams.set(player, Team.NONE);
+                UndergroundColiseum.leave(player);
+                if (player.isDead()) {
+                    UCTeam.resPlayer(player);
+                }
 
-                        Teams.set(player, Team.NONE);
-                        UndergroundColiseum.leave(player);
-                        if (player.isDead()) {
-                            UCTeam.resPlayer(player);
-                        }
-
-                        final Location place = ReturnPlace.take(player);
-                        if (place != null) {
-                            player.teleToLocation(place.getX(), place.getY(), place.getZ(), true);
-                        } else {
-                            player.teleToLocation(TeleportWhereType.TOWN);
-                        }
-                    }
+                final Location place = ReturnPlace.take(player);
+                if (place != null) {
+                    player.teleToLocation(place.getX(), place.getY(), place.getZ(), true);
+                } else {
+                    player.teleToLocation(TeleportWhereType.TOWN);
                 }
             }
         }

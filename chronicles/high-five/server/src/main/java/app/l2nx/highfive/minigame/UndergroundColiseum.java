@@ -5,8 +5,8 @@
 package app.l2nx.highfive.minigame;
 
 import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.world.combat.CreatureDied;
@@ -15,17 +15,18 @@ import org.springframework.stereotype.Component;
 
 /** The part of a player in a match of the Underground Coliseum. */
 @Component
-public class UndergroundColiseum {
+public class UndergroundColiseum implements PlayerLifecycle {
     private static final ComponentKey<ColiseumFighter> COLISEUM_FIGHTER = ComponentKey.of(ColiseumFighter.class);
     private static final ComponentKey<ColiseumScore> COLISEUM_SCORE = ComponentKey.of(ColiseumScore.class);
 
-    public static void enterPoint(Player player) {
-        COLISEUM_FIGHTER.attach(player, new ColiseumFighter(true));
+    public static void enterPoint(Player player, UCTeam team) {
+        COLISEUM_FIGHTER.attach(player, new ColiseumFighter(team, true));
         EventPlayers.register(player);
     }
 
     public static void enterArena(Player player) {
-        COLISEUM_FIGHTER.attach(player, new ColiseumFighter(false));
+        COLISEUM_FIGHTER.attach(
+                player, new ColiseumFighter(COLISEUM_FIGHTER.require(player).team(), false));
         EventPlayers.register(player);
     }
 
@@ -67,15 +68,24 @@ public class UndergroundColiseum {
         return score == null ? ColiseumScore.NONE : score;
     }
 
+    /** The party is left later, and for the team the player is gone from now on. */
+    @Override
+    public void leaving(Player player) {
+        final ColiseumFighter fighter = COLISEUM_FIGHTER.get(player);
+        if (fighter != null) {
+            fighter.team().onLeave(player);
+        }
+    }
+
     @EventListener
     void on(CreatureDied death) {
         if (!(death.creature() instanceof Player player) || (death.killer() == null)) {
             return;
         }
         final Player killer = death.killer().controller();
-        final Party party = player.getParty();
-        if ((killer != null) && (party != null) && (party.getUCState() instanceof UCTeam team)) {
-            team.onKill(player, killer);
+        final ColiseumFighter fighter = COLISEUM_FIGHTER.get(player);
+        if ((killer != null) && (fighter != null)) {
+            fighter.team().onKill(player, killer);
         }
     }
 
@@ -83,7 +93,7 @@ public class UndergroundColiseum {
      * A player in a match of the Underground Coliseum, from its start to its end.
      * @param atPoint still in the closed room of the start, not in the arena
      */
-    private record ColiseumFighter(boolean atPoint) {}
+    private record ColiseumFighter(UCTeam team, boolean atPoint) {}
 
     /**
      * What a player adds to the record of a match of the Underground Coliseum. It is apart from {@link ColiseumFighter}:

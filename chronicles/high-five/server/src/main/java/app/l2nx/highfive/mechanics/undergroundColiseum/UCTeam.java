@@ -33,7 +33,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
@@ -50,6 +49,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
@@ -73,6 +73,8 @@ public class UCTeam {
     private Party lastParty;
     private int consecutiveWins;
     private long registerTime;
+    // Whom the arena has taken in for the match: the party may lose, win or break up meanwhile.
+    private final List<Player> fighters = new ArrayList<>();
 
     public UCTeam(int index, UCArena baseArena, int x, int y, int z, int npcId) {
         this.index = index;
@@ -93,6 +95,13 @@ public class UCTeam {
     public Party getParty() {
         WorldPartition.assertOwner();
         return party;
+    }
+
+    public boolean hasEnoughMembers() {
+        WorldPartition.assertOwner();
+        return (party != null)
+                && (party.getMemberCount()
+                        >= GameSettings.UNDERGROUND_COLISEUM.get().partySize());
     }
 
     public int getKillCount() {
@@ -118,6 +127,29 @@ public class UCTeam {
     public void setRegisterTime(long registerTime) {
         WorldPartition.assertOwner();
         this.registerTime = registerTime;
+    }
+
+    public void takeIn(Player player) {
+        WorldPartition.assertOwner();
+        fighters.add(player);
+        UndergroundColiseum.enterPoint(player, this);
+    }
+
+    /** Whom the arena has to bring back now. */
+    public List<Player> letOut() {
+        WorldPartition.assertOwner();
+        final List<Player> leaving = List.copyOf(fighters);
+        fighters.clear();
+        return leaving;
+    }
+
+    /** Who leaves the game comes back at the next login, and has no part in the match any more. */
+    public void onLeave(Player player) {
+        WorldPartition.assertOwner();
+        fighters.remove(player);
+        if ((tower == null) && !isDecided()) {
+            loseIfNobodyStands();
+        }
     }
 
     public void increaseConsecutiveWins() {
@@ -161,13 +193,8 @@ public class UCTeam {
     }
 
     private void loseIfNobodyStands() {
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            getParty().collectMembers(members);
-            for (Player member : members) {
-                if ((member != null) && !member.isDead()) {
-                    return;
-                }
-            }
+        if (fighters.stream().anyMatch(fighter -> !fighter.isDead())) {
+            return;
         }
 
         setStatus(FAIL);
@@ -335,47 +362,39 @@ public class UCTeam {
                 return;
             }
 
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                getParty().collectMembers(members);
-                for (Player member : members) {
-                    if (member != null) {
-                        for (UCReward reward : rewards) {
-                            if (reward.id() == -100) {
-                                long amount =
-                                        reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
-                                if ((PcCafePoints.of(member) + amount)
-                                        > GameSettings.PC_CAFE.get().mostPoints()) {
-                                    amount = GameSettings.PC_CAFE.get().mostPoints() - PcCafePoints.of(member);
-                                }
-
-                                final MessageShownBuilder sm =
-                                        MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
-                                sm.number((int) amount);
-                                member.tell(sm.build());
-                                PcCafePoints.set(member, (int) (PcCafePoints.of(member) + amount));
-                                member.tell(new PcCafePointsShown(PcCafePoints.of(member), (int) amount, 1));
-                            } else if (reward.id() == -200) {
-                                if (member.getClan() != null) {
-                                    final long amount = reward.allowMidifier()
-                                            ? (long) (reward.amount() * modifier)
-                                            : reward.amount();
-                                    member.getClan().addReputationScore((int) amount);
-                                }
-                            } else if (reward.id() == -300) {
-                                final long amount =
-                                        reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
-                                Fame.set(member, (int) (Fame.of(member) + amount));
-                                final MessageShownBuilder sm =
-                                        MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION);
-                                sm.number((int) amount);
-                                member.tell(sm.build());
-                                member.updateUserInfo();
-                            } else if (reward.id() > 0) {
-                                final long amount =
-                                        reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
-                                Items.grant(ItemProcessType.REWARD, member, reward.id(), amount, null);
-                            }
+            for (Player member : fighters) {
+                for (UCReward reward : rewards) {
+                    if (reward.id() == -100) {
+                        long amount = reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
+                        if ((PcCafePoints.of(member) + amount)
+                                > GameSettings.PC_CAFE.get().mostPoints()) {
+                            amount = GameSettings.PC_CAFE.get().mostPoints() - PcCafePoints.of(member);
                         }
+
+                        final MessageShownBuilder sm =
+                                MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
+                        sm.number((int) amount);
+                        member.tell(sm.build());
+                        PcCafePoints.set(member, (int) (PcCafePoints.of(member) + amount));
+                        member.tell(new PcCafePointsShown(PcCafePoints.of(member), (int) amount, 1));
+                    } else if (reward.id() == -200) {
+                        if (member.getClan() != null) {
+                            final long amount =
+                                    reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
+                            member.getClan().addReputationScore((int) amount);
+                        }
+                    } else if (reward.id() == -300) {
+                        final long amount =
+                                reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
+                        Fame.set(member, (int) (Fame.of(member) + amount));
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION);
+                        sm.number((int) amount);
+                        member.tell(sm.build());
+                        member.updateUserInfo();
+                    } else if (reward.id() > 0) {
+                        final long amount =
+                                reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
+                        Items.grant(ItemProcessType.REWARD, member, reward.id(), amount, null);
                     }
                 }
             }

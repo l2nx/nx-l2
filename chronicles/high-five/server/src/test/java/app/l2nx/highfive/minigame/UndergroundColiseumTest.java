@@ -7,11 +7,9 @@ package app.l2nx.highfive.minigame;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
@@ -28,13 +26,14 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @ResourceLock(WorldLoopExtension.LOCK)
 class UndergroundColiseumTest {
     private final Player player = WorldTestObjects.player(1);
+    private final UCTeam team = mock(UCTeam.class);
 
     @Nested
     class EnterArena {
         @Test
         void enterArena_shouldEndTheStayAtThePoint_butNotTheFight() {
             WorldLoopExtension.runInPass(() -> {
-                UndergroundColiseum.enterPoint(player);
+                UndergroundColiseum.enterPoint(player, team);
                 assertThat(UndergroundColiseum.isAtPoint(player)).isTrue();
 
                 UndergroundColiseum.enterArena(player);
@@ -50,7 +49,7 @@ class UndergroundColiseumTest {
         @Test
         void leave_shouldForgetTheScoreAndTheRegistration() {
             WorldLoopExtension.runInPass(() -> {
-                UndergroundColiseum.enterPoint(player);
+                UndergroundColiseum.enterPoint(player, team);
                 assertThat(EventPlayers.isRegistered(player)).isTrue();
                 UndergroundColiseum.countKill(player);
                 UndergroundColiseum.countDeath(player);
@@ -66,6 +65,19 @@ class UndergroundColiseumTest {
     }
 
     @Nested
+    class Leaving {
+        @Test
+        void leaving_shouldTellTheTeam_whenThePlayerIsInAMatch() {
+            WorldLoopExtension.runInPass(() -> {
+                UndergroundColiseum.enterPoint(player, team);
+                new UndergroundColiseum().leaving(player);
+            });
+
+            verify(team).onLeave(player);
+        }
+    }
+
+    @Nested
     class CountKill {
         @Test
         void countKill_shouldKeepWhatWasCountedBeforeTheStart_whenTheMatchStarts() {
@@ -74,7 +86,7 @@ class UndergroundColiseumTest {
                 UndergroundColiseum.countDeath(player);
                 assertThat(UndergroundColiseum.isFighting(player)).isFalse();
 
-                UndergroundColiseum.enterPoint(player);
+                UndergroundColiseum.enterPoint(player, team);
                 UndergroundColiseum.countKill(player);
 
                 assertThat(UndergroundColiseum.killsOf(player)).isEqualTo(2);
@@ -86,14 +98,14 @@ class UndergroundColiseumTest {
     @Nested
     class On {
         @Test
-        void on_shouldTellTheTeamOfTheDead_whenAPlayerKillsAMember() {
+        void on_shouldTellTheTeamOfTheDead_whenAPlayerKillsAFighter() {
             final Player killer = WorldTestObjects.player(2);
-            final UCTeam team = mock(UCTeam.class);
-            final Party party = mock(Party.class);
-            when(party.getUCState()).thenReturn(team);
-            when(player.getParty()).thenReturn(party);
 
-            WorldLoopExtension.runInPass(() -> new UndergroundColiseum().on(new CreatureDied(player, killer)));
+            WorldLoopExtension.runInPass(() -> {
+                UndergroundColiseum.enterPoint(player, team);
+                UndergroundColiseum.enterArena(player);
+                new UndergroundColiseum().on(new CreatureDied(player, killer));
+            });
 
             verify(team).onKill(player, killer);
         }

@@ -34,8 +34,14 @@ public class UCWaiting {
     private final UCArena baseArena;
 
     public UCWaiting(Party party, UCArena baseArena) {
+        this(party, baseArena, 0);
+    }
+
+    /** For a party that has waited before and keeps its time. */
+    UCWaiting(Party party, UCArena baseArena, long registerMillis) {
         this.party = party;
         this.baseArena = baseArena;
+        this.registerMillis = registerMillis;
     }
 
     public long getRegisterMillis() {

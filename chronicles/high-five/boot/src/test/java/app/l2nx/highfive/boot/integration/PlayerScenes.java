@@ -137,6 +137,7 @@ import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.minigame.KrateiCube;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.MoveInput;
@@ -434,14 +435,14 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
             killEachOther(
                     (first, second) -> {
-                        first.setParty(partyOf(teamOfTheFirst));
-                        second.setParty(partyOf(teamOfTheSecond));
+                        UndergroundColiseum.enterPoint(first, teamOfTheFirst);
+                        UndergroundColiseum.enterPoint(second, teamOfTheSecond);
                     },
                     (first, second) -> {
                         verify(teamOfTheFirst).onKill(first, second);
                         verify(teamOfTheSecond).onKill(second, first);
-                        first.setParty(null);
-                        second.setParty(null);
+                        UndergroundColiseum.leave(first);
+                        UndergroundColiseum.leave(second);
                     });
         }
 
@@ -775,12 +776,6 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 fight.record();
                 fight.act(() -> onTheWay.accept(fight.creature("moved")));
             }));
-        }
-
-        private static Party partyOf(UCTeam team) {
-            final Party party = mock(Party.class);
-            when(party.getUCState()).thenReturn(team);
-            return party;
         }
 
         private void killEachOther(BiConsumer<Player, Player> before, BiConsumer<Player, Player> after) {

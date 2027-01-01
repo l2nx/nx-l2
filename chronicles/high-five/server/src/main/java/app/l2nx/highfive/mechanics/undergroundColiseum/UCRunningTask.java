@@ -52,7 +52,7 @@ public class UCRunningTask implements Runnable {
         }
 
         if (winnerTeam != null) {
-            if (arena.getWaitingCount() > 0) {
+            if ((arena.getWaitingCount() > 0) && winnerTeam.hasEnoughMembers()) {
                 final UCTeam other = winnerTeam.getOtherTeam();
                 final UCWaiting otherWaiting = arena.getWaitingList().get(0);
                 other.setParty(otherWaiting.getParty());

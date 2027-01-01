@@ -7,8 +7,12 @@ package app.l2nx.highfive.mechanics.undergroundColiseum;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -31,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.teleport.ReturnPlace;
@@ -46,6 +51,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -60,6 +66,8 @@ class UCArenaTest {
     /** Each win in a row after the first one raises it. */
     private static final UCReward FAME =
             UCReward.builder().id(-300).amount(100).allowMidifier(true).build();
+
+    private static final int CAME_FROM = 1000;
 
     private final Player member = mock(Player.class);
     private final Player opponent = player();
@@ -77,6 +85,10 @@ class UCArenaTest {
         spawnTables.when(SpawnTable::getInstance).thenReturn(mock(SpawnTable.class));
         final ClientPort port = mock(ClientPort.class);
         when(member.getPort()).thenReturn(port);
+        for (Player player : List.of(member, opponent)) {
+            when(player.isOnline()).thenReturn(true);
+            when(player.getX()).thenReturn(CAME_FROM);
+        }
         doAnswer(invocation -> {
                     if (invocation.<Broadcast>getArgument(0).event() instanceof ScreenLineShown line) {
                         shownAt.add(WorldPartition.loop().gameNow() - start);
@@ -165,10 +177,38 @@ class UCArenaTest {
             passAMinute();
             WorldLoopExtension.runInPass(() -> {
                 arena.getTeam(0).setParty(party(next));
+                arena.getTeam(0).takeIn(next);
                 arena.getTeam(0).setStatus(UCTeam.WIN);
             });
 
             assertThat(fameOf(next)).isEqualTo(FAME.amount());
+        }
+
+        @Test
+        void prepareStart_shouldPutTheReadyTeamBackAtTheHeadOfTheList_whenTheOtherOneIsNotReady() {
+            final long registered = 5;
+            final Party ready =
+                    WorldLoopExtension.callInPass(() -> arena.getTeam(1).getParty());
+            when(ready.getMemberCount()).thenReturn(PARTY_SIZE);
+            final Party later = party(player());
+            WorldLoopExtension.runInPass(() -> {
+                arena.getTeam(1).setRegisterTime(registered);
+                arena.addWaiting(new UCWaiting(later, arena));
+            });
+
+            prepare();
+            passAMinute();
+
+            final List<UCWaiting> waiting = WorldLoopExtension.callInPass(arena::getWaitingList);
+            assertThat(WorldLoopExtension.<List<Party>>callInPass(
+                            () -> waiting.stream().map(UCWaiting::getParty).toList()))
+                    .containsExactly(ready, later);
+            assertThat(WorldLoopExtension.<Long>callInPass(
+                            () -> waiting.getFirst().getRegisterMillis()))
+                    .isEqualTo(registered);
+            final InOrder states = inOrder(ready);
+            states.verify(ready).setUCState(null);
+            states.verify(ready).setUCState(waiting.getFirst());
         }
     }
 
@@ -196,6 +236,7 @@ class UCArenaTest {
                 npcs.when(NpcData::getInstance).thenReturn(mock(NpcData.class));
                 WorldLoopExtension.runInPass(() -> {
                     arena.setReward(FAME);
+                    arena.splitMembersAndTeleport();
                     arena.startFight();
                     arena.getTeam(1).increaseKillCount();
 
@@ -205,8 +246,8 @@ class UCArenaTest {
 
             assertThat(fameOf(opponent)).isEqualTo(FAME.amount());
             assertThat(fameOf(member)).isZero();
-            verify(member).teleToLocation(TeleportWhereType.TOWN);
-            verify(opponent).teleToLocation(TeleportWhereType.TOWN);
+            verify(member).teleToLocation(CAME_FROM, 0, 0, true);
+            verify(opponent).teleToLocation(CAME_FROM, 0, 0, true);
         }
 
         @Test
@@ -227,20 +268,55 @@ class UCArenaTest {
         @Test
         void removeTeams_shouldReturnTheMemberToTheSavedSpotAndForgetIt_whenItHasOne() {
             final Location left = WorldLoopExtension.callInPass(() -> {
-                ReturnPlace.set(member, new Location(10, 20, 30));
+                arena.splitMembersAndTeleport();
                 arena.removeTeams();
                 return ReturnPlace.take(member);
             });
 
-            verify(member).teleToLocation(10, 20, 30, true);
+            verify(member).teleToLocation(CAME_FROM, 0, 0, true);
             assertThat(left).isNull();
         }
 
         @Test
         void removeTeams_shouldSendTheMemberToTown_whenItHasNoSpotToReturnTo() {
-            WorldLoopExtension.runInPass(arena::removeTeams);
+            WorldLoopExtension.runInPass(() -> {
+                arena.splitMembersAndTeleport();
+                ReturnPlace.take(member);
+                arena.removeTeams();
+            });
 
             verify(member).teleToLocation(TeleportWhereType.TOWN);
+        }
+
+        @Test
+        void removeTeams_shouldBringBackTheLastOne_whenItsPartyBrokeUp() {
+            final boolean fighting = WorldLoopExtension.callInPass(() -> {
+                arena.splitMembersAndTeleport();
+                doNothing().when(arena.getTeam(0).getParty()).collectMembers(any());
+                arena.removeTeams();
+                return UndergroundColiseum.isFighting(member);
+            });
+
+            verify(member).teleToLocation(CAME_FROM, 0, 0, true);
+            assertThat(fighting).isFalse();
+        }
+
+        @Test
+        void removeTeams_shouldMoveNobody_whoHasLeftTheGameOrJoinedThePartySince() {
+            final Player joined = player();
+            WorldLoopExtension.runInPass(() -> {
+                arena.splitMembersAndTeleport();
+                arena.getTeam(0).onLeave(member);
+                doAnswer(call -> call.<List<Player>>getArgument(0).add(joined))
+                        .when(arena.getTeam(0).getParty())
+                        .collectMembers(any());
+                arena.removeTeams();
+            });
+
+            for (Player player : List.of(member, joined)) {
+                verify(player, never()).teleToLocation(anyInt(), anyInt(), anyInt(), anyBoolean());
+                verify(player, never()).teleToLocation(any(TeleportWhereType.class));
+            }
         }
     }
 
@@ -291,6 +367,7 @@ class UCArenaTest {
     private static Player player() {
         final Player player = mock(Player.class);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
+        when(player.isOnline()).thenReturn(true);
         return player;
     }
 }
