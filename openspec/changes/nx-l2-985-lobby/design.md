@@ -271,3 +271,8 @@ list goes over nine regions:
 ## Open questions
 
 None.
+
+## What the review of the delivery changed
+
+**Nevit (§2.1).** The reset of 6:30 counts as a moment in which the player was seen: after a crash in the night the next entry would bring a second one. Full points
+that wait stay also while the rest of an old blessing runs.
