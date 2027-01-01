@@ -243,7 +243,7 @@ public class Weapon extends ItemTemplate {
         }
 
         // No Trigger if not Magic Skill.
-        if (!trigger.isMagic() && !onMagicSkill.isMagic()) {
+        if (!trigger.isMagic()) {
             return;
         }
 
