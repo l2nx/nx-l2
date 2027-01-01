@@ -270,10 +270,15 @@ public abstract class ItemTemplate extends ListenersContainer {
                 || (this.id == 16159)
                 || ((this.id >= 16168) && (this.id <= 16176))
                 || ((this.id >= 16179) && (this.id <= 16220))
-                || ((this.id >= 21932) && (this.id <= 21934))
+                || ((this.id >= 21923) && (this.id <= 21926))
+                || ((this.id >= 21931) && (this.id <= 21934))
+                || (this.id == 21936)
                 || (this.id == 21938)
-                || ((this.id >= 21952) && (this.id <= 21954))
+                || ((this.id >= 21943) && (this.id <= 21946))
+                || ((this.id >= 21951) && (this.id <= 21954))
+                || (this.id == 21956)
                 || (this.id == 21958)
+                || ((this.id >= 21963) && (this.id <= 21965))
                 || ((this.id >= 21970) && (this.id <= 21972));
     }
 
