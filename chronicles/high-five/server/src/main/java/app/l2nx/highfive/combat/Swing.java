@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -50,6 +51,9 @@ final class Swing {
     private static final double BESIDE = 85;
 
     private static final double FARTHER = 1.15;
+
+    /** A look takes each cell of the way, and behind a shut gate a whole crowd may stand out of sight. */
+    private static final int MOST_OUT_OF_SIGHT = 20;
 
     private final Creature attacker;
     private final Damageable target;
@@ -101,11 +105,19 @@ final class Swing {
         final double heading = LocationUtil.convertHeadingToDegree(attacker.getHeading());
         final int angle = attacker.getStat().getPhysicalAttackAngle();
         double percent = BESIDE;
+        int outOfSight = 0;
         for (Damageable beside : World.getVisibleObjectsInRange(
                 attacker, Damageable.class, attacker.getStat().getPhysicalAttackRange())) {
             if ((beside == target)
                     || !isEnemy(beside)
-                    || (Math.abs(attacker.calculateDirectionTo(beside) - heading) > angle)) {
+                    || (degreesBetween(attacker.calculateDirectionTo(beside), heading) > angle)) {
+                continue;
+            }
+            // Last, for its price.
+            if (!Geo.canSee(attacker, beside)) {
+                if (++outOfSight >= MOST_OUT_OF_SIGHT) {
+                    return;
+                }
                 continue;
             }
             Replication.attacked(attacker, beside);
@@ -115,6 +127,12 @@ final class Swing {
                 return;
             }
         }
+    }
+
+    /** The shorter way round, for two directions from 0 to 360. */
+    private static double degreesBetween(double one, double other) {
+        final double difference = Math.abs(one - other);
+        return Math.min(difference, 360 - difference);
     }
 
     private boolean isEnemy(Damageable beside) {
