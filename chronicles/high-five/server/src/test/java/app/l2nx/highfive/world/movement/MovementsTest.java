@@ -173,6 +173,16 @@ class MovementsTest {
         verify(player).teleToLocation(gate, true);
     }
 
+    @Test
+    void teleportNear_shouldSpreadThePlayers_asFarAsIsAskedFor() {
+        final Player player = mock(Player.class);
+        final Location hall = new Location(1, 2, 3);
+
+        movements.teleportNear(player, hall, 80);
+
+        verify(player).teleToLocation(hall, 80);
+    }
+
     @ParameterizedTest(name = "let go by the script: {0}")
     @ValueSource(booleans = {false, true})
     void immobilize_shouldKeepItInItsPlace_untilItIsLetGoOrDecays(boolean byTheScript) {

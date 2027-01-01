@@ -35,6 +35,8 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
@@ -385,6 +387,18 @@ public class Items {
     private static void take(Player player, Item item, long count) {
         if (!charge(ItemProcessType.QUEST, player, item, count, player)) {
             throw new IllegalStateException("The inventory refused a planned take of " + item);
+        }
+    }
+
+    /** As the player does by a double click with Ctrl held: the first of several, nothing without one or when it does nothing. */
+    public void use(Player player, int itemId) {
+        final Item item = find(player, itemId);
+        if (item == null) {
+            return;
+        }
+        final IItemHandler handler = ItemHandler.getInstance().getHandler(item.getEtcItem());
+        if (handler != null) {
+            handler.onItemUse(player, item, true);
         }
     }
 

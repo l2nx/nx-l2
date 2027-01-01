@@ -39,6 +39,8 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.Items.Draw;
 import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.mail.WorldMail;
@@ -705,6 +707,53 @@ class ItemsTest {
                 assertThat(items.count(player, HERB_ID)).isEqualTo(2);
                 assertThat(items.has(player, RING_ID)).isFalse();
             });
+        }
+    }
+
+    @Nested
+    class Use {
+        private final IItemHandler handler = mock(IItemHandler.class);
+        private final ItemHandler handlers = mock(ItemHandler.class);
+
+        @Test
+        void use_shouldUseTheFirstOfSeveral_asWithCtrlHeld() {
+            when(handlers.getHandler(ring)).thenReturn(handler);
+
+            final Item first = WorldLoopExtension.callInPass(() -> {
+                final Item item = held();
+                held();
+                return item;
+            });
+            use();
+
+            verify(handler).onItemUse(player, first, true);
+            verifyNoMoreInteractions(handler);
+        }
+
+        @Test
+        void use_shouldDoNothing_withoutAnItem() {
+            when(handlers.getHandler(ring)).thenReturn(handler);
+
+            use();
+
+            verifyNoInteractions(handler);
+        }
+
+        @Test
+        void use_shouldDoNothing_whenNothingIsDoneWithTheItem() {
+            WorldLoopExtension.runInPass(ItemsTest.this::held);
+
+            use();
+
+            verify(handlers).getHandler(ring);
+            verifyNoInteractions(port);
+        }
+
+        private void use() {
+            try (MockedStatic<ItemHandler> known = mockStatic(ItemHandler.class)) {
+                known.when(ItemHandler::getInstance).thenReturn(handlers);
+                WorldLoopExtension.runInPass(() -> items.use(player, RING_ID));
+            }
         }
     }
 

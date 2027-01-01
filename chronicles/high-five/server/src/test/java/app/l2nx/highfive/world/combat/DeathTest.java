@@ -48,6 +48,13 @@ class DeathTest {
     }
 
     @Test
+    void wound_shouldReachAPlayerToo_withNobodyBehindIt() {
+        death.wound(player, 250, null);
+
+        verify(player).reduceCurrentHp(250, null, null);
+    }
+
+    @Test
     void fall_shouldLeaveTheNpcAsIfDead_butTellNobodyOfADeath() {
         final Attackable npc = npc();
 

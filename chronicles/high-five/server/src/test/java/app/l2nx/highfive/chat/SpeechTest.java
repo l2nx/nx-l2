@@ -81,6 +81,15 @@ class SpeechTest {
         verify(npc).say(ChatType.SHOUT, LINE);
     }
 
+    @Test
+    void wonder_shouldSayAQuestionMark_inTheChatOfNpcs() {
+        final Npc npc = mock(Npc.class);
+
+        new Speech().wonder(npc);
+
+        verify(npc).say(ChatType.NPC_GENERAL, "?");
+    }
+
     private Player player(RecordingPort port, int region) {
         final Player player = mock(Player.class);
         when(player.getPort()).thenReturn(port);

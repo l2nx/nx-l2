@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import java.util.function.Supplier;
 public final class Bag extends Items {
     private final Map<Integer, Long> counts = new TreeMap<>();
     private final Map<Integer, Double> chances = new TreeMap<>();
+    private final List<Integer> used = new ArrayList<>();
 
     public Bag with(int itemId, long count) {
         counts.merge(itemId, count, Long::sum);
@@ -34,6 +36,11 @@ public final class Bag extends Items {
     /** The chance the script gave the item with its last collect; {@code null} when it has collected none. */
     public Double chanceOf(int itemId) {
         return chances.get(itemId);
+    }
+
+    /** The items the script has used, in this order. */
+    public List<Integer> used() {
+        return List.copyOf(used);
     }
 
     @Override
@@ -124,6 +131,14 @@ public final class Bag extends Items {
     public Exchanged exchangeForOneLotOf(
             Player player, List<ItemHolder> cost, Collection<ItemHolder> possible, Supplier<ItemHolder> draw) {
         return holds(cost) ? exchange(player, cost, List.of(draw.get())) : Exchanged.NOT_ENOUGH;
+    }
+
+    /** The item stays in the bag. */
+    @Override
+    public void use(Player player, int itemId) {
+        if (has(player, itemId)) {
+            used.add(itemId);
+        }
     }
 
     private boolean holds(List<ItemHolder> items) {

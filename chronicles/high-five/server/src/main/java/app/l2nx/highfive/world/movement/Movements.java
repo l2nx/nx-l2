@@ -41,6 +41,11 @@ public class Movements {
         player.teleToLocation(place, true);
     }
 
+    /** @param spread how far from the place at most, along each axis */
+    public void teleportNear(Player player, Location place, int spread) {
+        player.teleToLocation(place, spread);
+    }
+
     /**
      * Back to where it appears, when it has been led farther away than that. It forgets nobody: that is for whoever asks.
      *

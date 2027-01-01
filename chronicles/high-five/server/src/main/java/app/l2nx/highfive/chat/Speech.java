@@ -21,6 +21,11 @@ public class Speech {
         npc.say(ChatType.NPC_GENERAL, line, parameters);
     }
 
+    /** Only a question mark: it has noticed somebody. */
+    public void wonder(Npc npc) {
+        npc.say(ChatType.NPC_GENERAL, "?");
+    }
+
     public void sayBySummon(Summon summon, NpcStringId line) {
         summon.say(ChatType.NPC_GENERAL, line);
     }

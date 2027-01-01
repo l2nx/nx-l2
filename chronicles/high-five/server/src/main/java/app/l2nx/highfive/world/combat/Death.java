@@ -28,8 +28,8 @@ public class Death {
      *
      * @param by {@code null} when nobody gets the credit
      */
-    public void wound(Npc npc, double hp, Creature by) {
-        npc.reduceCurrentHp(hp, by, null);
+    public void wound(Creature creature, double hp, Creature by) {
+        creature.reduceCurrentHp(hp, by, null);
     }
 
     /** Scripts hear of a kill of this NPC so long after its death, and not after the usual while. */
