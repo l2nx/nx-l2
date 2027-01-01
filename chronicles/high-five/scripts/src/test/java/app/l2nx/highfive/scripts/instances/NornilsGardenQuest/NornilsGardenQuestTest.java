@@ -122,8 +122,8 @@ class NornilsGardenQuestTest {
 
         assertThat(stage.templatesOfTheRuns()).containsExactly(OTHER_DUNGEON);
         verify(player, never()).teleToLocation(eq(START), anyInt(), anyInt());
-        assertThat(play.pagesOf(player)).containsExactly("32190-02.html");
-        assertThat(play.stepOf(player, SEEDS_OF_CHAOS)).isEqualTo(16);
+        assertThat(play.pagesOf(player)).containsExactly("32190-03.html");
+        assertThat(play.stepOf(player, SEEDS_OF_CHAOS)).isEqualTo(15);
     }
 
     @ParameterizedTest(name = "{0}")

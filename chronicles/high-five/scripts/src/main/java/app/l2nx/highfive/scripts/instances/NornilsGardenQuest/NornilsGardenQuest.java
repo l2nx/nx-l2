@@ -46,6 +46,7 @@ public final class NornilsGardenQuest implements Script {
     // Misc
     private static final int TEMPLATE_ID = 12;
     private static final Duration REST = Duration.ofSeconds(5);
+    private static final String COME_BACK_LATER = "32190-03.html";
 
     private final Quests quests;
     private final ReflectionScope<Visit> garden;
@@ -71,15 +72,19 @@ public final class NornilsGardenQuest implements Script {
     private void enter(Click click) {
         final Player player = click.player();
         if (!Q00236_SeedsOfChaos.isExpectedInTheGarden(player)) {
-            click.open("32190-03.html");
+            click.open(COME_BACK_LATER);
             return;
         }
 
         final Location origin = player.getLocation();
         garden.enter(player, START);
-        if (garden.isInside(player)) {
-            garden.of(player).origin = origin;
+        // Who belongs to another run is kept out.
+        if (!garden.isInside(player)) {
+            click.open(COME_BACK_LATER);
+            return;
         }
+
+        garden.of(player).origin = origin;
         Q00236_SeedsOfChaos.enterTheGarden(player);
         click.open("32190-02.html");
     }
