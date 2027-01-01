@@ -170,7 +170,7 @@ public final class Sailren implements Script {
     }
 
     private void checkActivity(Raid raid) {
-        if (lair().hasPlayersInside() && ((ClockBridge.gameMillis() - raid.lastHit) > PATIENCE.toMillis())) {
+        if ((ClockBridge.gameMillis() - raid.lastHit) > PATIENCE.toMillis()) {
             end(raid);
         }
     }

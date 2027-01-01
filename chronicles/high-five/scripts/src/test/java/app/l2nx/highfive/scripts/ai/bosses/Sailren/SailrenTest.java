@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -67,6 +68,7 @@ class SailrenTest {
     private final Bag bag = new Bag();
     private final Movements movements = mock(Movements.class);
     private final Death death = mock(Death.class);
+    private final Spawns spawns = mock(Spawns.class);
     private final Parties parties = mock(Parties.class);
     private final NoRestartZone lair = mock(NoRestartZone.class);
     private final List<Attackable> spawned = new ArrayList<>();
@@ -85,8 +87,6 @@ class SailrenTest {
         when(lair.getCharactersInside()).thenReturn(List.of());
         final Scenes scenes = mock(Scenes.class);
         when(scenes.in(any())).thenReturn(mock(Scene.class));
-        final Spawns spawns = mock(Spawns.class);
-
         play = new ScriptPlay(new Sailren(
                 ScriptPlay.timers(),
                 spawns,
@@ -194,7 +194,11 @@ class SailrenTest {
     void raid_shouldHaveFiveMinutesToLeave_howeverLateSailrenDies() {
         enter();
         final Attackable sailren = awaitSailren();
-        play.pass(Duration.ofMinutes(49));
+        when(lair.isCharacterInZone(player)).thenReturn(true);
+        for (int i = 0; i < 7; i++) {
+            play.attack(player, sailren, false);
+            play.pass(Duration.ofMinutes(7));
+        }
         when(lair.getCharactersInside()).thenReturn(List.of(player));
         play.die(sailren);
 
@@ -204,6 +208,39 @@ class SailrenTest {
 
         verify(movements).toTown(player);
         assertThat(spawned.getLast().getId()).isEqualTo(CUBE);
+    }
+
+    /** The raid looks every two minutes whether ten have passed without a blow. */
+    @Test
+    void raid_shouldEndAfterTenMinutesWithoutABlow_alsoWhenNobodyIsInTheNest() {
+        enter();
+        play.pass(Duration.ofMinutes(9));
+        bag.with(GAZKH, 1);
+        play.click(player, statue, "ENTER");
+        assertThat(play.pagesOf(player)).containsExactly("32109-05.html");
+        final List<Attackable> beasts = List.copyOf(spawned);
+        assertThat(beasts).hasSize(3);
+        when(lair.getCharactersInside()).thenReturn(List.copyOf(beasts));
+
+        play.pass(Duration.ofMinutes(3));
+
+        beasts.forEach(beast -> verify(spawns).despawn(beast));
+        play.click(player, statue, "ENTER");
+        verify(movements, times(2)).teleport(eq(player), any());
+    }
+
+    @Test
+    void raid_shouldGoOn_whenSomebodyStrikesWithinTheTenMinutes() {
+        enter();
+        when(lair.isCharacterInZone(player)).thenReturn(true);
+        play.pass(Duration.ofMinutes(8));
+        play.attack(player, spawned.getFirst(), false);
+        bag.with(GAZKH, 1);
+
+        play.pass(Duration.ofMinutes(4));
+
+        play.click(player, statue, "ENTER");
+        assertThat(play.pagesOf(player)).containsExactly("32109-05.html");
     }
 
     private void enter() {
