@@ -12,21 +12,15 @@ import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
 @SingleWriter
+@RequiredArgsConstructor
 public class TransmogManager {
-    private static TransmogManager instance;
-
     private final CharacterTransmogRepository transmogRepository;
     private final BackgroundQueries queries;
-
-    public TransmogManager(CharacterTransmogRepository transmogRepository, BackgroundQueries queries) {
-        this.transmogRepository = transmogRepository;
-        this.queries = queries;
-        instance = this;
-    }
 
     /**
      * Stores the unlocks off the loop until it commits; the ones already stored stay as they are. The write holds the
@@ -52,15 +46,5 @@ public class TransmogManager {
                 WorldPartition::offer,
                 inFlight::end,
                 refused -> inFlight.end(accountId));
-    }
-
-    // TODO: callers receive the bean through their constructor (#41).
-    public static TransmogManager getInstance() {
-        WorldPartition.assertOwner();
-        final TransmogManager current = instance;
-        if (current == null) {
-            throw new IllegalStateException("TransmogManager is used before the Spring context created it.");
-        }
-        return current;
     }
 }

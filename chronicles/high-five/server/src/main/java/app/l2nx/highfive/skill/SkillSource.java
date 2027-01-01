@@ -8,7 +8,6 @@ package app.l2nx.highfive.skill;
 public enum SkillSource {
     /** Of an NPC. */
     TEMPLATE,
-    SCRIPT,
     /** The class in play. */
     LEARNED,
     /** All that is worn, with its enchant, its augmentation and the armor set. */
