@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
@@ -97,6 +98,7 @@ class ClassMasterTest {
 
     private final ClassMasterServices services = mock(ClassMasterServices.class);
     private final Spawns spawns = mock(Spawns.class);
+    private final MockedStatic<CategoryData> categories = mockStatic(CategoryData.class);
     private ClassMasterTerms terms;
     private ScriptPlay play;
     private PlayerPlay players;
@@ -109,11 +111,17 @@ class ClassMasterTest {
         when(services.classNameOf(PlayerClass.DUELIST.getId())).thenReturn("Duelist");
         when(services.itemNameOf(57)).thenReturn("Adena");
         when(services.itemNameOf(6622)).thenReturn("Book of Giants");
+        final CategoryData groups = mock(CategoryData.class);
+        when(groups.isInCategory(any(), anyInt()))
+                .thenAnswer(call -> GROUPS.indexOf(call.<CategoryType>getArgument(0))
+                        == PlayerClass.getPlayerClass(call.getArgument(1)).level());
+        categories.when(CategoryData::getInstance).thenReturn(groups);
         load(ALL_ON, FREE_FOR_ALL);
     }
 
     @AfterEach
     void close() {
+        categories.close();
         play.close();
     }
 
@@ -131,9 +139,6 @@ class ClassMasterTest {
         play = new ScriptPlay(script);
         players = new PlayerPlay(play, script);
         player = play.player();
-        when(player.isInCategory(any()))
-                .thenAnswer(call -> GROUPS.indexOf(call.<CategoryType>getArgument(0))
-                        == player.getPlayerClass().level());
     }
 
     private ClassMaster madeWithEveryItemKnown() {
@@ -435,6 +440,30 @@ class ClassMasterTest {
             click("setclass 2 0");
 
             verifyNothingHappened();
+        }
+
+        @Test
+        void setClass_shouldShowTheOfferForTheSecondTransfer_toAStartingClass() {
+            load(ALL_ON, FREE_FOR_THE_FIRST + PAID_BY_THE_SECOND);
+            play.write(OPTIONS, "%name% %options%");
+            become(PlayerClass.FIGHTER, 40);
+
+            click("setclass 2");
+
+            verifyNotTransferred();
+            assertThat(onlyPage().getHtml()).contains("setclass 2 1\"").doesNotContain("setclass 2 0\"");
+        }
+
+        @Test
+        void setClass_shouldGoByTheOfferForTheSecondTransfer_fromAStartingClass() {
+            load(ALL_ON, FREE_FOR_THE_FIRST + PAID_BY_THE_SECOND);
+            become(PlayerClass.FIGHTER, 40);
+
+            click("setclass 2 0");
+            verifyNothingHappened();
+
+            click("setclass 2 1");
+            verifyTransferredTo(PlayerClass.GLADIATOR, terms.getOffers().getLast());
         }
 
         @Test

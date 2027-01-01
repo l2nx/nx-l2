@@ -307,14 +307,14 @@ public final class ClassMaster implements Script {
         final PlayerClass own = player.getPlayerClass();
         if ((own.level() == THIRD_GROUP) && (player.getLevel() >= THIRD_TRANSFER_LEVEL)) {
             own.getNextClasses().stream().findFirst().ifPresent(next -> {
-                if (terms.letsChoose(player)) {
+                if (terms.letsChoose(own)) {
                     showTheOffers(player, window, next);
                 } else {
                     transfer(
                             player,
                             window,
                             next,
-                            terms.offersFor(player).stream().findFirst().orElse(null));
+                            terms.offersFor(own).stream().findFirst().orElse(null));
                 }
             });
         } else {
@@ -323,11 +323,11 @@ public final class ClassMaster implements Script {
     }
 
     private void takeTheClass(Player player, Window window, PlayerClass wanted) {
-        if (terms.offersFor(player).isEmpty() || !mayBecome(player, wanted)) {
+        if (!mayBecome(player, wanted) || terms.offersFor(wanted.getParent()).isEmpty()) {
             return;
         }
 
-        if (terms.letsChoose(player)) {
+        if (terms.letsChoose(wanted.getParent())) {
             showTheOffers(player, window, wanted);
         } else {
             transfer(player, window, wanted, null);
@@ -335,7 +335,7 @@ public final class ClassMaster implements Script {
     }
 
     private void takeTheOffer(Player player, Window window, PlayerClass wanted, Offer offer) {
-        if (terms.offersFor(player).contains(offer) && mayBecome(player, wanted)) {
+        if (mayBecome(player, wanted) && terms.offersFor(wanted.getParent()).contains(offer)) {
             transfer(player, window, wanted, offer);
         }
     }
@@ -367,7 +367,7 @@ public final class ClassMaster implements Script {
     }
 
     private void showTheOffers(Player player, Window window, PlayerClass wanted) {
-        final String rows = terms.offersFor(player).stream()
+        final String rows = terms.offersFor(wanted.getParent()).stream()
                 .map(offer -> rowsOf(offer, wanted))
                 .collect(Collectors.joining());
         window.open("cc_options.html", Map.of("name", services.classNameOf(wanted.getId())), Map.of("options", rows));
@@ -425,7 +425,7 @@ public final class ClassMaster implements Script {
     }
 
     private boolean isReadyForATransfer(Player player) {
-        return !terms.offersFor(player).isEmpty()
+        return !terms.offersFor(player.getPlayerClass()).isEmpty()
                 && switch (player.getPlayerClass().level()) {
                     case FIRST_GROUP -> player.getLevel() >= FIRST_TRANSFER_LEVEL;
                     case SECOND_GROUP -> player.getLevel() >= SECOND_TRANSFER_LEVEL;

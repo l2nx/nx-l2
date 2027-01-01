@@ -24,9 +24,10 @@
 package app.l2nx.highfive.subclass;
 
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import java.io.File;
 import java.util.ArrayList;
@@ -131,14 +132,17 @@ public class ClassMasterTerms implements IXmlReader {
         return reminds;
     }
 
-    public List<Offer> offersFor(Player player) {
+    /** @param from the class right before the one it is changed to, also when the player skips it */
+    public List<Offer> offersFor(PlayerClass from) {
         return offers.stream()
-                .filter(offer -> offer.groups().stream().anyMatch(player::isInCategory))
+                .filter(offer -> offer.groups().stream()
+                        .anyMatch(group -> CategoryData.getInstance().isInCategory(group, from.getId())))
                 .toList();
     }
 
-    public boolean letsChoose(Player player) {
-        final List<Offer> open = offersFor(player);
+    /** @param from as for {@link #offersFor} */
+    public boolean letsChoose(PlayerClass from) {
+        final List<Offer> open = offersFor(from);
         return open.stream().anyMatch(offer -> !offer.cost().isEmpty())
                 || (open.stream().filter(offer -> !offer.rewards().isEmpty()).count() > 1);
     }

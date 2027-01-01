@@ -7,14 +7,17 @@ package app.l2nx.highfive.subclass;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Inventory;
@@ -23,6 +26,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -79,10 +83,21 @@ class ClassMasterTermsTest {
         }
     }
 
-    private static Player playerOf(CategoryType group) {
-        final Player player = mock(Player.class);
-        when(player.isInCategory(group)).thenReturn(true);
-        return player;
+    /** The Human Fighter is of the first group, the Warrior of the second, and so on. */
+    private <T> T ask(Supplier<T> question) {
+        final List<CategoryType> groups = List.of(
+                CategoryType.FIRST_CLASS_GROUP,
+                CategoryType.SECOND_CLASS_GROUP,
+                CategoryType.THIRD_CLASS_GROUP,
+                CategoryType.FOURTH_CLASS_GROUP);
+        final CategoryData categories = mock(CategoryData.class);
+        when(categories.isInCategory(any(), anyInt()))
+                .thenAnswer(call -> groups.indexOf(call.<CategoryType>getArgument(0))
+                        == PlayerClass.getPlayerClass(call.getArgument(1)).level());
+        try (MockedStatic<CategoryData> bridge = mockStatic(CategoryData.class)) {
+            bridge.when(CategoryData::getInstance).thenReturn(categories);
+            return question.get();
+        }
     }
 
     @Nested
@@ -204,14 +219,13 @@ class ClassMasterTermsTest {
     @Nested
     class OffersFor {
         @Test
-        void offersFor_shouldTellThoseForAGroupOfThePlayer() throws IOException {
+        void offersFor_shouldTellThoseForAGroupOfTheClass() throws IOException {
             read(fileWith(FREE + PAID_BY_OTHERS + PAID));
+            final List<Offer> all = terms.getOffers();
 
-            assertThat(terms.offersFor(playerOf(CategoryType.FIRST_CLASS_GROUP)))
-                    .containsExactly(
-                            terms.getOffers().getFirst(), terms.getOffers().getLast());
-            assertThat(terms.offersFor(playerOf(CategoryType.FOURTH_CLASS_GROUP)))
-                    .isEmpty();
+            assertThat(ask(() -> terms.offersFor(PlayerClass.FIGHTER))).containsExactly(all.getFirst(), all.getLast());
+            assertThat(ask(() -> terms.offersFor(PlayerClass.WARRIOR))).containsExactly(all.get(1));
+            assertThat(ask(() -> terms.offersFor(PlayerClass.DUELIST))).isEmpty();
         }
     }
 
@@ -238,8 +252,7 @@ class ClassMasterTermsTest {
                         default -> throw new IllegalArgumentException(offers);
                     }));
 
-            assertThat(terms.letsChoose(playerOf(CategoryType.FIRST_CLASS_GROUP)))
-                    .isEqualTo(expected);
+            assertThat(ask(() -> terms.letsChoose(PlayerClass.FIGHTER))).isEqualTo(expected);
         }
     }
 }
