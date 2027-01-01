@@ -102,6 +102,10 @@ public class ClanHallManager extends Merchant {
                 val = st.nextToken();
             }
 
+            if (isRefusedFunctions(player, actualCommand)) {
+                return;
+            }
+
             if (actualCommand.equalsIgnoreCase("banish_foreigner")) {
                 final HtmlDialog html = new HtmlDialog(getObjectId());
                 if (player.hasAccess(ClanAccess.HALL_BANISH)) {
@@ -309,19 +313,7 @@ public class ClanHallManager extends Merchant {
                 sendHtmlMessage(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("support_back")) {
-                if (getClanHall().getFunction(ClanHall.FUNC_SUPPORT).getLevel() == 0) {
-                    return;
-                }
-
-                final HtmlDialog html = new HtmlDialog(getObjectId());
-                html.setFile(
-                        player,
-                        "data/html/clanHallManager/support"
-                                + getClanHall()
-                                        .getFunction(ClanHall.FUNC_SUPPORT)
-                                        .getLevel() + ".htm");
-                html.replace("%mp%", String.valueOf((int) getStatus().getCurrentMp()));
-                sendHtmlMessage(player, html);
+                showSupport(player);
                 return;
             } else if (actualCommand.equalsIgnoreCase("goto")) {
                 final ClanHallFunction function = getClanHall().getFunction(ClanHall.FUNC_TELEPORT);
@@ -341,6 +333,35 @@ public class ClanHallManager extends Merchant {
         }
 
         super.onBypassFeedback(player, command);
+    }
+
+    /** A player who is refused is shown the page that says no. */
+    private boolean isRefusedFunctions(Player player, String command) {
+        final boolean function = command.equalsIgnoreCase("functions")
+                || command.equalsIgnoreCase("support")
+                || command.equalsIgnoreCase("support_back")
+                || command.equalsIgnoreCase("goto");
+        if (!function || player.hasAccess(ClanAccess.HALL_FUNCTIONS)) {
+            return false;
+        }
+
+        final HtmlDialog html = new HtmlDialog(getObjectId());
+        html.setFile(player, "data/html/clanHallManager/not_authorized.htm");
+        sendHtmlMessage(player, html);
+        return true;
+    }
+
+    private void showSupport(Player player) {
+        // The page stays open when the rent ends.
+        final ClanHallFunction support = getClanHall().getFunction(ClanHall.FUNC_SUPPORT);
+        if ((support == null) || (support.getLevel() == 0)) {
+            return;
+        }
+
+        final HtmlDialog html = new HtmlDialog(getObjectId());
+        html.setFile(player, "data/html/clanHallManager/support" + support.getLevel() + ".htm");
+        html.replace("%mp%", String.valueOf((int) getStatus().getCurrentMp()));
+        sendHtmlMessage(player, html);
     }
 
     private void manage(Player player, String chosen, StringTokenizer asked) {
