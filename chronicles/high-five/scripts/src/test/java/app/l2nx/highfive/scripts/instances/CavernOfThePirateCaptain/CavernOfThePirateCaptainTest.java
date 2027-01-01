@@ -436,6 +436,8 @@ class CavernOfThePirateCaptainTest {
             when(leader.isGM()).thenReturn(true);
             enter(link);
             stage.put(leader, OPEN_WORLD);
+            final Npc candle = red();
+            when(candle.calculateDistance3D(fighter)).thenReturn(300.0);
             draws.addAll(List.of(349, 0, 0, 349, 1, 2, 3, 4));
 
             light(1);
@@ -462,6 +464,70 @@ class CavernOfThePirateCaptainTest {
                             beside(ROOMS_BEFORE[0], 3, 4));
             verify(dice, times(8)).nextInt(350);
             expected.forEach(id -> verify(ai).attack(stage.last(id), fighter));
+        }
+
+        @Test
+        void redCandle_shouldCallGuardsUponTheNearestRaider_whenWhoeverHasLitItIsGone() {
+            enter(BY_DAY);
+            final Player nearest = standNearest(red());
+            light(1);
+            leaveTheGame(fighter);
+
+            play.pass(Duration.ofMillis(2_500));
+
+            verify(scenes).arm(red(), RED);
+            assertThat(idsOfTheGuards()).hasSize(4).allSatisfy(id -> verify(ai).attack(stage.last(id), nearest));
+        }
+
+        @Test
+        void redCandle_shouldCallGuardsUponTheNearestRaider_whenAVisitorHasLitIt() {
+            enter(BY_DAY);
+            final Player nearest = standNearest(red());
+            final Player visitor = stage.player("Visitor");
+            stage.put(visitor, run());
+
+            play.firstTalk(visitor, red());
+            play.pass(Duration.ofMillis(3_500));
+
+            assertThat(idsOfTheGuards()).hasSize(4).allSatisfy(id -> verify(ai).attack(stage.last(id), nearest));
+        }
+
+        @Test
+        void redCandle_shouldCallGuardsUponNobody_whenNobodyIsInside() {
+            enter(BY_DAY);
+            light(1);
+            raid.forEach(player -> stage.put(player, OPEN_WORLD));
+
+            play.pass(Duration.ofMillis(3_500));
+
+            assertThat(idsOfTheGuards())
+                    .hasSize(4)
+                    .allSatisfy(id -> assertThat(placesOf(id)).containsExactly(place(ROOMS_BEFORE[0])));
+            verify(ai, never()).attack(any(), any());
+        }
+
+        @Test
+        void blueCandle_shouldShowItsColour_whenWhoeverHasLitItIsGone() {
+            enter(BY_DAY);
+            final Npc blue = lightBlue(1);
+            leaveTheGame(fighter);
+
+            play.pass(Duration.ofMillis(2_500));
+
+            verify(scenes).arm(blue, BLUE);
+        }
+
+        private Player standNearest(Npc candle) {
+            final Player nearest = raid.get(4);
+            raid.forEach(player -> when(candle.calculateDistance3D(player)).thenReturn(300.0));
+            when(candle.calculateDistance3D(nearest)).thenReturn(200.0);
+            return nearest;
+        }
+
+        private void leaveTheGame(Player player) {
+            play.pass(Duration.ofSeconds(1));
+            stage.logOut(player);
+            WorldLoopExtension.runInPass(() -> Lives.end(player));
         }
 
         @Test

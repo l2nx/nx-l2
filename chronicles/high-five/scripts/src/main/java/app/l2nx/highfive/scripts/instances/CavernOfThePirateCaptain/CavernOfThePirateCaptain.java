@@ -293,7 +293,7 @@ public final class CavernOfThePirateCaptain implements Script {
         }
 
         candle.lit = true;
-        final TimerScope flame = timers.with(npc, player);
+        final TimerScope flame = timers.with(npc);
         flame.after(UNTIL_IT_BURNS, () -> scenes.arm(npc, FLAME));
         if (candle.blue) {
             flame.after(UNTIL_IT_SHOWS_ITS_COLOUR, () -> scenes.arm(npc, BLUE_FLAME));
@@ -320,8 +320,9 @@ public final class CavernOfThePirateCaptain implements Script {
         showLine(candle, NpcStringId.THE_CANDLES_CAN_LEAD_YOU_TO_ZAKEN_DESTROY_HIM, cavern);
         final Location room = candles.of(candle).room;
         final int reflection = candle.getInstanceId();
-        sendAt(player, cavern.guards(), room, reflection);
-        sendAt(player, List.of(cavern.veilMaster()), room, reflection);
+        final Player enemy = raidersInside(candle, cavern).contains(player) ? player : nearestRaider(candle, cavern);
+        sendAt(enemy, cavern.guards(), room, reflection);
+        sendAt(enemy, List.of(cavern.veilMaster()), room, reflection);
     }
 
     private void showZaken(Npc candle, Location hidingPlace, Cavern cavern) {
@@ -335,25 +336,32 @@ public final class CavernOfThePirateCaptain implements Script {
         scenes.show(zaken);
         ai.resume(zaken);
 
-        final int reflection = candle.getInstanceId();
-        raidersInside(candle, cavern).stream()
+        sendAt(nearestRaider(candle, cavern), cavern.guards(), hidingPlace, candle.getInstanceId());
+    }
+
+    /** @return {@code null} when nobody of the raid is inside */
+    private static Player nearestRaider(Npc candle, Cavern cavern) {
+        return raidersInside(candle, cavern).stream()
                 .min(Comparator.comparingDouble(candle::calculateDistance3D))
-                .ifPresentOrElse(
-                        nearest -> sendAt(nearest, cavern.guards(), hidingPlace, reflection),
-                        () -> cavern.guards().forEach(guard -> spawns.spawn(guard, hidingPlace, reflection)));
+                .orElse(null);
     }
 
     private void showLine(Npc inside, NpcStringId line, Cavern cavern) {
         scenes.forPlayers(cavern.runs().playersInside(inside)).screenLine(line, LINE_STAYS);
     }
 
-    private void sendAt(Player player, List<Integer> guards, Location room, int reflection) {
+    /** @param enemy {@code null} for guards that only stand in the middle of the room */
+    private void sendAt(Player enemy, List<Integer> guards, Location room, int reflection) {
+        if (enemy == null) {
+            guards.forEach(guard -> spawns.spawn(guard, room, reflection));
+            return;
+        }
         for (int guard : guards) {
             final Location place = new Location(
                     room.getX() + ClockBridge.random().nextInt(GUARDS_STAND_WITHIN),
                     room.getY() + ClockBridge.random().nextInt(GUARDS_STAND_WITHIN),
                     room.getZ());
-            ai.attack(spawns.spawn(guard, place, reflection), player);
+            ai.attack(spawns.spawn(guard, place, reflection), enemy);
         }
     }
 
