@@ -100,14 +100,10 @@ public class EnergyDamage extends DamageEffect {
                     * Formulas.calcGeneralTraitBonus(attacker, effected, skill.getTraitType(), true);
             final boolean ss = skill.useSoulShot() && attacker.isChargedShot(ShotType.SOULSHOTS);
             final double ssBoost = ss ? 2 : 1.0;
-            double weaponTypeBoost;
             final Weapon weapon = attacker.getActiveWeaponItem();
-            if ((weapon != null)
-                    && ((weapon.getItemType() == WeaponType.BOW) || (weapon.getItemType() == WeaponType.CROSSBOW))) {
-                weaponTypeBoost = 70;
-            } else {
-                weaponTypeBoost = 77;
-            }
+            final boolean shoots = (weapon != null)
+                    && ((weapon.getItemType() == WeaponType.BOW) || (weapon.getItemType() == WeaponType.CROSSBOW));
+            final double weaponTypeBoost = shoots ? 70 : 77;
 
             // Charges are already consumed before effects run, so add the consumed count back.
             final double energyChargesBoost = (((Charges.of(attacker) + skill.getChargeConsumeCount()) - 1) * 0.2) + 1;
@@ -133,7 +129,10 @@ public class EnergyDamage extends DamageEffect {
             damage *= damageMultiplier;
             if (effected.isPlayer()) {
                 damage *= attacker.calcStat(Stat.PVP_PHYS_SKILL_DMG, 1.0);
-                damage = attacker.calcStat(Stat.PHYSICAL_SKILL_POWER, damage);
+            }
+            damage = attacker.calcStat(Stat.PHYSICAL_SKILL_POWER, damage);
+            if (effected.isAttackable() && !shoots) {
+                damage *= attacker.calcStat(Stat.PVE_PHYSICAL_DMG, 1.0);
             }
 
             critical = (BaseStat.STR.calcBonus(attacker) * criticalChance)
