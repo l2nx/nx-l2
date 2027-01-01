@@ -384,7 +384,10 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                 return false;
             }
             final boolean buffs = skill.isContinuous() && !skill.isDebuff();
-            castAt((heals || buffs) && !(buffs && guard.isAffectedBySkill(skill.getId())) ? guard : enemy, skill);
+            if (buffs && guard.isAffectedBySkill(skill.getId())) {
+                continue;
+            }
+            castAt(heals || buffs ? guard : enemy, skill);
             return true;
         }
         return false;

@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import java.util.function.Consumer;
@@ -161,6 +162,21 @@ class SiegeGuardFightTest {
         final List<String> actual = scene.play(s -> think(s, new GuardAI(guard, s), summon));
 
         assertThat(actual).containsExactly("forget summon", "go idle");
+    }
+
+    @ParameterizedTest(name = "has the buff already: {0}")
+    @CsvSource({"false, 'stop, cast might on self'", "true, 'stop, cast bolt on enemy'"})
+    void thinkAttack_shouldBuffOnlyItself(boolean buffed, String expected) {
+        when(guard.isAffectedBySkill(4_030)).thenReturn(buffed);
+
+        final String actual = ordersOf(s -> {
+            final Skill might = s.skill("might", 600);
+            when(might.getId()).thenReturn(4_030);
+            when(might.isContinuous()).thenReturn(true);
+            s.enemyAt(600).knows(might).knows(s.skill("bolt", 600));
+        });
+
+        assertThat(actual).isEqualTo(expected);
     }
 
     @ParameterizedTest(name = "looks {0} far, hits {1} far, somebody at {2}")
