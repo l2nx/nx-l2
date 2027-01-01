@@ -9,6 +9,8 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.repository.CharacterScriptValueRepository;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.LongConsumer;
 import org.springframework.stereotype.Component;
@@ -33,7 +35,8 @@ public class AccountValues {
     }
 
     /**
-     * A loaded character may have a later one, which is not stored yet: see {@link #latest}.
+     * Takes in the characters that are loaded now: one of them may save a later value after the read and be gone before the answer. Who asks
+     * again later, or may meet a character that is loaded after the question, adds {@link #latest}.
      *
      * @param result on a later pass, 0 when no character has one; not called when the player has left meanwhile
      */
@@ -41,6 +44,8 @@ public class AccountValues {
         WorldPartition.assertOwner();
         final int handle = player.getObjectId();
         final UUID accountId = player.getAccountId();
+        final List<Player> loaded =
+                List.copyOf(WorldPartition.loadedGameAccounts().charactersOf(accountId));
         queries.run(
                 player.getCharacterId(),
                 () -> values.findLatestOfAccount(
@@ -48,7 +53,7 @@ public class AccountValues {
                 WorldPartition::offer,
                 stored -> {
                     if (World.getPlayer(handle) == player) {
-                        result.accept(stored);
+                        result.accept(latestOf(loaded, value, stored));
                     }
                 },
                 () -> {});
@@ -57,9 +62,13 @@ public class AccountValues {
     /** Also of characters without a client, such as one that keeps an offline store. */
     public long latest(Player player, CharacterValue value, long stored) {
         WorldPartition.assertOwner();
+        return latestOf(WorldPartition.loadedGameAccounts().charactersOf(player.getAccountId()), value, stored);
+    }
+
+    private static long latestOf(Collection<Player> characters, CharacterValue value, long stored) {
         long latest = stored;
-        for (Player loaded : WorldPartition.loadedGameAccounts().charactersOf(player.getAccountId())) {
-            latest = Math.max(latest, value.of(loaded));
+        for (Player character : characters) {
+            latest = Math.max(latest, value.of(character));
         }
         return latest;
     }

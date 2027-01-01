@@ -5,11 +5,15 @@
 package app.l2nx.highfive.script;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.OwnerQueries;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -18,15 +22,21 @@ import app.l2nx.highfive.repository.account.AccountHardwareRepository;
 import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
 import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.script.repository.CharacterScriptValueRepository;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -36,8 +46,8 @@ class AccountValuesTest {
     private static final CharacterValue AGAIN_AT = CharacterValue.named("AccountValuesTest", "againAt");
     private static final long OF_THE_OTHER = 500;
 
-    private final AccountValues values =
-            new AccountValues(mock(CharacterScriptValueRepository.class), mock(OwnerQueries.class));
+    private final OwnerQueries queries = mock(OwnerQueries.class);
+    private final AccountValues values = new AccountValues(mock(CharacterScriptValueRepository.class), queries);
     private final UUID account = EntityIds.next();
 
     @BeforeEach
@@ -56,6 +66,62 @@ class AccountValuesTest {
             AGAIN_AT.set(character, againAt);
         });
         return character;
+    }
+
+    @Nested
+    class FindStored {
+        private static final int ASKING = 7;
+
+        private final List<Long> results = new ArrayList<>();
+        /** Tells what is stored, as the database does on a later pass. */
+        private Consumer<Long> answer;
+
+        private MockedStatic<World> world;
+        private Player asking;
+
+        @BeforeEach
+        void setUp() {
+            doAnswer(call -> {
+                        answer = call.getArgument(3);
+                        return null;
+                    })
+                    .when(queries)
+                    .run(any(), any(), any(), any(), any());
+            asking = loaded(account, 0);
+            when(asking.getObjectId()).thenReturn(ASKING);
+            world = mockStatic(World.class);
+            world.when(() -> World.getPlayer(ASKING)).thenReturn(asking);
+        }
+
+        @AfterEach
+        void tearDown() {
+            world.close();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"100, 500", "900, 900"})
+        void result_shouldTakeInACharacterThatWasLoadedAtTheQuestionAndHasLeftSince(long stored, long expected) {
+            final Player other = loaded(account, 0);
+
+            WorldLoopExtension.runInPass(() -> values.findStored(asking, AGAIN_AT, results::add));
+            WorldLoopExtension.runInPass(() -> {
+                AGAIN_AT.set(other, OF_THE_OTHER);
+                WorldPartition.loadedGameAccounts().detach(other, account);
+            });
+            WorldLoopExtension.runInPass(() -> answer.accept(stored));
+
+            assertThat(results).containsExactly(expected);
+        }
+
+        @Test
+        void result_shouldNotBeTold_whenThePlayerHasLeftMeanwhile() {
+            WorldLoopExtension.runInPass(() -> values.findStored(asking, AGAIN_AT, results::add));
+            world.when(() -> World.getPlayer(ASKING)).thenReturn(null);
+
+            WorldLoopExtension.runInPass(() -> answer.accept(100L));
+
+            assertThat(results).isEmpty();
+        }
     }
 
     @Nested
