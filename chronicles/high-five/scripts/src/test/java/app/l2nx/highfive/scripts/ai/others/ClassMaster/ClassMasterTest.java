@@ -406,7 +406,7 @@ class ClassMasterTest {
             click("setclass " + wanted.getId());
 
             if (allowed) {
-                verifyTransferredTo(wanted, null);
+                verifyTransferredTo(wanted, terms.getOffers().getFirst());
             } else {
                 verifyNothingHappened();
             }
@@ -480,13 +480,13 @@ class ClassMasterTest {
         }
 
         @Test
-        void setClass_shouldPassNoOffer_whenTheOnlyOneHasJustRewards() {
+        void setClass_shouldTakeTheOnlyOffer_whenItHasJustRewards() {
             load(ALL_ON, offer("Gift", "SECOND_CLASS_GROUP", REWARD));
             become(PlayerClass.WARRIOR, 40);
 
             click("setclass 2");
 
-            verifyTransferredTo(PlayerClass.GLADIATOR, null);
+            verifyTransferredTo(PlayerClass.GLADIATOR, terms.getOffers().getFirst());
         }
     }
 
@@ -734,18 +734,18 @@ class ClassMasterTest {
     class PageOfTheMark {
         @ParameterizedTest(name = "{0} by {2}")
         @CsvSource({
-            "WARRIOR, GLADIATOR, setclass 2, false",
-            "WARRIOR, GLADIATOR, setclass 2 0, true",
-            "GLADIATOR, DUELIST, thirdclass, true"
+            "WARRIOR, GLADIATOR, setclass 2",
+            "WARRIOR, GLADIATOR, setclass 2 0",
+            "GLADIATOR, DUELIST, thirdclass"
         })
         void link_shouldCloseTheTutorial_andTransferWithoutAnNpc(
-                PlayerClass playerClass, PlayerClass wanted, String event, boolean withTheOffer) {
+                PlayerClass playerClass, PlayerClass wanted, String event) {
             become(playerClass, 80);
 
             players.click(player, event);
 
             verify(player.getPort()).emit(TutorialClosed.INSTANCE);
-            verifyTransferredTo(wanted, withTheOffer ? terms.getOffers().getFirst() : null);
+            verifyTransferredTo(wanted, terms.getOffers().getFirst());
             assertThat(onlyPage().getNpcHandle()).isZero();
         }
 

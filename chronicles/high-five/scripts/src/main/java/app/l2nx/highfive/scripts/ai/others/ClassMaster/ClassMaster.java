@@ -306,17 +306,7 @@ public final class ClassMaster implements Script {
     private void takeTheThirdClass(Player player, Window window) {
         final PlayerClass own = player.getPlayerClass();
         if ((own.level() == THIRD_GROUP) && (player.getLevel() >= THIRD_TRANSFER_LEVEL)) {
-            own.getNextClasses().stream().findFirst().ifPresent(next -> {
-                if (terms.letsChoose(own)) {
-                    showTheOffers(player, window, next);
-                } else {
-                    transfer(
-                            player,
-                            window,
-                            next,
-                            terms.offersFor(own).stream().findFirst().orElse(null));
-                }
-            });
+            own.getNextClasses().stream().findFirst().ifPresent(next -> chooseOrTransfer(player, window, next));
         } else {
             window.open((own.level() == FOURTH_GROUP) ? THIRD_TRANSFER_DONE : "test_server_helper024.html");
         }
@@ -327,10 +317,19 @@ public final class ClassMaster implements Script {
             return;
         }
 
-        if (terms.letsChoose(wanted.getParent())) {
+        chooseOrTransfer(player, window, wanted);
+    }
+
+    private void chooseOrTransfer(Player player, Window window, PlayerClass wanted) {
+        final PlayerClass from = wanted.getParent();
+        if (terms.letsChoose(from)) {
             showTheOffers(player, window, wanted);
         } else {
-            transfer(player, window, wanted, null);
+            transfer(
+                    player,
+                    window,
+                    wanted,
+                    terms.offersFor(from).stream().findFirst().orElse(null));
         }
     }
 
