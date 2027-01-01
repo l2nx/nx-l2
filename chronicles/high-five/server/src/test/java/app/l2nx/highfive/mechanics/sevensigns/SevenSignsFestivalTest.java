@@ -62,6 +62,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -124,6 +125,7 @@ class SevenSignsFestivalTest {
     @BeforeEach
     void startFestival() {
         items.template(Inventory.ANCIENT_ADENA_ID, "is_stackable", true);
+        when(signs.isCompetitionPeriod()).thenReturn(true);
         when(signs.getMilliToPeriodChange()).thenReturn(Long.MAX_VALUE);
         sevenSigns = mockStatic(SevenSigns.class);
         sevenSigns.when(SevenSigns::getInstance).thenReturn(signs);
@@ -955,6 +957,91 @@ class SevenSignsFestivalTest {
 
             at(retry);
             assertThat(initialized()).isTrue();
+        }
+
+        @Test
+        void cycle_shouldEndWithTheCompetition_whenItWaitsForASignup() {
+            final long retry = start() + MANAGER_START + CYCLE;
+            at(retry - 1);
+
+            WorldLoopExtension.runInPass(
+                    () -> festival.getFestivalManagerSchedule().cancel(false));
+            when(signs.isCompetitionPeriod()).thenReturn(false);
+            at(retry);
+            when(signs.isCompetitionPeriod()).thenReturn(true);
+            signUp();
+            at(retry + CYCLE - SIGNUP);
+
+            assertThat(initialized()).as("in the next competition").isFalse();
+        }
+
+        @Test
+        void startFestivalManager_shouldEndTheManagerBefore() {
+            start();
+            final ScheduledFuture<?> before = festival.managerScheduledTask;
+
+            start();
+
+            assertThat(before.isCancelled()).isTrue();
+        }
+    }
+
+    @Nested
+    class NextFestivalFits {
+        private static final long FIRST_FESTIVAL = MANAGER_START + SIGNUP;
+        private static final long SECOND_FESTIVAL = FIRST_FESTIVAL + CYCLE - SIGNUP;
+
+        @ParameterizedTest
+        @CsvSource({"0, true", "-1, false"})
+        void nextFestivalFits_shouldAskWhetherTheFestivalEndsWithinTheCompetition(long spare, boolean expected) {
+            start();
+            competitionEndsIn(FIRST_FESTIVAL + LENGTH + spare);
+
+            assertThat(nextFestivalFits()).isEqualTo(expected);
+        }
+
+        @Test
+        void nextFestivalFits_shouldBeFalse_outsideTheCompetition() {
+            start();
+            when(signs.isCompetitionPeriod()).thenReturn(false);
+
+            assertThat(nextFestivalFits()).isFalse();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"0, true", "-1, false"})
+        void cycle_shouldStartTheSecondFestival_onlyWhenItFits(long spare, boolean expected) {
+            final long started = start();
+            competitionEndsIn(SECOND_FESTIVAL + LENGTH + spare);
+            at(started + FIRST_FESTIVAL + 1);
+
+            signUp();
+            at(started + SECOND_FESTIVAL);
+
+            assertThat(initialized()).isEqualTo(expected);
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "0, The next festival will begin in 22 minute(s).",
+            "-1, Festivals will resume in the next period of competition."
+        })
+        void getTimeToNextFestivalStr_shouldNameTheMinutes_onlyWhenAFestivalFits(long spare, String expected) {
+            start();
+            competitionEndsIn(FIRST_FESTIVAL + LENGTH + spare);
+
+            assertThat(WorldLoopExtension.<String>callInPass(festival::getTimeToNextFestivalStr))
+                    .contains(expected);
+        }
+
+        private void competitionEndsIn(long millis) {
+            final long end = now + millis;
+            when(signs.getMilliToPeriodChange())
+                    .thenAnswer(_ -> end - WorldPartition.loop().gameNow());
+        }
+
+        private boolean nextFestivalFits() {
+            return WorldLoopExtension.callInPass(festival::nextFestivalFits);
         }
     }
 

@@ -323,8 +323,7 @@ public class Festival implements IBypassHandler {
 
     /** Whether the player may enter a party for the next festival; the page of the guide says why not. */
     private static boolean maySignUp(Player player, FestivalGuide npc) {
-        // Check if the festival period is active, if not then don't allow registration.
-        if (SevenSigns.getInstance().isSealValidationPeriod()) {
+        if (!SevenSignsFestival.getInstance().nextFestivalFits()) {
             npc.showChatWindow(player, 2, "a", false);
             return false;
         }

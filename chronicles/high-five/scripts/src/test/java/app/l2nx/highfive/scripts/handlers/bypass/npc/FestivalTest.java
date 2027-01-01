@@ -75,6 +75,7 @@ class FestivalTest {
         when(guide.getFestivalOracle()).thenReturn(SevenSigns.CABAL_DUSK);
         when(guide.getFestivalType()).thenReturn(ROOM);
         when(guide.getStoneCount(SevenSigns.SEAL_STONE_BLUE_ID)).thenReturn(PRICE);
+        when(festival.nextFestivalFits()).thenReturn(true);
         when(festival.getParticipants(SevenSigns.CABAL_DUSK, ROOM)).thenReturn(null);
         when(party.isLeader(leader)).thenReturn(true);
         when(party.getMemberCount()).thenReturn(members.size());
@@ -149,11 +150,31 @@ class FestivalTest {
         }
 
         @ParameterizedTest
+        @ValueSource(strings = {PARTICIPATE, PAY_IN_BLUE})
+        void onCommand_shouldShowPage2a_whenNoFestivalFitsIntoTheCompetition(String command) {
+            when(festival.nextFestivalFits()).thenReturn(false);
+
+            press(command);
+
+            verify(guide).showChatWindow(leader, 2, "a", false);
+            verifyNothingSignedUp();
+        }
+
+        @ParameterizedTest
         @ValueSource(strings = {"festival_2g.htm", "festival_2h.htm"})
         void page_shouldLeadBackToTheGuide(String page) {
             assertThat(Path.of("data/html/seven_signs/festival", page))
                     .content()
                     .contains("<a action=\"bypass npc_%objectId%_Chat 0\">Go back</a>");
+        }
+
+        /** It is shown during the seal validation, and before it when the competition is about to end. */
+        @Test
+        void page2a_shouldNameNeitherTheSealNorTheNextWeek() {
+            assertThat(Path.of("data/html/seven_signs/festival/festival_2a.htm"))
+                    .content()
+                    .contains("when the next <font color=\"LEVEL\">period of competition</font> begins")
+                    .doesNotContain("seal is in effect", "next week");
         }
 
         private void thePlaceIsOf(int handle) {

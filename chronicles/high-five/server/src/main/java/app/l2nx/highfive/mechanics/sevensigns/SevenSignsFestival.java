@@ -49,7 +49,6 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.identity.CharacterRowHolder;
@@ -752,6 +751,18 @@ public class SevenSignsFestival implements CharacterRowHolder {
         return festivalInProgress;
     }
 
+    /** Whether the festival that parties sign up for now ends before the competition does. */
+    public boolean nextFestivalFits() {
+        WorldPartition.assertOwner();
+        final SevenSigns signs = SevenSigns.getInstance();
+        if (!signs.isCompetitionPeriod()) {
+            return false;
+        }
+        final long untilItEnds = (nextFestivalStart - ClockBridge.gameMillis())
+                + managerInstance.times.length().toMillis();
+        return untilItEnds <= signs.getMilliToPeriodChange();
+    }
+
     // TODO: callers receive the bean through their constructor (#41).
     public static SevenSignsFestival getInstance() {
         WorldPartition.assertOwner();
@@ -861,6 +872,10 @@ public class SevenSignsFestival implements CharacterRowHolder {
         // Start the Festival Manager for the first time after the server has started
         // at the specified time, then invoke it automatically after every cycle.
         final SevenSignsSettings.Festival times = GameSettings.SEVEN_SIGNS.get().festival();
+        if (managerScheduledTask != null) {
+            // After a start of the server outside the competition there is one that has waited for it.
+            managerScheduledTask.cancel(false);
+        }
         managerInstance = new FestivalManager(times);
         setNextFestivalStart(times.firstAfter().plus(times.signup()));
         managerScheduledTask = WorldPartition.loop()
@@ -1120,6 +1135,10 @@ public class SevenSignsFestival implements CharacterRowHolder {
             return "<font color=\"FF0000\">This is the Seal Validation period. Festivals will resume next week.</font>";
         }
 
+        if (!nextFestivalFits()) {
+            return "<font color=\"FF0000\">Festivals will resume in the next period of competition.</font>";
+        }
+
         return "<font color=\"FF0000\">The next festival will begin in " + getMinsToNextFestival()
                 + " minute(s).</font>";
     }
@@ -1267,14 +1286,6 @@ public class SevenSignsFestival implements CharacterRowHolder {
             }
 
             putParticipants(oracle, festivalId, staying);
-
-            // Check on disconnect if min player in party
-            if ((festivalParty != null)
-                    && (festivalParty.getMemberCount()
-                            < GameSettings.SEVEN_SIGNS.get().festival().minParty())) {
-                updateParticipants(player, null); // under minimum count
-                festivalParty.removePartyMember(player, PartyMessageType.EXPELLED);
-            }
         }
     }
 
@@ -1594,17 +1605,11 @@ public class SevenSignsFestival implements CharacterRowHolder {
         }
 
         private void startCycle() {
-            // The manager shouldn't be running if Seal Validation is in effect.
-            if (SevenSigns.getInstance().isSealValidationPeriod()) {
+            if (!nextFestivalFits()) {
                 return;
             }
 
-            // If the next period is due to start before the end of this
-            // festival cycle, then don't run it.
-            if (SevenSigns.getInstance().getMilliToPeriodChange()
-                    < times.cycle().toMillis()) {
-                return;
-            } else if (getMinsToNextFestival() == 2) {
+            if (getMinsToNextFestival() == 2) {
                 sendMessageToAll(NpcStringId.THE_MAIN_EVENT_WILL_START_IN_2_MINUTES_PLEASE_REGISTER_NOW);
             }
 
@@ -1629,6 +1634,11 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
         // Start only if participants signed up
         private void awaitParticipants() {
+            if (!nextFestivalFits()) {
+                endCycle();
+                return;
+            }
+
             if (duskFestivalParticipants.isEmpty() && dawnFestivalParticipants.isEmpty()) {
                 setNextCycleStart(times.cycle());
                 setNextFestivalStart(times.cycle().minus(times.signup()));
