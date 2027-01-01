@@ -17,6 +17,8 @@ import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
@@ -28,6 +30,8 @@ import lombok.RequiredArgsConstructor;
 /** Sounds and pictures for everybody of an audience. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class Scene {
+    private static final int PARTY = 9;
+
     private final Supplier<Collection<Player>> audience;
 
     /** Where the camera stands, see {@link CameraMoved}. */
@@ -49,9 +53,17 @@ public final class Scene {
                 .build());
     }
 
-    /** Of the client itself; whoever sees it can do nothing until its end. */
+    /**
+     * Of the client itself; whoever sees it can do nothing until its end. For up to a party it has begun when this returns, for more it
+     * starts in turns, and some moments later while another crowd moves.
+     */
     public void movie(Movie movie) {
-        List.copyOf(audience.get()).forEach(player -> Movies.play(player, movie));
+        final List<Player> viewers = List.copyOf(audience.get());
+        if (viewers.size() <= PARTY) {
+            viewers.forEach(viewer -> Movies.play(viewer, movie));
+        } else {
+            viewers.forEach(viewer -> MassWork.run(Kind.CROWD, viewer, () -> Movies.play(viewer, movie)));
+        }
     }
 
     public void camera(CameraMoved picture) {
