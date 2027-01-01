@@ -462,10 +462,12 @@ public class IceQueensCastleBattle extends InstanceScript {
                     }
                     case "FINISH_STAGE": {
                         world.getNpc(SUPP_JINIA).deleteMe();
-                        freya.teleToLocation(FREYA_CORPSE, freya.getInstanceId(), 0);
-                        world.getNpc(SUPP_KEGOR)
-                                .teleToLocation(
-                                        KEGOR_FINISH, world.getNpc(SUPP_KEGOR).getInstanceId(), 0);
+                        // A talk with him right after the film has sent both away.
+                        final Npc kegor = world.getNpc(SUPP_KEGOR);
+                        if (kegor != null) {
+                            freya.teleToLocation(FREYA_CORPSE, freya.getInstanceId(), 0);
+                            kegor.teleToLocation(KEGOR_FINISH, kegor.getInstanceId(), 0);
+                        }
                         break;
                     }
                     case "START_SPAWN": {
