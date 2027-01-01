@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetData.PetSkillLearn;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -58,6 +59,8 @@ public class BabyPet extends Pet {
     protected SkillHolder minorHeal = null;
     protected SkillHolder recharge = null;
 
+    private int levelOfSkills;
+
     private ScheduledFuture<?> castTask;
 
     protected boolean inSupportMode = true;
@@ -82,54 +85,55 @@ public class BabyPet extends Pet {
         WorldPartition.assertOwner();
         super.onSpawn();
 
+        learnSkills();
+        startCastTask();
+    }
+
+    private void learnSkills() {
         buffs = null;
-        double healPower = 0;
-        for (PetSkillLearn psl : PetDataTable.getInstance().getPetData(getId()).getAvailableSkills()) {
-            final int id = psl.getSkillId();
-            final int level = PetDataTable.getInstance().getPetData(getId()).getAvailableLevel(id, getLevel());
-            if (level == 0) {
+        majorHeal = null;
+        minorHeal = null;
+        recharge = null;
+        levelOfSkills = getLevel();
+
+        final PetData data = PetDataTable.getInstance().getPetData(getId());
+        for (PetSkillLearn learned : data.getAvailableSkills()) {
+            final int id = learned.getSkillId();
+            final int level = data.getAvailableLevel(id, levelOfSkills);
+            if ((level == 0) || (id == BUFF_CONTROL) || (id == AWAKENING)) {
                 continue;
             }
 
             final Skill skill = SkillData.getInstance().getSkill(id, level);
-            if (skill == null) {
-                continue;
-            }
-
-            if ((skill.getId() == BUFF_CONTROL) || (skill.getId() == AWAKENING)) {
-                continue;
-            }
-
-            if (skill.hasEffectType(EffectType.MANAHEAL_BY_LEVEL)) {
-                recharge = new SkillHolder(skill);
-                continue;
-            }
-
-            if (skill.hasEffectType(EffectType.HEAL)) {
-                if (healPower == 0) {
-                    majorHeal = new SkillHolder(skill);
-                    minorHeal = majorHeal;
-                    healPower = skill.getPower();
-                } else {
-                    if (skill.getPower() > healPower) {
-                        majorHeal = new SkillHolder(skill);
-                    } else {
-                        minorHeal = new SkillHolder(skill);
-                    }
-                }
-                continue;
-            }
-
-            if (isCastByItself(skill)) {
-                if (buffs == null) {
-                    buffs = new ArrayList<>();
-                }
-
-                buffs.add(new SkillHolder(skill));
+            if (skill != null) {
+                learn(skill);
             }
         }
+    }
 
-        startCastTask();
+    private void learn(Skill skill) {
+        if (skill.hasEffectType(EffectType.MANAHEAL_BY_LEVEL)) {
+            recharge = new SkillHolder(skill);
+        } else if (skill.hasEffectType(EffectType.HEAL)) {
+            learnHeal(new SkillHolder(skill));
+        } else if (isCastByItself(skill)) {
+            if (buffs == null) {
+                buffs = new ArrayList<>();
+            }
+
+            buffs.add(new SkillHolder(skill));
+        }
+    }
+
+    private void learnHeal(SkillHolder heal) {
+        if (majorHeal == null) {
+            majorHeal = heal;
+            minorHeal = heal;
+        } else if (heal.getSkill().getPower() > minorHeal.getSkill().getPower()) {
+            majorHeal = heal;
+        } else {
+            minorHeal = heal;
+        }
     }
 
     // Only the owner is looked at for what is missing: a buff of the pet itself would be cast without end. That and one
@@ -199,6 +203,10 @@ public class BabyPet extends Pet {
         }
     }
 
+    private boolean hasMpFor(Skill skill) {
+        return getCurrentMp() >= (getStat().getMpConsume(skill) + getStat().getMpInitialConsume(skill));
+    }
+
     protected void castSkill(Skill skill) {
         // A cast cancels follow/move; snapshot the follow status to restore it below.
         final boolean previousFollowStatus = getFollowStatus();
@@ -208,11 +216,11 @@ public class BabyPet extends Pet {
         }
 
         setTarget(getOwner());
-        useMagic(skill, false, false);
-
-        final MessageShownBuilder msg = MessageShown.builder(MessageKey.YOUR_PET_USES_S1);
-        msg.skill(skill.getId(), skill.getLevel());
-        tell(msg.build());
+        if (useMagic(skill, false, false)) {
+            final MessageShownBuilder msg = MessageShown.builder(MessageKey.YOUR_PET_USES_S1);
+            msg.skill(skill.getId(), skill.getLevel());
+            tell(msg.build());
+        }
 
         // useMagic flips the follow status only if the cast really starts; revert it, or the
         // timer tick would abort an attack the pet was ordered to make.
@@ -247,6 +255,10 @@ public class BabyPet extends Pet {
                 return;
             }
 
+            if (baby.getLevel() != baby.levelOfSkills) {
+                baby.learnSkills();
+            }
+
             Skill skill = null;
             if (majorHeal != null) {
                 final double hpPercent = owner.getCurrentHp() / owner.getMaxHp();
@@ -255,7 +267,7 @@ public class BabyPet extends Pet {
                     skill = majorHeal.getSkill();
                     if (!baby.isSkillDisabled(skill)
                             && (ClockBridge.random().nextInt(100) <= 75)
-                            && (baby.getCurrentMp() >= skill.getMpConsume())) {
+                            && baby.hasMpFor(skill)) {
                         castSkill(skill);
                         return;
                     }
@@ -264,7 +276,7 @@ public class BabyPet extends Pet {
                     skill = minorHeal.getSkill();
                     if (!baby.isSkillDisabled(skill)
                             && (ClockBridge.random().nextInt(100) <= 25)
-                            && (baby.getCurrentMp() >= skill.getMpConsume())) {
+                            && baby.hasMpFor(skill)) {
                         castSkill(skill);
                         return;
                     }
@@ -279,7 +291,7 @@ public class BabyPet extends Pet {
                             continue;
                         }
 
-                        if (baby.getCurrentMp() < skill.getMpConsume()) {
+                        if (!baby.hasMpFor(skill)) {
                             continue;
                         }
 
@@ -312,7 +324,7 @@ public class BabyPet extends Pet {
                     && ((owner.getCurrentMp() / owner.getMaxMp()) < 0.6)
                     && (ClockBridge.random().nextInt(100) <= 60)) {
                 skill = recharge.getSkill();
-                if (!baby.isSkillDisabled(skill) && (baby.getCurrentMp() >= skill.getMpConsume())) {
+                if (!baby.isSkillDisabled(skill) && baby.hasMpFor(skill)) {
                     castSkill(skill);
                 }
             }
