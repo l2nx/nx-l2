@@ -60,6 +60,11 @@ public class RegionBoard implements IWriteBoardHandler {
     // @formatter:on
     private static final String[] COMMANDS = {"_bbsloc"};
 
+    /** The one town with clan halls and no castle of its own. */
+    private static final String GLUDIN = "Gludin";
+
+    private static final String CASTLE_OF_GLUDIN = "Gludio";
+
     @Override
     public String[] getCommandList() {
         return COMMANDS;
@@ -89,7 +94,7 @@ public class RegionBoard implements IWriteBoardHandler {
                         .replace(
                                 "%region_owning_clan_alliance%",
                                 ((clan != null) && (clan.getAllyName() != null) ? clan.getAllyName() : "None"))
-                        .replace("%region_tax_rate%", (castle.getTaxRate() * 100) + "%");
+                        .replace("%region_tax_rate%", castle.getTaxPercent() + "%");
                 sb.append(link);
             }
 
@@ -97,8 +102,6 @@ public class RegionBoard implements IWriteBoardHandler {
             html = html.replace("%region_list%", sb.toString());
             CommunityBoardHandler.separateAndSend(html, player);
         } else if (command.startsWith("_bbsloc;")) {
-            CommunityBoardHandler.getInstance().addBypass(player, "Region>", command);
-
             final String id = command.replace("_bbsloc;", "");
             if (!StringUtils.isNumeric(id)) {
                 log.warn("{} sent an invalid region bypass {}!", player, command);
@@ -113,10 +116,11 @@ public class RegionBoard implements IWriteBoardHandler {
             }
 
             final Castle castle = castles.get(regionId);
+            CommunityBoardHandler.getInstance().addBypass(player, "Region> " + castle.getName(), command);
             final Clan clan = ClanTable.getInstance().getClan(castle.getOwnerId());
             String html = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/region_show.html");
             html = html.replace("%regionName%", castle.getName())
-                    .replace("%tax%", (castle.getTaxRate() * 100) + "%")
+                    .replace("%tax%", castle.getTaxPercent() + "%")
                     .replace("%lord%", clan != null ? Objects.toString(clan.getLeaderName(), "") : "NPC")
                     .replace(
                             "%clanName%",
@@ -138,7 +142,7 @@ public class RegionBoard implements IWriteBoardHandler {
                     "<br><br><table width=610 bgcolor=A7A19A><tr><td width=5></td><td width=200>Clan Hall Name</td><td"
                             + " width=200>Owning Clan</td><td width=200>Clan Leader Name</td><td"
                             + " width=5></td></tr></table><br1>");
-            final List<AuctionableHall> clanHalls = getClanHallsByLocation(castle.getName());
+            final List<AuctionableHall> clanHalls = getClanHallsOf(castle.getName());
             if (clanHalls.isEmpty()) {
                 hallsList.append("<table width=610><tr><td align=\"left\">There are no clan halls in this"
                         + " region.</td></tr></table>");
@@ -168,10 +172,11 @@ public class RegionBoard implements IWriteBoardHandler {
         return true;
     }
 
-    private static List<AuctionableHall> getClanHallsByLocation(String location) {
+    private static List<AuctionableHall> getClanHallsOf(String castle) {
         final List<AuctionableHall> clanHalls = new ArrayList<>();
         for (AuctionableHall hall : ClanHallTable.getInstance().getAllAuctionableClanHalls()) {
-            if (hall.getLocation().equalsIgnoreCase(location)) {
+            final String town = hall.getLocation();
+            if (castle.equalsIgnoreCase(GLUDIN.equalsIgnoreCase(town) ? CASTLE_OF_GLUDIN : town)) {
                 clanHalls.add(hall);
             }
         }
