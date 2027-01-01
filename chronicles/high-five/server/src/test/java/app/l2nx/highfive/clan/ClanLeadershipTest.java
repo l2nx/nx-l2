@@ -60,7 +60,6 @@ import org.mockito.MockedStatic;
 class ClanLeadershipTest {
     private static final int ANN = 1;
     private static final int BOB = 2;
-    private static final int SIEGE_LEVEL = 5;
 
     private final ChangedSetting<ClanSettings> atOnce =
             ChangedSetting.of(GameSettings.CLAN, "new-leader-at-once=false");
@@ -81,8 +80,7 @@ class ClanLeadershipTest {
         when(bob.getClan()).thenReturn(clan);
         when(clan.getLeaderId()).thenReturn(ANN);
         when(clan.getLeaderPlayer()).thenReturn(ann);
-        when(clan.getLevel()).thenReturn(SIEGE_LEVEL);
-        when(sieges.getSiegeClanMinLevel()).thenReturn(SIEGE_LEVEL);
+        when(sieges.hasSiegeSkills(clan)).thenReturn(true);
         final HtmCache cache = mock(HtmCache.class);
         when(cache.getHtm(any(), anyString())).thenAnswer(call -> call.getArgument(1));
         open(HtmCache.class).when(HtmCache::getInstance).thenReturn(cache);
@@ -310,7 +308,7 @@ class ClanLeadershipTest {
 
         @Test
         void change_shouldMoveNoSkillsOfASiege_whenTheClanIsTooSmallForOne() {
-            when(clan.getLevel()).thenReturn(SIEGE_LEVEL - 1);
+            when(sieges.hasSiegeSkills(clan)).thenReturn(false);
             when(bob.isClanLeader()).thenReturn(true);
 
             change();

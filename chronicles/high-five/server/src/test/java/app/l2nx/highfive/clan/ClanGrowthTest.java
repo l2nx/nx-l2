@@ -10,6 +10,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,6 +25,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.SiegeManager;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -152,6 +154,27 @@ class ClanGrowthTest {
         when(clan.getMembersCount()).thenReturn(Integer.MAX_VALUE);
 
         assertThat(raise()).isEqualTo(owner);
+    }
+
+    @ParameterizedTest(name = "level {0}: siege skills {1}, reputation {2}")
+    @CsvSource({"3, false, false", "4, true, false", "5, true, true"})
+    void changeLevel_shouldBringTheSiegeSkillsToTheLeader_beforeTheClanGathersReputation(
+            int level, boolean skills, boolean reputation) {
+        when(clan.getLeaderPlayer()).thenReturn(leader);
+        final SiegeManager sieges = mock(SiegeManager.class);
+        doAnswer(_ -> when(sieges.hasSiegeSkills(clan)).thenReturn(skills))
+                .when(clan)
+                .setLevel(level);
+
+        try (MockedStatic<SiegeManager> siegeManager = mockStatic(SiegeManager.class)) {
+            siegeManager.when(SiegeManager::getInstance).thenReturn(sieges);
+            WorldLoopExtension.runInPass(() -> ClanGrowth.changeLevel(clan, level));
+        }
+
+        verify(sieges, times(skills ? 1 : 0)).addSiegeSkills(leader);
+        verify(sieges, times(skills ? 0 : 1)).removeSiegeSkills(leader);
+        verify(leader, times(reputation ? 1 : 0))
+                .tell(MessageKey.NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
     }
 
     @Test

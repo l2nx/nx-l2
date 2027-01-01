@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.clan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +20,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
+import app.l2nx.highfive.siege.SiegeManager;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -104,6 +108,26 @@ class ClanMemberTest {
             });
 
             assertThat(actual).containsExactly("Renamed", 52, Race.HUMAN.ordinal(), false);
+        }
+    }
+
+    @Nested
+    class SiegeSkills {
+        @ParameterizedTest(name = "leads the clan: {0}, which may fight in a siege: {1}")
+        @CsvSource({"true, true, 1", "true, false, 0", "false, true, 0"})
+        void setPlayer_shouldGiveTheSiegeSkills_onlyToTheLeaderOfAClanThatMayFight(
+                boolean leads, boolean mayFight, int given) {
+            final Player player = player("Renamed", 52);
+            when(player.isClanLeader()).thenReturn(leads);
+            final SiegeManager sieges = mock(SiegeManager.class);
+            when(sieges.hasSiegeSkills(clan)).thenReturn(mayFight);
+
+            try (MockedStatic<SiegeManager> siegeManager = mockStatic(SiegeManager.class)) {
+                siegeManager.when(SiegeManager::getInstance).thenReturn(sieges);
+                WorldLoopExtension.runInPass(() -> member.setPlayer(player));
+            }
+
+            verify(sieges, times(given)).addSiegeSkills(player);
         }
     }
 

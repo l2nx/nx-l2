@@ -119,8 +119,11 @@ public class ClanMember {
 
         if (player != null) {
             ClanSkillGrants.give(player);
-            if ((clan.getLevel() > 3) && player.isClanLeader()) {
-                SiegeManager.getInstance().addSiegeSkills(player);
+            if (player.isClanLeader()) {
+                final SiegeManager sieges = SiegeManager.getInstance();
+                if (sieges.hasSiegeSkills(clan)) {
+                    sieges.addSiegeSkills(player);
+                }
             }
         }
 

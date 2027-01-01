@@ -113,12 +113,15 @@ public final class ClanGrowth {
 
         final Player leader = clan.getLeaderPlayer();
         if (leader != null) {
+            final SiegeManager sieges = SiegeManager.getInstance();
+            if (sieges.hasSiegeSkills(clan)) {
+                sieges.addSiegeSkills(leader);
+            } else {
+                sieges.removeSiegeSkills(leader);
+            }
             if (level > 4) {
-                SiegeManager.getInstance().addSiegeSkills(leader);
                 leader.tell(
                         MessageKey.NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
-            } else {
-                SiegeManager.getInstance().removeSiegeSkills(leader);
             }
         }
 

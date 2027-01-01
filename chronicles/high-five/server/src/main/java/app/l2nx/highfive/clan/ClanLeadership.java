@@ -138,8 +138,9 @@ public final class ClanLeadership {
             if (inTheGame.isFlying()) {
                 Mounts.dismount(inTheGame);
             }
-            if (hasSiegeSkills(clan)) {
-                SiegeManager.getInstance().removeSiegeSkills(inTheGame);
+            final SiegeManager sieges = SiegeManager.getInstance();
+            if (sieges.hasSiegeSkills(clan)) {
+                sieges.removeSiegeSkills(inTheGame);
             }
         }
 
@@ -161,10 +162,6 @@ public final class ClanLeadership {
                 former == null ? null : former.getName());
     }
 
-    private static boolean hasSiegeSkills(Clan clan) {
-        return clan.getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel();
-    }
-
     private static void lost(Player former) {
         ClanSkillGrants.refresh(former);
         former.broadcastUserInfo();
@@ -175,8 +172,9 @@ public final class ClanLeadership {
     private static void taken(Player leader) {
         if (leader.isClanLeader()) {
             ClanSkillGrants.refresh(leader);
-            if (hasSiegeSkills(leader.getClan())) {
-                SiegeManager.getInstance().addSiegeSkills(leader);
+            final SiegeManager sieges = SiegeManager.getInstance();
+            if (sieges.hasSiegeSkills(leader.getClan())) {
+                sieges.addSiegeSkills(leader);
             }
             leader.broadcastUserInfo();
             RelationUpdates.changedToViewers(leader);

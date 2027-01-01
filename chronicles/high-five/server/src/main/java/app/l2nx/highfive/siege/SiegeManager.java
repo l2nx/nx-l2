@@ -129,6 +129,17 @@ public class SiegeManager {
                                 Ranks.isNoble(character), character.getClan().getCastleId() > 0)));
     }
 
+    /** Its leader has them from the level on at which a clan may fight in a siege of any kind. */
+    public boolean hasSiegeSkills(Clan clan) {
+        WorldPartition.assertOwner();
+        final int lowest = Math.min(
+                settings.minClanLevel(),
+                Math.min(
+                        GameSettings.FORT_SIEGE.get().minClanLevel(),
+                        GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()));
+        return clan.getLevel() >= lowest;
+    }
+
     public boolean checkIsRegistered(Clan clan, int castleid) {
         WorldPartition.assertOwner();
         if (clan == null) {
