@@ -159,66 +159,53 @@ public class Auctioneer extends Npc {
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("bidding")) {
-                if (val == null) {
+                final ClanHallAuction a = ClanHallAuctionManager.getInstance().getAuction(NumberUtils.toInt(val));
+                if (a == null) {
+                    player.tell(ServerText.INVALID_AUCTION);
                     return;
                 }
 
-                try {
-                    final int auctionId = Integer.parseInt(val);
-
-                    final String filename = "data/html/auction/AgitAuctionInfo.htm";
-                    final ClanHallAuction a =
-                            ClanHallAuctionManager.getInstance().getAuction(auctionId);
-
-                    final HtmlDialog html = new HtmlDialog(getObjectId());
-                    html.setFile(player, filename);
-                    if (a != null) {
-                        html.replace("%AGIT_NAME%", a.getItemName());
-                        html.replace("%OWNER_PLEDGE_NAME%", a.getSellerClanName());
-                        html.replace("%OWNER_PLEDGE_MASTER%", a.getSellerName());
-                        html.replace(
-                                "%AGIT_SIZE%",
-                                String.valueOf(ClanHallTable.getInstance()
-                                                .getAuctionableHallById(a.getItemId())
-                                                .getGrade()
-                                        * 10));
-                        html.replace(
-                                "%AGIT_LEASE%",
-                                String.valueOf(ClanHallTable.getInstance()
+                final HtmlDialog html = new HtmlDialog(getObjectId());
+                html.setFile(player, "data/html/auction/AgitAuctionInfo.htm");
+                html.replace("%AGIT_NAME%", a.getItemName());
+                html.replace("%OWNER_PLEDGE_NAME%", a.getSellerClanName());
+                html.replace("%OWNER_PLEDGE_MASTER%", a.getSellerName());
+                html.replace(
+                        "%AGIT_SIZE%",
+                        String.valueOf(ClanHallTable.getInstance()
                                         .getAuctionableHallById(a.getItemId())
-                                        .getLease()));
-                        html.replace(
-                                "%AGIT_LOCATION%",
-                                ClanHallTable.getInstance()
-                                        .getAuctionableHallById(a.getItemId())
-                                        .getLocation());
-                        html.replace(
-                                "%AGIT_AUCTION_END%",
-                                Instant.ofEpochMilli(a.getEndDate())
-                                        .atZone(ClockBridge.wallClock().getZone())
-                                        .format(DATE_FORMAT));
-                        html.replace(
-                                "%AGIT_AUCTION_REMAIN%",
-                                ((a.getEndDate() - ClockBridge.wallMillis()) / 3600000) + " hours "
-                                        + (((a.getEndDate() - ClockBridge.wallMillis()) / 60000) % 60) + " minutes");
-                        html.replace("%AGIT_AUCTION_MINBID%", String.valueOf(a.getStartingBid()));
-                        html.replace("%AGIT_AUCTION_COUNT%", String.valueOf(a.getBidderCount()));
-                        html.replace(
-                                "%AGIT_AUCTION_DESC%",
-                                ClanHallTable.getInstance()
-                                        .getAuctionableHallById(a.getItemId())
-                                        .getDesc());
-                        html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_list");
-                        html.replace("%AGIT_LINK_BIDLIST%", "bypass -h npc_" + getObjectId() + "_bidlist " + a.getId());
-                        html.replace("%AGIT_LINK_RE%", "bypass -h npc_" + getObjectId() + "_bid1 " + a.getId());
-                    } else {
-                        log.warn("Auctioneer Auction null for AuctionId : {}", auctionId);
-                    }
-
-                    player.showHtml(html);
-                } catch (Exception e) {
-                    player.tell(ServerText.INVALID_AUCTION);
-                }
+                                        .getGrade()
+                                * 10));
+                html.replace(
+                        "%AGIT_LEASE%",
+                        String.valueOf(ClanHallTable.getInstance()
+                                .getAuctionableHallById(a.getItemId())
+                                .getLease()));
+                html.replace(
+                        "%AGIT_LOCATION%",
+                        ClanHallTable.getInstance()
+                                .getAuctionableHallById(a.getItemId())
+                                .getLocation());
+                html.replace(
+                        "%AGIT_AUCTION_END%",
+                        Instant.ofEpochMilli(a.getEndDate())
+                                .atZone(ClockBridge.wallClock().getZone())
+                                .format(DATE_FORMAT));
+                html.replace(
+                        "%AGIT_AUCTION_REMAIN%",
+                        ((a.getEndDate() - ClockBridge.wallMillis()) / 3600000) + " hours "
+                                + (((a.getEndDate() - ClockBridge.wallMillis()) / 60000) % 60) + " minutes");
+                html.replace("%AGIT_AUCTION_MINBID%", String.valueOf(a.getStartingBid()));
+                html.replace("%AGIT_AUCTION_COUNT%", String.valueOf(a.getBidderCount()));
+                html.replace(
+                        "%AGIT_AUCTION_DESC%",
+                        ClanHallTable.getInstance()
+                                .getAuctionableHallById(a.getItemId())
+                                .getDesc());
+                html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_list");
+                html.replace("%AGIT_LINK_BIDLIST%", "bypass -h npc_" + getObjectId() + "_bidlist " + a.getId());
+                html.replace("%AGIT_LINK_RE%", "bypass -h npc_" + getObjectId() + "_bid1 " + a.getId());
+                player.showHtml(html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("bid")) {
                 final ClanHallAuction a = ClanHallAuctionManager.getInstance().getAuction(NumberUtils.toInt(val));

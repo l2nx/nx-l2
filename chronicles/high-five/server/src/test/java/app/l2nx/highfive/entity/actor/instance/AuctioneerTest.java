@@ -197,11 +197,23 @@ class AuctioneerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"bid 22 500", "bid abc 500", "bid1 22", "bid1"})
-        void onBypassFeedback_shouldTellThePlayer_whenTheHallToBidOnIsNotOnSale(String command) {
+        @ValueSource(strings = {"bidding 22", "bidding abc", "bid 22 500", "bid abc 500", "bid1 22", "bid1"})
+        void onBypassFeedback_shouldOnlyTellThePlayer_whenTheHallToBidOnIsNotOnSale(String command) {
             say(command);
 
             verify(member).tell(ServerText.INVALID_AUCTION);
+            verify(member, never()).showHtml(any());
+        }
+
+        @Test
+        void bidding_shouldShowTheSale() {
+            when(auctions.getAuction(HALL)).thenReturn(sale);
+            when(sale.getItemId()).thenReturn(HALL);
+            when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
+
+            say("bidding 22");
+
+            assertThat(shownPage()).contains("AgitAuctionInfo.htm");
         }
 
         @ParameterizedTest(name = "\"{0}\" is {1}")
