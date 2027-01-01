@@ -1036,6 +1036,20 @@ class SeedOfDestructionTest {
             return audiences.getAllValues();
         }
 
+        /** The news of a kill comes a while after the death. */
+        @Test
+        void bodyguard_shouldNotComeBack_whenItsKillIsToldAfterTheVictory() {
+            final int run = enter();
+            comeToTiat(run, leader);
+            final Attackable guard = last(run, BODYGUARD);
+            stage.dieUntold(guard);
+            win(run);
+
+            play.kill(leader, guard);
+
+            assertThat(npcs(run, BODYGUARD)).containsExactly(guard);
+        }
+
         @Test
         void portal_shouldBringNobody_onceTheRunIsWon() {
             final int run = enter();

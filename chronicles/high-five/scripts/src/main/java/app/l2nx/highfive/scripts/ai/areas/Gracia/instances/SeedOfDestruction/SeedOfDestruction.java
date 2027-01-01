@@ -506,7 +506,7 @@ public final class SeedOfDestruction implements Script {
     }
 
     private void bringBack(Npc guard) {
-        if (!isTheThroneOpen(guard)) {
+        if (dungeon.of(guard).stage != Stage.THRONE) {
             return;
         }
         final Npc next = spawns.spawn(BODYGUARD, guard.getSpawn(), guard.getInstanceId());
