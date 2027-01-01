@@ -829,7 +829,7 @@ public final class CastleChamberlain implements Script {
 
     private void answerManorMenu(ManorRequest request) {
         final Player player = request.player();
-        if (!isLord(player, request.npc())) {
+        if (!isLord(player, request.npc()) || !player.hasAccess(ClanAccess.CASTLE_MANOR)) {
             return;
         }
         if (manor.isUnderMaintenance()) {
@@ -837,13 +837,13 @@ public final class CastleChamberlain implements Script {
             return;
         }
 
-        final int castle =
-                request.target() == OWN_CASTLE ? request.npc().getCastle().getResidenceId() : request.target();
+        final int ownCastle = request.npc().getCastle().getResidenceId();
+        final int castle = request.target() == OWN_CASTLE ? ownCastle : request.target();
         switch (request.number()) {
             case 3 -> player.tell(SeedProductionShown.of(castle, request.nextPeriod(), true));
             case 4 -> player.tell(CropProcurementShown.of(castle, request.nextPeriod(), true));
             case 5 -> player.tell(ManorBasicsShown.of(true));
-            case 7, 8 -> planManor(player, castle, request.number() == 7);
+            case 7, 8 -> planManor(player, ownCastle, request.number() == 7);
             default -> {
                 // Only a changed client sends another number.
             }

@@ -1155,6 +1155,7 @@ class CastleChamberlainTest {
     @Nested
     class Manor {
         private static final int OF_THE_NPC = -1;
+        private static final int OTHER_CASTLE = 5;
 
         private final MockedStatic<CastleManorManager> manors = mockStatic(CastleManorManager.class);
 
@@ -1202,7 +1203,9 @@ class CastleChamberlainTest {
                     window("crops now", 4, OF_THE_NPC, () -> CropProcurementShown.of(GIRAN, false, true)),
                     window("basics", 5, OF_THE_NPC, () -> ManorBasicsShown.of(true)),
                     window("plan of the seeds", 7, OF_THE_NPC, () -> SeedPlanShown.of(GIRAN)),
-                    window("plan of the crops", 8, OF_THE_NPC, () -> CropPlanShown.of(GIRAN)));
+                    window("plan of the crops", 8, OF_THE_NPC, () -> CropPlanShown.of(GIRAN)),
+                    window("plan of the seeds is always its own", 7, OTHER_CASTLE, () -> SeedPlanShown.of(GIRAN)),
+                    window("plan of the crops is always its own", 8, OTHER_CASTLE, () -> CropPlanShown.of(GIRAN)));
         }
 
         private static Arguments window(String name, int number, int target, Supplier<ViewEvent> expected) {
@@ -1271,6 +1274,16 @@ class CastleChamberlainTest {
             choose(3, OF_THE_NPC, false);
 
             verify(lord, never()).tell(any(MessageKey.class));
+            verify(lord, never()).tell(any(ViewEvent.class));
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {3, 4, 5, 7, 8})
+        void menu_shouldDoNothing_withoutTheRightOfTheManor(int number) {
+            when(lord.hasAccess(any())).thenAnswer(call -> call.getArgument(0) != ClanAccess.CASTLE_MANOR);
+
+            choose(number, OF_THE_NPC, false);
+
             verify(lord, never()).tell(any(ViewEvent.class));
         }
 
