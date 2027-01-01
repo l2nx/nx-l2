@@ -91,6 +91,9 @@ public final class HallOfSuffering implements Script {
     private static final int HATE_FOR_A_POINT = 4;
     private static final int HATE_WITHOUT_POINTS = 2000;
 
+    /** With less it is at its end: no blow kills a twin. */
+    private static final double LEAST_HP = 0.5;
+
     private static final SkillHolder ARISE = new SkillHolder(5824, 1);
     private static final int HATE_OF_ONE_WHO_GETS_UP = 1000;
     private static final int TOGETHER = 500;
@@ -235,13 +238,13 @@ public final class HallOfSuffering implements Script {
     private void strike(Attack blow, Hall hall) {
         final Npc twin = blow.npc();
         final Run run = hall.runs().of(twin);
-        if (run.twinsAreDead) {
+        if (run.twinsAreDead || twin.isDead()) {
             return;
         }
 
         if (!run.fighting) {
             beginTheFight(twin, run, hall);
-        } else if (blow.damage() >= twin.getCurrentHp()) {
+        } else if (twin.getCurrentHp() < LEAST_HP) {
             bringDown(twin, blow.player(), run, hall);
         }
     }
@@ -257,9 +260,8 @@ public final class HallOfSuffering implements Script {
     }
 
     private void bringDown(Npc twin, Player killer, Run run, Hall hall) {
-        final Npc lying =
-                hall.twins(twin).stream().filter(Npc::isDead).findFirst().orElse(null);
-        if (lying == null) {
+        final Npc other = hall.otherThan(twin);
+        if (!other.isDead()) {
             death.fall(twin);
             run.fight.after(UNTIL_IT_GETS_UP, () -> getUp(twin, run, hall));
             return;
@@ -267,8 +269,8 @@ public final class HallOfSuffering implements Script {
 
         run.twinsAreDead = true;
         run.fight.cancelAll();
-        death.killFallen(lying, killer);
-        death.kill(hall.otherThan(lying), killer);
+        death.killFallen(other, killer);
+        death.kill(twin, killer);
     }
 
     private void getUp(Npc twin, Run run, Hall hall) {

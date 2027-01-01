@@ -366,6 +366,17 @@ class HallOfErosionDefenceTest {
         }
 
         @Test
+        void ward_shouldLeaveTheMonstersOfOne_whenTwoPlayersReachItTogether() {
+            final int run = enter();
+            final Attackable ward = npcs(run, WARD).getFirst();
+
+            play.approach(leader, ward, false);
+            play.approach(member, ward, false);
+
+            assertThat(npcs(run, 22_516)).hasSize(1);
+        }
+
+        @Test
         void way_shouldBeOpen_withOneDestroyedTumor() {
             final int run = enter();
             final Party party = leader.getParty();

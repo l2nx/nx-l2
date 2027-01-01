@@ -266,13 +266,11 @@ public final class HallOfErosionDefence implements Script {
     }
 
     private void win(Npc seed, ReflectionScope<Run> runs) {
-        final List<Player> inside = runs.playersInside(seed);
         // One that everybody has left was not defended.
-        if (!inside.isEmpty()) {
+        if (!runs.playersInside(seed).isEmpty()) {
             seedOfInfinity.countDefenceOfErosion();
         }
-        runs.members(seed).stream()
-                .filter(inside::contains)
+        halls.membersInside(seed, runs).stream()
                 .map(this::progressOf)
                 .filter(progress -> progress.isAtStep(DEFEND))
                 .forEach(progress -> progress.set(SeedDefenceCourse.DEFENCE_DONE, 1));

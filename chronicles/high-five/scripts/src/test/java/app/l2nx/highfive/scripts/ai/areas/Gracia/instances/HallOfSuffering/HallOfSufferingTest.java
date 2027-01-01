@@ -212,14 +212,16 @@ class HallOfSufferingTest {
         }
     }
 
-    private void strike(Attackable twin, int damage) {
-        play.attack(member, twin, damage, null);
+    /** @param left the HP the blow has left the twin */
+    private void strike(Attackable twin, double left) {
+        when(twin.getCurrentHp()).thenReturn(left);
+        play.attack(member, twin, 1, null);
     }
 
     /** The first blow has fallen, so the next one may bring a twin down. */
     private int fight() {
         final int run = reachTheTwins();
-        strike(last(run, KLODEKUS), 1);
+        strike(last(run, KLODEKUS), HP);
         return run;
     }
 
@@ -234,8 +236,8 @@ class HallOfSufferingTest {
     }
 
     private void win(int run) {
-        strike(last(run, KLODEKUS), HP);
-        strike(last(run, KLANIKUS), HP);
+        strike(last(run, KLODEKUS), 0);
+        strike(last(run, KLANIKUS), 0);
         tellOfTheDeaths(run);
     }
 
@@ -434,22 +436,31 @@ class HallOfSufferingTest {
             final Attackable klodekus = last(run, KLODEKUS);
 
             try (MockedStatic<Reentries> locks = mockStatic(Reentries.class)) {
+                strike(klodekus, 0);
                 strike(klodekus, HP);
-                strike(klodekus, 1);
 
                 locks.verify(() -> Reentries.lockRunOf(klodekus));
             }
             verify(death, never()).fall(any());
         }
 
-        @ParameterizedTest(name = "a blow of {0}: {1}")
-        @CsvSource({"999, 0", "1000, 1"})
-        void twin_shouldFall_whenTheBlowIsAsLargeAsWhatItHasLeft(int damage, int falls) {
+        @ParameterizedTest(name = "{0} HP left: {1}")
+        @CsvSource({"1, 0", "0.4, 1", "0, 1"})
+        void twin_shouldFall_whenItsHpHaveRunOut(double left, int falls) {
             final Attackable klanikus = last(fight(), KLANIKUS);
 
-            strike(klanikus, damage);
+            strike(klanikus, left);
 
             verify(death, times(falls)).fall(klanikus);
+        }
+
+        @Test
+        void twin_shouldStand_whenABlowIsLargerThanWhatItHasLeft_butTookNothing() {
+            final Attackable klanikus = last(fight(), KLANIKUS);
+
+            play.attack(member, klanikus, 2 * HP, null);
+
+            verify(death, never()).fall(any());
         }
 
         @ParameterizedTest(name = "{0}")
@@ -460,7 +471,7 @@ class HallOfSufferingTest {
             final Attackable standing = last(run, otherThan(fallen));
             when(standing.getCurrentHp()).thenReturn(321.0);
             when(ai.enemyOf(standing)).thenReturn(leader);
-            strike(lying, HP);
+            strike(lying, 0);
 
             passSeconds(19);
             verify(death, never()).getUp(any(), anyDouble());
@@ -478,7 +489,7 @@ class HallOfSufferingTest {
         void fallen_shouldGoForNobody_whenTheOtherHatesNobody() {
             final int run = fight();
 
-            strike(last(run, KLODEKUS), HP);
+            strike(last(run, KLODEKUS), 0);
             passSeconds(20);
 
             verify(death).getUp(last(run, KLODEKUS), HP);
@@ -491,7 +502,7 @@ class HallOfSufferingTest {
             final Attackable standing = last(run, KLANIKUS);
             // Or the look at their distance, every 10 seconds, would end it.
             when(last(run, KLODEKUS).getX()).thenReturn(600);
-            strike(last(run, KLODEKUS), HP);
+            strike(last(run, KLODEKUS), 0);
             passSeconds(20);
 
             passSeconds(29);
@@ -501,27 +512,42 @@ class HallOfSufferingTest {
             verify(death).allow(standing);
         }
 
-        @ParameterizedTest(name = "{0} lies, {1} is struck")
-        @CsvSource({"25665, 25666", "25666, 25665", "25665, 25665", "25666, 25666"})
-        void twins_shouldBothDie_whenABlowIsEnoughWhileOneLies(int fallen, int struck) {
+        @ParameterizedTest(name = "{0} lies")
+        @ValueSource(ints = {KLODEKUS, KLANIKUS})
+        void twins_shouldBothDie_whenTheSecondIsBroughtDownWhileTheFirstLies(int fallen) {
             final int run = fight();
             final Attackable lying = last(run, fallen);
-            strike(lying, HP);
+            final Attackable standing = last(run, otherThan(fallen));
+            strike(lying, 0);
 
-            strike(last(run, struck), HP);
+            strike(standing, HP);
+            verify(death, never()).kill(any(), any());
+            strike(standing, 0);
 
             final InOrder order = inOrder(death);
             order.verify(death).killFallen(lying, member);
-            order.verify(death).kill(last(run, otherThan(fallen)), member);
+            order.verify(death).kill(standing, member);
+        }
+
+        @Test
+        void blow_shouldDoNothing_toATwinThatLies() {
+            final int run = fight();
+            strike(last(run, KLODEKUS), 0);
+
+            strike(last(run, KLODEKUS), 0);
+
+            verify(death).fall(any());
+            verify(death, never()).killFallen(any(), any());
+            verify(death, never()).kill(any(), any());
         }
 
         @Test
         void twins_shouldStayDead_whenTheSecondDiesJustBeforeTheFirstWouldGetUp() {
             final int run = fight();
-            strike(last(run, KLODEKUS), HP);
+            strike(last(run, KLODEKUS), 0);
             passSeconds(19);
 
-            strike(last(run, KLANIKUS), HP);
+            strike(last(run, KLANIKUS), 0);
             passSeconds(2);
             tellOfTheDeaths(run);
 
@@ -532,12 +558,12 @@ class HallOfSufferingTest {
         @Test
         void blow_shouldDoNothing_afterBothHaveDied() {
             final int run = fight();
-            strike(last(run, KLODEKUS), HP);
-            strike(last(run, KLANIKUS), HP);
+            strike(last(run, KLODEKUS), 0);
+            strike(last(run, KLANIKUS), 0);
             clearInvocations(death);
 
-            strike(last(run, KLANIKUS), HP);
-            strike(last(run, KLODEKUS), HP);
+            strike(last(run, KLANIKUS), 0);
+            strike(last(run, KLODEKUS), 0);
 
             verifyNoInteractions(death);
         }
@@ -565,7 +591,7 @@ class HallOfSufferingTest {
             leaveInPeace(run);
             passSeconds(70);
 
-            strike(last(run, KLANIKUS), 1);
+            strike(last(run, KLANIKUS), HP);
             passSeconds(50);
 
             verify(death, times(12)).allow(last(run, KLODEKUS));
@@ -622,7 +648,7 @@ class HallOfSufferingTest {
             assertThat(guards(run)).hasSize(before);
 
             when(last(run, KLANIKUS).isInCombat()).thenReturn(true);
-            strike(last(run, KLANIKUS), HP);
+            strike(last(run, KLANIKUS), 0);
             verify(death, never()).fall(any());
             draws.addAll(List.of(0, 99));
             passSeconds(60);
@@ -664,7 +690,7 @@ class HallOfSufferingTest {
         @Test
         void victory_shouldNotCome_whileATwinLies() {
             final int run = fight();
-            strike(last(run, KLODEKUS), HP);
+            strike(last(run, KLODEKUS), 0);
 
             assertThat(npcs(run, TEPIOS)).isEmpty();
             verify(stage.dungeon(), never()).setDuration(anyInt());
@@ -691,7 +717,7 @@ class HallOfSufferingTest {
             ask(other);
             final int second = stage.dungeon().getId();
             clearTheRooms(second);
-            strike(last(second, KLANIKUS), 1);
+            strike(last(second, KLANIKUS), HP);
 
             win(first);
             passSeconds((int) LOOK.toSeconds());

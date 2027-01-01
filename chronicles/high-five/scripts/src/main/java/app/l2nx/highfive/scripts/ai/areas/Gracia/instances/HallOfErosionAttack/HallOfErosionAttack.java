@@ -232,7 +232,7 @@ public final class HallOfErosionAttack implements Script {
         speech.sayInShoutChat(
                 cohemenes,
                 NpcStringId.KEU_I_WILL_LEAVE_FOR_NOW_BUT_DON_T_THINK_THIS_IS_OVER_THE_SEED_OF_INFINITY_CAN_NEVER_DIE);
-        runs.members(cohemenes).stream()
+        halls.membersInside(cohemenes, runs).stream()
                 .map(this::progressOf)
                 .filter(progress -> progress.isAtStep(DEFEAT_COHEMENES))
                 .forEach(progress -> progress.set(Q00696_ConquerTheHallOfErosion.COHEMENES, 1));

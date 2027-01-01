@@ -276,6 +276,18 @@ class HallOfErosionAttackTest {
     }
 
     @Test
+    void ward_shouldLeaveTheMonstersOfOne_whenTwoPlayersReachItTogether() {
+        final int run = enter();
+        final Attackable ward = npcs(run, WARD).getFirst();
+        doAnswer(_ -> when(ward.isDead()).thenReturn(true)).when(death).kill(ward, ward);
+
+        play.approach(leader, ward, false);
+        play.approach(member, ward, false);
+
+        assertThat(npcs(run, 22_516)).hasSize(1);
+    }
+
+    @Test
     void tumor_shouldGrowCoffins_andReviveInItsPlace() {
         final int run = enter();
         final Attackable tumor = npcs(run, TUMOR).getFirst();
@@ -435,6 +447,21 @@ class HallOfErosionAttackTest {
     }
 
     @Test
+    void victory_shouldCountOnlyForMembersWhoAreInside() {
+        final int run = enter();
+        final Attackable cohemenes = drawOutCohemenes(run);
+        final Player visitor = person("Petra");
+        stage.put(visitor, run);
+        stage.put(member, 0);
+
+        stage.kill(leader, cohemenes);
+
+        verify(progress.get(leader)).set(Q00696_ConquerTheHallOfErosion.COHEMENES, 1);
+        verify(progress.get(member), never()).set(any(), anyInt());
+        verify(progress.get(visitor), never()).set(any(), anyInt());
+    }
+
+    @Test
     void tumor_shouldOnlyLeaveADestroyedOne_whenItsKillIsToldAfterTheEnd() {
         final int run = enter();
         final Attackable cohemenes = drawOutCohemenes(run);
@@ -448,6 +475,7 @@ class HallOfErosionAttackTest {
         assertThat(npcs(run, DESTROYED_TUMOR)).hasSize(5);
         assertThat(npcs(run, TUMOR, COFFIN)).isEmpty();
         assertThat(all(run, COHEMENES)).hasSize(1);
+        verify(seed).countCohemenes();
     }
 
     @ParameterizedTest(name = "{0} destroyed")

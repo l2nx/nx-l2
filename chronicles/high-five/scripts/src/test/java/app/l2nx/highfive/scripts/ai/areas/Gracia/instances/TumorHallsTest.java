@@ -64,6 +64,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
@@ -276,6 +277,18 @@ class TumorHallsTest {
             });
             assertThat(stage.npcs(22_520)).hasSize(1);
             verify(stage.spawns(), never()).despawn(any());
+        }
+
+        @ParameterizedTest(name = "dead: {0}")
+        @ValueSource(booleans = {true, false})
+        void spring_shouldBringNobody_whenTheWardIsDeadOrGone(boolean dead) {
+            final Npc ward = standing(WARD, PLACE, run());
+            when(ward.isDead()).thenReturn(dead);
+            when(ward.isSpawned()).thenReturn(dead);
+
+            WorldLoopExtension.runInPass(() -> halls.spring(ward, 22_516));
+
+            assertThat(stage.npcs(22_516)).isEmpty();
         }
 
         @ParameterizedTest(name = "a draw of {0}: {1} tears")

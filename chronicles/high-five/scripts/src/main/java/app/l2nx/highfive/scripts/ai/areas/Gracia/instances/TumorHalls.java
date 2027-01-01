@@ -123,8 +123,14 @@ public class TumorHalls {
         return parties.leadsRaid(player) ? null : MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER;
     }
 
-    /** One to four of these monsters appear where the ward stands; what becomes of the ward is up to the hall. */
+    /**
+     * One to four of these monsters appear where the ward stands; what becomes of the ward is up to the hall. Each player who reaches it is
+     * told of by an event of their own, and only the first finds it standing.
+     */
     public void spring(Npc ward, int... monsters) {
+        if (ward.isDead() || !ward.isSpawned()) {
+            return;
+        }
         final Location place = ward.getLocation();
         for (int there = 0; there <= ClockBridge.random().nextInt(MOST_MONSTERS_OF_A_WARD); there++) {
             final int kind = monsters[ClockBridge.random().nextInt(monsters.length)];
@@ -175,6 +181,12 @@ public class TumorHalls {
                 NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                 leader.getName());
         party.membersNear(leader, GOES_ALONG).forEach(member -> movements.teleportNear(member, way));
+    }
+
+    /** Those who were let in and stand in the hall now: who has left it has no share in its victory, and neither has a visitor. */
+    public List<Player> membersInside(WorldObject inside, ReflectionScope<?> hall) {
+        final List<Player> there = hall.playersInside(inside);
+        return hall.members(inside).stream().filter(there::contains).toList();
     }
 
     /** A line on the screen of everybody who was let in, also of those who are still on their way. */
