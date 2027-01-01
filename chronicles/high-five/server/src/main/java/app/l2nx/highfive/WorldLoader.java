@@ -99,6 +99,7 @@ import app.l2nx.highfive.geo.DoorsAndFences;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathWarmUp;
 import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedOfDestruction;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.handler.EffectHandler;
 import app.l2nx.highfive.handler.TargetHandler;
@@ -125,7 +126,6 @@ import app.l2nx.highfive.managers.PrecautionaryRestartManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.managers.ServerRestartManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -184,6 +184,7 @@ public class WorldLoader {
     private final ServerValues serverValues;
     private final ServerPeriods serverPeriods;
     private final GraciaSeeds graciaSeeds;
+    private final SeedOfDestruction seedOfDestruction;
     private final SeedOfInfinity seedOfInfinity;
     private final HellboundIsland hellboundIsland;
     private final TextFiles texts;
@@ -330,7 +331,7 @@ public class WorldLoader {
         ScriptManager.getInstance();
         BoatManager.getInstance();
         AirShipManager.getInstance().load();
-        SeedOfDestructionManager.getInstance();
+        seedOfDestruction.resume();
         seedOfInfinity.resume();
         TerritoryWarManager.getInstance().load();
 

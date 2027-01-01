@@ -22,9 +22,18 @@ public final class GraciaSeedsFixture {
 
     /** The Seed of Infinity has begun this stage just now, so it is open at the third one. Nobody is told. */
     public static void infinityIsAt(int stage) {
+        isAt(GraciaSeed.INFINITY, stage);
+    }
+
+    /** The Seed of Destruction has begun this stage just now, so it is open at the second one. Nobody is told. */
+    public static void destructionIsAt(int stage) {
+        isAt(GraciaSeed.DESTRUCTION, stage);
+    }
+
+    private static void isAt(GraciaSeed seed, int stage) {
         startAnew();
         WorldLoopExtension.runInPass(() -> GraciaSeeds.set(
-                GraciaSeed.INFINITY,
+                seed,
                 SeedState.FIRST.toBuilder()
                         .stage(stage)
                         .stageBeganAt(ClockBridge.wallMillis())

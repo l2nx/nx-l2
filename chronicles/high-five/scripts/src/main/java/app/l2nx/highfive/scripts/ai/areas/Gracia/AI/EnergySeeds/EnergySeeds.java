@@ -28,14 +28,10 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
@@ -44,10 +40,11 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
+import app.l2nx.highfive.gracia.SeedOfDestruction;
+import app.l2nx.highfive.gracia.SeedOfDestructionStageBegan;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.gracia.SeedOfInfinityStageBegan;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -59,6 +56,7 @@ import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripts.quests.Q00692_HowtoOpposeEvil.Q00692_HowtoOpposeEvil;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -72,6 +70,7 @@ import org.apache.commons.lang3.ArrayUtils;
  * @author Gigiikun, Mobius
  */
 public class EnergySeeds extends Script {
+    private static final SeedOfDestruction SEED_OF_DESTRUCTION = new SeedOfDestruction(new Spawns());
     private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
 
     private static final int HOW_TO_OPPOSE_EVIL_CHANCE = 60;
@@ -91,15 +90,7 @@ public class EnergySeeds extends Script {
         {22760, 22761, 22762}
     };
 
-    private static int[] SEED_OF_DESTRUCTION_DOORS = {
-        12240003, 12240004, 12240005, 12240006, 12240007, 12240008, 12240009,
-        12240010, 12240011, 12240012, 12240013, 12240014, 12240015, 12240016,
-        12240017, 12240018, 12240019, 12240020, 12240021, 12240022, 12240023,
-        12240024, 12240025, 12240026, 12240027, 12240028, 12240029, 12240030,
-        12240031
-    };
     private static final Location SOI_EXIT_POINT = new Location(-183285, 205996, -12896);
-    private static final Location SOD_EXIT_POINT = new Location(-248717, 250260, 4337);
 
     private static final int SOD_ZONE = 60009;
     private static final int SOI_ZONE = 60010;
@@ -291,9 +282,10 @@ public class EnergySeeds extends Script {
         addFirstTalkId(TEMPORARY_TELEPORTER);
         addEnterZoneId(SOD_ZONE);
         addEnterZoneId(SOI_ZONE);
-        sendOutAtEntry(SOD_ZONE, SOD_EXIT_POINT);
+        sendOutAtEntry(SOD_ZONE, SeedOfDestruction.BEFORE_THE_GATE);
         sendOutAtEntry(SOI_ZONE, SOI_EXIT_POINT);
         addSpawnsToList();
+        OldScriptEvents.happened(this, SeedOfDestructionStageBegan.class, this::onStage);
         OldScriptEvents.happened(this, SeedOfInfinityStageBegan.class, this::onStage);
     }
 
@@ -302,6 +294,14 @@ public class EnergySeeds extends Script {
         startAI();
         if (SEED_OF_INFINITY.isOpen()) {
             openSeed.show();
+        }
+    }
+
+    void onStage(SeedOfDestructionStageBegan began) {
+        if (SEED_OF_DESTRUCTION.isOpen()) {
+            startAI(GraciaSeeds.DESTRUCTION);
+        } else {
+            stopAI(GraciaSeeds.DESTRUCTION);
         }
     }
 
@@ -316,26 +316,7 @@ public class EnergySeeds extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("StartSoDAi")) {
-            for (int doorId : SEED_OF_DESTRUCTION_DOORS) {
-                final Door doorInstance = DoorData.getInstance().getDoor(doorId);
-                if (doorInstance != null) {
-                    Doors.open(doorInstance);
-                }
-            }
-
-            startAI(GraciaSeeds.DESTRUCTION);
-        } else if (event.equalsIgnoreCase("StopSoDAi")) {
-            for (int doorId : SEED_OF_DESTRUCTION_DOORS) {
-                final Door doorInstance = DoorData.getInstance().getDoor(doorId);
-                if (doorInstance != null) {
-                    Doors.close(doorInstance);
-                }
-            }
-
-            emptySeedOfDestruction();
-            stopAI(GraciaSeeds.DESTRUCTION);
-        } else if (event.equalsIgnoreCase("DeSpawnTask")) {
+        if (event.equalsIgnoreCase("DeSpawnTask")) {
             if (npc.isInCombat()) {
                 startQuestTimer("DeSpawnTask", 30000, npc, null);
             } else {
@@ -349,7 +330,7 @@ public class EnergySeeds extends Script {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         if (npc.getId() == TEMPORARY_TELEPORTER) {
-            player.teleToLocation(SOD_EXIT_POINT);
+            player.teleToLocation(SeedOfDestruction.BEFORE_THE_GATE);
         }
 
         player.tell(ActionCancelled.INSTANCE);
@@ -420,16 +401,6 @@ public class EnergySeeds extends Script {
         }
     }
 
-    private void emptySeedOfDestruction() {
-        final ZoneType seed = ZoneManager.getInstance().getZoneById(SOD_ZONE);
-        Parting.sendAwayWithLateOnes(
-                seed,
-                seed.getPlayersInside(),
-                // The zone holds those in an instance as well, such as the battle of quest 693.
-                player -> isClosed(SOD_ZONE) && (player.getInstanceId() == 0) && seed.isCharacterInZone(player),
-                player -> player.teleToLocation(SOD_EXIT_POINT));
-    }
-
     private void sendOutAtEntry(int zone, Location exit) {
         ZoneManager.getInstance()
                 .getZoneById(zone, ScriptZone.class)
@@ -450,7 +421,7 @@ public class EnergySeeds extends Script {
 
         if (creature.isPlayer()) {
             if (!creature.isGM() && isClosed(zone.getId())) {
-                creature.teleToLocation(zone.getId() == SOD_ZONE ? SOD_EXIT_POINT : SOI_EXIT_POINT);
+                creature.teleToLocation(zone.getId() == SOD_ZONE ? SeedOfDestruction.BEFORE_THE_GATE : SOI_EXIT_POINT);
             }
         }
     }
@@ -1963,7 +1934,7 @@ public class EnergySeeds extends Script {
                 return SEED_OF_INFINITY.isOpen();
             }
             case DESTRUCTION: {
-                return SeedOfDestructionManager.getInstance().getSoDState() == 2;
+                return SEED_OF_DESTRUCTION.isOpen();
             }
             case ANNIHILATION_BISTAKON:
             case ANNIHILATION_REPTILIKON:

@@ -22,186 +22,33 @@
  */
 package app.l2nx.highfive.managers;
 
-import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.gracia.GraciaSeed;
-import app.l2nx.highfive.gracia.GraciaSeeds;
-import app.l2nx.highfive.gracia.GraciaSettings;
-import app.l2nx.highfive.gracia.SeedState;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.gracia.SeedOfDestruction;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Calendar;
-import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
+import app.l2nx.highfive.world.spawn.Spawns;
 
-@Slf4j
-@SingleWriter
+/** Until the last of its callers asks {@link SeedOfDestruction} itself. */
 public class SeedOfDestructionManager {
-
-    public static final String ENERGY_SEEDS = "EnergySeeds";
-
-    private int soDTiatKilled = 0;
-
-    private int soDState = 1;
-
-    private final Calendar soDLastStateChangeDate;
-
-    protected SeedOfDestructionManager() {
-        soDLastStateChangeDate = ClockBridge.calendar();
-        loadData();
-        handleSodStages();
-        log.info("Seed of Destruction Manager: Loaded. Current stage is: {}", soDState);
-    }
-
-    private void saveData() {
-        GraciaSeeds.set(
-                GraciaSeed.DESTRUCTION,
-                SeedState.builder()
-                        .stage(soDState)
-                        .kills(soDTiatKilled)
-                        .stageBeganAt(soDLastStateChangeDate.getTimeInMillis())
-                        .build());
-    }
-
-    private void loadData() {
-        final SeedState stored = GraciaSeeds.of(GraciaSeed.DESTRUCTION);
-        soDState = stored.stage();
-        soDTiatKilled = stored.kills();
-        soDLastStateChangeDate.setTimeInMillis(stored.stageBeganAt());
-    }
-
-    private void handleSodStages() {
-        switch (soDState) {
-            case 1: {
-                // Do nothing players should kill Tiat a few times
-                break;
-            }
-            case 2: {
-                final long timePast = ClockBridge.wallMillis() - soDLastStateChangeDate.getTimeInMillis();
-                final GraciaSettings.Destruction destruction =
-                        GameSettings.GRACIA.get().destruction();
-                if (timePast >= destruction.openFor().toMillis()) {
-                    // TODO: enter the defense state when it is implemented; state 1 is the fallback
-                    setSoDState(1, true);
-                } else {
-                    WorldPartition.loop()
-                            .schedule(
-                                    () -> {
-                                        setSoDState(1, true);
-                                        updateSodState();
-                                    },
-                                    destruction.openFor().toMillis() - timePast,
-                                    TimeUnit.MILLISECONDS);
-                }
-                break;
-            }
-            case 3: {
-                // TODO: handle the defense state when it is implemented; state 1 is the fallback
-                setSoDState(1, true);
-                break;
-            }
-            default: {
-                log.warn("Unknown Seed of Destruction state({})! ", soDState);
-            }
-        }
-
-        manageEdricSpawn();
-    }
-
-    private void manageEdricSpawn() {
-        final Npc edric = World.getNpc(32527);
-        if (soDState == 2) {
-            if (edric == null) {
-                Quest.addSpawn(32527, -248525, 250048, 4307, 24576);
-            }
-        } else if (edric != null) {
-            edric.deleteMe();
-        }
-    }
+    private final SeedOfDestruction seed = new SeedOfDestruction(new Spawns());
 
     public int getSoDTiatKilled() {
-        WorldPartition.assertOwner();
-        return soDTiatKilled;
+        return seed.tiatKills();
     }
 
     public int getSoDState() {
-        WorldPartition.assertOwner();
-        return soDState;
-    }
-
-    public void updateSodState() {
-        WorldPartition.assertOwner();
-        final Quest quest = ScriptManager.getInstance().getScript(ENERGY_SEEDS);
-        if (quest == null) {
-            log.warn("Missing EnergySeeds Quest!");
-        } else {
-            quest.notifyEvent("StopSoDAi", null, null);
-        }
+        return seed.stage();
     }
 
     public void increaseSoDTiatKilled() {
-        WorldPartition.assertOwner();
-        if (soDState == 1) {
-            soDTiatKilled++;
-            if (soDTiatKilled >= GameSettings.GRACIA.get().destruction().tiatKills()) {
-                setSoDState(2, false);
-            }
-
-            saveData();
-            if (soDState == 2) {
-                final Quest esQuest = ScriptManager.getInstance().getScript(ENERGY_SEEDS);
-                if (esQuest == null) {
-                    log.warn("Missing EnergySeeds Quest!");
-                } else {
-                    esQuest.notifyEvent("StartSoDAi", null, null);
-                }
-            }
-        }
+        seed.countTiat();
     }
 
     public void setSoDState(int value, boolean doSave) {
-        WorldPartition.assertOwner();
-        log.info("New Seed of Destruction state -> {}.", value);
-        soDLastStateChangeDate.setTimeInMillis(ClockBridge.wallMillis());
-        soDState = value;
-
-        if (soDState == 1) {
-            soDTiatKilled = 0;
-        }
-
-        handleSodStages();
-
-        if (doSave) {
-            saveData();
-        }
+        seed.setStage(value);
     }
 
     public long getSoDTimeForNextStateChange() {
-        WorldPartition.assertOwner();
-        switch (soDState) {
-            case 1: {
-                return -1;
-            }
-            case 2: {
-                return ((soDLastStateChangeDate.getTimeInMillis()
-                                + GameSettings.GRACIA
-                                        .get()
-                                        .destruction()
-                                        .openFor()
-                                        .toMillis())
-                        - ClockBridge.wallMillis());
-            }
-            case 3: {
-                // TODO: return the defense-state timer when that state is implemented
-                return -1;
-            }
-            default: {
-                return -1;
-            }
-        }
+        return seed.isOpen() ? seed.closesAt() - ClockBridge.wallMillis() : -1;
     }
 
     public static SeedOfDestructionManager getInstance() {
