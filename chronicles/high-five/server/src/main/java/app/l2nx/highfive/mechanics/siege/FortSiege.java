@@ -214,7 +214,7 @@ public class FortSiege implements Siegable {
         ending = false;
         final SiegeZone zone = fort.getZone();
         if (zone.isTakenByAnother(this)) {
-            zone.renewFame();
+            zone.sidesChanged();
         } else {
             zone.setActive(false);
             zone.updateZoneStatusForCharactersInside();
@@ -430,9 +430,14 @@ public class FortSiege implements Siegable {
         spawnSiegeGuard(); // Spawn siege guard
         restoreInterrupted();
         fort.setVisibleFlag(false);
-        fort.getZone().setSiegeInstance(this);
-        fort.getZone().setActive(true);
-        fort.getZone().updateZoneStatusForCharactersInside();
+        final SiegeZone zone = fort.getZone();
+        final boolean hadAnother = zone.isTakenByAnother(this);
+        zone.setSiegeInstance(this);
+        zone.setActive(true);
+        zone.updateZoneStatusForCharactersInside();
+        if (hadAnother) {
+            zone.sidesChanged();
+        }
 
         // Schedule a task to prepare auto siege end.
         siegeEnd = WorldPartition.loop()

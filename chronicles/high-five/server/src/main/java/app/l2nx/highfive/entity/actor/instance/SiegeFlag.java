@@ -36,7 +36,9 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
+import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -66,8 +68,11 @@ public class SiegeFlag extends Npc implements DamageRule {
         setInstanceType(InstanceType.SiegeFlag);
         setDisposition(Disposition.FEATURE);
 
-        if (TerritoryWarManager.getInstance().isTWInProgress()) {
-            clan = player.getClan();
+        clan = player.getClan();
+        final Siegable own = outPost ? null : siegeAt(player);
+        final SiegeClan besieger = (own == null) || (clan == null) ? null : own.getAttackerClan(clan);
+        // A siege goes on beside the war, and its headquarters belong to it.
+        if ((besieger == null) && TerritoryWarManager.getInstance().isTWInProgress()) {
             canTalk = false;
             if (clan == null) {
                 deleteMe();
@@ -85,30 +90,26 @@ public class SiegeFlag extends Npc implements DamageRule {
             return;
         }
 
-        clan = player.getClan();
+        if (besieger == null) {
+            throw new IllegalStateException("no siege in which the clan of " + player.getName() + " attacks");
+        }
+
         canTalk = true;
-        siege = SiegeManager.getInstance().getSiege(player.getX(), player.getY(), player.getZ());
-        if (siege == null) {
-            siege = FortSiegeManager.getInstance().getSiege(player.getX(), player.getY(), player.getZ());
-        }
-
-        if (siege == null) {
-            siege = CHSiegeManager.getInstance().getSiege(player);
-        }
-
-        if ((clan == null) || (siege == null)) {
-            throw new NullPointerException(getClass().getSimpleName() + ": Initialization failed.");
-        }
-
-        final SiegeClan sc = siege.getAttackerClan(clan);
-        if (sc == null) {
-            throw new NullPointerException(getClass().getSimpleName() + ": Cannot find siege clan.");
-        }
-
-        sc.addFlag(this);
+        siege = own;
+        besieger.addFlag(this);
         advancedHeadquarter = advanced;
         getStatus();
         setInvul(false);
+    }
+
+    /** @return {@code null} where there is none */
+    private static Siegable siegeAt(Player player) {
+        final Siege ofACastle = SiegeManager.getInstance().getSiege(player);
+        if (ofACastle != null) {
+            return ofACastle;
+        }
+        final FortSiege ofAFort = FortSiegeManager.getInstance().getSiege(player);
+        return ofAFort != null ? ofAFort : CHSiegeManager.getInstance().getSiege(player);
     }
 
     public static SiegeFlag standInWar(Clan clan, boolean outpost, TerritoryWarHeadquarters headquarters) {

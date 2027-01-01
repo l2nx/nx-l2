@@ -59,6 +59,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.FortSiegeManager;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -283,14 +284,14 @@ public class SiegeZone extends ZoneType {
         this.siege = siege;
     }
 
-    /** A territory war can take it while the siege of the fort ends. */
+    /** A territory war and the siege of a fort can take it from each other. */
     public boolean isTakenByAnother(Siegable siege) {
         WorldPartition.assertOwner();
         return (this.siege != null) && (this.siege != siege);
     }
 
-    /** Who has stayed inside from one siege to the next still gains the fame of the former. */
-    public void renewFame() {
+    /** Who has stayed inside from one siege to the next still gains the fame of the former, and is seen as in the former. */
+    public void sidesChanged() {
         WorldPartition.assertOwner();
         try (Snapshot<Player> inside = ScratchBuffers.empty()) {
             collectPlayersInside(inside);
@@ -298,6 +299,7 @@ public class SiegeZone extends ZoneType {
                 MassWork.run(Kind.CROWD, () -> {
                     if (isCharacterInZone(player)) {
                         SiegeSides.sideChanged(player);
+                        RelationUpdates.placeChanged(player);
                     }
                 });
             }

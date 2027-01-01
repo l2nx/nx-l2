@@ -49,6 +49,7 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.mount.Mounts;
@@ -456,9 +457,9 @@ class DeathTest {
             assertNoItemsExperienceOrReputationLost();
         }
 
-        @ParameterizedTest(name = "territory war: {0}, in a fortress: {1}")
+        @ParameterizedTest(name = "a ward: {0}, in a fortress: {1}")
         @CsvSource({"true, true", "true, false", "false, true", "false, false"})
-        void of_shouldTakeOnlyTheFlag(boolean inAWar, boolean inAFortress) {
+        void of_shouldTakeOnlyTheFlag_alsoInATerritoryWar(boolean aWard, boolean inAFortress) {
             final TerritoryWarManager war = mock(TerritoryWarManager.class);
             final FortManager forts = mock(FortManager.class);
             final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
@@ -468,7 +469,8 @@ class DeathTest {
                     .thenReturn(war);
             open(FortManager.class).when(FortManager::getInstance).thenReturn(forts);
             open(FortSiegeManager.class).when(FortSiegeManager::getInstance).thenReturn(fortSieges);
-            when(war.isTWInProgress()).thenReturn(inAWar);
+            when(war.isTWInProgress()).thenReturn(true);
+            when(war.getTerritoryWard(dead)).thenReturn(aWard ? mock(TerritoryWard.class) : null);
             when(fort.getResidenceId()).thenReturn(FORT);
             when(forts.getFort(dead)).thenReturn(inAFortress ? fort : null);
 
@@ -484,11 +486,11 @@ class DeathTest {
                 assertThat(WorldLoopExtension.<Long>callInPass(
                                 () -> dead.getInventory().getInventoryItemCount(COMBAT_FLAG, -1)))
                         .as("flags left in the bag")
-                        .isEqualTo(inAWar || inAFortress ? 1 : 0);
+                        .isEqualTo(aWard || inAFortress ? 1 : 0);
             }
 
-            verify(war, times(inAWar ? 1 : 0)).dropCombatFlag(dead, true, false);
-            verify(fortSieges, times(!inAWar && inAFortress ? 1 : 0)).dropCombatFlag(dead, FORT);
+            verify(war, times(aWard ? 1 : 0)).dropCombatFlag(dead, true, false);
+            verify(fortSieges, times(!aWard && inAFortress ? 1 : 0)).dropCombatFlag(dead, FORT);
             verifyNoInteractions(cursedWeapons);
             assertNoItemsExperienceOrReputationLost();
         }

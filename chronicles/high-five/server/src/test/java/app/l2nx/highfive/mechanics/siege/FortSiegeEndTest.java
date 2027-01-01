@@ -6,6 +6,7 @@ package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -50,13 +51,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
-/** A territory war takes the zone of the fort while the siege there ends. */
+/** A territory war and the siege of a fort take the zone from each other. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.FAME")
 class FortSiegeEndTest {
     private static final int FORT_ID = 101;
     private static final int OWNER_ID = 268_435_457;
+    private static final int ATTACKER_ID = 268_435_458;
     private static final int FAME_OF_THE_FORT = 31;
     private static final int FAME_OF_THE_WAR = 125;
     private static final Duration INTERVAL = Duration.ofMinutes(5);
@@ -78,7 +80,10 @@ class FortSiegeEndTest {
     void ownTheFort() {
         bind(FortSiegeManager.class, FortSiegeManager::getInstance, fortSieges);
         bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, war);
-        bind(ClanTable.class, ClanTable::getInstance, mock(ClanTable.class));
+        final ClanTable clans = mock(ClanTable.class);
+        final Clan attacker = mock(Clan.class);
+        when(clans.getClan(anyInt())).thenReturn(attacker);
+        bind(ClanTable.class, ClanTable::getInstance, clans);
         when(war.giveFame()).thenReturn(true);
         when(war.getFameInterval()).thenReturn(INTERVAL);
         when(war.getFameAmount()).thenReturn(FAME_OF_THE_WAR);
@@ -174,6 +179,25 @@ class FortSiegeEndTest {
 
         assertThat(zone).extracting("activeSiege", "siege").containsExactly(false, null);
         assertThat(fameAfterTheInterval()).isZero();
+    }
+
+    @Test
+    void startSiege_shouldGiveWhoStaysInsideTheFameOfTheSiege_whenTheWarHadTheZone() {
+        when(war.getRegisteredTerritoryId(member)).thenReturn(81);
+        when(fortSieges.findSiegeClanIds(FORT_ID)).thenReturn(List.of(ATTACKER_ID));
+        when(fortSieges.getSiegeLength()).thenReturn(Duration.ofHours(1));
+        WorldLoopExtension.runInPass(() -> {
+            siege = new FortSiege(fort);
+            beginTheWar();
+            zone.revalidateInZone(member);
+        });
+        assertThat(fameAfterTheInterval()).isEqualTo(FAME_OF_THE_WAR);
+
+        WorldLoopExtension.runInPass(siege::startSiege);
+        WorldLoopExtension.passAfter(Duration.ofMillis(20));
+
+        assertThat(zone).extracting("activeSiege", "siege").containsExactly(true, siege);
+        assertThat(fameAfterTheInterval()).isEqualTo(FAME_OF_THE_WAR + FAME_OF_THE_FORT);
     }
 
     /** A member of the owner is inside from the beginning. */

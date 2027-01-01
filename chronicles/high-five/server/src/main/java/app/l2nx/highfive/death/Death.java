@@ -157,7 +157,7 @@ public final class Death {
     }
 
     private static void dropTheFlag(Player dead) {
-        if (TerritoryWarManager.getInstance().isTWInProgress()) {
+        if (TerritoryWarManager.getInstance().getTerritoryWard(dead) != null) {
             TerritoryWarManager.getInstance().dropCombatFlag(dead, true, false);
             return;
         }
