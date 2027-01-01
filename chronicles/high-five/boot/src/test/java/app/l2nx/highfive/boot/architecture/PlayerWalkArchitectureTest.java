@@ -54,6 +54,7 @@ class PlayerWalkArchitectureTest {
                     "script.Scenes"),
             Reason.SELDOM,
             Set.of(
+                    "chat.Speech",
                     "entity.zone.type.NoPvPZone",
                     "handler.GroupChannels",
                     "managers.PrecautionaryRestartManager",
@@ -62,7 +63,6 @@ class PlayerWalkArchitectureTest {
                     "mechanics.punishment.PunishmentTask",
                     "mechanics.sevensigns.SevenSigns",
                     "mechanics.sevensigns.SevenSignsFestival",
-                    "scripts.ai.others.CastleTeleporter.CastleTeleporter",
                     "scripts.events.SavingSanta.SavingSanta",
                     "scripts.quests.TerritoryWarScripts.TerritoryWarSuperClass",
                     "taskmanagers.GameTimeTaskManager",

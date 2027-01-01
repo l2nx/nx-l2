@@ -215,12 +215,8 @@ final class ScriptRules {
      * reward, so quests are not among them.
      */
     static final Set<String> TAKE_AND_GIVE_BY_THEMSELVES = Set.of(
-            "CastleChamberlain",
             "Chamber",
             "CharacterBirthday",
-            "ClassMaster",
-            "CrystalCaverns",
-            "Dorian",
             "EchoCrystals",
             "FourSepulchers",
             "FreyaCelebration",
@@ -234,13 +230,10 @@ final class ScriptRules {
             "MithrilMine",
             "NoblessMaster",
             "RainbowSpringsChateau",
-            "SSQDisciplesNecropolisPast",
             "SavingSanta",
             "SeerUgoros",
-            "Servitors",
             "Seyo",
-            "TerritoryManagers",
-            "VarkaKetra");
+            "TerritoryManagers");
 
     static Set<String> scriptsThatTakeAndGive(JavaClasses classes) {
         return classes.stream()

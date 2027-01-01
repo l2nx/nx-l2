@@ -58,7 +58,6 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.Builder;
@@ -204,7 +203,13 @@ public final class DarkCloudMansion implements Script {
      * @param symbol the group of the symbol that appears then; {@code null} for none
      */
     @Builder(toBuilder = true)
-    private record Room(Consumer<WorldObject> filling, Integer door, String symbol) {}
+    private record Room(Filling filling, Integer door, String symbol) {}
+
+    /** Brings what a room holds. */
+    @FunctionalInterface
+    private interface Filling {
+        void fill(WorldObject inside);
+    }
 
     private record Golem(int npcId, Location place) {}
 
@@ -279,7 +284,7 @@ public final class DarkCloudMansion implements Script {
                 EntryRule.fromLevel(LEAST_LEVEL),
                 EntryRule.near(NEAR_THE_LEADER));
         if (outcome == EntryOutcome.NEW) {
-            rooms.getFirst().filling().accept(player);
+            rooms.getFirst().filling().fill(player);
         }
     }
 
@@ -309,11 +314,11 @@ public final class DarkCloudMansion implements Script {
             mansion.spawnGroup(inside, done.symbol());
         }
         if (run.room < rooms.size()) {
-            rooms.get(run.room).filling().accept(inside);
+            rooms.get(run.room).filling().fill(inside);
         }
     }
 
-    private Consumer<WorldObject> packOf(String group) {
+    private Filling packOf(String group) {
         return inside -> mansion.of(inside).pack.add(mansion.spawnGroup(inside, group));
     }
 
