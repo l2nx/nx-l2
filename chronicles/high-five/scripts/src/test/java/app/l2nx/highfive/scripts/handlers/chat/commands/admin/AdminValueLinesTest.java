@@ -216,6 +216,16 @@ class AdminValueLinesTest {
     }
 
     @Test
+    void setcastle_shouldTellOfTheCircletsOfTheNewOwner_whenItGivesUpAnotherCastle() {
+        castle();
+        when(wolves.getCastleId()).thenReturn(CASTLE + 1);
+
+        run(new AdminSiege(), "admin_setcastle Giran");
+
+        assertLine("-", "the members of the clan Wolves lose the circlets of the castle");
+    }
+
+    @Test
     void removecastle_shouldNameTheFormerOwner() {
         when(castle().getOwnerId()).thenReturn(BEARS);
 

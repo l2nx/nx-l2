@@ -229,13 +229,18 @@ public class AdminSiege implements IAdminCommandHandler {
                         if ((player == null) || (player.getClan() == null)) {
                             activeChar.tell(MessageKey.INVALID_TARGET);
                         } else {
+                            final Clan winner = player.getClan();
                             ValueDeed.ownerBefore(
                                     "castle",
                                     castle.getResidenceId(),
                                     ClanTable.getInstance().getClan(castle.getOwnerId()));
                             ValueDeed.changes(player);
                             tellOfTheCirclets(ClanTable.getInstance().getClan(castle.getOwnerId()));
-                            castle.setOwner(player.getClan());
+                            if ((winner.getCastleId() > 0) && (winner.getCastleId() != castle.getResidenceId())) {
+                                tellOfTheCirclets(winner);
+                            }
+
+                            castle.setOwner(winner);
                         }
                         break;
                     }

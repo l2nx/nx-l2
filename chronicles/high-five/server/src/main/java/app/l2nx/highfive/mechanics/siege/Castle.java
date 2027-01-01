@@ -640,8 +640,7 @@ public class Castle extends AbstractResidence {
             final Castle held = CastleManager.getInstance().getCastleByOwner(clan);
             if ((held != null) && (held != this)) {
                 // A clan holds one castle: winning another frees the one it held.
-                held.ownerId = 0;
-                clan.saveWithResidence(held.persistentId);
+                held.removeOwner(clan);
             }
 
             if (clan.getId() != ownerId) {

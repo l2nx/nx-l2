@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -678,6 +679,7 @@ class CastleTest {
             when(winner.getId()).thenReturn(registry.handleOf(winnerId));
             when(winner.getPersistentId()).thenReturn(winnerId);
             doCallRealMethod().when(winner).saveWithResidence(any());
+            when(clans.getClan(winner.getId())).thenReturn(winner);
             when(territories.getTerritory(CASTLE_ID)).thenReturn(mock(TerritoryWarManager.Territory.class));
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
@@ -692,6 +694,32 @@ class CastleTest {
             });
 
             assertThat(actual).containsExactly(0, true, true);
+        }
+
+        @Test
+        void setOwner_shouldTakeTheOwnerAndTheFunctionsOfTheCastleTheClanHeld_whenTheClanOwnsAnother() {
+            final UUID winnerId = EntityIds.next();
+            final Clan winner = clan(registry.handleOf(winnerId));
+            doAnswer(call -> when(winner.getCastleId()).thenReturn(call.getArgument(0)))
+                    .when(winner)
+                    .setCastleId(anyInt());
+            final TerritoryWarManager.Territory won = mock(TerritoryWarManager.Territory.class);
+            final TerritoryWarManager.Territory given = mock(TerritoryWarManager.Territory.class);
+            when(territories.getTerritory(CASTLE_ID)).thenReturn(won);
+            when(territories.getTerritory(OTHER_CASTLE_ID)).thenReturn(given);
+
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final Castle held = new Castle(OTHER_CASTLE_ID, owned(OTHER_CASTLE_ID, winnerId));
+                held.updateFunctions(mock(Player.class), Castle.FUNC_TELEPORT, 1, 0, 86_400_000L, true);
+                when(castles.getCastleByOwner(winner)).thenReturn(held);
+                final Castle castle = castle();
+                castle.setOwner(winner);
+                return List.of(held.functionRows(), castle.getOwnerId(), winner.getCastleId());
+            });
+
+            assertThat(actual).containsExactly(List.of(), winner.getId(), CASTLE_ID);
+            verify(given).setOwnerClan(null);
+            verify(won).setOwnerClan(winner);
         }
     }
 }
