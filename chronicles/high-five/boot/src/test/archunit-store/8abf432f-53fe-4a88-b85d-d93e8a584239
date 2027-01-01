@@ -5,8 +5,6 @@ Field <app.l2nx.highfive.mechanics.script.Quest.handlers> is a collection that i
 Field <app.l2nx.highfive.mechanics.script.Quest.registered> is set after the start
 Field <app.l2nx.highfive.mechanics.script.Quest.registeredItemIds> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann.npcInstance> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.SPAWNS> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.spawnedNpcs> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.arrivalPath> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departPath> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departSchedule> is set after the start

@@ -453,6 +453,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
         private static final int HOUND = 29_151;
         private static final int TUMOR = 18_708;
         private static final int DESTROYED_TUMOR = 32_535;
+        private static final int PASSAGE = 32_536;
         private static final int TEAR_OF_A_FREED_SOUL = 13_797;
         private static final int PARTY = 9;
         private static final List<String> CHANNEL = IntStream.range(0, 2 * PARTY)
@@ -473,12 +474,13 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     neighbour.teleToLocation(ROOM_OF_EKIMUS, other.getId(), 0);
                     neighbour.onTeleported();
                     final Player second = fight.creature(CHANNEL.get(PARTY));
+                    final Npc way = run.getAliveNpcs(DESTROYED_TUMOR).getFirst();
                     fight.give(second, TEAR_OF_A_FREED_SOUL, 3);
                     party(fight, 1).forEach(raider -> {
-                        raider.teleToLocation(run.getAliveNpcs(DESTROYED_TUMOR).getFirst(), run.getInstanceId(), 0);
+                        raider.teleToLocation(way, run.getInstanceId(), 0);
                         raider.onTeleported();
                     });
-                    script().onEvent("reenterechmus", null, second);
+                    click("HeartInfinityAttack", "reenterechmus", way, second);
                     arrive(fight);
                     neighbour.onTeleported();
                 });
@@ -499,13 +501,13 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 destroy(fight, run, 5);
                 fight.require(
                         "without tumors the hounds stand helpless",
-                        () -> hounds(run).allMatch(Creature::isParalyzed));
+                        () -> hounds(run).allMatch(Npc::isCoreAIDisabled));
                 fight.act(() -> strike(fight, run.getNpc(EKIMUS), 0));
                 fight.play(Duration.ofMinutes(2).plusSeconds(50));
                 fight.act(() -> strike(fight, run.getNpc(EKIMUS), 0));
                 fight.play(Duration.ofSeconds(15));
                 fight.require("the tumors live again", () -> alive(run, TUMOR) == 6);
-                fight.require("and the hounds obey him", () -> hounds(run).noneMatch(Creature::isParalyzed));
+                fight.require("and the hounds obey him", () -> hounds(run).noneMatch(Npc::isCoreAIDisabled));
 
                 fight.act(() -> strike(fight, run.getNpc(EKIMUS), 1));
                 fight.play(UNTIL_A_DEATH_IS_TOLD);
@@ -560,7 +562,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
                                     && raiders(fight)
                                             .allMatch(raider -> raider.getInstanceId() == run[0].getInstanceId()));
                     fight.act(() -> {
-                        script().onEvent("warpechmus", null, leader(fight));
+                        click("HeartInfinityAttack", "warpechmus", run[0].getNpc(PASSAGE), leader(fight));
                         arrive(fight);
                     });
                     fight.require("the first goes to Ekimus", () -> areAt(party(fight, 0), ROOM_OF_EKIMUS));
@@ -594,8 +596,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
             return leader;
         }
 
-        private static void ask(RecordedFight fight) {
-            script().onTalk(new Npc(NpcData.getInstance().getTemplate(ABYSS_GAZE)), leader(fight));
+        private void ask(RecordedFight fight) {
+            talk("HeartInfinityAttack", new Npc(NpcData.getInstance().getTemplate(ABYSS_GAZE)), leader(fight));
             arrive(fight);
         }
 
@@ -643,10 +645,6 @@ abstract class GraciaScenes extends HighFiveServerTest {
         private static boolean isClosed(InstanceWorld run) {
             return InstanceManager.getInstance().getInstance(run.getInstanceId()) == null;
         }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("HeartInfinityAttack");
-        }
     }
 
     /** The real scripts, monsters and places; time is played. */
@@ -675,7 +673,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     player.setAccessLevel(100);
                     player.setInvul(true);
                     player.setInvisible(true);
-                    askOldOrNew(name, new Npc(NpcData.getInstance().getTemplate(gatekeeper)), player);
+                    talk(name, new Npc(NpcData.getInstance().getTemplate(gatekeeper)), player);
                     run[0] = player.getInstanceId();
                     player.teleToLocation(x, y, z);
                     player.onTeleported();
@@ -702,15 +700,6 @@ abstract class GraciaScenes extends HighFiveServerTest {
             }));
 
             assertThat(lostAfter[0]).isBetween(earliest, latest);
-        }
-
-        private void askOldOrNew(String script, Npc npc, Player player) {
-            final Quest old = ScriptManager.getInstance().getScript(script);
-            if (old != null) {
-                old.onTalk(npc, player);
-                return;
-            }
-            talk(script, npc, player);
         }
 
         @Test

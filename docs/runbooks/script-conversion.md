@@ -149,7 +149,10 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `skill.applyEffects(player, player)` for a blessing | `casting.strikeEach(List.of(player), skill)` |
 | `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
 | `addEventReceivedId`, `npc.broadcastEvent("SCE_X", radius, reference)` | a record that is a `ScriptEvent`, `on.npc(..).hears(X.class, ..)`, `scriptEvents.send(npc, radius, new X(..))`; to the NPC itself: a call of a method |
-| `@RegisterEvent` with `ListenerRegisterType.GLOBAL` | `on.happened(Fact.class, ..)`, the fact is a `WorldFact` of the slice; hundreds of NPCs for one fact come and go through `InTurns` |
+| `@RegisterEvent` with `ListenerRegisterType.GLOBAL` | `on.happened(Fact.class, ..)`, the fact is a `WorldFact` of the slice; hundreds of NPCs for one fact come and go by `on.runInTurn(hook, piece)`, one piece each. `InTurns` is not for scripts |
+| `new Monster(template)` with `SummonAnimation.show` and `spawnMe`: a monster made by hand, which has no spawn to go back to | `spawns.summonWithoutHome(npcId, place)` |
+| `setParalyzed(true)` for an NPC that stands helpless and can be hurt | `ai.breakOff(npc)`, `movements.halt(npc)`, `ai.pause(npc)`, `movements.immobilize(npc)`; `ai.resume(npc)` and `movements.letGo(npc)` end it, and it remembers whom it hates |
+| a method that sets the defence or the regeneration of an NPC anew by the state of the fight | `StatChanges.put(npc, this, modifiers)`: the modifiers of one source are replaced as a whole |
 | `onAttack` that ends the blow (`TerminateReturn`) for an NPC nobody may hit | `on.npc(..).refuseSwings(npc -> ...)` |
 | `onOlympiadMatchFinish`, `addOlympiadMatchFinishId` | `on.happened(OlympiadMatchFought.class, ..)`, each match once; the defeats of the period `OlympiadRecords.defeatsOf(player)` |
 | `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |

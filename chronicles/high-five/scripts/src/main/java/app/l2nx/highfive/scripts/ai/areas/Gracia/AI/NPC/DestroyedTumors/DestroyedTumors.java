@@ -26,14 +26,13 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.DestroyedTumors;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.reflection.ReflectionScope;
 import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.TumorHalls;
 import java.util.List;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
@@ -46,9 +45,7 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public final class DestroyedTumors implements Script {
-    private static final int DESTROYED_TUMOR = 32535;
     private static final int TUMOR_BEFORE_THE_HEART = 32536;
-    private static final int TEAR_OF_A_FREED_SOUL = 13797;
     private static final int TEARS_TO_THE_HEART = 3;
 
     private static final int EROSION_ATTACK = 119;
@@ -66,7 +63,7 @@ public final class DestroyedTumors implements Script {
     private static final String HEART_NOT_ALONE = "32536-2.htm";
 
     private final Reflections reflections;
-    private final Parties parties;
+    private final TumorHalls tumorHalls;
     private final Items items;
 
     /**
@@ -104,23 +101,21 @@ public final class DestroyedTumors implements Script {
 
         final ReflectionScope<Object> heartAttack = runsOf(HEART_ATTACK);
         final ReflectionScope<Object> heartDefence = runsOf(HEART_DEFENCE);
-        on.npc(DESTROYED_TUMOR)
+        on.npc(TumorHalls.DESTROYED_TUMOR)
                 .firstTalk("32535.htm")
                 .link(EXAMINE, click -> examine(click, halls, heartDefence))
                 .link("showcheckpage", click -> showTheWay(click, halls));
-        heartAttack.npc(on, DESTROYED_TUMOR).link("reenter", this::showTheWayToTheHeart);
+        heartAttack.npc(on, TumorHalls.DESTROYED_TUMOR).link("reenter", this::showTheWayToTheHeart);
         on.npc(TUMOR_BEFORE_THE_HEART).firstTalk("32536.htm");
         heartAttack
                 .npc(on, TUMOR_BEFORE_THE_HEART)
-                .link(EXAMINE, click -> click.open(leadsAParty(click.player()) ? HEART_LOOK : HEART_NOT_ALONE));
+                .link(
+                        EXAMINE,
+                        click -> click.open(tumorHalls.leadsAParty(click.player()) ? HEART_LOOK : HEART_NOT_ALONE));
     }
 
     private ReflectionScope<Object> runsOf(int template) {
         return reflections.of(template, Object.class, Object::new);
-    }
-
-    private boolean leadsAParty(Player player) {
-        return (player.getParty() != null) && parties.leadsParty(player);
     }
 
     private void examine(Click click, List<Hall> halls, ReflectionScope<Object> heartDefence) {
@@ -130,7 +125,7 @@ public final class DestroyedTumors implements Script {
         }
         halls.stream()
                 .filter(hall -> hall.runs().isInside(click.npc()))
-                .forEach(hall -> click.open(leadsAParty(click.player()) ? hall.look() : NOT_ALONE));
+                .forEach(hall -> click.open(tumorHalls.leadsAParty(click.player()) ? hall.look() : NOT_ALONE));
     }
 
     private void showTheWay(Click click, List<Hall> halls) {
@@ -140,15 +135,16 @@ public final class DestroyedTumors implements Script {
     }
 
     private String wayFrom(Click click, Hall hall) {
-        if (!items.has(click.player(), TEAR_OF_A_FREED_SOUL)) {
+        if (!items.has(click.player(), TumorHalls.TEAR_OF_A_FREED_SOUL)) {
             return NO_TEAR;
         }
-        final int destroyed = hall.runs().findAll(click.npc(), DESTROYED_TUMOR).size();
+        final int destroyed =
+                hall.runs().findAll(click.npc(), TumorHalls.DESTROYED_TUMOR).size();
         return destroyed < hall.fewest() ? NOWHERE_TO_GO : hall.way();
     }
 
     private void showTheWayToTheHeart(Click click) {
-        final long tears = items.count(click.player(), TEAR_OF_A_FREED_SOUL);
+        final long tears = items.count(click.player(), TumorHalls.TEAR_OF_A_FREED_SOUL);
         click.open(tears < TEARS_TO_THE_HEART ? NO_TEAR : WAY_TO_THE_HEART);
     }
 }

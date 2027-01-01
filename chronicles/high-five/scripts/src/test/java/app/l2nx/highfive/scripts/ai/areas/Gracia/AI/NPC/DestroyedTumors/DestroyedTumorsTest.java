@@ -15,12 +15,16 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.TumorHalls;
 import app.l2nx.highfive.scripts.quests.warden.DungeonStage;
+import app.l2nx.highfive.world.movement.Movements;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +54,9 @@ class DestroyedTumorsTest {
     @BeforeEach
     void setUp() {
         stage = new DungeonStage();
-        play = stage.play(new DestroyedTumors(new Reflections(), new Parties(), items));
+        final TumorHalls halls = new TumorHalls(
+                new Parties(), stage.spawns(), mock(Drops.class), mock(Movements.class), mock(Scenes.class));
+        play = stage.play(new DestroyedTumors(new Reflections(), halls, items));
         leader = stage.player("Leona");
         member = stage.player("Marcus");
         alone = stage.player("Petra");
