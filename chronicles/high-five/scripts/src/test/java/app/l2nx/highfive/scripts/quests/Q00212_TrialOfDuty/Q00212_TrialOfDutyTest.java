@@ -141,6 +141,7 @@ class Q00212_TrialOfDutyTest {
         play.click(player, HANNAVALT, "quest_accept");
 
         assertThat(bag.content()).isEqualTo(Map.of(DIAMOND, diamonds));
+        verify(bag).give(player, DIAMOND, diamonds);
         assertThat(play.pagesOf(player)).containsExactly("30109-04a.htm");
     }
 

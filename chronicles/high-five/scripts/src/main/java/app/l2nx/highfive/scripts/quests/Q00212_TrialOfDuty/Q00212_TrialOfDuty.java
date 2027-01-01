@@ -252,7 +252,7 @@ public final class Q00212_TrialOfDuty implements Script {
         final Player player = click.player();
         if (SecondClassDiamonds.areDueTo(player)) {
             SecondClassDiamonds.given(player);
-            items.reward(player, DIMENSIONAL_DIAMOND, player.getPlayerClass() == PlayerClass.KNIGHT ? 45 : 61);
+            items.give(player, DIMENSIONAL_DIAMOND, player.getPlayerClass() == PlayerClass.KNIGHT ? 45 : 61);
             click.open("30109-04a.htm");
         } else {
             click.open("30109-04.htm");
