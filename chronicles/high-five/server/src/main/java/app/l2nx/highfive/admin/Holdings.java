@@ -71,7 +71,10 @@ final class Holdings {
             values.put("clan hall", clan.getHideoutId());
             clan.getSkills().getAll().forEach(skill -> values.put("clan skill " + skill.getId(), skill.getLevel()));
         }
-        for (Item item : player.getInventory().getItems()) {
+        final List<Item> items = new ArrayList<>();
+        // A stack that a write holds takes in more meanwhile.
+        player.getInventory().collectItemsIncludingPending(items, _ -> true);
+        for (Item item : items) {
             values.put("item " + item.getId() + " #" + item.getObjectId(), Piece.of(item));
         }
         return new Holdings(values);
