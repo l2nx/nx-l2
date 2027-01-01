@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -61,6 +62,7 @@ public final class PailakaStage implements AutoCloseable {
         doNothing().when(bag).reward(any(), anyInt(), anyLong());
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         when(manager.getInstance(INSIDE)).thenReturn(reflection);
+        when(manager.getWorld(INSIDE)).thenReturn(mock(InstanceWorld.class));
         when(manager.createDynamicInstance(template)).thenReturn(reflection);
         when(reflection.getId()).thenReturn(INSIDE);
         when(reflection.getTemplateId()).thenReturn(template);

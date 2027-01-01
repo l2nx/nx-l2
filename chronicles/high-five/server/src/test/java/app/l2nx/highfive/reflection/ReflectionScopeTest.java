@@ -265,6 +265,17 @@ class ReflectionScopeTest {
         });
     }
 
+    /** A reflection that closes is kept until the last has left it, but its run is over. */
+    @Test
+    void isInside_shouldBeFalse_onceTheRunIsOver() {
+        when(reflection.getTemplateId()).thenReturn(137);
+        assertThat(scope.isInside(inside)).isTrue();
+
+        when(InstanceManager.getInstance().getWorld(REFLECTION)).thenReturn(null);
+
+        assertThat(scope.isInside(inside)).isFalse();
+    }
+
     private static void runWith(int reflection, Npc... npcs) {
         final Instance hall = new Instance(reflection);
         List.of(npcs).forEach(hall::addNpc);

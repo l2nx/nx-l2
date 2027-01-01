@@ -22,6 +22,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -82,6 +83,7 @@ class MithrilMineTest {
     @BeforeEach
     void setUp() {
         when(manager.getInstance(MINE)).thenReturn(reflection);
+        when(manager.getWorld(MINE)).thenReturn(mock(InstanceWorld.class));
         when(reflection.getTemplateId()).thenReturn(138);
         when(manager.lifeOf(MINE)).thenReturn(life);
         instances = mockStatic(InstanceManager.class);

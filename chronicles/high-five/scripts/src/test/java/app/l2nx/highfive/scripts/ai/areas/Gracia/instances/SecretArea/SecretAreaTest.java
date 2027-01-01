@@ -58,6 +58,7 @@ class SecretAreaTest {
     void setUp() {
         when(reflection.getId()).thenReturn(RUN);
         when(manager.getInstance(RUN)).thenReturn(reflection);
+        when(manager.getWorld(RUN)).thenReturn(mock(InstanceWorld.class));
         instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         play = new ScriptPlay(new SecretArea(new Reflections(), new Movements()));

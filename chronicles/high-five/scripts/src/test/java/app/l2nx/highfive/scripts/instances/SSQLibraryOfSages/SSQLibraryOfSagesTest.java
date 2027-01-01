@@ -89,6 +89,7 @@ class SSQLibraryOfSagesTest {
         clock = FixedClockBinding.bind(
                 new SystemGameClock(Clock.fixed(WorldLoopExtension.WALL_START, ZoneOffset.UTC)), () -> dice);
         when(manager.getInstance(LIBRARY)).thenReturn(reflection);
+        when(manager.getWorld(LIBRARY)).thenReturn(mock(InstanceWorld.class));
         when(manager.createDynamicInstance(TEMPLATE)).thenReturn(reflection);
         when(manager.lifeOf(LIBRARY)).thenReturn(life);
         when(reflection.getId()).thenReturn(LIBRARY);

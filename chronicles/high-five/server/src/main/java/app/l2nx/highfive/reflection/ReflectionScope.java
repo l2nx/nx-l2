@@ -238,9 +238,10 @@ public final class ReflectionScope<R> {
         reflectionOf(inside).setEmptyDestroyTime(0);
     }
 
+    /** Not in one that is closing: its run is over, though it stays until the last has left it. */
     public boolean isInside(WorldObject object) {
         final Instance reflection = reflectionOf(object);
-        return (reflection != null) && (reflection.getTemplateId() == templateId);
+        return (reflection != null) && (reflection.getTemplateId() == templateId) && (worldOf(object) != null);
     }
 
     private static Instance reflectionOf(WorldObject object) {
