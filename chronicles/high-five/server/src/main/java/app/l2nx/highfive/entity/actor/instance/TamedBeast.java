@@ -37,7 +37,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.concurrent.ScheduledFuture;
@@ -55,26 +54,16 @@ public class TamedBeast extends FeedableBeast {
 
     private ScheduledFuture<?> durationCheckTask = null;
 
-    protected boolean freyaBeast;
-
     private Collection<Skill> beastSkills = null;
 
-    public TamedBeast(int npcTemplateId) {
+    public TamedBeast(int npcTemplateId, Player owner, int food, int x, int y, int z) {
         super(NpcData.getInstance().getTemplate(npcTemplateId));
-        setInstanceType(InstanceType.TamedBeast);
-    }
-
-    public TamedBeast(int npcTemplateId, Player owner, int food, int x, int y, int z, boolean isFreyaBeast) {
-        super(NpcData.getInstance().getTemplate(npcTemplateId));
-        freyaBeast = isFreyaBeast;
         setInstanceType(InstanceType.TamedBeast);
         Health.fill(this);
         setFoodType(food);
         spawnMe(x, y, z);
         setOwner(owner);
-        if (isFreyaBeast) {
-            getAI().setIntentionFollow(this.owner);
-        }
+        getAI().setIntentionFollow(this.owner);
     }
 
     public int getFoodType() {
@@ -85,11 +74,6 @@ public class TamedBeast extends FeedableBeast {
     public Player getOwner() {
         WorldPartition.assertOwner();
         return owner;
-    }
-
-    public boolean isFreyaBeast() {
-        WorldPartition.assertOwner();
-        return freyaBeast;
     }
 
     public void setFoodType(int foodItemId) {
@@ -202,7 +186,7 @@ public class TamedBeast extends FeedableBeast {
         return super.deleteMe();
     }
 
-    public void onOwnerGotAttacked(Creature attacker) {
+    public void onOwnerGotAttacked() {
         WorldPartition.assertOwner();
         if ((owner == null) || !owner.isOnline()) {
             deleteMe();
@@ -252,11 +236,7 @@ public class TamedBeast extends FeedableBeast {
         if (this != player.getTarget()) {
             player.setTarget(this);
         } else if (interact) {
-            if (Hostility.attacksOnClick(player, this) && (Math.abs(player.getZ() - getZ()) < 100)) {
-                player.getAI().setIntentionAttack(this);
-            } else {
-                player.getPort().emit(ActionCancelled.INSTANCE);
-            }
+            player.getPort().emit(ActionCancelled.INSTANCE);
         }
     }
 }

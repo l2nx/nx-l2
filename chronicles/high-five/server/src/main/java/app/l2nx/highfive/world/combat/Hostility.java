@@ -291,7 +291,7 @@ public final class Hostility {
             case Trap trap -> !trap.canBeSeen(attacker);
             case Block _ -> !(attacker instanceof Player player) || BlockChecker.isPlaying(player);
             case FestivalMonster _ -> !(attacker instanceof FestivalMonster);
-            case TamedBeast beast -> !beast.isFreyaBeast();
+            case TamedBeast _ -> false;
             case Monster monster -> attacksMonster(attacker, monster);
             case FortCommander commander -> attacksCommander(attacker, commander);
             case Defender defender -> attacksDefender(attacker, defender);

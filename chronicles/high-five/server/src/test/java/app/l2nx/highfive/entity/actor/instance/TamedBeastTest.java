@@ -107,7 +107,7 @@ class TamedBeastTest {
 
     private final class WatchedBeast extends TamedBeast {
         private WatchedBeast(Player owner) {
-            super(TestNpcs.NPC_ID, owner, GOLDEN_SPICE, 0, 0, 0, true);
+            super(TestNpcs.NPC_ID, owner, GOLDEN_SPICE, 0, 0, 0);
         }
 
         @Override

@@ -3111,7 +3111,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
         private static TamedBeast beastOf(RecordedFight fight, Player owner) {
             final TamedBeast[] beast = new TamedBeast[1];
             fight.act(() -> {
-                beast[0] = new TamedBeast(ALPINE_KOOKABURRA, owner, GOLDEN_SPICE, 30, 1, 0, true);
+                beast[0] = new TamedBeast(ALPINE_KOOKABURRA, owner, GOLDEN_SPICE, 30, 1, 0);
                 beast[0].addBeastSkill(SkillData.getInstance().getSkill(FERAL_MIGHT, 1));
                 beast[0].addBeastSkill(SkillData.getInstance().getSkill(FERAL_SHIELD, 1));
             });

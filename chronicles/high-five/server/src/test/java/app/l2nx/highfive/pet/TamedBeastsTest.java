@@ -54,7 +54,7 @@ class TamedBeastsTest {
                         mockConstruction(TamedBeast.class, (_, creation) -> madeOf.addAll(creation.arguments()))) {
             WorldLoopExtension.runInPass(() -> new TamedBeasts().tame(tamer, new Location(10, 20, -30), cougar));
 
-            assertThat(madeOf).containsExactly(COUGAR, tamer, GOLDEN_SPICE, 10, 20, -30, true);
+            assertThat(madeOf).containsExactly(COUGAR, tamer, GOLDEN_SPICE, 10, 20, -30);
             assertThat(beasts.constructed()).hasSize(1);
             final TamedBeast beast = beasts.constructed().getFirst();
             final InOrder order = inOrder(beast, DomainEvents.class);

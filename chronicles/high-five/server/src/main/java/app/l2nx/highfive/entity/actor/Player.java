@@ -2149,7 +2149,7 @@ public class Player extends Playable {
         if ((trainedBeasts != null) && !trainedBeasts.isEmpty()) {
             try (Snapshot<TamedBeast> beasts = ScratchBuffers.snapshot(trainedBeasts)) {
                 for (TamedBeast tamedBeast : beasts) {
-                    tamedBeast.onOwnerGotAttacked(attacker);
+                    tamedBeast.onOwnerGotAttacked();
                 }
             }
         }

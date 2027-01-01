@@ -38,7 +38,7 @@ public class TamedBeasts {
     /** In the open world, whatever reflection the place names. */
     public void tame(Player tamer, Location place, Beast beast) {
         final TamedBeast tamed =
-                new TamedBeast(beast.npcId(), tamer, beast.food(), place.getX(), place.getY(), place.getZ(), true);
+                new TamedBeast(beast.npcId(), tamer, beast.food(), place.getX(), place.getY(), place.getZ());
         tamed.setName(beast.name());
         tamed.broadcastInfo();
         tamed.setRunning();
