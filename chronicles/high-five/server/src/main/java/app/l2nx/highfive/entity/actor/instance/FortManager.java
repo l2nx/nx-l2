@@ -98,6 +98,10 @@ public class FortManager extends Merchant {
                 val = st.nextToken();
             }
 
+            if (isRefusedFunctions(player, actualCommand)) {
+                return;
+            }
+
             if (actualCommand.equalsIgnoreCase("expel")) {
                 if (player.hasAccess(ClanAccess.CASTLE_BANISH)) {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
@@ -363,17 +367,7 @@ public class FortManager extends Merchant {
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("support_back")) {
-                if (getFort().getFunction(Fort.FUNC_SUPPORT).getLevel() == 0) {
-                    return;
-                }
-
-                final HtmlDialog html = new HtmlDialog(getObjectId());
-                html.setFile(
-                        player,
-                        "data/html/fortress/support"
-                                + getFort().getFunction(Fort.FUNC_SUPPORT).getLevel() + ".htm");
-                html.replace("%mp%", String.valueOf((int) getStatus().getCurrentMp()));
-                sendHtmlMessage(player, html);
+                showSupport(player);
                 return;
             } else if (actualCommand.equalsIgnoreCase("goto")) {
                 final FortFunction func = getFort().getFunction(Fort.FUNC_TELEPORT);
@@ -397,6 +391,35 @@ public class FortManager extends Merchant {
 
             super.onBypassFeedback(player, command);
         }
+    }
+
+    /** A player who is refused is shown the page that says no. */
+    private boolean isRefusedFunctions(Player player, String command) {
+        final boolean function = command.equalsIgnoreCase("functions")
+                || command.equalsIgnoreCase("support")
+                || command.equalsIgnoreCase("support_back")
+                || command.equalsIgnoreCase("goto");
+        if (!function || player.hasAccess(ClanAccess.CASTLE_FUNCTIONS)) {
+            return false;
+        }
+
+        final HtmlDialog html = new HtmlDialog(getObjectId());
+        html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
+        sendHtmlMessage(player, html);
+        return true;
+    }
+
+    private void showSupport(Player player) {
+        // The page stays open when the rent ends.
+        final FortFunction support = getFort().getFunction(Fort.FUNC_SUPPORT);
+        if ((support == null) || (support.getLevel() == 0)) {
+            return;
+        }
+
+        final HtmlDialog html = new HtmlDialog(getObjectId());
+        html.setFile(player, "data/html/fortress/support" + support.getLevel() + ".htm");
+        html.replace("%mp%", String.valueOf((int) getStatus().getCurrentMp()));
+        sendHtmlMessage(player, html);
     }
 
     private void manage(Player player, String chosen, StringTokenizer asked) {
