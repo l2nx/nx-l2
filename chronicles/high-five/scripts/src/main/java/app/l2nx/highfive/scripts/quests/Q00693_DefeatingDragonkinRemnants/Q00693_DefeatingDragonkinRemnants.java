@@ -69,11 +69,11 @@ public final class Q00693_DefeatingDragonkinRemnants implements Script {
 
     // The battle, MountedTroop, writes these three.
     /** 0 until the battle has begun. */
-    private static final QuestCounter DIFFICULTY = QuestCounter.named("difficulty");
+    public static final QuestCounter DIFFICULTY = QuestCounter.named("difficulty");
     /** How many have gone into the battle together. */
-    private static final QuestCounter MEMBERS = QuestCounter.named("members");
+    public static final QuestCounter MEMBERS = QuestCounter.named("members");
 
-    private static final QuestCounter WON = QuestCounter.named("won");
+    public static final QuestCounter WON = QuestCounter.named("won");
 
     private final Quests quests;
     private final Items items;

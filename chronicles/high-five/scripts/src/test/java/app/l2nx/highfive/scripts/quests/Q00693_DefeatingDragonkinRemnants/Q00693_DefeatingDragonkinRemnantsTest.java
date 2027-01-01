@@ -18,8 +18,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -38,7 +36,7 @@ import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.reflection.model.ReentryLocks;
 import app.l2nx.highfive.script.ScriptPlay;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.ChamblainsMountedTroop;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
@@ -61,7 +59,6 @@ import org.mockito.MockedStatic;
 class Q00693_DefeatingDragonkinRemnantsTest {
     private static final String NAME = "Q00693_DefeatingDragonkinRemnants";
     private static final int EDRIC = 32527;
-    private static final int REMNANT_MACHINE = 18703;
     private static final int BATTLEFIELD = 300_001;
     private static final int NEVER_LUCKY = 999;
 
@@ -193,6 +190,16 @@ class Q00693_DefeatingDragonkinRemnantsTest {
                 .containsExactly("32527-06.htm", "32527-07.html", "32527-08.html", "32527-09.html", "32527-10.html");
     }
 
+    /** The link of each page names a troop of {@code MountedTroop}. */
+    @ParameterizedTest(name = "{1}")
+    @CsvSource({"07, chamberlains", "08, soldiers", "09, warriors", "10, greatWarriors"})
+    void page_shouldLeadToItsBattle(String page, String troop) {
+        assertThat(Path.of("data/scripts/quests", NAME, "32527-" + page + ".html"))
+                .content()
+                .containsOnlyOnce("action=")
+                .contains("bypass -h Script MountedTroop " + troop + "\"");
+    }
+
     @ParameterizedTest(name = "difficulty {0}, {1} members")
     @CsvSource({
         "1, 9, 333, 14635",
@@ -246,42 +253,6 @@ class Q00693_DefeatingDragonkinRemnantsTest {
 
         assertThat(play.pagesOf(player)).containsExactly("32527-noreward.html");
         assertThat(isOnTheQuest(player)).isFalse();
-    }
-
-    /** What the old script of the battle writes is what the quest reads. */
-    @Test
-    void victory_shouldBeOfEverybodyLetInAndInside_whateverTheirParty() {
-        final Player inside = person();
-        final Player outside = person();
-        final Player notLetIn = person();
-        final List<Player> everybody = List.of(player, inside, outside, notLetIn);
-        for (Player each : everybody) {
-            register(each);
-            note(each, "difficulty", 1);
-            note(each, "members", 2);
-        }
-        List.of(player, inside, notLetIn)
-                .forEach(each -> when(each.getInstanceId()).thenReturn(BATTLEFIELD));
-        final InstanceWorld battle = battle(123);
-        WorldLoopExtension.runInPass(() -> List.of(inside, outside).forEach(battle::addAllowed));
-        when(manager.getWorld(BATTLEFIELD)).thenReturn(battle);
-        final Npc machine = play.npc(REMNANT_MACHINE);
-        when(machine.getInstanceId()).thenReturn(BATTLEFIELD);
-        final ChamblainsMountedTroop troop = mock(ChamblainsMountedTroop.class, CALLS_REAL_METHODS);
-
-        try (MockedStatic<World> online = mockStatic(World.class, CALLS_REAL_METHODS)) {
-            everybody.forEach(each -> {
-                final int id = each.getObjectId();
-                online.when(() -> World.getPlayer(id)).thenReturn(each);
-            });
-            WorldLoopExtension.runInPass(() -> troop.onKill(machine, player, false));
-        }
-        everybody.forEach(each -> play.talk(each, EDRIC));
-
-        assertThat(play.pagesOf(player)).as("the killer").containsExactly("32527-reward.html");
-        assertThat(play.pagesOf(inside)).as("inside").containsExactly("32527-reward.html");
-        assertThat(play.pagesOf(outside)).as("outside").containsExactly("32527-11.html");
-        assertThat(play.pagesOf(notLetIn)).as("not let in").containsExactly("32527-11.html");
     }
 
     @ParameterizedTest(name = "difficulty {0}")

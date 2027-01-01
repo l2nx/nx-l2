@@ -25,10 +25,6 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.ChamblainsMountedTroop;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.GreatWarriorsMountedTroop;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.SoldiersMountedTroop;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.WarriorsMountedTroop;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.SeedOfDestruction;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.KeucereusNorthController.KeucereusNorthController;
@@ -48,10 +44,6 @@ public class GraciaLoader {
         Nemo.class,
         ZealotOfShilen.class,
         SeedOfDestruction.class,
-        ChamblainsMountedTroop.class,
-        GreatWarriorsMountedTroop.class,
-        SoldiersMountedTroop.class,
-        WarriorsMountedTroop.class,
         AirShipGludioGracia.class,
         KeucereusNorthController.class,
         KeucereusSouthController.class,
