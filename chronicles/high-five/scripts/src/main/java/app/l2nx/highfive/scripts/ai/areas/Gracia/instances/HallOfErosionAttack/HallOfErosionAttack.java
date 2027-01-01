@@ -26,668 +26,235 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack;
 
-import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
-import app.l2nx.highfive.entity.groups.CommandChannel;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
-import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.reflection.EntryRefusals;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.EntryRule;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.TumorHalls;
 import app.l2nx.highfive.scripts.quests.Q00696_ConquerTheHallOfErosion.Q00696_ConquerTheHallOfErosion;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ArrayUtils;
+import lombok.RequiredArgsConstructor;
 
-@Slf4j
-public class HallOfErosionAttack extends Script {
-    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+/**
+ * A command channel attacks the Hall of Erosion: four tumors come back to life again and again. Only when all of them are destroyed does
+ * Cohemenes show himself, and he has to be dead before all of them live again.
+ */
+@RequiredArgsConstructor
+public final class HallOfErosionAttack implements Script {
+    private static final int TEMPLATE_ID = 119;
+    private static final Location ENTRANCE = new Location(-179659, 211061, -12784);
 
+    private static final int MOUTH_OF_EKIMUS = 32537;
+    private static final int COHEMENES = 25634;
+    private static final int SYMBOL_OF_COHEMENES = 18780;
+    private static final int WARD = 18668;
+    private static final int COFFIN = 18710;
+    private static final int[] MONSTERS_OF_A_WARD = {22516, 22520, 22522, 22524};
+    private static final List<Location> PLACES_OF_COHEMENES = List.of(
+            new Location(-178472, 211823, -12025),
+            new Location(-180926, 211887, -12029),
+            new Location(-180906, 206635, -12032),
+            new Location(-178492, 206426, -12023));
+
+    private static final int DEFEAT_COHEMENES = 1;
+    private static final int TUMORS = 4;
+    private static final int COFFINS_OF_A_TUMOR = 4;
+    /** To one of which the way leads. */
+    private static final int DESTROYED_FOR_A_WAY = 2;
+
+    private static final Duration UNTIL_COFFINS_GROW = Duration.ofSeconds(20);
+    private static final Duration UNTIL_A_TUMOR_REVIVES = Duration.ofMinutes(3);
+    private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(5);
     private static final String HALL = NpcStringId.HALL_OF_EROSION.getText();
     private static final String SIDE = NpcStringId.ATTACK.getText();
 
-    @SingleWriter
-    protected class HEAWorld extends InstanceWorld {
-        private List<Npc> npcList = new ArrayList<>();
-        private List<Npc> deadTumors = new ArrayList<>();
-        private int tumorCount = 0;
-        private Npc cohemenes = null;
-        private boolean bossAttacked = false;
-        private long startTime = 0;
-        private boolean ended;
-        private long tumorRespawnTime = 180 * 1000;
+    private final Reflections reflections;
+    private final TumorHalls halls;
+    private final Quests quests;
+    private final SeedOfInfinity seedOfInfinity;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Death death;
 
-        public void addTumorCount(int value) {
-            WorldPartition.assertOwner();
-            tumorCount += value;
-        }
+    private static final class Run {
+        /** Of the destroyed tumors. */
+        private TimerScope timers;
 
-        public List<Npc> getNpcList() {
-            WorldPartition.assertOwner();
-            return Collections.unmodifiableList(new ArrayList<>(npcList));
-        }
-
-        public void addNpcList(Npc element) {
-            WorldPartition.assertOwner();
-            npcList.add(element);
-        }
-
-        public boolean isNpcListEmpty() {
-            WorldPartition.assertOwner();
-            return npcList.isEmpty();
-        }
-
-        public void clearNpcList() {
-            WorldPartition.assertOwner();
-            npcList.clear();
-        }
-
-        public void addDeadTumors(Npc element) {
-            WorldPartition.assertOwner();
-            deadTumors.add(element);
-        }
-
-        public void removeDeadTumors(Npc element) {
-            WorldPartition.assertOwner();
-            deadTumors.remove(element);
-        }
-
-        public Npc getDeadTumorsAt(int index) {
-            WorldPartition.assertOwner();
-            return deadTumors.get(index);
-        }
-
-        public int getDeadTumorsCount() {
-            WorldPartition.assertOwner();
-            return deadTumors.size();
-        }
-
-        public int getTumorCount() {
-            WorldPartition.assertOwner();
-            return tumorCount;
-        }
-
-        public Npc getCohemenes() {
-            WorldPartition.assertOwner();
-            return cohemenes;
-        }
-
-        public void setCohemenes(Npc cohemenes) {
-            WorldPartition.assertOwner();
-            this.cohemenes = cohemenes;
-        }
-
-        public boolean isBossAttacked() {
-            WorldPartition.assertOwner();
-            return bossAttacked;
-        }
-
-        public void setBossAttacked(boolean bossAttacked) {
-            WorldPartition.assertOwner();
-            this.bossAttacked = bossAttacked;
-        }
-
-        public long getStartTime() {
-            WorldPartition.assertOwner();
-            return startTime;
-        }
-
-        public void setStartTime(long startTime) {
-            WorldPartition.assertOwner();
-            this.startTime = startTime;
-        }
+        private boolean cohemenesCame;
+        private boolean cohemenesWasStruck;
+        private boolean over;
     }
 
-    private static final int INSTANCEID = 119;
-    private static final int MOUTHOFEKIMUS = 32537;
-    private static final int TUMOR_ALIVE = 18708;
-    private static final int TUMOR_DEAD = 32535;
-    private static int COHEMENES = 25634;
-
-    private static final int[] ENTER_TELEPORT = {-179659, 211061, -12784};
-
-    private static int[] NOTMOVE = {18668, 18711, 18708, TUMOR_DEAD};
-
-    private static final int[] MONSTERS = {22516, 22520, 22522, 22524};
-
-    // @formatter:off
-    private static final int[][] ROOMS_MOBS = {
-        {22516, -180364, 211944, -12019, 0, 60, 1},
-        {22516, -181616, 211413, -12015, 0, 60, 1},
-        {22520, -181404, 211042, -12023, 0, 60, 1},
-        {22522, -181558, 212227, -12035, 0, 60, 1},
-        {22522, -180459, 212322, -12018, 0, 60, 1},
-        {22524, -180428, 211180, -12014, 0, 60, 1},
-        {22524, -180718, 212162, -12028, 0, 60, 1},
-        {22532, -183114, 209397, -11923, 0, 60, 1},
-        {22532, -182917, 210495, -11925, 0, 60, 1},
-        {22516, -183918, 210225, -11934, 0, 60, 1},
-        {22532, -183862, 209909, -11932, 0, 60, 1},
-        {22532, -183246, 210631, -11923, 0, 60, 1},
-        {22522, -182971, 210522, -11924, 0, 60, 1},
-        {22522, -183485, 209406, -11921, 0, 60, 1},
-        {22516, -183032, 208822, -11923, 0, 60, 1},
-        {22516, -182709, 207817, -11929, 0, 60, 1},
-        {22520, -182964, 207746, -11924, 0, 60, 1},
-        {22520, -183385, 208847, -11922, 0, 60, 1},
-        {22526, -183684, 208847, -11926, 0, 60, 1},
-        {22526, -183530, 208725, -11926, 0, 60, 1},
-        {22532, -183968, 207603, -11928, 0, 60, 1},
-        {22532, -183608, 208567, -11926, 0, 60, 1},
-        {22526, -181471, 207159, -12020, 0, 60, 1},
-        {22526, -180213, 207042, -12013, 0, 60, 1},
-        {22532, -180213, 206506, -12010, 0, 60, 1},
-        {22532, -181720, 206643, -12016, 0, 60, 1},
-        {22516, -181743, 206643, -12018, 0, 60, 1},
-        {22516, -181028, 205739, -12030, 0, 60, 1},
-        {22520, -181431, 205980, -12040, 0, 60, 1},
-        {22524, -178964, 207168, -12014, 0, 60, 1},
-        {22524, -177658, 207037, -12019, 0, 60, 1},
-        {22522, -177730, 206558, -12016, 0, 60, 1},
-        {22522, -179132, 206650, -12011, 0, 60, 1},
-        {22526, -179132, 206155, -12017, 0, 60, 1},
-        {22526, -178277, 205754, -12031, 0, 60, 1},
-        {22516, -178716, 205802, -12020, 0, 60, 1},
-        {22532, -176565, 207839, -11929, 0, 60, 1},
-        {22532, -176281, 208822, -11923, 0, 60, 1},
-        {22520, -175791, 208804, -11923, 0, 60, 1},
-        {22520, -176259, 207689, -11923, 0, 60, 1},
-        {22526, -175849, 207508, -11929, 0, 60, 1},
-        {22526, -175453, 208250, -11930, 0, 60, 1},
-        {22524, -175738, 207914, -11946, 0, 60, 1},
-        {22526, -176339, 209425, -11923, 0, 60, 1},
-        {22526, -176586, 210424, -11928, 0, 60, 1},
-        {22516, -176586, 210546, -11923, 0, 60, 1},
-        {22516, -175847, 209365, -11922, 0, 60, 1},
-        {22520, -175496, 209498, -11924, 0, 60, 1},
-        {22520, -175538, 210252, -11940, 0, 60, 1},
-        {22524, -175527, 209744, -11928, 0, 60, 1},
-        {22520, -177940, 210876, -12005, 0, 60, 1},
-        {22520, -178935, 210903, -12018, 0, 60, 1},
-        {22522, -179331, 211365, -12013, 0, 60, 1},
-        {22522, -177637, 211579, -12015, 0, 60, 1},
-        {22526, -177837, 212356, -12037, 0, 60, 1},
-        {22526, -179030, 212261, -12018, 0, 60, 1},
-        {22532, -178367, 212328, -12031, 0, 60, 1}
-    };
-
-    private static final int[][] ROOMS_TUMORS = {
-        {18780, -180911, 211652, -12029, 49151, 240, 1},
-        {18780, -180911, 206551, -12029, 16384, 240, 1},
-        {18780, -178417, 206558, -12032, 16384, 240, 1},
-        {18780, -178418, 211653, -12029, 49151, 240, 1},
-        {18708, -183290, 210004, -11948, 61439, 0, 1},
-        {18708, -183288, 208205, -11948, 4096, 0, 1},
-        {18708, -176039, 208203, -11948, 28672, 0, 1},
-        {18708, -176036, 210002, -11948, 36863, 0, 1},
-        {18668, -179664, 209443, -12476, 16384, 120, 1},
-        {18668, -179093, 209738, -12480, 40279, 120, 1},
-        {18668, -178248, 209688, -12479, 24320, 120, 1},
-        {18668, -177998, 209100, -12480, 16304, 120, 1},
-        {18668, -178246, 208493, -12480, 8968, 120, 1},
-        {18668, -178808, 208339, -12480, -1540, 120, 1},
-        {18668, -179663, 208738, -12480, 0, 120, 1},
-        {18668, -180498, 208330, -12467, 3208, 120, 1},
-        {18668, -181070, 208502, -12467, -7552, 120, 1},
-        {18668, -181310, 209097, -12467, -16408, 120, 1},
-        {18668, -181069, 209698, -12467, -24792, 120, 1},
-        {18668, -180228, 209744, -12467, 25920, 120, 1}
-    };
-
-    private static int[][] COHEMENES_SPAWN = {
-        {25634, -178472, 211823, -12025, 0, 0, -1},
-        {25634, -180926, 211887, -12029, 0, 0, -1},
-        {25634, -180906, 206635, -12032, 0, 0, -1},
-        {25634, -178492, 206426, -12023, 0, 0, -1}
-    };
-    // @formatter:on
-
-    public HallOfErosionAttack() {
-        addStartNpc(MOUTHOFEKIMUS);
-        addTalkId(MOUTHOFEKIMUS);
-        addStartNpc(TUMOR_DEAD);
-        addTalkId(TUMOR_DEAD);
-
-        addSpawnId(COHEMENES);
-        addSpawnId(NOTMOVE);
-
-        addAggroRangeEnterId(18668);
-
-        addAttackId(COHEMENES);
-
-        addKillId(TUMOR_ALIVE);
-        addKillId(COHEMENES);
-        addKillId(18711);
+    @Override
+    public void register(ScriptRegistration on) {
+        final ReflectionScope<Run> runs = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        on.npc(MOUTH_OF_EKIMUS).talk(talk -> enter(talk.player(), runs));
+        runs.npc(on, WARD).aggroRange(approach -> springTheWard(approach.npc()));
+        runs.npc(on, TumorHalls.TUMOR).kill(kill -> tumorFell(kill, runs));
+        runs.npc(on, TumorHalls.DESTROYED_TUMOR)
+                .link("warp", click -> halls.lead(click.player(), runs, DESTROYED_FOR_A_WAY));
+        runs.npc(on, COHEMENES)
+                .attack(blow -> strikeCohemenes(blow.npc(), runs))
+                .kill(kill -> win(kill.npc(), runs));
     }
 
-    private void teleportPlayer(Player player, int[] coords, int instanceId) {
-        player.setInstanceId(instanceId);
-        player.teleToLocation(coords[0], coords[1], coords[2]);
-    }
-
-    private boolean checkConditions(Player player) {
-        if (player.isGM()) {
-            return true;
-        }
-
-        final Party party = player.getParty();
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            return false;
-        }
-
-        if (party.getLeader() != player) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-
-        final CommandChannel channel = party.getCommandChannel();
-        if (channel == null) {
-            player.tell(MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
-            return false;
-        }
-
-        if (channel.getLeader() != player) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-        final GraciaSettings.ErosionAttack erosionAttack =
-                GameSettings.GRACIA.get().erosionAttack();
-
-        if ((party.getCommandChannel().getMemberCount() < erosionAttack.minPlayers())
-                || (party.getCommandChannel().getMemberCount() > erosionAttack.maxPlayers())) {
-            EntryRefusals.tell(
-                    player,
-                    party.getCommandChannel(),
-                    MessageShown.of(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
-            return false;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.getCommandChannel().collectMembers(members);
-            for (Player partyMember : members) {
-                if ((partyMember.getLevel() < 75) || (partyMember.getLevel() > 85)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
-                    return false;
-                }
-
-                if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
-                    return false;
-                }
-
-                final Long reentertime = InstanceManager.getInstance().getInstanceTime(partyMember, INSTANCEID);
-                if (ClockBridge.wallMillis() < reentertime) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
-                    return false;
-                }
-
-                final QuestState qs = partyMember.getQuestState(Q00696_ConquerTheHallOfErosion.class.getSimpleName());
-                if ((qs == null) || !qs.isCond(1)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, player.getParty().getCommandChannel(), sm.build());
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    protected void enterInstance(Player player, int[] coords) {
-        InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        if (world != null) {
-            if (!(world instanceof HEAWorld)) {
-                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
-                return;
-            }
-
-            teleportPlayer(player, coords, world.getInstanceId());
+    private void enter(Player player, ReflectionScope<Run> runs) {
+        final GraciaSettings.ErosionAttack settings = GameSettings.GRACIA.get().erosionAttack();
+        final EntryOutcome outcome = halls.enter(
+                player,
+                runs,
+                ENTRANCE,
+                settings.minPlayers(),
+                settings.maxPlayers(),
+                EntryRule.meeting(
+                        member -> progressOf(member).isAtStep(DEFEAT_COHEMENES),
+                        MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED));
+        if (outcome != EntryOutcome.NEW) {
             return;
         }
 
-        if (checkConditions(player)) {
-            world = new HEAWorld();
-            world.setInstance(InstanceManager.getInstance().createDynamicInstance(INSTANCEID));
-            ((HEAWorld) world).setStartTime(ClockBridge.gameMillis());
-            InstanceManager.getInstance().addWorld(world);
-            log.info(
-                    "Hall Of Erosion Attack started {} Instance: {} created by player: {}",
-                    INSTANCEID,
-                    world.getInstanceId(),
-                    player.getName());
-            if (player.isInParty()) {
-                final Party party = player.getParty();
-                final AbstractPlayerGroup group = party.isInCommandChannel() ? party.getCommandChannel() : party;
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    group.collectMembers(members);
-                    for (Player partyMember : members) {
-                        teleportPlayer(partyMember, coords, world.getInstanceId());
-                        world.addAllowed(partyMember);
-                    }
-                }
-            } else {
-                teleportPlayer(player, coords, world.getInstanceId());
-                world.addAllowed(player);
-            }
-
-            runTumors((HEAWorld) world);
-        }
-    }
-
-    protected void runTumors(HEAWorld world) {
-        for (int[] spawn : ROOMS_MOBS) {
-            for (int i = 0; i < spawn[6]; i++) {
-                final Npc npc = addSpawn(
-                        spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
-                npc.getSpawn().setRespawnDelay(spawn[5]);
-                npc.getSpawn().setAmount(1);
-                if (spawn[5] > 0) {
-                    npc.getSpawn().startRespawn();
-                } else {
-                    npc.getSpawn().stopRespawn();
-                }
-            }
-        }
-
-        for (int[] spawn : ROOMS_TUMORS) {
-            for (int i = 0; i < spawn[6]; i++) {
-                final Npc npc = addSpawn(
-                        spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
-                npc.getSpawn().setRespawnDelay(spawn[5]);
-                npc.getSpawn().setAmount(1);
-                if (spawn[5] > 0) {
-                    npc.getSpawn().startRespawn();
-                } else {
-                    npc.getSpawn().stopRespawn();
-                }
-
-                world.addNpcList(npc);
-            }
-        }
-
-        world.tell(ScreenLineShown.of(
+        runs.of(player).timers = runs.timers(player);
+        runs.spawnGroup(player, "hall");
+        halls.showToMembers(
+                player,
+                runs,
                 NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                Duration.ofSeconds(8),
                 HALL,
-                SIDE));
+                SIDE);
     }
 
-    protected void stopTumors(HEAWorld world) {
-        if (!world.isNpcListEmpty()) {
-            for (Npc npc : world.getNpcList()) {
-                if (npc != null) {
-                    npc.deleteMe();
-                }
-            }
+    private QuestProgress progressOf(Player player) {
+        return quests.of(player, Q00696_ConquerTheHallOfErosion.class);
+    }
+
+    private void springTheWard(Npc ward) {
+        halls.spring(ward, MONSTERS_OF_A_WARD);
+        death.kill(ward, ward);
+    }
+
+    private void tumorFell(Kill kill, ReflectionScope<Run> runs) {
+        final Npc destroyed = halls.destroy(kill);
+        final Run run = runs.of(destroyed);
+        if (run.over) {
+            return;
         }
 
-        world.clearNpcList();
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getPlayerWorld(player);
-        if (tmpworld instanceof HEAWorld) {
-            final HEAWorld world = (HEAWorld) tmpworld;
-            if (event.startsWith("warp")) {
-                final Party party = player.getParty();
-                if ((party == null)
-                        || (party.getLeader() != player)
-                        || (world.getParameters().getInt("tag", 0) <= 0)) {
-                    return null;
-                }
-
-                // The page of a dead tumor stays open after it has revived, with no other tumor dead.
-                if ((world.getDeadTumorsCount() == 0) || !Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
-                    return null;
-                }
-
-                final Location loc = world.getDeadTumorsAt(getRandom(world.getDeadTumorsCount()))
-                        .getLocation();
-                if (loc != null) {
-                    world.tell(ScreenLineShown.of(
-                            NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                            Duration.ofSeconds(8),
-                            player.getName()));
-                    for (Player partyMember : party.membersNear(player, 500)) {
-                        partyMember.teleToLocation(loc, true);
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        if (npc.getId() == MOUTHOFEKIMUS) {
-            enterInstance(player, ENTER_TELEPORT);
-            return "";
-        }
-
-        return "";
-    }
-
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof HEAWorld) {
-            final HEAWorld world = (HEAWorld) tmpworld;
-            if (npc.getId() == 18668) {
-                for (int i = 0; i < getRandom(1, 4); i++) {
-                    addSpawn(getRandomEntry(MONSTERS), npc.getLocation(), world.getInstanceId());
-                }
-
-                npc.doDie(npc);
-            }
+        run.timers.after(UNTIL_COFFINS_GROW, () -> growCoffins(destroyed));
+        run.timers.after(UNTIL_A_TUMOR_REVIVES, () -> revive(destroyed, runs));
+        if (runs.findAll(destroyed, TumorHalls.DESTROYED_TUMOR).size() < TUMORS) {
+            halls.show(
+                    destroyed,
+                    runs,
+                    NpcStringId
+                            .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NIN_ORDER_TO_DRAW_OUT_THE_COWARDLY_COHEMENES_YOU_MUST_DESTROY_ALL_THE_TUMORS,
+                    HALL);
+        } else if (!run.cohemenesCame) {
+            run.cohemenesCame = true;
+            bringCohemenes(destroyed, runs);
         }
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof HEAWorld) {
-            final HEAWorld world = (HEAWorld) tmpworld;
-            if (!world.isBossAttacked()) {
-                world.setBossAttacked(true);
-                Reentries.lockAll(world);
-            }
+    private void growCoffins(Npc destroyed) {
+        for (int coffin = 0; coffin < COFFINS_OF_A_TUMOR; coffin++) {
+            spawns.spawn(COFFIN, destroyed.getLocation(), destroyed.getInstanceId());
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        if (ArrayUtils.contains(NOTMOVE, npc.getId())) {
-            npc.setRandomWalking(false);
-            npc.setImmobilized(true);
-        }
+    private void bringCohemenes(Npc inside, ReflectionScope<Run> runs) {
+        final Location place = PLACES_OF_COHEMENES.get(ClockBridge.random().nextInt(PLACES_OF_COHEMENES.size()));
+        final Npc cohemenes = spawns.spawn(COHEMENES, place, inside.getInstanceId());
+        speech.sayInShoutChat(
+                cohemenes,
+                NpcStringId
+                        .C_MON_C_MON_SHOW_YOUR_FACE_YOU_LITTLE_RATS_LET_ME_SEE_WHAT_THE_DOOMED_WEAKLINGS_ARE_SCHEMING);
+        halls.show(
+                inside,
+                runs,
+                NpcStringId
+                        .ALL_THE_TUMORS_INSIDE_S1_HAVE_BEEN_DESTROYED_DRIVEN_INTO_A_CORNER_COHEMENES_APPEARS_CLOSE_BY,
+                HALL);
+    }
 
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof HEAWorld) {
-            final HEAWorld world = (HEAWorld) tmpworld;
-            if (npc.getId() == TUMOR_ALIVE) {
-                world.addTumorCount(1);
-                if ((world.getTumorCount() == 4) && (world.getCohemenes() != null)) {
-                    world.getCohemenes().deleteMe();
-                    world.tell(ScreenLineShown.of(
-                            NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                            Duration.ofSeconds(8),
-                            HALL,
-                            SIDE));
-                    finishInstance(world);
-                    world.ended = true;
-                    stopTumors(world);
-                }
-            }
-
-            if (npc.getId() == TUMOR_DEAD) {
-                final int tag = world.getParameters().getInt("tag", -1);
-                world.setParameter("tag", tag + 1);
-            }
+    private void revive(Npc destroyed, ReflectionScope<Run> runs) {
+        final Npc tumor = halls.revive(destroyed);
+        final boolean allLive = runs.findAll(tumor, TumorHalls.DESTROYED_TUMOR).isEmpty();
+        if (allLive && runs.of(tumor).cohemenesCame) {
+            lose(tumor, runs);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof HEAWorld) {
-            final HEAWorld world = (HEAWorld) tmpworld;
-            final Location loc = npc.getLocation();
-            if (npc.getId() == TUMOR_ALIVE) {
-                world.addTumorCount(-1);
-                npc.dropItem(player, 13797, getRandom(2, 5));
-                npc.deleteMe();
-                final Npc deadTumor = addSpawn(TUMOR_DEAD, loc, world.getInstanceId());
-                world.addDeadTumors(deadTumor);
-                world.timers().after(Duration.ofMillis(world.tumorRespawnTime), new TumorRevival(deadTumor, world));
-                world.timers().after(Duration.ofMillis(20000), new RegenerationCoffinSpawn(deadTumor, world));
-                if (world.getTumorCount() >= 1) {
-                    world.tell(ScreenLineShown.of(
-                            NpcStringId
-                                    .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NIN_ORDER_TO_DRAW_OUT_THE_COWARDLY_COHEMENES_YOU_MUST_DESTROY_ALL_THE_TUMORS,
-                            Duration.ofSeconds(8),
-                            HALL));
-                }
-
-                if ((world.getTumorCount() == 0) && (world.getCohemenes() == null)) {
-                    world.tell(ScreenLineShown.of(
-                            NpcStringId
-                                    .ALL_THE_TUMORS_INSIDE_S1_HAVE_BEEN_DESTROYED_DRIVEN_INTO_A_CORNER_COHEMENES_APPEARS_CLOSE_BY,
-                            Duration.ofSeconds(8),
-                            HALL));
-                    final int[] spawn = COHEMENES_SPAWN[getRandom(0, COHEMENES_SPAWN.length - 1)];
-                    final Npc n = addSpawn(
-                            spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
-                    n.say(
-                            ChatType.SHOUT,
-                            NpcStringId
-                                    .C_MON_C_MON_SHOW_YOUR_FACE_YOU_LITTLE_RATS_LET_ME_SEE_WHAT_THE_DOOMED_WEAKLINGS_ARE_SCHEMING);
-                    world.setCohemenes(n);
-                }
-            }
-
-            if (npc.getId() == COHEMENES) {
-                npc.say(
-                        ChatType.SHOUT,
-                        NpcStringId
-                                .KEU_I_WILL_LEAVE_FOR_NOW_BUT_DON_T_THINK_THIS_IS_OVER_THE_SEED_OF_INFINITY_CAN_NEVER_DIE);
-                for (Player plr : world.getAllowed()) {
-                    if (plr != null) {
-                        final QuestState qs = plr.getQuestState(Q00696_ConquerTheHallOfErosion.class.getSimpleName());
-                        if ((qs != null) && qs.isCond(1)) {
-                            qs.set("cohemenes", "1");
-                        }
-                    }
-                }
-
-                world.tell(ScreenLineShown.of(
-                        NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                        Duration.ofSeconds(8),
-                        HALL,
-                        SIDE));
-                world.setCohemenes(null);
-                world.ended = true;
-                finishInstance(world);
-                stopTumors(world);
-                SEED_OF_INFINITY.countCohemenes();
-            }
-
-            if (npc.getId() == 18711) {
-                world.tumorRespawnTime += 10 * 1000;
-            }
-        }
-    }
-
-    private void finishInstance(InstanceWorld world) {
-        if (world instanceof HEAWorld) {
-            Reentries.lockAll(world);
-
-            final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-            inst.setDuration(5 * 60000);
-            inst.setEmptyDestroyTime(0);
-        }
-    }
-
-    private class TumorRevival implements Runnable {
-        private final Npc deadTumor;
-        private final HEAWorld world;
-
-        public TumorRevival(Npc deadTumor, HEAWorld world) {
-            this.deadTumor = deadTumor;
-            this.world = world;
-        }
-
-        @Override
-        public void run() {
-            if (world.ended) {
+    private void lose(Npc tumor, ReflectionScope<Run> runs) {
+        final Npc cohemenes = runs.find(tumor, COHEMENES);
+        if (cohemenes != null) {
+            if (cohemenes.isDead()) {
+                // The news of his death is on its way, and with it the victory.
                 return;
             }
+            spawns.despawn(cohemenes);
+        }
+        halls.show(tumor, runs, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, HALL, SIDE);
+        end(tumor, runs);
+    }
 
-            final Npc tumor = addSpawn(TUMOR_ALIVE, deadTumor.getLocation(), world.getInstanceId());
-            world.addNpcList(tumor);
-            world.removeDeadTumors(deadTumor);
-            deadTumor.deleteMe();
-            final int tag = world.getParameters().getInt("tag", -1);
-            world.setParameter("tag", tag - 1);
+    private void strikeCohemenes(Npc cohemenes, ReflectionScope<Run> runs) {
+        final Run run = runs.of(cohemenes);
+        if (!run.cohemenesWasStruck) {
+            run.cohemenesWasStruck = true;
+            Reentries.lockRunOf(cohemenes);
         }
     }
 
-    private class RegenerationCoffinSpawn implements Runnable {
-        private final Npc deadTumor;
-        private final HEAWorld world;
-
-        public RegenerationCoffinSpawn(Npc deadTumor, HEAWorld world) {
-            this.deadTumor = deadTumor;
-            this.world = world;
+    private void win(Npc cohemenes, ReflectionScope<Run> runs) {
+        if (runs.of(cohemenes).over) {
+            return;
         }
 
-        @Override
-        public void run() {
-            if (world.ended) {
-                return;
-            }
+        speech.sayInShoutChat(
+                cohemenes,
+                NpcStringId.KEU_I_WILL_LEAVE_FOR_NOW_BUT_DON_T_THINK_THIS_IS_OVER_THE_SEED_OF_INFINITY_CAN_NEVER_DIE);
+        runs.members(cohemenes).stream()
+                .map(this::progressOf)
+                .filter(progress -> progress.isAtStep(DEFEAT_COHEMENES))
+                .forEach(progress -> progress.set(Q00696_ConquerTheHallOfErosion.COHEMENES, 1));
+        halls.show(
+                cohemenes,
+                runs,
+                NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
+                HALL,
+                SIDE);
+        end(cohemenes, runs);
+        seedOfInfinity.countCohemenes();
+    }
 
-            for (int i = 0; i < 4; i++) {
-                final Npc worm = addSpawn(18710, deadTumor.getLocation(), world.getInstanceId());
-                world.addNpcList(worm);
-            }
-        }
+    /** The undead and the destroyed tumors stay. */
+    private void end(Npc inside, ReflectionScope<Run> runs) {
+        final Run run = runs.of(inside);
+        run.over = true;
+        run.timers.cancelAll();
+        Reentries.lockRunOf(inside);
+        runs.endIn(inside, TIME_TO_LEAVE);
+        runs.closeOnceEmpty(inside);
+        runs.findAll(inside, TumorHalls.TUMOR, WARD, SYMBOL_OF_COHEMENES, COFFIN)
+                .forEach(spawns::despawn);
     }
 }

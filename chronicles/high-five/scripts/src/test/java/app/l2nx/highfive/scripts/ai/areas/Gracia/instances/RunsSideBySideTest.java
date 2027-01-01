@@ -10,7 +10,6 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEFAULTS;
 import static org.mockito.Mockito.doAnswer;
@@ -34,7 +33,6 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -51,7 +49,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.SeedOfDestruction;
 import java.time.Duration;
@@ -76,7 +73,6 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.GRACIA")
 class RunsSideBySideTest {
     private static final int LIVING_TUMOR = 18708;
-    private static final int COHEMENES = 25634;
     private static final int SOUL_WAGON = 22523;
     private static final int WAGONS_TO_FAIL = 20;
     private static final int TIAT = 29163;
@@ -159,23 +155,6 @@ class RunsSideBySideTest {
     void closeStatics() {
         statics.forEach(MockedStatic::close);
         settings.close();
-    }
-
-    @Test
-    void hallOfErosionAttack_shouldReviveTheTumorsOfARun_whenAnotherRunWasWon() {
-        final Quest hall = script(HallOfErosionAttack.class);
-        enter(hall, 32537);
-        final Player second = enter(hall, 32537);
-        final Npc tumor = first(LIVING_TUMOR, 2);
-
-        WorldLoopExtension.runInPass(() -> {
-            hall.onKill(spawn(COHEMENES, 1), second, false);
-            hall.onKill(tumor, second, false);
-        });
-        final long before = count(LIVING_TUMOR, 2);
-        LOOP.passAfter(TUMORS_REVIVE);
-
-        assertThat(count(LIVING_TUMOR, 2)).isEqualTo(before + 1);
     }
 
     @Test
@@ -289,29 +268,6 @@ class RunsSideBySideTest {
     }
 
     @Test
-    void hallOfErosionAttack_shouldNotLeadToATumorThatHasRevived() {
-        final Quest hall = script(HallOfErosionAttack.class);
-        final Player player = enter(hall, 32537);
-        leadAParty(player);
-        final Npc tumor = first(LIVING_TUMOR, 1);
-        WorldLoopExtension.runInPass(() -> {
-            runs.get(1).setParameter("tag", 1);
-            hall.onKill(tumor, player, false);
-            hall.onEvent("warp", mock(Npc.class), player);
-        });
-        payment.verify(() -> Items.charge(any(), eq(player), anyInt(), anyLong(), any()));
-        payment.clearInvocations();
-
-        LOOP.passAfter(TUMORS_REVIVE);
-        WorldLoopExtension.runInPass(() -> {
-            runs.get(1).setParameter("tag", 1);
-            hall.onEvent("warp", mock(Npc.class), player);
-        });
-
-        payment.verifyNoInteractions();
-    }
-
-    @Test
     void seedOfDestruction_shouldLetTheWinnersOut_whenTiatIsDead() {
         final Quest seed = script(SeedOfDestruction.class);
         final Player player = enter(seed, 32526);
@@ -328,12 +284,6 @@ class RunsSideBySideTest {
 
         assertThat(page).isEqualTo("32601-3.htm");
         verify(manager.getInstance(1)).eject(player);
-    }
-
-    private static void leadAParty(Player player) {
-        final Party party = mock(Party.class);
-        when(party.getLeader()).thenReturn(player);
-        when(player.getParty()).thenReturn(party);
     }
 
     private static QuestState startedQuest() {

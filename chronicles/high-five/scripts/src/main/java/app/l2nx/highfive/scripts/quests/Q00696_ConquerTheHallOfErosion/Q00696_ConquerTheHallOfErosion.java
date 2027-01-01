@@ -48,7 +48,7 @@ public final class Q00696_ConquerTheHallOfErosion implements Script {
     private static final int DEFEAT_COHEMENES = 1;
 
     /** Not 0 once Cohemenes is dead: HallOfErosionAttack writes it. */
-    private static final QuestCounter COHEMENES = QuestCounter.named("cohemenes");
+    public static final QuestCounter COHEMENES = QuestCounter.named("cohemenes");
 
     private final Quests quests;
     private final Items items;
