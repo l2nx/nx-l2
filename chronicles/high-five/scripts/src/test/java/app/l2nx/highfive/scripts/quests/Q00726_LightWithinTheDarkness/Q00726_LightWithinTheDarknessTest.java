@@ -68,6 +68,7 @@ class Q00726_LightWithinTheDarknessTest {
     private static final Duration UNTIL_THE_FIRST_WAVE = Duration.ofSeconds(20);
     private static final Duration UNTIL_THE_NEXT_WAVE = Duration.ofMinutes(8);
     private static final Duration UNTIL_IT_COUNTS = Duration.ofMillis(2_500);
+    private static final Duration UNTIL_THE_OTHERS_FOLLOW = Duration.ofMillis(1_500);
 
     @RegisterExtension
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
@@ -369,6 +370,30 @@ class Q00726_LightWithinTheDarknessTest {
 
         assertThat(play.stepOf(leader, NAME)).isEqualTo(2);
         assertThat(play.stepOf(member, NAME)).isEqualTo(1);
+    }
+
+    @Test
+    void rescue_shouldBeLost_withTheFirstInvestigatorWhoDies_untilTheNextRun() {
+        comeToTheLastWave();
+        stage.kill(null, stage.last(INVESTIGATORS[0]));
+        stage.pass(UNTIL_THE_OTHERS_FOLLOW);
+
+        stage.npcs(LAST_GUIDE).toList().forEach(stage::dieUntold);
+        stage.pass(UNTIL_IT_COUNTS);
+
+        assertThat(steps()).containsExactly(1, 1);
+        verify(stage.dungeon()).setDuration(300_000);
+        verify(stage.dungeon(), never()).setDuration(360_000);
+
+        stage.close(stage.dungeon());
+        stage.pass(Duration.ofHours(4));
+        play.click(leader, warden, "Enter");
+        assertThat(stage.templatesOfTheRuns()).hasSize(2);
+        stage.dieUntold(stage.bring(LAST_GUIDE, run()));
+        stage.dieUntold(stage.bring(LAST_GUIDE, run()));
+        stage.pass(UNTIL_IT_COUNTS);
+
+        assertThat(steps()).containsExactly(2, 2);
     }
 
     @Test

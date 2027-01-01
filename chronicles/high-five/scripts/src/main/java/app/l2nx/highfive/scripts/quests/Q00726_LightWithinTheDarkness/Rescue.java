@@ -29,6 +29,7 @@ package app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness;
 import app.l2nx.highfive.entity.actor.Npc;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Getter;
 
 /** One run of a party through the dungeon of a fortress. */
 final class Rescue {
@@ -39,12 +40,19 @@ final class Rescue {
 
     private int deadGuides;
 
+    @Getter
+    private boolean lost;
+
     void add(Npc npc) {
         npcs.add(npc.getObjectId());
     }
 
     List<Integer> npcs() {
         return List.copyOf(npcs);
+    }
+
+    void lose() {
+        lost = true;
     }
 
     /** @return whether it was the last one */

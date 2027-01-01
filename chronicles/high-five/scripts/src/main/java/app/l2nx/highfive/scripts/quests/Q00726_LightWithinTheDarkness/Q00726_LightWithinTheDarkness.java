@@ -169,7 +169,7 @@ public final class Q00726_LightWithinTheDarkness implements Script {
             on.npc(warden).link("Enter", this::enter);
         }
 
-        investigators.register(on, dungeons, _ -> {});
+        investigators.register(on, dungeons, this::lose);
         dungeons.npc(on, LAST_GUIDE).died(this::guideDied);
     }
 
@@ -263,6 +263,10 @@ public final class Q00726_LightWithinTheDarkness implements Script {
         return last;
     }
 
+    private void lose(Npc fallen) {
+        dungeons.around(fallen).of(fallen).lose();
+    }
+
     private void guideDied(Npc guide) {
         final ReflectionScope<Rescue> dungeon = dungeons.around(guide);
         final Rescue rescue = dungeon.of(guide);
@@ -272,6 +276,9 @@ public final class Q00726_LightWithinTheDarkness implements Script {
     }
 
     private void win(Npc guide, Rescue rescue) {
+        if (rescue.isLost()) {
+            return;
+        }
         for (Player fighter : dungeons.fightersBeside(guide)) {
             final QuestProgress progress = quests.of(fighter, getClass());
             if (progress.isAtStep(RESCUE_THE_INVESTIGATORS)) {
