@@ -25,13 +25,35 @@ import org.mockito.MockedStatic;
 class RestoreCharacterHandlerTest {
     private static final int SLOT = 1;
 
-    private final RestoreCharacterHandler handler = new RestoreCharacterHandler(mock(CharacterService.class));
+    private final CharacterService characters = mock(CharacterService.class);
+    private final RestoreCharacterHandler handler = new RestoreCharacterHandler(characters);
     private final GameClient client = mock(GameClient.class, RETURNS_DEEP_STUBS);
     private final SecondaryPasswordAuth password = mock(SecondaryPasswordAuth.class);
 
     @Test
+    void handle_shouldShowTheListAndRestoreNothing_whenTheLimitRefuses() {
+        handler.handle(client, new RestoreCharacter(SLOT));
+
+        verify(characters).showCharacterList(client, 0);
+        verify(client, never()).restore(anyInt(), any());
+    }
+
+    @Test
+    void handle_shouldRestore_rightAfterAnEntry() {
+        when(client.getFloodProtectors().admits(PacketLimit.CHARACTER_SELECT)).thenReturn(false);
+        when(client.getFloodProtectors().admits(PacketLimit.COSTLY_READ)).thenReturn(true);
+        try (MockedStatic<SecondaryAuthData> settings = mockStatic(SecondaryAuthData.class)) {
+            settings.when(SecondaryAuthData::getInstance).thenReturn(mock(SecondaryAuthData.class));
+
+            handler.handle(client, new RestoreCharacter(SLOT));
+        }
+
+        verify(client).restore(eq(SLOT), any());
+    }
+
+    @Test
     void handle_shouldRestoreNothing_whileTheSecondaryPasswordIsMissing() {
-        when(client.getFloodProtectors().admits(PacketLimit.CHARACTER_SELECT)).thenReturn(true);
+        when(client.getFloodProtectors().admits(PacketLimit.COSTLY_READ)).thenReturn(true);
         when(client.getSecondaryAuth()).thenReturn(password);
         try (MockedStatic<SecondaryAuthData> settings = mockStatic(SecondaryAuthData.class)) {
             final SecondaryAuthData enabled = mock(SecondaryAuthData.class);

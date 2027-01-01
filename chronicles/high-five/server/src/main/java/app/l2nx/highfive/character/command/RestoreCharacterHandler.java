@@ -51,7 +51,9 @@ class RestoreCharacterHandler implements ContextCommandHandler<GameClient, Resto
 
     @Override
     public void handle(GameClient client, RestoreCharacter command) {
-        if (!client.getFloodProtectors().admits(PacketLimit.CHARACTER_SELECT)) {
+        if (!client.getFloodProtectors().admits(PacketLimit.COSTLY_READ)) {
+            // Without an answer the list goes on counting the character down.
+            characters.showCharacterList(client, FIRST_SLOT);
             return;
         }
 
