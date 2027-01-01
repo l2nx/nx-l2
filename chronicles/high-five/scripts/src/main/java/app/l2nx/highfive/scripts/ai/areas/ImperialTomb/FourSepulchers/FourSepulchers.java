@@ -208,8 +208,8 @@ public class FourSepulchers extends Script implements IXmlReader {
     private static final Map<Integer, Integer> CHARM_SKILLS = new HashMap<>();
 
     static {
-        CHARM_SKILLS.put(ROOM_4_CHARM_1, 4146);
-        CHARM_SKILLS.put(ROOM_4_CHARM_2, 4145);
+        CHARM_SKILLS.put(ROOM_4_CHARM_1, 4145);
+        CHARM_SKILLS.put(ROOM_4_CHARM_2, 4146);
         CHARM_SKILLS.put(ROOM_4_CHARM_3, 4148);
         CHARM_SKILLS.put(ROOM_4_CHARM_4, 4624);
     }
@@ -573,7 +573,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                     return;
                 }
 
-                if (player.getWeightPenalty() >= 3) {
+                if (mem.getWeightPenalty() >= 3) {
                     mem.tell(MessageKey.INVENTORY_NEARLY_FULL);
                     return;
                 }
