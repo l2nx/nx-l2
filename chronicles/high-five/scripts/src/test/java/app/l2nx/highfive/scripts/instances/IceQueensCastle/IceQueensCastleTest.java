@@ -21,12 +21,14 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.Movies;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
@@ -168,6 +170,9 @@ class IceQueensCastleTest {
         final Player weak = play.player();
         when(weak.getLevel()).thenReturn(81);
         when(weak.getPort()).thenReturn(ClientPort.DETACHED);
+        final PlayerAppearance appearance = mock(PlayerAppearance.class);
+        when(appearance.getVisibleName()).thenReturn("Kain");
+        when(weak.getAppearance()).thenReturn(appearance);
         when(run.getTemplateId()).thenReturn(137);
         when(run.getInstanceId()).thenReturn(CASTLE);
         when(InstanceManager.getInstance().getPlayerWorld(weak)).thenReturn(isMember ? run : null);
@@ -176,6 +181,8 @@ class IceQueensCastleTest {
 
         verify(weak, times(isMember ? 1 : 0)).teleToLocation(any(), eq(CASTLE), eq(0));
         verify(weak, times(isMember ? 0 : 1))
-                .tell(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                .tell(MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
+                        .player("Kain")
+                        .build());
     }
 }

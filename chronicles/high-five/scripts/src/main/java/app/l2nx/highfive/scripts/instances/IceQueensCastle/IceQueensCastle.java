@@ -23,16 +23,17 @@
  */
 package app.l2nx.highfive.scripts.instances.IceQueensCastle;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.EntryRule;
 import app.l2nx.highfive.reflection.ReflectionScope;
 import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.script.Cast;
@@ -65,7 +66,7 @@ public final class IceQueensCastle implements Script {
 
     private static final int TEMPLATE_ID = 137;
     private static final int DOOR = 23140101;
-    private static final int LEAST_LEVEL = 82;
+    private static final EntryRule LEAST_LEVEL = EntryRule.fromLevel(82);
     private static final Location START = new Location(114000, -112357, -11200, 0, 0);
     private static final Location EXIT = new Location(113883, -108777, -848, 0, 0);
 
@@ -140,11 +141,11 @@ public final class IceQueensCastle implements Script {
     }
 
     private static boolean isStrongEnough(Player player) {
-        if (player.getLevel() < LEAST_LEVEL) {
-            player.tell(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-            return false;
+        final ViewEvent refusal = LEAST_LEVEL.refusalOf(player, player);
+        if (refusal != null) {
+            player.tell(refusal);
         }
-        return true;
+        return refusal == null;
     }
 
     private void begin(Npc freya) {
