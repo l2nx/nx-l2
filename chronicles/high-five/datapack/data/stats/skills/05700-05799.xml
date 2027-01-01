@@ -274,42 +274,40 @@
 		<abnormalVisualEffect>STUN</abnormalVisualEffect>
 		<activateRate>30</activateRate>
 		<affectLimit>5-12</affectLimit>
-		<attributePower>20</attributePower>
 		<basicProperty>CON</basicProperty>
 		<castRange>1500</castRange>
 		<effectPoint>-975</effectPoint>
 		<effectRange>2000</effectRange>
 		<element>0</element> <!-- Fire -->
+		<elementPower>20</elementPower>
 		<fanRange>0,0,1500,60</fanRange>
 		<hitTime>3000</hitTime>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>73</magicLevel>
+		<power>3553</power>
 		<reuseDelay>3000</reuseDelay>
 		<trait>SHOCK</trait>
 		<effects>
-			<effect name="PhysicalDamage">
-				<power>3553</power>
-			</effect>
+			<effect name="PhysicalDamage" />
 			<effect name="Stun" />
 		</effects>
 	</skill>
 	<skill id="5717" levels="1" name="Fire Breath">
 		<element>0</element> <!-- Fire -->
+		<elementPower>20</elementPower>
 		<operateType>A1</operateType>
 		<targetType>ONE</targetType>
-		<attributePower>20</attributePower>
 		<castRange>1500</castRange>
 		<effectPoint>-650</effectPoint>
 		<effectRange>2000</effectRange>
 		<hitTime>1500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>73</magicLevel>
+		<power>107</power>
 		<reuseDelay>5000</reuseDelay>
 		<effects>
-			<effect name="MagicalDamage">
-				<power>107</power>
-			</effect>
+			<effect name="MagicalDamage" />
 		</effects>
 	</skill>
 	<skill id="5718" levels="1" name="Anger">

@@ -816,12 +816,11 @@
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>77</magicLevel>
 		<mpConsume>78</mpConsume>
+		<power>2959</power>
 		<reuseDelay>30000</reuseDelay>
 		<trait>SHOCK</trait>
 		<effects>
-			<effect name="PhysicalDamage">
-				<power>2959</power>
-			</effect>
+			<effect name="PhysicalDamage" />
 			<effect name="Stun" />
 		</effects>
 	</skill>

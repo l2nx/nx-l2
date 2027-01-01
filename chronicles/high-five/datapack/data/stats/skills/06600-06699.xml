@@ -24,17 +24,16 @@
 		<operateType>A1</operateType>
 		<targetType>AREA</targetType>
 		<affectRange>200</affectRange>
-		<attributePower>180</attributePower>
 		<coolTime>500</coolTime>
 		<effectPoint>#effectPoints</effectPoint>
 		<element>3</element> <!-- Earth -->
+		<elementPower>180</elementPower>
 		<hitTime>1500</hitTime>
 		<magicLevel>#magicLvl</magicLevel>
 		<mpConsume>#mpConsume</mpConsume>
+		<power>#power</power>
 		<effects>
-			<effect name="PhysicalDamage">
-				<power>#power</power>
-			</effect>
+			<effect name="PhysicalDamage" />
 		</effects>
 	</skill>
 	<skill id="6603" levels="28" name="NPC earth shot">
@@ -85,19 +84,18 @@
 		<operateType>A1</operateType>
 		<targetType>AREA</targetType>
 		<affectRange>200</affectRange>
-		<attributePower>180</attributePower>
 		<castRange>700</castRange>
 		<coolTime>500</coolTime>
 		<effectPoint>#effectPoints</effectPoint>
 		<effectRange>1200</effectRange>
 		<element>3</element> <!-- Earth -->
+		<elementPower>180</elementPower>
 		<hitTime>3000</hitTime>
 		<magicLevel>#magicLvl</magicLevel>
 		<mpConsume>#mpConsume2</mpConsume>
+		<power>#power</power>
 		<effects>
-			<effect name="PhysicalDamage">
-				<power>#power</power>
-			</effect>
+			<effect name="PhysicalDamage" />
 		</effects>
 	</skill>
 	<skill id="6609" levels="28" name="NPC earth magic">

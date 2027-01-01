@@ -202,9 +202,9 @@
 			<effect name="Buff">
 				<mul stat="mAtk">1.16</mul>
 				<mul stat="pAtk">1.08</mul>
-				<mul stat="mDef">1.16</mul>
-				<mul stat="pDef">1.08</mul>
-				<mul stat="mAtkSpd">1.16</mul>
+				<mul stat="mDef">0.84</mul>
+				<mul stat="pDef">0.92</mul>
+				<mul stat="mAtkSpd">1.08</mul>
 				<mul stat="pAtkSpd">1.08</mul>
 				<add stat="runSpd">8</add>
 				<sub stat="rEvas">4</sub>
@@ -607,22 +607,21 @@
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>CASTING_TIME_UP</abnormalType>
 		<affectRange>200</affectRange>
-		<attributePower>120</attributePower>
 		<basicProperty>MEN</basicProperty>
 		<castRange>900</castRange>
 		<effectPoint>-10000</effectPoint>
 		<effectRange>1200</effectRange>
 		<element>5</element> <!-- Dark -->
+		<elementPower>120</elementPower>
 		<hitTime>2000</hitTime>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>85</magicLevel>
 		<mpConsume>25</mpConsume>
+		<power>200</power>
 		<reuseDelay>1000</reuseDelay>
 		<effects>
-			<effect name="MagicalDamage">
-				<power>200</power>
-			</effect>
+			<effect name="MagicalDamage" />
 			<effect name="Debuff">
 				<mul stat="mAtkSpd">0.1</mul>
 			</effect>
@@ -644,20 +643,19 @@
 		<icon>icon.skill1445</icon>
 		<operateType>A1</operateType>
 		<targetType>ONE</targetType>
-		<attributePower>120</attributePower>
+		<baseCritRate>30</baseCritRate>
 		<castRange>60</castRange>
 		<effectPoint>-10000</effectPoint>
 		<effectRange>150</effectRange>
 		<element>5</element> <!-- Dark -->
+		<elementPower>120</elementPower>
 		<hitTime>1500</hitTime>
 		<magicLevel>85</magicLevel>
 		<mpConsume>80</mpConsume>
+		<power>11600</power>
 		<reuseDelay>1000</reuseDelay>
 		<effects>
-			<effect name="PhysicalDamage">
-				<power>11600</power>
-				<criticalChance>30</criticalChance>
-			</effect>
+			<effect name="PhysicalDamage" />
 		</effects>
 	</skill>
 	<skill id="6748" levels="1" name="Stun Attack">
@@ -874,20 +872,19 @@
 	<skill id="6759" levels="1" name="Death Shot">
 		<operateType>A1</operateType>
 		<targetType>ONE</targetType>
-		<attributePower>120</attributePower>
+		<baseCritRate>15</baseCritRate>
 		<castRange>900</castRange>
 		<effectPoint>-897</effectPoint>
 		<effectRange>1400</effectRange>
 		<element>5</element> <!-- Dark -->
+		<elementPower>120</elementPower>
 		<hitTime>1500</hitTime>
 		<magicLevel>85</magicLevel>
 		<mpConsume>79</mpConsume>
+		<power>5132</power>
 		<reuseDelay>5000</reuseDelay>
 		<effects>
-			<effect name="PhysicalDamage">
-				<power>5132</power>
-				<criticalChance>15</criticalChance>
-			</effect>
+			<effect name="PhysicalDamage" />
 		</effects>
 	</skill>
 	<skill id="6760" levels="1" name="Dragon Strike">

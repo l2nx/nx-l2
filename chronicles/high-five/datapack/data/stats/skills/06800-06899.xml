@@ -344,11 +344,10 @@
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>85</magicLevel>
 		<mpConsume>75</mpConsume>
+		<power>120</power>
 		<reuseDelay>15000</reuseDelay>
 		<effects>
-			<effect name="MagicalDamage">
-				<power>120</power>
-			</effect>
+			<effect name="MagicalDamage" />
 			<effect name="Debuff">
 				<mul stat="pAtkSpd">0.8</mul>
 			</effect>
