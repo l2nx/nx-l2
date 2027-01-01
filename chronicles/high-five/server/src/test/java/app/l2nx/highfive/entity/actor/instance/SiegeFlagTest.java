@@ -118,7 +118,11 @@ class SiegeFlagTest {
             kill(flag);
 
             assertThat(flagOfTheClan()).isNull();
+            assertThat(WorldLoopExtension.callInPass(flag::isDecayed))
+                    .as("no body is left to revive")
+                    .isTrue();
             assertThat(outpostOfTheTerritory()).isSameAs(outpost);
+            assertThat(WorldLoopExtension.callInPass(outpost::isDecayed)).isFalse();
         }
 
         private SiegeFlag stand(boolean outpost) {
