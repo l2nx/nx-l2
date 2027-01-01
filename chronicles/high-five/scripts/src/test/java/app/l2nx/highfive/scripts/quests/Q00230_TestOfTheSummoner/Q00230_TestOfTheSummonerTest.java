@@ -36,6 +36,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -102,15 +103,18 @@ class Q00230_TestOfTheSummonerTest {
     private final Speech speech = mock(Speech.class);
     private final Summon summon = mock(Summon.class);
     private MockedStatic<World> world;
+    private MockedStatic<Health> health;
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void setUp() {
         world = mockStatic(World.class);
+        health = mockStatic(Health.class);
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         play = new ScriptPlay(new Q00230_TestOfTheSummoner(quests, bag, ScriptPlay.timers(), spawns, ai, speech));
         player = play.player();
+        when(player.getObjectId()).thenReturn(11);
         when(summon.getObjectId()).thenReturn(77);
         world.when(() -> World.findObject(77)).thenReturn(summon);
         when(player.getSummon()).thenReturn(summon);
@@ -119,6 +123,7 @@ class Q00230_TestOfTheSummonerTest {
     @AfterEach
     void tearDown() {
         play.close();
+        health.close();
         world.close();
     }
 
@@ -229,6 +234,125 @@ class Q00230_TestOfTheSummonerTest {
         play.attack(player, play.npc(PAKO), false);
 
         assertThat(bag.content()).containsOnlyKeys(STARTING);
+    }
+
+    @Test
+    void kill_shouldNotCount_beforeASummonHasStruck() {
+        startedAt(3);
+        bag.with(IN_PROGRESS, 1);
+        final Attackable pako = play.npc(PAKO);
+
+        play.attack(player, pako, false);
+        play.kill(player, pako);
+
+        assertThat(bag.content()).containsOnlyKeys(IN_PROGRESS);
+    }
+
+    @Test
+    void brokenOffDuel_shouldBeWon_againstTheNextOpponent() {
+        startedAt(3);
+        bag.with(IN_PROGRESS, 1);
+        final Attackable pako = play.npc(PAKO);
+
+        play.attack(player, pako, true);
+        play.kill(player, pako);
+
+        assertThat(bag.content()).containsOnlyKeys(VICTORY);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {STARTING, IN_PROGRESS})
+    void opponent_shouldLeave_whenItsChallengerComesAfterABlowOfTheOwner(int crystal) {
+        startedAt(3);
+        bag.with(crystal, 1);
+        final Attackable pako = play.npc(PAKO);
+
+        play.attack(player, pako, false);
+        play.attack(player, pako, true);
+
+        verify(spawns).despawn(pako);
+        assertThat(bag.content()).containsOnlyKeys(crystal);
+    }
+
+    @Test
+    void duel_shouldBegin_afterABlowOfSomebodyElse() {
+        startedAt(3);
+        bag.with(STARTING, 1);
+        final Player stranger = play.player();
+        when(stranger.getObjectId()).thenReturn(12);
+        final Attackable pako = play.npc(PAKO);
+
+        play.attack(stranger, pako, false);
+        play.attack(player, pako, true);
+
+        assertThat(bag.content()).containsOnlyKeys(IN_PROGRESS);
+        verify(spawns, never()).despawn(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {STARTING, IN_PROGRESS})
+    void opponent_shouldGetItsHealthBack_onceWhenTheBoutBegins(int crystal) {
+        startedAt(3);
+        bag.with(crystal, 1);
+        final Player stranger = play.player();
+        when(stranger.getObjectId()).thenReturn(12);
+        final Attackable pako = play.npc(PAKO);
+
+        play.attack(stranger, pako, false);
+        health.verifyNoInteractions();
+        play.attack(player, pako, true);
+        play.attack(player, pako, true);
+
+        health.verify(() -> Health.fillHpMp(pako));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {STARTING, IN_PROGRESS})
+    void duel_shouldNotBegin_withTheBlowThatKills(int crystal) {
+        startedAt(3);
+        bag.with(crystal, 1);
+        final Attackable pako = play.npc(PAKO);
+        when(pako.isDead()).thenReturn(true);
+
+        play.attack(player, pako, true);
+        play.kill(player, pako);
+
+        assertThat(bag.content()).containsOnlyKeys(crystal);
+    }
+
+    @Test
+    void duel_shouldBegin_afterABlowOfASummonThatIsGone() {
+        startedAt(3);
+        bag.with(STARTING, 1);
+        final Attackable pako = play.npc(PAKO);
+
+        when(player.getSummon()).thenReturn(null);
+        play.attack(player, pako, true);
+        when(player.getSummon()).thenReturn(summon);
+        play.attack(player, pako, true);
+
+        assertThat(bag.content()).containsOnlyKeys(IN_PROGRESS);
+        verify(spawns, never()).despawn(any());
+    }
+
+    /** The news of the kill comes a while after the death and asks for the bout, which goes with the body. */
+    @Test
+    void bodyOfTheOpponent_shouldStay_untilTheVictoryIsTold() {
+        startedAt(3);
+        bag.with(STARTING, 1);
+        final Player stranger = play.player();
+        when(stranger.getObjectId()).thenReturn(12);
+        final Attackable pako = play.npc(PAKO);
+        play.attack(player, pako, true);
+
+        when(pako.isDead()).thenReturn(true);
+        doReturn(true).when(summon).isDead();
+        play.pass(Duration.ofMinutes(2));
+        play.attack(stranger, pako, false);
+        play.kill(player, pako);
+
+        verify(spawns, never()).despawn(any());
+        assertThat(bag.content()).containsOnlyKeys(VICTORY);
     }
 
     @Test

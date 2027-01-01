@@ -26,6 +26,7 @@ package app.l2nx.highfive.scripts.quests.Q00230_TestOfTheSummoner;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -50,6 +51,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -239,8 +241,13 @@ public final class Q00230_TestOfTheSummoner implements Script {
     }
 
     private static final class Bout {
+        /** Object ids of the players who struck by hand before a summon did. */
+        private final Set<Integer> strikers = new HashSet<>();
+
         /** Object id of the summon that struck first, 0 while none has. */
         private int challenger;
+        /** Object id of the player who owns the challenger, 0 while there is none. */
+        private int owner;
     }
 
     @Override
@@ -422,14 +429,26 @@ public final class Q00230_TestOfTheSummoner implements Script {
             }
             return;
         }
+        final int owner = hit.player().getObjectId();
+        if (!hit.bySummon()) {
+            bout.strikers.add(owner);
+            return;
+        }
         final Summon summon = hit.summon();
-        if (summon == null) {
+        // Of the blow that kills it is told with the opponent dead already: no bout begins then.
+        if ((summon == null) || opponent.isDead()) {
+            return;
+        }
+        if (bout.strikers.contains(owner)) {
+            leave(opponent);
             return;
         }
 
         bout.challenger = summon.getObjectId();
+        bout.owner = owner;
+        Health.fillHpMp(opponent);
         final TimerScope untilItLeaves = timers.with(opponent);
-        untilItLeaves.after(Duration.ofMinutes(2), () -> spawns.despawn(opponent));
+        untilItLeaves.after(Duration.ofMinutes(2), () -> leave(opponent));
         untilItLeaves.every(Duration.ofSeconds(5), () -> leaveWhenAlone(opponent, bout));
         if (hasTheQuest(hit.player()) && items.has(hit.player(), duel.crystals().starting())) {
             speech.say(opponent, duel.greeting());
@@ -441,6 +460,13 @@ public final class Q00230_TestOfTheSummoner implements Script {
 
     private void leaveWhenAlone(Npc opponent, Bout bout) {
         if (!(World.findObject(bout.challenger) instanceof Summon challenger) || challenger.isDead()) {
+            leave(opponent);
+        }
+    }
+
+    /** A dead one stays: the bout goes with the body, and the kill that is told a while after the death asks for it. */
+    private void leave(Npc opponent) {
+        if (!opponent.isDead()) {
             spawns.despawn(opponent);
         }
     }
@@ -452,12 +478,13 @@ public final class Q00230_TestOfTheSummoner implements Script {
             items.takeAll(player, duel.crystals().inProgress());
             items.give(player, duel.crystals().foul(), 1);
         }
-        spawns.despawn(hit.npc());
+        leave(hit.npc());
     }
 
     private void won(QuestKill kill, Duel duel) {
         final Player player = kill.player();
-        if (items.take(player, duel.crystals().inProgress(), 1)) {
+        if ((bouts.of(kill.npc()).owner == player.getObjectId())
+                && items.take(player, duel.crystals().inProgress(), 1)) {
             speech.say(kill.npc(), duel.farewell());
             items.give(player, duel.crystals().victory(), 1);
             quests.playMilestone(player);
