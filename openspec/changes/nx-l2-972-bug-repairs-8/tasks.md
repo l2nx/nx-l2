@@ -5,24 +5,24 @@ goes after it. In group 2 the tasks 2.1 to 2.4 share `TerritoryWarManager` and g
 
 ## 1. A castle that is given up
 
-- [ ] 1.1 A castle that a clan gives up for another loses its owner in full, its territory too, with tests (design §1)
+- [x] 1.1 A castle that a clan gives up for another loses its owner in full, its territory too, with tests (design §1)
 
 ## 2. Territory war and castle siege
 
-- [ ] 2.1 A war whose time runs out before it could begin plans the next one, with tests (design §2.1)
-- [ ] 2.2 Each step of the countdown to a war is told once, with tests (design §2.2)
-- [ ] 2.3 A war leaves a castle or a fort in the middle of its own siege alone, with tests (design §2.3)
-- [ ] 2.4 A clan flag that dies is gone, with a test (design §2.4)
-- [ ] 2.5 The countdown of a castle siege ends with it, with a test (design §2.5)
+- [x] 2.1 A war whose time runs out before it could begin plans the next one, with tests (design §2.1)
+- [x] 2.2 Each step of the countdown to a war is told once, with tests (design §2.2)
+- [x] 2.3 A war leaves a castle or a fort in the middle of its own siege alone, with tests (design §2.3)
+- [x] 2.4 A clan flag that dies is gone, with a test (design §2.4)
+- [x] 2.5 The countdown of a castle siege ends with it, with a test (design §2.5)
 
 ## 3. The two commands for a date
 
-- [ ] 3.1 `//territory_war_time` answers with its usage, and its page has no day 0, with tests (design §3.1)
-- [ ] 3.2 `//setsiegetime` answers with its usage and goes across a new year, and its page has no day 0, with tests (design §3.2)
+- [x] 3.1 `//territory_war_time` answers with its usage, and its page has no day 0, with tests (design §3.1)
+- [x] 3.2 `//setsiegetime` answers with its usage and goes across a new year, and its page has no day 0, with tests (design §3.2)
 
 ## 4. NPCs
 
-- [ ] 4.1 The Fenril Hounds are raid bosses, and Blackdagger Wing comes from a vortex alone, with tests (design §4.1)
+- [x] 4.1 The Fenril Hounds are raid bosses, and Blackdagger Wing comes from a vortex alone, with tests (design §4.1)
 - [ ] 4.2 An NPC that a game master brings for once has no respawn delay, with tests (design §4.2)
 
 ## 5. On the merged tree

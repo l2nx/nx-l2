@@ -38,3 +38,5 @@ Players notice all six: that is their purpose. The owner agreed to repair the fi
 
 - Called monsters that stay until they are killed: kept as they are.
 - New numbers: chances, times and points stay.
+- The issue also expects that a captain who has called its knight cries out no more. It still may, in training: a cry has no effect on the call
+  (design §2).

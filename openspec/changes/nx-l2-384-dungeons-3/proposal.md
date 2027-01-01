@@ -35,5 +35,6 @@ Chances, numbers, places, lines and times stay as they are. What else a player c
 ## Out of scope
 
 - The other old dungeons: each group has a change of its own.
+- The Water Dragon Claw (9700), which nobody drops (l2nx/nx-l2#938): it stays so, for the invincibility of Baylor ends by itself (design §10).
 - What the old scripts never had: the traps before Darnel and behind the room of Lahm.
 - Repairing what else the old scripts do oddly: this change keeps it, a repair is a change of the game with an issue of its own.

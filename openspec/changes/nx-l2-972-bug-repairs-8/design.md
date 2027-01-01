@@ -103,6 +103,12 @@ world: a war that is planned while no castle has an owner begins on a Sunday at 
 > 🤖 Machine decision, 2026-12-26: the NPCs of the territory do not come either, instead of standing between both sides. In a fort they have the places
 > of the commanders. Not validated by a human.
 
+**Found by the review of the delivery.** Three things follow from the rule:
+
+- The siege the server went down in counts as well (`isUnderWay`): after a restart the war is taken up a moment before the sieges are.
+- The gates of such a castle or fort are left out of the ruins a war stores and restores.
+- At the end of the war whoever stands in the zone of the siege gets the side of that siege (`SiegeSides.sideChanged`); until then the war hid it.
+
 **Test.** `TerritoryWarManagerTest`, each case for a castle and for a fort:
 
 - the siege is in progress when the war begins: no NPC of the territory comes there, the gates are not touched, and the zone keeps the state and the

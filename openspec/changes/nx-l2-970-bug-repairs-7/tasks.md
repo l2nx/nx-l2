@@ -18,20 +18,20 @@ independent. The tasks of group 2 go in order, 3.2 goes after 3.1, and 4.2 after
 
 ## 3. Other commands of a game master
 
-- [ ] 3.1 A raid boss of a game master is a temporary one and comes once, with tests (design §3.1). After `nx-l2-963-bug-repairs-6`
-- [ ] 3.2 `//spawn_misc` leaves out the raid bosses that are known, with a test (design §3.2)
+- [x] 3.1 A raid boss of a game master is a temporary one and comes once, with tests (design §3.1). After `nx-l2-963-bug-repairs-6`
+- [x] 3.2 `//spawn_misc` leaves out the raid bosses that are known, with a test (design §3.2)
 - [x] 3.3 `//create_coin` answers to an unknown name with a count, with a test (design §3.3). After `nx-l2-963-bug-repairs-6`
 
 ## 4. Transmog
 
-- [ ] 4.1 A look goes on weapons and armor only, with tests (design §4.1). After `nx-l2-963-bug-repairs-6`
-- [ ] 4.2 The item and its lure stay on while the look changes, with tests (design §4.2)
+- [x] 4.1 A look goes on weapons and armor only, with tests (design §4.1). After `nx-l2-963-bug-repairs-6`
+- [x] 4.2 The item and its lure stay on while the look changes, with tests (design §4.2)
 
 ## 5. Baylor
 
-- [ ] 5.1 Berserk ends before the next move, with a test (design §5). After `nx-l2-963-bug-repairs-6`
+- [x] 5.1 Berserk ends before the next move, with a test (design §5). After `nx-l2-963-bug-repairs-6`
 
 ## 6. On the merged tree
 
-- [ ] 6.1 The frozen lists and the pinned counts of the architecture tests in `chronicles/high-five/boot` are set to what the merged tree has
-- [ ] 6.2 The whole test suite is green
+- [x] 6.1 The frozen lists and the pinned counts of the architecture tests in `chronicles/high-five/boot` are set to what the merged tree has
+- [x] 6.2 The whole test suite is green

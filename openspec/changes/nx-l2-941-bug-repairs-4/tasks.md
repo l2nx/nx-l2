@@ -8,11 +8,11 @@ Groups 1 to 9 are independent of each other. Within a group the order is that of
       `nx-l2-888-ward-and-quest-repairs`
 - [x] 1.2 A war that is moved away closes the channel, with tests (design §1.2)
 - [x] 1.3 `//territory_war_end` does nothing without a war, with a test (design §1.3)
-- [ ] 1.4 Who carries a ward and has no territory is told that the outpost is no target, with a test (design §1.4)
+- [x] 1.4 Who carries a ward and has no territory is told that the outpost is no target, with a test (design §1.4)
 
 ## 2. Dark Water Dragon
 
-- [ ] 2.1 The party gets the drop when the killer has left the game, with tests (design §2). After task 3.1 of `nx-l2-384-dungeons-3`
+- [x] 2.1 The party gets the drop when the killer has left the game, with tests (design §2). After task 3.1 of `nx-l2-384-dungeons-3`
 
 ## 3. Kratei's Cube
 
@@ -27,9 +27,9 @@ Groups 1 to 9 are independent of each other. Within a group the order is that of
 
 ## 5. Dungeons
 
-- [ ] 5.1 Whose turn comes after the run has closed stays outside, with a test (design §5). After group 1 of `nx-l2-384-dungeons-2` and
+- [x] 5.1 Whose turn comes after the run has closed stays outside, with a test (design §5). After group 1 of `nx-l2-384-dungeons-2` and
       task 1.2 of `nx-l2-384-dungeons-3`
-- [ ] 5.2 Nobody is taken back into a run they have left, with tests (design §6). After task 2.2 of `nx-l2-940-bug-repairs-3` and task 6.1
+- [x] 5.2 Nobody is taken back into a run they have left, with tests (design §6). After task 2.2 of `nx-l2-940-bug-repairs-3` and task 6.1
       of `nx-l2-384-dungeons-2`
 
 ## 6. Settings
@@ -42,7 +42,7 @@ Groups 1 to 9 are independent of each other. Within a group the order is that of
 
 ## 8. Pailaka, Injured Dragon
 
-- [ ] 8.1 The fight ends with the death of Latana or when the player has left, and the camera goes with its film, with tests (design §9). After group 7 of
+- [x] 8.1 The fight ends with the death of Latana or when the player has left, and the camera goes with its film, with tests (design §9). After group 7 of
       `nx-l2-384-dungeons-2`
 
 ## 9. Teleport lists
@@ -51,6 +51,6 @@ Groups 1 to 9 are independent of each other. Within a group the order is that of
 
 ## 10. On the merged tree, after groups 1 to 9
 
-- [ ] 10.1 The scenes on the started server pass that play in instances, with raid bosses and in Gracia (`boot:test`: `ReflectionScenes`, `RaidScenes`,
+- [x] 10.1 The scenes on the started server pass that play in instances, with raid bosses and in Gracia (`boot:test`: `ReflectionScenes`, `RaidScenes`,
       `GraciaScenes`)
-- [ ] 10.2 The architecture tests of `chronicles/high-five/boot` pass; no limit is raised, also for the one static lookup that task 5.1 adds
+- [x] 10.2 The architecture tests of `chronicles/high-five/boot` pass; no limit is raised, also for the one static lookup that task 5.1 adds

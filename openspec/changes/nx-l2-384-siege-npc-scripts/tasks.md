@@ -19,14 +19,14 @@ reason (design §8).
 
 ## 4. The manor
 
-- [ ] 4.1 `NpcHooks.manorMenu` with the record `ManorRequest`, and `Talk.openNothingToSay`, with their cases in `ScriptsTest` (design §2)
-- [ ] 4.2 `ManorManager` on the script API, with a test of its own (design §3)
+- [x] 4.1 `NpcHooks.manorMenu` with the record `ManorRequest`, and `Talk.openNothingToSay`, with their cases in `ScriptsTest` (design §2)
+- [x] 4.2 `ManorManager` on the script API, with a test of its own (design §3)
 
 ## 5. On the merged tree, after groups 1 to 4
 
-- [ ] 5.1 The architecture tests of `chronicles/high-five/boot`: the four scripts leave the frozen list of old scripts and any other of
+- [x] 5.1 The architecture tests of `chronicles/high-five/boot`: the four scripts leave the frozen list of old scripts and any other of
       `archunit-store` they stand in; `MOST_VIOLATIONS` goes down by as many lines, `STATIC_LOOKUPS` and `SINGLE_WRITER_TYPES` are set to the
       numbers found
-- [ ] 5.2 `docs/runbooks/script-conversion.md`, the table "Old and new": a listener for `ON_NPC_MANOR_BYPASS` is `manorMenu`. Spec 015 names the
+- [x] 5.2 `docs/runbooks/script-conversion.md`, the table "Old and new": a listener for `ON_NPC_MANOR_BYPASS` is `manorMenu`. Spec 015 names the
       hook in D12
-- [ ] 5.3 The server starts with the four scripts (`boot:test`)
+- [x] 5.3 The server starts with the four scripts (`boot:test`)
