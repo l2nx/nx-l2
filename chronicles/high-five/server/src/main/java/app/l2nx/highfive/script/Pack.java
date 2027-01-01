@@ -23,4 +23,9 @@ public final class Pack {
     public boolean fell(Npc npc) {
         return standing.remove(npc.getObjectId()) && standing.isEmpty();
     }
+
+    /** The handles of those whose kill has not been told yet, as a copy. */
+    public List<Integer> standing() {
+        return List.copyOf(standing);
+    }
 }

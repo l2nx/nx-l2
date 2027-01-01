@@ -53,6 +53,20 @@ class PackTest {
         assertThat(pack.fell(second)).isTrue();
     }
 
+    @Test
+    void standing_shouldHoldThoseWhoseKillHasNotBeenTold() {
+        pack.add(List.of(first, second));
+        when(second.isDead()).thenReturn(true);
+        final List<Integer> atFirst = pack.standing();
+
+        pack.fell(first);
+        assertThat(pack.standing()).containsExactly(2);
+        pack.fell(second);
+
+        assertThat(pack.standing()).isEmpty();
+        assertThat(atFirst).as("a copy").containsExactlyInAnyOrder(1, 2);
+    }
+
     private static Npc npc(int objectId) {
         final Npc npc = mock(Npc.class);
         when(npc.getObjectId()).thenReturn(objectId);
