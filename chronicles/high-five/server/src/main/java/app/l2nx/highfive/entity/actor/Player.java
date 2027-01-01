@@ -190,6 +190,7 @@ import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.LastPlace;
@@ -1792,9 +1793,10 @@ public class Player extends Playable {
                 return false;
             }
 
-            if (isInParty()) {
-                party.tell(MessageShown.builder(MessageKey.PLAIN_TEXT)
-                        .text(getName() + " has been removed from the upcoming Festival.")
+            final Party told = getParty();
+            if (told != null) {
+                told.tell(ServerTextShown.builder(ServerText.REMOVED_FROM_UPCOMING_FESTIVAL)
+                        .player(getName())
                         .build());
             }
         }

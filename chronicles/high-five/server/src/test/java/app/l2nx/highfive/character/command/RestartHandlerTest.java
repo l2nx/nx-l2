@@ -13,7 +13,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
@@ -24,13 +26,18 @@ import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -183,6 +190,67 @@ class RestartHandlerTest {
 
             verifyNoInteractions(clientPort);
             verify(characters, never()).showCharacterList(client);
+        }
+    }
+
+    /** Of a player whose party is registered for the Festival of Darkness. */
+    @Nested
+    class Festival {
+        private final Party party = mock(Party.class);
+        private final SevenSignsFestival festival = mock(SevenSignsFestival.class);
+
+        @BeforeEach
+        void register() {
+            when(player.getName()).thenReturn("Alice");
+            when(player.isFestivalParticipant()).thenReturn(true);
+            when(player.canLogout()).thenCallRealMethod();
+            when(player.isInParty()).thenCallRealMethod();
+            when(player.getParty()).thenCallRealMethod();
+            setField(player, "party", party);
+        }
+
+        private void restart() {
+            try (MockedStatic<AttackStanceTaskManager> stance = mockStatic(AttackStanceTaskManager.class);
+                    MockedStatic<SevenSignsFestival> festivals = mockStatic(SevenSignsFestival.class);
+                    MockedStatic<Disconnection> disconnections = mockStatic(Disconnection.class)) {
+                stance.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
+                festivals.when(SevenSignsFestival::getInstance).thenReturn(festival);
+                disconnections.when(() -> Disconnection.of(client, player)).thenReturn(mock(Disconnection.class));
+
+                WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
+            }
+        }
+
+        @Test
+        void handle_shouldTellThePartyOnce_whenTheFestivalHasNotBegun() {
+            restart();
+
+            verify(party)
+                    .tell(ServerTextShown.builder(ServerText.REMOVED_FROM_UPCOMING_FESTIVAL)
+                            .player("Alice")
+                            .build());
+            verifyNoMoreInteractions(party);
+        }
+
+        @Test
+        void handle_shouldTellThePartyNothing_whenThePlayerHasToStay() {
+            WorldLoopExtension.runInPass(() -> EventPlayers.register(player));
+
+            restart();
+
+            verify(playerPort).emit(RestartAnswered.REFUSED);
+            verifyNoInteractions(party);
+        }
+
+        @Test
+        void handle_shouldRefuse_whileTheFestivalRuns() {
+            when(festival.isFestivalInitialized()).thenReturn(true);
+
+            restart();
+
+            verify(player).tell(ServerText.CANNOT_RESTART_IN_FESTIVAL);
+            verify(playerPort).emit(RestartAnswered.REFUSED);
+            verifyNoInteractions(party);
         }
     }
 }

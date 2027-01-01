@@ -34,12 +34,10 @@ import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.RefusalLog;
@@ -103,19 +101,10 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
             return;
         }
 
-        if (player.isFestivalParticipant()) {
-            if (SevenSignsFestival.getInstance().isFestivalInitialized()) {
-                player.tell(ServerText.CANNOT_RESTART_IN_FESTIVAL);
-                refuse(player, LeaveRefusal.IN_FESTIVAL);
-                return;
-            }
-
-            final Party playerParty = player.getParty();
-            if (playerParty != null) {
-                playerParty.tell(ServerTextShown.builder(ServerText.REMOVED_FROM_UPCOMING_FESTIVAL)
-                        .player(player.getName())
-                        .build());
-            }
+        if (player.isFestivalParticipant() && SevenSignsFestival.getInstance().isFestivalInitialized()) {
+            player.tell(ServerText.CANNOT_RESTART_IN_FESTIVAL);
+            refuse(player, LeaveRefusal.IN_FESTIVAL);
+            return;
         }
 
         if (!player.canLogout()) {
