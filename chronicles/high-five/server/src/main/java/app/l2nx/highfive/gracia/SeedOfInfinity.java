@@ -53,11 +53,12 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class SeedOfInfinity {
+    public static final Location BEFORE_THE_GATE = new Location(-183285, 205996, -12896);
+
     private static final int OPEN = 3;
     private static final long OPEN_MILLIS = Duration.ofDays(1).toMillis();
     private static final int GATE = 14240102;
     private static final int INSIDE = 60010;
-    private static final Location BEFORE_THE_GATE = new Location(-183285, 205996, -12896);
     private static final Location[] PLACES_INSIDE = {
         new Location(-179537, 209551, -15504),
         new Location(-179779, 212540, -15520),

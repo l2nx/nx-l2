@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia;
 
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.EnergySeeds;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
@@ -45,7 +44,6 @@ import lombok.extern.slf4j.Slf4j;
 public class GraciaLoader {
 
     private static final Class<?>[] SCRIPTS = {
-        EnergySeeds.class,
         Maguen.class,
         Nemo.class,
         ZealotOfShilen.class,
