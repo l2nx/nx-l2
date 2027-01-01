@@ -215,8 +215,16 @@ public final class SubclassDialog {
         return page;
     }
 
+    private static boolean comesTooSoon(Player player) {
+        if (player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS)) {
+            return false;
+        }
+        player.tell(ServerText.DOING_THAT_TOO_FAST);
+        return true;
+    }
+
     private static HtmlDialog add(VillageMaster trainer, Player player, int classId) {
-        if (!player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS)) {
+        if (comesTooSoon(player)) {
             return null;
         }
         if (!SubclassRules.mayAdd(player, trainer) || !SubclassRules.isAvailable(player, trainer, classId)) {
@@ -231,7 +239,7 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog change(VillageMaster trainer, Player player, int classIndex) {
-        if (!player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS)) {
+        if (comesTooSoon(player)) {
             return null;
         }
         if (PlayerClasses.of(player).getIndex() == classIndex) {
@@ -271,9 +279,11 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog replace(VillageMaster trainer, Player player, int classIndex, int classId) {
-        if (!player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS)
-                || !SubclassRules.isAvailable(player, trainer, classId)) {
+        if (comesTooSoon(player)) {
             return null;
+        }
+        if (!SubclassRules.isAvailable(player, trainer, classId)) {
+            return replacements(trainer, player, classIndex);
         }
         if (!Subclasses.replace(player, classIndex, classId)) {
             player.tell(ServerText.SUBCLASS_NOT_ADDED);
