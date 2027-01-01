@@ -1215,23 +1215,24 @@ public class TerritoryWarManager implements Siegable {
             scheduledStartTWTask.cancel(false);
             try {
                 final long timeRemaining = twStart.getTimeInMillis() - ClockBridge.wallMillis();
+                final long secondsRemaining = nearestSecond(timeRemaining);
                 // The war was moved away after its channel had opened; that of an ended war has its own ten minutes.
-                if ((timeRemaining > 1200000) && (fighting == registered)) {
+                if ((secondsRemaining > 1200) && (fighting == registered)) {
                     fighting = null;
                 }
 
-                if (timeRemaining > 7200000) {
+                if (secondsRemaining > 7200) {
                     registrationOver = false;
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 7200000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 7200000) && (timeRemaining > 1200000)) {
+                } else if (secondsRemaining > 1200) {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.THE_TERRITORY_WAR_REQUEST_PERIOD_HAS_ENDED);
                     World.broadcastToAllOnlinePlayers(sm.build());
                     registrationOver = true;
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 1200000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 1200000) && (timeRemaining > 600000)) {
+                } else if (secondsRemaining > 600) {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey
                                     .THE_TERRITORY_WAR_WILL_BEGIN_IN_20_MINUTES_TERRITORY_RELATED_FUNCTIONS_I_E_BATTLEFIELD_CHANNEL_DISGUISE_SCROLLS_TRANSFORMATIONS_ETC_CAN_NOW_BE_USED);
@@ -1240,7 +1241,7 @@ public class TerritoryWarManager implements Siegable {
                     registrationOver = true;
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 600000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 600000) && (timeRemaining > 300000)) {
+                } else if (secondsRemaining > 300) {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_10_MINUTES);
                     World.broadcastToAllOnlinePlayers(sm.build());
@@ -1248,7 +1249,7 @@ public class TerritoryWarManager implements Siegable {
                     registrationOver = true;
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 300000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 300000) && (timeRemaining > 60000)) {
+                } else if (secondsRemaining > 60) {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_5_MINUTES);
                     World.broadcastToAllOnlinePlayers(sm.build());
@@ -1256,7 +1257,7 @@ public class TerritoryWarManager implements Siegable {
                     registrationOver = true;
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 60000, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining <= 60000) && (timeRemaining > 0)) {
+                } else if (secondsRemaining > 0) {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_1_MINUTE);
                     World.broadcastToAllOnlinePlayers(sm.build());
@@ -1264,13 +1265,22 @@ public class TerritoryWarManager implements Siegable {
                     registrationOver = true;
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining, TimeUnit.MILLISECONDS);
-                } else if ((timeRemaining + settings.length().toMillis()) > 0) {
+                } else if (nearestSecond(timeRemaining + settings.length().toMillis()) > 0) {
                     beginOrPlanTheNext();
+                } else if (interrupted != null) {
+                    endMissed();
+                } else {
+                    planTheNextWar();
                 }
             } catch (Exception e) {
                 log.error("", e);
             }
         }
+    }
+
+    /** The timers count game time, the dates of a war the wall clock: a step may come a moment early or late. */
+    private static long nearestSecond(long millis) {
+        return Math.round(millis / 1000.0);
     }
 
     private void beginOrPlanTheNext() {
@@ -1298,8 +1308,7 @@ public class TerritoryWarManager implements Siegable {
                 scheduledEndTWTask.cancel(false);
                 final long timeRemaining =
                         (twStart.getTimeInMillis() + settings.length().toMillis()) - ClockBridge.wallMillis();
-                // The timers count game time, the end the wall clock: a step may come a moment early or late.
-                final long secondsRemaining = Math.round(timeRemaining / 1000.0);
+                final long secondsRemaining = nearestSecond(timeRemaining);
                 for (int step : STEPS_IN_SECONDS) {
                     if (secondsRemaining > step) {
                         announceToParticipants(timeLeft(secondsRemaining), 0, 0);

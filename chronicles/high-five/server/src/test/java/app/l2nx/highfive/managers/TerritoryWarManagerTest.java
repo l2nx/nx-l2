@@ -1001,6 +1001,7 @@ class TerritoryWarManagerTest {
         class AtItsHour {
             private static final Duration LENGTH = Duration.ofHours(2);
             private static final Duration STEP = Duration.ofSeconds(10);
+            private static final Duration HALF_A_SECOND = Duration.ofMillis(500);
 
             private final List<MessageKey> told = new ArrayList<>();
 
@@ -1234,6 +1235,101 @@ class TerritoryWarManagerTest {
                         doors.verify(() -> Doors.open(gateWithoutOwner), never());
                     }
                 });
+            }
+
+            @Test
+            void takeUp_shouldPlanTheNextWar_whenThePlannedOneIsOverBeforeItCouldBegin() {
+                final Instant now = now();
+                ReflectionTestUtils.setField(
+                        manager, "nextWar", now.minus(LENGTH).plus(HALF_A_SECOND));
+
+                listening(() -> {
+                    WorldLoopExtension.runInPass(() -> {
+                        manager.registerClan(CASTLE_WITHOUT_OWNER_ID, mock(Clan.class));
+                        manager.takeUp();
+                    });
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+                    WorldLoopExtension.runInPass(() -> {
+                        assertThat(manager.isTWInProgress()).isFalse();
+                        assertThat(manager.getRegisteredClans(CASTLE_WITHOUT_OWNER_ID))
+                                .isEmpty();
+                        assertThat(manager.getPlannedStart()).isAfter(now);
+                    });
+                });
+
+                assertThat(told).isEmpty();
+            }
+
+            @Test
+            void takeUp_shouldEndTheWarTheServerWentDownIn_whenItIsOverBeforeItCouldGoOn() {
+                final Instant now = now();
+                goDownInTheWarOf(now.minus(LENGTH).plus(HALF_A_SECOND));
+
+                listening(() -> {
+                    WorldLoopExtension.runInPass(manager::takeUp);
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+                    WorldLoopExtension.runInPass(() -> {
+                        assertThat(manager.isTWInProgress()).isFalse();
+                        assertThat(manager.warRows())
+                                .extracting(TerritoryWar::course)
+                                .containsExactly(Course.OVER, Course.PLANNED);
+                        assertThat(manager.getPlannedStart()).isAfter(now);
+                    });
+                });
+
+                assertThat(told).containsExactly(MessageKey.TERRITORY_WAR_HAS_ENDED);
+            }
+
+            @ParameterizedTest(name = "steps {0} ms late, beginning moved by {1} ms")
+            @CsvSource({"40, 0", "0, 1"})
+            void startTask_shouldTellEachStepToTheBeginningOnce_whenItComesAMomentLateOrEarly(long late, int moved) {
+                final List<Boolean> open = new ArrayList<>();
+
+                listening(() -> {
+                    WorldLoopExtension.runInPass(() -> manager.planWar(
+                            ClockBridge.wallMillis() + Duration.ofHours(3).toMillis()));
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                    for (int seconds : List.of(3599, 6000, 600, 300, 240, 60)) {
+                        WorldLoopExtension.runInPass(() -> manager.twStart.add(Calendar.MILLISECOND, moved));
+                        WorldLoopExtension.passAfter(Duration.ofSeconds(seconds).plusMillis(late));
+                        WorldLoopExtension.passAfter(Duration.ofMillis(1));
+                        open.add(WorldLoopExtension.callInPass(manager::isTWChannelOpen));
+                    }
+                });
+
+                assertThat(told)
+                        .containsExactly(
+                                MessageKey.THE_TERRITORY_WAR_REQUEST_PERIOD_HAS_ENDED,
+                                MessageKey
+                                        .THE_TERRITORY_WAR_WILL_BEGIN_IN_20_MINUTES_TERRITORY_RELATED_FUNCTIONS_I_E_BATTLEFIELD_CHANNEL_DISGUISE_SCROLLS_TRANSFORMATIONS_ETC_CAN_NOW_BE_USED,
+                                MessageKey.THE_TERRITORY_WAR_BEGINS_IN_10_MINUTES,
+                                MessageKey.THE_TERRITORY_WAR_BEGINS_IN_5_MINUTES,
+                                MessageKey.THE_TERRITORY_WAR_BEGINS_IN_1_MINUTE,
+                                MessageKey.TERRITORY_WAR_HAS_BEGUN);
+                assertThat(open).containsExactly(false, true, true, true, true, true);
+            }
+
+            @Test
+            void startTask_shouldPlanTheNextWarASecondLater_whenTheLastStepOfOneWithASingleOwnerComesEarly() {
+                WorldLoopExtension.runInPass(() -> dissolveOwner(OTHER_CASTLE_ID));
+
+                listening(() -> {
+                    final Instant hour = reachTheUsualHour(Duration.ofSeconds(-1));
+                    WorldLoopExtension.runInPass(() -> manager.twStart.add(Calendar.MILLISECOND, 1));
+                    ReflectionTestUtils.setField(manager, "nextWar", hour.plusMillis(1));
+
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                    assertThat(isWarOn()).isFalse();
+
+                    WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                    assertThat(isWarOn()).isFalse();
+                    assertThat(WorldLoopExtension.callInPass(manager::getPlannedStart))
+                            .isEqualTo(hour.plus(Duration.ofDays(14)));
+                });
+
+                assertThat(told).containsExactly(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_1_MINUTE);
             }
         }
     }
