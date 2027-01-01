@@ -571,6 +571,19 @@ class DarkCloudMansionTest {
 
             assertThat(stones()).isEmpty();
         }
+
+        @Test
+        void clickOnAStone_shouldDoNothing_whenTheLastOneHasBeenTouchedMeanwhile() {
+            comeToTheMonoliths();
+            final List<Attackable> stones = stones();
+            touchByNumber("123456");
+            news();
+
+            play.firstTalk(leader, stones.getFirst());
+
+            assertThat(golems()).isEmpty();
+            assertThat(news()).isEmpty();
+        }
     }
 
     @Nested

@@ -340,6 +340,10 @@ public final class DarkCloudMansion implements Script {
     private void touch(Talk talk) {
         final Npc stone = talk.npc();
         final Run run = mansion.of(stone);
+        // A click is told in the pass after it: somebody else may have touched the last one meanwhile.
+        if (run.touched == run.monoliths.length) {
+            return;
+        }
         if (stone.getObjectId() != run.monoliths[run.touched]) {
             callAGolem(stone, talk.player());
             return;
