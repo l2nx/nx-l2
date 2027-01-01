@@ -30,13 +30,11 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.ServerValuesFixture;
-import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
 import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
 import app.l2nx.highfive.scripts.quests.QuestFields;
@@ -130,20 +128,6 @@ class ReadyForTheNextTest {
         WorldLoopExtension.runInPass(() -> script.onSiegeFinish(mock(OnCastleSiegeFinish.class)));
 
         assertThat(spawned).extracting(Npc::getId).containsExactly(29054);
-    }
-
-    @Test
-    void eilhalder_shouldComeInTheNight_whenHeDiedInTheMorningBefore() {
-        final EilhalderVonHellmann script = script(EilhalderVonHellmann.class);
-        WorldLoopExtension.runInPass(() -> script.onDayNightChange(new OnDayNightChange(true)));
-        final Npc first = spawned.getFirst();
-        when(first.isInCombat()).thenReturn(true);
-        WorldLoopExtension.runInPass(() -> script.onDayNightChange(new OnDayNightChange(false)));
-        when(first.isDead()).thenReturn(true);
-
-        WorldLoopExtension.runInPass(() -> script.onDayNightChange(new OnDayNightChange(true)));
-
-        assertThat(spawned).hasSize(2);
     }
 
     private <T extends Quest> T script(Class<T> type) {

@@ -28,7 +28,6 @@ package app.l2nx.highfive.mechanics.events;
 
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
-import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
@@ -148,7 +147,6 @@ public enum EventType {
     ON_TRAP_ACTION(OnTrapAction.class, void.class),
 
     // Server events
-    ON_DAY_NIGHT_CHANGE(OnDayNightChange.class, void.class),
     ON_DAILY_RESET(OnDailyReset.class, void.class);
 
     @Getter

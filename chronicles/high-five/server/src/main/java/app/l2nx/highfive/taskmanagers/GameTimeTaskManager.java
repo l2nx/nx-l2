@@ -32,17 +32,16 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.DayNightChanged;
 import app.l2nx.highfive.skill.Skills;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -103,9 +102,7 @@ public class GameTimeTaskManager {
 
         DayNightSpawnManager.getInstance().notifyChangeMode();
 
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_DAY_NIGHT_CHANGE)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnDayNightChange(night));
-        }
+        DomainEvents.publish(new DayNightChanged(night));
     }
 
     private static void changeShadowSense(Player player, boolean night) {

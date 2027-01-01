@@ -115,7 +115,7 @@ Sub-features: night/day spawn groups · transition event.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/DayNightSpawnManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/events/holders/OnDayNightChange.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/DayNightSpawnManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/period/DayNightChanged.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/DayNightSpawnManager.java`
 - `mobius-ess:dist/game/data/scripts/ai/others/Spawns/DayNightSpawns.java`
 - `acis:**/OnDayNightSpawnMaker.java` (found by file name)

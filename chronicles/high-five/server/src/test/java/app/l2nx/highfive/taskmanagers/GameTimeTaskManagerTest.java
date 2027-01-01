@@ -5,8 +5,10 @@
 package app.l2nx.highfive.taskmanagers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,7 +21,9 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.period.DayNightChanged;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.time.Duration;
@@ -36,6 +40,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -169,6 +174,20 @@ class GameTimeTaskManagerTest {
 
             verify(shadowSense).applyEffects(elf, elf, false, true, false, 0);
             verify(shadowSense, never()).applyEffects(human, human, false, true, false, 0);
+        }
+
+        @Test
+        void onChange_shouldTellTheWorld_onceForEachChange() {
+            final List<Object> told = new ArrayList<>();
+            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+                events.when(() -> DomainEvents.publish(any())).thenAnswer(call -> told.add(call.getArgument(0)));
+
+                WorldLoopExtension.runInPass(() -> new GameTimeTaskManager().start());
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            }
+
+            assertThat(told).containsExactly(new DayNightChanged(true), new DayNightChanged(false));
         }
 
         @Test

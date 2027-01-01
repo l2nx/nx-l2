@@ -28,56 +28,50 @@ package app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.period.DayNightChanged;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * A raid boss who is there at night only.
+ *
  * @author Mobius
  */
-public class EilhalderVonHellmann extends Script {
+@RequiredArgsConstructor
+public final class EilhalderVonHellmann implements Script {
     private static final int EILHALDER_VON_HELLMANN = 25328;
-    private static final Location SPAWN_LOCATION = new Location(59090, -42188, -3003);
-    private static Npc npcInstance;
+    private static final Location PLACE = new Location(59090, -42188, -3003);
+    private static final Duration UNTIL_THE_NEXT_LOOK = Duration.ofSeconds(30);
 
-    private EilhalderVonHellmann() {}
+    private final Timers timers;
+    private final Spawns spawns;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (npc != null) {
-            if (npc.isInCombat()) {
-                startQuestTimer("despawn", 30000, npcInstance, null);
-            } else {
-                npc.deleteMe();
-                npcInstance = null;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.happened(DayNightChanged.class, this::change);
     }
 
-    @RegisterEvent(EventType.ON_DAY_NIGHT_CHANGE)
-    @RegisterType(ListenerRegisterType.GLOBAL)
-    public void onDayNightChange(OnDayNightChange event) {
-        if (!event.night()) {
-            if (npcInstance != null) {
-                if (!npcInstance.isInCombat()) {
-                    npcInstance.deleteMe();
-                    npcInstance = null;
-                } else {
-                    startQuestTimer("despawn", 30000, npcInstance, null);
-                }
+    private void change(DayNightChanged change) {
+        final Npc eilhalder = spawns.find(EILHALDER_VON_HELLMANN);
+        if (!change.night()) {
+            if (eilhalder != null) {
+                leave(eilhalder);
             }
-        } else if ((npcInstance == null) || npcInstance.isDead() || npcInstance.isDecayed()) {
-            npcInstance = addSpawn(EILHALDER_VON_HELLMANN, SPAWN_LOCATION);
+        } else if ((eilhalder == null) || eilhalder.isDead()) {
+            spawns.spawn(EILHALDER_VON_HELLMANN, PLACE);
         }
     }
 
-    public static void main(String[] args) {
-        new EilhalderVonHellmann();
+    /** Once nobody fights him any more. */
+    private void leave(Npc eilhalder) {
+        if (eilhalder.isInCombat()) {
+            timers.with(eilhalder).after(UNTIL_THE_NEXT_LOOK, () -> leave(eilhalder));
+        } else {
+            spawns.despawn(eilhalder);
+        }
     }
 }
