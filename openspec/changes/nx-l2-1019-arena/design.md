@@ -196,9 +196,12 @@ first.
 **What a player sees.** After the first of five buffs the page still says "Select 5 buffs from below". After the fifth it offers all ten again, and
 its links do nothing.
 
-**Repair.** The page goes by what is left after the buff: `olympiad_5buffs.htm` while there is some, `olympiad_nobuffs.htm` for none, and then the
-host leaves. The page for the full number cannot come here any more; `Npc.showChatWindow` shows it at the beginning. The question `buffCount > 0`
+**Repair.** The page goes by what is left after the buff: `olympiad_5buffs.htm` while there is some, `olympiad_nobuffs.htm` for none. The host stays until
+the fight begins, and the dead `decayMe` goes. The page for the full number cannot come here any more; `Npc.showChatWindow` shows it at the beginning. The question `buffCount > 0`
 after the early return goes.
+
+> 🤖 Machine decision, 2027-01-01: the host stays instead of leaving after the last buff. It serves whoever comes to it, so it cannot know that it is done;
+> the start of the fight takes both hosts away. Not validated by a human.
 
 **Why that is right.** `Npc.java:971-978` chooses between the same three pages by what is left. The page says "All buffs have been provided. May you
 achieve victory." Each side of a stadium has its own host (two in each `instances/Olympiad/*.xml`), and `OlympiadStadiumZone.spawnBuffers` brings them
@@ -207,7 +210,7 @@ again for the next match.
 **Test.** A new `OlympiadManagerLinkTest` in the scripts, with a mocked host and a mocked `SkillData`:
 
 - a player with 5 buffs takes one: the page is `olympiad_5buffs.htm`, and the host stays;
-- a player with one buff takes it: the page is `olympiad_nobuffs.htm`, and `decayMe` is called;
+- a player with one buff takes it: the page is `olympiad_nobuffs.htm`, and the host stays;
 - a player with none: no page and no buff. Green before.
 
 `OlympiadMatches.enterArena(player, id, side, buffs)` sets the number of buffs. The list of the buffs is static, and each entry keeps the first skill it

@@ -25,7 +25,7 @@ Bugs found while reading the code, the pages and the data. None of them was play
 - Lottery: the draw is the next Saturday at 19:00. A lottery under way keeps its day.
 - Monster Race: the results list races that have been run. The odds after the finish have the number of their race. The end of the sale is not called
   a sale.
-- Olympiad: the host says that all buffs are given, and leaves. Each member of a team counts. The button "Back" works.
+- Olympiad: the host says that all buffs are given. Each member of a team counts. The button "Back" works.
 - Monument of Heroes: a hero is shown with the clan, the crest and the alliance of the day of the choice, and all heroes with those of the day when one
   of them takes the status. The matches begin with the latest one.
 
