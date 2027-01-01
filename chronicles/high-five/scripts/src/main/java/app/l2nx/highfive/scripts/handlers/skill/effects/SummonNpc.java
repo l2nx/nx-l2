@@ -147,9 +147,14 @@ public class SummonNpc extends AbstractEffect {
 
                 spawn.setXYZ(x, y, player.getZ());
                 spawn.setHeading(player.getHeading());
+                spawn.setInstanceId(player.getInstanceId());
                 spawn.stopRespawn();
 
                 final Npc npc = spawn.doSpawn(summonSpawn);
+                if (npc == null) {
+                    return;
+                }
+
                 npc.setSummoner(player);
                 npc.setName(npcTemplate.getName());
                 npc.setTitle(npcTemplate.getName());
