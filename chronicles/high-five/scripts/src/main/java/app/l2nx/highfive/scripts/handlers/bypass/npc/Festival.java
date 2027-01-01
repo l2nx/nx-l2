@@ -77,17 +77,7 @@ public class Festival implements IBypassHandler {
             switch (val) {
                 case 1: // Become a Participant
                 {
-                    if (!maySignUp(player, npc)) {
-                        return true;
-                    }
-
-                    party = player.getParty();
-
-                    // Check to see if the player has already signed up
-                    if (player.isFestivalParticipant()) {
-                        SevenSignsFestival.getInstance()
-                                .setParticipants(npc.getFestivalOracle(), npc.getFestivalType(), party);
-                        npc.showChatWindow(player, 2, "f", false);
+                    if (!maySignUp(player, npc) || !mayTakeThePlace(player, npc)) {
                         return true;
                     }
 
@@ -97,7 +87,7 @@ public class Festival implements IBypassHandler {
                 case 2: // Seal Stones
                 {
                     // The party and the period may have changed since the page of the stones was shown.
-                    if (!maySignUp(player, npc)) {
+                    if (!maySignUp(player, npc) || !mayTakeThePlace(player, npc)) {
                         return true;
                     }
 
@@ -327,7 +317,7 @@ public class Festival implements IBypassHandler {
         final long numMillis = Long.parseLong(milliFromEpoch);
         final Calendar calCalc = ClockBridge.calendar();
         calCalc.setTimeInMillis(numMillis);
-        return calCalc.get(Calendar.YEAR) + "/" + calCalc.get(Calendar.MONTH) + "/"
+        return calCalc.get(Calendar.YEAR) + "/" + (calCalc.get(Calendar.MONTH) + 1) + "/"
                 + calCalc.get(Calendar.DAY_OF_MONTH);
     }
 
@@ -372,6 +362,29 @@ public class Festival implements IBypassHandler {
         }
 
         return true;
+    }
+
+    /**
+     * Whether the party may go on to the fee; the page of the guide says why not. A party holds its place as long as
+     * one of its members is on the list, and its members of now come onto it without another fee.
+     */
+    private static boolean mayTakeThePlace(Player player, FestivalGuide npc) {
+        final Party party = player.getParty();
+        final List<Player> members = party.getMembers();
+        final List<Integer> signedUp =
+                SevenSignsFestival.getInstance().getParticipants(npc.getFestivalOracle(), npc.getFestivalType());
+        if (signedUp == null) {
+            if (members.stream().noneMatch(Player::isFestivalParticipant)) {
+                return true;
+            }
+            npc.showChatWindow(player, 2, "h", false);
+        } else if (members.stream().anyMatch(member -> signedUp.contains(member.getObjectId()))) {
+            SevenSignsFestival.getInstance().setParticipants(npc.getFestivalOracle(), npc.getFestivalType(), party);
+            npc.showChatWindow(player, 2, "f", false);
+        } else {
+            npc.showChatWindow(player, 2, "g", false);
+        }
+        return false;
     }
 
     @Override
