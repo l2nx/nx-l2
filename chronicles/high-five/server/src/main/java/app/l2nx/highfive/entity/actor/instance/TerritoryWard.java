@@ -118,19 +118,19 @@ public class TerritoryWard extends Attackable implements DamageRule {
 
         final app.l2nx.highfive.mechanics.siege.TerritoryWard ward =
                 TerritoryWarManager.getInstance().getTerritoryWard(getId() - 36491);
-        if (killer instanceof Player player) {
-            if ((TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) > 0)
-                    && !CombatFlags.isHeldBy(player)) {
-                ward.activate(player, ItemTransfers.give(ItemProcessType.PICKUP, player, getId() - 23012, 1, null));
-            } else {
-                ward.spawnMe();
+        final Player player = killer == null ? null : killer.controller();
+        // The owner of a servitor may be dead by now.
+        if ((player != null)
+                && !player.isDead()
+                && (TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) > 0)
+                && !CombatFlags.isHeldBy(player)) {
+            if (ward.activate(player, ItemTransfers.give(ItemProcessType.PICKUP, player, getId() - 23012, 1, null))) {
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.THE_S1_WARD_HAS_BEEN_DESTROYED_C2_NOW_HAS_THE_TERRITORY_WARD);
+                sm.text(getName().replace(" Ward", ""));
+                sm.player(player.getAppearance().getVisibleName());
+                TerritoryWarManager.getInstance().announceToParticipants(sm.build(), 0, 0);
             }
-
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.THE_S1_WARD_HAS_BEEN_DESTROYED_C2_NOW_HAS_THE_TERRITORY_WARD);
-            sm.text(getName().replace(" Ward", ""));
-            sm.player(player.getAppearance().getVisibleName());
-            TerritoryWarManager.getInstance().announceToParticipants(sm.build(), 0, 0);
         } else {
             ward.spawnMe();
         }
