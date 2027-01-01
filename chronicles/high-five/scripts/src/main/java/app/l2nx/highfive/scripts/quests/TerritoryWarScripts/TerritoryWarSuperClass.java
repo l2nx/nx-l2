@@ -39,6 +39,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.quest.QuestLog;
@@ -289,6 +290,12 @@ public class TerritoryWarSuperClass extends Quest {
                 npc.deleteMe();
                 TerritoryWarManager.getInstance().setHQForClan(caster.getClan(), null);
             } else if (skill.getId() == 847) {
+                // A clan can lose its castle while one of it carries a ward.
+                if (territoryOf(caster) == 0) {
+                    caster.tell(MessageKey.INVALID_TARGET);
+                    return;
+                }
+
                 if (TerritoryWarManager.getInstance().getHQForTerritory(territoryOf(caster)) != npc) {
                     return;
                 }

@@ -8,12 +8,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyByte;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
@@ -28,6 +30,9 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.mechanics.siege.TerritoryWard;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -185,6 +190,28 @@ class TerritoryWarSuperClassTest {
             });
 
             verify(protect).setState(State.STARTED, false);
+        }
+    }
+
+    @Nested
+    class OnSkillSee {
+        private static final int WARD_TRANSPORT = 847;
+
+        @Test
+        void onSkillSee_shouldTellThatTheOutpostIsNoTarget_whenTheCarrierOfAWardHasNoTerritory() {
+            final Npc outpost = mock(Npc.class);
+            final Skill transport = mock(Skill.class);
+            when(transport.getId()).thenReturn(WARD_TRANSPORT);
+            final TerritoryWard ward = mock(TerritoryWard.class);
+            when(manager.getTerritoryWard(fighter)).thenReturn(ward);
+            when(manager.getRegisteredTerritoryId(fighter)).thenReturn(0);
+            when(manager.getHQForTerritory(0)).thenThrow(new NullPointerException("no territory 0"));
+
+            WorldLoopExtension.runInPass(() -> war.onSkillSee(outpost, fighter, transport, List.of(outpost), false));
+
+            verify(fighter).tell(MessageKey.INVALID_TARGET);
+            verifyNoInteractions(ward);
+            verify(manager, never()).addTerritoryWard(anyInt(), anyInt(), anyInt(), anyBoolean());
         }
     }
 
