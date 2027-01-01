@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
+import app.l2nx.highfive.entity.actor.stat.PetStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -48,6 +49,7 @@ import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.PetSettings;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.List;
@@ -313,6 +315,11 @@ public class PetManager extends Merchant {
             return false;
         }
 
+        final PetEntity kept = item.getPet();
+        if ((kept != null) && kept.isDead()) {
+            return false;
+        }
+
         final int oldpetlvl = item.getEnchantLevel() < petminLevel ? petminLevel : item.getEnchantLevel();
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(npcId);
 
@@ -327,8 +334,14 @@ public class PetManager extends Merchant {
             return false;
         }
 
-        final long maxexp = petSummon.getStat().getExpForLevel(oldpetlvl);
-        petSummon.getStat().addExp(maxexp);
+        final PetStat stat = petSummon.getStat();
+        if (kept == null) {
+            stat.addExp(stat.getExpForLevel(oldpetlvl));
+        } else {
+            stat.addExp(Math.max(kept.exp(), stat.getExpForLevel(petminLevel)));
+            petSummon.setName(kept.name());
+        }
+
         Health.fillHpMp(petSummon);
         petSummon.setCurrentFed(petSummon.getMaxFed());
         petSummon.setTitle(player.getName());

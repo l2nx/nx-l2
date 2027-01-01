@@ -30,6 +30,8 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -193,6 +195,39 @@ class PetManagerTest {
             assertThat(List.of(count(WOLF), count(GREAT_WOLF))).containsExactly(0L, 1L);
             verify(newPet.getStat()).addExp(exp);
             verify(player).setPet(newPet);
+        }
+
+        @ParameterizedTest(name = "experience {0} becomes {1}")
+        @CsvSource({"80990, 80990", "54000, 55000"})
+        void petKeptOnItsCollar_shouldComeBackWithItsNameAndExperience(long exp, long kept) {
+            final Item collar = hold(WOLF, 80);
+            WorldLoopExtension.runInPass(() -> collar.setPet(PetEntity.builder()
+                    .name("Rex")
+                    .level(80)
+                    .exp(exp)
+                    .currentHp(1)
+                    .build()));
+
+            restore();
+
+            verify(newPet.getStat()).addExp(kept);
+            verify(newPet).setName("Rex");
+        }
+
+        @Test
+        void pet_shouldNotComeBack_whileItIsDead() {
+            final Item collar = hold(WOLF, 80);
+            WorldLoopExtension.runInPass(() -> collar.setPet(PetEntity.builder()
+                    .name("Rex")
+                    .level(80)
+                    .exp(80_990)
+                    .diedAt(Instant.EPOCH)
+                    .build()));
+
+            restore();
+
+            assertThat(List.of(count(WOLF), count(GREAT_WOLF))).containsExactly(1L, 0L);
+            verify(player, never()).setPet(any());
         }
 
         @Test
