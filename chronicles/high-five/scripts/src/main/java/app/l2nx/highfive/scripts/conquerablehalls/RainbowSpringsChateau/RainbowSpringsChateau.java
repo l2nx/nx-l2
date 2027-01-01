@@ -39,6 +39,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.HallSiegeKind;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
 import app.l2nx.highfive.mechanics.siege.clanhalls.OwnerInSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Script;
@@ -134,6 +135,10 @@ public final class RainbowSpringsChateau implements Script {
         final Clan clan = player.getClan();
         if (!player.isClanLeader()) {
             click.open("35604-07.htm");
+        } else if (clan.getDissolvingExpiryTime() > 0) {
+            player.tell(
+                    MessageKey
+                            .YOUR_CLAN_MAY_NOT_REGISTER_TO_PARTICIPATE_IN_A_SIEGE_WHILE_UNDER_A_GRACE_PERIOD_OF_THE_CLAN_S_DISSOLUTION);
         } else if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || (clan.getHideoutId() > 0)) {
             click.open("35604-09.htm");
         } else if (!hall.isRegistering()) {
@@ -162,7 +167,7 @@ public final class RainbowSpringsChateau implements Script {
     private void cancel(Click click) {
         final Player player = click.player();
         if (!player.isClanLeader()) {
-            click.open("35604-08.htm");
+            click.open("35604-07.htm");
         } else if (!siege.checkIsAttacker(player.getClan())) {
             click.open("35604-12.htm");
         } else if (!hall.isRegistering()) {
