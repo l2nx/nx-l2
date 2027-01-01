@@ -29,6 +29,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
@@ -62,8 +63,9 @@ public class DimensionalRiftData implements IXmlReader {
                                 roomNode,
                                 "spawn",
                                 spawnNode -> spawns.add(RiftSpawn.of(new StatSet(parseAttributes(spawnNode)))));
-                        final RiftRoomTemplate room =
-                                RiftRoomTemplate.of(type, new StatSet(parseAttributes(roomNode)), spawns);
+                        final StatSet attributes = new StatSet(parseAttributes(roomNode));
+                        requirePlace(type, attributes);
+                        final RiftRoomTemplate room = RiftRoomTemplate.of(type, attributes, spawns);
                         putOnce(areaRooms, room.id(), room);
                     });
                     putOnce(areas, type, Collections.unmodifiableMap(areaRooms));
@@ -76,6 +78,19 @@ public class DimensionalRiftData implements IXmlReader {
             }
         }
         rooms = Collections.unmodifiableMap(areas);
+    }
+
+    /** Players are sent to every room but the rift zone (area 0, room 1). */
+    private static void requirePlace(int type, StatSet room) {
+        final int id = room.getInt("id");
+        final long numbers = Stream.of("teleportX", "teleportY", "teleportZ")
+                .filter(room::contains)
+                .count();
+        final boolean riftZone = (type == 0) && (id == 1);
+        if ((numbers != 3) && !(riftZone && (numbers == 0))) {
+            throw new IllegalArgumentException("area " + type + " room " + id
+                    + " has no place to arrive: teleportX, teleportY and teleportZ belong together");
+        }
     }
 
     public List<RiftRoomTemplate> getRooms() {

@@ -73,21 +73,45 @@ class DimensionalRiftDataTest {
 
     @Nested
     class ParseFile {
+        private static final String ROOM =
+                "<room id=\"%d\" xMin=\"0\" xMax=\"1\" yMin=\"0\" yMax=\"1\" zMin=\"0\" zMax=\"1\" %s/>";
+        private static final String WHOLE_PLACE = "teleportX=\"1\" teleportY=\"2\" teleportZ=\"3\"";
+
         /** Whoever enters the world is looked for in the waiting room and in the rift zone. */
         @ParameterizedTest(name = "area 0 with room {0} alone has no room {1}")
         @CsvSource({"1, 0", "0, 1"})
-        void parseFile_shouldRefuseTheFile_whenAreaZeroLacksARoom(int present, int missing, @TempDir Path folder)
-                throws IOException {
-            final Path file = Files.writeString(folder.resolve("DimensionalRift.xml"), """
-                    <rift xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="%s">
-                    <area type="0"><room id="%d" xMin="0" xMax="1" yMin="0" yMax="1" zMin="0" zMax="1"/></area>
-                    </rift>
-                    """.formatted(
-                            Path.of("data/xsd/DimensionalRift.xsd").toUri(), present));
+        void parseFile_shouldRefuseTheFile_whenAreaZeroLacksARoom(int present, int missing, @TempDir Path folder) {
+            final String room = ROOM.formatted(present, WHOLE_PLACE);
 
-            assertThatThrownBy(() -> DATA.parseFile(file.toFile()))
+            assertThatThrownBy(() -> parse(folder, 0, room))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("DimensionalRift.xml, area 0 has no room " + missing);
+        }
+
+        @ParameterizedTest(name = "area {0} room {1} with \"{2}\"")
+        @CsvSource({
+            "0, 0, ''",
+            "1, 1, ''",
+            "0, 1, 'teleportX=\"1\"'",
+            "0, 0, 'teleportX=\"1\" teleportY=\"2\"'",
+            "1, 1, 'teleportY=\"2\" teleportZ=\"3\"'"
+        })
+        void parseFile_shouldRefuseTheFile_whenARoomHasNoWholePlaceToArrive(
+                int area, int room, String place, @TempDir Path folder) {
+            assertThatThrownBy(() -> parse(folder, area, ROOM.formatted(room, place)))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("DimensionalRift.xml, area " + area + " room " + room + " has no place");
+        }
+
+        // Only files that are refused: the reader is shared, and one that is taken would replace its rooms.
+        private static void parse(Path folder, int area, String room) throws IOException {
+            final Path file = Files.writeString(folder.resolve("DimensionalRift.xml"), """
+                    <rift xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="%s">
+                    <area type="%d">%s</area>
+                    </rift>
+                    """.formatted(
+                            Path.of("data/xsd/DimensionalRift.xsd").toUri(), area, room));
+            DATA.parseFile(file.toFile());
         }
     }
 }
