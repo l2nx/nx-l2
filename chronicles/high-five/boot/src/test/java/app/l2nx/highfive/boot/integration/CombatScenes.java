@@ -82,7 +82,9 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.olympiad.Participant;
 import app.l2nx.highfive.mechanics.olympiad.Spectators;
 import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.siege.Siegable;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
@@ -1551,6 +1553,85 @@ abstract class CombatScenes extends HighFiveServerTest {
             }));
 
             assertThat(modes(lines, "hero")).containsExactly(WATCHES, OUTSIDE);
+        }
+    }
+
+    /** The dinosaur casts it at itself, and nobody tells its script that the cast is through. */
+    @Nested
+    @Order(3)
+    class RageOfATyrannosaurus {
+        private static final int TYRANNOSAURUS = 22_215;
+        private static final int BERSERK = 5_087;
+        private static final int UNTIL_IT_RAGES_SECONDS = 20;
+
+        @Test
+        void tyrannosaurus_shouldGoBerserk_andStillMoreSoCloseToItsDeath() {
+            withATyrannosaurus(0, (fight, tyrannosaurus) -> {
+                for (int second = 0; second < 10; second++) {
+                    strikeDownTo(fight, tyrannosaurus, 61);
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("it keeps calm above 60 percent", () -> rageOf(tyrannosaurus) == 0);
+                }
+                requireRage(fight, tyrannosaurus, 59, 1);
+                requireRage(fight, tyrannosaurus, 29, 2);
+            });
+        }
+
+        @Test
+        void tyrannosaurus_shouldGoBerserk_whenTheBlowMeetsItOnItsWay() {
+            withATyrannosaurus(700, (fight, tyrannosaurus) -> {
+                strikeDownTo(fight, tyrannosaurus, 61);
+                fight.playUntil(() -> {
+                    if (tyrannosaurus.isMoving()) {
+                        tyrannosaurus.reduceCurrentHp(tyrannosaurus.getMaxHp() / 50.0, hero(fight), null);
+                        return true;
+                    }
+                    return false;
+                });
+                fight.play(Duration.ofSeconds(5));
+                fight.require("one blow is enough", () -> rageOf(tyrannosaurus) == 1);
+            });
+        }
+
+        private void withATyrannosaurus(int distance, BiConsumer<RecordedFight, Npc> scene) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Npc[] tyrannosaurus = new Npc[1];
+                fight.act(() -> {
+                    final Location onTheIsle = World.getNpc(TYRANNOSAURUS).getLocation();
+                    tyrannosaurus[0] = Quest.addSpawn(TYRANNOSAURUS, onTheIsle);
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(
+                            new Location(onTheIsle.getX() + distance, onTheIsle.getY(), onTheIsle.getZ()), 0, 0);
+                    hero.onTeleported();
+                });
+                try {
+                    scene.accept(fight, tyrannosaurus[0]);
+                } finally {
+                    fight.act(tyrannosaurus[0]::deleteMe);
+                }
+            }));
+        }
+
+        /** It recovers fast, so a blow each second keeps it there. */
+        private static void requireRage(RecordedFight fight, Npc npc, int percent, int level) {
+            final boolean[] rages = new boolean[1];
+            for (int second = 0; (second < UNTIL_IT_RAGES_SECONDS) && !rages[0]; second++) {
+                strikeDownTo(fight, npc, percent);
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> rages[0] = rageOf(npc) == level);
+            }
+            fight.require("berserk of level " + level + " at " + percent + " percent", () -> rages[0]);
+        }
+
+        private static void strikeDownTo(RecordedFight fight, Npc npc, int percent) {
+            fight.act(() -> npc.reduceCurrentHp(
+                    Math.max(1, npc.getCurrentHp() - (npc.getMaxHp() * percent / 100.0)), hero(fight), null));
+        }
+
+        private static int rageOf(Npc npc) {
+            final BuffInfo berserk = npc.getEffectList().getBuffInfoBySkillId(BERSERK);
+            return berserk == null ? 0 : berserk.getSkill().getLevel();
         }
     }
 

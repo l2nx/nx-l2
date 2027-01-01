@@ -7,8 +7,12 @@ package app.l2nx.highfive.scripts.ai.areas.PrimevalIsle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -28,7 +32,11 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.PartyDraw;
@@ -59,6 +67,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -78,7 +87,7 @@ class PrimevalIsleTest {
     private static final int SAILREN = 29_065;
     private static final int STONE = 14_828;
 
-    private static final SkillHolder HASTE = new SkillHolder(5079, 1);
+    private static final SkillHolder HASTE = new SkillHolder(skill(5079));
     private static final SkillHolder FIRST = new SkillHolder(5081, 2);
     private static final SkillHolder SECOND = new SkillHolder(5082, 2);
     private static final SkillHolder STUN_FROM_AFAR = new SkillHolder(5120, 1);
@@ -144,6 +153,13 @@ class PrimevalIsleTest {
         for (AutoCloseable binding : bindings.reversed()) {
             binding.close();
         }
+    }
+
+    private static Skill skill(int id) {
+        final Skill skill = mock(Skill.class);
+        when(skill.getId()).thenReturn(id);
+        when(skill.getLevel()).thenReturn(1);
+        return skill;
     }
 
     private Attackable npc(int npcId) {
@@ -319,16 +335,31 @@ class PrimevalIsleTest {
         void monster_shouldTryAgainWithTheNextBlow_untilItsHasteIsReady() {
             final Attackable monster = monster(VELOCIRAPTOR, 1);
             wound(monster, 30);
-            when(casting.canCast(monster, HASTE)).thenReturn(false);
+            when(monster.isSkillDisabled(HASTE.getSkill())).thenReturn(true);
             roll("99 99 99 99");
 
             play.attack(player, monster, false);
             assertThat(cast).isEmpty();
-            when(casting.canCast(monster, HASTE)).thenReturn(true);
+            when(monster.isSkillDisabled(HASTE.getSkill())).thenReturn(false);
             play.attack(player, monster, false);
 
             assertThat(cast).containsExactly(HASTE);
             verifyItForgotTheHateAlone(monster, 2);
+        }
+
+        /** Its haste is ready then, and comes to nothing. */
+        @Test
+        void monster_shouldTurnAwayOnce_andFightOn_whenItsSkillsAreMuted() {
+            final Attackable monster = monster(VELOCIRAPTOR, 1);
+            wound(monster, 30);
+            when(casting.canCast(any(), any())).thenReturn(false);
+            roll("99 99");
+
+            play.attack(player, monster, false);
+            play.attack(player, monster, false);
+
+            assertThat(rolls).isEmpty();
+            verifyItForgotTheHateAlone(monster, 1);
         }
     }
 
@@ -347,7 +378,8 @@ class PrimevalIsleTest {
 
             play.see(tyrannosaur, npc(VELOCIRAPTOR));
             play.see(tyrannosaur, player);
-            verifyNoInteractions(casting, movements);
+            assertThat(cast).isEmpty();
+            verifyNoInteractions(movements);
 
             play.see(tyrannosaur, prey);
             verify(casting).cast(tyrannosaur, prey, new SkillHolder(6172, 1));
@@ -364,7 +396,7 @@ class PrimevalIsleTest {
             verify(speech).wonder(tyrannosaur);
             verifyItForgotTheHateAlone(tyrannosaur, 1);
             play.pass(Duration.ofMillis(5_999));
-            verifyNoInteractions(casting);
+            assertThat(cast).isEmpty();
             play.pass(Duration.ofMillis(1));
             verify(casting).cast(tyrannosaur, player, STUN_FROM_AFAR);
             verify(ai).attack(tyrannosaur, player);
@@ -384,7 +416,7 @@ class PrimevalIsleTest {
             play.approach(player, tyrannosaur, false);
             play.pass(Duration.ofSeconds(6));
 
-            verifyNoInteractions(casting);
+            assertThat(cast).isEmpty();
             verify(ai, never()).attack(any(), any());
             play.approach(player, tyrannosaur, false);
             verify(speech, times(2)).wonder(tyrannosaur);
@@ -436,17 +468,6 @@ class PrimevalIsleTest {
             assertThat(cast).containsExactly(SILENCE);
         }
 
-        @ParameterizedTest(name = "has noticed somebody {0}, {1} % HP: {2}")
-        @CsvSource({"true, 30, true", "true, 31, false", "false, 30, false"})
-        void blow_shouldMakeABadlyWoundedOneBerserk_whileItHasNoticedSomebody(
-                boolean noticed, double hp, boolean berserk) {
-            wound(tyrannosaur, hp);
-
-            strikeFrom(200, noticed, "99");
-
-            assertThat(cast).isEqualTo(berserk ? List.of(new SkillHolder(5087, 2)) : List.of());
-        }
-
         private void strikeFrom(double distance, boolean noticed, String dice) {
             if (noticed) {
                 play.approach(player, tyrannosaur, false);
@@ -480,6 +501,191 @@ class PrimevalIsleTest {
             play.pass(Duration.ofHours(4));
 
             verify(spawns, never()).despawn(any());
+        }
+    }
+
+    /** A cast of Berserk takes its time, and only its end lays the effect on the tyrannosaur. */
+    @Nested
+    class Rage {
+        private static final int BERSERK = 5087;
+
+        private final BuffInfo effect = mock(BuffInfo.class);
+        private final Skill berserk = mock(Skill.class);
+        private Attackable tyrannosaur;
+        private int levelBegun;
+        private int levelOn;
+
+        @BeforeEach
+        void setUp() {
+            tyrannosaur = npc(TYRANNOSAURUS);
+            when(tyrannosaur.calculateDistance3D(player)).thenReturn(200.0);
+            doAnswer(call -> {
+                        final SkillHolder skill = call.getArgument(1);
+                        assertThat(skill.getSkillId()).isEqualTo(BERSERK);
+                        levelBegun = skill.getSkillLevel();
+                        return cast.add(skill);
+                    })
+                    .when(casting)
+                    .cast(eq(tyrannosaur), any());
+            when(casting.isCasting(eq(tyrannosaur), argThat(skill -> skill.getSkillId() == BERSERK)))
+                    .thenAnswer(_ -> levelBegun > 0);
+            // The rest is asked of the tyrannosaur itself.
+            when(casting.levelOn(any(), anyInt())).thenCallRealMethod();
+            doCallRealMethod().when(casting).end(any(), any());
+            final EffectList effects = mock(EffectList.class);
+            when(tyrannosaur.getEffectList()).thenReturn(effects);
+            when(effects.getBuffInfoBySkillId(BERSERK)).thenAnswer(_ -> levelOn == 0 ? null : effect);
+            when(effect.getSkill()).thenReturn(berserk);
+            when(berserk.getLevel()).thenAnswer(_ -> levelOn);
+            doAnswer(_ -> levelOn = 0).when(tyrannosaur).stopSkillEffects(SkillFinishType.REMOVED, BERSERK);
+        }
+
+        private void endCast() {
+            // One that is on already is not laid a second time.
+            levelOn = levelOn == 0 ? levelBegun : levelOn;
+            levelBegun = 0;
+        }
+
+        private void strikeAt(double hp, String dice) {
+            wound(tyrannosaur, hp);
+            cast.clear();
+            roll(dice);
+            play.attack(player, tyrannosaur, false);
+            assertThat(rolls).isEmpty();
+        }
+
+        private void goBerserk(int level) {
+            strikeAt(level == 2 ? 30 : 60, "");
+            endCast();
+            assertThat(levelOn).isEqualTo(level);
+        }
+
+        @Test
+        void blows_shouldMakeItBerserkTwice_at60AndAt30Percent() {
+            strikeAt(61, "99");
+            assertThat(cast).isEmpty();
+
+            strikeAt(60, "");
+            assertThat(cast).containsExactly(new SkillHolder(BERSERK, 1));
+            endCast();
+            strikeAt(31, "99");
+            assertThat(cast).isEmpty();
+            assertThat(levelOn).isOne();
+
+            strikeAt(30, "");
+            assertThat(cast).containsExactly(new SkillHolder(BERSERK, 2));
+            endCast();
+            assertThat(levelOn).isEqualTo(2);
+
+            strikeAt(1, "99");
+            assertThat(cast).isEmpty();
+        }
+
+        @Test
+        void oneHeavyBlow_shouldBringTheSecondBerserkAtOnce() {
+            goBerserk(2);
+
+            verify(casting, never()).end(any(), any());
+        }
+
+        /** Otherwise it would have neither. */
+        @Test
+        void firstBerserk_shouldStay_untilTheCastOfTheSecondBegins() {
+            goBerserk(1);
+            when(casting.canCast(tyrannosaur, new SkillHolder(BERSERK, 2))).thenReturn(false);
+            strikeAt(30, "99");
+            assertThat(levelOn).isOne();
+
+            when(casting.canCast(tyrannosaur, new SkillHolder(BERSERK, 2))).thenReturn(true);
+            doReturn(false).when(casting).cast(tyrannosaur, new SkillHolder(BERSERK, 2));
+            strikeAt(30, "99");
+
+            assertThat(levelOn).isOne();
+        }
+
+        /** Another skill would take its place. */
+        @Test
+        void tyrannosaur_shouldBeginNoOtherSkill_whileItCastsBerserk() {
+            when(player.isInsideRadius3D(tyrannosaur, 800)).thenReturn(true);
+            play.approach(player, tyrannosaur, false);
+            strikeAt(60, "");
+
+            strikeAt(30, "");
+            play.see(tyrannosaur, npc(PREY));
+            play.pass(Duration.ofSeconds(6));
+
+            assertThat(cast).isEmpty();
+            verify(ai).attack(tyrannosaur, player);
+        }
+
+        /** No monster begins a skill on its way. */
+        @Test
+        void tyrannosaur_shouldStop_beforeItCastsBerserk() {
+            strikeAt(60, "");
+
+            final InOrder order = inOrder(movements, casting);
+            order.verify(movements).halt(tyrannosaur);
+            order.verify(casting).cast(tyrannosaur, new SkillHolder(BERSERK, 1));
+        }
+
+        @Test
+        void tyrannosaur_shouldRunOn_whenItCannotGoBerserk() {
+            when(casting.canCast(any(), any())).thenReturn(false);
+
+            strikeAt(60, "99");
+
+            verify(movements, never()).halt(any());
+        }
+
+        @ParameterizedTest(name = "{0} comes")
+        @ValueSource(strings = {"a blow", "a player", "a plant eater"})
+        void berserk_shouldEnd_onceItHasRecovered(String what) {
+            goBerserk(2);
+            final Consumer<Attackable> next = switch (what) {
+                case "a blow" -> npc -> play.attack(player, npc, false);
+                case "a player" -> npc -> play.approach(player, npc, false);
+                default -> npc -> play.see(npc, npc(PREY));
+            };
+            wound(tyrannosaur, 60);
+            play.see(tyrannosaur, player);
+            assertThat(levelOn).isEqualTo(2);
+
+            wound(tyrannosaur, 60.1);
+            roll(what.equals("a blow") ? "1" : "");
+            cast.clear();
+            next.accept(tyrannosaur);
+
+            assertThat(levelOn).isZero();
+            assertThat(rolls).isEmpty();
+            assertThat(castNumbers()).doesNotContain(STUN_FROM_AFAR.getSkillId());
+            verify(speech, times(what.equals("a player") ? 1 : 0)).wonder(tyrannosaur);
+        }
+
+        @Test
+        void tyrannosaur_shouldNoticeNobody_underBerserk() {
+            strikeAt(60, "");
+            play.approach(player, tyrannosaur, false);
+            endCast();
+            play.approach(player, tyrannosaur, false);
+
+            verifyNoInteractions(speech);
+            verify(ai, never()).forgetHate(any());
+        }
+
+        @ParameterizedTest(name = "Berserk of level {0}, rolls {1}: {2}")
+        @CsvSource({
+            "1, '30 15 9 15', '5120 5083 5081 5082'",
+            "1, '31 16 10 16', ''",
+            "2, '50 25 15 25', '5120 5083 5081 5082'",
+            "2, '51 26 16 26', ''"
+        })
+        void blow_shouldBringSkillsMoreOften_underBerserk(int level, String dice, String skills) {
+            goBerserk(level);
+            when(tyrannosaur.calculateDistance3D(player)).thenReturn(100.0);
+
+            strikeAt(30 * (3 - level), dice);
+
+            assertThat(castNumbers()).isEqualTo(numbers(skills));
         }
     }
 

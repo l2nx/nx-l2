@@ -102,7 +102,8 @@ public final class PrimevalIsle implements Script {
 
     private static final SkillHolder ANESTHESIA = new SkillHolder(5085, 1);
     private static final SkillHolder DEADLY_POISON = new SkillHolder(5086, 1);
-    private static final SkillHolder BERSERK = new SkillHolder(5087, 2);
+    private static final SkillHolder BERSERK = new SkillHolder(5087, 1);
+    private static final SkillHolder STRONGER_BERSERK = new SkillHolder(5087, 2);
     private static final SkillHolder STUN_FROM_AFAR = new SkillHolder(5120, 1);
     private static final SkillHolder STUN = new SkillHolder(5083, 4);
     private static final SkillHolder SILENCE = new SkillHolder(5081, 4);
@@ -113,6 +114,9 @@ public final class PrimevalIsle implements Script {
     private static final int RANGE_OF_THE_EGG = 500;
     private static final int REACH_OF_THE_AMBUSH = 800;
     private static final int TOO_FAR_FOR_ITS_TEETH = 100;
+    /** Percent of its HP. */
+    private static final int BERSERK_BELOW = 60;
+
     private static final Duration STINGS_EVERY = Duration.ofSeconds(15);
     private static final Duration UNTIL_THE_AMBUSH = Duration.ofSeconds(6);
     private static final Duration UNTIL_THE_NEXT_LOOK = Duration.ofMinutes(30);
@@ -230,7 +234,8 @@ public final class PrimevalIsle implements Script {
         final Creature enemy = ai.enemyOf(monster);
         ai.forgetHate(monster);
         final SkillHolder haste = data.getObject("SelfRangeBuff1", SkillHolder.class);
-        if (casting.canCast(monster, haste)) {
+        // Muted it fights on without: canCast would let it turn away with every blow.
+        if (!monster.isSkillDisabled(haste.getSkill())) {
             dinosaur.strengthened = true;
             casting.cast(monster, haste);
             movements.run(monster);
@@ -267,16 +272,23 @@ public final class PrimevalIsle implements Script {
     }
 
     private void tyrannosaurSees(Sight sight) {
-        if ((sight.seen() instanceof Npc prey) && PREY.contains(prey.getId())) {
-            casting.cast(sight.npc(), prey, BITE);
-            movements.run(sight.npc());
+        final Npc tyrannosaur = sight.npc();
+        calmDownOnceHealed(tyrannosaur);
+        if ((sight.seen() instanceof Npc prey)
+                && PREY.contains(prey.getId())
+                && !casting.isCasting(tyrannosaur, BERSERK)) {
+            casting.cast(tyrannosaur, prey, BITE);
+            movements.run(tyrannosaur);
         }
     }
 
     private void notice(Approach approach) {
         final Npc tyrannosaur = approach.npc();
+        calmDownOnceHealed(tyrannosaur);
         final Tyrannosaur state = tyrannosaurs.of(tyrannosaur);
-        if (state.hasNoticedSomebody) {
+        if (state.hasNoticedSomebody
+                || casting.isCasting(tyrannosaur, BERSERK)
+                || (levelOfBerserkOn(tyrannosaur) > 0)) {
             return;
         }
         state.hasNoticedSomebody = true;
@@ -290,18 +302,21 @@ public final class PrimevalIsle implements Script {
         state.hasNoticedSomebody = false;
         final Player prey = World.getPlayer(handle);
         if ((prey != null) && prey.isInsideRadius3D(tyrannosaur, REACH_OF_THE_AMBUSH)) {
-            casting.cast(tyrannosaur, prey, STUN_FROM_AFAR);
+            if (!casting.isCasting(tyrannosaur, BERSERK)) {
+                casting.cast(tyrannosaur, prey, STUN_FROM_AFAR);
+            }
             ai.attack(tyrannosaur, prey);
         }
     }
 
     private void tyrannosaurStruck(Attack hit) {
         final Npc tyrannosaur = hit.npc();
-        final int anger = tyrannosaurs.of(tyrannosaur).hasNoticedSomebody ? 1 : 0;
-        if ((anger == 1) && (hpPercentOf(tyrannosaur) <= 30) && casting.canCast(tyrannosaur, BERSERK)) {
-            casting.cast(tyrannosaur, BERSERK);
+        calmDownOnceHealed(tyrannosaur);
+        // Another skill would take the place of a Berserk that is being cast.
+        if (casting.isCasting(tyrannosaur, BERSERK) || goesBerserk(tyrannosaur)) {
+            return;
         }
-
+        final int anger = angerOf(tyrannosaur);
         if (tyrannosaur.calculateDistance3D(hit.player()) > TOO_FAR_FOR_ITS_TEETH) {
             castByChance(tyrannosaur, hit.player(), STUN_FROM_AFAR, 10 * anger);
             return;
@@ -311,6 +326,48 @@ public final class PrimevalIsle implements Script {
         castByChance(tyrannosaur, enemy, STUN, 5 * anger);
         castByChance(tyrannosaur, enemy, SILENCE, 3 * anger);
         castByChance(tyrannosaur, enemy, SPINNING_SLASH, 5 * anger);
+    }
+
+    /** Berserk has no end of its own, and nobody tells of a wound that has healed. */
+    private void calmDownOnceHealed(Npc tyrannosaur) {
+        if ((levelOfBerserkOn(tyrannosaur) > 0) && (hpPercentOf(tyrannosaur) > BERSERK_BELOW)) {
+            casting.end(tyrannosaur, BERSERK);
+        }
+    }
+
+    private boolean goesBerserk(Npc tyrannosaur) {
+        final double hp = hpPercentOf(tyrannosaur);
+        if (hp > BERSERK_BELOW) {
+            return false;
+        }
+        final SkillHolder rage = hp <= 30 ? STRONGER_BERSERK : BERSERK;
+        final int level = levelOfBerserkOn(tyrannosaur);
+        if ((level >= rage.getSkillLevel()) || !casting.canCast(tyrannosaur, rage)) {
+            return false;
+        }
+        // On its way it begins no cast.
+        movements.halt(tyrannosaur);
+        if (!casting.cast(tyrannosaur, rage)) {
+            return false;
+        }
+        if (level > 0) {
+            // The stronger one is not laid over the weaker one.
+            casting.end(tyrannosaur, BERSERK);
+        }
+        return true;
+    }
+
+    private int levelOfBerserkOn(Npc tyrannosaur) {
+        return casting.levelOn(tyrannosaur, BERSERK.getSkillId());
+    }
+
+    /** What the chances of its skills are multiplied by. */
+    private int angerOf(Npc tyrannosaur) {
+        return switch (levelOfBerserkOn(tyrannosaur)) {
+            case 2 -> 5;
+            case 1 -> 3;
+            default -> tyrannosaurs.of(tyrannosaur).hasNoticedSomebody ? 1 : 0;
+        };
     }
 
     private void castByChance(Npc npc, Creature target, SkillHolder skill, int chance) {
