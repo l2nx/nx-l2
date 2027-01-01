@@ -7,11 +7,15 @@ package app.l2nx.highfive.subclass;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.subclass.ClassMasterTerms.Offer;
@@ -24,9 +28,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 class ClassMasterTermsTest {
     private static final int BOOK_OF_GIANTS = 6622;
+    private static final int UNKNOWN_ITEM = 999_999;
     private static final String FREE = offer("FIRST_CLASS_GROUP", "<rewards/>");
     private static final String PAID =
             offer("FIRST_CLASS_GROUP", "<conditions><item id=\"57\" count=\"5\"/></conditions>");
@@ -64,7 +71,12 @@ class ClassMasterTermsTest {
                 content.replace(
                         "../data/xsd/classMaster.xsd",
                         Path.of("data/xsd/classMaster.xsd").toUri().toString()));
-        terms.parseFile(file.toFile());
+        final ItemData items = mock(ItemData.class);
+        when(items.getTemplate(intThat(id -> id != UNKNOWN_ITEM))).thenReturn(mock(ItemTemplate.class));
+        try (MockedStatic<ItemData> bridge = mockStatic(ItemData.class)) {
+            bridge.when(ItemData::getInstance).thenReturn(items);
+            terms.parseFile(file.toFile());
+        }
     }
 
     private static Player playerOf(CategoryType group) {
@@ -129,6 +141,30 @@ class ClassMasterTermsTest {
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("ClassMaster.xml")
                     .hasMessageContaining(reason);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"conditions", "rewards"})
+        void load_shouldStopTheStart_whenAnItemHasNoId(String part) {
+            final String mistaken =
+                    fileWith(offer("FIRST_CLASS_GROUP", "<%1$s><item count=\"5\"/></%1$s>".formatted(part)));
+
+            assertThatThrownBy(() -> read(mistaken))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("ClassMaster.xml")
+                    .hasMessageContaining("'id' must appear on element 'item'");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"conditions", "rewards"})
+        void load_shouldStopTheStart_whenAnItemIsUnknown(String part) {
+            final String mistaken =
+                    fileWith(offer("FIRST_CLASS_GROUP", "<%1$s><item id=\"999999\"/></%1$s>".formatted(part)));
+
+            assertThatThrownBy(() -> read(mistaken))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("ClassMaster.xml")
+                    .hasMessageContaining("there is no item 999999");
         }
 
         @Test

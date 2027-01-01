@@ -25,6 +25,7 @@ package app.l2nx.highfive.subclass;
 
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import java.io.File;
@@ -118,7 +119,11 @@ public class ClassMasterTerms implements IXmlReader {
 
     private ItemHolder itemOf(Node node) {
         final NamedNodeMap item = node.getAttributes();
-        return new ItemHolder(parseInteger(item, "id"), parseInteger(item, "count", 1));
+        final int id = parseInteger(item, "id");
+        if (ItemData.getInstance().getTemplate(id) == null) {
+            throw new IllegalArgumentException("there is no item " + id);
+        }
+        return new ItemHolder(id, parseInteger(item, "count", 1));
     }
 
     /** Whether a player who may change the class sees the mark of the tutorial. */

@@ -17,10 +17,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -125,13 +127,22 @@ class ClassMasterTest {
             play.close();
         }
         terms = termsOf("<list><classMaster %s>%s</classMaster></list>".formatted(settings, offers));
-        final ClassMaster script = new ClassMaster(terms, services, spawns);
+        final ClassMaster script = madeWithEveryItemKnown();
         play = new ScriptPlay(script);
         players = new PlayerPlay(play, script);
         player = play.player();
         when(player.isInCategory(any()))
                 .thenAnswer(call -> GROUPS.indexOf(call.<CategoryType>getArgument(0))
                         == player.getPlayerClass().level());
+    }
+
+    private ClassMaster madeWithEveryItemKnown() {
+        final ItemData items = mock(ItemData.class);
+        when(items.getTemplate(anyInt())).thenReturn(mock(ItemTemplate.class));
+        try (MockedStatic<ItemData> bridge = mockStatic(ItemData.class)) {
+            bridge.when(ItemData::getInstance).thenReturn(items);
+            return new ClassMaster(terms, services, spawns);
+        }
     }
 
     private static ClassMasterTerms termsOf(String content) {
