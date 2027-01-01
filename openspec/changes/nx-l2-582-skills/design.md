@@ -342,3 +342,15 @@ it runs in the module `scripts`:
 ## Open questions
 
 None.
+
+## 6. What the review of the delivery changed
+
+- **Nobody to cast on (§1.1).** Any skill that finds no target lets go of the button and leaves the player at what they do. Before, the intention to cast
+  ended a running attack or a run without a word. So `cast-refusals.txt` says `refused released` also for Battle Force, Spell Force and Self-Sacrifice with
+  nobody selected, and the eleven lines of §1.1 are one.
+- **Life Cubic (§3.1)** looks among those who miss more than one heal gives. Before, the one with the least of its HP in percent could be a small one that
+  never needs a heal, and nobody else got any.
+- **A pet that returns (§3.3)** forgets a servitor that has missed its return, as another servitor does; a dead pet tells so when its owner leaves.
+- **A dead pet (§3.6)** is not restored to its first form.
+
+> 🤖 Machine decisions, 2027-01-01, all four. Not validated by a human.
