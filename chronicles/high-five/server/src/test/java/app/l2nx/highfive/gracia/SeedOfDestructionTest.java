@@ -34,6 +34,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -289,9 +290,12 @@ class SeedOfDestructionTest {
             WorldLoopExtension.runInPass(seed::resume);
 
             assertStored(2, KILLS, NOW);
-            assertThat(events).containsExactly("Edric comes");
+            assertThat(events)
+                    .containsExactlyInAnyOrderElementsOf(Stream.concat(Stream.of("Edric comes"), moved("open").stream())
+                            .toList());
+            events.clear();
             WorldLoopExtension.passAfter(Duration.ofHours(7).minusMillis(1));
-            assertThat(events).hasSize(1);
+            assertThat(events).isEmpty();
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
             assertThat(events).last().isEqualTo("SeedOfDestructionStageBegan[stage=1] at the stored stage 1");
         }
@@ -316,7 +320,7 @@ class SeedOfDestructionTest {
             WorldLoopExtension.runInPass(seed::resume);
             WorldLoopExtension.runInPass(seed::resume);
 
-            assertThat(events).containsExactly("Edric comes");
+            assertThat(events).containsOnlyOnce("Edric comes");
         }
     }
 

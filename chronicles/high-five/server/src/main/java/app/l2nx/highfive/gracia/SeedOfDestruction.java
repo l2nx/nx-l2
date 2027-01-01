@@ -48,12 +48,12 @@ public class SeedOfDestruction {
     private final Spawns spawns;
 
     /** Goes on where the server has stopped. Nobody is told: no script is there yet. */
-    // TODO: open the doors of a seed that is still open (#943).
     @StartupPass
     public void resume() {
         final long left = closesAt() - ClockBridge.wallMillis();
         if (isOpen() && (left > 0)) {
             closeAfter(left);
+            moveDoors(Doors::open);
         } else if (isOpen() || (stage() == DEFENDED)) {
             store(ATTACKED, 0);
         }
