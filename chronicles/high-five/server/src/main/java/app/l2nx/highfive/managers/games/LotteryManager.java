@@ -52,7 +52,11 @@ import app.l2nx.highfive.repository.minigame.LotteryRepository;
 import app.l2nx.highfive.repository.minigame.model.Lottery;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMap;
-import java.util.Calendar;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -68,6 +72,9 @@ public class LotteryManager {
     public static final long MINUTE = 60000;
 
     private static final int TICKET_ITEM_ID = 4442;
+
+    private static final DayOfWeek DRAW_DAY = DayOfWeek.SATURDAY;
+    private static final LocalTime DRAW_TIME = LocalTime.of(19, 0);
 
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static LotteryManager instance;
@@ -214,19 +221,13 @@ public class LotteryManager {
                 }
             }
 
-            final Calendar finishtime = ClockBridge.calendar();
-            finishtime.setTimeInMillis(LotteryManager.this.endDate);
-            finishtime.set(Calendar.MINUTE, 0);
-            finishtime.set(Calendar.SECOND, 0);
-            if (finishtime.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
-                finishtime.set(Calendar.HOUR_OF_DAY, 19);
-                LotteryManager.this.endDate = finishtime.getTimeInMillis();
-                LotteryManager.this.endDate += 604800000;
-            } else {
-                finishtime.set(Calendar.DAY_OF_WEEK, Calendar.SUNDAY);
-                finishtime.set(Calendar.HOUR_OF_DAY, 19);
-                LotteryManager.this.endDate = finishtime.getTimeInMillis();
-            }
+            final Clock wall = ClockBridge.wallClock();
+            LotteryManager.this.endDate = LocalDate.now(wall)
+                    .with(TemporalAdjusters.next(DRAW_DAY))
+                    .atTime(DRAW_TIME)
+                    .atZone(wall.getZone())
+                    .toInstant()
+                    .toEpochMilli();
 
             id = lotteries.isEmpty() ? 1 : lotteries.lastIntKey() + 1;
             lotteries.put(
@@ -245,9 +246,8 @@ public class LotteryManager {
                     .build());
 
             final long endDate = LotteryManager.this.endDate - ClockBridge.wallMillis();
-            WorldPartition.loop()
-                    .schedule(new stopSellingTickets(), Math.max(endDate - (10 * MINUTE), 0), TimeUnit.MILLISECONDS);
-            WorldPartition.loop().schedule(new finishLottery(), Math.max(endDate, 0), TimeUnit.MILLISECONDS);
+            WorldPartition.loop().schedule(new stopSellingTickets(), endDate - (10 * MINUTE), TimeUnit.MILLISECONDS);
+            WorldPartition.loop().schedule(new finishLottery(), endDate, TimeUnit.MILLISECONDS);
         }
     }
 
