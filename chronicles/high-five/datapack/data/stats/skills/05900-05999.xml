@@ -1186,9 +1186,8 @@
 		<magicLevel>85</magicLevel>
 		<reuseDelay>6000</reuseDelay>
 		<effects>
-			<effect name="ManaHealByLevel">
-				<power>35</power>
-				<type>PER</type>
+			<effect name="Buff">
+				<mul stat="maxMp">1.35</mul>
 			</effect>
 		</effects>
 	</skill>
