@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.QuestLog;
@@ -40,6 +41,7 @@ import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.world.movement.Movements;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -125,6 +127,8 @@ public final class OracleTeleport implements Script {
     private static final List<WayBack> WAYS_BACK = Stream.of(PRIESTS_OF_DAWN, PRIESTS_OF_DUSK, GATE_KEEPERS, ZIGGURATS)
             .flatMap(List::stream)
             .toList();
+    private static final List<WayBack> WAYS_OUTSIDE =
+            WAYS_BACK.stream().filter(way -> !way.inside()).toList();
     private static final Map<Integer, WayBack> WAY_BACK_OF =
             WAYS_BACK.stream().collect(Collectors.toUnmodifiableMap(WayBack::npcId, Function.identity()));
 
@@ -136,6 +140,7 @@ public final class OracleTeleport implements Script {
     private static final int MIN_LEVEL = 20;
     private static final int MOST_QUESTS_AT_A_GATE_KEEPER = 23;
     private static final int MOST_QUESTS_AT_A_ZIGGURAT = 40;
+    private static final String NO_ADENA = "ziggurat_noadena.htm";
     private static final SoundPlayed ACCEPTED = new SoundPlayed("ItemSound.quest_accept");
 
     private static final CharacterValue CAME_FROM = CharacterValue.named("OracleTeleport", "gatekeeper");
@@ -145,6 +150,7 @@ public final class OracleTeleport implements Script {
 
     private final Items items;
     private final Movements movements;
+    private final SevenSigns sevenSigns;
 
     @Override
     public void register(ScriptRegistration on) {
@@ -207,22 +213,31 @@ public final class OracleTeleport implements Script {
     }
 
     private void askForHelp(Talk talk) {
-        final Player player = talk.player();
-        if (player.getLevel() < MIN_LEVEL) {
-            forget(player);
-            talk.open("1.htm");
-        } else if (QuestLog.startedBy(player).size() > MOST_QUESTS_AT_A_GATE_KEEPER) {
-            forget(player);
-            talk.open("1a.htm");
-        } else if (!items.has(player, DIMENSIONAL_FRAGMENT)) {
-            talk.open("3.htm");
-        } else {
-            forget(player);
+        if (mayAskAGateKeeper(talk.player(), talk::open)) {
+            forget(talk.player());
             talk.open("4.htm");
         }
     }
 
+    private boolean mayAskAGateKeeper(Player player, Consumer<String> open) {
+        if (player.getLevel() < MIN_LEVEL) {
+            forget(player);
+            open.accept("1.htm");
+        } else if (QuestLog.startedBy(player).size() > MOST_QUESTS_AT_A_GATE_KEEPER) {
+            forget(player);
+            open.accept("1a.htm");
+        } else if (!items.has(player, DIMENSIONAL_FRAGMENT)) {
+            open.accept("3.htm");
+        } else {
+            return true;
+        }
+        return false;
+    }
+
     private void leadToTheRift(Click click) {
+        if (!mayAskAGateKeeper(click.player(), click::open)) {
+            return;
+        }
         CAME_FROM.set(click.player(), click.npc().getId());
         movements.teleport(click.player(), RIFT, 0);
         click.open("5a.htm");
@@ -234,29 +249,36 @@ public final class OracleTeleport implements Script {
     }
 
     private void nameThePrice(Talk talk) {
-        final Player player = talk.player();
-        if (player.getLevel() < MIN_LEVEL) {
-            forget(player);
-            talk.open("ziggurat_lowlevel.htm");
-        } else if (QuestLog.startedBy(player).size() > MOST_QUESTS_AT_A_ZIGGURAT) {
-            forget(player);
-            player.tell(MessageKey.YOU_HAVE_TOO_MANY_ONGOING_QUESTS);
-        } else if (!items.has(player, DIMENSIONAL_FRAGMENT)) {
-            forget(player);
-            talk.open("ziggurat_nofrag.htm");
-        } else if (player.getAdena() < priceAt(player.getLevel())) {
-            forget(player);
-            talk.open("ziggurat_noadena.htm");
-        } else {
+        if (mayUseAZiggurat(talk.player(), talk::open)) {
             talk.open("ziggurat.htm");
         }
     }
 
+    private boolean mayUseAZiggurat(Player player, Consumer<String> open) {
+        if (player.getLevel() < MIN_LEVEL) {
+            open.accept("ziggurat_lowlevel.htm");
+        } else if (QuestLog.startedBy(player).size() > MOST_QUESTS_AT_A_ZIGGURAT) {
+            player.tell(MessageKey.YOU_HAVE_TOO_MANY_ONGOING_QUESTS);
+        } else if (!items.has(player, DIMENSIONAL_FRAGMENT)) {
+            open.accept("ziggurat_nofrag.htm");
+        } else if (player.getAdena() < priceAt(player.getLevel())) {
+            open.accept(NO_ADENA);
+        } else {
+            return true;
+        }
+        forget(player);
+        return false;
+    }
+
     private void leadToTheRiftForAdena(Click click) {
         final Player player = click.player();
-        final int price = priceAt(player.getLevel());
-        if (price > 0) {
-            items.take(player, Inventory.ADENA_ID, price);
+        if (!mayUseAZiggurat(player, click::open)) {
+            return;
+        }
+        if (!items.take(player, Inventory.ADENA_ID, priceAt(player.getLevel()))) {
+            forget(player);
+            click.open(NO_ADENA);
+            return;
         }
         CAME_FROM.set(player, click.npc().getId());
         player.tell(ACCEPTED);
@@ -264,9 +286,9 @@ public final class OracleTeleport implements Script {
         click.open("ziggurat_rift.htm");
     }
 
+    /** @param level at least {@link #MIN_LEVEL} */
     private static int priceAt(int level) {
         return switch (level / 10) {
-            case 0, 1 -> 0;
             case 2 -> 2_000;
             case 3 -> 4_500;
             case 4 -> 8_000;
@@ -282,19 +304,27 @@ public final class OracleTeleport implements Script {
         }
     }
 
-    /** @return whether it was known where the player came from */
+    /** @return whether the player is back where they came from, and not at a place drawn by lot */
     private boolean leadBack(Click click) {
         final Player player = click.player();
-        final int cameFrom = (int) CAME_FROM.of(player);
-        if (cameFrom == 0) {
-            final int drawn = ClockBridge.random().nextInt(WAYS_BACK.size());
-            sendBack(player, WAYS_BACK.get(drawn));
-            click.open("rift_back_unknown.htm");
-            return false;
-        }
-        sendBack(player, WAY_BACK_OF.get(cameFrom));
+        final WayBack cameFrom = WAY_BACK_OF.get((int) CAME_FROM.of(player));
         forget(player);
-        return true;
+        if ((cameFrom != null) && mayStandAt(player, cameFrom)) {
+            sendBack(player, cameFrom);
+            return true;
+        }
+        sendBack(player, WAYS_OUTSIDE.get(ClockBridge.random().nextInt(WAYS_OUTSIDE.size())));
+        click.open("rift_back_unknown.htm");
+        return false;
+    }
+
+    /** The Seven Signs answer only for who counts as inside, so the mark comes first. */
+    private boolean mayStandAt(Player player, WayBack way) {
+        if (!way.inside()) {
+            return true;
+        }
+        SevenSignsDungeon.setInside(player, true);
+        return sevenSigns.refusalOfTheDungeon(player) == null;
     }
 
     private void sendBack(Player player, WayBack way) {

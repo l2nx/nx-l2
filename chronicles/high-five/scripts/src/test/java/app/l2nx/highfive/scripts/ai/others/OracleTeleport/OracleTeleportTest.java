@@ -7,6 +7,7 @@ package app.l2nx.highfive.scripts.ai.others.OracleTeleport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -23,7 +24,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestLog;
@@ -32,10 +35,8 @@ import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.world.movement.Movements;
 import java.time.Clock;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -51,6 +52,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -77,15 +79,19 @@ class OracleTeleportTest {
 
     private final Items items = mock(Items.class);
     private final Movements movements = mock(Movements.class);
+    private final SevenSigns sevenSigns = mock(SevenSigns.class);
     private MockedStatic<QuestLog> questLog;
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
-    void aPlayer() {
+    void aPlayerWhomEverybodyLetsPass() {
         questLog = mockStatic(QuestLog.class);
-        play = new ScriptPlay(new OracleTeleport(items, movements));
+        play = new ScriptPlay(new OracleTeleport(items, movements, sevenSigns));
         player = play.player();
+        be(85, 0, true);
+        when(player.getAdena()).thenReturn(24_500L);
+        when(items.take(eq(player), anyInt(), anyLong())).thenReturn(true);
     }
 
     @AfterEach
@@ -153,7 +159,7 @@ class OracleTeleportTest {
 
         @ParameterizedTest
         @CsvSource({FESTIVAL_GUIDE + ", true", FESTIVAL_GUIDE + ", false", RIFT_POST + ", true", RIFT_POST + ", false"})
-        void unknownPlayer_shouldBeSentToEachPlaceAlike_andInsideByThePlace(int npcId, boolean before) {
+        void unknownPlayer_shouldBeSentToEachPlaceOutsideAlike(int npcId, boolean before) {
             final RandomGenerator dice = new RandomGenerator() {
                 private int roll;
 
@@ -167,25 +173,56 @@ class OracleTeleportTest {
                     return roll++ % bound;
                 }
             };
-            final List<Boolean> insides = new ArrayList<>();
 
             try (FixedClockBinding _ = FixedClockBinding.bind(
                     new SystemGameClock(Clock.fixed(WorldLoopExtension.WALL_START, ZoneOffset.UTC)), () -> dice)) {
-                waysIn().forEach(_ -> {
+                placesOutside().forEach(_ -> {
                     setInside(before);
                     play.click(player, npcId, "Return");
-                    insides.add(isInside());
+                    assertThat(isInside()).isFalse();
                 });
             }
 
             final ArgumentCaptor<Location> places = ArgumentCaptor.forClass(Location.class);
-            verify(movements, times(64)).teleport(eq(player), places.capture(), eq(0));
-            assertThat(IntStream.range(0, 64)
-                            .mapToObj(i -> Map.entry(places.getAllValues().get(i), insides.get(i))))
-                    .containsExactlyInAnyOrderElementsOf(
-                            waysIn().map(way -> Map.entry((Location) way.get()[2], (Boolean) way.get()[3]))
-                                    .toList());
-            assertThat(play.pagesOf(player)).hasSize(64).containsOnly("rift_back_unknown.htm");
+            verify(movements, times(36)).teleport(eq(player), places.capture(), eq(0));
+            assertThat(places.getAllValues()).containsExactlyInAnyOrderElementsOf(placesOutside());
+            assertThat(play.pagesOf(player)).hasSize(36).containsOnly("rift_back_unknown.htm");
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {RIFT_POST, FESTIVAL_GUIDE})
+        void return_shouldLeadToAPlaceOutside_whenTheDungeonRefusesThePlayer(int wayBack) {
+            when(sevenSigns.refusalOfTheDungeon(player))
+                    .thenAnswer(
+                            _ -> SevenSignsDungeon.holds(player) ? ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION : null);
+            play.click(player, GATE_KEEPER, LINK_OF_THE_GATE_KEEPERS);
+            clearInvocations(movements, player);
+
+            play.click(player, wayBack, "Return");
+
+            final ArgumentCaptor<Location> place = ArgumentCaptor.forClass(Location.class);
+            verify(movements).teleport(eq(player), place.capture(), eq(0));
+            assertThat(placesOutside()).contains(place.getValue());
+            assertThat(isInside()).isFalse();
+            assertThat(play.pagesOf(player)).containsExactly("rift_back_unknown.htm");
+            assertNobodyIsRemembered();
+        }
+
+        @Test
+        void return_shouldNotAskTheDungeon_whenThePlayerCameFromOutside() {
+            when(sevenSigns.refusalOfTheDungeon(player)).thenReturn(ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION);
+            play.talk(player, PRIEST_OF_DAWN);
+
+            play.click(player, RIFT_POST, "Return");
+
+            verify(movements).teleport(player, HOME_OF_THE_PRIEST, 0);
+        }
+
+        private static List<Location> placesOutside() {
+            return waysIn().map(Arguments::get)
+                    .filter(way -> !(Boolean) way[3])
+                    .map(way -> (Location) way[2])
+                    .toList();
         }
     }
 
@@ -266,22 +303,37 @@ class OracleTeleportTest {
 
     @Nested
     class GateKeepers {
-        @ParameterizedTest
-        @CsvSource({
-            "19, 24, false, 1.htm, true",
-            "20, 24, false, 1a.htm, true",
-            "20, 23, false, 3.htm, false",
-            "20, 23, true, 4.htm, true"
-        })
-        void talk_shouldAnswerByTheFirstThatHolds(
-                int level, int quests, boolean fragment, String page, boolean forgets) {
+        static Stream<Arguments> refusals() {
+            return Stream.of(null, LINK_OF_THE_GATE_KEEPERS)
+                    .flatMap(link -> Stream.of(
+                            Arguments.of(link, 19, 24, false, "1.htm", true),
+                            Arguments.of(link, 20, 24, false, "1a.htm", true),
+                            Arguments.of(link, 20, 23, false, "3.htm", false)));
+        }
+
+        @ParameterizedTest(name = "by {0}: {4}")
+        @MethodSource("refusals")
+        void talkAndLink_shouldRefuseByTheFirstThatHolds(
+                String link, int level, int quests, boolean fragment, String page, boolean forgets) {
             play.talk(player, PRIEST_OF_DAWN);
             be(level, quests, fragment);
 
-            play.talk(player, GATE_KEEPER);
+            comeThrough(GATE_KEEPER, link);
 
+            verify(movements, never()).teleport(player, RIFT, 0);
             assertThat(play.pagesOf(player)).containsExactly(page);
             assertForgotten(forgets);
+        }
+
+        @Test
+        void talk_shouldOfferTheWay() {
+            play.talk(player, PRIEST_OF_DAWN);
+            be(20, 23, true);
+
+            play.talk(player, GATE_KEEPER);
+
+            assertThat(play.pagesOf(player)).containsExactly("4.htm");
+            assertNobodyIsRemembered();
         }
 
         @Test
@@ -305,50 +357,88 @@ class OracleTeleportTest {
 
     @Nested
     class Ziggurats {
-        @ParameterizedTest
-        @CsvSource({
-            "19, 41, false, 0, ziggurat_lowlevel.htm, true",
-            "20, 40, false, 0, ziggurat_nofrag.htm, true",
-            "20, 40, true, 1999, ziggurat_noadena.htm, true",
-            "20, 40, true, 2000, ziggurat.htm, false",
-            "29, 40, true, 2000, ziggurat.htm, false",
-            "30, 40, true, 4499, ziggurat_noadena.htm, true",
-            "30, 40, true, 4500, ziggurat.htm, false",
-            "39, 40, true, 4500, ziggurat.htm, false",
-            "40, 40, true, 7999, ziggurat_noadena.htm, true",
-            "40, 40, true, 8000, ziggurat.htm, false",
-            "49, 40, true, 8000, ziggurat.htm, false",
-            "50, 40, true, 12499, ziggurat_noadena.htm, true",
-            "50, 40, true, 12500, ziggurat.htm, false",
-            "59, 40, true, 12500, ziggurat.htm, false",
-            "60, 40, true, 17999, ziggurat_noadena.htm, true",
-            "60, 40, true, 18000, ziggurat.htm, false",
-            "69, 40, true, 18000, ziggurat.htm, false",
-            "70, 40, true, 24499, ziggurat_noadena.htm, true",
-            "70, 40, true, 24500, ziggurat.htm, false",
-            "85, 40, true, 24500, ziggurat.htm, false"
-        })
-        void talk_shouldAnswerByTheFirstThatHolds(
-                int level, int quests, boolean fragment, long adena, String page, boolean forgets) {
+        static Stream<Arguments> refusals() {
+            return Stream.of(null, LINK_OF_THE_ZIGGURATS)
+                    .flatMap(link -> Stream.of(
+                            Arguments.of(link, 19, 41, false, 0, "ziggurat_lowlevel.htm"),
+                            Arguments.of(link, 20, 40, false, 0, "ziggurat_nofrag.htm"),
+                            Arguments.of(link, 20, 40, true, 1_999, "ziggurat_noadena.htm"),
+                            Arguments.of(link, 30, 40, true, 4_499, "ziggurat_noadena.htm"),
+                            Arguments.of(link, 40, 40, true, 7_999, "ziggurat_noadena.htm"),
+                            Arguments.of(link, 50, 40, true, 12_499, "ziggurat_noadena.htm"),
+                            Arguments.of(link, 60, 40, true, 17_999, "ziggurat_noadena.htm"),
+                            Arguments.of(link, 70, 40, true, 24_499, "ziggurat_noadena.htm")));
+        }
+
+        @ParameterizedTest(name = "by {0} at level {1}: {5}")
+        @MethodSource("refusals")
+        void talkAndLink_shouldRefuseByTheFirstThatHolds(
+                String link, int level, int quests, boolean fragment, long adena, String page) {
             play.talk(player, PRIEST_OF_DAWN);
             be(level, quests, fragment);
             when(player.getAdena()).thenReturn(adena);
 
-            play.talk(player, ZIGGURAT);
+            comeThrough(ZIGGURAT, link);
 
+            verifyNothingTakenAndNoRift();
             assertThat(play.pagesOf(player)).containsExactly(page);
-            assertForgotten(forgets);
+            assertNobodyIsRemembered();
         }
 
-        @Test
-        void talk_shouldOnlyTell_whenThePlayerHasTooManyQuests() {
+        @ParameterizedTest
+        @NullSource
+        @ValueSource(strings = LINK_OF_THE_ZIGGURATS)
+        void talkAndLink_shouldOnlyTell_whenThePlayerHasTooManyQuests(String link) {
             play.talk(player, PRIEST_OF_DAWN);
             be(20, 41, false);
 
-            play.talk(player, ZIGGURAT);
+            comeThrough(ZIGGURAT, link);
 
+            verifyNothingTakenAndNoRift();
             verify(player).tell(MessageKey.YOU_HAVE_TOO_MANY_ONGOING_QUESTS);
             assertThat(play.pagesOf(player)).isEmpty();
+            assertNobodyIsRemembered();
+        }
+
+        private void verifyNothingTakenAndNoRift() {
+            verify(items, never()).take(any(), anyInt(), anyLong());
+            verify(movements, never()).teleport(player, RIFT, 0);
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "20, 2000",
+            "29, 2000",
+            "30, 4500",
+            "39, 4500",
+            "40, 8000",
+            "49, 8000",
+            "50, 12500",
+            "59, 12500",
+            "60, 18000",
+            "69, 18000",
+            "70, 24500",
+            "85, 24500"
+        })
+        void talk_shouldOfferTheWay_toWhoHasThePriceOfTheLevel(int level, long price) {
+            play.talk(player, PRIEST_OF_DAWN);
+            be(level, 40, true);
+            when(player.getAdena()).thenReturn(price);
+
+            play.talk(player, ZIGGURAT);
+
+            assertThat(play.pagesOf(player)).containsExactly("ziggurat.htm");
+            assertThePriestIsRemembered();
+        }
+
+        @Test
+        void yes_shouldNotLeadToTheRift_whenThePriceIsNotTaken() {
+            when(items.take(eq(player), anyInt(), anyLong())).thenReturn(false);
+
+            play.click(player, ZIGGURAT, LINK_OF_THE_ZIGGURATS);
+
+            verify(movements, never()).teleport(any(), any(), anyInt());
+            assertThat(play.pagesOf(player)).containsExactly("ziggurat_noadena.htm");
             assertNobodyIsRemembered();
         }
 
@@ -368,7 +458,8 @@ class OracleTeleportTest {
             "85, 24500"
         })
         void yes_shouldLeadToTheRift_forThePriceOfTheLevel(int level, long price) {
-            when(player.getLevel()).thenReturn(level);
+            be(level, 40, true);
+            when(player.getAdena()).thenReturn(price);
 
             play.click(player, ZIGGURAT, LINK_OF_THE_ZIGGURATS);
 
