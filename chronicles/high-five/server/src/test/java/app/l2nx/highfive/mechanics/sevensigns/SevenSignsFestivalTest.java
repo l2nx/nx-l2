@@ -9,14 +9,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -77,6 +80,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -113,6 +117,7 @@ class SevenSignsFestivalTest {
     private MockedStatic<SevenSigns> sevenSigns;
     private MockedStatic<SpawnTable> spawnTables;
     private MockedConstruction<Spawn> spawns;
+    private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private SevenSignsFestival festival;
     private long now;
 
@@ -138,6 +143,7 @@ class SevenSignsFestivalTest {
 
     @AfterEach
     void restore() {
+        bridges.forEach(MockedStatic::close);
         items.close();
         if (festival.managerScheduledTask != null) {
             WorldLoopExtension.runInPass(() -> festival.managerScheduledTask.cancel(false));
@@ -209,24 +215,9 @@ class SevenSignsFestivalTest {
         /** The change a move pays for, and the aggregate that holds its state. */
         record Change(Consumer<SevenSignsFestival> change, UUID holder) {}
 
-        private final List<MockedStatic<?>> bridges = new ArrayList<>();
-
         @BeforeEach
         void bindNames() {
-            final IdManager ids = mock(IdManager.class);
-            when(ids.findId(PARTICIPANT)).thenReturn(Optional.of(PARTICIPANT_ID));
-            when(ids.handleOf(PARTICIPANT_ID)).thenReturn(PARTICIPANT);
-            final MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
-            idBridge.when(IdManager::getInstance).thenReturn(ids);
-            bridges.add(idBridge);
-            final MockedStatic<CharInfoTable> names = mockStatic(CharInfoTable.class);
-            names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));
-            bridges.add(names);
-        }
-
-        @AfterEach
-        void releaseNames() {
-            bridges.forEach(MockedStatic::close);
+            knowCharacters(Map.of(PARTICIPANT, PARTICIPANT_ID));
         }
 
         @ParameterizedTest(name = "{0}")
@@ -286,6 +277,127 @@ class SevenSignsFestivalTest {
             when(leader.getCharacterId()).thenReturn(PARTICIPANT_ID);
             when(leader.getInventory()).thenReturn(mock(PlayerInventory.class));
             return leader;
+        }
+    }
+
+    @Nested
+    class SetFinalScore {
+        private static final int OTHER_PARTICIPANT = 0x10000002;
+        private static final UUID OTHER_PARTICIPANT_ID = UUID.randomUUID();
+        private static final int POINTS = SevenSignsFestival.FESTIVAL_LEVEL_SCORES[0];
+
+        /** A score an earlier party registered for the cabal of the test or for the other one. */
+        record Registered(boolean own, long score) {}
+
+        @BeforeEach
+        void beginTheCycle() {
+            knowCharacters(Map.of(PARTICIPANT, PARTICIPANT_ID, OTHER_PARTICIPANT, OTHER_PARTICIPANT_ID));
+            when(signs.getCurrentCycle()).thenReturn(RESTORED_CYCLE);
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.writeBehind().register(new SevenSignsAggregate(SEVEN_SIGNS_ID, List.of())));
+            restore(List.of(noScore(Cabal.DAWN), noScore(Cabal.DUSK)));
+        }
+
+        @ParameterizedTest
+        @MethodSource("scores")
+        void setFinalScore_shouldKeepTheBestScore_andGiveThePointsToWhoGoesPastTheOtherCabal(
+                int cabal, List<Registered> before, long score, boolean kept, int timesPointsGiven) {
+            before.forEach(earlier -> {
+                register(earlier.own() ? cabal : other(cabal), earlier.score(), PARTICIPANT);
+                WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+            });
+            clearInvocations(signs);
+
+            final boolean actual = register(cabal, score, OTHER_PARTICIPANT);
+
+            assertThat(actual).as("the highest score of the cabal").isEqualTo(kept);
+            final SevenSignsFestivalScore row = rowOf(cabal);
+            assertThat(row.score()).isEqualTo((int) score);
+            assertThat(row.memberIds()).containsExactly(kept ? OTHER_PARTICIPANT_ID : PARTICIPANT_ID);
+            verify(signs, times(timesPointsGiven)).addFestivalScore(cabal, POINTS);
+        }
+
+        static Stream<Arguments> scores() {
+            final Registered own50 = new Registered(true, 50);
+            final Registered own100 = new Registered(true, 100);
+            final Registered other50 = new Registered(false, 50);
+            final Registered other100 = new Registered(false, 100);
+            return Stream.of(SevenSigns.CABAL_DAWN, SevenSigns.CABAL_DUSK)
+                    .flatMap(cabal -> Stream.of(
+                            argumentSet("ahead, " + cabal, cabal, List.of(own100, other50), 120, true, 0),
+                            argumentSet("first at a tie, " + cabal, cabal, List.of(own100, other100), 120, true, 0),
+                            argumentSet("second at a tie, " + cabal, cabal, List.of(other100, own100), 120, true, 1),
+                            argumentSet("goes past, " + cabal, cabal, List.of(own50, other100), 120, true, 1),
+                            argumentSet("still behind, " + cabal, cabal, List.of(own50, other100), 70, true, 0),
+                            argumentSet("the first score, " + cabal, cabal, List.of(), 5, true, 1),
+                            argumentSet("not above its own, " + cabal, cabal, List.of(own100), 100, false, 0)));
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {SevenSigns.CABAL_DAWN, SevenSigns.CABAL_DUSK})
+        void setFinalScore_shouldKnowWhoWasFirstAtATie_afterARestart(int cabal) {
+            register(cabal, 100, PARTICIPANT);
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+            register(other(cabal), 100, PARTICIPANT);
+            restore(WorldLoopExtension.callInPass(festival::scoreRows));
+            clearInvocations(signs);
+
+            final boolean actual = register(cabal, 120, OTHER_PARTICIPANT);
+
+            assertThat(actual).isTrue();
+            verify(signs, never()).addFestivalScore(anyInt(), anyInt());
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {SevenSigns.CABAL_DAWN, SevenSigns.CABAL_DUSK})
+        void setFinalScore_shouldKnowWhoWasFirstAtATie_whenBothScoresAreOfOnePass(int cabal) {
+            WorldLoopExtension.runInPass(() -> {
+                registerNow(cabal, 100, PARTICIPANT);
+                registerNow(other(cabal), 100, PARTICIPANT);
+            });
+            clearInvocations(signs);
+
+            final boolean actual = register(cabal, 120, OTHER_PARTICIPANT);
+
+            assertThat(actual).isTrue();
+            verify(signs, never()).addFestivalScore(anyInt(), anyInt());
+        }
+
+        private boolean register(int cabal, long score, int participant) {
+            return WorldLoopExtension.callInPass(() -> registerNow(cabal, score, participant));
+        }
+
+        private boolean registerNow(int cabal, long score, int participant) {
+            (cabal == SevenSigns.CABAL_DAWN ? festival.dawnPreviousParticipants : festival.duskPreviousParticipants)
+                    .put(0, List.of(participant));
+            return festival.setFinalScore(mock(Player.class), cabal, 0, score);
+        }
+
+        private SevenSignsFestivalScore rowOf(int cabal) {
+            final Cabal expected = cabal == SevenSigns.CABAL_DAWN ? Cabal.DAWN : Cabal.DUSK;
+            return WorldLoopExtension.callInPass(festival::scoreRows).stream()
+                    .filter(row -> row.id().cabal() == expected)
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        private void restore(List<SevenSignsFestivalScore> stored) {
+            when(scores.findAll()).thenReturn(stored);
+            WorldLoopExtension.runInPass(() ->
+                    festival.restoreFestivalData(SevenSignsStatus.builder().build()));
+        }
+
+        private static int other(int cabal) {
+            return cabal == SevenSigns.CABAL_DAWN ? SevenSigns.CABAL_DUSK : SevenSigns.CABAL_DAWN;
+        }
+
+        private static SevenSignsFestivalScore noScore(Cabal cabal) {
+            return SevenSignsFestivalScore.builder()
+                    .id(new SevenSignsFestivalScore.Key(RESTORED_CYCLE, 0, cabal))
+                    .score(0)
+                    .memberIds(List.of())
+                    .paidMemberIds(List.of())
+                    .build();
         }
     }
 
@@ -889,6 +1001,20 @@ class SevenSignsFestivalTest {
             assertThat(initialized()).isFalse();
             return end;
         }
+    }
+
+    private void knowCharacters(Map<Integer, UUID> characters) {
+        final IdManager ids = mock(IdManager.class);
+        characters.forEach((handle, id) -> {
+            when(ids.findId(handle)).thenReturn(Optional.of(id));
+            when(ids.handleOf(id)).thenReturn(handle);
+        });
+        final MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
+        idBridge.when(IdManager::getInstance).thenReturn(ids);
+        bridges.add(idBridge);
+        final MockedStatic<CharInfoTable> names = mockStatic(CharInfoTable.class);
+        names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));
+        bridges.add(names);
     }
 
     private boolean initialized() {

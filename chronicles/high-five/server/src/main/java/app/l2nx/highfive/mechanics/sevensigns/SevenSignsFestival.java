@@ -1366,16 +1366,19 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
         // Check if this is the highest score for this level range so far for the player's cabal.
         if (offeringScore > thisCabalHighScore) {
-            // If the current score is greater than that for the other cabal,
-            // then they already have the points from this festival.
-            if (thisCabalHighScore > otherCabalHighScore) {
-                return false;
+            final StatSet otherFestData = getHighestScoreData(
+                    oracle == SevenSigns.CABAL_DAWN ? SevenSigns.CABAL_DUSK : SevenSigns.CABAL_DAWN, festivalId);
+            final boolean holdsPoints = holdsPoints(currFestData, otherFestData);
+            long scoredAt = ClockBridge.wallMillis();
+            if (offeringScore == otherCabalHighScore) {
+                // Who reached a score first is read from the dates, and the wall clock stands still during a pass.
+                scoredAt = Math.max(scoredAt, otherFestData.getLong("date") + 1);
             }
 
             final List<Integer> prevParticipants = getPreviousParticipants(oracle, festivalId);
 
             // Update the highest scores and party list.
-            currFestData.set("date", String.valueOf(ClockBridge.wallMillis()));
+            currFestData.set("date", String.valueOf(scoredAt));
             currFestData.set("score", offeringScore);
             setMembers(
                     currFestData,
@@ -1383,8 +1386,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
                             .flatMap(participant -> IdManager.getInstance().findId(participant).stream())
                             .toList());
 
-            // Only add the score to the cabal's overall if it's higher than the other cabal's score.
-            if (offeringScore > otherCabalHighScore) {
+            // Only add the score to the cabal's overall when it goes past the other cabal's score.
+            if ((offeringScore > otherCabalHighScore) && !holdsPoints) {
                 final int contribPoints = FESTIVAL_LEVEL_SCORES[festivalId];
 
                 // Give this cabal the festival points, while deducting them from the other.
@@ -1398,6 +1401,16 @@ public class SevenSignsFestival implements CharacterRowHolder {
         }
 
         return false;
+    }
+
+    /** The cabal that went past the other one holds the points of a range; at a tie, the one that was there first. */
+    private static boolean holdsPoints(StatSet own, StatSet other) {
+        final int ownScore = own.getInt("score");
+        final int otherScore = other.getInt("score");
+        if (ownScore != otherScore) {
+            return ownScore > otherScore;
+        }
+        return (ownScore > 0) && (own.getLong("date") < other.getLong("date"));
     }
 
     public int getAccumulatedBonus(int festivalId) {
