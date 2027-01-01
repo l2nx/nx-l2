@@ -28,6 +28,9 @@ class GraciaHallTemplatesTest {
     private static final List<String> ROOMS_TWINS_AND_TEPIOS =
             List.of("room1", "room2", "room3", "room4", "room5", "twins", "tepios");
 
+    private static final List<Integer> NO_DOOR = List.of();
+    private static final List<Integer> DOOR_OF_THE_HEART = List.of(14240102);
+
     private static final String UNDEAD = """
             22516 -180364 211944 -12019 0 60
             22516 -181616 211413 -12015 0 60
@@ -88,27 +91,143 @@ class GraciaHallTemplatesTest {
             22532 -178367 212328 -12031 0 60
             """;
 
+    private static final String HALL_OF_THE_HEART = """
+            22520 -179949 206751 -15521 0 60
+            22522 -179949 206505 -15522 0 60
+            22532 -180207 206362 -15512 0 60
+            22520 -180046 206109 -15511 0 60
+            22526 -179843 205686 -15511 0 60
+            22522 -179658 206002 -15518 0 60
+            22526 -179465 205648 -15498 0 60
+            22520 -179262 205896 -15536 0 60
+            22526 -178907 205950 -15509 0 60
+            22532 -179128 206423 -15528 0 60
+            22522 -179262 206890 -15524 0 60
+            22516 -177238 208020 -15521 0 60
+            22522 -177202 207533 -15516 0 60
+            22532 -176900 207515 -15511 0 60
+            22524 -176847 208022 -15523 0 60
+            22516 -176187 207648 -15499 0 60
+            22522 -176044 208039 -15524 0 60
+            22532 -176346 208233 -15533 0 60
+            22524 -176440 208594 -15527 0 60
+            22516 -176938 208543 -15529 0 60
+            22524 -176763 208108 -15523 0 60
+            22522 -176483 207762 -15520 0 60
+            22526 -177125 210766 -15517 0 60
+            22520 -176810 210587 -15515 0 60
+            22522 -176820 210975 -15528 0 60
+            22524 -176412 210873 -15510 0 60
+            22526 -176261 211197 -15511 0 60
+            22520 -176241 211649 -15503 0 60
+            22522 -176656 211884 -15516 0 60
+            22524 -176798 211540 -15541 0 60
+            22526 -177130 211694 -15533 0 60
+            22520 -177436 211384 -15519 0 60
+            22522 -177138 211159 -15524 0 60
+            22526 -179311 212338 -15521 0 60
+            22522 -178985 212502 -15513 0 60
+            22516 -179313 212730 -15522 0 60
+            22520 -178966 213036 -15510 0 60
+            22526 -179352 213172 -15511 0 60
+            22522 -179696 213427 -15514 0 60
+            22516 -180096 213140 -15519 0 60
+            22520 -179957 212724 -15530 0 60
+            22522 -180240 212578 -15518 0 60
+            22520 -179891 212271 -15520 0 60
+            22516 -179593 212488 -15523 0 60
+            22516 -181746 211163 -15515 0 60
+            22522 -182002 211394 -15522 0 60
+            22526 -181796 211647 -15511 0 60
+            22516 -182160 211615 -15518 0 60
+            22520 -182322 211843 -15510 0 60
+            22522 -182720 211686 -15519 0 60
+            22520 -182721 211231 -15535 0 60
+            22516 -182957 210874 -15515 0 60
+            22526 -182705 210606 -15526 0 60
+            22520 -182359 210871 -15526 0 60
+            22522 -182051 210644 -15521 0 60
+            22524 -181994 208452 -15514 0 60
+            22516 -182342 208661 -15510 0 60
+            22526 -182471 208349 -15519 0 60
+            22520 -182960 208335 -15504 0 60
+            22524 -182751 207925 -15514 0 60
+            22516 -182671 207442 -15531 0 60
+            22520 -182276 207438 -15527 0 60
+            22526 -181975 207353 -15520 0 60
+            22524 -181989 207795 -15527 0 60
+            22516 -181744 207997 -15520 0 60
+            22520 -182318 208070 -15523 0 60
+            18667 -178430 211520 -15504 28672 120
+            18668 -177341 209129 -15504 16384 120
+            18711 -178067 207862 -15504 8192 120
+            18667 -180679 207614 -15520 61439 120
+            18668 -181761 209949 -15520 49151 120
+            18711 -180328 211686 -15504 36863 120
+            """;
+
+    private static final String TUMORS_OF_THE_HEART = """
+            18708 -179779 212540 -15520 49151 0
+            18708 -177028 211135 -15520 36863 0
+            18708 -176355 208043 -15520 28672 0
+            18708 -179284 205990 -15520 16384 0
+            18708 -182268 208218 -15520 4096 0
+            18708 -182069 211140 -15520 61439 0
+            """;
+
+    private static final String BOSSES_OF_THE_HEART = """
+            25637 -179303 213090 -15504 49151 0
+            25638 -176426 211219 -15504 36863 0
+            25639 -177040 207870 -15504 28672 0
+            25640 -179762 206479 -15504 16384 0
+            25641 -182388 207599 -15504 4096 0
+            25642 -182733 211096 -15504 61439 0
+            """;
+
     static Stream<Arguments> halls() {
         final Location suffering = new Location(-183292, 206063, -12888);
         final Location erosion = new Location(-183245, 206006, -12901);
         return Stream.of(
-                arguments("HallOfSufferingAttack", 115, 60, 300_000, suffering, ROOMS_TWINS_AND_TEPIOS),
-                arguments("HallOfSufferingDefence", 116, 60, 300_000, suffering, ROOMS_TWINS_AND_TEPIOS),
-                arguments("HallOfErosionAttack", 119, 40, 900_000, erosion, List.of("hall")),
-                arguments("HallOfErosionDefence", 120, 40, 900_000, erosion, List.of("hall", "tumors")));
+                arguments("HallOfSufferingAttack", 115, 60, 300_000, suffering, NO_DOOR, ROOMS_TWINS_AND_TEPIOS),
+                arguments("HallOfSufferingDefence", 116, 60, 300_000, suffering, NO_DOOR, ROOMS_TWINS_AND_TEPIOS),
+                arguments("HallOfErosionAttack", 119, 40, 900_000, erosion, NO_DOOR, List.of("hall")),
+                arguments("HallOfErosionDefence", 120, 40, 900_000, erosion, NO_DOOR, List.of("hall", "tumors")),
+                arguments(
+                        "HeartInfinityAttack",
+                        121,
+                        40,
+                        900_000,
+                        erosion,
+                        DOOR_OF_THE_HEART,
+                        List.of("passage", "tumors", "hall", "ekimus", "bosses")),
+                arguments(
+                        "HeartInfinityDefence",
+                        122,
+                        40,
+                        900_000,
+                        erosion,
+                        DOOR_OF_THE_HEART,
+                        List.of("hall", "tumors", "bosses")));
     }
 
     /** No group is called {@code general}: nobody appears before a script asks. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("halls")
     void template_shouldKeepItsTimesAndNameItsGroups(
-            String hall, int id, int minutes, long emptyMillis, Location exit, List<String> groups) {
+            String hall,
+            int id,
+            int minutes,
+            long emptyMillis,
+            Location exit,
+            List<Integer> doors,
+            List<String> groups) {
         final InstanceTemplate expected = InstanceTemplate.NONE.toBuilder()
                 .id(id)
                 .activityMinutes(minutes)
                 .summonAllowed(false)
                 .emptyMillis(emptyMillis)
                 .timerShown(true)
+                .doorIds(doors)
                 .exit(exit)
                 .reenterTime(new InstanceReenterTimeHolder(null, 6, 30))
                 .build();
@@ -291,7 +410,29 @@ class GraciaHallTemplatesTest {
                         18708 -176039 208203 -11948 28672 0
                         18708 -183288 208205 -11948 4096 0
                         18708 -183290 210004 -11948 61439 0
-                        """));
+                        """),
+                arguments("HeartInfinityAttack", 121, "passage", """
+                        32536 -179376 206111 -15538 16384 0
+                        """),
+                arguments("HeartInfinityAttack", 121, "tumors", TUMORS_OF_THE_HEART),
+                arguments("HeartInfinityAttack", 121, "hall", HALL_OF_THE_HEART),
+                arguments("HeartInfinityAttack", 121, "ekimus", """
+                        29150 -179537 208854 -15504 16384 0
+                        29151 -179224 209624 -15504 16384 0
+                        29151 -179880 209464 -15504 16384 0
+                        """),
+                arguments("HeartInfinityAttack", 121, "bosses", BOSSES_OF_THE_HEART),
+                arguments("HeartInfinityDefence", 122, "hall", HALL_OF_THE_HEART + """
+                        32535 -179779 212540 -15520 49151 0
+                        32535 -177028 211135 -15520 36863 0
+                        32535 -176355 208043 -15520 28672 0
+                        32535 -179284 205990 -15520 16384 0
+                        32535 -182268 208218 -15520 4096 0
+                        32535 -182069 211140 -15520 61439 0
+                        29161 -179534 208510 -15496 16342 0
+                        """),
+                arguments("HeartInfinityDefence", 122, "tumors", TUMORS_OF_THE_HEART),
+                arguments("HeartInfinityDefence", 122, "bosses", BOSSES_OF_THE_HEART));
     }
 
     @ParameterizedTest(name = "{0}, {2}")
