@@ -46,7 +46,7 @@ public class SeedDefenceCourse {
     private static final int DEFEND = 1;
 
     /** Not 0 once the defence has held: HallOfErosionDefence and HeartInfinityDefence write it. */
-    private static final QuestCounter DEFENCE_DONE = QuestCounter.named("defenceDone");
+    public static final QuestCounter DEFENCE_DONE = QuestCounter.named("defenceDone");
 
     private final Quests quests;
     private final Items items;
