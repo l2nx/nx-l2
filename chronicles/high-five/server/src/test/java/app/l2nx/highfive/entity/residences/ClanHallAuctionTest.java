@@ -232,6 +232,46 @@ class ClanHallAuctionTest {
         }
 
         @Test
+        void setBid_shouldTellTheLeaderOfWhoeverIsOutbid_eachTime() {
+            final Player leader = leads(BIDDER_CLAN, bidderClan);
+            final Player other = mock(Player.class);
+            final Clan otherClan = mock(Clan.class);
+            mayBid(other, BIDDER_CLAN + 1, otherClan);
+            final Player otherLeader = leads(BIDDER_CLAN + 1, otherClan);
+
+            WorldLoopExtension.runInPass(() -> {
+                auction.setBid(bidder, BID);
+                auction.setBid(other, BID + 100);
+            });
+            verify(leader).tell(ServerText.CLAN_HALL_OUTBID);
+            verify(otherLeader, never()).tell(ServerText.CLAN_HALL_OUTBID);
+
+            WorldLoopExtension.runInPass(() -> auction.setBid(bidder, BID + 200));
+
+            verify(otherLeader).tell(ServerText.CLAN_HALL_OUTBID);
+            verify(leader).tell(ServerText.CLAN_HALL_OUTBID);
+        }
+
+        @Test
+        void setBid_shouldTellNobody_whenTheLeadingClanRaisesItsOwnBid() {
+            final Player leader = leads(BIDDER_CLAN, bidderClan);
+
+            WorldLoopExtension.runInPass(() -> {
+                auction.setBid(bidder, BID);
+                auction.setBid(bidder, BID + 100);
+            });
+
+            verify(leader, never()).tell(ServerText.CLAN_HALL_OUTBID);
+        }
+
+        private Player leads(int clanId, Clan clan) {
+            final Player leader = mock(Player.class);
+            when(ClanTable.getInstance().getClan(clanId)).thenReturn(clan);
+            when(clan.getLeaderPlayer()).thenReturn(leader);
+            return leader;
+        }
+
+        @Test
         void setBid_shouldHoldTheBidThePaymentPays_inOneMove() {
             final List<Boolean> paidInMove = new ArrayList<>();
             doAnswer(call -> {

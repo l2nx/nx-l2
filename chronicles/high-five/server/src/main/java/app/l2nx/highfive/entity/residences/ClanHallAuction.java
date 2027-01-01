@@ -496,8 +496,7 @@ public class ClanHallAuction {
         final int clanId = bidder.getClanId();
         WorldPartition.writeBehind().join(persistentId);
 
-        final Bidder existing = bidders.get(clanId);
-        if (existing == null) {
+        if (highestBidderId != clanId) {
             final Clan outbid = clanOf(highestBidderId);
             final Player outbidLeader = outbid == null ? null : outbid.getLeaderPlayer();
             if (outbidLeader != null) {
@@ -507,6 +506,7 @@ public class ClanHallAuction {
 
         highestBidderId = clanId;
         highestBidderMaxBid = bid;
+        final Bidder existing = bidders.get(clanId);
         if (existing == null) {
             bidders.put(clanId, new Bidder(clanId, bid, currentTime));
         } else {
