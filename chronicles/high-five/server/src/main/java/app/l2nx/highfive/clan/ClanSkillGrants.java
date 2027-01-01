@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -81,8 +82,8 @@ public final class ClanSkillGrants {
         }
         final boolean changed =
                 Skills.grant(player, SkillSource.CLAN, allowed(player).values());
-        if (player.getClan().getReputationScore() < 0) {
-            holdBack(player, true);
+        if (areHeldBack(player.getClan())) {
+            switchSkills(player, true);
         }
         return changed;
     }
@@ -147,20 +148,40 @@ public final class ClanSkillGrants {
         Skills.revoke(player, SkillSource.CLAN);
     }
 
-    /** @param held while the reputation of the clan is below zero */
-    public static void holdBack(Player player, boolean held) {
+    /**
+     * To be called for each member when the reputation has crossed zero. In its turn, as the whole clan is asked at once: what
+     * counts is the score of that moment, and by then a player may be in another clan, whose reputation counts for it.
+     */
+    public static void followReputation(Player player) {
         WorldPartition.assertOwner();
-        final ClanSkills skills = player.getClan().getSkills();
-        holdBack(player, skills.getOfTheClan(), held);
-        holdBack(player, skills.getOfUnit(ClanMemberships.subunitOf(player)), held);
+        final Clan clan = player.getClan();
+        MassWork.run(Kind.CROWD, () -> {
+            if (player.getClan() == clan) {
+                switchSkills(player, areHeldBack(clan));
+                SkillList.showSoon(player);
+            }
+        });
     }
 
-    private static void holdBack(Player player, List<Skill> skills, boolean held) {
+    private static boolean areHeldBack(Clan clan) {
+        return clan.getReputationScore() < 0;
+    }
+
+    private static void switchSkills(Player player, boolean held) {
+        final ClanSkills skills = player.getClan().getSkills();
+        switchSkills(player, skills.getOfTheClan(), held);
+        switchSkills(player, skills.getOfUnit(ClanMemberships.subunitOf(player)), held);
+    }
+
+    // A cooldown holds back a cast, and the skills of a clan are passive: their effects go and come with it.
+    private static void switchSkills(Player player, List<Skill> skills, boolean held) {
         for (Skill skill : skills) {
             if (held) {
                 Cooldowns.holdBack(player, skill);
+                player.stopSkillEffects(SkillFinishType.SILENT, skill.getId());
             } else {
                 Cooldowns.end(player, skill);
+                Skills.renew(player, skill.getId());
             }
         }
     }

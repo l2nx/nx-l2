@@ -71,6 +71,7 @@ import app.l2nx.highfive.skill.Skills;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -419,6 +420,27 @@ class ClanTest {
             when(player.getPort()).thenReturn(port);
             return port;
         }
+    }
+
+    @Test
+    void reputation_shouldHaveCrossedZero_whenTheSkillsOfTheMembersFollowIt() {
+        final Clan clan = restoredClan(10, 10, 20, 30);
+        online(clan, 10);
+        final Player fightsOffline = online(clan, 20);
+        when(fightsOffline.isInOfflineMode()).thenReturn(true);
+        final List<Integer> scores = new ArrayList<>();
+        try (MockedStatic<ClanSkillGrants> grants = mockStatic(ClanSkillGrants.class)) {
+            grants.when(() -> ClanSkillGrants.followReputation(any())).then(_ -> scores.add(clan.getReputationScore()));
+
+            WorldLoopExtension.runInPass(() -> {
+                clan.takeReputationScore(1);
+                clan.takeReputationScore(1);
+                clan.addReputationScore(2);
+                clan.addReputationScore(1);
+            });
+        }
+
+        assertThat(scores).as("of two members, the third is not in the game").containsExactly(-1, -1, 0, 0);
     }
 
     @Nested

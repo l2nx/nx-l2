@@ -5,9 +5,15 @@
 package app.l2nx.highfive.clan;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -17,8 +23,10 @@ import app.l2nx.highfive.entity.actor.enums.player.SocialClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.Skills;
@@ -27,6 +35,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -35,6 +44,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -60,6 +70,7 @@ class ClanSkillGrantsTest {
         final Skill skill = mock(Skill.class);
         when(skill.getId()).thenReturn(id);
         when(skill.getLevel()).thenReturn(1);
+        when(skill.isPassive()).thenReturn(true);
         return skill;
     }
 
@@ -166,5 +177,98 @@ class ClanSkillGrantsTest {
         }
 
         assertThat(bobsSkills().contains(390)).isEqualTo(!inTheAcademy);
+    }
+
+    @Nested
+    class HoldBack {
+        private final List<Skill> bobsOwn = List.of(clanBody, clanSoul, ofTheMainUnit);
+        private MockedStatic<SkillList> lists;
+
+        @BeforeEach
+        void onlyWhatFollows() {
+            lists = mockStatic(SkillList.class);
+            clearInvocations(bob, clanBody, clanSoul, ofTheMainUnit);
+        }
+
+        @AfterEach
+        void closeLists() {
+            lists.close();
+        }
+
+        private void cross(int reputation) {
+            when(clan.getReputationScore()).thenReturn(reputation);
+            WorldLoopExtension.runInPass(() -> ClanSkillGrants.followReputation(bob));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+        }
+
+        @Test
+        void give_shouldLeaveNoEffect_whileTheReputationIsBelowZero() {
+            when(clan.getReputationScore()).thenReturn(-1);
+
+            WorldLoopExtension.runInPass(() -> {
+                ClanSkillGrants.take(bob);
+                clearInvocations(bob);
+                ClanSkillGrants.give(bob);
+
+                bobsOwn.forEach(skill -> {
+                    final InOrder order = inOrder(skill, bob);
+                    order.verify(skill).applyEffects(bob, bob, false, true, false, 0);
+                    order.verify(bob).stopSkillEffects(SkillFinishType.SILENT, skill.getId());
+                });
+            });
+
+            assertThat(bobsSkills()).containsExactlyInAnyOrder(370, 372, 612);
+        }
+
+        @Test
+        void followReputation_shouldEndTheEffects_andShowTheListOnce() {
+            cross(-1);
+
+            bobsOwn.forEach(skill -> verify(bob).stopSkillEffects(SkillFinishType.SILENT, skill.getId()));
+            verify(bob, never()).stopSkillEffects(SkillFinishType.SILENT, ofTheGuard.getId());
+            lists.verify(() -> SkillList.showSoon(bob));
+        }
+
+        @Test
+        void followReputation_shouldPutTheSkillsIntoEffectAgain_whenItIsNoLongerBelowZero() {
+            cross(0);
+
+            bobsOwn.forEach(skill -> verify(skill).applyEffects(bob, bob, false, true, false, 0));
+            verify(ofTheGuard, never()).applyEffects(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt());
+            lists.verify(() -> SkillList.showSoon(bob));
+        }
+
+        @Test
+        void followReputation_shouldGoByTheScoreOfItsTurn_whenItHasCrossedZeroTwiceByThen() {
+            try (BusyMassWork crowd = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    when(clan.getReputationScore()).thenReturn(-1);
+                    ClanSkillGrants.followReputation(bob);
+                    when(clan.getReputationScore()).thenReturn(0);
+                    ClanSkillGrants.followReputation(bob);
+                });
+
+                crowd.end();
+            }
+
+            verify(bob, never()).stopSkillEffects(any(), anyInt());
+        }
+
+        @Test
+        void followReputation_shouldDoNothing_whenThePlayerIsInAnotherClanByThen() {
+            try (BusyMassWork crowd = new BusyMassWork()) {
+                when(clan.getReputationScore()).thenReturn(-1);
+                WorldLoopExtension.runInPass(() -> ClanSkillGrants.followReputation(bob));
+                final Clan another = mock(Clan.class);
+                when(another.getSkills()).thenReturn(skills);
+                when(another.getSubunits()).thenReturn(subunits);
+                when(bob.getClan()).thenReturn(another);
+
+                crowd.end();
+            }
+
+            verify(bob, never()).stopSkillEffects(any(), anyInt());
+            lists.verifyNoInteractions();
+        }
     }
 }

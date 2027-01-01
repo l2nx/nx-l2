@@ -973,36 +973,30 @@ public class Clan {
     }
 
     private void setReputationScore(int value) {
-        if ((reputationScore >= 0) && (value < 0)) {
+        final boolean wereHeldBack = reputationScore < 0;
+        reputationScore = Math.clamp(value, -MAX_REPUTATION_SCORE, MAX_REPUTATION_SCORE);
+
+        final boolean areHeldBack = reputationScore < 0;
+        if (areHeldBack != wereHeldBack) {
             broadcastToOnlineMembers(
                     MessageShown.of(
-                            MessageKey
-                                    .SINCE_THE_CLAN_REPUTATION_SCORE_HAS_DROPPED_TO_0_OR_LOWER_YOUR_CLAN_SKILL_S_WILL_BE_DE_ACTIVATED));
-            switchOnlineMemberSkills(true);
-        } else if ((reputationScore < 0) && (value >= 0)) {
-            broadcastToOnlineMembers(MessageShown.of(
-                    MessageKey.CLAN_SKILLS_WILL_NOW_BE_ACTIVATED_SINCE_THE_CLAN_S_REPUTATION_SCORE_IS_0_OR_HIGHER));
-            switchOnlineMemberSkills(false);
-        }
-
-        reputationScore = value;
-        if (reputationScore > MAX_REPUTATION_SCORE) {
-            reputationScore = MAX_REPUTATION_SCORE;
-        }
-
-        if (reputationScore < -MAX_REPUTATION_SCORE) {
-            reputationScore = -MAX_REPUTATION_SCORE;
+                            areHeldBack
+                                    ? MessageKey
+                                            .SINCE_THE_CLAN_REPUTATION_SCORE_HAS_DROPPED_TO_0_OR_LOWER_YOUR_CLAN_SKILL_S_WILL_BE_DE_ACTIVATED
+                                    : MessageKey
+                                            .CLAN_SKILLS_WILL_NOW_BE_ACTIVATED_SINCE_THE_CLAN_S_REPUTATION_SCORE_IS_0_OR_HIGHER));
+            switchMemberSkills();
         }
 
         ClanWindows.tellChanged(this);
         WorldPartition.writeBehind().join(persistentId);
     }
 
-    private void switchOnlineMemberSkills(boolean disable) {
-        try (Snapshot<Player> online = ScratchBuffers.empty()) {
-            collectOnlineMembers(online, 0);
-            for (Player member : online) {
-                ClanSkillGrants.holdBack(member, disable);
+    /** Also of who plays offline: that character goes on fighting. */
+    private void switchMemberSkills() {
+        for (ClanMember member : members.values()) {
+            if (member.getPlayer() != null) {
+                ClanSkillGrants.followReputation(member.getPlayer());
             }
         }
     }
