@@ -90,8 +90,8 @@ public class Harvesting extends AbstractEffect {
                         } else {
                             sm = MessageShown.builder(MessageKey.C1_HARVESTED_S3_S2_S);
                             sm.text(player.getName());
-                            sm.number(item.getCount());
                             sm.item(item.getId());
+                            sm.number(item.getCount());
                         }
 
                         player.getParty().broadcastToPartyMembers(player, sm.build());
