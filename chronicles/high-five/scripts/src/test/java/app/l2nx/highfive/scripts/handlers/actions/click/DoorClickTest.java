@@ -18,6 +18,7 @@ import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -54,6 +55,7 @@ class DoorClickTest {
         when(clan.getId()).thenReturn(5);
         when(hall.getOwnerId()).thenReturn(5);
         when(gate.getClanHall()).thenReturn(hall);
+        when(player.hasAccess(ClanAccess.HALL_OPEN_DOOR)).thenReturn(true);
         when(player.isInsideRadius2D(any(Door.class), anyInt())).thenReturn(true);
 
         try (MockedStatic<Hostility> hostility = mockStatic(Hostility.class);
@@ -68,10 +70,10 @@ class DoorClickTest {
         }
     }
 
-    @ParameterizedTest(name = "opened by a click {0}, under siege {1}: asked {2}")
-    @CsvSource({"true, false, 1", "false, false, 0", "true, true, 0"})
+    @ParameterizedTest(name = "opened by a click {0}, under siege {1}, right to the doors {2}: asked {3}")
+    @CsvSource({"true, false, true, 1", "false, false, true, 0", "true, true, true, 0", "true, false, false, 0"})
     void onAction_shouldAskTheOwnersOfAFortress_onlyAboutADoorOpenedByAClick(
-            boolean byClick, boolean siege, int asked) {
+            boolean byClick, boolean siege, boolean right, int asked) {
         final Player player = mock(Player.class);
         final Door door = mock(Door.class);
         final Clan clan = mock(Clan.class);
@@ -84,6 +86,7 @@ class DoorClickTest {
         when(door.getFort()).thenReturn(fort);
         when(door.isOpenableByClick()).thenReturn(byClick);
         when(fort.getOwnerClan()).thenReturn(clan);
+        when(player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR)).thenReturn(right);
         when(fort.getSiege()).thenReturn(fortSiege);
         when(fortSiege.isInProgress()).thenReturn(siege);
         when(player.isInsideRadius2D(any(Door.class), anyInt())).thenReturn(true);
@@ -108,6 +111,11 @@ class DoorClickTest {
                 then(
                         "the player leaves the clan",
                         (player, _) -> when(player.getClan()).thenReturn(null),
+                        0),
+                then(
+                        "the player loses the right to the doors",
+                        (player, _) -> when(player.hasAccess(ClanAccess.HALL_OPEN_DOOR))
+                                .thenReturn(false),
                         0),
                 then(
                         "the player selects something else",

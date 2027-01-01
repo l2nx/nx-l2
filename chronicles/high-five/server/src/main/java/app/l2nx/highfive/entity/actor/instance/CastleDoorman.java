@@ -67,21 +67,18 @@ public class CastleDoorman extends Doorman {
 
     @Override
     protected boolean isOwnerClan(Player player) {
-        if ((player.getClan() != null) && player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR)) {
-            final SiegableHall hall = getConquerableHall();
-
-            if (hall != null) {
-                if (player.getClanId() == hall.getOwnerId()) {
-                    return true;
-                }
-            } else if (getCastle() != null) {
-                if (player.getClanId() == getCastle().getOwnerId()) {
-                    return true;
-                }
-            }
+        if (player.getClan() == null) {
+            return false;
         }
 
-        return false;
+        final SiegableHall hall = getConquerableHall();
+        if (hall != null) {
+            return player.hasAccess(ClanAccess.HALL_OPEN_DOOR) && (player.getClanId() == hall.getOwnerId());
+        }
+
+        return player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR)
+                && (getCastle() != null)
+                && (player.getClanId() == getCastle().getOwnerId());
     }
 
     @Override

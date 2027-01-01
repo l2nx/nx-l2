@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -101,12 +102,14 @@ public class DoorClick implements IActionClickHandler {
 
         final ClanHall hall = door.getClanHall();
         if ((hall != null) && (clan.getId() == hall.getOwnerId())) {
-            return !hall.isSiegableHall() || !((SiegableHall) hall).isInSiege();
+            return player.hasAccess(ClanAccess.HALL_OPEN_DOOR)
+                    && (!hall.isSiegableHall() || !((SiegableHall) hall).isInSiege());
         }
 
         final Fort fort = door.getFort();
         return (fort != null)
                 && (clan == fort.getOwnerClan())
+                && player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR)
                 && door.isOpenableByClick()
                 && !fort.getSiege().isInProgress();
     }

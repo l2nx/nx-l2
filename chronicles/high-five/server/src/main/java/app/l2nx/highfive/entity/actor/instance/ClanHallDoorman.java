@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -134,6 +135,10 @@ public class ClanHallDoorman extends Doorman {
 
     @Override
     protected void openDoors(Player player, String command) {
+        if (isRefusedDoors(player)) {
+            return;
+        }
+
         getClanHall().openCloseDoors(true);
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, "data/html/clanHallDoorman/doorman-opened.htm");
@@ -143,11 +148,26 @@ public class ClanHallDoorman extends Doorman {
 
     @Override
     protected void closeDoors(Player player, String command) {
+        if (isRefusedDoors(player)) {
+            return;
+        }
+
         getClanHall().openCloseDoors(false);
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, "data/html/clanHallDoorman/doorman-closed.htm");
         html.replace("%objectId%", String.valueOf(getObjectId()));
         player.showHtml(html);
+    }
+
+    private boolean isRefusedDoors(Player player) {
+        if (player.hasAccess(ClanAccess.HALL_OPEN_DOOR)) {
+            return false;
+        }
+
+        final HtmlDialog html = new HtmlDialog(getObjectId());
+        html.setFile(player, "data/html/clanHallManager/not_authorized.htm");
+        player.showHtml(html);
+        return true;
     }
 
     private ClanHall getClanHall() {

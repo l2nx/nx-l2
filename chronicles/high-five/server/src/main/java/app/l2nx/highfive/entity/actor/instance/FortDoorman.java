@@ -27,6 +27,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
@@ -79,6 +80,7 @@ public class FortDoorman extends Doorman {
     @Override
     protected boolean isOwnerClan(Player player) {
         return (player.getClan() != null)
+                && player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR)
                 && (getFort() != null)
                 && (getFort().getOwnerClan() != null)
                 && (player.getClanId() == getFort().getOwnerClan().getId());
