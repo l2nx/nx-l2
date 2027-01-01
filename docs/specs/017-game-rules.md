@@ -36,6 +36,9 @@ All rules here were decided while the code was rewritten, those of the owner are
 
 - **Last Imperial Tomb and the Seed of Destruction** open again on Wednesday and Saturday at 6:30, the halls of the Seed of Infinity and the
   Kamalokas every day at 6:30, by the data and one guide.
+- **One Kamaloka of each kind a day:** one hall, one Labyrinth of the Abyss and one Rim Kamaloka, whatever their level. A hall and a labyrinth take
+  the day with the death that weakens or ends them for good (the boss of a hall, the small boss of a labyrinth), a Rim Kamaloka ten minutes after the
+  entry; until then the players may leave and come back.
 - **The Seed of Infinity** goes through its stages by the kills of the players and begins anew every Monday at noon; the numbers are settings
   (`l2nx.gracia`). They rest on one guide. The defence of the Heart of Infinity counts a Soul Devourer that has reached the end of the hall,
   since the geodata have no way on to Ekimus.

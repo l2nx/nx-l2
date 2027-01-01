@@ -72,11 +72,10 @@ Nobody is brought into a reflection that has closed.
   are not beans: nothing else may ask for one.
 - **D2. A click, a timer and a hook are three different things.**
   - `on.npc(HEART).link("ENTER", this::enter)` is the only way a client reaches script code. The handler gets the player, the NPC whose
-    page it was and, with the first script that asks for one, the typed input as a separate argument ([012](012-client-input.md), 014 D3).
+    page it was and the typed input as a value of its own, `click.input()` ([012](012-client-input.md), 014 D3).
   - A timer takes code. It has no name, so no client input can address it.
   - A link belongs to the NPCs it is registered for; the same text clicked on another NPC's page is refused. A page
-    without an NPC (item, community board) registers with `on.link("...")` and is refused on an NPC's page; that
-    form comes with the first script that needs it.
+    without an NPC (item, community board) registers with `on.link("...")` and is refused on an NPC's page.
 - **D3. A quest link and a quest talk name their step.** `quest.link(npc, event)` returns a type with only `atStep(...)`
   and `atAnyStep()`, so leaving the check out does not compile. `accept` of the start block checks all start conditions
   again. This is the rule of [#322](https://github.com/l2nx/nx-l2/issues/322) in the API instead of in 695 methods.
@@ -196,8 +195,10 @@ Nobody is brought into a reflection that has closed.
   | dialog | talk (712), first talk (167), link, item talk (1) |
   | NPC life | kill (559), spawn (138), attack (125), skill seen (30), cast finished (27), aggro range (20), creature seen (18), script event (11), faction call (7), move finished (6), node, route, teleport (1 each) |
   | asked | hate (4), can be seen |
+  | summon, `on.summon(ids)` | appears, clicked, struck at, died |
+  | any player, `on.players()` | entered, level changed, class transferred, question mark pressed, item received |
   | zone | enter (20), leave (9) |
-  | rare | olympiad match (3), summon spawn (2), siege, profession, trap, summon talk, skill learned (1 or 2 each) |
+  | rare | olympiad match (3), siege, trap disarmed, manor menu, skill learned (1 or 2 each) |
 
 - **D13. The start fails on a broken script, with one list of all errors:** an NPC, a quest item or a page a registration names
   that does not exist, two handlers for the same link or for the same NPC and step, two scripts with one name or with one first

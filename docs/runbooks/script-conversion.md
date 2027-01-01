@@ -75,8 +75,6 @@ In the commands `Q00010_.*` stands for the name of your quest.
 2. Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place. A new method comes with the first script that
    needs it.
 
-Known to be missing: input typed into a link, links on a page without an NPC.
-
 ## Verification
 
 - The run recorded every quest it was asked for. **A run that did not is red** and names them; the others are recorded all the same. Never
@@ -203,6 +201,21 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | the first number of `PlaySound` is 1: music | the event `MusicPlayed` |
 | `new PlaySound(.., file, 1, id, x, y, z)`: a sound of an object | `SoundPlayedAt.musicFrom(npc, file)`, `effectFrom` when the first number is 0 |
 | `SummonAnimation.show(npc)` | `scenes.showAsSummoned(npc)` |
+| `player.setTarget(npc)` for a player who has clicked something else | `scenes.select(player, npc)` |
+| `player.abortAttack()`, `abortCast()`, `setTarget(null)` for a player and the summon together | `scenes.loseTarget(player)` |
+| `addSummonSpawnId`, `addSummonTalkId`, a listener for the death of a summon or for a blow at it | `on.summon(npcIds).appears(..)`, `.clicked(..)`, `.died(..)`, `.struckAt(..)` |
+| `summon.say(..)`, `summon.unSummon(owner)` | `speech.sayBySummon(summon, line)`, `spawns.dismiss(summon)` |
+| a loop over `World.getPlayers()` with the map region of the NPC and a packet to each | `speech.shoutInRegion(npc, line)` |
+| a listener for `ON_NPC_MANOR_BYPASS` | `on.npc(..).manorMenu(request -> ..)` |
+| `$input` in a link, the rest of the event split at spaces | `click.input()`: what the player typed, never a part of the link |
+| a link on a page of no NPC: the community board, a tutorial window | `on.link("event", click -> ..)`; on a page of an NPC it is refused |
+| tags written into a page by `replace` | `click.open(page, values, markup)`: values are shown as text, markup as it is; `click.openOnBoard(..)` for the board |
+| a listener for the login, the level, the class, a question mark or a received item of any player | `on.players().entered(..)`, `.levelChanged(..)`, `.classTransferred(..)`, `.markPressed(number, ..)`, `.itemReceived(..)` |
+| a list of the NPCs of a room and a count of the dead | `Pack`: `add(npcs)`, and `fell(npc)` is `true` for the last one |
+| `addTrap`, `addTrapActionId` | `spawns.layTrap(npcId, place, reflection)`, `on.npc(..).disarmed(..)` |
+| a search for `GroundItem` around the NPC, `deleteMe()` on it | `drops.nearest(npc, radius, item)`, `drops.takeAway(item)` |
+| the start time of an instance kept in the world of the script | `dungeon.age(npc)` |
+| `world.getStatus()` of an old script | `dungeon.status(npc)`, until the other script is converted |
 | `new SocialAction(id, n)` | `GestureShown.of(npc, n)`, to the viewers with `Replication.emit(npc, event)` |
 | `new ExShowScreenMessage(..)`, `showOnScreenMsg` | `ScreenLineShown.of(line, duration)`, with `.at(position)`, `.fading()` |
 | `new SpecialCamera(..)` | `CameraMoved.of(npc, distance, yaw, pitch, travel, stay)`, with `.turning(turn, rise)`, `.inWidescreen()` |
