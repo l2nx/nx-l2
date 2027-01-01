@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Date;
+import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
 
 /**
@@ -59,48 +60,52 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
                 cal.setTimeInMillis(planned);
 
                 final String val = st.nextToken();
+                final int number;
+                try {
+                    number = Integer.parseInt(st.nextToken());
+                } catch (NoSuchElementException | NumberFormatException e) {
+                    activeChar.sendSysMessage("Usage: //territory_war_time [month|day|hour|min <number>]");
+                    return false;
+                }
+
                 if ("month".equals(val)) {
-                    final int months = Integer.parseInt(st.nextToken());
-                    if ((months < -MAX_MONTHS) || (months > MAX_MONTHS)) {
+                    if ((number < -MAX_MONTHS) || (number > MAX_MONTHS)) {
                         activeChar.sendSysMessage("Unable to change Siege Date - Incorrect month value only -"
                                 + MAX_MONTHS + " to " + MAX_MONTHS + " is accepted!");
                         return false;
                     }
 
-                    cal.add(Calendar.MONTH, months);
+                    cal.add(Calendar.MONTH, number);
                 } else if ("day".equals(val)) {
-                    final int day = Integer.parseInt(st.nextToken());
-                    if ((cal.getActualMinimum(Calendar.DAY_OF_MONTH) > day)
-                            || (cal.getActualMaximum(Calendar.DAY_OF_MONTH) < day)) {
+                    if ((cal.getActualMinimum(Calendar.DAY_OF_MONTH) > number)
+                            || (cal.getActualMaximum(Calendar.DAY_OF_MONTH) < number)) {
                         activeChar.sendSysMessage("Unable to change Siege Date - Incorrect day value only "
                                 + cal.getActualMinimum(Calendar.DAY_OF_MONTH) + "-"
                                 + cal.getActualMaximum(Calendar.DAY_OF_MONTH) + " is accepted!");
                         return false;
                     }
 
-                    cal.set(Calendar.DAY_OF_MONTH, day);
+                    cal.set(Calendar.DAY_OF_MONTH, number);
                 } else if ("hour".equals(val)) {
-                    final int hour = Integer.parseInt(st.nextToken());
-                    if ((cal.getActualMinimum(Calendar.HOUR_OF_DAY) > hour)
-                            || (cal.getActualMaximum(Calendar.HOUR_OF_DAY) < hour)) {
+                    if ((cal.getActualMinimum(Calendar.HOUR_OF_DAY) > number)
+                            || (cal.getActualMaximum(Calendar.HOUR_OF_DAY) < number)) {
                         activeChar.sendSysMessage("Unable to change Siege Date - Incorrect hour value only "
                                 + cal.getActualMinimum(Calendar.HOUR_OF_DAY) + "-"
                                 + cal.getActualMaximum(Calendar.HOUR_OF_DAY) + " is accepted!");
                         return false;
                     }
 
-                    cal.set(Calendar.HOUR_OF_DAY, hour);
+                    cal.set(Calendar.HOUR_OF_DAY, number);
                 } else if ("min".equals(val)) {
-                    final int min = Integer.parseInt(st.nextToken());
-                    if ((cal.getActualMinimum(Calendar.MINUTE) > min)
-                            || (cal.getActualMaximum(Calendar.MINUTE) < min)) {
+                    if ((cal.getActualMinimum(Calendar.MINUTE) > number)
+                            || (cal.getActualMaximum(Calendar.MINUTE) < number)) {
                         activeChar.sendSysMessage("Unable to change Siege Date - Incorrect minute value only "
                                 + cal.getActualMinimum(Calendar.MINUTE) + "-" + cal.getActualMaximum(Calendar.MINUTE)
                                 + " is accepted!");
                         return false;
                     }
 
-                    cal.set(Calendar.MINUTE, min);
+                    cal.set(Calendar.MINUTE, number);
                 }
 
                 changeDate(activeChar, planned, cal.getTimeInMillis());

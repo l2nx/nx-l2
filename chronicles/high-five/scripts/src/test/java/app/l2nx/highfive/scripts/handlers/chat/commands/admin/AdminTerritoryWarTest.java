@@ -21,10 +21,16 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Date;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -132,6 +138,30 @@ class AdminTerritoryWarTest {
             verify(war, never()).planWar(anyLong());
             verify(master)
                     .sendSysMessage("Unable to change Siege Date - Incorrect month value only -11 to 11 is accepted!");
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"month", "day", "hour", "min", "month next", "day next", "hour next", "min next"})
+        void territoryWarTime_shouldPlanNothingAndNameItsUsage_whenTheNumberIsMissingOrAWord(String step) {
+            new AdminTerritoryWar().onCommand("admin_territory_war_time " + step, master);
+
+            verify(war, never()).planWar(anyLong());
+            verify(master).sendSysMessage("Usage: //territory_war_time [month|day|hour|min <number>]");
+        }
+
+        @Test
+        void page_shouldHaveAButtonForEachDayOfAMonthAndNoOther() throws IOException {
+            final String page = Files.readString(Path.of("../datapack/data/html/admin/territorywartime.htm"));
+
+            final List<Integer> actual = Pattern.compile("admin_territory_war_time day (\\d+)\"")
+                    .matcher(page)
+                    .results()
+                    .map(button -> Integer.valueOf(button.group(1)))
+                    .toList();
+
+            assertThat(actual)
+                    .containsExactlyElementsOf(
+                            IntStream.rangeClosed(1, 31).boxed().toList());
         }
 
         @Test
