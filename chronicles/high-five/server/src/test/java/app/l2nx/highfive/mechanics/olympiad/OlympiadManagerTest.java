@@ -5,19 +5,26 @@
 package app.l2nx.highfive.mechanics.olympiad;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.html.DialogWindows;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.StatSet;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -26,6 +33,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -78,6 +86,20 @@ class OlympiadManagerTest {
         return noble;
     }
 
+    /** @return the three, the leader first */
+    private List<Player> team() {
+        final List<Player> members = List.of(noble(GLADIATOR), noble(GLADIATOR), noble(SAGITTARIUS));
+        final Player leader = members.getFirst();
+        final Party party = mock(Party.class);
+        when(party.getMemberCount()).thenReturn(members.size());
+        when(party.isLeader(leader)).thenReturn(true);
+        doAnswer(call -> call.<List<Player>>getArgument(0).addAll(members))
+                .when(party)
+                .collectMembers(any());
+        when(leader.getParty()).thenReturn(party);
+        return members;
+    }
+
     @Nested
     class GetCountOpponents {
         @Test
@@ -90,6 +112,52 @@ class OlympiadManagerTest {
             });
 
             assertThat(actual).isEqualTo(3);
+        }
+
+        @Test
+        void getCountOpponents_shouldCountEveryMemberOfATeam() {
+            when(olympiad.getRemainingWeeklyMatchesTeam(anyInt())).thenReturn(10);
+
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                manager.registerNoble(team().getFirst(), CompetitionType.TEAMS);
+                manager.registerNoble(noble(GLADIATOR), CompetitionType.CLASSED);
+                return manager.getCountOpponents();
+            });
+
+            assertThat(actual).isEqualTo(4);
+        }
+    }
+
+    @Nested
+    class RegisterNoble {
+        private final MockedStatic<HtmCache> pagesBridge = mockStatic(HtmCache.class);
+        private final MockedStatic<DialogWindows> windows = mockStatic(DialogWindows.class);
+
+        @AfterEach
+        void close() {
+            windows.close();
+            pagesBridge.close();
+        }
+
+        @Test
+        void registerNoble_shouldLeadTheLeaderBackToItsOwnNpc_whenAMemberHasNoPoints() {
+            final HtmCache pages = mock(HtmCache.class);
+            when(pages.getHtm(any(), any())).thenReturn("<html>npc_%objectId%_</html>");
+            pagesBridge.when(HtmCache::getInstance).thenReturn(pages);
+            final List<Player> team = WorldLoopExtension.callInPass(() -> team());
+            final Player leader = team.getFirst();
+            final Player member = team.get(1);
+            final int memberId = member.getObjectId();
+            windows.when(() -> DialogWindows.lastNpcHandle(leader)).thenReturn(10);
+            windows.when(() -> DialogWindows.lastNpcHandle(member)).thenReturn(20);
+            when(olympiad.getRemainingWeeklyMatchesTeam(anyInt())).thenReturn(10);
+            when(olympiad.getNoblePoints(memberId)).thenReturn(0);
+
+            WorldLoopExtension.runInPass(() -> manager.registerNoble(leader, CompetitionType.TEAMS));
+
+            final ArgumentCaptor<HtmlDialog> shown = ArgumentCaptor.captor();
+            verify(leader).showHtml(shown.capture());
+            assertThat(shown.getValue().getHtml()).contains("npc_10_");
         }
     }
 

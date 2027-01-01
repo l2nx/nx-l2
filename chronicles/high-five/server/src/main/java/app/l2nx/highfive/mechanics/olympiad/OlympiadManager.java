@@ -644,7 +644,7 @@ public class OlympiadManager {
         if (points <= 0) {
             final HtmlDialog message = new HtmlDialog(DialogWindows.lastNpcHandle(player));
             message.setFile(player, "data/html/olympiad/noble_nopoints1.htm");
-            message.replace("%objectId%", String.valueOf(DialogWindows.lastNpcHandle(noble)));
+            message.replace("%objectId%", String.valueOf(DialogWindows.lastNpcHandle(player)));
             player.showHtml(message);
             return false;
         }
@@ -686,7 +686,9 @@ public class OlympiadManager {
 
     public int getCountOpponents() {
         WorldPartition.assertOwner();
-        return registeredNonClassBased.size() + getRegisteredClassedCount() + registeredTeamsBased.size();
+        return registeredNonClassBased.size()
+                + getRegisteredClassedCount()
+                + registeredTeamsBased.stream().mapToInt(List::size).sum();
     }
 
     private static class SingletonHolder {
