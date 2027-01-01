@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances;
 
-import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -23,32 +22,28 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.ServerValuesFixture;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.DemonPrinceFloor.DemonPrinceFloor;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.RankuFloor.RankuFloor;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class EntryOfAPartyTest {
+    private static final int GATEKEEPER = 32_346;
+
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final InstanceManager instances = mock(InstanceManager.class);
     private final Player leader = mock(Player.class, RETURNS_DEEP_STUBS);
@@ -87,38 +82,30 @@ class EntryOfAPartyTest {
         statics.forEach(MockedStatic::close);
     }
 
-    static Stream<Arguments> gates() {
-        return Stream.of(
-                arguments(DemonPrinceFloor.class, 32_748),
-                arguments(RankuFloor.class, 32_752),
-                arguments(UrbanArea.class, 32_346));
-    }
-
-    @ParameterizedTest
-    @MethodSource("gates")
-    void enter_shouldOpenARun(Class<? extends InstanceScript> type, int gatekeeper) {
-        enter(type, gatekeeper);
+    @Test
+    void enter_shouldOpenARun() {
+        enter();
 
         verify(instances).createDynamicInstance(anyInt());
     }
 
     /** Such a member would belong to two runs, and come back to either. */
-    @ParameterizedTest
-    @MethodSource("gates")
-    void enter_shouldBeRefused_whenAMemberBelongsToAnotherRun(Class<? extends InstanceScript> type, int gatekeeper) {
+    @Test
+    void enter_shouldBeRefused_whenAMemberBelongsToAnotherRun() {
         when(instances.getPlayerWorld(member)).thenReturn(mock(InstanceWorld.class));
 
-        enter(type, gatekeeper);
+        enter();
 
         verify(instances, never()).createDynamicInstance(anyInt());
     }
 
-    private void enter(Class<? extends InstanceScript> type, int gatekeeper) {
+    private void enter() {
         // Everything but the way of the party inside.
-        final InstanceScript script =
-                mock(type, call -> call.getMethod().getName().equals("onEnterInstance") ? null : call.callRealMethod());
+        final UrbanArea script = mock(
+                UrbanArea.class,
+                call -> call.getMethod().getName().equals("onEnterInstance") ? null : call.callRealMethod());
         final Npc npc = mock(Npc.class);
-        when(npc.getId()).thenReturn(gatekeeper);
+        when(npc.getId()).thenReturn(GATEKEEPER);
         WorldLoopExtension.runInPass(() -> script.onTalk(npc, leader));
     }
 }
