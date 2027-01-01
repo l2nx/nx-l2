@@ -13,7 +13,7 @@
 		<node X="-186340" Y="245594" />
 		<node X="-186132" Y="245657" />
 		<node X="-186557" Y="246967" />
-		<node X="-186731" Y="186731" />
+		<node X="-186731" Y="246909" />
 	</zone>
 	<zone name="14_25_keucereus alliance base_2" type="LandingZone" shape="NPoly" minZ="1247" maxZ="1597">
 		<node X="-187105" Y="245922" />
