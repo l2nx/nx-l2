@@ -326,40 +326,92 @@ class SeedOfDestructionTest {
 
     /** By the command of a game master. */
     @Nested
-    class SetStage {
-        @ParameterizedTest(name = "stage {0}")
-        @ValueSource(ints = {1, 3})
-        void setStage_shouldBeginTheCountAnew(int stage) {
-            slayTiat(KILLS);
-            events.clear();
+    class Command {
+        private void begin(int stage) {
+            WorldLoopExtension.runInPass(() -> seed.begin(stage));
+        }
 
-            WorldLoopExtension.runInPass(() -> seed.setStage(stage));
-
-            assertStored(1, 0, NOW);
-            assertThat(events).containsExactly("Edric goes");
+        private void begin(int stage, Duration later) {
+            itIs(NOW + later.toMillis());
+            begin(stage);
         }
 
         @Test
-        void setStage_shouldLetTheTimeRun_andMoveOnlyEdric() {
+        void secondStage_shouldOpenTheSeed_asTheLastKillDoes() {
             slayTiat(1);
 
-            WorldLoopExtension.runInPass(() -> seed.setStage(2));
+            begin(2);
 
             assertStored(2, 1, NOW);
-            assertThat(events).containsExactly("Edric comes");
+            assertThat(events)
+                    .containsExactlyElementsOf(inOrder(
+                            "Edric comes",
+                            moved("open"),
+                            "SeedOfDestructionStageBegan[stage=2] at the stored stage 2"));
+            events.clear();
             WorldLoopExtension.passAfter(OPEN_FOR);
             assertStored(1, 0, NOW);
+            assertThat(events).contains("Edric goes", "shut 12240003");
+        }
+
+        @ParameterizedTest(name = "stage {0}: {1}")
+        @CsvSource({"1, 1, 0", "3, 1, 0", "5, 5, 3"})
+        void anotherStage_shouldCloseAnOpenSeed(int stage, int stored, int kills) {
+            final Player hunter = player(268_600_303);
+            slayTiat(KILLS);
+            WorldLoopExtension.runInPass(() -> inside.revalidateInZone(hunter));
+            events.clear();
+
+            begin(stage);
+
+            assertStored(stored, kills, NOW);
+            assertThat(events)
+                    .containsExactlyElementsOf(inOrder(
+                            "Edric goes",
+                            moved("shut"),
+                            "SeedOfDestructionStageBegan[stage=" + stored + "] at the stored stage " + stored));
+            verify(hunter).teleToLocation(SeedOfDestruction.BEFORE_THE_GATE);
         }
 
         @Test
-        void setStage_shouldStoreAnotherNumber_asOneThatIsNotOpen() {
-            WorldLoopExtension.runInPass(() -> {
-                seed.setStage(5);
-                assertThat(seed.isOpen()).isFalse();
-            });
+        void firstStage_shouldOnlyBeginTheCountAnew_whileTheSeedIsAttacked() {
+            slayTiat(2);
+
+            begin(1);
+
+            assertStored(1, 0, NOW);
+            assertThat(events).containsExactly("SeedOfDestructionStageBegan[stage=1] at the stored stage 1");
+        }
+
+        @Test
+        void fifthStage_shouldBeStored_asOneThatIsNotOpen() {
+            begin(5);
 
             assertStored(5, 0, NOW);
+            assertThat(events).containsExactly("SeedOfDestructionStageBegan[stage=5] at the stored stage 5");
+            WorldLoopExtension.runInPass(() -> assertThat(seed.isOpen()).isFalse());
+        }
+
+        @ParameterizedTest(name = "closed in between: {0}")
+        @ValueSource(booleans = {true, false})
+        void newOpening_shouldLastForItsOwnTime(boolean closedInBetween) {
+            final Duration hour = Duration.ofHours(1);
+            begin(2);
+            WorldLoopExtension.passAfter(hour);
+            if (closedInBetween) {
+                begin(1, hour);
+            }
+            begin(2, hour);
+            events.clear();
+
+            WorldLoopExtension.passAfter(OPEN_FOR.minusMillis(1));
             assertThat(events).isEmpty();
+            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+
+            assertThat(events)
+                    .contains("Edric goes", "shut 12240003")
+                    .filteredOn(event -> event.contains("Began"))
+                    .hasSize(1);
         }
     }
 }

@@ -52,7 +52,7 @@ public class AdminGraciaSeeds implements IAdminCommandHandler {
         if (actualCommand.equalsIgnoreCase("admin_kill_tiat")) {
             SEED_OF_DESTRUCTION.countTiat();
         } else if (actualCommand.equalsIgnoreCase("admin_set_sodstate") && isStage(val)) {
-            SEED_OF_DESTRUCTION.setStage(Integer.parseInt(val));
+            SEED_OF_DESTRUCTION.begin(Integer.parseInt(val));
         } else if (actualCommand.equalsIgnoreCase("admin_set_soistage") && isStage(val)) {
             SEED_OF_INFINITY.begin(Integer.parseInt(val));
         }

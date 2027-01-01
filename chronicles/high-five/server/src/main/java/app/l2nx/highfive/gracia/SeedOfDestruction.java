@@ -102,32 +102,48 @@ public class SeedOfDestruction {
             return;
         }
 
-        final int kills = state().kills() + 1;
-        if (kills < GameSettings.GRACIA.get().destruction().tiatKills()) {
-            GraciaSeeds.set(
-                    GraciaSeed.DESTRUCTION, state().toBuilder().kills(kills).build());
-        } else {
-            open(kills);
+        final int kills = tiatKills() + 1;
+        GraciaSeeds.set(GraciaSeed.DESTRUCTION, state().toBuilder().kills(kills).build());
+        if (kills >= GameSettings.GRACIA.get().destruction().tiatKills()) {
+            begin(OPEN);
         }
     }
 
-    private void open(int kills) {
-        store(OPEN, kills);
-        log.info("The Seed of Destruction is open until {}", DateFormatUtils.format(closesAt(), "dd/MM/yyyy HH:mm:ss"));
+    /** The only way from one stage to another. The same stage begins anew: its time, or the count of Tiat. */
+    public void begin(int stage) {
+        final boolean wasOpen = isOpen();
+        final int next = stage == DEFENDED ? ATTACKED : stage;
+        store(next, next == ATTACKED ? 0 : tiatKills());
+        log.info("The Seed of Destruction begins stage {}", next);
         moveEdric();
+        if (isOpen()) {
+            open();
+        } else if (wasOpen) {
+            close();
+        }
+        DomainEvents.publish(new SeedOfDestructionStageBegan(next));
+    }
+
+    private void open() {
+        log.info("The Seed of Destruction is open until {}", DateFormatUtils.format(closesAt(), "dd/MM/yyyy HH:mm:ss"));
         closeAfter(openForMillis());
         moveDoors(Doors::open);
-        DomainEvents.publish(new SeedOfDestructionStageBegan(OPEN));
     }
 
     private void closeAfter(long millis) {
-        WorldPartition.loop().schedule(this::close, millis, TimeUnit.MILLISECONDS);
+        final long openSince = state().stageBeganAt();
+        WorldPartition.loop().schedule(() -> endOpeningOf(openSince), millis, TimeUnit.MILLISECONDS);
+    }
+
+    /** Does nothing when the seed has closed meanwhile, or opened anew. */
+    private void endOpeningOf(long openSince) {
+        if (isOpen() && (state().stageBeganAt() == openSince)) {
+            begin(ATTACKED);
+        }
     }
 
     private void close() {
         log.info("The Seed of Destruction closes");
-        store(ATTACKED, 0);
-        moveEdric();
         moveDoors(Doors::close);
         final ZoneType inside = ZoneManager.getInstance().getZoneById(INSIDE);
         Parting.sendAwayWithLateOnes(
@@ -136,19 +152,6 @@ public class SeedOfDestruction {
                 // The zone holds those in an instance as well, such as the battle of quest 693.
                 player -> !isOpen() && (player.getInstanceId() == 0) && inside.isCharacterInZone(player),
                 player -> player.teleToLocation(BEFORE_THE_GATE));
-        DomainEvents.publish(new SeedOfDestructionStageBegan(ATTACKED));
-    }
-
-    /** For the game master: no door moves, nobody is sent out and nobody is told. */
-    // TODO: open and close the seed as the game does, and end the time of an earlier opening (#947).
-    public void setStage(int stage) {
-        final int next = stage == DEFENDED ? ATTACKED : stage;
-        store(next, next == ATTACKED ? 0 : tiatKills());
-        log.info("The Seed of Destruction is set to stage {}", next);
-        moveEdric();
-        if (isOpen()) {
-            closeAfter(openForMillis());
-        }
     }
 
     /** He stands at the seed while it is open. */
