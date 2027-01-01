@@ -383,14 +383,14 @@ public class TullyWorkshop extends Script {
 
             return "32371-04.htm";
         } else if (npcId == DWARVEN_GHOST) {
-            if (postMortemSpawn.indexOf(npc) == 11) {
+            if (isAtPostMortemSpawn(npc, 11)) {
                 npc.say(
                         ChatType.NPC_GENERAL,
                         NpcStringId
                                 .HA_HA_YOU_WERE_SO_AFRAID_OF_DEATH_LET_ME_SEE_IF_YOU_FIND_ME_IN_TIME_MAYBE_YOU_CAN_FIND_A_WAY);
                 npc.deleteMe();
                 return null;
-            } else if (postMortemSpawn.indexOf(npc) == 12) {
+            } else if (isAtPostMortemSpawn(npc, 12)) {
                 return "32370-01.htm";
             } else if (npc.isInsideRadius3D(
                     -45531, 245872, -14192,
@@ -819,7 +819,7 @@ public class TullyWorkshop extends Script {
         final int npcId = npc.getId();
         if (Arrays.binarySearch(TELEPORTING_MONSTERS, npcId) >= 0) {
             if (Math.abs(npc.getZ() - attacker.getZ()) > 150) {
-                npc.asMonster().clearAggroList();
+                npc.asMonster().stopHatingEverybody();
                 attacker.teleToLocation(npc.getX() + 50, npc.getY() - 50, npc.getZ());
             }
         } else if (((npcId == TEMENIR) || (npcId == KIRETCENAH)) && spawnedFollowers.contains(npc)) {
@@ -850,7 +850,7 @@ public class TullyWorkshop extends Script {
             final Monster victim = npcId == TEMENIR ? spawnedFollowers.get(1) : spawnedFollowers.get(2);
             final Monster actor = spawnedFollowers.get(0);
             if ((actor != null) && (victim != null) && !actor.isDead() && !victim.isDead() && (getRandom(1000) > 333)) {
-                actor.clearAggroList();
+                actor.stopHatingEverybody();
                 actor.getAI().setIntentionActive();
                 actor.setTarget(victim);
                 actor.doCast(SkillData.getInstance().getSkill(4065, 11));
@@ -1006,36 +1006,38 @@ public class TullyWorkshop extends Script {
                     }
 
                     if ((room >= 0) && (max >= DEATH_COUNTS[floor])) {
-                        final int cf = floor == 1 ? 3 : 0;
-                        final int servantId = SERVANT_FIRST + nextServantIdx + cf;
-                        final int[] coords = SERVANT_COORDINATES[(room + cf)];
+                        final int servantId = SERVANT_FIRST + nextServantIdx + (floor == 1 ? 3 : 0);
+                        final int[] coords = coordinatesOf(SERVANT_COORDINATES, floor, room);
                         final Npc spawnedNpc = addSpawn(servantId, coords[0], coords[1], coords[2], 0, false, 0, false);
+                        // The room that has called it: its own place may lie outside the zone of the room.
+                        spawnedNpc.getVariables().set("floor", floor);
+                        spawnedNpc.getVariables().set("room", room);
                         allowServantSpawn = false;
                         startQuestTimer("despawn_servant", 180000, spawnedNpc, null);
                     }
                 }
             }
         } else if ((npcId >= SERVANT_FIRST) && (npcId <= SERVANT_LAST)) {
-            final int[] roomData = getRoomData(npc);
-            if ((roomData[0] >= 0) && (roomData[1] >= 0) && allowAgentSpawn) {
+            final int floor = npc.getVariables().getInt("floor", -1);
+            final int room = npc.getVariables().getInt("room", -1);
+            if ((floor >= 0) && (room >= 0) && allowAgentSpawn) {
                 allowServantSpawn = true;
                 if (nextServantIdx == 2) {
                     nextServantIdx = 0;
-                    initDeathCounter(roomData[0]);
+                    initDeathCounter(floor);
                     if (RaidBossSpawnManager.getInstance().getRaidBossStatusId(DARION) == RaidBossStatus.ALIVE) {
                         allowAgentSpawn = false;
                         allowServantSpawn = false;
-                        final int cf = roomData[0] == 1 ? 3 : 0;
-                        final int[] coords = AGENT_COORDINATES[(roomData[1] + cf)];
+                        final int[] coords = coordinatesOf(AGENT_COORDINATES, floor, room);
                         final Npc spawnedNpc = addSpawn(AGENT, coords[0], coords[1], coords[2], 0, false, 0, false);
                         startQuestTimer("despawn_agent", 180000, spawnedNpc, null);
                     }
                 } else {
                     for (int i = 0; i < 4; i++) {
-                        if (i == roomData[1]) {
-                            deathCount[roomData[0]][i] = 0;
+                        if (i == room) {
+                            deathCount[floor][i] = 0;
                         } else {
-                            deathCount[roomData[0]][i] = (deathCount[roomData[0]][i] + 1) * getRandom(3);
+                            deathCount[floor][i] = (deathCount[floor][i] + 1) * getRandom(3);
                         }
                     }
 
@@ -1104,6 +1106,16 @@ public class TullyWorkshop extends Script {
             player.reduceCurrentHp(dmg, null, null);
             Health.setHp(npc, (npc.getCurrentHp() + 10) - (npc.getId() - 22404));
         }
+    }
+
+    private static boolean isAtPostMortemSpawn(Npc npc, int index) {
+        final int[] data = POST_MORTEM_SPAWNLIST[index];
+        return npc.isInsideRadius3D(data[1], data[2], data[3], 100);
+    }
+
+    /** @param coordinates a row for each room, those of the 6th floor first */
+    private static int[] coordinatesOf(int[][] coordinates, int floor, int room) {
+        return coordinates[(floor * SPAWN_ZONE_DEF[floor].length) + room];
     }
 
     private int[] getRoomData(Npc npc) {
