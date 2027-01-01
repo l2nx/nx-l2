@@ -599,7 +599,7 @@
 		<npc id="22854" x="149696" y="121024" z="-4864" heading="18060" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="149737" y="115015" z="-5472" heading="33618" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="149763" y="121163" z="-4864" heading="26665" respawnDelay="60" /> <!-- Bloody Karik -->
-		<npc id="22854" x="149775" y="114691" z="-776" heading="5808" respawnDelay="60" /> <!-- Bloody Karik -->
+		<npc id="22854" x="149775" y="114691" z="-5472" heading="5808" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="149861" y="120490" z="-4848" heading="17950" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="150004" y="121503" z="-4864" heading="34719" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="150122" y="114436" z="-5472" heading="31375" respawnDelay="60" /> <!-- Bloody Karik -->
@@ -623,7 +623,7 @@
 		<npc id="22854" x="153356" y="115116" z="-5256" heading="21892" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="153399" y="115809" z="-5256" heading="14820" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="153786" y="117142" z="-5256" heading="24518" respawnDelay="60" /> <!-- Bloody Karik -->
-		<npc id="22854" x="153858" y="116627" z="-776" heading="53574" respawnDelay="60" /> <!-- Bloody Karik -->
+		<npc id="22854" x="153858" y="116627" z="-5256" heading="53574" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="153944" y="114824" z="-5240" heading="29569" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="153984" y="116818" z="-5256" heading="7821" respawnDelay="60" /> <!-- Bloody Karik -->
 		<npc id="22854" x="154153" y="114577" z="-5240" heading="54603" respawnDelay="60" /> <!-- Bloody Karik -->
@@ -696,14 +696,14 @@
 		<npc id="22856" x="153249" y="116038" z="-5256" heading="5448" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="153285" y="115193" z="-5256" heading="60061" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="153347" y="115131" z="-5256" heading="21817" respawnDelay="60" /> <!-- Bloody Karinness -->
-		<npc id="22856" x="153535" y="116733" z="-776" heading="50206" respawnDelay="60" /> <!-- Bloody Karinness -->
+		<npc id="22856" x="153535" y="116733" z="-5256" heading="50206" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="153615" y="114741" z="-5248" heading="62141" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="153786" y="117034" z="-5256" heading="8177" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="153895" y="114851" z="-5240" heading="62632" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="154057" y="114782" z="-5240" heading="36404" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="154096" y="114831" z="-5240" heading="35135" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="154385" y="114466" z="-5256" heading="51496" respawnDelay="60" /> <!-- Bloody Karinness -->
-		<npc id="22856" x="154422" y="116819" z="-776" heading="26489" respawnDelay="60" /> <!-- Bloody Karinness -->
+		<npc id="22856" x="154422" y="116819" z="-5256" heading="26489" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="154512" y="116114" z="-5256" heading="33341" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="154525" y="115071" z="-5256" heading="1387" respawnDelay="60" /> <!-- Bloody Karinness -->
 		<npc id="22856" x="154643" y="115046" z="-5256" heading="61796" respawnDelay="60" /> <!-- Bloody Karinness -->
