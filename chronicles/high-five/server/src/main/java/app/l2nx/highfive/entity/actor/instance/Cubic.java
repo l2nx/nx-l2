@@ -62,6 +62,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -626,7 +627,8 @@ public class Cubic {
         return (((x * x) + (y * y) + (z * z)) <= (range * range));
     }
 
-    public void cubicTargetForHeal() {
+    /** Of the party, with their summons, the one with the least of its HP among those who need it. */
+    public void cubicTargetForHeal(Predicate<Creature> needsIt) {
         WorldPartition.assertOwner();
         Creature target = null;
         double percentleft = 100.0;
@@ -643,7 +645,7 @@ public class Cubic {
                 for (Creature partyMember : members) {
                     if (!partyMember.isDead()
                             && isInCubicRange(owner, partyMember)
-                            && (partyMember.getCurrentHp() < partyMember.getMaxHp())
+                            && needsIt.test(partyMember)
                             && (percentleft > (partyMember.getCurrentHp() / partyMember.getMaxHp()))) {
                         percentleft = (partyMember.getCurrentHp() / partyMember.getMaxHp());
                         target = partyMember;
@@ -661,8 +663,7 @@ public class Cubic {
                                 continue;
                             }
 
-                            if ((summon.getCurrentHp() < summon.getMaxHp())
-                                    && (percentleft > (summon.getCurrentHp() / summon.getMaxHp()))) {
+                            if (needsIt.test(summon) && (percentleft > (summon.getCurrentHp() / summon.getMaxHp()))) {
                                 percentleft = (summon.getCurrentHp() / summon.getMaxHp());
                                 target = summon;
                             }
@@ -671,14 +672,14 @@ public class Cubic {
                 }
             }
         } else {
-            if (owner.getCurrentHp() < owner.getMaxHp()) {
+            if (needsIt.test(owner)) {
                 percentleft = (owner.getCurrentHp() / owner.getMaxHp());
                 target = owner;
             }
 
             if (owner.hasSummon()
                     && !owner.getSummon().isDead()
-                    && (owner.getSummon().getCurrentHp() < owner.getSummon().getMaxHp())
+                    && needsIt.test(owner.getSummon())
                     && (percentleft
                             > (owner.getSummon().getCurrentHp()
                                     / owner.getSummon().getMaxHp()))

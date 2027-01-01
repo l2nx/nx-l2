@@ -158,7 +158,7 @@ public class CubicAction implements Runnable {
 
         switch (targetType) {
             case HEAL: {
-                cubic.cubicTargetForHeal();
+                cubic.cubicTargetForHeal(wounded -> wounded.getCurrentHp() < wounded.getMaxHp());
                 return cubic.getTarget();
             }
             case MASTER: {

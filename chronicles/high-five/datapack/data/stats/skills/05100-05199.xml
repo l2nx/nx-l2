@@ -255,6 +255,7 @@
 	</skill>
 	<skill id="5115" levels="12" name="Cubic Hate">
 		<table name="#effectPoints">-2908 -3052 -3175 -3271 -3310 -3345 -3376 -3391 -3405 -3418 -3431 -3444</table>
+		<table name="#hate">2908 3052 3175 3271 3310 3345 3376 3391 3405 3418 3431 3444</table>
 		<table name="#magicLevel">62 66 70 74 76 78 80 81 82 83 84 85</table>
 		<icon>icon.skill0100</icon>
 		<operateType>A1</operateType>
@@ -264,6 +265,9 @@
 		<effects>
 			<effect name="TargetMeProbability">
 				<chance>80</chance>
+			</effect>
+			<effect name="AddHate">
+				<power>#hate</power>
 			</effect>
 		</effects>
 	</skill>

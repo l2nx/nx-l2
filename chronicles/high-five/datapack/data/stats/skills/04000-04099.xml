@@ -894,6 +894,7 @@
 		<effectRange>1100</effectRange>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>#magicLevel</magicLevel>
+		<power>#amount</power> <!-- CubicHeal heals who misses more HP than this -->
 		<effects>
 			<effect name="Heal">
 				<power>#amount</power>

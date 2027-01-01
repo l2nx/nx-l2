@@ -71,22 +71,13 @@ public class CubicHeal implements Runnable {
                 return;
             }
 
-            cubic.cubicTargetForHeal();
+            cubic.cubicTargetForHeal(this::isWoundedEnough);
             final Creature target = cubic.getTarget();
             if ((target == null) || target.isDead()) {
                 return;
             }
 
-            final CubicSkill cubicSkill = getHealSkill(target);
-            if (cubicSkill == null) {
-                return;
-            }
-
-            final Skill skill = cubicSkill.getSkill();
-            if ((skill == null) || ((target.getMaxHp() - target.getCurrentHp()) <= skill.getPower())) {
-                return;
-            }
-
+            final Skill skill = getHealSkill(target).getSkill();
             skill.activateSkill(cubic, Collections.singletonList(target));
             Replication.emit(
                     cubic.getOwner(),
@@ -99,6 +90,14 @@ public class CubicHeal implements Runnable {
                     cubic.getOwner().getObjectId(),
                     e);
         }
+    }
+
+    /** It keeps its heals for who misses more than one of them gives. */
+    private boolean isWoundedEnough(Creature creature) {
+        final CubicSkill heal = getHealSkill(creature);
+        return (heal != null)
+                && ((creature.getMaxHp() - creature.getCurrentHp())
+                        > heal.getSkill().getPower());
     }
 
     private CubicSkill getHealSkill(Creature target) {
