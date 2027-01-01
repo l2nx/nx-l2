@@ -25,7 +25,10 @@ class EndTurnHandler implements ContextCommandHandler<Player, EndTurn> {
     public void handle(Player player, EndTurn command) {
         if (Turns.mayTurn(player)) {
             final WorldObject turning = Turns.steeredBy(player);
-            turning.setHeading(command.heading() & Turns.CIRCLE);
+            if (!Turns.isHeld(player)) {
+                turning.setHeading(command.heading() & Turns.CIRCLE);
+            }
+            // A turn that was seen to begin has to be seen to end, also by a player who is held since.
             Replication.emit(turning, TurnEnded.of(turning));
         }
     }

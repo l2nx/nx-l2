@@ -23,17 +23,22 @@ import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.movement.view.TurnEnded;
 import app.l2nx.highfive.movement.view.TurnStarted;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
@@ -49,6 +54,7 @@ class TurnHandlersTest {
             ChangedSetting.of(GameSettings.KEYBOARD, "enabled=true");
     private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
     private final MockedStatic<Helm> helm = mockStatic(Helm.class);
+    private final MockedStatic<Observers> observers = mockStatic(Observers.class);
     private MockedStatic<Replication> replication;
 
     @BeforeEach
@@ -66,6 +72,7 @@ class TurnHandlersTest {
         ships.close();
         replication.close();
         helm.close();
+        observers.close();
         configured.close();
     }
 
@@ -102,6 +109,57 @@ class TurnHandlersTest {
         verify(ship).setHeading(100);
         verify(player, never()).setHeading(anyInt());
         replication.verify(() -> Replication.emit(ship, new TurnEnded(SHIP, 100, 0)));
+    }
+
+    static Stream<Named<Predicate<Player>>> statesThatHold() {
+        return Stream.of(
+                Named.of("dead", Player::isAlikeDead),
+                Named.of("stunned", Player::isStunned),
+                Named.of("asleep", Player::isSleeping),
+                Named.of("paralysed", Player::isParalyzed),
+                Named.of("out of control", Player::isOutOfControl));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("statesThatHold")
+    void start_shouldNotBeSeen_whenThePlayerIsHeld(Predicate<Player> state) {
+        when(state.test(player)).thenReturn(true);
+
+        new StartTurnHandler().handle(player, new StartTurn(100, 1));
+
+        replication.verifyNoInteractions();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("statesThatHold")
+    void end_shouldShowTheHeadingOfTheServer_whenThePlayerIsHeld(Predicate<Player> state) {
+        when(state.test(player)).thenReturn(true);
+        when(player.getHeading()).thenReturn(500);
+
+        new EndTurnHandler().handle(player, new EndTurn(100));
+
+        verify(player, never()).setHeading(anyInt());
+        replication.verify(() -> Replication.emit(player, new TurnEnded(PLAYER, 500, 0)));
+    }
+
+    @Test
+    void end_shouldTurnThePlayer_whenOnlyItsFeetAreHeld() {
+        when(player.isRooted()).thenReturn(true);
+        when(player.isMovementDisabled()).thenReturn(true);
+
+        new EndTurnHandler().handle(player, new EndTurn(100));
+
+        verify(player).setHeading(100);
+    }
+
+    @Test
+    void end_shouldTurnTheView_whenThePlayerWatches() {
+        when(player.isParalyzed()).thenReturn(true);
+        observers.when(() -> Observers.isObserver(player)).thenReturn(true);
+
+        new EndTurnHandler().handle(player, new EndTurn(100));
+
+        verify(player).setHeading(100);
     }
 
     @Test

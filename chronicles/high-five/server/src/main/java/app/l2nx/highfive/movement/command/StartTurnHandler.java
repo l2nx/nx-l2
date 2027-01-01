@@ -23,7 +23,7 @@ class StartTurnHandler implements ContextCommandHandler<Player, StartTurn> {
 
     @Override
     public void handle(Player player, StartTurn command) {
-        if (Turns.mayTurn(player)) {
+        if (Turns.mayTurn(player) && !Turns.isHeld(player)) {
             final WorldObject turning = Turns.steeredBy(player);
             Replication.emit(
                     turning, TurnStarted.of(turning, command.heading() & Turns.CIRCLE, Integer.signum(command.side())));
