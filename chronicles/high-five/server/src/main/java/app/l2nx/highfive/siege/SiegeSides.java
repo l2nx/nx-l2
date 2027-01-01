@@ -31,7 +31,6 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
@@ -47,7 +46,7 @@ public final class SiegeSides {
     private static final ComponentKey<SiegePlace> PLACE = ComponentKey.of(SiegePlace.class);
     // By residence. Empty for most of the week, and asked for every pair of players in sight.
     private static final Int2ObjectMap<Siegable> RUNNING = new Int2ObjectLinkedOpenHashMap<>();
-    // Null between two wars. All castles and forts are its battlefield, a clan hall keeps a siege of its own.
+    // Null between two wars. All castles and forts are its battlefield, except one with a siege of its own.
     private static TerritoryWarManager territoryWar;
 
     private SiegeSides() {}
@@ -127,10 +126,13 @@ public final class SiegeSides {
         }
     }
 
-    /** @return {@code null} for who takes no part in it; in a territory war all castles and forts are one battlefield */
+    /**
+     * @return {@code null} for who takes no part in it; in a territory war all castles and forts without a siege of their own are one
+     *     battlefield
+     */
     public static SiegeSide of(Player player, int residenceId) {
         WorldPartition.assertOwner();
-        final Siegable siege = siegeOf(residenceId);
+        final Siegable siege = RUNNING.get(residenceId);
         return siege == null ? sideInTheTerritoryWar(player) : sideIn(siege, player);
     }
 
@@ -155,7 +157,7 @@ public final class SiegeSides {
     /**
      * The siege one of the two stands in, the first before the second.
      *
-     * @return {@code null} at a castle or a fort in a territory war
+     * @return {@code null} at a castle or a fort without a siege of its own, which a territory war may have taken
      */
     public static Siegable around(Player player, Player other) {
         final Siegable siege = siegeAt(player);
@@ -181,9 +183,7 @@ public final class SiegeSides {
         }
         Siegable shown = null;
         for (Siegable siege : RUNNING.values()) {
-            if (!isOfTheTerritoryWar(siege)
-                    && (sideIn(siege, player) != null)
-                    && ((shown == null) || (rank(siege) < rank(shown)))) {
+            if ((sideIn(siege, player) != null) && ((shown == null) || (rank(siege) < rank(shown)))) {
                 shown = siege;
             }
         }
@@ -213,17 +213,7 @@ public final class SiegeSides {
 
     private static Siegable siegeAt(Player player) {
         final SiegePlace place = PLACE.get(player);
-        return place == null ? null : siegeOf(place.residenceId());
-    }
-
-    /** @return {@code null} without a siege, and at a castle or a fort in a territory war */
-    private static Siegable siegeOf(int residenceId) {
-        final Siegable siege = RUNNING.get(residenceId);
-        return isOfTheTerritoryWar(siege) ? null : siege;
-    }
-
-    private static boolean isOfTheTerritoryWar(Siegable siege) {
-        return (territoryWar != null) && !(siege instanceof ClanHallSiege);
+        return place == null ? null : RUNNING.get(place.residenceId());
     }
 
     private static SiegeSide sideIn(Siegable siege, Player player) {

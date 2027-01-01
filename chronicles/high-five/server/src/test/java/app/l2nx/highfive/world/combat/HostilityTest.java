@@ -822,6 +822,7 @@ class HostilityTest {
             attackerZones.clear();
 
             WorldLoopExtension.runInPass(() -> {
+                SiegeSides.ended(CASTLE_ID);
                 assertThat(Hostility.areSiegeAllies(attacker, target)).isTrue();
                 assertThat(Hostility.areSiegeAllies(target, attacker)).isTrue();
                 targetZones.clear();

@@ -38,6 +38,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -202,19 +204,58 @@ class SiegeSidesTest {
         });
     }
 
-    @Test
-    void of_shouldGoByTheTerritory_atEveryCastleAndFort_duringATerritoryWar() {
+    @ParameterizedTest(name = "the siege of a castle: {0}")
+    @ValueSource(booleans = {true, false})
+    void of_shouldGoByTheTerritory_onlyWithoutASiegeOfTheResidence_duringATerritoryWar(boolean ofTheCastle) {
+        final int besieged = ofTheCastle ? CASTLE : FORT;
+        final int free = ofTheCastle ? FORT : CASTLE;
+        final Siegable siege = ofTheCastle ? castleSiege : fortSiege;
         when(territories.getRegisteredTerritoryId(player)).thenReturn(81);
-        when(castleSiege.checkIsDefender(otherClan)).thenReturn(true);
+        when(siege.checkIsDefender(otherClan)).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> {
+            SiegeSides.begun(besieged, siege);
+            SiegeSides.territoryWarBegun(territories);
+            assertThat(SiegeSides.of(player, free)).isEqualTo(SiegeSide.TERRITORY_ATTACKER);
+            assertThat(SiegeSides.of(player, besieged)).isNull();
+            assertThat(SiegeSides.of(other, besieged)).isEqualTo(SiegeSide.DEFENDER);
+            assertThat(SiegeSides.shown(other)).isEqualTo(SiegeSide.DEFENDER);
+
+            SiegeSides.ended(besieged);
+            assertThat(SiegeSides.of(player, besieged)).isEqualTo(SiegeSide.TERRITORY_ATTACKER);
+            assertThat(SiegeSides.of(other, besieged)).isNull();
+        });
+    }
+
+    @Test
+    void shown_shouldBeTheSideOfTheSiegeInItsZone_andThatOfTheTerritoryWarOutside() {
+        when(castleSiege.checkIsAttacker(clan)).thenReturn(true);
+        when(territories.getRegisteredTerritoryId(player)).thenReturn(81);
 
         WorldLoopExtension.runInPass(() -> {
             SiegeSides.begun(CASTLE, castleSiege);
             SiegeSides.territoryWarBegun(territories);
-            assertThat(SiegeSides.of(player, FORT)).isEqualTo(SiegeSide.TERRITORY_ATTACKER);
             assertThat(SiegeSides.shown(player)).isEqualTo(SiegeSide.TERRITORY_ATTACKER);
-            assertThat(SiegeSides.of(other, CASTLE)).isNull();
-            SiegeSides.territoryWarEnded();
-            assertThat(SiegeSides.of(other, CASTLE)).isEqualTo(SiegeSide.DEFENDER);
+            SiegeSides.entered(player, CASTLE);
+            assertThat(SiegeSides.shown(player)).isEqualTo(SiegeSide.ATTACKER);
+            SiegeSides.left(player, CASTLE);
+            assertThat(SiegeSides.shown(player)).isEqualTo(SiegeSide.TERRITORY_ATTACKER);
+        });
+    }
+
+    @Test
+    void around_shouldBeTheSiegeOfTheCastle_whoseAttackersAreAllies_duringATerritoryWar() {
+        attack(castleSiege);
+
+        WorldLoopExtension.runInPass(() -> {
+            SiegeSides.begun(CASTLE, castleSiege);
+            SiegeSides.territoryWarBegun(territories);
+            SiegeSides.entered(player, CASTLE);
+            SiegeSides.entered(other, CASTLE);
+
+            final Siegable around = SiegeSides.around(player, other);
+            assertThat(around).isSameAs(castleSiege);
+            assertThat(SiegeSides.areAllies(around, player, other)).isTrue();
         });
     }
 
