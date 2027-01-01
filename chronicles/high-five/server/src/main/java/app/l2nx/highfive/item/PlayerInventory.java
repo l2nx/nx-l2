@@ -669,6 +669,10 @@ public class PlayerInventory extends Inventory {
         }
         items.stream().filter(item -> !item.isEquipped()).forEach(PlayerInventory::wearOutWithoutEnergy);
         if (entered) {
+            // The entry itself starts what is worn by then.
+            items.stream()
+                    .filter(item -> item.isEquipped() && item.isShadowItem())
+                    .forEach(Item::scheduleConsumeManaTask);
             PlayerInventoryHooks.current().wornChanged(owner);
             // Only a complete set allows it.
             if (!isPaperdollSlotEmpty(PAPERDOLL_CLOAK)) {

@@ -65,7 +65,7 @@ public class ItemManaTaskManager implements Runnable {
                     continue;
                 }
 
-                item.decreaseMana(item.isEquipped());
+                item.decreaseMana(true);
             }
         }
     }
