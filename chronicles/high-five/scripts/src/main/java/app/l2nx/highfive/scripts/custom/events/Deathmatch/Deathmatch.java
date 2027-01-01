@@ -30,12 +30,9 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.door.Doors;
-import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -47,9 +44,7 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.zone.ZoneForm;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -59,21 +54,17 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
-import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
-import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.TextKey;
-import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
-import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
-import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.scripts.ScriptText;
-import app.l2nx.highfive.shape.Shapes;
+import app.l2nx.highfive.scripts.custom.events.EventBuffs;
+import app.l2nx.highfive.scripts.custom.events.EventEntry;
+import app.l2nx.highfive.scripts.custom.events.EventListeners;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -95,24 +86,6 @@ public class Deathmatch extends Event {
     private static final int MANAGER = 70011;
 
     // Skills
-    private static final SkillHolder[] FIGHTER_BUFFS = {
-        new SkillHolder(4322, 1), // Wind Walk
-        new SkillHolder(4323, 1), // Shield
-        new SkillHolder(5637, 1), // Magic Barrier
-        new SkillHolder(4324, 1), // Bless the Body
-        new SkillHolder(4325, 1), // Vampiric Rage
-        new SkillHolder(4326, 1), // Regeneration
-        new SkillHolder(5632, 1), // Haste
-    };
-    private static final SkillHolder[] MAGE_BUFFS = {
-        new SkillHolder(4322, 1), // Wind Walk
-        new SkillHolder(4323, 1), // Shield
-        new SkillHolder(5637, 1), // Magic Barrier
-        new SkillHolder(4328, 1), // Bless the Soul
-        new SkillHolder(4329, 1), // Acumen
-        new SkillHolder(4330, 1), // Concentration
-        new SkillHolder(4331, 1), // Empower
-    };
     private static final SkillHolder GHOST_WALKING = new SkillHolder(100000, 1); // Custom Ghost Walking
     // Others
     private static final int INSTANCE_ID = 3049;
@@ -132,9 +105,7 @@ public class Deathmatch extends Event {
     private static final int FIGHT_TIME = 3; // Minutes
     private static final int INACTIVITY_TIME = 2; // Minutes
     private static final int MINIMUM_PARTICIPANT_LEVEL = 85;
-    private static final int MAXIMUM_PARTICIPANT_LEVEL = 200;
     private static final int MINIMUM_PARTICIPANT_COUNT = 4;
-    private static final int MAXIMUM_PARTICIPANT_COUNT = 24; // Scoreboard has 25 slots
     private static final ItemHolder REWARD = new ItemHolder(57, 1000000); // Adena
 
     // Misc
@@ -172,13 +143,13 @@ public class Deathmatch extends Event {
         switch (event) {
             case "Participate": {
                 final int most = GameSettings.PLAYERS_PER_ADDRESS.get().event();
-                if (canRegister(player)) {
+                if (EventEntry.canRegister(player, PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL)) {
                     if ((most == 0)
                             || AntiFeedManager.getInstance().tryAddPlayer(AntiFeedManager.L2EVENT_ID, player, most)) {
                         PLAYER_LIST.add(player);
                         PLAYER_SCORES.put(player, 0);
                         EventPlayers.register(player);
-                        addLogoutListener(player);
+                        EventListeners.addLogout(player, this, this::onPlayerLogout);
                         htmltext = "registration-success.html";
                     } else {
                         htmltext = "registration-ip.html";
@@ -200,36 +171,14 @@ public class Deathmatch extends Event {
 
                 PLAYER_LIST.remove(player);
                 PLAYER_SCORES.remove(player);
-                removeListeners(player);
+                EventListeners.remove(player, this);
                 EventPlayers.unregister(player);
                 htmltext = "registration-canceled.html";
                 break;
             }
             case "BuffHeal": {
-                if (EventPlayers.isOn(player) || player.isGM()) {
-                    if (player.isInCombat()) {
-                        htmltext = "manager-combat.html";
-                    } else {
-                        if (player.isMageClass()) {
-                            for (SkillHolder skill : MAGE_BUFFS) {
-                                npc.setTarget(player);
-                                npc.doCast(skill.getSkill());
-
-                                // No animation.
-                                // skill.getSkill().applyEffects(npc, player);
-                            }
-                        } else {
-                            for (SkillHolder skill : FIGHTER_BUFFS) {
-                                npc.setTarget(player);
-                                npc.doCast(skill.getSkill());
-
-                                // No animation.
-                                // skill.getSkill().applyEffects(npc, player);
-                            }
-                        }
-
-                        Health.fill(player);
-                    }
+                if (!EventBuffs.buffHeal(npc, player)) {
+                    htmltext = "manager-combat.html";
                 }
                 break;
             }
@@ -246,7 +195,7 @@ public class Deathmatch extends Event {
                 if (PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT) {
                     announce(ScriptText.EVENT_LACKS_PARTICIPANTS, ScriptText.NAME_OF_DEATHMATCH);
                     for (Player participant : PLAYER_LIST) {
-                        removeListeners(participant);
+                        EventListeners.remove(participant, this);
                         EventPlayers.unregister(participant);
                     }
 
@@ -300,7 +249,7 @@ public class Deathmatch extends Event {
                         Cooldowns.turnSkillsOff(summon);
                     }
 
-                    addDeathListener(participant);
+                    EventListeners.addDeath(participant, this, this::onPlayerDeath);
                 }
 
                 // Spawn managers.
@@ -399,7 +348,7 @@ public class Deathmatch extends Event {
             case "TeleportOut": {
                 // Remove event listeners.
                 for (Player participant : PLAYER_LIST) {
-                    removeListeners(participant);
+                    EventListeners.remove(participant, this);
                     EventPlayers.leave(participant);
                     participant.leaveParty();
                     PVP_WORLD.ejectPlayer(participant);
@@ -495,7 +444,7 @@ public class Deathmatch extends Event {
                 PLAYER_LIST.remove(player);
                 PLAYER_SCORES.remove(player);
                 EventPlayers.leave(player);
-                removeListeners(player);
+                EventListeners.remove(player, this);
                 player.tell(ScriptText.EVENT_KICKED_INACTIVE);
                 if (PVP_WORLD != null) {
                     PVP_WORLD.tell(onScreen(ScriptText.EVENT_INACTIVE_PLAYER_OUT, 7)
@@ -556,117 +505,12 @@ public class Deathmatch extends Event {
         }
     }
 
-    private boolean canRegister(Player player) {
-        if (PLAYER_LIST.contains(player)) {
-            player.tell(ScriptText.EVENT_REGISTERED);
-            return false;
-        }
-
-        if (player.getLevel() < MINIMUM_PARTICIPANT_LEVEL) {
-            player.tell(ScriptText.EVENT_LEVEL_TOO_LOW);
-            return false;
-        }
-
-        if (player.getLevel() > MAXIMUM_PARTICIPANT_LEVEL) {
-            player.tell(ScriptText.EVENT_LEVEL_TOO_HIGH);
-            return false;
-        }
-
-        if (EventPlayers.isRegistered(player) || BlockChecker.isPlaying(player)) {
-            player.tell(ScriptText.EVENT_OTHER_REGISTERED);
-            return false;
-        }
-
-        if (PLAYER_LIST.size() >= MAXIMUM_PARTICIPANT_COUNT) {
-            player.tell(ScriptText.EVENT_FULL);
-            return false;
-        }
-
-        if (player.isFlyingMounted()) {
-            player.tell(ScriptText.EVENT_FLYING);
-            return false;
-        }
-
-        if (Shapes.isTransformed(player)) {
-            player.tell(ScriptText.EVENT_TRANSFORMED);
-            return false;
-        }
-
-        if (!player.isInventoryUnder80(false)) {
-            player.tell(ScriptText.EVENT_INVENTORY_SLOTS);
-            player.tell(ScriptText.EVENT_REMOVE_ITEMS);
-            return false;
-        }
-
-        if ((player.getWeightPenalty() != 0)) {
-            player.tell(ScriptText.EVENT_INVENTORY_WEIGHT);
-            player.tell(ScriptText.EVENT_REMOVE_ITEMS);
-            return false;
-        }
-
-        if (CursedHolders.isHolder(player) || (Karma.of(player) > 0)) {
-            player.tell(ScriptText.EVENT_CHAOTIC);
-            return false;
-        }
-
-        if (Duels.isInDuel(player)) {
-            player.tell(ScriptText.EVENT_IN_DUEL);
-            return false;
-        }
-
-        if (OlympiadMatches.isInArena(player) || OlympiadManager.getInstance().isRegistered(player)) {
-            player.tell(ScriptText.EVENT_IN_OLYMPIAD);
-            return false;
-        }
-
-        if (player.isInInstance()) {
-            player.tell(ScriptText.EVENT_IN_REFLECTION);
-            return false;
-        }
-
-        if (player.isInsideZone(ZoneId.SIEGE)) {
-            player.tell(ScriptText.EVENT_IN_SIEGE);
-            return false;
-        }
-
-        if (Angling.isFishing(player)) {
-            player.tell(ScriptText.EVENT_FISHING);
-            return false;
-        }
-
-        return true;
-    }
-
     private static ScreenTextShown.ScreenTextShownBuilder onScreen(TextKey key, int seconds) {
         return ScreenTextShown.builder(key, Duration.ofSeconds(seconds)).fade(true);
     }
 
     private void broadcastScreenMessage(String message, int duration) {
         PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
-    }
-
-    private void addLogoutListener(Player player) {
-        player.addListener(new ConsumerEventListener(
-                player, EventType.ON_PLAYER_LOGOUT, (OnPlayerLogout event) -> onPlayerLogout(event), this));
-    }
-
-    private void addDeathListener(Player player) {
-        player.addListener(new ConsumerEventListener(
-                player, EventType.ON_CREATURE_DEATH, (OnCreatureDeath event) -> onPlayerDeath(event), this));
-    }
-
-    private void removeListeners(Player player) {
-        for (AbstractEventListener listener : player.getListeners(EventType.ON_PLAYER_LOGOUT)) {
-            if (listener.getOwner() == this) {
-                listener.unregisterMe();
-            }
-        }
-
-        for (AbstractEventListener listener : player.getListeners(EventType.ON_CREATURE_DEATH)) {
-            if (listener.getOwner() == this) {
-                listener.unregisterMe();
-            }
-        }
     }
 
     private void resetActivityTimers(Player player) {
@@ -775,7 +619,7 @@ public class Deathmatch extends Event {
 
         // Remove participants.
         for (Player participant : PLAYER_LIST) {
-            removeListeners(participant);
+            EventListeners.remove(participant, this);
             EventPlayers.leave(participant);
             participant.setInvul(false);
             participant.setImmobilized(false);
