@@ -683,7 +683,8 @@ class SeedOfDestructionTest {
             play.attack(leader, last(run, OBELISK), false);
             stage.kill(leader, last(run, OBELISK));
 
-            while (group(run, "corridors").size() < GROUPS.get("corridors").length) {
+            for (int turn = 0; group(run, "corridors").size() < GROUPS.get("corridors").length; turn++) {
+                assertThat(turn).as("turns until the corridors are full").isLessThan(1_000);
                 assertDoors(run, false, DOORS_TO_THE_CORRIDORS);
                 nextTurn();
             }

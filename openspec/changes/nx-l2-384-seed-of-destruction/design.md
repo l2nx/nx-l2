@@ -129,9 +129,9 @@ A run remembers its stage, a `Pack`, how many devices are destroyed, how many wa
 - **Who notices silent movement:** whoever the old class marks for it (`setSeeThroughSilentMove`), a few warriors and guards that come later among them.
 - **Paused** (`ai.pause`), each time one appears: the Obelisk, both kinds of devices. The portals too.
 
-**Group by group.** The groups of `CORRIDORS` and `FORTRESS` are up to 235 NPCs. Each group is a timer of the run without a delay (`dungeon.timers(..).after(Duration.ZERO, ..)`), the 26 traps another one, in the order
-of the table, and one more comes last: it opens the doors and shows the line, so no way opens before everybody stands. The number of the stage changes with the kill itself, so nothing begins a stage twice. Timers due at
-the same moment run in their order, and what is over the budget of a pass runs in the next one. They end with the run, so a run that closes in between brings nobody.
+**One by one.** The groups of `CORRIDORS` and `FORTRESS` are up to 235 NPCs. Each NPC is a piece of the crowd work (`dungeon.spawnGroupInTurn`), each of the 26 traps too (`dungeon.timers(..).inTurn`), in the order of the table, and one
+more piece comes last: it opens the doors and shows the line, so no way opens before everybody stands. The number of the stage changes with the kill itself, so nothing begins a stage twice. Pieces run in their order, and what is
+over the budget of a pass runs in the next one. They end with the run, so a run that closes in between brings nobody.
 
 > 🤖 Machine decision, 2027-01-01: every group comes NPC by NPC (`ReflectionScope.spawnGroupInTurn`), instead of group by group: with 36 players watching, the blow at the Obelisk took 52 ms and the start of the fortress 63 ms in the scene, and 6 ms each since. Doors, traps and the count of the fallen stand behind the last NPC of their group. Not validated by a human.
 
