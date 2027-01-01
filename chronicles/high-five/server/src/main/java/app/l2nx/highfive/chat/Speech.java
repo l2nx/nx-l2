@@ -35,8 +35,8 @@ public class Speech {
     }
 
     /** In the shout channel of players, not in that of NPCs. */
-    public void sayInShoutChat(Npc npc, NpcStringId line) {
-        npc.say(ChatType.SHOUT, line);
+    public void sayInShoutChat(Npc npc, NpcStringId line, String... parameters) {
+        npc.say(ChatType.SHOUT, line, parameters);
     }
 
     public void showToEverybody(NpcStringId line, Duration time) {

@@ -58,8 +58,8 @@ import org.springframework.stereotype.Component;
 public class TumorHalls {
     public static final int TUMOR = 18708;
     public static final int DESTROYED_TUMOR = 32535;
+    public static final int TEAR_OF_A_FREED_SOUL = 13797;
 
-    private static final int TEAR_OF_A_FREED_SOUL = 13797;
     private static final int FEWEST_TEARS = 2;
     private static final int MOST_TEARS = 5;
     private static final int MOST_MONSTERS_OF_A_WARD = 4;
@@ -75,15 +75,35 @@ public class TumorHalls {
     private final Movements movements;
     private final Scenes scenes;
 
+    /** As {@link #enter(Player, ReflectionScope, Location, int, int, MessageKey, EntryRule...)}, with the line of the Halls of Erosion. */
+    public EntryOutcome enter(
+            Player leader, ReflectionScope<?> hall, Location entrance, int least, int most, EntryRule... more) {
+        return enter(
+                leader,
+                hall,
+                entrance,
+                least,
+                most,
+                MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL,
+                more);
+    }
+
     /**
      * For the command channel of the leader.
      *
      * @param least so many players have to enter together
      * @param most no more players than that
+     * @param withoutChannel what the leader of a party reads that is in no command channel
      * @param more what the hall asks for beside the size of the channel, the level and a place near the leader
      */
     public EntryOutcome enter(
-            Player leader, ReflectionScope<?> hall, Location entrance, int least, int most, EntryRule... more) {
+            Player leader,
+            ReflectionScope<?> hall,
+            Location entrance,
+            int least,
+            int most,
+            MessageKey withoutChannel,
+            EntryRule... more) {
         final List<Player> raid = parties.raidOf(leader);
         final boolean fits = (raid.size() >= least) && (raid.size() <= most);
         final EntryRule size = (_, _) ->
@@ -97,19 +117,19 @@ public class TumorHalls {
                 leader,
                 raid,
                 entrance,
-                this::mayBegin,
+                player -> mayBegin(player, withoutChannel),
                 Stream.concat(common, Stream.of(more)).toArray(EntryRule[]::new));
     }
 
-    private boolean mayBegin(Player player) {
-        final MessageKey refusal = player.isGM() ? null : refusalOf(player);
+    private boolean mayBegin(Player player, MessageKey withoutChannel) {
+        final MessageKey refusal = player.isGM() ? null : refusalOf(player, withoutChannel);
         if (refusal != null) {
             player.tell(refusal);
         }
         return refusal == null;
     }
 
-    private MessageKey refusalOf(Player player) {
+    private MessageKey refusalOf(Player player, MessageKey withoutChannel) {
         final Party party = player.getParty();
         if (party == null) {
             return MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER;
@@ -118,7 +138,7 @@ public class TumorHalls {
             return MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER;
         }
         if (!party.isInCommandChannel()) {
-            return MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL;
+            return withoutChannel;
         }
         return parties.leadsRaid(player) ? null : MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER;
     }
@@ -163,8 +183,7 @@ public class TumorHalls {
      * @param fewest so many tumors have to be destroyed
      */
     public void lead(Player leader, ReflectionScope<?> hall, int fewest) {
-        final Party party = leader.getParty();
-        if ((party == null) || !parties.leadsParty(leader)) {
+        if (!leadsAParty(leader)) {
             return;
         }
         final List<Npc> destroyed = hall.findAll(leader, DESTROYED_TUMOR);
@@ -180,7 +199,29 @@ public class TumorHalls {
                 hall,
                 NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                 leader.getName());
-        party.membersNear(leader, GOES_ALONG).forEach(member -> movements.teleportNear(member, way));
+        takeAlong(leader, way, GOES_ALONG);
+    }
+
+    /** One alone leads none. */
+    public boolean leadsAParty(Player player) {
+        return (player.getParty() != null) && parties.leadsParty(player);
+    }
+
+    /**
+     * Those of the party who live and are near its leader come to the place together.
+     *
+     * @param place in the reflection of the leader, whichever it names itself
+     * @param reach how far from the leader they may be
+     */
+    public void bring(Player leader, Location place, int reach) {
+        takeAlong(
+                leader,
+                new Location(place.getX(), place.getY(), place.getZ(), place.getHeading(), leader.getInstanceId()),
+                reach);
+    }
+
+    private void takeAlong(Player leader, Location place, int reach) {
+        leader.getParty().membersNear(leader, reach).forEach(member -> movements.teleportNear(member, place));
     }
 
     /** Those who were let in and stand in the hall now: who has left it has no share in its victory, and neither has a visitor. */

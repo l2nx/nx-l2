@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
@@ -166,6 +167,17 @@ class TumorHallsTest {
                 when(party.getCommandChannel()).thenReturn(channel);
             }
             return raiders;
+        }
+
+        @Test
+        void leader_shouldReadWhatTheHallSays_withoutAChannel() {
+            stage.party(leader, stage.player("member"));
+
+            final EntryOutcome outcome = WorldLoopExtension.callInPass(() -> halls.enter(
+                    leader, hall, ENTRANCE, LEAST, MOST, MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER));
+
+            assertThat(outcome).isEqualTo(EntryOutcome.REFUSED);
+            verify(leader).tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
         }
 
         private EntryOutcome enter(Player player) {
@@ -358,6 +370,28 @@ class TumorHallsTest {
             order.verify(movements).teleportNear(leader, ELSEWHERE);
             order.verify(movements).teleportNear(member, ELSEWHERE);
             payment.verify(() -> Items.charge(ItemProcessType.FEE, leader, TEAR_OF_A_FREED_SOUL, 1, leader));
+        }
+
+        @Test
+        void leadsAParty_shouldBeTrueOfNobodyAloneAndOfNoMember() {
+            final Player alone = stage.player("alone");
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(halls.leadsAParty(leader)).isTrue();
+                assertThat(halls.leadsAParty(member)).isFalse();
+                assertThat(halls.leadsAParty(alone)).isFalse();
+            });
+        }
+
+        @Test
+        void bring_shouldKeepThoseNearTheLeaderInTheReflection_whereverThePlaceIs() {
+            final Party party = leader.getParty();
+            when(party.membersNear(leader, 400)).thenReturn(List.of(leader));
+
+            WorldLoopExtension.runInPass(() -> halls.bring(leader, new Location(1, 2, 3, 4), 400));
+
+            verify(movements).teleportNear(leader, new Location(1, 2, 3, 4, run));
+            verifyNoMoreInteractions(movements);
         }
 
         @Test

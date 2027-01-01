@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.RecordingPort;
@@ -67,6 +68,17 @@ class SpeechTest {
                         .build());
         assertThat(second.events()).hasSize(1).first().isSameAs(first.events().getFirst());
         assertThat(distant.events()).isEmpty();
+    }
+
+    @Test
+    void sayInShoutChat_shouldFillInWhatIsGiven() {
+        final Npc npc = mock(Npc.class);
+
+        new Speech().sayInShoutChat(npc, LINE, "Gludio");
+        new Speech().sayInShoutChat(npc, LINE);
+
+        verify(npc).say(ChatType.SHOUT, LINE, "Gludio");
+        verify(npc).say(ChatType.SHOUT, LINE);
     }
 
     private Player player(RecordingPort port, int region) {
