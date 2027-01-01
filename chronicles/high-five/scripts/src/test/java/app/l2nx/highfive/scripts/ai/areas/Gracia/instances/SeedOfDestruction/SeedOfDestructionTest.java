@@ -74,6 +74,7 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import org.apache.commons.lang3.ArrayUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -84,10 +85,10 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 /** The groups of the template stand for themselves with a few of their NPCs; {@code SeedOfDestructionTemplateTest} knows all of them. */
 @Execution(ExecutionMode.SAME_THREAD)
@@ -133,11 +134,11 @@ class SeedOfDestructionTest {
     };
     private static final int DOOR_TO_THE_FORTRESS = 12_240_027;
     private static final int DOOR_TO_THE_THRONE = 12_240_031;
-    private static final int[] BREAKABLE_DOORS = {
+    private static final int[] SHIELDS_OF_THE_CORRIDORS = {
         12_240_005, 12_240_006, 12_240_007, 12_240_008, 12_240_009, 12_240_010, 12_240_013, 12_240_014, 12_240_015,
-        12_240_016, 12_240_017, 12_240_018, 12_240_021, 12_240_022, 12_240_023, 12_240_024, 12_240_025, 12_240_026,
-        12_240_028, 12_240_029, 12_240_030
+        12_240_016, 12_240_017, 12_240_018, 12_240_021, 12_240_022, 12_240_023, 12_240_024, 12_240_025, 12_240_026
     };
+    private static final int[] GATES_OF_THE_FORTRESS = {12_240_028, 12_240_029, 12_240_030};
     /** As their data say. */
     private static final Set<Integer> OPEN_AT_FIRST = Set.of(
             12_240_003,
@@ -409,6 +410,7 @@ class SeedOfDestructionTest {
             }
             assertThat(groups(run)).containsExactly("entranceHall", "entranceRoom", "entranceWalls");
             assertDoors(run, false, DOORS_TO_THE_SQUARE);
+            assertDoors(run, false, DOORS_TO_THE_CORRIDORS);
             assertDoors(run, false, DOOR_TO_THE_FORTRESS, DOOR_TO_THE_THRONE);
             locks.verify(() -> Reentries.lockRunOf(any()), never());
         }
@@ -510,20 +512,6 @@ class SeedOfDestructionTest {
             verify(leader, never()).tell(any(MessageKey.class));
             assertThat(called).isEmpty();
         }
-
-        @Test
-        void gates_shouldBeBreakableInThisRunOnly() {
-            final int run = enter();
-            final int other = run + 1;
-
-            for (int id : BREAKABLE_DOORS) {
-                verify(doors.get(List.of(run, id))).setIsAttackableDoor(true);
-                verify(doors.get(List.of(other, id)), never()).setIsAttackableDoor(true);
-            }
-            IntStream.rangeClosed(12_240_001, 12_240_031)
-                    .filter(id -> IntStream.of(BREAKABLE_DOORS).noneMatch(breakable -> breakable == id))
-                    .forEach(id -> verify(doors.get(List.of(run, id)), never()).setIsAttackableDoor(true));
-        }
     }
 
     @Nested
@@ -624,6 +612,29 @@ class SeedOfDestructionTest {
         }
 
         @Test
+        void gates_shouldBeBreakable_fromTheStageTheyBar() {
+            final int run = enter();
+            comeToTheSquare(run);
+            assertBreakable(run);
+            assertBreakable(run + 1);
+
+            breakTheObelisk(run);
+            assertBreakable(run, SHIELDS_OF_THE_CORRIDORS);
+
+            destroyAll(run, GREAT_DEVICE);
+            assertBreakable(run, ArrayUtils.addAll(SHIELDS_OF_THE_CORRIDORS, GATES_OF_THE_FORTRESS));
+            assertBreakable(run + 1);
+        }
+
+        private void assertBreakable(int run, int... expected) {
+            final int[] actual = IntStream.rangeClosed(12_240_001, 12_240_031)
+                    .filter(id -> Mockito.mockingDetails(doors.get(List.of(run, id))).getInvocations().stream()
+                            .anyMatch(call -> call.getMethod().getName().equals("setIsAttackableDoor")))
+                    .toArray();
+            assertThat(actual).containsExactly(expected);
+        }
+
+        @Test
         void nobodyElse_shouldCome_whenTheRunClosesInBetween() {
             final int run = enter();
             atGroup.put(
@@ -654,13 +665,13 @@ class SeedOfDestructionTest {
         }
 
         @Test
-        void npcs_shouldNoticeSilentMovement_butThoseOfTheThroneAndWhoFightsNobody() {
+        void npcs_shouldNoticeSilentMovement_butThoseWhoFightNobody() {
             final int run = enter();
             comeToTiat(run, leader);
 
             groups(run)
                     .forEach(group -> group(run, group)
-                            .forEach(npc -> verify(spawns, times(npc.isAttackable() && !group.equals("throne") ? 1 : 0))
+                            .forEach(npc -> verify(spawns, times(npc.isAttackable() ? 1 : 0))
                                     .noticeSilentMove(npc)));
         }
 
@@ -697,16 +708,33 @@ class SeedOfDestructionTest {
         }
 
         @Test
-        void link_shouldLeadToTheSquare_untilTheRunIsWon() {
+        void link_shouldLeadToTheSquare_whileItIsNotCleared() {
             final int run = enter();
             final Attackable device = last(run, MOVING_DEVICE);
 
             play.talk(leader, device);
+            comeToTheSquare(run);
+            verify(movements, never()).teleport(any(), any());
+            play.talk(leader, device);
             verify(movements).teleport(leader, SQUARE);
+            killAll(run, "squareMonsters");
+            play.talk(leader, device);
+            breakTheObelisk(run);
+            play.talk(leader, device);
 
+            verify(movements).teleport(any(), any());
+            assertThat(play.pagesOf(leader)).containsExactly("npcdefault.htm", "32601-2.htm", "32601-2.htm");
+        }
+
+        @Test
+        void link_shouldLeadOut_whenTheRunIsWon() {
+            final int run = enter();
+            final Attackable device = last(run, MOVING_DEVICE);
             comeToTiat(run, leader);
             win(run);
+
             play.talk(leader, device);
+
             verify(movements).teleportNear(leader, new Location(-248_717, 250_260, 4_337));
             assertIsAMember(leader);
         }
@@ -743,6 +771,22 @@ class SeedOfDestructionTest {
             assertThat(groups(run).subList(before, groups(run).size())).containsExactly("throne", "portals");
             pass(UNTIL_TIAT_APPEARS);
             assertThat(npcs(run, TIAT)).hasSize(1);
+        }
+
+        @Test
+        void throne_shouldWaitForItsStage() {
+            final int run = enter();
+            comeToTheFortress(run);
+            step(leader);
+            pass(UNTIL_TIAT_APPEARS);
+            verifyNoInteractions(film);
+            assertThat(groups(run)).doesNotContain("throne");
+
+            destroyAll(run, DEVICE_OF_THE_THRONE);
+            step(leader);
+            pass(UNTIL_TIAT_APPEARS);
+
+            assertThat(groups(run)).endsWith("throne", "portals");
         }
 
         @Test
@@ -813,22 +857,25 @@ class SeedOfDestructionTest {
             assertThat(npcs(run, WARRIORS)).hasSize(before + 105);
         }
 
-        @ParameterizedTest(name = "the first member {0}")
-        @ValueSource(strings = {"is dead", "is outside"})
-        void portal_shouldBringNobody_while(String state) {
+        @ParameterizedTest(name = "one is {0}, the other one {1}: {2} warriors")
+        @CsvSource({"dead, alive, 2", "outside, alive, 2", "alive, dead, 2", "dead, outside, 0"})
+        void portals_shouldBringWarriors_whileSomebodyLivesInside(String one, String other, int warriors) {
             final int run = enter();
             comeToTiat(run, leader);
             final int before = npcs(run, WARRIORS).size();
-            setFirstMember(run, state);
+            become(one, leader);
+            become(other, member);
 
             pass(BETWEEN_TWO_WARRIORS);
 
-            assertThat(npcs(run, WARRIORS)).hasSize(before);
+            assertThat(npcs(run, WARRIORS)).hasSize(before + warriors);
         }
 
-        private void setFirstMember(int run, String state) {
-            when(leader.isDead()).thenReturn(state.equals("is dead"));
-            stage.put(leader, state.equals("is outside") ? 0 : run);
+        private void become(String state, Player raider) {
+            when(raider.isDead()).thenReturn(state.equals("dead"));
+            if (state.equals("outside")) {
+                stage.put(raider, 0);
+            }
         }
 
         @Test
@@ -882,6 +929,18 @@ class SeedOfDestructionTest {
 
             verify(seed).countTiat();
             locks.verify(() -> Reentries.lockRunOf(tiat));
+        }
+
+        @Test
+        void death_shouldTakeNoRun_beforeTheStageOfTheThrone() {
+            final int run = enter();
+            comeToTheFortress(run);
+
+            stage.kill(leader, (Attackable) spawns.spawn(TIAT, THRONE, run));
+
+            verify(seed, never()).countTiat();
+            locks.verify(() -> Reentries.lockRunOf(any()), never());
+            verify(fortressOf(run), never()).removeNpcs();
         }
 
         @Test

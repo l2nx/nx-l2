@@ -100,10 +100,14 @@ public final class SeedOfDestruction implements Script {
     private static final Location BEFORE_THE_THRONE = new Location(-250403, 207273, -11952, 16384);
     private static final int ROOM_OF_THE_THRONE = 25253;
 
-    private static final int[] BREAKABLE_DOORS = {
+    /** Players break them on their way through the corridors. */
+    private static final int[] SHIELDS_OF_THE_CORRIDORS = {
         12240005, 12240006, 12240007, 12240008, 12240009, 12240010, 12240013, 12240014, 12240015, 12240016, 12240017,
-        12240018, 12240021, 12240022, 12240023, 12240024, 12240025, 12240026, 12240028, 12240029, 12240030
+        12240018, 12240021, 12240022, 12240023, 12240024, 12240025, 12240026
     };
+    /** And these on the way to the throne. */
+    private static final int[] GATES_OF_THE_FORTRESS = {12240028, 12240029, 12240030};
+
     private static final int[] DOORS_TO_THE_SQUARE = {12240001, 12240002};
     private static final int[] DOORS_TO_THE_CORRIDORS = {12240003, 12240004, 12240011, 12240012, 12240019, 12240020};
     private static final int DOOR_TO_THE_FORTRESS = 12240027;
@@ -251,7 +255,10 @@ public final class SeedOfDestruction implements Script {
         }
 
         raid.forEach(member -> member.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION));
-        dungeon.makeBreakable(leader, BREAKABLE_DOORS);
+        // The data leave all of these open.
+        for (int door : DOORS_TO_THE_CORRIDORS) {
+            dungeon.closeDoor(leader, door);
+        }
         dungeon.closeDoor(leader, DOOR_TO_THE_FORTRESS);
         dungeon.closeDoor(leader, DOOR_TO_THE_THRONE);
         final int reflection = leader.getInstanceId();
@@ -308,11 +315,13 @@ public final class SeedOfDestruction implements Script {
         }
     }
 
+    /** Its page has a link at these two stages only. */
     private void move(Talk talk) {
-        if (dungeon.of(talk.npc()).stage == Stage.WON) {
-            movements.teleportNear(talk.player(), app.l2nx.highfive.gracia.SeedOfDestruction.BEFORE_THE_GATE);
-        } else {
-            movements.teleport(talk.player(), PLACE_ON_THE_SQUARE);
+        switch (dungeon.of(talk.npc()).stage) {
+            case SQUARE -> movements.teleport(talk.player(), PLACE_ON_THE_SQUARE);
+            case WON ->
+                movements.teleportNear(talk.player(), app.l2nx.highfive.gracia.SeedOfDestruction.BEFORE_THE_GATE);
+            default -> greet(talk);
         }
     }
 
@@ -372,6 +381,7 @@ public final class SeedOfDestruction implements Script {
                 () -> TRAPS.forEach(trap -> spawns.layTrap(trap.npcId(), trap.place(), reflection)),
                 () -> {
                     open(obelisk, DOORS_TO_THE_CORRIDORS);
+                    dungeon.makeBreakable(obelisk, SHIELDS_OF_THE_CORRIDORS);
                     show(obelisk, NpcStringId.OBELISK_HAS_COLLAPSED_DON_T_LET_THE_ENEMIES_JUMP_AROUND_WILDLY_ANYMORE);
                 });
     }
@@ -409,6 +419,7 @@ public final class SeedOfDestruction implements Script {
                 () -> bring(reflection, "fortress"),
                 () -> {
                     open(device, DOOR_TO_THE_FORTRESS);
+                    dungeon.makeBreakable(device, GATES_OF_THE_FORTRESS);
                     show(device, NpcStringId.ENEMIES_ARE_TRYING_TO_DESTROY_THE_FORTRESS_EVERYONE_DEFEND_THE_FORTRESS);
                 });
     }
@@ -420,15 +431,19 @@ public final class SeedOfDestruction implements Script {
 
     /** The timer belongs to the run: whoever came first may have left. */
     private void approachTheThrone(Creature creature) {
-        if (!creature.isPlayer() || !dungeon.isInside(creature) || dungeon.of(creature).hasEnteredTheThrone) {
+        if (!creature.isPlayer() || !dungeon.isInside(creature)) {
+            return;
+        }
+        final Run run = dungeon.of(creature);
+        if ((run.stage != Stage.THRONE) || run.hasEnteredTheThrone) {
             return;
         }
 
-        dungeon.of(creature).hasEnteredTheThrone = true;
+        run.hasEnteredTheThrone = true;
         play(Movie.SC_BOSS_TIAT_OPENING, creature);
         final int reflection = creature.getInstanceId();
         dungeon.timers(creature).after(UNTIL_TIAT_APPEARS, () -> {
-            dungeon.spawnGroup(reflection, "throne");
+            bring(reflection, "throne");
             openPortals(reflection, "portals");
         });
     }
@@ -462,9 +477,7 @@ public final class SeedOfDestruction implements Script {
 
     private boolean isSomebodyThere(Npc portal) {
         return dungeon.members(portal).stream()
-                .findFirst()
-                .filter(first -> (first.getInstanceId() == portal.getInstanceId()) && !first.isDead())
-                .isPresent();
+                .anyMatch(member -> (member.getInstanceId() == portal.getInstanceId()) && !member.isDead());
     }
 
     /** Once, when Tiat has lost half of her health. */
@@ -499,8 +512,8 @@ public final class SeedOfDestruction implements Script {
 
     /** With the death itself: the run may be closed when the script hears of the kill. */
     private void countTiat(Npc tiat) {
-        Reentries.lockRunOf(tiat);
         if (isTheThroneOpen(tiat)) {
+            Reentries.lockRunOf(tiat);
             seed.countTiat();
         }
     }
