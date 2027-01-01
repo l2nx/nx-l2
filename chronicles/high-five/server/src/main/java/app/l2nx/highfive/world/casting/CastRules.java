@@ -142,6 +142,7 @@ public final class CastRules {
                     PARTY_NOTME,
                     CLAN,
                     PARTY_CLAN,
+                    CORPSE_CLAN,
                     SELF,
                     AREA_SUMMON,
                     AURA_CORPSE_MOB,
@@ -156,7 +157,7 @@ public final class CastRules {
         if (target == null) {
             return refuse(player);
         }
-        if (!(target instanceof Damageable) && !findsItsTargetsItself(skill.getTargetType())) {
+        if (!(target instanceof Damageable) && (skill.getTargetType() != TargetType.FLAGPOLE)) {
             return refuse(player, MessageKey.INVALID_TARGET);
         }
         if ((target instanceof Door door) && !isOpenToAttack(door, skill)) {
@@ -168,11 +169,6 @@ public final class CastRules {
             return refuse(player);
         }
         return true;
-    }
-
-    /** A corpse, whatever is selected. */
-    private static boolean findsItsTargetsItself(TargetType type) {
-        return (type == TargetType.FLAGPOLE) || (type == TargetType.CORPSE_CLAN);
     }
 
     /** Gates and walls are, while their castle or fort is under siege. */

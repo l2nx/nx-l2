@@ -48,8 +48,17 @@ final class CastTargets {
         return switch (skill.getTargetType()) {
             case AREA_SUMMON -> caster instanceof Player player ? player.getSummon() : null;
             case AURA, AURA_CORPSE_MOB, FRONT_AURA, BEHIND_AURA, GROUND, AURA_FRIENDLY -> caster;
-            case SELF, PET, SERVITOR, SUMMON, OWNER_PET, PARTY, CLAN, PARTY_CLAN, COMMAND_CHANNEL, FLAGPOLE ->
-                firstOf(targets);
+            case SELF,
+                    PET,
+                    SERVITOR,
+                    SUMMON,
+                    OWNER_PET,
+                    PARTY,
+                    CLAN,
+                    PARTY_CLAN,
+                    CORPSE_CLAN,
+                    COMMAND_CHANNEL,
+                    FLAGPOLE -> firstOf(targets);
             default -> {
                 if (targets.isEmpty()) {
                     yield null;

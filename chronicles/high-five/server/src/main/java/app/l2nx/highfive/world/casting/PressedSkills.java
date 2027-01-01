@@ -66,7 +66,13 @@ public final class PressedSkills {
         if (!CastRules.allow(player, skill, forced, standing)) {
             return false;
         }
-        player.getAI().setIntentionCast(skill, targetOf(player, skill));
+        final WorldObject target = targetOf(player, skill);
+        if (target == null) {
+            // Whatever the player is at goes on.
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+        player.getAI().setIntentionCast(skill, target);
         return true;
     }
 
