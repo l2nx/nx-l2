@@ -276,3 +276,11 @@ the sea, and there the transformation ends in mid-air instead of the answer "You
 ## Open questions
 
 None.
+
+## What the review of the delivery changed
+
+**The film of a crowd (§1.3).** For up to nine viewers the film begins at once, only for more it goes in turns. The Disciples' Necropolis shows one film after
+another and asks each second whether the first is still seen; a film that waits its turn is not seen yet, and the last one would have been lost (#965).
+
+> 🤖 Machine decision, 2027-01-01: the size of a party as the border, instead of a single viewer: Jinia's party leaves the castle 24 seconds after its film
+> has been asked for. Not validated by a human.
