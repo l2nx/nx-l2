@@ -37,6 +37,8 @@ import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.sevensigns.SealedDungeon;
+import app.l2nx.highfive.sevensigns.SealedDungeon.Answer;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.world.movement.Movements;
 import java.util.List;
@@ -47,6 +49,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * @author Charus
@@ -81,20 +84,20 @@ public final class OracleTeleport implements Script {
             outside(31998, new Location(85129, -142103, -1542)),
             outside(31169, new Location(116642, 77510, -2688)));
     private static final List<WayBack> GATE_KEEPERS = List.of(
-            inside(31494, new Location(-41572, 209731, -5087)),
-            inside(31495, new Location(-52872, -250283, -7908)),
-            inside(31496, new Location(45256, 123906, -5411)),
-            inside(31497, new Location(46192, 170290, -4981)),
-            inside(31498, new Location(111273, 174015, -5437)),
-            inside(31499, new Location(-20604, -250789, -8165)),
-            inside(31500, new Location(-21726, 77385, -5171)),
-            inside(31501, new Location(140405, 79679, -5427)),
-            inside(31502, new Location(-52366, 79097, -4741)),
-            inside(31503, new Location(118311, 132797, -4829)),
-            inside(31504, new Location(172185, -17602, -4901)),
-            inside(31505, new Location(83000, 209213, -5439)),
-            inside(31506, new Location(-19500, 13508, -4901)),
-            inside(31507, new Location(12525, -248496, -9580)));
+            necropolis(31494, new Location(-41572, 209731, -5087)),
+            catacomb(31495, new Location(-52872, -250283, -7908)),
+            necropolis(31496, new Location(45256, 123906, -5411)),
+            catacomb(31497, new Location(46192, 170290, -4981)),
+            necropolis(31498, new Location(111273, 174015, -5437)),
+            catacomb(31499, new Location(-20604, -250789, -8165)),
+            necropolis(31500, new Location(-21726, 77385, -5171)),
+            catacomb(31501, new Location(140405, 79679, -5427)),
+            necropolis(31502, new Location(-52366, 79097, -4741)),
+            necropolis(31503, new Location(118311, 132797, -4829)),
+            necropolis(31504, new Location(172185, -17602, -4901)),
+            necropolis(31505, new Location(83000, 209213, -5439)),
+            catacomb(31506, new Location(-19500, 13508, -4901)),
+            catacomb(31507, new Location(12525, -248496, -9580)));
     private static final List<WayBack> ZIGGURATS = List.of(
             outside(31095, new Location(-41561, 209225, -5087)),
             outside(31096, new Location(45242, 124466, -5413)),
@@ -104,26 +107,26 @@ public final class OracleTeleport implements Script {
             outside(31100, new Location(117760, 132794, -4831)),
             outside(31101, new Location(171792, -17609, -4901)),
             outside(31102, new Location(82564, 209207, -5439)),
-            inside(31103, new Location(-41565, 210048, -5085)),
-            inside(31104, new Location(45278, 123608, -5411)),
-            inside(31105, new Location(111510, 174013, -5437)),
-            inside(31106, new Location(-21489, 77372, -5171)),
-            inside(31107, new Location(-52016, 79103, -4739)),
-            inside(31108, new Location(118557, 132804, -4829)),
-            inside(31109, new Location(172570, -17605, -4899)),
-            inside(31110, new Location(83347, 209215, -5437)),
+            necropolis(31103, new Location(-41565, 210048, -5085)),
+            necropolis(31104, new Location(45278, 123608, -5411)),
+            necropolis(31105, new Location(111510, 174013, -5437)),
+            necropolis(31106, new Location(-21489, 77372, -5171)),
+            necropolis(31107, new Location(-52016, 79103, -4739)),
+            necropolis(31108, new Location(118557, 132804, -4829)),
+            necropolis(31109, new Location(172570, -17605, -4899)),
+            necropolis(31110, new Location(83347, 209215, -5437)),
             outside(31114, new Location(42495, 143944, -5381)),
             outside(31115, new Location(45666, 170300, -4981)),
             outside(31116, new Location(77138, 78389, -5125)),
             outside(31117, new Location(139903, 79674, -5429)),
             outside(31118, new Location(-20021, 13499, -4901)),
             outside(31119, new Location(113418, 84535, -6541)),
-            inside(31120, new Location(-52940, -250272, -7907)),
-            inside(31121, new Location(46499, 170301, -4979)),
-            inside(31122, new Location(-20280, -250785, -8163)),
-            inside(31123, new Location(140673, 79680, -5437)),
-            inside(31124, new Location(-19182, 13503, -4899)),
-            inside(31125, new Location(12837, -248483, -9579)));
+            catacomb(31120, new Location(-52940, -250272, -7907)),
+            catacomb(31121, new Location(46499, 170301, -4979)),
+            catacomb(31122, new Location(-20280, -250785, -8163)),
+            catacomb(31123, new Location(140673, 79680, -5437)),
+            catacomb(31124, new Location(-19182, 13503, -4899)),
+            catacomb(31125, new Location(12837, -248483, -9579)));
     private static final List<WayBack> WAYS_BACK = Stream.of(PRIESTS_OF_DAWN, PRIESTS_OF_DUSK, GATE_KEEPERS, ZIGGURATS)
             .flatMap(List::stream)
             .toList();
@@ -146,7 +149,12 @@ public final class OracleTeleport implements Script {
     private static final CharacterValue CAME_FROM = CharacterValue.named("OracleTeleport", "gatekeeper");
 
     @Builder(toBuilder = true)
-    private record WayBack(int npcId, Location place, boolean inside) {}
+    private record WayBack(
+            int npcId, Location place, @Nullable SealedDungeon dungeon) {
+        boolean inside() {
+            return dungeon != null;
+        }
+    }
 
     private final Items items;
     private final Movements movements;
@@ -167,12 +175,18 @@ public final class OracleTeleport implements Script {
         on.npc(idsOf(ZIGGURATS)).talk(this::nameThePrice).link("zigurratDimensional", this::leadToTheRiftForAdena);
     }
 
-    private static WayBack inside(int npcId, Location place) {
-        return WayBack.builder().npcId(npcId).place(place).inside(true).build();
+    private static WayBack necropolis(int npcId, Location place) {
+        return outside(npcId, place).toBuilder()
+                .dungeon(SealedDungeon.NECROPOLIS)
+                .build();
+    }
+
+    private static WayBack catacomb(int npcId, Location place) {
+        return outside(npcId, place).toBuilder().dungeon(SealedDungeon.CATACOMB).build();
     }
 
     private static WayBack outside(int npcId, Location place) {
-        return WayBack.builder().npcId(npcId).place(place).inside(false).build();
+        return WayBack.builder().npcId(npcId).place(place).build();
     }
 
     private static int[] idsOf(List<WayBack> npcs) {
@@ -318,13 +332,9 @@ public final class OracleTeleport implements Script {
         return false;
     }
 
-    /** The Seven Signs answer only for who counts as inside, so the mark comes first. */
+    /** Inside by the rule of the gate, as if the player came through it now. */
     private boolean mayStandAt(Player player, WayBack way) {
-        if (!way.inside()) {
-            return true;
-        }
-        SevenSignsDungeon.setInside(player, true);
-        return sevenSigns.refusalOfTheDungeon(player) == null;
+        return !way.inside() || (way.dungeon().ask(sevenSigns, player) == Answer.COME_IN);
     }
 
     private void sendBack(Player player, WayBack way) {

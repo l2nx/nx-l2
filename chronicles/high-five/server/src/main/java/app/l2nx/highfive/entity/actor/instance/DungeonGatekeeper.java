@@ -24,7 +24,6 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,6 +35,8 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.sevensigns.SealedDungeon;
+import app.l2nx.highfive.sevensigns.SealedDungeon.Answer;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -55,78 +56,10 @@ public class DungeonGatekeeper extends Npc {
 
         final StringTokenizer st = new StringTokenizer(command, " ");
         final String actualCommand = st.nextToken();
-        String filename = SevenSigns.SEVEN_SIGNS_HTML_PATH;
-        final int sealAvariceOwner = SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_AVARICE);
-        final int sealGnosisOwner = SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_GNOSIS);
-        final int playerCabal = SevenSigns.getInstance().getPlayerCabal(player.getObjectId());
-        final boolean isSealValidationPeriod = SevenSigns.getInstance().isSealValidationPeriod();
-        final int compWinner = SevenSigns.getInstance().getCabalHighestScore();
         if (actualCommand.startsWith("necro")) {
-            boolean canPort = true;
-            if (!GameSettings.SEVEN_SIGNS.get().necropolisesAlwaysOpen()) {
-                if (isSealValidationPeriod) {
-                    if ((compWinner == SevenSigns.CABAL_DAWN)
-                            && ((playerCabal != SevenSigns.CABAL_DAWN)
-                                    || (sealAvariceOwner != SevenSigns.CABAL_DAWN))) {
-                        player.tell(MessageKey.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
-                        canPort = false;
-                    } else if ((compWinner == SevenSigns.CABAL_DUSK)
-                            && ((playerCabal != SevenSigns.CABAL_DUSK)
-                                    || (sealAvariceOwner != SevenSigns.CABAL_DUSK))) {
-                        player.tell(MessageKey.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
-                        canPort = false;
-                    } else if ((compWinner == SevenSigns.CABAL_NULL) && (playerCabal != SevenSigns.CABAL_NULL)) {
-                        canPort = true;
-                    } else if (playerCabal == SevenSigns.CABAL_NULL) {
-                        canPort = false;
-                    }
-                } else {
-                    if (playerCabal == SevenSigns.CABAL_NULL) {
-                        canPort = false;
-                    }
-                }
-            }
-
-            if (!canPort) {
-                final HtmlDialog html = new HtmlDialog(getObjectId());
-                filename += "necro_no.htm";
-                html.setFile(player, filename);
-                player.showHtml(html);
-            } else {
-                lead(player, Integer.parseInt(st.nextToken()), true);
-            }
+            leadInside(player, SealedDungeon.NECROPOLIS, "necro_no.htm", st);
         } else if (actualCommand.startsWith("cata")) {
-            boolean canPort = true;
-            if (!GameSettings.SEVEN_SIGNS.get().catacombsAlwaysOpen()) {
-                if (isSealValidationPeriod) {
-                    if ((compWinner == SevenSigns.CABAL_DAWN)
-                            && ((playerCabal != SevenSigns.CABAL_DAWN) || (sealGnosisOwner != SevenSigns.CABAL_DAWN))) {
-                        player.tell(MessageKey.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
-                        canPort = false;
-                    } else if ((compWinner == SevenSigns.CABAL_DUSK)
-                            && ((playerCabal != SevenSigns.CABAL_DUSK) || (sealGnosisOwner != SevenSigns.CABAL_DUSK))) {
-                        player.tell(MessageKey.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
-                        canPort = false;
-                    } else if ((compWinner == SevenSigns.CABAL_NULL) && (playerCabal != SevenSigns.CABAL_NULL)) {
-                        canPort = true;
-                    } else if (playerCabal == SevenSigns.CABAL_NULL) {
-                        canPort = false;
-                    }
-                } else {
-                    if (playerCabal == SevenSigns.CABAL_NULL) {
-                        canPort = false;
-                    }
-                }
-            }
-
-            if (!canPort) {
-                final HtmlDialog html = new HtmlDialog(getObjectId());
-                filename += "cata_no.htm";
-                html.setFile(player, filename);
-                player.showHtml(html);
-            } else {
-                lead(player, Integer.parseInt(st.nextToken()), true);
-            }
+            leadInside(player, SealedDungeon.CATACOMB, "cata_no.htm", st);
         } else if (actualCommand.startsWith("exit")) {
             lead(player, Integer.parseInt(st.nextToken()), false);
         } else if (actualCommand.startsWith("goto")) {
@@ -134,6 +67,22 @@ public class DungeonGatekeeper extends Npc {
         } else {
             super.onBypassFeedback(player, command);
         }
+    }
+
+    private void leadInside(Player player, SealedDungeon dungeon, String refusal, StringTokenizer place) {
+        final Answer answer = dungeon.ask(SevenSigns.getInstance(), player);
+        if (answer == Answer.COME_IN) {
+            lead(player, Integer.parseInt(place.nextToken()), true);
+            return;
+        }
+        if (answer == Answer.ONLY_DAWN) {
+            player.tell(MessageKey.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
+        } else if (answer == Answer.ONLY_DUSK) {
+            player.tell(MessageKey.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
+        }
+        final HtmlDialog html = new HtmlDialog(getObjectId());
+        html.setFile(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + refusal);
+        player.showHtml(html);
     }
 
     private void lead(Player player, int value, boolean inside) {

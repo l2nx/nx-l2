@@ -19,8 +19,10 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.SystemGameClock;
 import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -33,9 +35,14 @@ import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.world.movement.Movements;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
@@ -90,6 +97,7 @@ class OracleTeleportTest {
         play = new ScriptPlay(new OracleTeleport(items, movements, sevenSigns));
         player = play.player();
         be(85, 0, true);
+        when(sevenSigns.getPlayerCabal(player.getObjectId())).thenReturn(SevenSigns.CABAL_DAWN);
         when(player.getAdena()).thenReturn(24_500L);
         when(items.take(eq(player), anyInt(), anyLong())).thenReturn(true);
     }
@@ -191,12 +199,10 @@ class OracleTeleportTest {
 
         @ParameterizedTest
         @ValueSource(ints = {RIFT_POST, FESTIVAL_GUIDE})
-        void return_shouldLeadToAPlaceOutside_whenTheDungeonRefusesThePlayer(int wayBack) {
-            when(sevenSigns.refusalOfTheDungeon(player))
-                    .thenAnswer(
-                            _ -> SevenSignsDungeon.holds(player) ? ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION : null);
+        void return_shouldLeadToAPlaceOutside_whenTheGateOfTheDungeonRefusesThePlayer(int wayBack) {
             play.click(player, GATE_KEEPER, LINK_OF_THE_GATE_KEEPERS);
             clearInvocations(movements, player);
+            when(sevenSigns.getPlayerCabal(player.getObjectId())).thenReturn(SevenSigns.CABAL_NULL);
 
             play.click(player, wayBack, "Return");
 
@@ -208,9 +214,72 @@ class OracleTeleportTest {
             assertNobodyIsRemembered();
         }
 
-        @Test
-        void return_shouldNotAskTheDungeon_whenThePlayerCameFromOutside() {
+        @ParameterizedTest(name = "the seals are judged: {0}")
+        @ValueSource(booleans = {true, false})
+        void return_shouldLeadInside_whomTheGateLetsIn_thoughALoginWouldNot(boolean validation) {
             when(sevenSigns.refusalOfTheDungeon(player)).thenReturn(ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION);
+            when(sevenSigns.isSealValidationPeriod()).thenReturn(validation);
+            when(sevenSigns.isCompResultsPeriod()).thenReturn(!validation);
+            when(sevenSigns.getCabalHighestScore()).thenReturn(SevenSigns.CABAL_NULL);
+            play.click(player, GATE_KEEPER, LINK_OF_THE_GATE_KEEPERS);
+
+            play.click(player, RIFT_POST, "Return");
+
+            assertThat(play.pagesOf(player)).endsWith("rift_back.htm");
+            assertThat(isInside()).isTrue();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("app.l2nx.highfive.scripts.ai.others.OracleTeleport.OracleTeleportTest#waysInside")
+        void return_shouldAskForTheSealOfTheDungeonThePlaceLiesIn(int npcId, String link, Location home) {
+            when(sevenSigns.isSealValidationPeriod()).thenReturn(true);
+            when(sevenSigns.getCabalHighestScore()).thenReturn(SevenSigns.CABAL_DAWN);
+
+            for (int seal : new int[] {SevenSigns.SEAL_AVARICE, SevenSigns.SEAL_GNOSIS}) {
+                when(sevenSigns.getSealOwner(anyInt())).thenReturn(SevenSigns.CABAL_DUSK);
+                when(sevenSigns.getSealOwner(seal)).thenReturn(SevenSigns.CABAL_DAWN);
+                comeThrough(npcId, link);
+
+                play.click(player, RIFT_POST, "Return");
+
+                assertThat(isInside())
+                        .as("back to %s with the seal %d", home, seal)
+                        .isEqualTo(seal == sealOfTheDungeonAt(home));
+            }
+        }
+
+        /** The gate that leads next to the place tells by the link of its page what the dungeon is. */
+        private static int sealOfTheDungeonAt(Location place) {
+            final int gate = waysIn().filter(
+                            way -> LINK_OF_THE_ZIGGURATS.equals(way.get()[1]) && !(Boolean) way.get()[3])
+                    .map(way -> (Integer) way.get()[0])
+                    .min(Comparator.comparingDouble(ziggurat -> distance(placeBehind(ziggurat), place)))
+                    .orElseThrow();
+            assertThat(distance(placeBehind(gate), place)).isLessThan(1_000);
+            final String page = pageOf(gate);
+            assertThat(page).containsPattern("_(necro|cata) 0\"");
+            return page.contains("_necro 0") ? SevenSigns.SEAL_AVARICE : SevenSigns.SEAL_GNOSIS;
+        }
+
+        private static ILocational placeBehind(int gate) {
+            return TeleporterData.getInstance().getHolder(gate, "OTHER").getLocation(0);
+        }
+
+        private static double distance(ILocational one, ILocational other) {
+            return Math.hypot(one.getX() - other.getX(), one.getY() - other.getY());
+        }
+
+        private static String pageOf(int gate) {
+            try {
+                return Files.readString(Path.of("data/html/teleporter/" + gate + ".htm"));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        @Test
+        void return_shouldNotAskTheGate_whenThePlayerCameFromOutside() {
+            when(sevenSigns.getPlayerCabal(player.getObjectId())).thenReturn(SevenSigns.CABAL_NULL);
             play.talk(player, PRIEST_OF_DAWN);
 
             play.click(player, RIFT_POST, "Return");
@@ -518,6 +587,10 @@ class OracleTeleportTest {
                         .mapToObj(priest -> Arguments.of(priest, ORACLE_OF_DAWN)),
                 IntStream.of(31085, 31086, 31087, 31088, 31089, 31090, 31091, 31693, 31695, 31998, 31169)
                         .mapToObj(priest -> Arguments.of(priest, ORACLE_OF_DUSK)));
+    }
+
+    static Stream<Arguments> waysInside() {
+        return waysIn().filter(way -> (Boolean) way.get()[3]);
     }
 
     static Stream<Arguments> waysIn() {
