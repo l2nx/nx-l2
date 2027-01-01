@@ -182,7 +182,10 @@ public class RaceManager extends Npc {
                 html.replace("Odd" + n, (odd > 0D) ? String.format(Locale.ENGLISH, "%.1f", odd) : "&$804;");
             }
 
-            html.replace("1race", MonsterRaceManager.getInstance().getRaceNumber());
+            // After the finish the number is that of the next race already, while the odds stay.
+            final int raceNumber = MonsterRaceManager.getInstance().getRaceNumber();
+            final boolean finished = MonsterRaceManager.getInstance().getCurrentRaceState() == RaceState.RACE_END;
+            html.replace("1race", finished ? raceNumber - 1 : raceNumber);
             html.replace("%objectId%", getObjectId());
             player.showHtml(html);
             player.tell(ActionCancelled.INSTANCE);

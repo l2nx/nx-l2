@@ -64,7 +64,6 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -191,16 +190,13 @@ public class MonsterRaceManager {
         private final int raceId;
 
         @Getter
-        @Setter
-        private int first;
+        private final int first;
 
         @Getter
-        @Setter
-        private int second;
+        private final int second;
 
         @Getter
-        @Setter
-        private double oddRate;
+        private final double oddRate;
 
         public HistoryInfo(int raceId, int first, int second, double oddRate) {
             this.raceId = raceId;
@@ -210,7 +206,7 @@ public class MonsterRaceManager {
         }
     }
 
-    private class Announcement implements Runnable {
+    class Announcement implements Runnable {
         public Announcement() {}
 
         @Override
@@ -300,13 +296,10 @@ public class MonsterRaceManager {
 
                     calculateOdds();
 
-                    final MessageShownBuilder msg =
-                            MessageShown.builder(MessageKey.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
-                    msg.number(raceNumber);
-                    final MessageShownBuilder msg2 = MessageShown.builder(
+                    final MessageShownBuilder msg = MessageShown.builder(
                             MessageKey.TICKETS_SALES_ARE_CLOSED_FOR_MONSTER_RACE_S1_ODDS_ARE_POSTED);
-                    msg2.number(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(msg.build(), msg2.build());
+                    msg.number(raceNumber);
+                    broadcastToAllPlayersInDerbyZone(msg.build());
                     break;
                 }
                 case 960:
@@ -358,11 +351,8 @@ public class MonsterRaceManager {
                 case 1115: {
                     currentRaceState = RaceState.RACE_END;
 
-                    final HistoryInfo info = history.get(history.size() - 1);
-                    info.setFirst(firstPlace);
-                    info.setSecond(secondPlace);
-                    info.setOddRate(odds.get(firstPlace));
-
+                    final HistoryInfo info = new HistoryInfo(raceNumber, firstPlace, secondPlace, odds.get(firstPlace));
+                    history.add(info);
                     saveHistory(info);
                     clearBets();
 
@@ -391,8 +381,6 @@ public class MonsterRaceManager {
 
     public void newRace() {
         WorldPartition.assertOwner();
-        history.add(new HistoryInfo(raceNumber, 0, 0, 0));
-
         Collections.shuffle(npcTemplates, ClockBridge.random());
 
         for (int i = 0; i < 8; i++) {
