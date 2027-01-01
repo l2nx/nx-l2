@@ -5,6 +5,7 @@
 package app.l2nx.highfive.scripts.instances.PailakaDevilsLegacy;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -17,14 +18,20 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.interfaces.IPositionable;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +55,7 @@ class PailakaDevilsLegacyTest {
     private final MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
     private final PailakaDevilsLegacy script = mock(PailakaDevilsLegacy.class, CALLS_REAL_METHODS);
     private final Player player = mock(Player.class);
+    private final Attackable lematan = mock(Attackable.class);
     private final List<Runnable> timers = new ArrayList<>();
 
     @BeforeEach
@@ -55,7 +63,6 @@ class PailakaDevilsLegacyTest {
         final Instance instance = mock(Instance.class);
         when(instance.getId()).thenReturn(RUN);
         when(instance.getTemplateId()).thenReturn(DUNGEON);
-        final Npc lematan = mock(Npc.class);
         final InstanceWorld run = new InstanceWorld();
         WorldLoopExtension.runInPass(() -> {
             run.setInstance(instance);
@@ -96,6 +103,29 @@ class PailakaDevilsLegacyTest {
 
         verify(player, never()).teleToLocation(any(ILocational.class));
         verify(player, never()).teleToLocation(any(ILocational.class), anyInt(), anyInt());
+    }
+
+    /** What was dealt to him on the ground counts for the drop and the experience. */
+    @Test
+    void lematan_shouldEndTheHateAlone_whenHeGoesOnWithTheFightOnHisShip() {
+        when(lematan.asAttackable()).thenReturn(lematan);
+        when(lematan.getVariables()).thenReturn(new NpcVariables());
+        when(lematan.getSpawn()).thenReturn(mock(Spawn.class));
+
+        WorldLoopExtension.runInPass(() -> {
+            try (MockedStatic<Quest> spawns = mockStatic(Quest.class);
+                    MockedStatic<SkillData> skills = mockStatic(SkillData.class)) {
+                skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
+                spawns.when(() -> Quest.addSpawn(
+                                anyInt(), any(IPositionable.class), anyBoolean(), anyLong(), anyBoolean(), anyInt()))
+                        .thenReturn(mock(Npc.class));
+                script.onEvent("LEMATAN_TELEPORT", lematan, null);
+            }
+        });
+
+        verify(lematan).stopHatingEverybody();
+        verify(lematan, never()).clearAggroList();
+        verify(lematan).teleToLocation(any(ILocational.class), eq(RUN), anyInt());
     }
 
     private void enterTheWater() {

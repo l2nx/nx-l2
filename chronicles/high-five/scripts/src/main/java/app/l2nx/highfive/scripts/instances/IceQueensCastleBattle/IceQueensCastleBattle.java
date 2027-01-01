@@ -635,7 +635,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                     }
                     case "LEADER_RANDOMIZE": {
                         final Attackable mob = npc.asAttackable();
-                        mob.clearAggroList();
+                        mob.stopHatingEverybody();
 
                         World.forEachVisibleObjectInRange(
                                 npc,

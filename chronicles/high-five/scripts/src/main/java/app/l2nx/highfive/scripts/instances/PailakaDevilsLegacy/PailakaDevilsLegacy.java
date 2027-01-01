@@ -185,7 +185,7 @@ public class PailakaDevilsLegacy extends InstanceScript {
                         break;
                     }
 
-                    npc.asAttackable().clearAggroList();
+                    npc.asAttackable().stopHatingEverybody();
                     npc.disableCoreAI(false);
                     npc.teleToLocation(LEMATAN_PORT, world.getInstanceId(), 0);
                     npc.getVariables().set("ON_SHIP", 1);

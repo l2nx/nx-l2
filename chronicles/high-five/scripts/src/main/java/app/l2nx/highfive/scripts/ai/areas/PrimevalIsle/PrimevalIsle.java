@@ -233,7 +233,7 @@ public class PrimevalIsle extends Script {
 
                 if (((getRandom(100) < 30) && (npc.getId() == DEINO))
                         || ((npc.getId() == ORNIT) && npc.isScriptValue(0))) {
-                    mob.clearAggroList();
+                    mob.stopHatingEverybody();
                     npc.setScriptValue(1);
                     npc.setRunning();
 
@@ -276,7 +276,7 @@ public class PrimevalIsle extends Script {
         if (npc.isScriptValue(0)) {
             npc.setScriptValue(1);
             npc.say(ChatType.NPC_GENERAL, "?");
-            npc.asAttackable().clearAggroList();
+            npc.asAttackable().stopHatingEverybody();
             // Without the player, whose logout would end the ambushes of this one.
             npc.getVariables().set("prey", player.getObjectId());
             startQuestTimer("TREX_ATTACK", 6000, npc, null);
@@ -365,7 +365,7 @@ public class PrimevalIsle extends Script {
                     && (npc.getVariables().getInt("SELFBUFF_USED") == 0)) {
                 final Attackable mob = npc.asAttackable();
                 target = mob.getMostHated();
-                mob.clearAggroList();
+                mob.stopHatingEverybody();
                 if (!npc.isSkillDisabled(selfRangeBuff1.getSkill())) {
                     npc.getVariables().set("SELFBUFF_USED", 1);
                     npc.doCast(selfRangeBuff1.getSkill());
