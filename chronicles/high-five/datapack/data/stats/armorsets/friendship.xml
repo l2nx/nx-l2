@@ -417,7 +417,7 @@
 		<shield id="21780" /> <!-- Imperial Crusader Shield of Fortune - 90-day limited period -->
 		<skill id="3006" level="1" /> <!-- Equip Set Items -->
 		<skill id="3553" level="1" /> <!-- Imperial Crusader Heavy Armor Set -->
-		<skill id="3554" level="1" /> <!-- Equipped with Shield -->
+		<shield_skill id="3554" level="1" /> <!-- Equipped with Shield -->
 		<str val="2" />
 		<dex val="-2" />
 	</set>
@@ -452,7 +452,7 @@
 		<shield id="21798" /> <!-- Dynasty Shield of Fortune - 90-day limited period -->
 		<skill id="3006" level="1" /> <!-- Equip Set Items -->
 		<skill id="3412" level="1" /> <!-- Dynasty Breastplate -->
-		<skill id="3417" level="1" /> <!-- Equipped with Shield -->
+		<shield_skill id="3417" level="1" /> <!-- Equipped with Shield -->
 		<str val="1" />
 		<con val="-1" />
 	</set>
