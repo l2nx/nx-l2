@@ -679,6 +679,26 @@ class CoreNaiaTest {
         }
 
         @Test
+        void look_shouldWaitForNoBasicSporeThatWasSlainOnItsWay() {
+            begin();
+            gather(FIRE);
+            bornOf(FIRE).forEach(CoreNaiaTest.this::slay);
+            final List<Attackable> basic = bornOf(BASIC);
+            slay(basic.getFirst());
+            arrived.addAll(basic.subList(1, 9));
+
+            pass(LOOK);
+            pass(LOOK);
+            assertThat(bornOf(EPIDOS_OF_FIRE)).isEmpty();
+            arrived.add(basic.getLast());
+            pass(LOOK);
+            pass(LOOK);
+
+            assertThat(bornOf(EPIDOS_OF_FIRE)).hasSize(1);
+            assertOver();
+        }
+
+        @Test
         void look_shouldCallEpidos_whenNoSporeIsLeft() {
             begin();
             bornOf(BASIC).forEach(CoreNaiaTest.this::slay);

@@ -337,13 +337,14 @@ public final class CoreNaia implements Script {
 
     private void look(Element slain) {
         final Challenge challenge = challenge();
-        if ((challenge.vanished >= ARRIVED_FOR_EPIDOS) || challenge.spores.isEmpty()) {
+        final List<Npc> onTheirWay = livingSpores();
+        if ((challenge.vanished >= ARRIVED_FOR_EPIDOS) || onTheirWay.isEmpty()) {
             removeTheSpores();
             spawns.spawn(slain.epidosId, slain.gathering);
             endTheChallenge();
             return;
         }
-        for (Npc spore : livingSpores()) {
+        for (Npc spore : onTheirWay) {
             if (movements.isAtHome(spore)) {
                 challenge.spores.remove(spore.getObjectId());
                 spawns.despawn(spore);
