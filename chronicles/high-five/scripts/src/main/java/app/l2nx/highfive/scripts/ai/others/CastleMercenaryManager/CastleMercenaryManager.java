@@ -57,6 +57,9 @@ public final class CastleMercenaryManager implements Script {
         35557, // Kendrew
     };
 
+    private static final int ADEN = 5;
+    private static final int RUNE = 8;
+
     /** As many as the pages link to. */
     private static final int BUY_LISTS = 6;
 
@@ -97,9 +100,9 @@ public final class CastleMercenaryManager implements Script {
 
     private void showLimit(Click click) {
         final Castle castle = click.npc().getCastle();
-        final String page = switch (castle.getName()) {
-            case "aden" -> "mercmanager-aden-limit.html";
-            case "rune" -> "mercmanager-rune-limit.html";
+        final String page = switch (castle.getResidenceId()) {
+            case ADEN -> "mercmanager-aden-limit.html";
+            case RUNE -> "mercmanager-rune-limit.html";
             default -> "mercmanager-limit.html";
         };
         click.open(page, Map.of("feud_name", String.valueOf(FIRST_FEUD_NAME + castle.getResidenceId())));
