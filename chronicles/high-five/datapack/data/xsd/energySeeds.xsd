@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:element name="list">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="seed" maxOccurs="unbounded">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="group" maxOccurs="unbounded">
+								<xs:complexType>
+									<xs:sequence>
+										<xs:element name="place" maxOccurs="unbounded">
+											<xs:complexType>
+												<xs:attribute name="x" type="xs:int" use="required" />
+												<xs:attribute name="y" type="xs:int" use="required" />
+												<xs:attribute name="z" type="xs:int" use="required" />
+												<xs:attribute name="heading" type="xs:int" />
+											</xs:complexType>
+										</xs:element>
+									</xs:sequence>
+									<xs:attribute name="npcIds" use="required">
+										<xs:simpleType>
+											<xs:restriction>
+												<xs:simpleType>
+													<xs:list itemType="xs:positiveInteger" />
+												</xs:simpleType>
+												<xs:minLength value="1" />
+											</xs:restriction>
+										</xs:simpleType>
+									</xs:attribute>
+								</xs:complexType>
+							</xs:element>
+						</xs:sequence>
+						<xs:attribute name="name" use="required">
+							<xs:simpleType>
+								<xs:restriction base="xs:string">
+									<xs:enumeration value="INFINITY" />
+									<xs:enumeration value="DESTRUCTION" />
+									<xs:enumeration value="BISTAKON" />
+									<xs:enumeration value="REPTILIKON" />
+									<xs:enumeration value="COKRAKON" />
+								</xs:restriction>
+							</xs:simpleType>
+						</xs:attribute>
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>
