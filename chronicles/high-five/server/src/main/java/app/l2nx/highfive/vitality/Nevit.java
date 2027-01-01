@@ -76,10 +76,11 @@ public class Nevit implements PlayerLifecycle {
     }
 
     public static void addPoints(Player player, int value) {
-        final int points = isBlessed(player) ? 0 : pointsOf(player) + value;
+        // There are some beside a blessing when its rest went on after they were earned.
+        final int points = pointsOf(player) + (isBlessed(player) ? 0 : value);
         final NevitSettings settings = GameSettings.NEVIT.get();
-        final boolean earned = points > settings.pointsNeeded();
-        change(player, progress -> progress.points(earned ? 0 : points));
+        final boolean earned = (points > settings.pointsNeeded()) && !isBlessed(player) && mayBeBlessed(player);
+        change(player, progress -> progress.points(earned ? 0 : Math.min(points, settings.pointsNeeded())));
         if (earned) {
             bless(player, (int) settings.blessingLasts().toSeconds());
         }
@@ -109,7 +110,9 @@ public class Nevit implements PlayerLifecycle {
 
     public static void resetHuntingTime(Player player) {
         setHuntingSeconds(player, 0);
-        showHunt(player, true);
+        // After a crash the next entry asks whether the player was away at the reset.
+        PlayTimes.seen(player);
+        showHunt(player, NEVIT_HUNT.get(player) == null);
     }
 
     @Override
@@ -171,7 +174,7 @@ public class Nevit implements PlayerLifecycle {
     }
 
     private static void bless(Player player, int seconds) {
-        if ((seconds <= 0) || !(GameSettings.NEVIT.get().blessedAnyTime() || hasHuntingTime(player))) {
+        if ((seconds <= 0) || !mayBeBlessed(player)) {
             return;
         }
         setBlessingSeconds(player, seconds);
@@ -207,9 +210,13 @@ public class Nevit implements PlayerLifecycle {
     // The hunting time of all players starts again at 06:30, with the other daily tasks.
     private static boolean wasAwayAtTheReset(Player player) {
         final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
-        final ZonedDateTime reset = now.with(LocalTime.of(6, 30));
-        return now.isAfter(reset)
-                && (PlayTimes.previousAccessOf(player) < reset.toInstant().toEpochMilli());
+        final ZonedDateTime today = now.with(LocalTime.of(6, 30));
+        final ZonedDateTime last = now.isBefore(today) ? today.minusDays(1) : today;
+        return PlayTimes.previousAccessOf(player) < last.toInstant().toEpochMilli();
+    }
+
+    private static boolean mayBeBlessed(Player player) {
+        return GameSettings.NEVIT.get().blessedAnyTime() || hasHuntingTime(player);
     }
 
     private static boolean hasHuntingTime(Player player) {
