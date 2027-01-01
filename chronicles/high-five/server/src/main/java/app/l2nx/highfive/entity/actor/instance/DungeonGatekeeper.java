@@ -93,8 +93,7 @@ public class DungeonGatekeeper extends Npc {
                 html.setFile(player, filename);
                 player.showHtml(html);
             } else {
-                doTeleport(player, Integer.parseInt(st.nextToken()));
-                SevenSignsDungeon.setInside(player, true);
+                lead(player, Integer.parseInt(st.nextToken()), true);
             }
         } else if (actualCommand.startsWith("cata")) {
             boolean canPort = true;
@@ -126,12 +125,10 @@ public class DungeonGatekeeper extends Npc {
                 html.setFile(player, filename);
                 player.showHtml(html);
             } else {
-                doTeleport(player, Integer.parseInt(st.nextToken()));
-                SevenSignsDungeon.setInside(player, true);
+                lead(player, Integer.parseInt(st.nextToken()), true);
             }
         } else if (actualCommand.startsWith("exit")) {
-            doTeleport(player, Integer.parseInt(st.nextToken()));
-            SevenSignsDungeon.setInside(player, false);
+            lead(player, Integer.parseInt(st.nextToken()), false);
         } else if (actualCommand.startsWith("goto")) {
             doTeleport(player, Integer.parseInt(st.nextToken()));
         } else {
@@ -139,15 +136,22 @@ public class DungeonGatekeeper extends Npc {
         }
     }
 
-    private void doTeleport(Player player, int value) {
+    private void lead(Player player, int value, boolean inside) {
+        if (doTeleport(player, value)) {
+            SevenSignsDungeon.setInside(player, inside);
+        }
+    }
+
+    /** @return whether the player is on the way */
+    private boolean doTeleport(Player player, int value) {
         final TeleportHolder holder = TeleporterData.getInstance().getHolder(getId(), TeleportType.OTHER.name());
-        if (holder != null) {
-            holder.doTeleport(player, this, value);
-        } else {
+        if (holder == null) {
             log.warn("No teleport destination with id:{}", value);
         }
 
+        final boolean onTheWay = (holder != null) && holder.doTeleport(player, this, value);
         player.tell(ActionCancelled.INSTANCE);
+        return onTheWay;
     }
 
     @Override

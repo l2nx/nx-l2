@@ -141,9 +141,11 @@ class TeleportHolderTest {
     }
 
     private boolean teleports(TeleportHolder list, int place) {
-        WorldLoopExtension.runInPass(() -> list.doTeleport(player, gatekeeper, place));
-        return mockingDetails(player).getInvocations().stream()
+        final boolean answer = WorldLoopExtension.<Boolean>callInPass(() -> list.doTeleport(player, gatekeeper, place));
+        final boolean arrived = mockingDetails(player).getInvocations().stream()
                 .anyMatch(call -> call.getMethod().getName().equals("teleToLocation"));
+        assertThat(answer).as("what the list answers").isEqualTo(arrived);
+        return arrived;
     }
 
     private long count(int itemId) {

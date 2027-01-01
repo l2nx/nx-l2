@@ -140,22 +140,23 @@ public class TeleportHolder {
      * @param player player being teleported
      * @param npc teleporter
      * @param locId destination
+     * @return whether the player is on the way; {@code false} when refused
      */
-    public void doTeleport(Player player, Npc npc, int locId) {
+    public boolean doTeleport(Player player, Npc npc, int locId) {
         // Check if player is dead before other checks.
         if (player.isAlikeDead()) {
-            return;
+            return false;
         }
 
         if (isNoblesse() && !Ranks.isNoble(player)) {
             log.warn("{} requested noblesse teleport without being noble!", player);
-            return;
+            return false;
         }
 
         final TeleportLocation loc = getLocation(locId);
         if (loc == null) {
             log.warn("{} requested unknown teleport location {} within list {}!", player, locId, name);
-            return;
+            return false;
         }
         final boolean duringSieges = GameSettings.TELEPORT.get().duringSieges();
 
@@ -167,7 +168,7 @@ public class TeleportHolder {
                         .getSiege()
                         .isInProgress()) {
                     player.tell(MessageKey.YOU_CANNOT_TELEPORT_TO_A_VILLAGE_THAT_IS_IN_A_SIEGE);
-                    return;
+                    return false;
                 }
             }
         }
@@ -179,13 +180,13 @@ public class TeleportHolder {
                 msg.setFile(player, "data/html/teleporter/castleteleporter-busy.htm");
                 msg.replace("%npcname%", npc.getName());
                 player.showHtml(msg);
-                return;
+                return false;
             } else if (!GameSettings.KARMA.get().usesGatekeepers() && (Karma.of(player) > 0)) {
                 player.tell(ServerText.NOT_WELCOME_HERE);
-                return;
+                return false;
             } else if (CombatFlags.isHeldBy(player)) {
                 player.tell(MessageKey.YOU_CANNOT_TELEPORT_WHILE_IN_POSSESSION_OF_A_WARD);
-                return;
+                return false;
             }
         }
 
@@ -203,10 +204,11 @@ public class TeleportHolder {
                         .text(getItemName(loc.getFeeId()))
                         .build());
             }
-            return;
+            return false;
         }
 
         player.teleToLocation(loc);
+        return true;
     }
 
     /**
