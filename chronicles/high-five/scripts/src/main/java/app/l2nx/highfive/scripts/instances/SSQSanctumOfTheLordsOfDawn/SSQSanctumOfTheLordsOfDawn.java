@@ -111,7 +111,8 @@ public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
                 }
 
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-                if (world != null) {
+                // The intruder may have left the run since the guard noticed it.
+                if ((world != null) && (player.getInstanceId() == npc.getInstanceId())) {
                     boolean teleported = false;
                     for (Npc monster : world.getParameters().getList("save_point1", Npc.class)) {
                         if ((monster != null) && (monster.getObjectId() == npc.getObjectId())) {
