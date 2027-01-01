@@ -132,6 +132,13 @@ public final class ReflectionScope<R> {
         door.broadcastStatusUpdate();
     }
 
+    /** Players and their summons may strike these doors of this reflection. */
+    public void makeBreakable(WorldObject inside, int... doorIds) {
+        for (int doorId : doorIds) {
+            doorOf(inside, doorId).setIsAttackableDoor(true);
+        }
+    }
+
     private Door doorOf(WorldObject inside, int doorId) {
         final Door door = reflectionOf(inside).getDoor(doorId);
         if (door == null) {

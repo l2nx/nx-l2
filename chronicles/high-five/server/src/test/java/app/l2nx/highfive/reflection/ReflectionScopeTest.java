@@ -116,6 +116,20 @@ class ReflectionScopeTest {
     }
 
     @Test
+    void makeBreakable_shouldLetPlayersStrikeTheseDoors_andNameOneThatIsNot() {
+        final Door first = mock(Door.class);
+        final Door second = mock(Door.class);
+        when(reflection.getDoor(DOOR)).thenReturn(first);
+        when(reflection.getDoor(DOOR + 1)).thenReturn(second);
+
+        scope.makeBreakable(inside, DOOR, DOOR + 1);
+
+        verify(first).setIsAttackableDoor(true);
+        verify(second).setIsAttackableDoor(true);
+        assertThatThrownBy(() -> scope.makeBreakable(inside, 1)).hasMessageContaining("No door 1");
+    }
+
+    @Test
     void enterTogether_shouldLeadWhoComesBack_whereTheOthersAreByNow() {
         final ReflectionScope<AtomicInteger> rooms =
                 new ReflectionScope<>(137, ScriptState.of(AtomicInteger.class, AtomicInteger::new));

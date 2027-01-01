@@ -74,6 +74,15 @@ class SpawnsTest {
     }
 
     @Test
+    void noticeSilentMove_shouldMarkTheNpc_whateverItsDataSay() {
+        final Npc npc = mock(Npc.class, RETURNS_DEEP_STUBS);
+
+        spawns.noticeSilentMove(npc);
+
+        verify(npc.asAttackable()).setSeeThroughSilentMove(true);
+    }
+
+    @Test
     void spawnOnTheGround_shouldTakeTheHeightOfTheGround() {
         final Spawns placed = spy(spawns);
         final Npc npc = mock(Npc.class);

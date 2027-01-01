@@ -188,6 +188,11 @@ public class Spawns {
         Monsters.needed(npc, npc.asAttackable()).setIsRaidMinion(true);
     }
 
+    /** It notices who moves silently, whatever its data say. */
+    public void noticeSilentMove(Npc npc) {
+        Monsters.needed(npc, npc.asAttackable()).setSeeThroughSilentMove(true);
+    }
+
     /** They vanish without a death, and none returns to this leader before it appears again. */
     public void dismissMinions(Npc leader) {
         Monsters.needed(leader, leader.asMonster()).getMinionList().onMasterDie(true);
