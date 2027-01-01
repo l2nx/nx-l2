@@ -283,6 +283,27 @@ public class SiegeZone extends ZoneType {
         this.siege = siege;
     }
 
+    /** A territory war can take it while the siege of the fort ends. */
+    public boolean isTakenByAnother(Siegable siege) {
+        WorldPartition.assertOwner();
+        return (this.siege != null) && (this.siege != siege);
+    }
+
+    /** Who has stayed inside from one siege to the next still gains the fame of the former. */
+    public void renewFame() {
+        WorldPartition.assertOwner();
+        try (Snapshot<Player> inside = ScratchBuffers.empty()) {
+            collectPlayersInside(inside);
+            for (Player player : inside) {
+                MassWork.run(Kind.CROWD, () -> {
+                    if (isCharacterInZone(player)) {
+                        SiegeSides.sideChanged(player);
+                    }
+                });
+            }
+        }
+    }
+
     public void banishForeigners(int owningClanId) {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {

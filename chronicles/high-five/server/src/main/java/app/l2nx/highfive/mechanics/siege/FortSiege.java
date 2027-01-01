@@ -212,9 +212,14 @@ public class FortSiege implements Siegable {
 
     private void finish() {
         ending = false;
-        fort.getZone().setActive(false);
-        fort.getZone().updateZoneStatusForCharactersInside();
-        fort.getZone().setSiegeInstance(null);
+        final SiegeZone zone = fort.getZone();
+        if (zone.isTakenByAnother(this)) {
+            zone.renewFame();
+        } else {
+            zone.setActive(false);
+            zone.updateZoneStatusForCharactersInside();
+            zone.setSiegeInstance(null);
+        }
 
         // One move: a date without the end of the old registrations would begin their siege again.
         WorldPartition.writeBehind().move(() -> {
