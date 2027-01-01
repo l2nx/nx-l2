@@ -220,8 +220,6 @@ public class BlockCheckerManager {
         }
 
         private void setUpPlayers() {
-            HandysBlockCheckerManager.getInstance().setArenaBeingUsed(arena);
-
             redPoints = spawns.size() / 2;
             bluePoints = spawns.size() / 2;
             final Points initialPoints = new Points(300, bluePoints, redPoints);
@@ -279,6 +277,12 @@ public class BlockCheckerManager {
         public void run() {
             if (arena == -1) {
                 log.error("Could not set up the arena Id for the Block Checker event, cancelling event...");
+                return;
+            }
+
+            // Whoever was the last of a team may have left since the vote.
+            if ((holder.getRedTeamSize() == 0) || (holder.getBlueTeamSize() == 0)) {
+                HandysBlockCheckerManager.getInstance().setArenaFree(arena);
                 return;
             }
 

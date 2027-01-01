@@ -21,10 +21,12 @@ import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Left;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.ReadyAsked;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.StartsIn;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.Teams;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.trade.OfflineTradeStarted;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -38,7 +40,9 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -54,13 +58,6 @@ class BlockCheckerTest {
             leave(() -> BlockChecker.enter(player, 0));
 
             verify(manager).onDisconnect(player);
-        }
-
-        @Test
-        void leaving_shouldDoNothing_whenThePlayerIsNotPlaying() {
-            leave(() -> {});
-
-            verify(manager, never()).onDisconnect(player);
         }
 
         private void leave(Runnable before) {
@@ -96,6 +93,7 @@ class BlockCheckerTest {
             settings.close();
             WorldLoopExtension.runInPass(() -> {
                 HandysBlockCheckerManager.getInstance().setArenaFree(ARENA);
+                HandysBlockCheckerManager.getInstance().removePenalty(player.getObjectId());
                 blockChecker.openArenas();
             });
         }
@@ -167,6 +165,60 @@ class BlockCheckerTest {
                     .hasSize(red + blue + 1)
                     .contains(player)
                     .allSatisfy(each -> assertThat(seenBy(each)).isEqualTo(questionIf(asked)));
+        }
+
+        @Test
+        void leaving_shouldTakeWhoWaitsOffTheList_withTheVote() {
+            wait(1, 1);
+            final int votes = WorldLoopExtension.callInPass(() -> {
+                final HandysBlockCheckerManager arenas = HandysBlockCheckerManager.getInstance();
+                arenas.getHolder(ARENA).addPlayer(player, RED);
+                arenas.vote(player, ARENA);
+
+                blockChecker.leaving(player);
+
+                return arenas.votes(ARENA);
+            });
+
+            assertThat(votes).isZero();
+            assertThat(inArena(ArenaParticipantsHolder::getAllPlayers)).containsExactlyElementsOf(waiting);
+            assertThat(waiting)
+                    .allSatisfy(each -> assertThat(((RecordingPort) each.getPort()).events())
+                            .contains(new Left(player.getObjectId(), true)));
+        }
+
+        @Test
+        void leaving_shouldChangeNoList_whenThePlayerIsOnNone() {
+            wait(1, 1);
+
+            WorldLoopExtension.runInPass(() -> blockChecker.leaving(player));
+
+            assertThat(inArena(ArenaParticipantsHolder::getAllPlayers)).containsExactlyElementsOf(waiting);
+            assertThat(waiting)
+                    .allSatisfy(each -> assertThat(((RecordingPort) each.getPort()).events())
+                            .isEmpty());
+        }
+
+        @ParameterizedTest(name = "plays already: {0}")
+        @ValueSource(booleans = {false, true})
+        void offlineTrade_shouldTakeThePlayerOffTheList_butNotOutOfAMatch(boolean plays) {
+            wait(1, 1);
+
+            try (AnnotationConfigApplicationContext events =
+                    new AnnotationConfigApplicationContext(BlockChecker.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    HandysBlockCheckerManager.getInstance().getHolder(ARENA).addPlayer(player, RED);
+                    if (plays) {
+                        BlockChecker.enter(player, ARENA);
+                    }
+
+                    events.publishEvent(new OfflineTradeStarted(player));
+                });
+            }
+
+            assertThat(inArena(ArenaParticipantsHolder::getAllPlayers).contains(player))
+                    .isEqualTo(plays);
+            assertThat(inArena(ArenaParticipantsHolder::getAllPlayers)).containsAll(waiting);
         }
 
         private List<Object> questionIf(boolean asked) {

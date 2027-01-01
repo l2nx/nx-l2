@@ -82,26 +82,33 @@ public class HandysBlockCheckerManager {
     /** A participant votes once to start the match. */
     public void vote(Player player, int arena) {
         WorldPartition.assertOwner();
-        final ArenaParticipantsHolder holder = arenaPlayers[arena];
         if (arenaIsBeingUsed(arena)) {
             return;
         }
 
         arenaVotes[arena].add(player.getObjectId());
+        beginByMajority(arena);
+    }
 
-        if ((arenaVotes[arena].size() > (holder.getAllPlayers().size() / 2))
-                && !holder.getEvent().isStarted()) {
-            clearArenaVotes(arena);
-            if ((holder.getBlueTeamSize() == 0) || (holder.getRedTeamSize() == 0)) {
-                return;
-            }
-
-            if (GameSettings.BLOCK_CHECKER.get().fair()) {
-                holder.checkAndShuffle();
-            }
-
-            WorldPartition.loop().execute(holder.getEvent().new StartEvent());
+    /** More than a half of those who wait start the match. Without one of the teams it does not begin, and all vote anew. */
+    private void beginByMajority(int arena) {
+        final ArenaParticipantsHolder holder = arenaPlayers[arena];
+        if (arenaVotes[arena].size() <= (holder.getAllPlayers().size() / 2)) {
+            return;
         }
+
+        clearArenaVotes(arena);
+        if ((holder.getBlueTeamSize() == 0) || (holder.getRedTeamSize() == 0)) {
+            return;
+        }
+
+        if (GameSettings.BLOCK_CHECKER.get().fair()) {
+            holder.checkAndShuffle();
+        }
+
+        WorldPartition.loop().execute(holder.getEvent().new StartEvent());
+        // From now on, not from the start itself: until then another majority would begin a second match.
+        setArenaBeingUsed(arena);
     }
 
     public void clearArenaVotes(int arena) {
@@ -173,6 +180,17 @@ public class HandysBlockCheckerManager {
         return true;
     }
 
+    /** Takes the player off every list it waits on. */
+    public void stopWaiting(Player player) {
+        WorldPartition.assertOwner();
+        for (int arena = 0; arena < arenaPlayers.length; arena++) {
+            if (isParticipant(player, arena)) {
+                removePlayer(player, arena, arenaPlayers[arena].getPlayerTeam(player));
+            }
+        }
+    }
+
+    /** Without one of its teams a match ends; a list that still waits only gets shorter. */
     public void removePlayer(Player player, int arenaId, int team) {
         WorldPartition.assertOwner();
         final ArenaParticipantsHolder holder = arenaPlayers[arenaId];
@@ -183,8 +201,13 @@ public class HandysBlockCheckerManager {
         holder.tell(new Left(player.getObjectId(), isRed));
 
         final int teamSize = isRed ? holder.getRedTeamSize() : holder.getBlueTeamSize();
-        if (teamSize == 0) {
+        if ((teamSize == 0) && holder.getEvent().isStarted()) {
             holder.getEvent().endEventAbnormally();
+        }
+
+        // The votes that remain can be a majority of the shorter list.
+        if (!arenaIsBeingUsed(arenaId)) {
+            beginByMajority(arenaId);
         }
 
         registrationPenalty.add(player.getObjectId());

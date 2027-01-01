@@ -30,6 +30,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.ReadyAsked;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.StartsIn;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.Teams;
+import app.l2nx.highfive.trade.OfflineTradeStarted;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /** A player on a waiting list of Handy's Block Checker is not playing yet: {@link #isPlaying} is false for them. */
@@ -87,10 +89,21 @@ public class BlockChecker implements PlayerLifecycle {
         return BLOCK_CHECKER_SEAT.require(player).arena();
     }
 
+    /** Who plays already stays in the match until it ends. */
+    @EventListener
+    void on(OfflineTradeStarted started) {
+        if (!isPlaying(started.player())) {
+            HandysBlockCheckerManager.getInstance().stopWaiting(started.player());
+        }
+    }
+
     @Override
     public void leaving(Player player) {
+        final HandysBlockCheckerManager arenas = HandysBlockCheckerManager.getInstance();
         if (isPlaying(player)) {
-            HandysBlockCheckerManager.getInstance().onDisconnect(player);
+            arenas.onDisconnect(player);
+        } else {
+            arenas.stopWaiting(player);
         }
     }
 

@@ -9,8 +9,10 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -27,6 +29,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -56,6 +60,29 @@ class BlockCheckerManagerTest {
 
     private static long coinsOf(Player player) {
         return WorldLoopExtension.callInPass(() -> player.getInventory().getInventoryItemCount(COIN, -1));
+    }
+
+    @Nested
+    class StartEvent {
+        @ParameterizedTest(name = "red {0}, blue {1}")
+        @CsvSource({"0, 2", "2, 0"})
+        void run_shouldBeginNothing_andFreeTheArena_whenATeamIsEmpty(int red, int blue) {
+            when(holder.getRedTeamSize()).thenReturn(red);
+            when(holder.getBlueTeamSize()).thenReturn(blue);
+            final HandysBlockCheckerManager arenas = mock(HandysBlockCheckerManager.class);
+            final BlockCheckerManager event =
+                    WorldLoopExtension.callInPass(() -> new BlockCheckerManager(holder, ARENA));
+
+            try (MockedStatic<HandysBlockCheckerManager> bridge = mockStatic(HandysBlockCheckerManager.class);
+                    MockedStatic<SkillData> skills = mockStatic(SkillData.class)) {
+                bridge.when(HandysBlockCheckerManager::getInstance).thenReturn(arenas);
+                skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
+                WorldLoopExtension.runInPass(() -> event.new StartEvent().run());
+            }
+
+            verify(arenas).setArenaFree(ARENA);
+            assertThat(WorldLoopExtension.callInPass(event::isStarted)).isFalse();
+        }
     }
 
     @Nested
