@@ -41,10 +41,14 @@ import app.l2nx.highfive.skill.Skills;
 import java.awt.Rectangle;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
@@ -391,10 +395,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
             ScriptManager.getInstance().getScript(QUEST).newQuestState(player).startQuest();
         }
 
-        private static void ask(RecordedFight fight) {
-            ScriptManager.getInstance()
-                    .getScript("HallOfErosionAttack")
-                    .onTalk(new Npc(NpcData.getInstance().getTemplate(MOUTH_OF_EKIMUS)), leader(fight));
+        private void ask(RecordedFight fight) {
+            talk("HallOfErosionAttack", new Npc(NpcData.getInstance().getTemplate(MOUTH_OF_EKIMUS)), leader(fight));
             arrive(fight);
         }
 
@@ -669,12 +671,11 @@ abstract class GraciaScenes extends HighFiveServerTest {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final int[] run = new int[1];
                 fight.act(() -> {
-                    final Quest script = ScriptManager.getInstance().getScript(name);
                     final Player player = fight.player("player", PlayerClass.WARRIOR, 0);
                     player.setAccessLevel(100);
                     player.setInvul(true);
                     player.setInvisible(true);
-                    script.onTalk(new Npc(NpcData.getInstance().getTemplate(gatekeeper)), player);
+                    askOldOrNew(name, new Npc(NpcData.getInstance().getTemplate(gatekeeper)), player);
                     run[0] = player.getInstanceId();
                     player.teleToLocation(x, y, z);
                     player.onTeleported();
@@ -701,6 +702,15 @@ abstract class GraciaScenes extends HighFiveServerTest {
             }));
 
             assertThat(lostAfter[0]).isBetween(earliest, latest);
+        }
+
+        private void askOldOrNew(String script, Npc npc, Player player) {
+            final Quest old = ScriptManager.getInstance().getScript(script);
+            if (old != null) {
+                old.onTalk(npc, player);
+                return;
+            }
+            talk(script, npc, player);
         }
 
         @Test
@@ -776,6 +786,209 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 fight.act(walker[0]::deleteMe);
             }));
             return aside[0];
+        }
+    }
+
+    /** Each of the four halls once: who stands there, and who comes later. */
+    @Nested
+    @Order(3)
+    class HallsOfTheSeedOfInfinity {
+        private static final int MOUTH_OF_EKIMUS = 32_537;
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        private static final int TUMOR_OF_A_ROOM = 18_704;
+        private static final int DESTROYED_TUMOR_OF_A_ROOM = 32_531;
+        private static final List<Map<Integer, Long>> ROOMS = List.of(
+                Map.of(22_509, 3L, 22_510, 2L, TUMOR_OF_A_ROOM, 1L),
+                Map.of(22_509, 1L, 22_510, 3L, 22_511, 2L, TUMOR_OF_A_ROOM, 1L),
+                Map.of(22_509, 1L, 22_510, 2L, 22_511, 2L, 22_512, 3L, TUMOR_OF_A_ROOM, 1L),
+                Map.of(22_511, 2L, 22_512, 2L, 22_513, 2L, 22_514, 3L, TUMOR_OF_A_ROOM, 1L),
+                Map.of(22_512, 3L, 22_513, 2L, 22_514, 3L, 22_515, 2L, TUMOR_OF_A_ROOM, 1L));
+        private static final int KLODEKUS = 25_665;
+        private static final int KLANIKUS = 25_666;
+        private static final int TEPIOS = 32_530;
+        private static final int FIRST_CHEST = 13_777;
+
+        private static final Map<Integer, Long> UNDEAD =
+                Map.of(22_516, 10L, 22_520, 10L, 22_522, 8L, 22_524, 6L, 22_526, 12L, 22_532, 11L);
+        private static final int TUMOR = 18_708;
+        private static final int DESTROYED_TUMOR = 32_535;
+        private static final int WARD = 18_668;
+        private static final int SYMBOL_OF_COHEMENES = 18_780;
+        private static final int COFFIN_AFTER_A_TUMOR = 18_710;
+        private static final int COFFIN_BEFORE_A_TUMOR = 18_709;
+        private static final int COFFIN_OF_THE_HALL = 18_711;
+        private static final int WARD_OF_THE_DEFENCE = 18_667;
+        private static final int SEED_OF_LIFE = 32_541;
+        private static final int COHEMENES = 25_634;
+        private static final int RAVENOUS_SOUL_DEVOURER = 25_636;
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({
+            "attack, 115, Q00694_BreakThroughTheHallOfSuffering",
+            "defence, 116, Q00695_DefendTheHallOfSuffering"
+        })
+        void party_shouldClearTheHallOfSuffering_andBringDownBothTwins(String side, int template, String quest) {
+            final Consumer<RecordedFight> enter = fight -> {
+                final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                final Player mate = fight.player("mate", PlayerClass.WARLORD, 80, 0);
+                hero.setParty(new Party(hero, PartyDistributionType.FINDERS_KEEPERS));
+                mate.joinParty(hero.getParty());
+                for (Player player : List.of(hero, mate)) {
+                    ScriptManager.getInstance()
+                            .getScript(quest)
+                            .newQuestState(player)
+                            .startQuest();
+                }
+                click("HallOfSuffering", side, mouthOfEkimus(), hero);
+                mate.onTeleported();
+            };
+            inTheHall(template, enter, (fight, run) -> {
+                fight.require(
+                        "the mate is there too",
+                        () -> fight.<Player>creature("mate").getInstanceId() == run.getInstanceId());
+                for (int room = 0; room < ROOMS.size(); room++) {
+                    final Map<Integer, Long> expected = new HashMap<>(ROOMS.get(room));
+                    if (room > 0) {
+                        expected.put(DESTROYED_TUMOR_OF_A_ROOM, (long) room);
+                    }
+                    requireInside(fight, run, expected);
+                    fight.act(() -> run.getAliveNpcs(Monster.class).forEach(npc -> strikeDown(fight, npc)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                }
+                requireInside(
+                        fight, run, Map.of(KLODEKUS, 1L, KLANIKUS, 1L, DESTROYED_TUMOR_OF_A_ROOM, (long) ROOMS.size()));
+
+                bringDownTheTwins(fight, run);
+                fight.act(() -> talk(quest, run.getNpc(TEPIOS), hero(fight)));
+                fight.require(
+                        "each has the chest of a fast run",
+                        () -> Stream.of("hero", "mate")
+                                .map(fight::<Player>creature)
+                                .allMatch(player -> player.getInventory().getInventoryItemCount(FIRST_CHEST, -1) == 1));
+            });
+        }
+
+        private static void bringDownTheTwins(RecordedFight fight, InstanceWorld run) {
+            fight.act(() -> {
+                hero(fight).teleToLocation(run.getNpc(KLODEKUS).getLocation(), run.getInstanceId(), 0);
+                hero(fight).onTeleported();
+                run.getNpcs(KLODEKUS, KLANIKUS).forEach(twin -> twin.reduceCurrentHp(1, hero(fight), null));
+            });
+            fight.play(Duration.ofSeconds(1));
+            fight.act(() -> strikeDown(fight, run.getNpc(KLODEKUS)));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
+            fight.require("one twin lies there", () -> run.getNpc(KLODEKUS).isDead());
+            fight.play(Duration.ofSeconds(20));
+            fight.require("and gets up", () -> !run.getNpc(KLODEKUS).isDead());
+            fight.require("nobody has won yet", () -> run.getNpc(TEPIOS) == null);
+
+            // The other one is spared for a while, and a minute after the first blow guards would come.
+            fight.play(Duration.ofSeconds(23));
+            fight.act(() -> strikeDown(fight, run.getNpc(KLANIKUS)));
+            fight.play(Duration.ofSeconds(1));
+            fight.require("the other falls", () -> run.getNpc(KLANIKUS).isDead());
+            fight.act(() -> strikeDown(fight, run.getNpc(KLODEKUS)));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
+            requireInside(fight, run, Map.of(TEPIOS, 1L, DESTROYED_TUMOR_OF_A_ROOM, (long) ROOMS.size()));
+        }
+
+        @Test
+        void hallOfErosion_shouldHoldTumorsAndCohemenes_whenItIsAttacked() {
+            inTheHall(119, enterHallOfErosion("HallOfErosionAttack"), (fight, run) -> {
+                requireInside(fight, run, with(UNDEAD, Map.of(SYMBOL_OF_COHEMENES, 4L, WARD, 12L, TUMOR, 4L)));
+                fight.act(() -> run.getAliveNpcs(TUMOR).forEach(tumor -> strikeDown(fight, tumor)));
+                fight.play(Duration.ofSeconds(30));
+                requireInside(
+                        fight,
+                        run,
+                        with(
+                                UNDEAD,
+                                Map.of(
+                                        SYMBOL_OF_COHEMENES,
+                                        4L,
+                                        WARD,
+                                        12L,
+                                        DESTROYED_TUMOR,
+                                        4L,
+                                        COFFIN_AFTER_A_TUMOR,
+                                        16L,
+                                        COHEMENES,
+                                        1L)));
+            });
+        }
+
+        @Test
+        void hallOfErosion_shouldHoldSeedsAndTumors_whenItIsDefended() {
+            inTheHall(120, enterHallOfErosion("HallOfErosionDefence"), (fight, run) -> {
+                final Map<Integer, Long> always = with(
+                        UNDEAD, Map.of(WARD_OF_THE_DEFENCE, 3L, WARD, 4L, COFFIN_OF_THE_HALL, 5L, SEED_OF_LIFE, 4L));
+                requireInside(fight, run, with(always, Map.of(DESTROYED_TUMOR, 4L)));
+                fight.play(Duration.ofSeconds(2));
+                requireInside(fight, run, with(always, Map.of(DESTROYED_TUMOR, 4L, COFFIN_BEFORE_A_TUMOR, 16L)));
+                fight.play(Duration.ofMinutes(3));
+                requireInside(fight, run, with(always, Map.of(TUMOR, 4L)));
+                fight.act(() -> run.getAliveNpcs(TUMOR).forEach(tumor -> strikeDown(fight, tumor)));
+                fight.play(UNTIL_A_DEATH_IS_TOLD);
+                requireInside(fight, run, with(always, Map.of(DESTROYED_TUMOR, 4L, RAVENOUS_SOUL_DEVOURER, 1L)));
+            });
+        }
+
+        /** As a game master, who needs no channel, and whom nobody sees. */
+        private Consumer<RecordedFight> enterHallOfErosion(String script) {
+            return fight -> {
+                final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                hero.setAccessLevel(100);
+                hero.setInvisible(true);
+                talk(script, mouthOfEkimus(), hero);
+            };
+        }
+
+        private void inTheHall(
+                int template, Consumer<RecordedFight> enter, BiConsumer<RecordedFight, InstanceWorld> visit) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    enter.accept(fight);
+                    hero(fight).setInvul(true);
+                    hero(fight).onTeleported();
+                    run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                });
+                try {
+                    fight.require("the hall is open", () -> run[0].getTemplateId() == template);
+                    visit.accept(fight, run[0]);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        Stream.of("hero", "mate")
+                                .map(fight::<Player>creature)
+                                .filter(Objects::nonNull)
+                                .forEach(HighFiveServerTest::forget);
+                    });
+                }
+            }));
+        }
+
+        private static Npc mouthOfEkimus() {
+            return new Npc(NpcData.getInstance().getTemplate(MOUTH_OF_EKIMUS));
+        }
+
+        private static void strikeDown(RecordedFight fight, Npc npc) {
+            npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null);
+        }
+
+        private static Map<Integer, Long> with(Map<Integer, Long> some, Map<Integer, Long> others) {
+            final Map<Integer, Long> all = new HashMap<>(some);
+            all.putAll(others);
+            return all;
+        }
+
+        /** So many of each kind live there, and nobody else. */
+        private static void requireInside(RecordedFight fight, InstanceWorld run, Map<Integer, Long> expected) {
+            fight.act(() -> assertThat(run.getAliveNpcs().stream()
+                            .filter(Npc::isSpawned)
+                            .collect(Collectors.groupingBy(Npc::getId, Collectors.counting())))
+                    .containsExactlyInAnyOrderEntriesOf(expected));
         }
     }
 
