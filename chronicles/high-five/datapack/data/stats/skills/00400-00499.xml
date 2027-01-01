@@ -710,7 +710,7 @@
 		<!-- Level 230 (+30 Chance): Provokes nearby enemies to attack, then immobilizes them for 10 seconds. Enchant Chance: Increases the success rate. -->
 		<table name="#effectPoints">-1098 -1163 -1221 -1270 -1309</table>
 		<table name="#magicLevel">58 62 66 70 74</table>
-		<table name="#mpConsume">40 43 46 59 51</table>
+		<table name="#mpConsume">40 43 46 49 51</table>
 		<table name="#ench1EffectPoints">-1396 -1484 -1572 -1660 -1748 -1836 -1923 -2011 -2099 -2187 -2275 -2363 -2450 -2538 -2626 -2714 -2802 -2890 -2977 -3065 -3153 -3241 -3329 -3417 -3505 -3592 -3680 -3768 -3856 -3944</table>
 		<table name="#ench2ActivateRates">40 41 42 42 43 44 44 45 46 46 47 48 48 49 50 50 51 52 52 53 54 54 55 56 56 57 58 58 59 60</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
@@ -1166,8 +1166,8 @@
 		<table name="#debuff">0.9 0.9 0.9 0.85 0.85 0.8 0.8 0.75 0.75 0.7</table>
 		<table name="#effectPoints">-523 -549 -566 -582 -597 -611 -624 -635 -646 -655</table>
 		<table name="#magicLevel">55 58 60 62 64 66 68 70 72 74</table>
-		<table name="#mpConsume">78 84 87 90 93 96 99 102 105 107</table>
-		<table name="#power">229 262 284 308 332 357 382 407 432 457</table>
+		<table name="#mpConsume">39 42 44 45 47 48 50 51 53 54</table>
+		<table name="#power">687 784 852 923 995 1069 1144 1220 1295 1370</table>
 		<icon>icon.skill0407</icon>
 		<operateType>A2</operateType>
 		<targetType>AURA</targetType>
@@ -1180,7 +1180,7 @@
 		<baseCritRate>10</baseCritRate>
 		<basicProperty>MEN</basicProperty>
 		<effectPoint>#effectPoints</effectPoint>
-		<hitTime>3000</hitTime>
+		<hitTime>1500</hitTime>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>#magicLevel</magicLevel>
@@ -2005,7 +2005,7 @@
 		<table name="#accCombat">1 1 2 2 2 3 3 3</table>
 		<table name="#effectPoints">566 582 597 611 624 635 646 655</table>
 		<table name="#magicLevel">60 62 64 66 68 70 72 74</table>
-		<table name="#mpConsume">28 29 30 31 32 33 34 35</table>
+		<table name="#mpConsume">28 29 30 31 32 33 34 34</table>
 		<table name="#pAtk">124 134 155 155 166 177 188 199</table>
 		<table name="#ench1pAtk">211 213 214 216 217 219 220 221 223 224 226 227 229 230 231 233 234 236 237 239 240 242 243 244 246 247 249 250 252 253</table>
 		<icon>icon.skill0414</icon>
@@ -2673,7 +2673,7 @@
 		<!-- Level 229 (+29 Cost): Increases Resistance to Stun attacks by 15 and Resistance to Sleep attacks by 30. Continuously consumes MP proportionately to the user's level. Enchant Cost: Decreases maintaining MP. -->
 		<!-- Level 230 (+30 Cost): Increases Resistance to Stun attacks by 15 and Resistance to Sleep attacks by 30. Continuously consumes MP proportionately to the user's level. Enchant Cost: Decreases maintaining MP. -->
 		<table name="#magicLevel">58 66 74</table>
-		<table name="#mpConsume">13 14 15</table>
+		<table name="#mpConsume">11 13 14</table>
 		<table name="#trait_shock">5 10 15</table>
 		<table name="#trait_sleep">10 20 30</table>
 		<table name="#ench1Trait_shock">16 16 16 17 17 17 18 18 18 19 19 19 19 20 20 20 21 21 21 22 22 22 22 23 23 23 24 24 24 25</table>
@@ -6379,10 +6379,10 @@
 		<table name="#effectRange">600 600 600 600 600 600 600 600 600 600 700 700 700 700 700 700 700 700 700 700 800 800 800 800 800 800 800 800</table>
 		<table name="#magicLevel">47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74</table>
 		<table name="#mpInitialConsume">46 47 48 50 50 51 52 53 55 56 57 58 60 61 61 62 63 65 66 67 68 69 70 71 72 73 74 75</table>
-		<table name="#power">742 782 823 866 910 955 1002 1050 1100 1150 1202 1255 1309 1364 1420 1476 1531 1592 1651 1710 1770 1830 1891 1951 2012 2072 2132 2192</table>
+		<table name="#power">742 782 823 866 910 955 1002 1050 1100 1150 1202 1255 1309 1364 1420 1476 1534 1592 1651 1710 1770 1830 1891 1951 2012 2072 2132 2192</table>
 		<table name="#ench1Power">2212 2231 2251 2271 2291 2310 2330 2350 2370 2389 2409 2429 2449 2468 2488 2508 2528 2547 2567 2587 2607 2626 2646 2666 2686 2705 2725 2745 2765 2784</table>
 		<table name="#ench2mpInitialConsume">73 72 71 69 68 67 66 64 63 62 61 59 58 57 56 54 53 52 50 49 48 47 45 44 43 42 40 39 38 37</table>
-		<table name="#ench2Power">2196 2200 2204 2209 2213 2217 2222 2226 2230 2234 2239 2243 2247 2252 2256 2260 2265 2269 2273 2277 2282 2286 2290 2295 2299 2303 2308 2312 2316 2320</table>
+		<table name="#ench2Power">2195 2199 2203 2208 2212 2216 2221 2225 2229 2233 2238 2242 2246 2251 2255 2259 2264 2268 2272 2276 2281 2285 2289 2294 2298 2302 2307 2311 2315 2319</table>
 		<table name="#enchDuel">2230 2268 2306 2345 2383 2421 2460 2498 2536 2575 2613 2651 2689 2728 2766 2804 2843 2881 2919 2958 2996 3034 3072 3111 3149 3187 3226 3264 3302 3341</table>
 		<table name="#enchElementPower">1 3 5 6 8 10 11 13 15 16 18 20 21 23 25 26 28 30 31 33 35 36 38 40 41 43 45 46 48 50</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>

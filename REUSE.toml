@@ -42,6 +42,13 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 L2NX contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Read by the test of the numbers of the skills, one skill a line.
+[[annotations]]
+path = ["**/src/test/resources/skill-window.txt", "**/src/test/resources/player-skills.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 L2NX contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Written and read by the tests of stats and of skill targets, one case a line.
 [[annotations]]
 path = ["**/src/test/resources/stats-golden.txt", "**/src/test/resources/targets-golden.txt", "**/src/test/resources/damage-cases.txt", "**/src/test/resources/door-cases.txt", "**/src/test/resources/cast-refusals.txt"]

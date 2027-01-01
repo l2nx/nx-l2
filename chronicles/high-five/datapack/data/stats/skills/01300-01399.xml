@@ -117,8 +117,8 @@
 		<table name="#mpConsume">46 52</table>
 		<table name="#mpInitialConsume">12 13</table>
 		<table name="#ench1AbnormalTimes">1240 1280 1320 1360 1400 1440 1480 1520 1560 1600 1640 1680 1720 1760 1800 1840 1880 1920 1960 2000 2040 2080 2120 2160 2200 2240 2280 2320 2360 2400</table>
-		<table name="#ench2MpConsume">51 50 49 48 47 46 45 45 44 43 42 41 40 39 39 38 37 36 35 34 33 32 32 31 31 30 29 28 27 26</table>
-		<table name="#ench2mpInitialConsume">12 12 12 12 11 11 11 11 11 10 10 10 10 9 9 9 9 9 8 8 8 8 8 7 7 7 7 7 6 6</table>
+		<table name="#ench2MpConsume">51 50 49 48 47 46 45 45 44 43 42 41 40 39 39 38 37 36 35 34 33 32 32 31 30 29 29 27 26 26</table>
+		<table name="#ench2mpInitialConsume">12 12 12 12 11 11 11 11 11 10 10 10 10 9 9 9 9 9 8 8 8 8 8 7 7 7 6 6 6 6</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
 		<icon>icon.skill1303</icon>
 		<operateType>A2</operateType>
@@ -421,8 +421,8 @@
 		<table name="#mpConsume">83 86 89 91 93 96</table>
 		<table name="#mpInitialConsume">21 22 23 23 24 24</table>
 		<table name="#ench1amount">863 867 871 875 880 884 888 892 897 901 905 909 913 918 922 926 930 935 939 943 947 952 956 960 964 969 973 977 981 986</table>
-		<table name="#ench2MpConsume">95 94 93 92 91 90 89 88 87 86 86 85 84 83 82 81 80 79 78 77 76 76 75 74 73 72 71 70 69 68</table>
-		<table name="#ench2mpInitialConsume">23 23 23 23 22 22 22 22 21 21 21 21 21 20 20 20 20 19 19 19 19 19 18 18 18 18 17 17 17 17</table>
+		<table name="#ench2MpConsume">94 92 90 89 86 86 84 82 81 78 78 76 74 73 70 69 68 66 65 62 61 60 58 56 54 53 52 50 48 46</table>
+		<table name="#ench2mpInitialConsume">23 23 23 22 22 21 21 20 20 20 19 19 18 18 18 17 17 16 16 16 15 15 14 14 14 13 13 12 12 12</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
 		<icon>icon.skill1306</icon>
 		<operateType>A1</operateType>
@@ -523,7 +523,7 @@
 		<table name="#mpInitialConsume">49 52 55</table>
 		<table name="#ench1AbnormalTimes">1240 1280 1320 1360 1400 1440 1480 1520 1560 1600 1640 1680 1720 1760 1800 1840 1880 1920 1960 2000 2040 2080 2120 2160 2200 2240 2280 2320 2360 2400</table>
 		<table name="#ench2MpConsume">212 207 203 199 194 190 185 181 176 172 168 164 159 155 151 147 142 137 133 129 126 121 116 113 108 103 99 94 90 85</table>
-		<table name="#ench2mpInitialConsume">55 55 55 55 54 54 54 54 54 53 53 53 53 53 52 52 52 52 52 51 50 50 50 50 50 50 50 50 50 50</table>
+		<table name="#ench2mpInitialConsume">55 55 55 54 54 54 54 54 54 53 53 53 53 53 52 52 52 52 52 51 50 50 50 50 50 50 50 50 50 50</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
 		<icon>icon.skill1307</icon>
 		<operateType>A2</operateType>
@@ -617,8 +617,8 @@
 		<table name="#abnormalLevels">1 2 3</table>
 		<table name="#effectPoints">457 566 624</table>
 		<table name="#magicLevel">48 60 68</table>
-		<table name="#mpConsume">137 156 201</table>
-		<table name="#mpInitialConsume">35 44 51</table>
+		<table name="#mpConsume">137 175 201</table>
+		<table name="#mpInitialConsume">35 45 51</table>
 		<table name="#critRate">1.2 1.25 1.3</table>
 		<table name="#ench1AbnormalTimes">1240 1280 1320 1360 1400 1440 1480 1520 1560 1600 1640 1680 1720 1760 1800 1840 1880 1920 1960 2000 2040 2080 2120 2160 2200 2240 2280 2320 2360 2400</table>
 		<table name="#ench2MpConsume">197 194 190 187 184 180 177 174 170 167 164 160 157 154 150 147 144 140 137 134 130 127 123 120 117 113 110 107 103 100</table>
@@ -4540,11 +4540,11 @@
 		<!-- Level 230 (+30 Chance): Frightens nearby enemies into fleeing for 5 seconds. Enchant chance: Increases the success rate. -->
 		<table name="#effectPoints">-549 -582 -611 -635 -655</table>
 		<table name="#magicLevel">58 62 66 70 74</table>
-		<table name="#mpConsume">64 69 74 78 82</table>
-		<table name="#mpInitialConsume">16 18 19 20 21</table>
+		<table name="#mpConsume">86 92 98 104 110</table>
+		<table name="#mpInitialConsume">21 23 25 26 27</table>
 		<table name="#ench1ActivateRates">81 81 81 82 82 82 83 83 83 84 84 84 85 85 85 86 86 86 87 87 87 88 88 88 89 89 89 90 90 90</table>
-		<table name="#ench1MpConsume">80 78 77 76 74 73 72 70 69 68 66 65 63 62 61 59 58 57 55 54 53 51 50 48 47 46 44 43 42 40</table>
-		<table name="#ench1MpInitialConsume">20 19 19 19 18 18 18 17 17 17 16 16 15 15 15 14 14 14 13 13 13 12 12 12 11 11 11 10 10 10</table>
+		<table name="#ench1MpConsume">108 106 104 102 101 98 97 94 93 90 89 88 86 84 82 80 78 76 74 73 70 69 66 65 62 61 60 58 56 54</table>
+		<table name="#ench1MpInitialConsume">27 26 26 25 25 25 24 24 23 23 22 22 21 21 20 20 19 19 18 18 18 17 17 16 16 15 15 14 14 13</table>
 		<table name="#ench2ActivateRates">80 81 82 82 83 84 84 85 86 86 87 88 88 89 90 90 91 92 92 93 94 94 95 96 96 97 98 98 99 100</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
 		<icon>icon.skill1381</icon>
@@ -4561,7 +4561,7 @@
 		<castRange>500</castRange>
 		<effectPoint>#effectPoints</effectPoint>
 		<effectRange>1000</effectRange>
-		<hitTime>5000</hitTime>
+		<hitTime>1500</hitTime>
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
@@ -4648,10 +4648,10 @@
 		<!-- Level 230 (+30 Chance): Inflicts dark damage near the enemy with 44 Power added to M. Atk. For 30 seconds, decreases the enemies' M. Def. by 15% and Resistance to all attributes by 50. Enchant chance: Increases the success rate and attribute resistance. -->
 		<table name="#effectPoints">-549 -582 -611 -635 -655</table>
 		<table name="#magicLevel">58 62 66 70 74</table>
-		<table name="#mpConsume">80 87 93 98 103</table>
+		<table name="#mpConsume">133 144 153 162 170</table>
 		<table name="#power">33 36 39 41 44</table>
 		<table name="#vuln">5 10 15 20 25</table>
-		<table name="#ench1MpConsume">100 97 96 95 92 91 90 87 86 85 82 81 78 77 76 73 72 71 68 67 66 63 62 60 58 57 55 53 52 50</table>
+		<table name="#ench1MpConsume">168 166 162 160 157 153 151 148 145 142 140 137 133 131 128 125 122 120 117 113 111 108 105 102 100 96 93 91 88 85</table>
 		<table name="#ench2ActivateRates">71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 87 88 89 90</table>
 		<table name="#ench2Vuln">26 27 28 29 30 30 31 32 33 34 34 35 36 37 38 38 39 40 41 42 42 43 44 45 46 46 47 48 49 50</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
@@ -4670,7 +4670,7 @@
 		<effectRange>1400</effectRange>
 		<element>5</element> <!-- Dark -->
 		<elementPower>20</elementPower>
-		<hitTime>6000</hitTime>
+		<hitTime>2000</hitTime>
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
@@ -4682,6 +4682,7 @@
 		<enchant1 name="mpConsume">#ench1MpConsume</enchant1>
 		<enchant2 name="activateRate">#ench2ActivateRates</enchant2>
 		<enchant2 name="magicLevel">#enchMagicLvl</enchant2>
+		<enchant2 name="mpConsume">103</enchant2>
 		<effects>
 			<effect name="MagicalDamage" />
 			<effect name="Debuff">
@@ -6603,7 +6604,7 @@
 		<table name="#mpConsume">77 80 83 87 89 93 95 98 100 103</table>
 		<table name="#power">117 123 128 133 138 143 148 153 157 162</table>
 		<table name="#ench1Power">162 163 164 164 165 166 166 167 168 168 169 170 170 171 172 172 173 174 174 175 176 176 177 178 178 179 180 180 181 182</table>
-		<table name="#ench2MpConsume">100 98 97 96 95 93 91 90 88 87 86 85 83 82 81 80 78 77 75 73 72 71 70 68 67 66 65 63 62 60</table>
+		<table name="#ench2MpConsume">100 97 96 95 92 91 90 87 86 85 82 81 78 77 76 73 72 71 68 67 66 63 62 60 58 57 55 53 52 50</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
 		<icon>icon.skill1398</icon>
 		<operateType>A1</operateType>
@@ -6697,7 +6698,7 @@
 		<table name="#mpConsume">120 129 138 147 153</table>
 		<table name="#power">62 67 72 77 81</table>
 		<table name="#ench1Power">81 81 82 82 82 83 83 83 84 84 84 85 85 85 86 86 86 87 87 87 88 88 88 89 89 89 90 90 90 91</table>
-		<table name="#ench2MpConsume">150 148 146 143 142 140 137 136 133 132 130 127 126 123 121 120 117 116 113 111 110 107 105 103 101 98 97 95 93 91</table>
+		<table name="#ench2MpConsume">150 147 145 142 140 137 135 131 128 126 123 121 118 116 113 111 108 106 103 101 98 96 93 91 88 86 82 80 77 75</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
 		<icon>icon.skill1399</icon>
 		<operateType>A1</operateType>

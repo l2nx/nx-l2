@@ -1113,7 +1113,7 @@
 		<!-- Level 214 (+14 Cost): Regenerates nearby clan members' CP by 800 and increases Max CP by 800 for 5 minutes. Consumes 20 Spirit Ore. Enchant Cost: Decreases MP consumption. -->
 		<!-- Level 215 (+15 Cost): Regenerates nearby clan members' CP by 800 and increases Max CP by 800 for 5 minutes. Consumes 20 Spirit Ore. Enchant Cost: Decreases MP consumption. -->
 		<table name="#ench1amount">810 820 830 840 850 860 870 880 890 900 910 920 930 940 950</table>
-		<table name="#ench2mpConsume">219 212 205 196 189 181 174 166 159 151 143 136 128 121 113</table>
+		<table name="#ench2mpConsume">219 212 204 196 189 181 174 166 159 151 143 136 128 121 113</table>
 		<table name="#ench2mpInitialConsume">54 53 51 49 47 45 43 41 39 37 35 34 32 30 28</table>
 		<icon>icon.skill1416</icon>
 		<operateType>A2</operateType>
@@ -1433,8 +1433,8 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>8876</itemConsumeId> <!-- Magic Symbol -->
 		<magicLevel>80</magicLevel>
-		<mpConsume>70</mpConsume>
-		<mpInitialConsume>70</mpInitialConsume>
+		<mpConsume>56</mpConsume>
+		<mpInitialConsume>14</mpInitialConsume>
 		<power>200</power>
 		<reuseDelay>1800000</reuseDelay>
 		<staticReuse>true</staticReuse>
@@ -1458,8 +1458,8 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>8876</itemConsumeId> <!-- Magic Symbol -->
 		<magicLevel>80</magicLevel>
-		<mpConsume>70</mpConsume>
-		<mpInitialConsume>70</mpInitialConsume>
+		<mpConsume>56</mpConsume>
+		<mpInitialConsume>14</mpInitialConsume>
 		<reuseDelay>1200000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
@@ -2000,7 +2000,7 @@
 		<table name="#magicLevel">39 40 42 43 45 46 48 49 51 52 54 55 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74</table>
 		<table name="#mpConsume">19 19 20 20 22 22 23 24 24 24 26 27 28 28 28 30 30 31 31 32 32 32 32 34 34 35 35 35 36 36</table>
 		<table name="#mpInitialConsume">4 4 4 5 5 5 5 5 6 6 6 6 6 7 7 7 7 7 7 7 7 8 8 8 8 8 8 8 8 8</table>
-		<table name="#power">50 52 55 57 60 61 65 66 70 72 75 77 80 82 84 85 87 88 90 92 94 96 97 99 100 102 104 105 107 108</table>
+		<table name="#power">50 52 55 57 60 61 65 66 70 72 75 77 80 82 84 85 87 89 90 92 94 96 97 99 100 102 104 105 107 108</table>
 		<table name="#ench1Power">111 112 112 112 113 113 113 114 114 115 115 115 116 116 116 117 117 117 118 118 119 119 119 120 120 120 121 121 121 122</table>
 		<table name="#ench2MpConsume">36 36 35 35 35 34 34 32 32 32 32 32 31 31 30 30 28 28 28 28 28 27 27 26 26 26 24 24 24 24</table>
 		<table name="#ench2MpInitialConsume">8 8 8 8 8 8 8 8 8 7 7 7 7 7 7 7 7 7 7 6 6 6 6 6 6 6 6 6 5 5</table>
@@ -3851,7 +3851,7 @@
 		<operateType>A2</operateType>
 		<targetType>AURA</targetType>
 		<abnormalLevel>3</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>15</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
 		<activateRate>80</activateRate>
 		<affectLimit>6-12</affectLimit>
@@ -4568,7 +4568,8 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>81</magicLevel>
-		<mpInitialConsume>72</mpInitialConsume>
+		<mpConsume>72</mpConsume>
+		<mpInitialConsume>73</mpInitialConsume>
 		<power>117</power>
 		<reuseDelay>300000</reuseDelay>
 		<trait>BLEED</trait>
@@ -4600,7 +4601,8 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>81</magicLevel>
-		<mpInitialConsume>72</mpInitialConsume>
+		<mpConsume>72</mpConsume>
+		<mpInitialConsume>73</mpInitialConsume>
 		<power>117</power>
 		<reuseDelay>300000</reuseDelay>
 		<trait>BLEED</trait>
@@ -4674,8 +4676,8 @@
 		<!-- Level 414 (+14 Duel): Summons the devastating cannon Leopold to Fire upon the enemy, supplementing user's M. Atk. with 224 Power. Increases Power upon the consumption of up to 5 souls. Enchant Duel: Attacks with 283 Power during PvP. -->
 		<!-- Level 415 (+15 Duel): Summons the devastating cannon Leopold to Fire upon the enemy, supplementing user's M. Atk. with 224 Power. Increases Power upon the consumption of up to 5 souls. Enchant Duel: Attacks with 288 Power during PvP. -->
 		<table name="#ench1Power">235 235 236 237 237 238 238 239 239 240 241 241 242 242 243</table>
-		<table name="#ench2MpConsume">66 64 62 60 58 55 55 51 48 47 44 42 40 38 36</table>
-		<table name="#ench2MpInitialConsume">16 15 15 14 14 13 13 12 12 11 10 10 9 9 8</table>
+		<table name="#ench2MpConsume">66 64 62 60 58 55 53 51 48 47 44 42 40 38 36</table>
+		<table name="#ench2MpInitialConsume">16 15 15 14 14 13 12 12 12 11 10 10 9 9 8</table>
 		<table name="#ench3ElementPower">22 24 26 28 30 32 34 36 38 40 42 44 46 48 50</table>
 		<table name="#ench4Duel">228 232 236 241 245 249 253 258 262 266 270 275 279 283 288</table>
 		<table name="#enchMagicLvl">81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
@@ -5054,11 +5056,12 @@
 		<table name="#mpConsume">56 70 85</table>
 		<table name="#mpInitialConsume">14 18 22</table>
 		<table name="#critRate">1.3 1.4 1.5</table>
-		<table name="#ench1MpConsume">84 82 81 79 78 76 75 74 72 71 69 68 67 65 64 62 61 60 58 57 55 54 52 51 50 48 47 45 44 43</table>
+		<table name="#ench1MpConsume">83 81 80 78 77 75 74 73 71 70 68 68 66 64 64 61 60 60 57 56 54 53 52 50 49 48 46 44 44 42</table>
 		<table name="#ench1MpInitialConsume">21 20 20 19 19 19 18 18 18 17 17 17 16 16 16 15 15 15 14 14 13 13 13 12 12 12 11 11 11 10</table>
 		<table name="#ench2AbnormalTimes">15 16 16 17 17 18 18 19 19 20 20 21 21 22 22 23 23 24 24 25 25 26 26 27 27 28 28 29 29 30</table>
 		<table name="#ench3Reuse">295000 290000 285000 280000 275000 270000 265000 260000 255000 250000 245000 240000 235000 230000 225000 220000 215000 210000 205000 200000 195000 190000 185000 180000 175000 170000 165000 160000 155000 150000</table>
 		<table name="#enchMagicLvl">76 76 76 77 77 77 78 78 78 79 79 79 80 80 80 81 81 81 82 82 82 83 83 83 84 84 84 85 85 85</table>
+		<table name="#ench1mpInitialConsume">22 21 21 20 20 20 19 19 19 18 18 17 17 17 16 16 16 15 15 15 14 14 13 13 13 12 12 12 11 11</table>
 		<icon>icon.skill1476</icon>
 		<operateType>A2</operateType>
 		<targetType>PARTY</targetType>
@@ -5076,6 +5079,7 @@
 		<staticReuse>true</staticReuse>
 		<enchant1 name="magicLevel">#enchMagicLvl</enchant1>
 		<enchant1 name="mpConsume">#ench1MpConsume</enchant1>
+		<enchant1 name="mpInitialConsume">#ench1mpInitialConsume</enchant1>
 		<enchant2 name="abnormalTime">#ench2AbnormalTimes</enchant2>
 		<enchant2 name="magicLevel">#enchMagicLvl</enchant2>
 		<enchant3 name="magicLevel">#enchMagicLvl</enchant3>
@@ -6237,8 +6241,8 @@
 		<table name="#effectPoints">-624 -635 -646 -655</table>
 		<table name="#lvl">1 2 3 4</table>
 		<table name="#magicLevel">68 70 72 74</table>
-		<table name="#mpConsume">51 52 53 54</table>
-		<table name="#mpInitialConsume">13 13 14 14</table>
+		<table name="#mpConsume">51 52 54 54</table>
+		<table name="#mpInitialConsume">13 13 13 14</table>
 		<table name="#ench1AbnormalTimes">62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100 102 104 106 108 110 112 114 116 118 120</table>
 		<table name="#ench1MpConsume">52 51 50 50 49 48 47 46 45 44 43 43 42 41 40 39 38 37 36 36 35 34 33 32 31 30 29 28 28 27</table>
 		<table name="#ench1MpInitialConsume">13 12 12 12 12 12 11 11 11 11 10 10 10 10 10 9 9 9 9 9 8 8 8 8 7 7 7 7 7 6</table>
@@ -6262,6 +6266,7 @@
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>#magicLevel</magicLevel>
 		<mpConsume>#mpConsume</mpConsume>
+		<mpInitialConsume>#mpInitialConsume</mpInitialConsume>
 		<reuseDelay>2000</reuseDelay>
 		<trait>DERANGEMENT</trait>
 		<enchant1 name="abnormalTime">#ench1AbnormalTimes</enchant1>

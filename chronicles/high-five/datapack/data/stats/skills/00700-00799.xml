@@ -2932,7 +2932,7 @@
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>80</magicLevel>
-		<mpConsume>88</mpConsume>
+		<mpConsume>80</mpConsume>
 		<nextActionAttack>true</nextActionAttack>
 		<power>1689</power>
 		<reuseDelay>3000</reuseDelay>

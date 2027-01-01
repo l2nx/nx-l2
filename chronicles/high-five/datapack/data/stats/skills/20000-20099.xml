@@ -15,10 +15,11 @@
 		<operateType>A1</operateType> <!-- FIXME: value unconfirmed -->
 		<targetType>ONE</targetType>
 		<blowChance>20</blowChance>
-		<castRange>55</castRange>
+		<castRange>20</castRange>
 		<effectRange>550</effectRange> <!-- FIXME: value unconfirmed -->
 		<hitTime>2000</hitTime>
 		<magicLevel>85</magicLevel> <!-- FIXME: value unconfirmed -->
+		<mpConsume>55</mpConsume>
 		<overHit>true</overHit>
 		<power>3420</power>
 		<reuseDelay>5000</reuseDelay> <!-- FIXME: value unconfirmed -->
@@ -30,10 +31,11 @@
 		<!-- A dragon's powerful slash that attacks the enemy with 3420 Power added to P. Atk. Over-hit is possible. -->
 		<operateType>A1</operateType>
 		<targetType>ONE</targetType>
-		<castRange>55</castRange>
+		<castRange>20</castRange>
 		<effectRange>550</effectRange> <!-- FIXME: value unconfirmed -->
 		<hitTime>2000</hitTime>
 		<magicLevel>85</magicLevel> <!-- FIXME: value unconfirmed -->
+		<mpConsume>55</mpConsume>
 		<overHit>true</overHit>
 		<power>3420</power>
 		<reuseDelay>5000</reuseDelay> <!-- FIXME: value unconfirmed -->
@@ -46,7 +48,7 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<abnormalTime>5</abnormalTime>
-		<mpConsume>1</mpConsume>
+		<mpConsume>38</mpConsume>
 		<reuseDelay>30000</reuseDelay> <!-- FIXME: value unconfirmed -->
 		<effects>
 			<effect name="Buff">
@@ -60,7 +62,7 @@
 		<targetType>SELF</targetType>
 		<abnormalTime>1200</abnormalTime>
 		<hitTime>4000</hitTime>
-		<mpConsume>1</mpConsume>
+		<mpConsume>47</mpConsume>
 		<reuseDelay>5000</reuseDelay> <!-- FIXME: value unconfirmed -->
 		<effects>
 			<effect name="Buff">

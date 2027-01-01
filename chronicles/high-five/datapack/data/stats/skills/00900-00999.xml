@@ -122,7 +122,7 @@
 		<!-- Level 5: Causes a nearby corpse to burst open, poisoning enemies with 361 Power. Effect 8. -->
 		<!-- Level 6: Causes a nearby corpse to burst open, poisoning enemies with 364 Power. Effect 8. -->
 		<table name="#effectPoints">-338 -340 -341 -342 -344 -345</table>
-		<table name="#mpConsume">72 73 74 74 75 75</table>
+		<table name="#mpConsume">73 73 74 74 75 75</table>
 		<table name="#pvePower">348 351 355 358 361 364</table>
 		<table name="#pvpPower">116 117 119 120 121 122</table>
 		<icon>icon.skill_transform_debuff</icon>
@@ -285,7 +285,7 @@
 		<!-- Level 5: Inflicts continuous damage on nearby enemies with 361 Power, decreasing their Speed, Atk. Spd. and Casting Spd. -->
 		<!-- Level 6: Inflicts continuous damage on nearby enemies with 364 Power, decreasing their Speed, Atk. Spd. and Casting Spd. -->
 		<table name="#effectPoints">-338 -340 -341 -342 -344 -345</table>
-		<table name="#mpConsume">72 73 74 74 75 75</table>
+		<table name="#mpConsume">73 73 74 74 75 75</table>
 		<table name="#pvePower">348 351 355 358 361 364</table>
 		<table name="#pvpPower">116 117 119 120 121 122</table>
 		<icon>icon.skill_transform_debuff</icon>
@@ -1444,7 +1444,7 @@
 		<coolTime>720</coolTime>
 		<effectPoint>-266</effectPoint>
 		<effectRange>400</effectRange>
-		<hitTime>10800</hitTime>
+		<hitTime>1080</hitTime>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>55</magicLevel>
@@ -2331,7 +2331,9 @@
 		<abnormalType>TARGET_LOCK</abnormalType>
 		<affectLimit>10-10</affectLimit>
 		<affectRange>550</affectRange>
+		<castRange>400</castRange>
 		<effectPoint>-10000</effectPoint>
+		<effectRange>900</effectRange>
 		<hitTime>1000</hitTime>
 		<isDebuff>true</isDebuff>
 		<magicLevel>83</magicLevel>
@@ -2445,8 +2447,8 @@
 		<hitTime>2500</hitTime>
 		<isMagic>3</isMagic> <!-- Dance Skill -->
 		<magicLevel>#magicLevel</magicLevel>
-		<mpConsume>30</mpConsume>
-		<mpInitialConsume>8</mpInitialConsume>
+		<mpConsume>24</mpConsume>
+		<mpInitialConsume>6</mpInitialConsume>
 		<reuseDelay>3000</reuseDelay>
 		<effects>
 			<effect name="Buff">
@@ -2641,7 +2643,7 @@
 		<flyType>CHARGE</flyType>
 		<hitTime>800</hitTime>
 		<magicLevel>32</magicLevel>
-		<mpInitialConsume>20</mpInitialConsume>
+		<mpInitialConsume>38</mpInitialConsume>
 		<nextActionAttack>true</nextActionAttack>
 		<reuseDelay>3000</reuseDelay>
 		<conditions msgId="113" addName="1">
@@ -2676,7 +2678,7 @@
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>78</magicLevel>
-		<mpInitialConsume>83</mpInitialConsume>
+		<mpInitialConsume>82</mpInitialConsume>
 		<nextActionAttack>true</nextActionAttack>
 		<power>4224</power>
 		<reuseDelay>20000</reuseDelay>

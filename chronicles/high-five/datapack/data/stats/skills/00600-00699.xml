@@ -1512,7 +1512,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1537,7 +1537,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1562,7 +1562,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1587,7 +1587,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1612,7 +1612,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1637,7 +1637,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1662,7 +1662,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1687,7 +1687,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1712,7 +1712,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1737,7 +1737,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1762,7 +1762,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
@@ -1787,7 +1787,7 @@
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<magicLevel>-1</magicLevel>
-		<mpConsume>31</mpConsume>
+		<mpConsume>44</mpConsume>
 		<reuseDelay>14400000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<conditions>
