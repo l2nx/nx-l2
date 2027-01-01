@@ -334,6 +334,29 @@ class SteamCorridorTest {
         }
 
         @Test
+        void oracle_shouldLeadAgain_intoTheFilledCorridor_whileItsTimeRunsOn() {
+            killProvo();
+            clearTheCorridor();
+            final Attackable oracle = wakeTheOracleBehind(1);
+            play.talk(leader, oracle);
+            play.pass(Duration.ofMinutes(4));
+            clearInvocations(casting, items, movements);
+
+            play.talk(leader, oracle);
+
+            for (Player one : List.of(leader, member)) {
+                verify(items).take(one, RED_CORAL, 1);
+                verify(movements).teleport(one, new Location(147_529, 152_587, -12_169), run.getId());
+            }
+            assertThat(stage.calledGroups()).containsExactly("corridor1", "oracles1", "corridor2");
+            verifyNoInteractions(casting);
+            play.pass(Duration.ofMinutes(6).minus(A_MOMENT));
+            verify(run, never()).removeNpcs();
+            play.pass(A_MOMENT);
+            verify(run).removeNpcs();
+        }
+
+        @Test
         void oracle_shouldLeadNobodyOn_whenThePartyMayNot() {
             killProvo();
             clearTheCorridor();
@@ -464,6 +487,23 @@ class SteamCorridorTest {
             clearTheCorridor();
 
             assertThat(lastGroup()).isEqualTo("oracles1");
+        }
+
+        @Test
+        void newOracle_shouldSleep_thoughTheLastOneWasAwake() {
+            killProvo();
+            clearTheCorridor();
+            wakeTheOracleBehind(1);
+            play.pass(Duration.ofMinutes(5));
+            clearTheCorridor();
+
+            play.firstTalk(leader, stage.last(FIRST_ORACLE));
+            play.talk(leader, stage.last(FIRST_ORACLE));
+
+            assertThat(play.pagesOf(leader)).containsExactly("no.htm");
+            assertThat(lastGroup()).isEqualTo("oracles1");
+            verifyNoInteractions(items);
+            verify(movements, never()).teleport(any(), any(), anyInt());
         }
 
         @Test

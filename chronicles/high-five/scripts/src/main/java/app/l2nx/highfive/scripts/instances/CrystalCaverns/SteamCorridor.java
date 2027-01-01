@@ -222,6 +222,7 @@ public final class SteamCorridor implements Script {
         players.forEach(
                 player -> movements.teleport(player, CORRIDORS.getFirst().place()));
         dungeon.clear(inside.getInstanceId());
+        dungeon.of(inside).awake.clear();
         fill(0, inside);
         startTheTime(0, inside, players);
     }
@@ -290,8 +291,8 @@ public final class SteamCorridor implements Script {
         final int next = passed + 1;
         if (run.corridor == passed) {
             fill(next, oracle);
+            startTheTime(next, oracle, partyInside(leader, oracle));
         }
-        startTheTime(next, oracle, partyInside(leader, oracle));
         for (Player member : parties.partyOf(leader)) {
             items.take(member, RED_CORAL, 1);
             movements.teleport(member, CORRIDORS.get(next).place(), oracle.getInstanceId());
