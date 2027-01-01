@@ -133,8 +133,7 @@ A run remembers its stage, a `Pack`, how many devices are destroyed, how many wa
 of the table, and one more comes last: it opens the doors and shows the line, so no way opens before everybody stands. The number of the stage changes with the kill itself, so nothing begins a stage twice. Timers due at
 the same moment run in their order, and what is over the budget of a pass runs in the next one. They end with the run, so a run that closes in between brings nobody.
 
-> 🤖 Machine decision, 2026-12-26: these two stages come group by group, instead of in one pass as today: a pass may take 50 ms at most, and a group is an amount the converted dungeons bring in one pass. With no crowd in
-> the world they come within a few passes. Not validated by a human.
+> 🤖 Machine decision, 2027-01-01: every group comes NPC by NPC (`ReflectionScope.spawnGroupInTurn`), instead of group by group: with 36 players watching, the blow at the Obelisk took 52 ms and the start of the fortress 63 ms in the scene, and 6 ms each since. Doors, traps and the count of the fallen stand behind the last NPC of their group. Not validated by a human.
 
 > 🤖 Machine decision, 2026-12-26: timers of the run, instead of `on.runInTurn`: a piece of that would have to ask whether the run is still there, and `isInside` is true until the last NPC and player of a closed run have
 > gone. Not validated by a human.
@@ -271,8 +270,8 @@ class stands in the worktree of the task until then; where it and this design di
 
 ## 8. Cost on the world loop
 
-- **An entry** moves the leader at once and the others in turns. 38 NPCs come with it, 60 with the square, 57 at most with the blow at the Obelisk, 49 with the throne, each in one pass, as today.
-- **The corridors and the fortress:** 196 NPCs and 26 traps, and 235 NPCs, group by group, within the budget the loop has for timers. The largest group has 112.
+- **An entry** moves the leader at once and the others in turns. The NPCs of every stage come one by one within the budget of a pass: 38 with the entry, 60 with the square, 57 at most with the blow at the Obelisk, 49 with the throne.
+- **The corridors and the fortress:** 196 NPCs and 26 traps, and 235 NPCs, in the same way. The largest group has 112.
 - **The end:** the NPCs go in portions. A film stops each player inside, 45 by the default of the setting, in one pass, as today. A line on the screen is one event for all inside.
 - **While a run goes on:** one timer for each portal, six at most, each every 30 seconds. A kill asks a set of handles.
 - **A blow at Tiat** compares two numbers.
