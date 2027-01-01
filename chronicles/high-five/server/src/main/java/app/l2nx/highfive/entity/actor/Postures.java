@@ -53,7 +53,7 @@ public final class Postures {
             return;
         }
 
-        if (Seats.isSitting(player) || player.isAttackDisabled() || player.isOutOfControl() || player.isImmobilized()) {
+        if (isHindered(player)) {
             return;
         }
 
@@ -68,6 +68,18 @@ public final class Postures {
 
         // 2500 ms: the sit animation must finish first.
         WorldPartition.loop().schedule(() -> satDown(player), 2500, TimeUnit.MILLISECONDS);
+    }
+
+    /** What {@link #sitDown(Player)} asks for, without sitting down. */
+    public static boolean canSitDown(Player player) {
+        return !player.isCastingNow() && !isHindered(player);
+    }
+
+    private static boolean isHindered(Player player) {
+        return Seats.isSitting(player)
+                || player.isAttackDisabled()
+                || player.isOutOfControl()
+                || player.isImmobilized();
     }
 
     private static void satDown(Player player) {

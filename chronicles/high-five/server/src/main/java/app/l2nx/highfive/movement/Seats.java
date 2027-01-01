@@ -76,13 +76,22 @@ public final class Seats {
         } else if ((target instanceof StaticObject seat)
                 && (seat.getType() == SEAT)
                 && player.isInsideRadius2D(seat, StaticObject.INTERACTION_DISTANCE)) {
-            final SeatTaken taken = new SeatTaken(player.getObjectId(), seat.getId());
-            // The client of the player itself wants to know the seat before it sits down.
-            player.tell(taken);
-            Postures.sitDown(player);
-            Replication.emit(player, taken);
+            takeSeat(player, seat);
         } else {
             Postures.sitDown(player);
         }
+    }
+
+    private static void takeSeat(Player player, StaticObject seat) {
+        if (!Postures.canSitDown(player)) {
+            // It says why not.
+            Postures.sitDown(player);
+            return;
+        }
+        final SeatTaken taken = new SeatTaken(player.getObjectId(), seat.getId());
+        // The client of the player itself wants to know the seat before it sits down.
+        player.tell(taken);
+        Postures.sitDown(player);
+        Replication.emit(player, taken);
     }
 }
