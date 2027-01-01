@@ -624,6 +624,18 @@ class CastleManorManagerTest {
         }
     }
 
+    /** A server that has started without the manor has none, also once the setting is turned on. */
+    @Test
+    void castleWithoutAManor_shouldSellAndBuyNothing() {
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(manor.getSeedProduction(99, false)).isEmpty();
+            assertThat(manor.getCropProcure(99, true)).isEmpty();
+            assertThat(manor.getSeedProduct(99, SEED_ID, false)).isNull();
+            assertThat(manor.getCropProcure(99, CROP_ID, false)).isNull();
+            assertThat(manor.getManorCost(99, false)).isZero();
+        });
+    }
+
     @Nested
     class ResetManorData {
         /** A castle is taken away while its lord has a plan, and a plan comes in a list that takes no changes. */

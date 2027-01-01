@@ -8,7 +8,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.manor.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import java.util.List;
-import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
@@ -21,12 +20,11 @@ public record SeedProductionShown(int castleId, boolean readOnly, List<Row> rows
     public static SeedProductionShown of(int castleId, boolean nextPeriod, boolean readOnly) {
         final CastleManorManager manor = CastleManorManager.getInstance();
         final List<SeedProduction> seeds =
-                nextPeriod && !manor.isManorApproved() ? null : manor.getSeedProduction(castleId, nextPeriod);
+                nextPeriod && !manor.isManorApproved() ? List.of() : manor.getSeedProduction(castleId, nextPeriod);
         return new SeedProductionShown(
                 castleId,
                 readOnly,
-                Stream.ofNullable(seeds)
-                        .flatMap(List::stream)
+                seeds.stream()
                         .map(seed -> Row.builder()
                                 .seedId(seed.getId())
                                 .left(seed.getAmount())

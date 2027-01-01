@@ -534,17 +534,14 @@ public class CastleManorManager implements IXmlReader {
         joinMove(castleId);
     }
 
-    /**
-     * @return a read-only copy, {@code null} for a castle without a manor
-     */
+    /** A read-only copy, empty for a castle without a manor. */
     public List<SeedProduction> getSeedProduction(int castleId, boolean nextPeriod) {
         WorldPartition.assertOwner();
-        final List<SeedProduction> productions = productions(castleId, nextPeriod);
-        return productions == null ? null : List.copyOf(productions);
+        return List.copyOf(productions(castleId, nextPeriod));
     }
 
     private List<SeedProduction> productions(int castleId, boolean nextPeriod) {
-        return nextPeriod ? productionNext.get(castleId) : production.get(castleId);
+        return (nextPeriod ? productionNext : production).getOrDefault(castleId, List.of());
     }
 
     public SeedProduction getSeedProduct(int castleId, int seedId, boolean nextPeriod) {
@@ -563,23 +560,19 @@ public class CastleManorManager implements IXmlReader {
      */
     public List<CropProcure> getCropProcure(int castleId, boolean nextPeriod) {
         WorldPartition.assertOwner();
-        final List<CropProcure> procurements = procurements(castleId, nextPeriod);
-        return procurements == null ? null : List.copyOf(procurements);
+        return List.copyOf(procurements(castleId, nextPeriod));
     }
 
     private List<CropProcure> procurements(int castleId, boolean nextPeriod) {
-        return nextPeriod ? procureNext.get(castleId) : procure.get(castleId);
+        return (nextPeriod ? procureNext : procure).getOrDefault(castleId, List.of());
     }
 
     public CropProcure getCropProcure(int castleId, int cropId, boolean nextPeriod) {
         WorldPartition.assertOwner();
-        final List<CropProcure> procurements = procurements(castleId, nextPeriod);
-        return procurements == null
-                ? null
-                : procurements.stream()
-                        .filter(crop -> crop.getId() == cropId)
-                        .findFirst()
-                        .orElse(null);
+        return procurements(castleId, nextPeriod).stream()
+                .filter(crop -> crop.getId() == cropId)
+                .findFirst()
+                .orElse(null);
     }
 
     public long getManorCost(int castleId, boolean nextPeriod) {

@@ -24,7 +24,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.manor.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import java.util.List;
-import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
@@ -37,12 +36,11 @@ public record CropProcurementShown(int castleId, boolean readOnly, List<Row> row
     public static CropProcurementShown of(int castleId, boolean nextPeriod, boolean readOnly) {
         final CastleManorManager manor = CastleManorManager.getInstance();
         final List<CropProcure> crops =
-                nextPeriod && !manor.isManorApproved() ? null : manor.getCropProcure(castleId, nextPeriod);
+                nextPeriod && !manor.isManorApproved() ? List.of() : manor.getCropProcure(castleId, nextPeriod);
         return new CropProcurementShown(
                 castleId,
                 readOnly,
-                Stream.ofNullable(crops)
-                        .flatMap(List::stream)
+                crops.stream()
                         .map(crop -> Row.builder()
                                 .cropId(crop.getId())
                                 .left(crop.getAmount())

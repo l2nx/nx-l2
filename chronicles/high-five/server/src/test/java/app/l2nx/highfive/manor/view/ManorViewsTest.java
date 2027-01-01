@@ -131,8 +131,8 @@ class ManorViewsTest {
     @Test
     void aCastleWithoutAManor_shouldShowNothing() {
         WorldLoopExtension.runInPass(() -> {
-            when(manor.getSeedProduction(99, false)).thenReturn(null);
-            when(manor.getCropProcure(99, false)).thenReturn(null);
+            when(manor.getSeedProduction(99, false)).thenReturn(List.of());
+            when(manor.getCropProcure(99, false)).thenReturn(List.of());
 
             assertThat(SeedProductionShown.of(99, false, false).rows()).isEmpty();
             assertThat(CropProcurementShown.of(99, false, false).rows()).isEmpty();
