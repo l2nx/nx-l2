@@ -52,7 +52,7 @@ public class RunAway extends AbstractEffect {
             return;
         }
 
-        if (ClockBridge.random().nextInt(100) > power) {
+        if (ClockBridge.random().nextInt(100) >= power) {
             return;
         }
 

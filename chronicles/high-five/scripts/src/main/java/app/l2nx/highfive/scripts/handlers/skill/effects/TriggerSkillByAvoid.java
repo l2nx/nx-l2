@@ -67,7 +67,7 @@ public class TriggerSkillByAvoid extends AbstractEffect {
             return;
         }
 
-        if (ClockBridge.random().nextInt(100) > chance) {
+        if (ClockBridge.random().nextInt(100) >= chance) {
             return;
         }
 

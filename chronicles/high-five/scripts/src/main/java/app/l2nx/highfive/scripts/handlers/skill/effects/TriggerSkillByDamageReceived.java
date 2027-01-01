@@ -86,7 +86,7 @@ public class TriggerSkillByDamageReceived extends AbstractEffect {
         }
 
         if ((event.damage() < minDamage)
-                || (ClockBridge.random().nextInt(100) > chance)
+                || (ClockBridge.random().nextInt(100) >= chance)
                 || !event.attacker().getInstanceType().isType(attackerType)) {
             return;
         }
