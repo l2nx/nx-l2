@@ -24,6 +24,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -39,26 +40,25 @@ class DismissPartyFromChannelHandler implements ContextCommandHandler<Player, Di
 
     @Override
     public void handle(Player player, DismissPartyFromChannel command) {
-        final Player other = World.getPlayer(command.name());
         final Party own = player.getParty();
+        final CommandChannel channel = own == null ? null : own.getCommandChannel();
+        if ((channel == null) || !channel.isLeader(player)) {
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            return;
+        }
+        final Player other = World.getPlayer(command.name());
         final Party dismissed = other == null ? null : other.getParty();
-        if ((own == null)
-                || (dismissed == null)
-                || (dismissed == own)
-                || !own.isInCommandChannel()
-                || !own.getCommandChannel().isLeader(player)
-                || (dismissed.getCommandChannel() != own.getCommandChannel())) {
+        if ((dismissed == null) || (dismissed == own) || (dismissed.getCommandChannel() != channel)) {
             player.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
             return;
         }
-        own.getCommandChannel().removeParty(dismissed);
+        channel.removeParty(dismissed);
         dismissed.tell(MessageShown.of(MessageKey.YOU_WERE_DISMISSED_FROM_THE_COMMAND_CHANNEL));
         // With one party left there is no channel.
         if (own.isInCommandChannel()) {
-            own.getCommandChannel()
-                    .tell(MessageShown.builder(MessageKey.C1_S_PARTY_HAS_BEEN_DISMISSED_FROM_THE_COMMAND_CHANNEL)
-                            .text(dismissed.getLeader().getName())
-                            .build());
+            channel.tell(MessageShown.builder(MessageKey.C1_S_PARTY_HAS_BEEN_DISMISSED_FROM_THE_COMMAND_CHANNEL)
+                    .text(dismissed.getLeader().getName())
+                    .build());
         }
     }
 }
