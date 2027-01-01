@@ -517,6 +517,19 @@ class SSQMonasteryOfSilenceTest {
     }
 
     @Test
+    void movieBeforeEtis_shouldLeadNobodyBack_whoHasLeftMeanwhile() {
+        enter();
+        play.click(player, inside(ERIS), "START_MOVIE_Q10296");
+        play.pass(Duration.ofSeconds(55));
+
+        when(player.getInstanceId()).thenReturn(OPEN_WORLD);
+        play.pass(Duration.ofSeconds(10));
+
+        verify(movements, never()).teleport(eq(player), any(), anyInt());
+        verify(spawns, never()).spawn(eq(ETIS), any(), anyInt());
+    }
+
+    @Test
     void linkToEtis_shouldLeadToHimAtOnce() {
         final Npc elcadia = enter();
 

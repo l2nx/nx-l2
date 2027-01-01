@@ -404,7 +404,12 @@ public final class SSQMonasteryOfSilence implements Script {
         takeElcadiaTo(eris, ELCADIA_WAITS);
         if ((run.movieBeforeEtis == null) || !run.movieBeforeEtis.isRunning()) {
             run.movieBeforeEtis = timers.with(eris, player);
-            run.movieBeforeEtis.after(MOVIE_BEFORE_ETIS, () -> goToEtis(eris, player));
+            run.movieBeforeEtis.after(MOVIE_BEFORE_ETIS, () -> {
+                // Who has skipped the movie may have left by now.
+                if (monastery.isInside(player)) {
+                    goToEtis(eris, player);
+                }
+            });
         }
     }
 
