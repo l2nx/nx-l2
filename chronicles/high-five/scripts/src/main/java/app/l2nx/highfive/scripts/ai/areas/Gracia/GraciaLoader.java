@@ -25,7 +25,6 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.SeedOfDestruction;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.KeucereusNorthController.KeucereusNorthController;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.KeucereusSouthController.KeucereusSouthController;
@@ -43,7 +42,6 @@ public class GraciaLoader {
         Maguen.class,
         Nemo.class,
         ZealotOfShilen.class,
-        SeedOfDestruction.class,
         AirShipGludioGracia.class,
         KeucereusNorthController.class,
         KeucereusSouthController.class,
