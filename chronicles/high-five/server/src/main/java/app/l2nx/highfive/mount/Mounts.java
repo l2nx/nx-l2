@@ -236,6 +236,33 @@ public final class Mounts {
 
     /** @return {@code false} where the player would fall too deep, and it is told so */
     public static boolean dismount(Player player) {
+        final MessageKey refusal = refusalToDismount(player);
+        if (refusal != null) {
+            player.tell(refusal);
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+        getOff(player);
+        return true;
+    }
+
+    /** @return {@code null} where the player may get off */
+    private static MessageKey refusalToDismount(Player player) {
+        if (isOverWater(player)) {
+            return null;
+        }
+        if (!player.isGM() && !Breath.isHeld(player) && (player.getZ() > TOO_HIGH_TO_DISMOUNT)) {
+            return MessageKey.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION;
+        }
+        if (!player.isInsideZone(ZoneId.NO_LANDING)
+                && ((Geo.height(player.getX(), player.getY(), player.getZ()) + LONGEST_WAY_DOWN) < player.getZ())) {
+            return MessageKey.YOU_CANNOT_DISMOUNT_FROM_THIS_ELEVATION;
+        }
+        return null;
+    }
+
+    /** From any height: who calls it takes care of a rider in the air. */
+    private static void getOff(Player player) {
         if (isOverWater(player)) {
             WorldPartition.loop()
                     .schedule(
@@ -246,29 +273,17 @@ public final class Mounts {
                             },
                             LANDING_IN_WATER_MILLIS,
                             TimeUnit.MILLISECONDS);
-        } else if (!player.isGM() && !Breath.isHeld(player) && (player.getZ() > TOO_HIGH_TO_DISMOUNT)) {
-            return stayUp(player, MessageKey.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
-        } else if (!player.isInsideZone(ZoneId.NO_LANDING)
-                && ((Geo.height(player.getX(), player.getY(), player.getZ()) + LONGEST_WAY_DOWN) < player.getZ())) {
-            return stayUp(player, MessageKey.YOU_CANNOT_DISMOUNT_FROM_THIS_ELEVATION);
         }
 
         player.tell(GaugeShown.gone(player, Gauge.MOUNT));
         end(player);
         show(player);
-        return true;
     }
 
     private static boolean isOverWater(Player player) {
         return ZoneManager.getInstance()
                         .getZone(player.getX(), player.getY(), player.getZ() - LONGEST_WAY_DOWN, WaterZone.class)
                 != null;
-    }
-
-    private static boolean stayUp(Player player, MessageKey reason) {
-        player.tell(reason);
-        player.tell(ActionCancelled.INSTANCE);
-        return false;
     }
 
     private static void end(Player player) {
@@ -302,13 +317,26 @@ public final class Mounts {
             saveFood(player, ride);
         }
         endRent(player);
+        if (ride != null) {
+            // High in the air the ride goes on.
+            cancel(ride.rent);
+        }
     }
 
     /** The mount is given back when the time is over, wherever the player is then. */
     public static void rent(Player player, int npcId, int seconds) {
         if (mount(player, npcId, false)) {
-            RIDE.require(player).rent = WorldPartition.loop()
-                    .scheduleAtFixedRate(() -> endRent(player), seconds, seconds, TimeUnit.SECONDS);
+            RIDE.require(player).rent =
+                    WorldPartition.loop().schedule(() -> takeBack(player), seconds, TimeUnit.SECONDS);
+        }
+    }
+
+    private static void takeBack(Player player) {
+        final boolean toTown =
+                (typeOf(player) == MountType.WYVERN) && (mayNotLand(player) || (refusalToDismount(player) != null));
+        getOff(player);
+        if (toTown) {
+            player.teleToLocation(TeleportWhereType.TOWN);
         }
     }
 
@@ -413,7 +441,7 @@ public final class Mounts {
         if (ride.food <= meal) {
             setFood(player, ride, 0);
             final boolean falls = ride.type == MountType.WYVERN;
-            dismount(player);
+            getOff(player);
             if (falls) {
                 player.teleToLocation(TeleportWhereType.TOWN);
             }
