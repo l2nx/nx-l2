@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.Monsters;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -65,9 +66,9 @@ public final class Marches {
         }
     }
 
-    public void send(Attackable walker, Location goal) {
+    public void send(Npc walker, Location goal) {
         WorldPartition.assertOwner();
-        send(new March(walker, goal, null, null, null));
+        send(new March(Monsters.needed(walker, walker.asAttackable()), goal, null, null, null));
     }
 
     /** @param route of {@code Routes.xml}, to a place from where the way to the prey is found in one search */

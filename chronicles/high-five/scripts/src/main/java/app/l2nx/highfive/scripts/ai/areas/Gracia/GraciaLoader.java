@@ -26,7 +26,6 @@ import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.EnergySeeds;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.ChamblainsMountedTroop;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.GreatWarriorsMountedTroop;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.SoldiersMountedTroop;
@@ -55,7 +54,6 @@ public class GraciaLoader {
         GreatWarriorsMountedTroop.class,
         SoldiersMountedTroop.class,
         WarriorsMountedTroop.class,
-        HeartInfinityDefence.class,
         AirShipGludioGracia.class,
         KeucereusNorthController.class,
         KeucereusSouthController.class,

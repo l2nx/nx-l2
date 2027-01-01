@@ -3,6 +3,10 @@
  * SPDX-License-Identifier: MIT
  */
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -26,776 +30,272 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence;
 
-import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.gracia.GraciaSettings;
-import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.reflection.EntryRefusals;
-import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.Marches;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.TumorHalls;
 import app.l2nx.highfive.scripts.quests.Q00698_BlockTheLordsEscape.Q00698_BlockTheLordsEscape;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.scripts.quests.seeddefence.SeedDefenceCourse;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ArrayUtils;
+import lombok.RequiredArgsConstructor;
 
-@Slf4j
-public class HeartInfinityDefence extends Script {
-    private static final String HALL = NpcStringId.HEART_OF_IMMORTALITY.getText();
-    private static final String SIDE = NpcStringId.DEFEND.getText();
+/**
+ * A command channel defends the Heart of Infinity for twenty-five minutes: Soul Devourers walk to Ekimus, one after the other and more slowly
+ * for each tumor that is destroyed, and when enough of them have reached him the run is lost.
+ */
+@RequiredArgsConstructor
+public final class HeartInfinityDefence implements Script {
+    private static final int TEMPLATE_ID = 122;
+    private static final Location ENTRANCE = new Location(-179284, 205990, -15520);
 
-    @SingleWriter
-    private class HIDWorld extends InstanceWorld {
-        public HIDWorld() {}
+    private static final int ABYSS_GAZE = 32539;
+    private static final int PRE_AWAKENED_EKIMUS = 29161;
+    private static final int SOUL_DEVOURER = 22523;
+    private static final int WARD = 18668;
+    private static final int SOUL_COFFIN = 18711;
+    private static final int COFFIN_OF_A_TUMOR = 18709;
+    private static final int[] MONSTERS_OF_A_WARD = {22516, 22520, 22522, 22524};
 
-        private List<Npc> npcList = new ArrayList<>();
-        private List<Npc> deadTumors = new ArrayList<>();
-        private long startTime = 0;
-        private TimerScope timerTask;
-        private TimerScope wagonSpawnTask;
-        private boolean ended;
-        private Npc preawakenedEchmus;
-        private int coffinsCreated;
-        private long tumorRespawnTime = 180 * 1000;
-        private int tumorsKilled;
-        private final Marches marches = new Marches();
-
-        /** Its instance can be closed before the end: empty, or by a game master. */
-        private boolean isOver() {
-            WorldPartition.assertOwner();
-            return ended || (InstanceManager.getInstance().getInstance(getInstanceId()) == null);
-        }
-
-        private void end() {
-            WorldPartition.assertOwner();
-            ended = true;
-            marches.clear();
-        }
-
-        public void addNpcList(Npc element) {
-            WorldPartition.assertOwner();
-            npcList.add(element);
-        }
-
-        public List<Npc> getDeadTumors() {
-            WorldPartition.assertOwner();
-            return Collections.unmodifiableList(new ArrayList<>(deadTumors));
-        }
-
-        public void addDeadTumors(Npc element) {
-            WorldPartition.assertOwner();
-            deadTumors.add(element);
-        }
-
-        public void removeDeadTumors(Npc element) {
-            WorldPartition.assertOwner();
-            deadTumors.remove(element);
-        }
-
-        public Npc getDeadTumorsAt(int index) {
-            WorldPartition.assertOwner();
-            return deadTumors.get(index);
-        }
-
-        public boolean isDeadTumorsEmpty() {
-            WorldPartition.assertOwner();
-            return deadTumors.isEmpty();
-        }
-
-        public int getDeadTumorsCount() {
-            WorldPartition.assertOwner();
-            return deadTumors.size();
-        }
-
-        public void clearDeadTumors() {
-            WorldPartition.assertOwner();
-            deadTumors.clear();
-        }
-
-        public long getStartTime() {
-            WorldPartition.assertOwner();
-            return startTime;
-        }
-
-        public void setStartTime(long startTime) {
-            WorldPartition.assertOwner();
-            this.startTime = startTime;
-        }
-    }
-
-    private static final String qn = "HeartInfinityDefence";
-    private static final int INSTANCEID = 122;
-
-    private static final int ABYSSGAZE = 32539;
-    private static final int ALIVETUMOR = 18708;
-    private static final int DEADTUMOR = 32535;
-    private static final int SOULWAGON = 22523;
-    private static final int REGENERATION_COFFIN = 18709;
+    /** In the room before the door of Ekimus. */
+    private static final List<Location> PLACES_OF_A_DEVOURER = List.of(
+            new Location(-180003, 206703, -15520),
+            new Location(-180056, 206162, -15511),
+            new Location(-179586, 205657, -15499),
+            new Location(-179029, 205991, -15518),
+            new Location(-178960, 206658, -15526),
+            new Location(-179350, 206484, -15524),
+            new Location(-179526, 206900, -15520),
+            new Location(-179329, 205916, -15532));
     /** Behind the door the hall ends before his room: solid rock lies between them, nobody walks in. */
     private static final Location BEFORE_EKIMUS = new Location(-179553, 207400, -15496);
 
-    private static final int[] ENTER_TELEPORT = {-179284, 205990, -15520};
+    private static final int ARRIVAL = 200032;
 
-    private static int[] NOTMOVE = {18668, 18711, ALIVETUMOR, DEADTUMOR};
+    private static final int DEFEND = 1;
+    private static final double LIFE_OF_A_TUMOR = 0.5;
+    private static final double LIFE_OF_A_REVIVED_TUMOR = 0.25;
 
-    private static final int[] MONSTERS = {22516, 22520, 22522, 22524};
+    private static final Duration UNTIL_THE_DEFENCE = Duration.ofSeconds(20);
+    private static final Duration UNTIL_A_DEVOURER = Duration.ofSeconds(1);
+    private static final Duration UNTIL_COFFINS_GROW = Duration.ofMinutes(1);
+    private static final Duration UNTIL_A_TUMOR_REVIVES = Duration.ofMinutes(3);
+    private static final Duration LONGER_FOR_A_COFFIN = Duration.ofSeconds(5);
+    private static final Duration STEP_OF_THE_MARCHES = Duration.ofSeconds(1);
+    /** From the entry, as the end of the run. */
+    private static final Duration UNTIL_THE_BOSSES = Duration.ofMinutes(9).plusSeconds(58);
 
-    // @formatter:off
-    protected static final int[][] ROOMS_MOBS = {
-        {22520, -179949, 206751, -15521, 0, 60, 1},
-        {22522, -179949, 206505, -15522, 0, 60, 1},
-        {22532, -180207, 206362, -15512, 0, 60, 1},
-        {22520, -180046, 206109, -15511, 0, 60, 1},
-        {22526, -179843, 205686, -15511, 0, 60, 1},
-        {22522, -179658, 206002, -15518, 0, 60, 1},
-        {22526, -179465, 205648, -15498, 0, 60, 1},
-        {22520, -179262, 205896, -15536, 0, 60, 1},
-        {22526, -178907, 205950, -15509, 0, 60, 1},
-        {22532, -179128, 206423, -15528, 0, 60, 1},
-        {22522, -179262, 206890, -15524, 0, 60, 1},
-        {22516, -177238, 208020, -15521, 0, 60, 1},
-        {22522, -177202, 207533, -15516, 0, 60, 1},
-        {22532, -176900, 207515, -15511, 0, 60, 1},
-        {22524, -176847, 208022, -15523, 0, 60, 1},
-        {22516, -176187, 207648, -15499, 0, 60, 1},
-        {22522, -176044, 208039, -15524, 0, 60, 1},
-        {22532, -176346, 208233, -15533, 0, 60, 1},
-        {22524, -176440, 208594, -15527, 0, 60, 1},
-        {22516, -176938, 208543, -15529, 0, 60, 1},
-        {22524, -176763, 208108, -15523, 0, 60, 1},
-        {22522, -176483, 207762, -15520, 0, 60, 1},
-        {22526, -177125, 210766, -15517, 0, 60, 1},
-        {22520, -176810, 210587, -15515, 0, 60, 1},
-        {22522, -176820, 210975, -15528, 0, 60, 1},
-        {22524, -176412, 210873, -15510, 0, 60, 1},
-        {22526, -176261, 211197, -15511, 0, 60, 1},
-        {22520, -176241, 211649, -15503, 0, 60, 1},
-        {22522, -176656, 211884, -15516, 0, 60, 1},
-        {22524, -176798, 211540, -15541, 0, 60, 1},
-        {22526, -177130, 211694, -15533, 0, 60, 1},
-        {22520, -177436, 211384, -15519, 0, 60, 1},
-        {22522, -177138, 211159, -15524, 0, 60, 1},
-        {22526, -179311, 212338, -15521, 0, 60, 1},
-        {22522, -178985, 212502, -15513, 0, 60, 1},
-        {22516, -179313, 212730, -15522, 0, 60, 1},
-        {22520, -178966, 213036, -15510, 0, 60, 1},
-        {22526, -179352, 213172, -15511, 0, 60, 1},
-        {22522, -179696, 213427, -15514, 0, 60, 1},
-        {22516, -180096, 213140, -15519, 0, 60, 1},
-        {22520, -179957, 212724, -15530, 0, 60, 1},
-        {22522, -180240, 212578, -15518, 0, 60, 1},
-        {22520, -179891, 212271, -15520, 0, 60, 1},
-        {22516, -179593, 212488, -15523, 0, 60, 1},
-        {22516, -181746, 211163, -15515, 0, 60, 1},
-        {22522, -182002, 211394, -15522, 0, 60, 1},
-        {22526, -181796, 211647, -15511, 0, 60, 1},
-        {22516, -182160, 211615, -15518, 0, 60, 1},
-        {22520, -182322, 211843, -15510, 0, 60, 1},
-        {22522, -182720, 211686, -15519, 0, 60, 1},
-        {22520, -182721, 211231, -15535, 0, 60, 1},
-        {22516, -182957, 210874, -15515, 0, 60, 1},
-        {22526, -182705, 210606, -15526, 0, 60, 1},
-        {22520, -182359, 210871, -15526, 0, 60, 1},
-        {22522, -182051, 210644, -15521, 0, 60, 1},
-        {22524, -181994, 208452, -15514, 0, 60, 1},
-        {22516, -182342, 208661, -15510, 0, 60, 1},
-        {22526, -182471, 208349, -15519, 0, 60, 1},
-        {22520, -182960, 208335, -15504, 0, 60, 1},
-        {22524, -182751, 207925, -15514, 0, 60, 1},
-        {22516, -182671, 207442, -15531, 0, 60, 1},
-        {22520, -182276, 207438, -15527, 0, 60, 1},
-        {22526, -181975, 207353, -15520, 0, 60, 1},
-        {22524, -181989, 207795, -15527, 0, 60, 1},
-        {22516, -181744, 207997, -15520, 0, 60, 1},
-        {22520, -182318, 208070, -15523, 0, 60, 1},
-        {18667, -178430, 211520, -15504, 28672, 120, 1},
-        {18668, -177341, 209129, -15504, 16384, 120, 1},
-        {18711, -178067, 207862, -15504, 8192, 120, 1},
-        {18667, -180679, 207614, -15520, 61439, 120, 1},
-        {18668, -181761, 209949, -15520, 49151, 120, 1},
-        {18711, -180328, 211686, -15504, 36863, 120, 1}
-    };
+    private static final Duration LENGTH_OF_A_RUN = Duration.ofMinutes(24).plusSeconds(58);
+    private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(5);
+    private static final String HALL = NpcStringId.HEART_OF_IMMORTALITY.getText();
+    private static final String SIDE = NpcStringId.DEFEND.getText();
 
-    protected static final int[][] ROOMS_TUMORS = {
-        {32535, -179779, 212540, -15520, 49151, 0, 1},
-        {32535, -177028, 211135, -15520, 36863, 0, 1},
-        {32535, -176355, 208043, -15520, 28672, 0, 1},
-        {32535, -179284, 205990, -15520, 16384, 0, 1},
-        {32535, -182268, 208218, -15520, 4096, 0, 1},
-        {32535, -182069, 211140, -15520, 61439, 0, 1}
-    };
+    private final Reflections reflections;
+    private final TumorHalls halls;
+    private final Quests quests;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Death death;
 
-    protected static final int[][] ROOMS_ALIVE_TUMORS = {
-        {18708, -179779, 212540, -15520, 49151, 0, 1},
-        {18708, -177028, 211135, -15520, 36863, 0, 1},
-        {18708, -176355, 208043, -15520, 28672, 0, 1},
-        {18708, -179284, 205990, -15520, 16384, 0, 1},
-        {18708, -182268, 208218, -15520, 4096, 0, 1},
-        {18708, -182069, 211140, -15520, 61439, 0, 1}
-    };
+    private static final class Run {
+        private final Marches marches = new Marches();
+        private TimerScope timers;
+        /** Without those that are destroyed from the beginning: for them the Devourers are not slower. */
+        private int tumorsKilled;
 
-    protected static final int[][] ROOMS_BOSSES = {
-        {25637, -179303, 213090, -15504, 49151, 0, 1},
-        {25638, -176426, 211219, -15504, 36863, 0, 1},
-        {25639, -177040, 207870, -15504, 28672, 0, 1},
-        {25640, -179762, 206479, -15504, 16384, 0, 1},
-        {25641, -182388, 207599, -15504, 4096, 0, 1},
-        {25642, -182733, 211096, -15504, 61439, 0, 1}
-    };
-
-    /** In the room before the door of Ekimus. */
-    private static final Location[] SOULWAGON_SPAWN = {
-        new Location(-180003, 206703, -15520),
-        new Location(-180056, 206162, -15511),
-        new Location(-179586, 205657, -15499),
-        new Location(-179029, 205991, -15518),
-        new Location(-178960, 206658, -15526),
-        new Location(-179350, 206484, -15524),
-        new Location(-179526, 206900, -15520),
-        new Location(-179329, 205916, -15532)
-    };
-    // @formatter:on
-
-    public HeartInfinityDefence() {
-        addStartNpc(ABYSSGAZE);
-        addTalkId(ABYSSGAZE);
-        addStartNpc(DEADTUMOR);
-        addTalkId(DEADTUMOR);
-        addStartNpc(32536);
-        addTalkId(32536);
-
-        for (int id : NOTMOVE) {
-            addSpawnId(id);
-        }
-
-        addAggroRangeEnterId(18668);
-
-        addKillId(ALIVETUMOR);
-        addKillId(18711);
-
-        addEnterZoneId(200032);
+        private int arrived;
+        private Duration untilATumorRevives = UNTIL_A_TUMOR_REVIVES;
+        private boolean over;
     }
 
-    private void teleportPlayer(Player player, int[] coords, int instanceId) {
-        player.setInstanceId(instanceId);
-        player.teleToLocation(coords[0], coords[1], coords[2]);
+    @Override
+    public void register(ScriptRegistration on) {
+        final ReflectionScope<Run> runs = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        on.npc(ABYSS_GAZE).talk(talk -> enter(talk.player(), runs));
+        runs.npc(on, WARD).aggroRange(approach -> springTheWard(approach.npc()));
+        runs.npc(on, SOUL_COFFIN).kill(kill -> delayTheTumors(runs.of(kill.npc())));
+        runs.npc(on, TumorHalls.TUMOR).kill(kill -> tumorFell(kill, runs));
+        on.zone(ARRIVAL).enter(visit -> arrive(visit.creature(), runs));
     }
 
-    private boolean checkConditions(Player player) {
-        if (player.isGM()) {
-            return true;
-        }
-
-        final Party party = player.getParty();
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            return false;
-        }
-
-        if (party.getLeader() != player) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-
-        if ((party.getCommandChannel() == null) || (party.getCommandChannel().getLeader() != player)) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-        final GraciaSettings.HeartDefence heartDefence =
-                GameSettings.GRACIA.get().heartDefence();
-
-        if ((party.getCommandChannel().getMemberCount() < heartDefence.minPlayers())
-                || (party.getCommandChannel().getMemberCount() > heartDefence.maxPlayers())) {
-            EntryRefusals.tell(
-                    player,
-                    party.getCommandChannel(),
-                    MessageShown.of(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
-            return false;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.getCommandChannel().collectMembers(members);
-            for (Player partyMember : members) {
-                if ((partyMember.getLevel() < 75) || (partyMember.getLevel() > 85)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
-                    return false;
-                }
-
-                if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
-                    return false;
-                }
-
-                final Long reentertime = InstanceManager.getInstance().getInstanceTime(partyMember, INSTANCEID);
-                if (ClockBridge.wallMillis() < reentertime) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    protected void enterInstance(Player player, int[] coords) {
-        InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-
-        if (world != null) {
-            if (!(world instanceof HIDWorld)) {
-                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
-                return;
-            }
-
-            teleportPlayer(player, coords, world.getInstanceId());
+    private void enter(Player player, ReflectionScope<Run> runs) {
+        final GraciaSettings.HeartDefence settings = GameSettings.GRACIA.get().heartDefence();
+        final EntryOutcome outcome = halls.enter(
+                player,
+                runs,
+                ENTRANCE,
+                settings.minPlayers(),
+                settings.maxPlayers(),
+                MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+        if (outcome != EntryOutcome.NEW) {
             return;
         }
 
-        if (checkConditions(player)) {
-            world = new HIDWorld();
-            world.setInstance(InstanceManager.getInstance().createDynamicInstance(INSTANCEID));
-            InstanceManager.getInstance().addWorld(world);
-            log.info(
-                    "Heart Infinity Defence started {} Instance: {} created by player: {}",
-                    INSTANCEID,
-                    world.getInstanceId(),
-                    player.getName());
-
-            if (player.isGM()) {
-                teleportPlayer(player, coords, world.getInstanceId());
-                world.addAllowed(player);
-            }
-
-            final Party party = player.getParty();
-            if ((party == null) || (party.getCommandChannel() == null)) {
-                teleportPlayer(player, coords, world.getInstanceId());
-                world.addAllowed(player);
-            } else {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.getCommandChannel().collectMembers(members);
-                    for (Player partyMember : members) {
-                        teleportPlayer(partyMember, coords, world.getInstanceId());
-                        world.addAllowed(partyMember);
-                        if (partyMember.getQuestState(qn) == null) {
-                            newQuestState(partyMember);
-                        }
-                    }
-                }
-            }
-
-            ((HIDWorld) world).setStartTime(ClockBridge.gameMillis());
-            // From the beginning: who leaves before the end has had their run too.
-            Reentries.lockAll(world);
-            final HIDWorld run = (HIDWorld) world;
-            run.timerTask = run.timers();
-            run.timerTask.every(Duration.ofSeconds(298), Duration.ofMinutes(5), new TimerTask(run));
-            conquestBegins(run);
-        }
+        // From the beginning: who leaves before the end has had their run too.
+        runs.lockAfter(player, Duration.ZERO);
+        final Run run = runs.of(player);
+        run.timers = runs.timers(player);
+        // Whoever has entered may have left by then.
+        final int reflection = player.getInstanceId();
+        run.timers.after(UNTIL_THE_DEFENCE, () -> begin(reflection, runs));
     }
 
-    private void conquestBegins(HIDWorld world) {
-        world.timers().after(Duration.ofMillis(20000), () -> {
-            if (world.isOver()) {
-                return;
-            }
+    private void begin(int reflection, ReflectionScope<Run> runs) {
+        final Npc ekimus = runs.spawnGroup(reflection, "hall").stream()
+                .filter(npc -> npc.getId() == PRE_AWAKENED_EKIMUS)
+                .findFirst()
+                .orElseThrow();
+        halls.show(
+                ekimus,
+                runs,
+                NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
+                HALL,
+                SIDE);
 
-            world.tell(ScreenLineShown.of(
-                    NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                    Duration.ofSeconds(8),
-                    HALL,
-                    SIDE));
-            for (int[] spawn1 : ROOMS_MOBS) {
-                for (int i1 = 0; i1 < spawn1[6]; i1++) {
-                    final Npc npc1 = addSpawn(
-                            spawn1[0],
-                            spawn1[1],
-                            spawn1[2],
-                            spawn1[3],
-                            spawn1[4],
-                            false,
-                            0,
-                            false,
-                            world.getInstanceId());
-                    npc1.getSpawn().setRespawnDelay(spawn1[5]);
-                    npc1.getSpawn().setAmount(1);
-                    if (spawn1[5] > 0) {
-                        npc1.getSpawn().startRespawn();
-                    } else {
-                        npc1.getSpawn().stopRespawn();
-                    }
-                }
-            }
-
-            for (int[] spawn2 : ROOMS_TUMORS) {
-                for (int i2 = 0; i2 < spawn2[6]; i2++) {
-                    final Npc npc2 = addSpawn(
-                            spawn2[0],
-                            spawn2[1],
-                            spawn2[2],
-                            spawn2[3],
-                            spawn2[4],
-                            false,
-                            0,
-                            false,
-                            world.getInstanceId());
-                    world.addDeadTumors(npc2);
-                }
-            }
-
-            Doors.open(InstanceManager.getInstance()
-                    .getInstance(world.getInstanceId())
-                    .getDoor(14240102));
-            world.preawakenedEchmus =
-                    addSpawn(29161, -179534, 208510, -15496, 16342, false, 0, false, world.getInstanceId());
-
-            world.timers().after(Duration.ofMillis(60000), () -> {
-                if (!world.isOver() && !world.isDeadTumorsEmpty()) {
-                    for (Npc npc : world.getDeadTumors()) {
-                        if (npc != null) {
-                            spawnCoffin(npc, world);
-                        }
-                    }
-                }
-            });
-
-            world.timers().after(Duration.ofMillis(world.tumorRespawnTime), () -> {
-                if (!world.isOver()) {
-                    if (!world.isDeadTumorsEmpty()) {
-                        for (Npc npc3 : world.getDeadTumors()) {
-                            if (npc3 != null) {
-                                npc3.deleteMe();
-                            }
-                        }
-
-                        world.clearDeadTumors();
-                    }
-
-                    for (int[] spawn : ROOMS_ALIVE_TUMORS) {
-                        for (int i = 0; i < spawn[6]; i++) {
-                            final Npc npc4 = addSpawn(
-                                    spawn[0],
-                                    spawn[1],
-                                    spawn[2],
-                                    spawn[3],
-                                    spawn[4],
-                                    false,
-                                    0,
-                                    false,
-                                    world.getInstanceId());
-                            Health.setHp(npc4, npc4.getMaxHp() * .5);
-                            world.addNpcList(npc4);
-                        }
-                    }
-
-                    world.tell(ScreenLineShown.of(
-                            NpcStringId
-                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                            Duration.ofSeconds(8),
-                            HALL));
-                }
-            });
-
-            world.wagonSpawnTask = world.timers();
-            world.wagonSpawnTask.after(Duration.ofMillis(1000), () -> callWagon(world));
-            keepMarching(world);
-        });
+        final Run run = runs.of(ekimus);
+        final Duration age = runs.age(ekimus);
+        run.timers.after(UNTIL_COFFINS_GROW, () -> growCoffins(ekimus, runs));
+        run.timers.after(UNTIL_A_TUMOR_REVIVES, () -> reviveAll(ekimus, runs));
+        run.timers.after(UNTIL_A_DEVOURER, () -> sendADevourer(ekimus, runs));
+        run.timers.every(STEP_OF_THE_MARCHES, run.marches::goOn);
+        run.timers.after(UNTIL_THE_BOSSES.minus(age), () -> runs.spawnGroup(ekimus, "bosses"));
+        run.timers.after(LENGTH_OF_A_RUN.minus(age), () -> win(ekimus, runs));
     }
 
-    /** Each call plans the next one by the number of tumors that are dead now. */
-    private void callWagon(HIDWorld world) {
-        if (world.isOver()) {
+    private void growCoffins(Npc ekimus, ReflectionScope<Run> runs) {
+        runs.findAll(ekimus, TumorHalls.DESTROYED_TUMOR)
+                .forEach(destroyed ->
+                        spawns.spawn(COFFIN_OF_A_TUMOR, destroyed.getLocation(), destroyed.getInstanceId()));
+    }
+
+    private void reviveAll(Npc ekimus, ReflectionScope<Run> runs) {
+        runs.findAll(ekimus, TumorHalls.DESTROYED_TUMOR).forEach(spawns::despawn);
+        runs.spawnGroup(ekimus, "tumors").forEach(tumor -> wound(tumor, LIFE_OF_A_TUMOR));
+        showTheRevival(ekimus, runs);
+    }
+
+    private static void wound(Npc tumor, double leaves) {
+        Health.setHp(tumor, tumor.getMaxHp() * leaves);
+    }
+
+    private void showTheRevival(Npc inside, ReflectionScope<Run> runs) {
+        halls.show(
+                inside,
+                runs,
+                NpcStringId
+                        .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
+                HALL);
+    }
+
+    /** Each one plans the next by the tumors that are destroyed now. */
+    private void sendADevourer(Npc ekimus, ReflectionScope<Run> runs) {
+        final Location place = PLACES_OF_A_DEVOURER.get(ClockBridge.random().nextInt(PLACES_OF_A_DEVOURER.size()));
+        final Run run = runs.of(ekimus);
+        run.marches.send(spawns.spawn(SOUL_DEVOURER, place, ekimus.getInstanceId()), BEFORE_EKIMUS);
+        final GraciaSettings.HeartDefence settings = GameSettings.GRACIA.get().heartDefence();
+        run.timers.after(
+                settings.devourerInterval().plus(settings.devourerDelay().multipliedBy(run.tumorsKilled)),
+                () -> sendADevourer(ekimus, runs));
+    }
+
+    private void arrive(Creature creature, ReflectionScope<Run> runs) {
+        if (!(creature instanceof Npc devourer)
+                || (devourer.getId() != SOUL_DEVOURER)
+                || !runs.isInside(devourer)
+                || runs.of(devourer).over) {
             return;
         }
 
-        final Npc wagon = addSpawn(SOULWAGON, getRandomEntry(SOULWAGON_SPAWN), world.getInstanceId());
-        world.marches.send(wagon.asAttackable(), BEFORE_EKIMUS);
-        world.wagonSpawnTask = world.timers();
-        final GraciaSettings.HeartDefence devourers = GameSettings.GRACIA.get().heartDefence();
-        world.wagonSpawnTask.after(
-                devourers.devourerInterval().plus(devourers.devourerDelay().multipliedBy(world.tumorsKilled)),
-                () -> callWagon(world));
+        spawns.despawn(devourer);
+        final Run run = runs.of(devourer);
+        run.arrived++;
+        final Npc ekimus = runs.find(devourer, PRE_AWAKENED_EKIMUS);
+        final int left = GameSettings.GRACIA.get().heartDefence().devourerLimit() - run.arrived;
+        if (left == 0) {
+            end(ekimus, runs, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
+            return;
+        }
+        speech.sayInShoutChat(ekimus, NpcStringId.BRING_MORE_MORE_SOULS);
+        halls.show(
+                ekimus,
+                runs,
+                NpcStringId
+                        .THE_SOUL_COFFIN_HAS_AWAKENED_EKIMUS_IF_S1_MORE_SOUL_COFFIN_S_ARE_CREATED_THE_DEFENSE_OF_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
+                Integer.toString(left));
     }
 
-    private void keepMarching(HIDWorld world) {
-        if (!world.isOver()) {
-            world.marches.goOn();
-            world.timers().after(Duration.ofSeconds(1), () -> keepMarching(world));
-        }
+    private void springTheWard(Npc ward) {
+        halls.spring(ward, MONSTERS_OF_A_WARD);
+        death.kill(ward, ward);
     }
 
-    void spawnCoffin(Npc npc, HIDWorld world) {
-        addSpawn(REGENERATION_COFFIN, npc.getLocation(), world.getInstanceId());
+    private static void delayTheTumors(Run run) {
+        run.untilATumorRevives = run.untilATumorRevives.plus(LONGER_FOR_A_COFFIN);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getPlayerWorld(player);
-        if (tmpworld instanceof HIDWorld) {
-            final HIDWorld world = (HIDWorld) tmpworld;
-
-            // Before anything is taken: the page stays open after its reader has left the party.
-            final Party party = player.getParty();
-            if ((party == null) || (party.getLeader() != player)) {
-                return null;
-            }
-
-            if (event.startsWith("warpechmus")) {
-                world.tell(ScreenLineShown.of(
-                        NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                        Duration.ofSeconds(8),
-                        player.getName()));
-                for (Player partyMember : party.membersNear(player, 800)) {
-                    partyMember.teleToLocation(-179548, 209584, -15504, true);
-                }
-            } else if (event.startsWith("reenterechmus")) {
-                if (!Items.charge(ItemProcessType.FEE, player, 13797, 3, player)) {
-                    return null;
-                }
-
-                for (Player partyMember : party.membersNear(player, 400)) {
-                    partyMember.teleToLocation(-179548, 209584, -15504, true);
-                }
-            } else if (event.startsWith("warp")) {
-                // The page of a dead tumor stays open after it has revived, with no other tumor dead.
-                if ((world.getDeadTumorsCount() == 0) || !Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
-                    return null;
-                }
-
-                final Location loc = world.getDeadTumorsAt(getRandom(world.getDeadTumorsCount()))
-                        .getLocation();
-                if (loc != null) {
-                    world.tell(ScreenLineShown.of(
-                            NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                            Duration.ofSeconds(8),
-                            player.getName()));
-                    for (Player partyMember : party.membersNear(player, 500)) {
-                        partyMember.teleToLocation(loc, true);
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final int npcId = npc.getId();
-        QuestState qs = player.getQuestState(qn);
-        if (qs == null) {
-            qs = newQuestState(player);
-        }
-
-        if (npcId == ABYSSGAZE) {
-            enterInstance(player, ENTER_TELEPORT);
-        }
-
-        return "";
-    }
-
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof HIDWorld) {
-            final HIDWorld world = (HIDWorld) tmpworld;
-
-            if (npc.getId() == 18668) {
-                for (int i = 0; i < getRandom(1, 4); i++) {
-                    addSpawn(getRandomEntry(MONSTERS), npc.getLocation(), world.getInstanceId());
-                }
-
-                npc.doDie(npc);
-            }
-        }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        if (ArrayUtils.contains(NOTMOVE, npc.getId())) {
-            npc.setRandomWalking(false);
-            npc.setImmobilized(true);
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof HIDWorld) {
-            final HIDWorld world = (HIDWorld) tmpworld;
-            final Location loc = npc.getLocation();
-            if (npc.getId() == ALIVETUMOR) {
-                npc.dropItem(player, 13797, getRandom(2, 5));
-                npc.deleteMe();
-                final Npc deadTumor = addSpawn(DEADTUMOR, loc, world.getInstanceId());
-                world.addDeadTumors(deadTumor);
-                world.tumorsKilled++;
-                world.tell(ScreenLineShown.of(
-                        NpcStringId
-                                .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_SPEED_THAT_EKIMUS_CALLS_OUT_HIS_PREY_HAS_SLOWED_DOWN,
-                        Duration.ofSeconds(8),
-                        HALL));
-
-                world.timers().after(Duration.ofMillis(world.tumorRespawnTime), () -> {
-                    if (world.isOver()) {
-                        return;
-                    }
-
-                    world.removeDeadTumors(deadTumor);
-                    deadTumor.deleteMe();
-                    final Npc alivetumor = addSpawn(ALIVETUMOR, loc, world.getInstanceId());
-                    Health.setHp(alivetumor, alivetumor.getMaxHp() * .25);
-                    world.addNpcList(alivetumor);
-                    world.tumorsKilled--;
-                    world.tell(ScreenLineShown.of(
-                            NpcStringId
-                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                            Duration.ofSeconds(8),
-                            HALL));
-                });
-            }
-
-            if (npc.getId() == 18711) {
-                world.tumorRespawnTime += 5 * 1000;
-            }
-        }
-    }
-
-    protected void notifyWagonArrived(Npc npc, HIDWorld world) {
-        world.coffinsCreated++;
-        final GraciaSettings.HeartDefence heartDefence =
-                GameSettings.GRACIA.get().heartDefence();
-        if (world.coffinsCreated == heartDefence.devourerLimit()) {
-            end(world, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
-        } else {
-            world.preawakenedEchmus.say(ChatType.SHOUT, NpcStringId.BRING_MORE_MORE_SOULS);
-            final ScreenLineShown message = ScreenLineShown.of(
-                    NpcStringId
-                            .THE_SOUL_COFFIN_HAS_AWAKENED_EKIMUS_IF_S1_MORE_SOUL_COFFIN_S_ARE_CREATED_THE_DEFENSE_OF_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
-                    Duration.ofSeconds(8),
-                    Integer.toString(heartDefence.devourerLimit() - world.coffinsCreated));
-            world.tell(message);
-        }
-    }
-
-    private class TimerTask implements Runnable {
-        private final HIDWorld world;
-
-        TimerTask(HIDWorld world) {
-            this.world = world;
-        }
-
-        @Override
-        public void run() {
-            final long time = ((world.getStartTime() + (25 * 60 * 1000)) - ClockBridge.gameMillis()) / 60000;
-            if (time <= 0) {
-                win(world);
-            } else {
-                if ((time == 15) && !world.isOver()) {
-                    for (int[] spawn : ROOMS_BOSSES) {
-                        for (int i = 0; i < spawn[6]; i++) {
-                            addSpawn(
-                                    spawn[0],
-                                    spawn[1],
-                                    spawn[2],
-                                    spawn[3],
-                                    spawn[4],
-                                    false,
-                                    0,
-                                    false,
-                                    world.getInstanceId());
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private void win(HIDWorld world) {
-        for (Player player : world.getAllowed()) {
-            // Only who is still there has defended it.
-            if (player.getInstanceId() == world.getInstanceId()) {
-                final QuestState qs = player.getQuestState(Q00698_BlockTheLordsEscape.class.getSimpleName());
-                if ((qs != null) && qs.isCond(1)) {
-                    qs.set("defenceDone", 1);
-                }
-            }
-        }
-
-        end(world, NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
-    }
-
-    private void end(HIDWorld world, NpcStringId outcome) {
-        if (world.ended) {
+    private void tumorFell(Kill kill, ReflectionScope<Run> runs) {
+        final Npc destroyed = halls.destroy(kill);
+        halls.show(
+                destroyed,
+                runs,
+                NpcStringId
+                        .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_SPEED_THAT_EKIMUS_CALLS_OUT_HIS_PREY_HAS_SLOWED_DOWN,
+                HALL);
+        final Run run = runs.of(destroyed);
+        if (run.over) {
             return;
         }
 
-        world.timerTask.cancelAll();
-        if (world.wagonSpawnTask != null) {
-            world.wagonSpawnTask.cancelAll();
-        }
-
-        world.tell(ScreenLineShown.of(outcome, Duration.ofSeconds(8), HALL, SIDE));
-
-        world.end();
-        final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-        if (inst != null) {
-            inst.removeNpcs();
-            if (inst.getPlayerCount() == 0) {
-                inst.setDuration(5 * 60000);
-            } else {
-                inst.setDuration(5 * 60000);
-                inst.setEmptyDestroyTime(5 * 60000);
-            }
-        }
+        run.tumorsKilled++;
+        run.timers.after(run.untilATumorRevives, () -> revive(destroyed, runs));
     }
 
-    @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if (creature.isAttackable()) {
-            final Attackable npc = creature.asAttackable();
-            final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-            if (tmpworld instanceof HIDWorld) {
-                final HIDWorld world = (HIDWorld) tmpworld;
-                if (npc.getId() == SOULWAGON) {
-                    notifyWagonArrived(npc, world);
-                    npc.deleteMe();
-                }
-            }
-        }
+    private void revive(Npc destroyed, ReflectionScope<Run> runs) {
+        final Npc tumor = halls.revive(destroyed);
+        wound(tumor, LIFE_OF_A_REVIVED_TUMOR);
+        runs.of(tumor).tumorsKilled--;
+        showTheRevival(tumor, runs);
+    }
+
+    private void win(Npc ekimus, ReflectionScope<Run> runs) {
+        halls.membersInside(ekimus, runs).stream()
+                .map(this::progressOf)
+                .filter(progress -> progress.isAtStep(DEFEND))
+                .forEach(progress -> progress.set(SeedDefenceCourse.DEFENCE_DONE, 1));
+        end(ekimus, runs, NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
+    }
+
+    private QuestProgress progressOf(Player player) {
+        return quests.of(player, Q00698_BlockTheLordsEscape.class);
+    }
+
+    private void end(Npc ekimus, ReflectionScope<Run> runs, NpcStringId line) {
+        halls.show(ekimus, runs, line, HALL, SIDE);
+        final Run run = runs.of(ekimus);
+        run.over = true;
+        run.timers.cancelAll();
+        run.marches.clear();
+        runs.endIn(ekimus, TIME_TO_LEAVE);
+        runs.clear(ekimus.getInstanceId());
     }
 }

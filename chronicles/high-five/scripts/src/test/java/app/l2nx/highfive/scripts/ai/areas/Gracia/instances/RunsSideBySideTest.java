@@ -16,15 +16,12 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -38,17 +35,13 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.gracia.GraciaSeedsFixture;
-import app.l2nx.highfive.gracia.GraciaSettings;
-import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.SeedOfDestruction;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -62,8 +55,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 /** Several groups play a hall at the same time or one after the other: what happens in one run is nothing to the others. */
@@ -71,13 +62,9 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.GRACIA")
 class RunsSideBySideTest {
-    private static final int LIVING_TUMOR = 18708;
-    private static final int SOUL_WAGON = 22523;
-    private static final int WAGONS_TO_FAIL = 20;
     private static final int TIAT = 29163;
     private static final int THRONE_ZONE = 25253;
     private static final int MOVING_DEVICE = 32601;
-    private static final Duration TUMORS_REVIVE = Duration.ofSeconds(201);
 
     // A loop per test: a run leaves its timers scheduled.
     @RegisterExtension
@@ -88,10 +75,6 @@ class RunsSideBySideTest {
     private final Map<Integer, Player> players = new HashMap<>();
     private final List<Spawned> spawned = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
-    private final ChangedSetting<GraciaSettings> settings =
-            ChangedSetting.of(GameSettings.GRACIA, "heart-defence.devourer-limit=" + WAGONS_TO_FAIL);
-    private MockedStatic<Reentries> reentries;
-    private MockedStatic<Items> payment;
 
     @BeforeEach
     void stubTheWorld() {
@@ -119,8 +102,7 @@ class RunsSideBySideTest {
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         statics.add(instances);
-        reentries = mockStatic(Reentries.class);
-        statics.add(reentries);
+        statics.add(mockStatic(Reentries.class));
 
         final MockedStatic<World> world = mockStatic(World.class);
         world.when(() -> World.getPlayer(anyInt())).thenAnswer(call -> players.get(call.<Integer>getArgument(0)));
@@ -131,12 +113,7 @@ class RunsSideBySideTest {
         statics.add(skills);
         statics.add(mockStatic(Doors.class));
         statics.add(mockStatic(Health.class));
-        payment = mockStatic(Items.class);
-        statics.add(payment);
         GraciaSeedsFixture.startAnew();
-        final MockedStatic<WalkingManager> routes = mockStatic(WalkingManager.class);
-        routes.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
-        statics.add(routes);
         statics.add(mockStatic(Quest.class, call -> {
             if (!call.getMethod().getName().equals("addSpawn")) {
                 return RETURNS_DEFAULTS.answer(call);
@@ -148,25 +125,6 @@ class RunsSideBySideTest {
     @AfterEach
     void closeStatics() {
         statics.forEach(MockedStatic::close);
-        settings.close();
-    }
-
-    @Test
-    void heartOfInfinityDefence_shouldReviveTheTumorsOfARun_whenAnotherRunHasFailed() {
-        final Quest heart = script(HeartInfinityDefence.class);
-        enter(heart, 32539);
-        enter(heart, 32539);
-        LOOP.passAfter(Duration.ofSeconds(21));
-
-        WorldLoopExtension.runInPass(() -> {
-            for (int wagon = 0; wagon < WAGONS_TO_FAIL; wagon++) {
-                heart.onEnterZone(spawn(SOUL_WAGON, 1), mock(ZoneType.class));
-            }
-        });
-        LOOP.passAfter(TUMORS_REVIVE);
-
-        assertThat(count(LIVING_TUMOR, 1)).isZero();
-        assertThat(count(LIVING_TUMOR, 2)).isPositive();
     }
 
     @Test
@@ -203,62 +161,6 @@ class RunsSideBySideTest {
         }
 
         assertThat(called).allSatisfy(portals -> assertThat(portals).isPositive());
-    }
-
-    @Test
-    void heartOfInfinityDefence_shouldBeWonByWhoIsStillInside_whenItHeldForItsTime() {
-        final Quest heart = script(HeartInfinityDefence.class);
-        final Player defender = enter(heart, 32539);
-        final Player whoLeft = mock(Player.class);
-        when(whoLeft.getObjectId()).thenReturn(2);
-        final QuestState ofWhoLeft = startedQuest();
-        when(whoLeft.getQuestState(anyString())).thenReturn(ofWhoLeft);
-        players.put(2, whoLeft);
-        WorldLoopExtension.runInPass(() -> runs.get(1).addAllowed(whoLeft));
-
-        for (int minute = 0; minute < 31; minute++) {
-            LOOP.passAfter(Duration.ofMinutes(1));
-        }
-
-        verify(defender.getQuestState("Q00698_BlockTheLordsEscape")).set("defenceDone", 1);
-        verify(whoLeft.getQuestState("Q00698_BlockTheLordsEscape"), never()).set(anyString(), anyInt());
-    }
-
-    @Test
-    void heartOfInfinityDefence_shouldBeLost_whenEkimusGotHisCoffins() {
-        final Quest heart = script(HeartInfinityDefence.class);
-        final Player defender = enter(heart, 32539);
-        LOOP.passAfter(Duration.ofSeconds(21));
-
-        WorldLoopExtension.runInPass(() -> {
-            for (int wagon = 0; wagon < WAGONS_TO_FAIL; wagon++) {
-                heart.onEnterZone(spawn(SOUL_WAGON, 1), mock(ZoneType.class));
-            }
-        });
-        LOOP.passAfter(Duration.ofMinutes(31));
-
-        verify(defender.getQuestState("Q00698_BlockTheLordsEscape"), never()).set(anyString(), anyInt());
-    }
-
-    @Test
-    void heartOfInfinityDefence_shouldForbidAnotherRunFromItsBeginning() {
-        final Quest heart = script(HeartInfinityDefence.class);
-
-        enter(heart, 32539);
-
-        reentries.verify(() -> Reentries.lockAll(runs.get(1)));
-    }
-
-    @ParameterizedTest
-    @CsvSource({"warpechmus", "reenterechmus", "warp"})
-    void heartOfInfinityDefence_shouldTakeNothing_whenTheReaderOfThePageHasLeftTheParty(String link) {
-        final Quest heart = script(HeartInfinityDefence.class);
-        final Player player = enter(heart, 32539);
-        LOOP.passAfter(Duration.ofSeconds(21));
-
-        WorldLoopExtension.runInPass(() -> heart.onEvent(link, mock(Npc.class), player));
-
-        payment.verifyNoInteractions();
     }
 
     @Test
