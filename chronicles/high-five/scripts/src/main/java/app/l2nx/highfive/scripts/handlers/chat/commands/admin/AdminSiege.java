@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Calendar;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
@@ -76,6 +77,7 @@ public class AdminSiege implements IAdminCommandHandler {
         "admin_clanhallclosedoors",
         "admin_clanhallteleportself"
     };
+    private static final int MAX_MONTHS = 11;
 
     @Override
     public boolean onCommand(String commandValue, Player activeChar) {
@@ -261,44 +263,47 @@ public class AdminSiege implements IAdminCommandHandler {
                             final Calendar calendar = ClockBridge.calendar();
                             calendar.setTimeInMillis(castle.getSiegeDate().getTimeInMillis());
                             val = st.nextToken();
+                            final int number;
+                            try {
+                                number = Integer.parseInt(st.nextToken());
+                            } catch (NoSuchElementException | NumberFormatException e) {
+                                activeChar.sendSysMessage(
+                                        "Usage: //setsiegetime <castle> [month|day|hour|min <number>]");
+                                return false;
+                            }
+
                             if ("month".equals(val)) {
-                                final int month = calendar.get(Calendar.MONTH) + Integer.parseInt(st.nextToken());
-                                if ((calendar.getActualMinimum(Calendar.MONTH) > month)
-                                        || (calendar.getActualMaximum(Calendar.MONTH) < month)) {
+                                if ((number < -MAX_MONTHS) || (number > MAX_MONTHS)) {
                                     activeChar.sendSysMessage(
-                                            "Unable to change Siege Date - Incorrect month value only "
-                                                    + calendar.getActualMinimum(Calendar.MONTH) + "-"
-                                                    + calendar.getActualMaximum(Calendar.MONTH) + " is accepted!");
+                                            "Unable to change Siege Date - Incorrect month value only -" + MAX_MONTHS
+                                                    + " to " + MAX_MONTHS + " is accepted!");
                                     return false;
                                 }
 
-                                calendar.set(Calendar.MONTH, month);
+                                calendar.add(Calendar.MONTH, number);
                             } else if ("day".equals(val)) {
-                                final int day = Integer.parseInt(st.nextToken());
-                                if ((calendar.getActualMinimum(Calendar.DAY_OF_MONTH) > day)
-                                        || (calendar.getActualMaximum(Calendar.DAY_OF_MONTH) < day)) {
+                                if ((calendar.getActualMinimum(Calendar.DAY_OF_MONTH) > number)
+                                        || (calendar.getActualMaximum(Calendar.DAY_OF_MONTH) < number)) {
                                     activeChar.sendSysMessage("Unable to change Siege Date - Incorrect day value only "
                                             + calendar.getActualMinimum(Calendar.DAY_OF_MONTH) + "-"
                                             + calendar.getActualMaximum(Calendar.DAY_OF_MONTH) + " is accepted!");
                                     return false;
                                 }
 
-                                calendar.set(Calendar.DAY_OF_MONTH, day);
+                                calendar.set(Calendar.DAY_OF_MONTH, number);
                             } else if ("hour".equals(val)) {
-                                final int hour = Integer.parseInt(st.nextToken());
-                                if ((calendar.getActualMinimum(Calendar.HOUR_OF_DAY) > hour)
-                                        || (calendar.getActualMaximum(Calendar.HOUR_OF_DAY) < hour)) {
+                                if ((calendar.getActualMinimum(Calendar.HOUR_OF_DAY) > number)
+                                        || (calendar.getActualMaximum(Calendar.HOUR_OF_DAY) < number)) {
                                     activeChar.sendSysMessage("Unable to change Siege Date - Incorrect hour value only "
                                             + calendar.getActualMinimum(Calendar.HOUR_OF_DAY) + "-"
                                             + calendar.getActualMaximum(Calendar.HOUR_OF_DAY) + " is accepted!");
                                     return false;
                                 }
 
-                                calendar.set(Calendar.HOUR_OF_DAY, hour);
+                                calendar.set(Calendar.HOUR_OF_DAY, number);
                             } else if ("min".equals(val)) {
-                                final int min = Integer.parseInt(st.nextToken());
-                                if ((calendar.getActualMinimum(Calendar.MINUTE) > min)
-                                        || (calendar.getActualMaximum(Calendar.MINUTE) < min)) {
+                                if ((calendar.getActualMinimum(Calendar.MINUTE) > number)
+                                        || (calendar.getActualMaximum(Calendar.MINUTE) < number)) {
                                     activeChar.sendSysMessage(
                                             "Unable to change Siege Date - Incorrect minute value only "
                                                     + calendar.getActualMinimum(Calendar.MINUTE) + "-"
@@ -306,7 +311,7 @@ public class AdminSiege implements IAdminCommandHandler {
                                     return false;
                                 }
 
-                                calendar.set(Calendar.MINUTE, min);
+                                calendar.set(Calendar.MINUTE, number);
                             }
 
                             if (calendar.getTimeInMillis() < currentTime) {

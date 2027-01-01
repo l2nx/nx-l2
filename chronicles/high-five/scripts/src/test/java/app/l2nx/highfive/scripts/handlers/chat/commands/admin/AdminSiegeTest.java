@@ -7,6 +7,8 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -16,6 +18,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -30,18 +34,29 @@ import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemSettings;
+import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
+import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -50,6 +65,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -175,6 +193,75 @@ class AdminSiegeTest {
             assertThat(owners).containsExactly(newOwner);
             assertThat(WorldLoopExtension.callInPass(auctions::getAuctions)).isEmpty();
             verify(bidderWarehouse).addItem(ItemProcessType.REFUND, Inventory.ADENA_ID, BID, null, null);
+        }
+    }
+
+    @Nested
+    class SetSiegeTime {
+        private final Castle castle = mock(Castle.class);
+
+        @BeforeEach
+        void bindTheCastle() {
+            final CastleManager castles = mock(CastleManager.class);
+            when(castles.getCastle("Giran")).thenReturn(castle);
+            bind(CastleManager.class, CastleManager::getInstance, castles);
+            final HtmCache pages = mock(HtmCache.class);
+            when(pages.getHtm(any(), anyString())).thenReturn("%time%");
+            bind(HtmCache.class, HtmCache::getInstance, pages);
+            bind(SevenSigns.class, SevenSigns::getInstance, mock(SevenSigns.class));
+            when(castle.getName()).thenReturn("Giran");
+            when(castle.getSiege()).thenReturn(mock(Siege.class));
+            setSiege(Instant.parse("2026-12-10T20:00:00Z"));
+        }
+
+        private void setSiege(Instant date) {
+            final Calendar calendar = ClockBridge.calendar();
+            calendar.setTimeInMillis(date.toEpochMilli());
+            when(castle.getSiegeDate()).thenReturn(calendar);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"month", "day", "hour", "min", "month next", "day next", "hour next", "min next"})
+        void setsiegetime_shouldKeepTheDateAndNameItsUsage_whenTheNumberIsMissingOrAWord(String step) {
+            new AdminSiege().onCommand("admin_setsiegetime Giran " + step, admin);
+
+            verify(castle, never()).setSiegeDate(anyLong());
+            verify(admin).sendSysMessage("Usage: //setsiegetime <castle> [month|day|hour|min <number>]");
+        }
+
+        @ParameterizedTest(name = "{0}, month {1}: {2}")
+        @CsvSource({"2026-12-10T20:00:00Z, 1, 2027-01-10T20:00:00Z", "2027-01-10T20:00:00Z, -1, 2026-12-10T20:00:00Z"})
+        void setsiegetime_shouldMoveTheDateByTheMonths_acrossANewYear(Instant siege, int months, Instant expected) {
+            setSiege(siege);
+
+            new AdminSiege().onCommand("admin_setsiegetime Giran month " + months, admin);
+
+            verify(castle).setSiegeDate(expected.toEpochMilli());
+        }
+
+        @ParameterizedTest(name = "month {0}")
+        @ValueSource(ints = {-12, 12})
+        void setsiegetime_shouldKeepTheDateAndNameTheLimits_whenTheMonthsAreAYearOrMore(int months) {
+            new AdminSiege().onCommand("admin_setsiegetime Giran month " + months, admin);
+
+            verify(castle, never()).setSiegeDate(anyLong());
+            verify(admin)
+                    .sendSysMessage("Unable to change Siege Date - Incorrect month value only -11 to 11 is accepted!");
+        }
+
+        @Test
+        void page_shouldHaveAButtonForEachDayOfAMonthAndNoOther() throws IOException {
+            final String page = Files.readString(Path.of("../datapack/data/html/admin/castlesiegetime.htm"));
+
+            final List<Integer> actual = Pattern.compile("admin_setsiegetime %castleName% day (\\d+)\"")
+                    .matcher(page)
+                    .results()
+                    .map(button -> Integer.valueOf(button.group(1)))
+                    .toList();
+
+            assertThat(actual)
+                    .containsExactlyElementsOf(
+                            IntStream.rangeClosed(1, 31).boxed().toList());
         }
     }
 }
