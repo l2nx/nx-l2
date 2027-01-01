@@ -140,6 +140,8 @@ public class Siege implements Siegable {
     private Instant beganAt;
     private SiegeGuardManager siegeGuardManager;
     protected ScheduledFuture<?> scheduledStartSiegeTask = null;
+    // Null until a siege has opened.
+    private ScheduledFuture<?> scheduledEndSiegeTask;
     protected int firstOwnerClanId = -1;
 
     public Siege(Castle castle) {
@@ -282,7 +284,8 @@ public class Siege implements Siegable {
         }
 
         private void scheduleNext(long delay) {
-            WorldPartition.loop().schedule(new ScheduleEndSiegeTask(castleInst), delay, TimeUnit.MILLISECONDS);
+            scheduledEndSiegeTask =
+                    WorldPartition.loop().schedule(new ScheduleEndSiegeTask(castleInst), delay, TimeUnit.MILLISECONDS);
         }
     }
 
@@ -381,6 +384,10 @@ public class Siege implements Siegable {
             return;
         }
         if (inProgress && !ending) {
+            // Else it would count down the next siege too.
+            if (scheduledEndSiegeTask != null) {
+                scheduledEndSiegeTask.cancel(false);
+            }
             // Together: a server that dies in it gives the reward once, and plans one next siege.
             WorldPartition.writeBehind().move(this::settle);
             removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
@@ -806,8 +813,8 @@ public class Siege implements Siegable {
         castle.getZone().updateZoneStatusForCharactersInside();
 
         // Schedule a task to prepare auto siege end.
-        WorldPartition.loop()
-                .schedule(new ScheduleEndSiegeTask(castle), 1000, TimeUnit.MILLISECONDS); // Prepare auto end task.
+        scheduledEndSiegeTask =
+                WorldPartition.loop().schedule(new ScheduleEndSiegeTask(castle), 1000, TimeUnit.MILLISECONDS);
 
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_STARTED);
         sm.residence(castle.getResidenceId());

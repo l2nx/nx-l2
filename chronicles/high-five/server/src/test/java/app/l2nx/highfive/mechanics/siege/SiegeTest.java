@@ -6,7 +6,9 @@ package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -14,6 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -281,6 +284,8 @@ class SiegeTest {
 
         @AfterEach
         void forgetTheSiege() {
+            // Its timer stays on the loop, which is that of all tests here.
+            siege.inProgress = false;
             WorldLoopExtension.runInPass(() -> SiegeSides.ended(CASTLE_ID));
         }
 
@@ -312,6 +317,44 @@ class SiegeTest {
                     .broadcastToOnlineMembers(
                             MessageShown.builder(message).number(number).build());
             verifyNoMoreInteractions(clan);
+        }
+
+        @Test
+        void run_shouldTellEachStepOnce_whenASiegeThatEndedEarlyIsFollowedByAnother() {
+            when(castle.getPersistentId()).thenReturn(EntityIds.next());
+            when(castle.getName()).thenReturn("castle");
+            when(castle.getSiege()).thenReturn(siege);
+            when(castle.isTimeRegistrationOver()).thenReturn(true);
+            when(sieges.getSiegeLength()).thenReturn(Duration.ofMinutes(5));
+            final List<MessageShown> told = new ArrayList<>();
+            doAnswer(call -> told.add(call.getArgument(0))).when(clan).broadcastToOnlineMembers(any());
+
+            WorldLoopExtension.runInPass(siege::startSiege);
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+            WorldLoopExtension.runInPass(siege::endSiege);
+            told.clear();
+
+            WorldLoopExtension.runInPass(() -> {
+                siege.startAutoTask();
+                siege.startSiege();
+            });
+            for (int seconds = 0; seconds < 300; seconds++) {
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            }
+
+            assertThat(siege.inProgress).isFalse();
+            assertThat(told)
+                    .filteredOn(message -> List.of(
+                                    MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION,
+                                    MessageKey.THIS_CASTLE_SIEGE_WILL_END_IN_S1_SECOND_S)
+                            .contains(message.key()))
+                    .containsExactly(
+                            MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION)
+                                    .number(5)
+                                    .build(),
+                            MessageShown.builder(MessageKey.THIS_CASTLE_SIEGE_WILL_END_IN_S1_SECOND_S)
+                                    .number(10)
+                                    .build());
         }
     }
 }
