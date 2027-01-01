@@ -7,7 +7,9 @@ package app.l2nx.highfive.entity.actor.holders.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -16,6 +18,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -29,11 +32,15 @@ import app.l2nx.highfive.entity.actor.enums.player.DuelResult;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.skill.Cooldowns;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -47,6 +54,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
@@ -200,6 +208,7 @@ class DuelTest {
             final Duel duel = start(1, () -> {});
 
             final List<Team> teams = WorldLoopExtension.callInPass(() -> {
+                duel.onLeavingParty(memberA);
                 teamA.remove(memberA);
                 duel.onRemoveFromParty(memberA);
                 return everybody.stream().map(Teams::of).toList();
@@ -212,6 +221,56 @@ class DuelTest {
             for (Player other : List.of(playerA, playerB, memberB)) {
                 verify(other, never()).tell(new DuelEnded(true));
             }
+        }
+
+        @Test
+        void onRemoveFromParty_shouldLetTheOthersWin_whenTheLastWhoStandsLeaves() {
+            joinParties();
+            final Duel duel = start(1, () -> {});
+
+            final DuelResult actual = WorldLoopExtension.callInPass(() -> {
+                fall(duel, playerA);
+                duel.onLeavingParty(memberA);
+                teamA.remove(memberA);
+                duel.onRemoveFromParty(memberA);
+                return end(duel);
+            });
+
+            assertThat(actual).isEqualTo(DuelResult.TEAM_2_WIN);
+            assertReleased(playerA);
+        }
+
+        @Test
+        void onRemoveFromParty_shouldGoOn_whenSomebodyStandsWhoHasStruckOutside() {
+            joinParties();
+            final Duel duel = start(1, () -> {});
+
+            final DuelResult actual = WorldLoopExtension.callInPass(() -> {
+                Duels.interrupt(playerA);
+                duel.onLeavingParty(memberA);
+                teamA.remove(memberA);
+                duel.onRemoveFromParty(memberA);
+                return duel.checkEndDuelCondition();
+            });
+
+            assertThat(actual).isEqualTo(DuelResult.CONTINUE);
+        }
+
+        @Test
+        void onRemoveFromParty_shouldLeaveTheResult_whenOneOfTheWinnersLeaves() {
+            joinParties();
+            final Duel duel = start(1, () -> {});
+
+            final DuelResult actual = WorldLoopExtension.callInPass(() -> {
+                fall(duel, playerB);
+                fall(duel, memberB);
+                duel.onLeavingParty(memberA);
+                teamA.remove(memberA);
+                duel.onRemoveFromParty(memberA);
+                return end(duel);
+            });
+
+            assertThat(actual).isEqualTo(DuelResult.TEAM_1_WIN);
         }
 
         @Test
@@ -237,6 +296,74 @@ class DuelTest {
             assertReleased(joined);
             for (Player duelist : fighting) {
                 verify(duelist).tell(new DuelEnded(true));
+            }
+        }
+
+        @ParameterizedTest(name = "the last one is the leader: {0}, {1}")
+        @CsvSource({"false, LEFT", "true, LEFT", "true, DISCONNECTED"})
+        void removePartyMember_shouldLetTheOthersWin_whenTheLastWhoStandsBreaksAPartyOfTwoUp(
+                boolean isLeader, PartyMessageType type) {
+            final Party party = pairUp();
+            final Duel duel = start(1, () -> {});
+            final Player last = isLeader ? playerA : memberA;
+            final Player fallen = isLeader ? memberA : playerA;
+            when(last.isOnline()).thenReturn(type != PartyMessageType.DISCONNECTED);
+
+            final DuelResult actual = WorldLoopExtension.callInPass(() -> {
+                fall(duel, fallen);
+                leave(party, last, type, duel);
+                return end(duel);
+            });
+
+            assertThat(actual).isEqualTo(DuelResult.TEAM_2_WIN);
+            assertReleased(fallen);
+            for (Player winner : List.of(playerB, memberB)) {
+                verify(winner).teleToLocation(10, 20, 30, 0, 0);
+            }
+        }
+
+        @Test
+        void removePartyMember_shouldCallTheDuelOff_whenSomebodyOfAPartyOfTwoStillStands() {
+            final Party party = pairUp();
+            final Duel duel = start(1, () -> {});
+
+            final DuelResult actual = WorldLoopExtension.callInPass(() -> {
+                fall(duel, memberA);
+                leave(party, memberA, PartyMessageType.LEFT, duel);
+                return end(duel);
+            });
+
+            assertThat(actual).isEqualTo(DuelResult.CANCELED);
+        }
+
+        /** The party of the first side is a real one. */
+        private Party pairUp() {
+            joinParties();
+            everybody.forEach(PartyTestObjects::shownInAParty);
+            final Party party = WorldLoopExtension.callInPass(() -> {
+                final Party pair = new Party(playerA, PartyDistributionType.FINDERS_KEEPERS);
+                pair.addPartyMember(memberA);
+                return pair;
+            });
+            for (Player member : teamA) {
+                when(member.getPort()).thenReturn(ClientPort.DETACHED);
+                when(member.getParty()).thenReturn(party);
+                doAnswer(call -> {
+                            when(member.getParty()).thenReturn(call.getArgument(0));
+                            return null;
+                        })
+                        .when(member)
+                        .setParty(any());
+            }
+            return party;
+        }
+
+        private static void leave(Party party, Player player, PartyMessageType type, Duel duel) {
+            final DuelManager duels = mock(DuelManager.class, CALLS_REAL_METHODS);
+            doReturn(duel).when(duels).getDuel(anyInt());
+            try (MockedStatic<DuelManager> manager = mockStatic(DuelManager.class)) {
+                manager.when(DuelManager::getInstance).thenReturn(duels);
+                party.removePartyMember(player, type);
             }
         }
 

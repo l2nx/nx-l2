@@ -296,6 +296,11 @@ public class Party extends AbstractPlayerGroup {
     public void removePartyMember(Player player, PartyMessageType type) {
         WorldPartition.assertOwner();
         if (members.contains(player)) {
+            // Before a party breaks up: that takes the leader out first, and the duel would end without a loser.
+            if (!disbanding && Duels.isInDuel(player)) {
+                DuelManager.getInstance().onLeavingParty(player);
+            }
+
             final boolean isLeader = isLeader(player);
             final boolean outlivesItsLeader = GameSettings.PARTY.get().outlivesItsLeader();
             if (!disbanding

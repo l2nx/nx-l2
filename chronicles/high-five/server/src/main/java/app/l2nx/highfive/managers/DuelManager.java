@@ -134,6 +134,15 @@ public class DuelManager {
         }
     }
 
+    /** The player is about to leave the party, which may break up over it. {@link #onRemoveFromParty} follows. */
+    public void onLeavingParty(Player player) {
+        WorldPartition.assertOwner();
+        final Duel duel = getDuel(Duels.duelOf(player));
+        if (duel != null) {
+            duel.onLeavingParty(player);
+        }
+    }
+
     public void onRemoveFromParty(Player player) {
         WorldPartition.assertOwner();
         if ((player == null) || !Duels.isInDuel(player)) {

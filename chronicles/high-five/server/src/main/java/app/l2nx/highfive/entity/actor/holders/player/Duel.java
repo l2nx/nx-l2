@@ -335,7 +335,7 @@ public class Duel {
     private void stopFighting() {
         if (partyDuel) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                playerA.getParty().collectMembers(members);
+                partyA.collectMembers(members);
                 for (Player temp : members) {
                     temp.abortCast();
                     temp.getAI().setIntentionActive();
@@ -353,7 +353,7 @@ public class Duel {
             }
 
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                playerB.getParty().collectMembers(members);
+                partyB.collectMembers(members);
                 for (Player temp : members) {
                     temp.abortCast();
                     temp.getAI().setIntentionActive();
@@ -580,7 +580,7 @@ public class Duel {
         WorldPartition.assertOwner();
         if (partyDuel) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                playerA.getParty().collectMembers(members);
+                partyA.collectMembers(members);
                 for (Player temp : members) {
                     letGo(temp);
                     Teams.set(temp, Team.NONE);
@@ -589,7 +589,7 @@ public class Duel {
             }
 
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                playerB.getParty().collectMembers(members);
+                partyB.collectMembers(members);
                 for (Player temp : members) {
                     letGo(temp);
                     Teams.set(temp, Team.NONE);
@@ -673,8 +673,8 @@ public class Duel {
             return;
         }
 
-        if (partyDuel && (playerA.getParty() != null)) {
-            playerA.getParty().tell(event);
+        if (partyDuel) {
+            partyA.tell(event);
         } else {
             playerA.tell(event);
         }
@@ -686,8 +686,8 @@ public class Duel {
             return;
         }
 
-        if (partyDuel && (playerB.getParty() != null)) {
-            playerB.getParty().tell(event);
+        if (partyDuel) {
+            partyB.tell(event);
         } else {
             playerB.tell(event);
         }
@@ -715,9 +715,9 @@ public class Duel {
             return;
         }
 
-        if (partyDuel && (looser.getParty() != null)) {
+        if (partyDuel) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                looser.getParty().collectMembers(members);
+                (looser == playerA ? partyA : partyB).collectMembers(members);
                 for (Player temp : members) {
                     Replication.emit(temp, GestureShown.of(temp, 7));
                 }
@@ -817,7 +817,12 @@ public class Duel {
 
     public DuelResult checkEndDuelCondition() {
         WorldPartition.assertOwner();
-        if ((playerA == null) || (playerB == null) || !playerA.isOnline() || !playerB.isOnline()) {
+        if ((playerA == null) || (playerB == null)) {
+            return DuelResult.CANCELED;
+        }
+
+        // Who goes offline in a party duel leaves the party too, and that has been judged then.
+        if (!partyDuel && (!playerA.isOnline() || !playerB.isOnline())) {
             return DuelResult.CANCELED;
         }
 
@@ -921,26 +926,7 @@ public class Duel {
         Duels.defeat(player);
 
         if (partyDuel) {
-            boolean teamdefeated = true;
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                player.getParty().collectMembers(members);
-                for (Player temp : members) {
-                    if (Duels.isFighting(temp)) {
-                        teamdefeated = false;
-                        break;
-                    }
-                }
-            }
-
-            if (teamdefeated) {
-                final Player winner = playerA.getParty().containsPlayer(player) ? playerB : playerA;
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    winner.getParty().collectMembers(members);
-                    for (Player temp : members) {
-                        Duels.win(temp);
-                    }
-                }
-            }
+            loseIfNobodyElseStands(player);
         } else {
             if ((player != playerA) && (player != playerB)) {
                 log.warn("Error in onPlayerDefeat(): player is not part of this 1vs1 duel");
@@ -954,13 +940,40 @@ public class Duel {
         }
     }
 
+    private void loseIfNobodyElseStands(Player gone) {
+        final Party party = gone.getParty();
+        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+            party.collectMembers(members);
+            for (Player member : members) {
+                if ((member != gone) && Duels.isInDuel(member) && !frozen.contains(member)) {
+                    return;
+                }
+            }
+        }
+
+        try (ScratchBuffers.Snapshot<Player> winners = ScratchBuffers.empty()) {
+            (party == partyA ? partyB : partyA).collectMembers(winners);
+            for (Player winner : winners) {
+                Duels.win(winner);
+            }
+        }
+    }
+
+    public void onLeavingParty(Player player) {
+        WorldPartition.assertOwner();
+        if (partyDuel && !isDecided()) {
+            loseIfNobodyElseStands(player);
+        }
+    }
+
+    /** A leader who leaves calls the duel off, unless the party has lost it already. */
     public void onRemoveFromParty(Player player) {
         WorldPartition.assertOwner();
         if (!partyDuel) {
             return;
         }
 
-        if ((player == playerA) || (player == playerB)) {
+        if (((player == playerA) && !Duels.isWinner(playerB)) || ((player == playerB) && !Duels.isWinner(playerA))) {
             try (ScratchBuffers.Snapshot<PlayerCondition> saved = ScratchBuffers.snapshot(playerConditions.values())) {
                 for (PlayerCondition cond : saved) {
                     cond.teleportBack();
