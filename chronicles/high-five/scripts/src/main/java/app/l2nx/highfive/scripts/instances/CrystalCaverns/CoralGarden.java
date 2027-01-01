@@ -318,18 +318,22 @@ public final class CoralGarden implements Script {
         final Run run = dungeon.of(tears);
         if (!run.isTheDoorOpen()) {
             dungeon.leave(attack.player(), OUTSIDE);
-        } else if (run.images.isEmpty()) {
-            defend(tears, attack.player());
-        } else if (!isAimedAtAnArea(attack.skill())) {
+            return;
+        }
+
+        final boolean imagesStand = !run.images.isEmpty();
+        if (imagesStand && !isAimedAtAnArea(attack.skill())) {
             sendTheImagesAway(run);
         }
+        defend(tears, attack.player(), imagesStand);
     }
 
     private static boolean isAimedAtAnArea(Skill skill) {
         return (skill != null) && AREAS.contains(skill.getTargetType());
     }
 
-    private void defend(Npc tears, Player striker) {
+    /** @param imagesStood when she was struck: a blow that has sent them away calls no new ones */
+    private void defend(Npc tears, Player striker, boolean imagesStood) {
         // The last blow is told after the death.
         if (tears.isDead()) {
             return;
@@ -338,7 +342,7 @@ public final class CoralGarden implements Script {
         final Run run = dungeon.of(tears);
         final double health = tears.getCurrentHp() / tears.getMaxHp();
         final int draw = ClockBridge.random().nextInt(1_000);
-        if ((health < 0.4) && (draw < 5)) {
+        if (!imagesStood && (health < 0.4) && (draw < 5)) {
             parties.partyOf(striker).forEach(scenes::loseTarget);
             run.images = callTheImages(tears);
         } else if (!run.wasInvincible && ((health < 0.1) || ((health < 0.15) && (draw > 994)))) {

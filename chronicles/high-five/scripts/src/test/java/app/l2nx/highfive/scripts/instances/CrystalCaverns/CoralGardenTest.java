@@ -530,7 +530,7 @@ class CoralGardenTest {
             "FRONT_AURA, false",
             "BEHIND_AURA, false"
         })
-        void blow_shouldMeetTheImages_asInTheOldClass(TargetType targets, boolean isTheirEnd) {
+        void blow_shouldMakeHerInvincibleNearHerDeath_whileTheImagesStand(TargetType targets, boolean isTheirEnd) {
             openTheDoorOfTears();
             callTheImages();
             final Attackable tears = wound(50);
@@ -542,7 +542,10 @@ class CoralGardenTest {
                 verify(stage.spawns(), times(isTheirEnd ? 1 : 0)).despawn(image);
             }
             assertThat(images()).hasSize(10);
-            verifyNoInteractions(death);
+            verify(death).prevent(tears);
+            draw = 500;
+            strike(leader, tears, targets == null ? null : skill(1, targets));
+            verify(death).prevent(tears);
         }
 
         @Test
