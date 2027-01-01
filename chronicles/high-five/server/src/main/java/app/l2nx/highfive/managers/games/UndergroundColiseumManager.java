@@ -285,13 +285,14 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
         return bestTeams.get(arenaId);
     }
 
+    /** An arena remembers its longest series; of two equal ones the first. */
     public void updateBestTeam(int arenaId, Player leader, int wins) {
         WorldPartition.assertOwner();
         UCBestTeam team = getBestTeam(arenaId);
         if (team == null) {
             team = new UCBestTeam(arenaId, leader.getObjectId(), leader.getName(), wins);
             bestTeams.put(arenaId, team);
-        } else {
+        } else if (wins > team.getWins()) {
             team.setLeader(leader.getObjectId(), leader.getName());
             team.setWins(wins);
         }
