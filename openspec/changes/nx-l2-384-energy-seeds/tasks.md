@@ -12,38 +12,38 @@ for that reason (design §9).
 
 ## 1. A folder of its own
 
-- [ ] 1.1 `git mv` of `AI/EnergySeeds.java` and its test to `AI/EnergySeeds/`, with nothing but the package line changed, as a commit of its own.
+- [x] 1.1 `git mv` of `AI/EnergySeeds.java` and its test to `AI/EnergySeeds/`, with nothing but the package line changed, as a commit of its own.
       The import in `GraciaLoader` and the path in `docs/public/en/feature-map/region.md` go with it
 
 ## 2. The stage of the Seed of Destruction
 
-- [ ] 2.1 The bean `SeedOfDestruction` and the fact `SeedOfDestructionStageBegan` in the slice `gracia`, with `SeedOfDestructionTest`. The doors,
+- [x] 2.1 The bean `SeedOfDestruction` and the fact `SeedOfDestructionStageBegan` in the slice `gracia`, with `SeedOfDestructionTest`. The doors,
       the players inside and Edric are its own; `EnergySeeds` listens to the fact. `WorldLoader` takes the bean, `SeedOfDestructionManager` is a
       shell without state until 2.2, and `SeedOfDestructionManagerTest` goes: its cases are in `SeedOfDestructionTest` (design §3)
-- [ ] 2.2 The old dungeon script, `AdminGraciaSeeds` and `ShowSeedsHandler` ask the bean, `SeedOfDestructionManager` goes (design §3)
+- [x] 2.2 The old dungeon script, `AdminGraciaSeeds` and `ShowSeedsHandler` ask the bean, `SeedOfDestructionManager` goes (design §3)
 
 ## 3. The energy seeds
 
-- [ ] 3.1 `ScriptRegistration.runInTurn` for a piece of nobody and `Spawns.summonWithoutHome`, with cases in `ScriptsTest` and `SpawnsTest`
+- [x] 3.1 `ScriptRegistration.runInTurn` for a piece of nobody and `Spawns.summonWithoutHome`, with cases in `ScriptsTest` and `SpawnsTest`
       (design §2)
-- [ ] 3.2 The 440 places as a data file with its schema; `Seed`, `Place` and `SeedPlaces` with `SeedPlacesTest`. The file is compared with the
+- [x] 3.2 The 440 places as a data file with its schema; `Seed`, `Place` and `SeedPlaces` with `SeedPlacesTest`. The file is compared with the
       tables of the old class, place by place, before they go (design §4)
-- [ ] 3.3 `EnergySeeds` on the script API, its test asks it by facts, skills and time; its line leaves `GraciaLoader` (design §5)
+- [x] 3.3 `EnergySeeds` on the script API, its test asks it by facts, skills and time; its line leaves `GraciaLoader` (design §5)
 
 ## 4. The doors after a restart
 
-- [ ] 4.1 A start while the seed is open opens its doors, with a test that is red before (l2nx/nx-l2#943, design §6)
+- [x] 4.1 A start while the seed is open opens its doors, with a test that is red before (l2nx/nx-l2#943, design §6)
 
 ## 5. The command of the game master
 
-- [ ] 5.1 `SeedOfDestruction.begin` takes the place of `setStage`: the command opens and closes the seed as the game does, and the time of an
+- [x] 5.1 `SeedOfDestruction.begin` takes the place of `setStage`: the command opens and closes the seed as the game does, and the time of an
       opening ends that one only, with tests that are red before (l2nx/nx-l2#947, design §7)
 
 ## 6. On the merged tree, after groups 1 to 5
 
-- [ ] 6.1 The architecture tests of `chronicles/high-five/boot`: `EnergySeeds` leaves the frozen list of old scripts and those of changing state
+- [x] 6.1 The architecture tests of `chronicles/high-five/boot`: `EnergySeeds` leaves the frozen list of old scripts and those of changing state
       in `archunit-store`; `MOST_VIOLATIONS` goes down by as many lines, `STATIC_LOOKUPS` and `SINGLE_WRITER_TYPES` are set to the numbers found
-- [ ] 6.2 The table "Old and new" of `docs/runbooks/script-conversion.md`: hundreds of NPCs for one fact come and go by `on.runInTurn(..)`,
+- [x] 6.2 The table "Old and new" of `docs/runbooks/script-conversion.md`: hundreds of NPCs for one fact come and go by `on.runInTurn(..)`,
       instead of `InTurns`, which no script may call; a monster made by hand is `spawns.summonWithoutHome(..)`
-- [ ] 6.3 The server starts with the script and its file; the scenes of the entry into the game (`PlayerScenes`) and of the dungeon of Tiat
+- [x] 6.3 The server starts with the script and its file; the scenes of the entry into the game (`PlayerScenes`) and of the dungeon of Tiat
       (`GraciaScenes`) pass (`boot:test`)
