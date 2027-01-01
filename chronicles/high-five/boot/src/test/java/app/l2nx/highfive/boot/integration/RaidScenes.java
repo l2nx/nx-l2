@@ -59,7 +59,6 @@ import app.l2nx.highfive.raidboss.GrandBossSpawn;
 import app.l2nx.highfive.raidboss.RaidBossPointsManager;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
-import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.script.ServerValue;
 import java.io.IOException;
@@ -819,8 +818,6 @@ abstract class RaidScenes extends HighFiveServerTest {
                     alone[0] = ChangedSetting.of(GameSettings.RAID_BOSS, "beleth.min-players=1");
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
                     hero.setInvul(true);
-                    // Coming into the game begins it, and with it the timers of the player.
-                    Lives.begin(hero);
                     hero.setParty(new Party(hero, PartyDistributionType.FINDERS_KEEPERS));
                     new CommandChannel(hero);
                     callTheBoss("Beleth", "BELETH_UNLOCK");
@@ -1978,8 +1975,6 @@ abstract class RaidScenes extends HighFiveServerTest {
                 final InstanceWorld[] run = new InstanceWorld[1];
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
-                    // Coming into the game begins it, and with it the timers of the player.
-                    Lives.begin(hero);
                     hero.setAccessLevel(100);
                     talk(new Npc(NpcData.getInstance().getTemplate(GUIDE)), hero);
                     hero.onTeleported();

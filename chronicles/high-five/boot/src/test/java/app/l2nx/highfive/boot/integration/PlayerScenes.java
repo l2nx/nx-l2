@@ -158,7 +158,6 @@ import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.command.SellToShop;
@@ -2582,8 +2581,6 @@ abstract class PlayerScenes extends HighFiveServerTest {
             final QuestState state = ScriptManager.getInstance().getScript(NAME).newQuestState(player);
             state.setState(State.STARTED);
             state.setCond(step);
-            // As the entry to the world does.
-            Lives.begin(player);
         }
 
         private void click(Player player, int tablet, String event) {

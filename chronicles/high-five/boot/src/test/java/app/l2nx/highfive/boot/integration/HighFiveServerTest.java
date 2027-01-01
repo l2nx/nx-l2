@@ -18,6 +18,7 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.config.GeoSettings;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
@@ -149,6 +150,15 @@ abstract class HighFiveServerTest extends BootSmokeTest {
         final Map<String, ScriptRegistration> scripts = (Map<String, ScriptRegistration>)
                 ReflectionTestUtils.getField(context.getBean(Scripts.class), "registrations");
         return scripts.get(name).script();
+    }
+
+    /** A link of a page of the script, as the player follows it at the NPC. */
+    void click(String script, String link, Npc npc, Player player) {
+        context.getBean(Scripts.class).click(script, link, player, npc);
+    }
+
+    void talk(String script, Npc npc, Player player) {
+        context.getBean(Scripts.class).talk(script, player, npc);
     }
 
     static Player hero(RecordedFight fight) {

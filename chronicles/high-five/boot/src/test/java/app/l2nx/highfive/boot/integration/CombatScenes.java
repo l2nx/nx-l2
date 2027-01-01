@@ -2332,7 +2332,6 @@ abstract class CombatScenes extends HighFiveServerTest {
                 final EffectPoint[] symbol = new EffectPoint[1];
                 fight.act(() -> {
                     final Player hero = warrior(fight, "hero", 1);
-                    Lives.begin(hero);
                     warrior(fight, "mate", 50).joinParty(partyOf(hero));
                     symbol[0] = place(hero, DEFENSE);
                 });
