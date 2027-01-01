@@ -86,7 +86,7 @@ class ReadyForTheNextTest {
     void stubTheWorld() {
         statics.add(mockStatic(Quest.class, call -> switch (call.getMethod().getName()) {
             case "addSpawn" -> spawn(call.getArgument(0));
-            case "hasQuestItems", "hasAtLeastOneQuestItem" -> true;
+            case "hasQuestItems", "hasAtLeastOneQuestItem", "takeItems" -> true;
             default -> RETURNS_DEFAULTS.answer(call);
         }));
         statics.add(mockStatic(Cooldowns.class));

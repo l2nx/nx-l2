@@ -81,18 +81,19 @@ public class Minigame extends Script {
         final MinigameRoom room = getRoomByManager(npc);
         switch (event) {
             case "restart": {
-                final boolean miniGameStarted = room.getStarted();
-                if (!miniGameStarted && !hasQuestItems(player, UNLIT_TORCHLIGHT)) {
-                    return "32758-05.html";
-                }
-
                 if ((npc.getTarget() != null) && (npc.getTarget() != player)) {
                     return "32758-04.html";
                 }
 
-                takeItems(player, UNLIT_TORCHLIGHT, 1);
+                if (!takeItems(player, UNLIT_TORCHLIGHT, 1)) {
+                    return "32758-05.html";
+                }
+
                 giveItems(player, TORCHLIGHT, 1);
                 npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_FURNACE_WILL_GO_OUT_WATCH_AND_SEE);
+                // A whole game begins, also while the one before is still going on.
+                cancelTimersOf(room);
+                room.clean();
                 room.getManager().setTarget(player);
                 room.setParticipant(player);
                 room.setStarted(true);
@@ -100,9 +101,6 @@ public class Minigame extends Script {
                     room.getOrder()[i] = getRandom(8);
                 }
 
-                cancelQuestTimer("hurry_up", npc, null);
-                cancelQuestTimer("hurry_up2", npc, null);
-                cancelQuestTimer("expire", npc, null);
                 startQuestTimer("hurry_up", 120000, npc, null);
                 startQuestTimer("expire", 190000, npc, null);
                 startQuestTimer("start", 1000, npc, null);
@@ -278,6 +276,15 @@ public class Minigame extends Script {
                     }
                 }
             }
+        }
+    }
+
+    private void cancelTimersOf(MinigameRoom room) {
+        for (String timer : List.of("start", "timer", "off", "end", "hurry_up", "hurry_up2", "expire")) {
+            cancelQuestTimer(timer, room.getManager(), null);
+        }
+        for (Npc burner : room.getBurners()) {
+            cancelQuestTimer("off", burner, null);
         }
     }
 
