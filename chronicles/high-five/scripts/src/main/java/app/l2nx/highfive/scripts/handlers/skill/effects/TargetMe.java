@@ -57,7 +57,7 @@ public class TargetMe extends AbstractEffect {
                 final Player player = effector.asPlayer();
                 if ((player == null) || CastRules.mayLandOn(player, effected, skill)) {
                     // Target is different.
-                    effected.setTarget(player);
+                    effected.setTarget(effector);
                 }
             }
 
