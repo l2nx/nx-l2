@@ -318,6 +318,19 @@ class SevenSignsTest {
         }
 
         @Test
+        void giveCPMult_shouldGiveNobodyASkill_whenTheSealHasNoOwner() {
+            try (MockedStatic<SkillData> data = skills()) {
+                inTheWorld(() -> {
+                    WorldLoopExtension.runInPass(() -> {
+                        signs.giveCPMult(SevenSigns.CABAL_NULL);
+                        MassWork.finish(participant);
+                    });
+                    assertThat(knownSkills(participant)).isEmpty();
+                });
+            }
+        }
+
+        @Test
         void teleLosingCabal_shouldLeaveOutWhoLeftTheDungeonBeforeItsTurn() {
             period(SevenSignsPeriod.SEAL_VALIDATION);
 

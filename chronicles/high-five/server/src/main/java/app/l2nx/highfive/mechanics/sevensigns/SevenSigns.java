@@ -1437,10 +1437,14 @@ public class SevenSigns implements CharacterRowHolder {
 
     /**
      * The passive skill "Victor of War" to everybody online of the cabal that owns the Seal of Strife, "The Vanquished of War" to the other
-     * cabal.
+     * cabal. Without an owner nobody gets one.
      */
     public void giveCPMult(int strifeOwner) {
         WorldPartition.assertOwner();
+        if (strifeOwner == CABAL_NULL) {
+            return;
+        }
+
         for (Player player : World.getPlayers()) {
             if (getPlayerCabal(player.getObjectId()) != CABAL_NULL) {
                 MassWork.run(Kind.CROWD, player, () -> giveSkillOfStrife(player, strifeOwner));
