@@ -66,6 +66,7 @@ import app.l2nx.highfive.vitality.Nevit;
 public final class Death {
     private static final int COMBAT_FLAG = 9_819;
     private static final int KARMA_OF_A_FAKE_MURDERER = 150;
+    private static final int LEAST_LEVEL_WITH_REPUTATION = 5;
 
     private Death() {}
 
@@ -169,11 +170,14 @@ public final class Death {
         }
     }
 
-    /** Between clans at war with each other. A clan with none left has none to lose and brings none to the other. */
+    /** Between clans at war with each other. A clan below level 5 or with a score below 0 loses none and brings none to the other. */
     private static void moveReputation(Player dead, Creature killer, Player player) {
         final Clan loser = dead.getClan();
         final Clan winner = player.getClan();
         if ((loser == null) || (winner == null) || dead.isAcademyMember() || player.isAcademyMember()) {
+            return;
+        }
+        if ((loser.getLevel() < LEAST_LEVEL_WITH_REPUTATION) || (loser.getReputationScore() < 0)) {
             return;
         }
         final boolean atWar = loser.isAtWarWith(winner.getId()) && winner.isAtWarWith(loser.getId());
@@ -183,12 +187,8 @@ public final class Death {
         }
         // Stored for both clans or for none. Only these two are in it: the players have saves of their own.
         WorldPartition.writeBehind().move(() -> {
-            if (loser.getReputationScore() > 0) {
-                winner.addReputationScore(GameSettings.CLAN.get().reputation().kill());
-            }
-            if (winner.getReputationScore() > 0) {
-                loser.takeReputationScore(GameSettings.CLAN.get().reputation().kill());
-            }
+            winner.addReputationScore(GameSettings.CLAN.get().reputation().kill());
+            loser.takeReputationScore(GameSettings.CLAN.get().reputation().kill());
         });
     }
 

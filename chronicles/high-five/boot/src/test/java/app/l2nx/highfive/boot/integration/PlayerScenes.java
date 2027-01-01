@@ -686,11 +686,10 @@ abstract class PlayerScenes extends HighFiveServerTest {
                             "over: dead, buff off, sword lost, experience less, karma 0, penalty 1");
         }
 
-        /** A clan without reputation has none to give to the other, but the loser still pays. */
-        @ParameterizedTest(name = "at war {0}, reputation of the loser {1}: given {2}, taken {3}")
-        @CsvSource({"true, 100, true, true", "true, 0, false, true", "false, 100, false, false"})
+        @ParameterizedTest(name = "at war {0}, reputation of the loser {1}: moves {2}")
+        @CsvSource({"true, 100, true", "true, 0, true", "false, 100, false"})
         void doDie_shouldCostTheClanReputation_whenItIsAtWarWithThatOfTheKiller(
-                boolean atWar, int reputation, boolean given, boolean taken) {
+                boolean atWar, int reputation, boolean moves) {
             onLoop(() -> RecordedFight.stage(
                     context,
                     StatScenario::player,
@@ -716,10 +715,10 @@ abstract class PlayerScenes extends HighFiveServerTest {
                             RelationUpdates.changedBothWays(killer);
                         }
 
-                        verify(winner, times(given ? 1 : 0))
+                        verify(winner, times(moves ? 1 : 0))
                                 .addReputationScore(
                                         GameSettings.CLAN.get().reputation().kill());
-                        verify(loser, times(taken ? 1 : 0))
+                        verify(loser, times(moves ? 1 : 0))
                                 .takeReputationScore(
                                         GameSettings.CLAN.get().reputation().kill());
                         // The players keep saves of their own, or a siege would tie everybody in it together.
@@ -729,7 +728,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                                                 dead.getCharacterId(),
                                                 killer.getCharacterId())
                                         .filter(WorldPartition.writeBehind()::isLinked))
-                                .isEqualTo(given && taken ? List.of(idOfTheLoser, idOfTheWinner) : List.of());
+                                .isEqualTo(moves ? List.of(idOfTheLoser, idOfTheWinner) : List.of());
                     })));
         }
 
@@ -748,6 +747,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
             when(clan.getId()).thenReturn(handle);
             when(clan.getName()).thenReturn("Clan" + handle);
             when(clan.isMember(member.getObjectId())).thenReturn(true);
+            when(clan.getLevel()).thenReturn(5);
             when(clan.getReputationScore()).thenReturn(reputation);
             member.setClan(clan);
             return clan;

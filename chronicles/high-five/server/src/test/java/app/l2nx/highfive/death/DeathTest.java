@@ -391,6 +391,8 @@ class DeathTest {
             when(killer.getClan()).thenReturn(winner);
             when(dead.isAtWarWith(killer)).thenReturn(true);
             WorldLoopExtension.runInPass(() -> {
+                loser.setLevel(5);
+                winner.setLevel(5);
                 loser.addReputationScore(REPUTATION);
                 winner.addReputationScore(REPUTATION);
                 loser.setEnemyClan(winner);
@@ -552,21 +554,28 @@ class DeathTest {
             assertThat(EXP - exp).isZero();
         }
 
-        @Test
-        void of_shouldMoveReputation_betweenClansAtWarWithEachOther() {
+        @ParameterizedTest(name = "the dead: level {0}, score {1}, the killer: score {2}: both move {3}")
+        @CsvSource({
+            "4, 100, 100, false",
+            "5, 100, 100, true",
+            "5, 0, 100, true",
+            "5, -1, 100, false",
+            "5, 100, 0, true",
+            "5, 100, -1, true"
+        })
+        void of_shouldMoveReputationForBothClansOrNeither_byTheLevelAndTheScoreOfTheDead(
+                int level, int ofTheLoser, int ofTheWinner, boolean moves) {
+            WorldLoopExtension.runInPass(() -> {
+                loser.setLevel(level);
+                loser.addReputationScore(ofTheLoser - REPUTATION);
+                winner.addReputationScore(ofTheWinner - REPUTATION);
+            });
+
             die(killer);
 
-            assertThat(reputationOf(winner)).isEqualTo(REPUTATION + REPUTATION_OF_A_KILL);
-            assertThat(reputationOf(loser)).isEqualTo(REPUTATION - REPUTATION_OF_A_KILL);
-        }
-
-        @Test
-        void of_shouldBringNoReputation_fromAClanThatHasNone() {
-            WorldLoopExtension.runInPass(() -> loser.takeReputationScore(REPUTATION));
-
-            die(killer);
-
-            assertThat(reputationOf(winner)).isEqualTo(REPUTATION);
+            final int moved = moves ? REPUTATION_OF_A_KILL : 0;
+            assertThat(reputationOf(winner)).as("reputation of the winner").isEqualTo(ofTheWinner + moved);
+            assertThat(reputationOf(loser)).as("reputation of the loser").isEqualTo(ofTheLoser - moved);
         }
 
         @ParameterizedTest(name = "declared by the clan of the dead: {0}")
