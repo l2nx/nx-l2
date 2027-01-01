@@ -7,12 +7,8 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.RETURNS_DEFAULTS;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -29,11 +25,9 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.ServerValuesFixture;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -51,13 +45,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class TowerOfNaiaTest {
-    private static final int ELPY = 25604;
-    private static final int SPORE_OF_FIRE = 25605;
-    private static final int EPIDOS_OF_FIRE = 25610;
-    /** Each is worth 2 of the 120 points that call Epidos. */
-    private static final int DEATHS_OF_FIRE = 60;
-
-    private static final Duration LONGEST_WAIT = Duration.ofHours(60);
     private static final int MACHINE = 18494;
     private static final Duration FIGHT = Duration.ofMinutes(5);
 
@@ -67,7 +54,6 @@ class TowerOfNaiaTest {
 
     private final TowerOfNaia script = mock(TowerOfNaia.class, CALLS_REAL_METHODS);
     private final List<Integer> spawned = new ArrayList<>();
-    private final List<Npc> npcs = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final ZoneType zone = mock(ZoneType.class);
     private final List<Player> sentAway = new ArrayList<>();
@@ -76,13 +62,8 @@ class TowerOfNaiaTest {
 
     @BeforeEach
     void stubTheWorld() {
-        ReflectionTestUtils.setField(script, "sporeSpawn", new LinkedHashSet<>());
-        ReflectionTestUtils.setField(script, "indexCount", new int[2]);
         ReflectionTestUtils.setField(script, "activeRooms", new HashMap<>(Map.of(MACHINE, false)));
         ReflectionTestUtils.setField(script, "spawns", new HashMap<>());
-        doNothing().when(script).startQuestTimer(any(), anyLong(), any(), any());
-        doNothing().when(script).cancelQuestTimers(any());
-        ServerValuesFixture.startEmpty();
         final ZoneManager zones = mock(ZoneManager.class);
         when(zones.getZoneById(anyInt())).thenReturn(zone);
         final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
@@ -105,12 +86,7 @@ class TowerOfNaiaTest {
         statics.add(mockStatic(Quest.class, call -> {
             if (call.getMethod().getName().equals("addSpawn")) {
                 spawned.add(call.getArgument(0));
-                final Npc npc = mock(Npc.class, RETURNS_DEEP_STUBS);
-                npcs.add(npc);
-                return npc;
-            }
-            if (call.getMethod().getName().equals("getRandom") && (call.getArguments().length == 2)) {
-                return call.getArgument(1);
+                return mock(Npc.class);
             }
             return RETURNS_DEFAULTS.answer(call);
         }));
@@ -121,44 +97,10 @@ class TowerOfNaiaTest {
         statics.forEach(MockedStatic::close);
     }
 
-    @Test
-    void epidos_shouldComeAloneAlsoWhenASporeWasBornInTheSamePass() {
-        WorldLoopExtension.runInPass(() -> {
-            script.onKill(npc(ELPY), mock(Player.class), false);
-            for (int i = 0; i < DEATHS_OF_FIRE; i++) {
-                script.onKill(npc(SPORE_OF_FIRE), mock(Player.class), false);
-            }
-        });
-        final List<Npc> spores = List.copyOf(npcs);
-
-        // They walk to one place, and those who are there go.
-        WorldLoopExtension.runInPass(() -> {
-            script.onEvent("despawn_total", null, null);
-            script.onEvent("despawn_total", null, null);
-        });
-
-        assertThat(spawned).last().isEqualTo(EPIDOS_OF_FIRE);
-        assertThat(spores)
-                .hasSize(10 + DEATHS_OF_FIRE - 1)
-                .allSatisfy(spore -> verify(spore, atLeastOnce()).deleteMe());
-    }
-
     private static Npc npc(int id) {
         final Npc npc = mock(Npc.class);
         when(npc.getId()).thenReturn(id);
         return npc;
-    }
-
-    @Test
-    void onKill_shouldBringTheElpyBackWithoutARestart() {
-        final Npc elpy = mock(Npc.class);
-        when(elpy.getId()).thenReturn(ELPY);
-
-        WorldLoopExtension.runInPass(() -> script.onKill(elpy, mock(Player.class), false));
-        assertThat(spawned).doesNotContain(ELPY);
-        WorldLoopExtension.passAfter(LONGEST_WAIT);
-
-        assertThat(spawned).containsOnlyOnce(ELPY);
     }
 
     @Test

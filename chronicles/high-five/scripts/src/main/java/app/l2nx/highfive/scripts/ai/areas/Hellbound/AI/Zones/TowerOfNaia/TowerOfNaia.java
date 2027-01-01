@@ -25,11 +25,9 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.door.Doors;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -43,16 +41,13 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
@@ -61,52 +56,13 @@ import java.util.function.Predicate;
  * @author GKR
  */
 public class TowerOfNaia extends Script {
-    // Challenge states
-    private static final ServerValue ELPY_COMES_AT = ServerValue.named("TowerOfNaia", "elpyComesAt");
-    private static final int STATE_SPORE_CHALLENGE_IN_PROGRESS = 1;
-    private static final int STATE_SPORE_CHALLENGE_SUCCESSFULL = 2;
-    private static final int STATE_SPORE_IDLE_TOO_LONG = 3;
-
-    // Some constants
-    private static final int SELF_DESPAWN_LIMIT = 600; // Challenge discontinues after 600 self-despawns by timer
-    private static final int ELEMENT_INDEX_LIMIT = 120; // Epidos spawns when index reaches 120 points
-
     private static final int LOCK = 18491;
     private static final int CONTROLLER = 18492;
     private static final int ROOM_MANAGER_FIRST = 18494;
     private static final int ROOM_MANAGER_LAST = 18505;
-    private static final int MUTATED_ELPY = 25604;
-    private static final int SPORE_BASIC = 25613;
-    private static final int SPORE_FIRE = 25605;
-    private static final int SPORE_WATER = 25606;
-    private static final int SPORE_WIND = 25607;
-    private static final int SPORE_EARTH = 25608;
     private static final int DWARVEN_GHOST = 32370;
-    private static final int[] EPIDOSES = {25610, 25609, 25612, 25611}; // Order is important!
     private static final int[] TOWER_MONSTERS = {
         18490, 22393, 22394, 22395, 22411, 22412, 22413, 22439, 22440, 22441, 22442
-    };
-    private static final int[] ELEMENTS = {25605, 25606, 25607, 25608};
-    private static final int[] OPPOSITE_ELEMENTS = {25606, 25605, 25608, 25607};
-    private static final String[] ELEMENTS_NAME = {"Fire", "Water", "Wind", "Earth"};
-    // @formatter:off
-    private static final int[][] SPORES_MOVE_POINTS = {
-        {-46080, 246368, -14183},
-        {-44816, 246368, -14183},
-        {-44224, 247440, -14184},
-        {-44896, 248464, -14183},
-        {-46064, 248544, -14183},
-        {-46720, 247424, -14183},
-    };
-    private static final int[][] SPORES_MERGE_POSITION = {
-        {-45488, 246768, -14183},
-        {-44767, 247419, -14183},
-        {-46207, 247417, -14183},
-        {-45462, 248174, -14183},
-    };
-    // @formatter:on
-    private static final NpcStringId[] SPORES_NPCSTRING_ID = {
-        NpcStringId.IT_S_S1, NpcStringId.S1_IS_STRONG, NpcStringId.IT_S_ALWAYS_S1, NpcStringId.S1_WON_T_DO
     };
 
     private static Map<Integer, int[]> DOORS = new HashMap<>();
@@ -116,14 +72,9 @@ public class TowerOfNaia extends Script {
     private Monster lock;
     private Npc controller;
     private int counter;
-    private int despawnedSporesCount;
-    private final int[] indexCount = {0, 0};
-    private int challengeState;
-    private int winIndex;
 
     private final Map<Integer, Boolean> activeRooms = new HashMap<>();
     private final Map<Integer, Collection<Npc>> spawns = new HashMap<>();
-    private final Set<Npc> sporeSpawn = new LinkedHashSet<>();
 
     static {
         // Format: entrance_door, exit_door
@@ -253,13 +204,7 @@ public class TowerOfNaia extends Script {
         addStartNpc(CONTROLLER, DWARVEN_GHOST);
         addTalkId(CONTROLLER, DWARVEN_GHOST);
         addAttackId(LOCK);
-        addKillId(LOCK, MUTATED_ELPY, SPORE_BASIC);
-        addSpawnId(MUTATED_ELPY, SPORE_BASIC);
-
-        for (int npcId = SPORE_FIRE; npcId <= SPORE_EARTH; npcId++) {
-            addKillId(npcId);
-            addSpawnId(npcId);
-        }
+        addKillId(LOCK);
 
         for (int npcId = ROOM_MANAGER_FIRST; npcId <= ROOM_MANAGER_LAST; npcId++) {
             addFirstTalkId(npcId);
@@ -281,8 +226,6 @@ public class TowerOfNaia extends Script {
         lock = addSpawn(LOCK, 16409, 244438, 11620, -1048, false, 0, false).asMonster();
         controller = addSpawn(CONTROLLER, 16608, 244420, 11620, 31264, false, 0, false);
         counter = 90;
-        initSporeChallenge();
-        spawnElpy();
     }
 
     @Override
@@ -320,70 +263,12 @@ public class TowerOfNaia extends Script {
             counter = 90;
         }
 
-        // Timer. Depending of challengeState despans all spawned spores, or spores, reached assembly point
-        else if (event.equalsIgnoreCase("despawn_total")) {
-            // Spores is not attacked too long - despawn them all, reinit values
-            if (challengeState == STATE_SPORE_IDLE_TOO_LONG) {
-                removeSpores();
-                initSporeChallenge();
-            }
-            // Spores are moving to assembly point. Despawn all reached, check for reached spores count.
-            else if ((challengeState == STATE_SPORE_CHALLENGE_SUCCESSFULL) && (winIndex >= 0)) {
-                // Requirements are met, despawn all spores, spawn Epidos
-                if ((despawnedSporesCount >= 10) || sporeSpawn.isEmpty()) {
-                    removeSpores();
-                    despawnedSporesCount = 0;
-                    final int[] coords = SPORES_MERGE_POSITION[winIndex];
-                    addSpawn(EPIDOSES[winIndex], coords[0], coords[1], coords[2], 0, false, 0, false);
-                    initSporeChallenge();
-                }
-                // Requirements aren't met, despawn reached spores
-                else {
-                    final Iterator<Npc> it = sporeSpawn.iterator();
-                    while (it.hasNext()) {
-                        final Npc spore = it.next();
-                        if ((spore != null)
-                                && !spore.isDead()
-                                && (spore.getX() == spore.getSpawn().getX())
-                                && (spore.getY() == spore.getSpawn().getY())) {
-                            spore.deleteMe();
-                            it.remove();
-                            despawnedSporesCount++;
-                        }
-                    }
-
-                    startQuestTimer("despawn_total", 3000, null, null);
-                }
-            }
-        }
-
         if (npc == null) {
             return null;
         }
 
         final int npcId = npc.getId();
-        if (event.equalsIgnoreCase("despawn_spore")
-                && !npc.isDead()
-                && (challengeState == STATE_SPORE_CHALLENGE_IN_PROGRESS)) {
-            htmltext = null;
-            sporeSpawn.remove(npc);
-
-            if (npcId == SPORE_BASIC) {
-                spawnRandomSpore();
-                spawnRandomSpore();
-            } else if ((npcId >= SPORE_FIRE) && (npcId <= SPORE_EARTH)) {
-                despawnedSporesCount++;
-
-                if (despawnedSporesCount < SELF_DESPAWN_LIMIT) {
-                    spawnOppositeSpore(npcId);
-                } else {
-                    challengeState = STATE_SPORE_IDLE_TOO_LONG;
-                    startQuestTimer("despawn_total", 60000, null, null);
-                }
-            }
-
-            npc.deleteMe();
-        } else if (event.equalsIgnoreCase("18492-05.htm")) {
+        if (event.equalsIgnoreCase("18492-05.htm")) {
             if ((lock == null) || (lock.getCurrentHp() > (lock.getMaxHp() / 10))) {
                 htmltext = null;
                 npc.setTarget(player);
@@ -485,120 +370,7 @@ public class TowerOfNaia extends Script {
                     spawns.remove(managerId);
                 }
             }
-        } else if (npcId == MUTATED_ELPY) {
-            challengeState = STATE_SPORE_CHALLENGE_IN_PROGRESS;
-            markElpyRespawn();
-            spawnElpy();
-            Doors.close(DoorData.getInstance().getDoor(18250025));
-            ZoneManager.getInstance().getZoneById(200100).setEnabled(true);
-
-            for (int i = 0; i < 10; i++) {
-                spawnSpore(SPORE_BASIC, -45464, 246768, -14210);
-            }
-        } else if ((npcId == SPORE_BASIC) && (challengeState == STATE_SPORE_CHALLENGE_IN_PROGRESS)) {
-            sporeSpawn.remove(npc);
-            spawnRandomSpore();
-            spawnRandomSpore();
-        } else if ((npcId >= SPORE_FIRE)
-                && (npcId <= SPORE_EARTH)
-                && ((challengeState == STATE_SPORE_CHALLENGE_IN_PROGRESS)
-                        || (challengeState == STATE_SPORE_CHALLENGE_SUCCESSFULL))) {
-            sporeSpawn.remove(npc);
-
-            if (challengeState == STATE_SPORE_CHALLENGE_IN_PROGRESS) {
-                despawnedSporesCount--;
-                final int sporeGroup = getSporeGroup(npcId);
-                if (sporeGroup >= 0) {
-                    if ((npcId == SPORE_FIRE) || (npcId == SPORE_WIND)) {
-                        indexCount[sporeGroup] += 2;
-                    } else {
-                        indexCount[sporeGroup] -= 2;
-                    }
-
-                    if (indexCount[Math.abs(sporeGroup - 1)] > 0) {
-                        indexCount[Math.abs(sporeGroup - 1)]--;
-                    } else if (indexCount[Math.abs(sporeGroup - 1)] < 0) {
-                        indexCount[Math.abs(sporeGroup - 1)]++;
-                    }
-
-                    if ((Math.abs(indexCount[sporeGroup]) < ELEMENT_INDEX_LIMIT)
-                            && (Math.abs(indexCount[sporeGroup]) > 0)
-                            && ((indexCount[sporeGroup] % 20) == 0)
-                            && (getRandom(100) < 50)) {
-                        final String el = ELEMENTS_NAME[Arrays.binarySearch(ELEMENTS, npcId)];
-                        for (Npc spore : sporeSpawn) {
-                            if ((spore != null) && !spore.isDead() && (spore.getId() == npcId)) {
-                                spore.say(ChatType.NPC_GENERAL, SPORES_NPCSTRING_ID[getRandom(4)], el);
-                            }
-                        }
-                    }
-
-                    if (Math.abs(indexCount[sporeGroup]) < ELEMENT_INDEX_LIMIT) {
-                        if ((((indexCount[sporeGroup] > 0) && ((npcId == SPORE_FIRE) || (npcId == SPORE_WIND)))
-                                        || ((indexCount[sporeGroup] <= 0)
-                                                && ((npcId == SPORE_WATER) || (npcId == SPORE_EARTH))))
-                                && (getRandom(1000) > 200)) {
-                            spawnOppositeSpore(npcId);
-                        } else {
-                            spawnRandomSpore();
-                        }
-                    } else
-                    // index value was reached
-                    {
-                        challengeState = STATE_SPORE_CHALLENGE_SUCCESSFULL;
-                        despawnedSporesCount = 0;
-                        winIndex = Arrays.binarySearch(ELEMENTS, npcId);
-                        final int[] coord = SPORES_MERGE_POSITION[winIndex];
-                        for (Npc spore : sporeSpawn) {
-                            if ((spore != null) && !spore.isDead()) {
-                                moveTo(spore, coord);
-                            }
-                        }
-
-                        startQuestTimer("despawn_total", 3000, null, null);
-                    }
-                }
-            }
         }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        final int npcId = npc.getId();
-        if (npcId == MUTATED_ELPY) {
-            Doors.open(DoorData.getInstance().getDoor(18250025));
-            ZoneManager.getInstance().getZoneById(200100).setEnabled(false);
-            ZoneManager.getInstance().getZoneById(200101).setEnabled(true);
-            ZoneManager.getInstance().getZoneById(200101).setEnabled(false);
-        } else if (((npcId == SPORE_BASIC) || ((npcId >= SPORE_FIRE) && (npcId <= SPORE_EARTH)))
-                && (challengeState == STATE_SPORE_CHALLENGE_IN_PROGRESS)) {
-            npc.setWalking();
-            final int[] coord = getRandomEntry(SPORES_MOVE_POINTS);
-            npc.getSpawn().setXYZ(coord[0], coord[1], coord[2]);
-            npc.getAI().setIntentionMoveTo(new Location(coord[0], coord[1], coord[2]));
-            startQuestTimer("despawn_spore", 60000, npc, null);
-        }
-    }
-
-    private int getSporeGroup(int sporeId) {
-        int ret;
-        switch (sporeId) {
-            case SPORE_FIRE:
-            case SPORE_WATER: {
-                ret = 0;
-                break;
-            }
-            case SPORE_WIND:
-            case SPORE_EARTH: {
-                ret = 1;
-                break;
-            }
-            default: {
-                ret = -1;
-            }
-        }
-
-        return ret;
     }
 
     protected void initRoom(int managerId) {
@@ -621,67 +393,6 @@ public class TowerOfNaia extends Script {
             spawns.get(managerId).clear();
             spawns.remove(managerId);
         }
-    }
-
-    private void initSporeChallenge() {
-        despawnedSporesCount = 0;
-        challengeState = 0;
-        winIndex = -1;
-        indexCount[0] = 0;
-        indexCount[1] = 0;
-        ZoneManager.getInstance().getZoneById(200100).setEnabled(false);
-        ZoneManager.getInstance().getZoneById(200101).setEnabled(false);
-        ZoneManager.getInstance().getZoneById(200101).setEnabled(true);
-    }
-
-    private void markElpyRespawn() {
-        final long respawnTime = (getRandom(43200, 216000) * 1000) + ClockBridge.wallMillis();
-        ELPY_COMES_AT.set(respawnTime);
-    }
-
-    private int moveTo(Npc npc, int[] coords) {
-        int time = 0;
-        if (npc != null) {
-            final double distance = npc.calculateDistance3D(coords[0], coords[1], coords[2]);
-            final int heading = LocationUtil.calculateHeadingFrom(npc.getX(), npc.getY(), coords[0], coords[1]);
-            time = (int) ((distance / npc.getWalkSpeed()) * 1000);
-            npc.setWalking();
-            npc.disableCoreAI(true);
-            npc.setRandomWalking(false);
-            npc.getAI().setIntentionMoveTo(new Location(coords[0], coords[1], coords[2], heading));
-            npc.getSpawn().setXYZ(coords[0], coords[1], coords[2]);
-        }
-
-        return time == 0 ? 100 : time;
-    }
-
-    private void spawnElpy() {
-        final long respawnTime = ELPY_COMES_AT.get();
-        if (respawnTime <= ClockBridge.wallMillis()) {
-            addSpawn(MUTATED_ELPY, -45474, 247450, -13994, 49152, false, 0, false);
-        } else {
-            WorldPartition.loop()
-                    .schedule(
-                            () -> addSpawn(MUTATED_ELPY, -45474, 247450, -13994, 49152, false, 0, false),
-                            respawnTime - ClockBridge.wallMillis(),
-                            TimeUnit.MILLISECONDS);
-        }
-    }
-
-    private void spawnRandomSpore() {
-        spawnSpore(getRandom(SPORE_FIRE, SPORE_EARTH), -45474, 247450, -13994);
-    }
-
-    private void spawnOppositeSpore(int srcSporeId) {
-        final int idx = Arrays.binarySearch(ELEMENTS, srcSporeId);
-        if (idx >= 0) {
-            spawnSpore(OPPOSITE_ELEMENTS[idx], -45474, 247450, -13994);
-        }
-    }
-
-    /** Kept at once: its spawn is told later, when the challenge may be over, and nobody would remove it. */
-    private void spawnSpore(int npcId, int x, int y, int z) {
-        sporeSpawn.add(addSpawn(npcId, x, y, z, 49152, false, 0, false));
     }
 
     private void startRoom(int managerId) {
@@ -712,17 +423,6 @@ public class TowerOfNaia extends Script {
                 room.getPlayersInside().stream().filter(hasToGo).toList(),
                 room::isCharacterInZone,
                 player -> player.teleToLocation(16110, 243841, 11616));
-    }
-
-    private void removeSpores() {
-        for (Npc spore : sporeSpawn) {
-            if ((spore != null) && !spore.isDead()) {
-                spore.deleteMe();
-            }
-        }
-
-        sporeSpawn.clear();
-        cancelQuestTimers("despawn_spore");
     }
 
     private class StopRoomTask implements Runnable {
