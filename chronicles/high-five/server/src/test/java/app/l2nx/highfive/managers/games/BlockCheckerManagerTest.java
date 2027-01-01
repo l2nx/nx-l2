@@ -5,6 +5,7 @@
 package app.l2nx.highfive.managers.games;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -14,12 +15,15 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,6 +86,30 @@ class BlockCheckerManagerTest {
 
             verify(arenas).setArenaFree(ARENA);
             assertThat(WorldLoopExtension.callInPass(event::isStarted)).isFalse();
+        }
+
+        @Test
+        void run_shouldCloseTheStore_whichAPlayerOpenedWhileWaiting() {
+            when(holder.getRedTeamSize()).thenReturn(1);
+            when(holder.getBlueTeamSize()).thenReturn(1);
+            when(holder.getRedPlayers()).thenReturn(List.of(scorer));
+            when(holder.getAllPlayers()).thenReturn(List.of(scorer));
+            final SkillData skills = mock(SkillData.class);
+            when(skills.getSkill(anyInt(), anyInt())).thenReturn(mock(Skill.class));
+
+            final boolean open = WorldLoopExtension.callInPass(() -> {
+                try (MockedStatic<SkillData> data = mockStatic(SkillData.class)) {
+                    data.when(SkillData::getInstance).thenReturn(skills);
+                    PrivateStores.open(scorer, PrivateStoreType.SELL);
+                    final BlockCheckerManager event = new BlockCheckerManager(holder, ARENA);
+                    event.new StartEvent().run();
+                    // The blocks of the first round are not the subject here.
+                    event.started = false;
+                }
+                return PrivateStores.isOpen(scorer);
+            });
+
+            assertThat(open).isFalse();
         }
     }
 

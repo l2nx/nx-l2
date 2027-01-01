@@ -25,13 +25,14 @@ import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.message.TextKey;
-import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
@@ -85,9 +86,15 @@ class EventEntryTest {
                 test -> WorldLoopExtension.runInPass(() -> EventPlayers.register(test.player)),
                 ScriptText.EVENT_OTHER_REGISTERED),
         BLOCK_CHECKER(
-                test -> test.mocked(BlockChecker.class)
-                        .when(() -> BlockChecker.isPlaying(test.player))
+                test -> when(HandysBlockCheckerManager.getInstance().isRegistered(test.player))
                         .thenReturn(true),
+                ScriptText.EVENT_OTHER_REGISTERED),
+        COLISEUM(
+                test -> {
+                    final Party party = mock(Party.class);
+                    when(party.getUCState()).thenReturn(new Object());
+                    when(test.player.getParty()).thenReturn(party);
+                },
                 ScriptText.EVENT_OTHER_REGISTERED),
         FULL(
                 test -> IntStream.range(0, MOST_PLAYERS)
@@ -151,7 +158,7 @@ class EventEntryTest {
     @BeforeEach
     void setUp() {
         for (Class<?> type : List.of(
-                BlockChecker.class,
+                HandysBlockCheckerManager.class,
                 Shapes.class,
                 CursedHolders.class,
                 Karma.class,
@@ -163,6 +170,10 @@ class EventEntryTest {
         }
         final OlympiadManager olympiad = mock(OlympiadManager.class);
         mocked(OlympiadManager.class).when(OlympiadManager::getInstance).thenReturn(olympiad);
+        final HandysBlockCheckerManager blockChecker = mock(HandysBlockCheckerManager.class);
+        mocked(HandysBlockCheckerManager.class)
+                .when(HandysBlockCheckerManager::getInstance)
+                .thenReturn(blockChecker);
         when(player.isInventoryUnder80(false)).thenReturn(true);
     }
 

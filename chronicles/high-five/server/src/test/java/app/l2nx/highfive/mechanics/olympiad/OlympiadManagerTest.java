@@ -20,10 +20,13 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.HandysBlockCheckerManager;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.StatSet;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -158,6 +163,35 @@ class OlympiadManagerTest {
             final ArgumentCaptor<HtmlDialog> shown = ArgumentCaptor.captor();
             verify(leader).showHtml(shown.capture());
             assertThat(shown.getValue().getHtml()).contains("npc_10_");
+        }
+    }
+
+    @Nested
+    class OnAListOfTheBlockChecker {
+        private final Player leader = WorldLoopExtension.callInPass(() -> team().getFirst());
+
+        @AfterEach
+        void emptyTheLists() {
+            WorldLoopExtension.runInPass(
+                    () -> HandysBlockCheckerManager.getInstance().startUpParticipantsQueue());
+        }
+
+        @ParameterizedTest
+        @EnumSource(names = {"CLASSED", "NON_CLASSED", "TEAMS"})
+        void registerNoble_shouldRefuse_whenSomebodyOfThemWaitsForAnotherMatch(CompetitionType type) {
+            when(olympiad.getRemainingWeeklyMatchesTeam(anyInt())).thenReturn(10);
+            final List<Player> members = new ArrayList<>();
+
+            final boolean registered = WorldLoopExtension.callInPass(() -> {
+                leader.getParty().collectMembers(members);
+                final HandysBlockCheckerManager arenas = HandysBlockCheckerManager.getInstance();
+                arenas.startUpParticipantsQueue();
+                arenas.getHolder(0).addPlayer(type == CompetitionType.TEAMS ? members.getLast() : leader, 0);
+                return manager.registerNoble(leader, type);
+            });
+
+            assertThat(registered).isFalse();
+            verify(leader).tell(ServerText.CANNOT_JOIN_OLYMPIAD_IN_EVENT);
         }
     }
 

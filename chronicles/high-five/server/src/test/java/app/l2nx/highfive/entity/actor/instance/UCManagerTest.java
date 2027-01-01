@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -85,6 +86,9 @@ class UCManagerTest {
                 player -> OlympiadMatches.enterArena(player, 1, 1, 0), REGISTERED_FOR_THE_OLYMPIAD.expected),
         ON_AN_EVENT(EventPlayers::enter, REGISTERED_FOR_THE_OLYMPIAD.expected),
         REGISTERED_FOR_AN_EVENT(EventPlayers::register, REGISTERED_FOR_THE_OLYMPIAD.expected),
+        WAITS_FOR_THE_BLOCK_CHECKER(
+                player -> HandysBlockCheckerManager.getInstance().getHolder(0).addPlayer(player, 0),
+                REGISTERED_FOR_THE_OLYMPIAD.expected),
         HOLDS_A_CURSED_WEAPON(
                 player -> CursedHolders.take(player, 8_190),
                 MessageKey.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON);
@@ -120,6 +124,7 @@ class UCManagerTest {
         final OlympiadManager olympiad = mock(OlympiadManager.class);
         olympiads = mockStatic(OlympiadManager.class);
         olympiads.when(OlympiadManager::getInstance).thenReturn(olympiad);
+        emptyTheListsOfTheBlockChecker();
     }
 
     @AfterEach
@@ -128,6 +133,13 @@ class UCManagerTest {
         coliseum.close();
         olympiads.close();
         settings.close();
+        emptyTheListsOfTheBlockChecker();
+    }
+
+    /** The manager outlives the class. */
+    private static void emptyTheListsOfTheBlockChecker() {
+        WorldLoopExtension.runInPass(
+                () -> HandysBlockCheckerManager.getInstance().startUpParticipantsQueue());
     }
 
     @Nested

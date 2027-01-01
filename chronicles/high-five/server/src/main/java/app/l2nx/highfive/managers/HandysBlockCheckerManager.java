@@ -74,6 +74,17 @@ public class HandysBlockCheckerManager {
                 && (arenaPlayers[arena].getPlayerTeam(player) >= 0);
     }
 
+    /** The player waits for the match of an arena or plays in it. */
+    public boolean isRegistered(Player player) {
+        WorldPartition.assertOwner();
+        for (int arena = 0; arena < arenaPlayers.length; arena++) {
+            if (isParticipant(player, arena)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public int votes(int arena) {
         WorldPartition.assertOwner();
         return arenaVotes[arena].size();
@@ -136,14 +147,12 @@ public class HandysBlockCheckerManager {
 
         boolean isRed;
 
-        for (int i = 0; i < 4; i++) {
-            if (arenaPlayers[i].getAllPlayers().contains(player)) {
-                final MessageShownBuilder msg =
-                        MessageShown.builder(MessageKey.C1_IS_ALREADY_REGISTERED_ON_THE_MATCH_WAITING_LIST);
-                msg.text(player.getName());
-                player.tell(msg.build());
-                return false;
-            }
+        if (isRegistered(player)) {
+            final MessageShownBuilder msg =
+                    MessageShown.builder(MessageKey.C1_IS_ALREADY_REGISTERED_ON_THE_MATCH_WAITING_LIST);
+            msg.text(player.getName());
+            player.tell(msg.build());
+            return false;
         }
 
         if (CursedHolders.isHolder(player)) {
@@ -156,7 +165,8 @@ public class HandysBlockCheckerManager {
             return false;
         }
 
-        if (OlympiadManager.getInstance().isRegistered(player)) {
+        if (OlympiadManager.getInstance().isRegisteredInComp(player)
+                || ((player.getParty() != null) && (player.getParty().getUCState() != null))) {
             player.tell(
                     MessageKey
                             .APPLICANTS_FOR_THE_OLYMPIAD_UNDERGROUND_COLISEUM_OR_KRATEI_S_CUBE_MATCHES_CANNOT_REGISTER);

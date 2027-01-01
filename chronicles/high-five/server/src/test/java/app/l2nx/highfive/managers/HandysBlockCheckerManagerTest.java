@@ -19,8 +19,10 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.mechanics.undergroundColiseum.UCWaiting;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -54,7 +56,7 @@ class HandysBlockCheckerManagerTest {
         void addPlayerToArena_shouldRefuseAnApplicantOfTheOlympiad_whoStaysOne() {
             final Player applicant = WorldTestObjects.player(1);
             final OlympiadManager olympiad = mock(OlympiadManager.class);
-            when(olympiad.isRegistered(applicant)).thenReturn(true);
+            when(olympiad.isRegisteredInComp(applicant)).thenReturn(true);
 
             try (MockedStatic<OlympiadManager> manager = mockStatic(OlympiadManager.class)) {
                 manager.when(OlympiadManager::getInstance).thenReturn(olympiad);
@@ -70,6 +72,29 @@ class HandysBlockCheckerManagerTest {
             }
 
             verify(olympiad, never()).unRegisterNoble(any());
+            verify(applicant)
+                    .tell(
+                            MessageKey
+                                    .APPLICANTS_FOR_THE_OLYMPIAD_UNDERGROUND_COLISEUM_OR_KRATEI_S_CUBE_MATCHES_CANNOT_REGISTER);
+        }
+
+        @Test
+        void addPlayerToArena_shouldRefuseAPlayer_whosePartyIsOnAListOfTheColiseum() {
+            final Player applicant = WorldTestObjects.player(1);
+            final Party party = mock(Party.class);
+            final UCWaiting waiting = mock(UCWaiting.class);
+            when(party.getUCState()).thenReturn(waiting);
+            when(applicant.getParty()).thenReturn(party);
+
+            try (MockedStatic<OlympiadManager> manager = mockStatic(OlympiadManager.class)) {
+                manager.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    HandysBlockCheckerManager.getInstance().startUpParticipantsQueue();
+                    assertThat(HandysBlockCheckerManager.getInstance().addPlayerToArena(applicant, ARENA))
+                            .isFalse();
+                });
+            }
+
             verify(applicant)
                     .tell(
                             MessageKey

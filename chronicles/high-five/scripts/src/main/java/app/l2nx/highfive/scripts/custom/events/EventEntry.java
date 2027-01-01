@@ -31,8 +31,8 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
-import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
@@ -64,7 +64,9 @@ public final class EventEntry {
             return false;
         }
 
-        if (EventPlayers.isRegistered(player) || BlockChecker.isPlaying(player)) {
+        if (EventPlayers.isRegistered(player)
+                || HandysBlockCheckerManager.getInstance().isRegistered(player)
+                || ((player.getParty() != null) && (player.getParty().getUCState() != null))) {
             player.tell(ScriptText.EVENT_OTHER_REGISTERED);
             return false;
         }

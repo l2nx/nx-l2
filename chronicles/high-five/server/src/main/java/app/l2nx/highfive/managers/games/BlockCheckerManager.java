@@ -53,6 +53,7 @@ import app.l2nx.highfive.minigame.view.BlockCheckerShown.Points;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.PointsOfPlayer;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -232,6 +233,12 @@ public class BlockCheckerManager {
                 player.tell(new PointsOfPlayer(initialPoints, player.getObjectId(), isRed, 0));
 
                 player.tell(ActionCancelled.INSTANCE);
+
+                // Waiting for the match does not keep anybody from opening one.
+                if (PrivateStores.isOpen(player)) {
+                    PrivateStores.close(player);
+                    player.broadcastUserInfo();
+                }
 
                 // Row offset of the team's X,Y pair: team 0 -> 0, team 1 -> 2.
                 final int tc = holder.getPlayerTeam(player) * 2;

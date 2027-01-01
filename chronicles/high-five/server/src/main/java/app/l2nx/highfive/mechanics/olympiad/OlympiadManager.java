@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -613,7 +614,8 @@ public class OlympiadManager {
             return false;
         }
 
-        if (EventPlayers.isRegistered(noble)) {
+        if (EventPlayers.isRegistered(noble)
+                || HandysBlockCheckerManager.getInstance().isRegistered(noble)) {
             player.tell(ServerText.CANNOT_JOIN_OLYMPIAD_IN_EVENT);
             return false;
         }

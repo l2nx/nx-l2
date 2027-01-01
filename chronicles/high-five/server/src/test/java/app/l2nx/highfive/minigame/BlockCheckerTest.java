@@ -27,6 +27,7 @@ import app.l2nx.highfive.minigame.view.BlockCheckerShown.StartsIn;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.Teams;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.trade.OfflineTradeStarted;
+import app.l2nx.highfive.trade.StoreObstacle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -50,6 +51,22 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 class BlockCheckerTest {
     private final Player player = WorldTestObjects.player(1);
     private final HandysBlockCheckerManager manager = mock(HandysBlockCheckerManager.class);
+
+    @Nested
+    class NoStore {
+        @Test
+        void isFighting_shouldBeForWhoPlays_notForWhoWaits() {
+            final StoreObstacle obstacle = new NoStoreInABlockCheckerMatch();
+
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                final boolean waiting = obstacle.isFighting(player);
+                BlockChecker.enter(player, 0);
+                return List.of(waiting, obstacle.isFighting(player));
+            });
+
+            assertThat(actual).containsExactly(false, true);
+        }
+    }
 
     @Nested
     class Leaving {

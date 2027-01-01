@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCArena;
@@ -243,7 +244,8 @@ public class UCManager extends Folk {
     private static @Nullable MessageKey refusal(Player player) {
         if (OlympiadManager.getInstance().isRegistered(player)
                 || OlympiadMatches.isInArena(player)
-                || EventPlayers.isRegistered(player)) {
+                || EventPlayers.isRegistered(player)
+                || HandysBlockCheckerManager.getInstance().isRegistered(player)) {
             return MessageKey
                     .YOU_CANNOT_BE_SIMULTANEOUSLY_REGISTERED_FOR_PVP_MATCHES_SUCH_AS_THE_OLYMPIAD_UNDERGROUND_COLISEUM_AERIAL_CLEFT_KRATEI_S_CUBE_AND_HANDY_S_BLOCK_CHECKERS;
         }
