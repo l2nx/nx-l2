@@ -153,6 +153,19 @@ public class BossZone extends ZoneType {
         }
     }
 
+    /** Also asked about a character that has not arrived yet: the client loads, and the zone does not hold it. */
+    @Override
+    public void removeCharacter(Creature creature) {
+        WorldPartition.assertOwner();
+        super.removeCharacter(creature);
+        if ((creature instanceof Player player)
+                && !player.isOnline()
+                && isInsideZone(player)
+                && isAdmitted(player.getCharacterId())) {
+            playerAllowedReEntryTimes.put(player.getCharacterId(), ClockBridge.gameMillis() + timeInvade);
+        }
+    }
+
     private static boolean containsPlayable(List<Creature> creatures) {
         for (Creature creature : creatures) {
             if (creature.isPlayable()) {
