@@ -48,7 +48,6 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -61,6 +60,7 @@ import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -73,6 +73,10 @@ import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class SeedOfDestruction extends Script {
+    /** Its stage; the dungeon has the same name. */
+    private static final app.l2nx.highfive.gracia.SeedOfDestruction SEED =
+            new app.l2nx.highfive.gracia.SeedOfDestruction(new Spawns());
+
     @SingleWriter
     private class SODWorld extends InstanceWorld {
         private Map<Npc, Boolean> npcList = new HashMap<>();
@@ -1311,7 +1315,7 @@ public class SeedOfDestruction extends Script {
             } else if (world.getStatus() >= 7) {
                 if (npc.getId() == TIAT) {
                     world.setStatus(WON);
-                    SeedOfDestructionManager.getInstance().increaseSoDTiatKilled();
+                    SEED.countTiat();
                     for (Npc mob : InstanceManager.getInstance()
                             .getInstance(world.getInstanceId())
                             .getNpcs()) {
@@ -1359,13 +1363,13 @@ public class SeedOfDestruction extends Script {
         }
 
         if (npcId == ALENOS) {
-            if (SeedOfDestructionManager.getInstance().getSoDState() == 1) {
+            if (SEED.stage() == 1) {
                 final teleCoord tele = new teleCoord();
                 tele.x = -242759;
                 tele.y = 219981;
                 tele.z = -9986;
                 enterInstance(player, tele);
-            } else if (SeedOfDestructionManager.getInstance().getSoDState() == 2) {
+            } else if (SEED.isOpen()) {
                 final teleCoord tele = new teleCoord();
                 tele.x = -245800;
                 tele.y = 220488;

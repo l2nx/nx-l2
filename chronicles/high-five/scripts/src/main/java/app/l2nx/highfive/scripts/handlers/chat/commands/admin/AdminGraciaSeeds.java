@@ -24,14 +24,16 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.gracia.SeedOfDestruction;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.SeedOfDestructionManager;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.Calendar;
 import java.util.StringTokenizer;
 
 public class AdminGraciaSeeds implements IAdminCommandHandler {
+    private static final SeedOfDestruction SEED_OF_DESTRUCTION = new SeedOfDestruction(new Spawns());
     private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
 
     private static final String[] ADMIN_COMMANDS = {
@@ -48,9 +50,9 @@ public class AdminGraciaSeeds implements IAdminCommandHandler {
         }
 
         if (actualCommand.equalsIgnoreCase("admin_kill_tiat")) {
-            SeedOfDestructionManager.getInstance().increaseSoDTiatKilled();
+            SEED_OF_DESTRUCTION.countTiat();
         } else if (actualCommand.equalsIgnoreCase("admin_set_sodstate") && isStage(val)) {
-            SeedOfDestructionManager.getInstance().setSoDState(Integer.parseInt(val), true);
+            SEED_OF_DESTRUCTION.setStage(Integer.parseInt(val));
         } else if (actualCommand.equalsIgnoreCase("admin_set_soistage") && isStage(val)) {
             SEED_OF_INFINITY.begin(Integer.parseInt(val));
         }
@@ -69,16 +71,11 @@ public class AdminGraciaSeeds implements IAdminCommandHandler {
         html.setFile(activeChar, "data/html/admin/graciaseeds.htm");
 
         // Seed of destruction
-        html.replace(
-                "%sodstage%",
-                String.valueOf(SeedOfDestructionManager.getInstance().getSoDState()));
-        html.replace(
-                "%sodtiatkill%",
-                String.valueOf(SeedOfDestructionManager.getInstance().getSoDTiatKilled()));
-        if (SeedOfDestructionManager.getInstance().getSoDTimeForNextStateChange() > 0) {
+        html.replace("%sodstage%", SEED_OF_DESTRUCTION.stage());
+        html.replace("%sodtiatkill%", SEED_OF_DESTRUCTION.tiatKills());
+        if (SEED_OF_DESTRUCTION.isOpen()) {
             final Calendar nextChangeDate = ClockBridge.calendar();
-            nextChangeDate.setTimeInMillis(ClockBridge.wallMillis()
-                    + SeedOfDestructionManager.getInstance().getSoDTimeForNextStateChange());
+            nextChangeDate.setTimeInMillis(SEED_OF_DESTRUCTION.closesAt());
             html.replace("%sodtime%", nextChangeDate.getTime().toString());
         } else {
             html.replace("%sodtime%", "-1");

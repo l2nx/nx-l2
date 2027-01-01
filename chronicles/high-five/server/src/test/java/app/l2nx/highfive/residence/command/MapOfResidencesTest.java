@@ -22,10 +22,10 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.gracia.SeedOfDestruction;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -182,13 +182,12 @@ class MapOfResidencesTest {
 
     @Test
     void seeds_shouldBeShownAtTheirStage() {
-        final SeedOfDestructionManager destruction = mock(SeedOfDestructionManager.class);
-        when(destruction.getSoDState()).thenReturn(2);
-        bind(SeedOfDestructionManager.class, SeedOfDestructionManager::getInstance, destruction);
+        final SeedOfDestruction destruction = mock(SeedOfDestruction.class);
+        when(destruction.stage()).thenReturn(2);
         final SeedOfInfinity infinity = mock(SeedOfInfinity.class);
         when(infinity.stage()).thenReturn(5);
 
-        new ShowSeedsHandler(infinity).handle(player, ShowSeeds.INSTANCE);
+        new ShowSeedsHandler(destruction, infinity).handle(player, ShowSeeds.INSTANCE);
 
         verify(player)
                 .tell(new SeedsShown(List.of(

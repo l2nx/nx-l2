@@ -26,8 +26,8 @@ package app.l2nx.highfive.residence.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.gracia.SeedOfDestruction;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
-import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.residence.view.SeedsShown;
 import app.l2nx.highfive.residence.view.SeedsShown.Entrance;
 import app.l2nx.highfive.residence.view.SeedsShown.Seed;
@@ -40,6 +40,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ShowSeedsHandler implements ContextCommandHandler<Player, ShowSeeds> {
+    private final SeedOfDestruction seedOfDestruction;
     private final SeedOfInfinity seedOfInfinity;
 
     @Override
@@ -55,7 +56,7 @@ class ShowSeedsHandler implements ContextCommandHandler<Player, ShowSeeds> {
                         .x(-246_857)
                         .y(251_960)
                         .z(4_331)
-                        .stage(SeedOfDestructionManager.getInstance().getSoDState())
+                        .stage(seedOfDestruction.stage())
                         .build(),
                 Entrance.builder()
                         .seed(Seed.INFINITY)
