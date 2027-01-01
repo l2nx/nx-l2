@@ -24,7 +24,6 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia;
 
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.DestroyedTumors.DestroyedTumors;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
@@ -52,7 +51,6 @@ public class GraciaLoader {
     private static final Class<?>[] SCRIPTS = {
         EnergySeeds.class,
         Maguen.class,
-        DestroyedTumors.class,
         Nemo.class,
         ZealotOfShilen.class,
         SeedOfDestruction.class,

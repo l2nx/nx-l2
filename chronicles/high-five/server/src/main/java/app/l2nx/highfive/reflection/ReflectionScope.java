@@ -101,12 +101,6 @@ public final class ReflectionScope<R> {
         return worldOf(inside).timers();
     }
 
-    /** What the script of the dungeon has written down of this run. */
-    // TODO: delete with the last of the old scripts it is for, HallOfSufferingAttack and HallOfSufferingDefence (#384).
-    public int parameter(WorldObject inside, String name, int otherwise) {
-        return worldOf(inside).getParameters().getInt(name, otherwise);
-    }
-
     /** How far the old script of the dungeon says this run is, 0 until it says so. */
     // TODO: delete when IceQueensCastleBattle is written for the script API (#384).
     public int status(WorldObject inside) {

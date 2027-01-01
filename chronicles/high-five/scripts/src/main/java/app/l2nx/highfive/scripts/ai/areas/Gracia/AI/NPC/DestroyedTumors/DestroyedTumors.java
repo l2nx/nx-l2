@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,138 +26,129 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.DestroyedTumors;
 
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * The destroyed tumors of the Halls of Erosion and of the Hearts of Infinity: the leader of a party reads where the ways between them lead
+ * and what they cost. The script of the hall does the rest.
+ *
  * @author LordWinter, Mobius
  */
-public class DestroyedTumors extends Script {
-    private final long warpTimer = ClockBridge.gameMillis();
+@RequiredArgsConstructor
+public final class DestroyedTumors implements Script {
+    private static final int DESTROYED_TUMOR = 32535;
+    private static final int TUMOR_BEFORE_THE_HEART = 32536;
+    private static final int TEAR_OF_A_FREED_SOUL = 13797;
+    private static final int TEARS_TO_THE_HEART = 3;
 
-    public DestroyedTumors() {
-        addStartNpc(32535);
-        addFirstTalkId(32535);
-        addTalkId(32535);
+    private static final int EROSION_ATTACK = 119;
+    private static final int EROSION_DEFENCE = 120;
+    private static final int HEART_ATTACK = 121;
+    private static final int HEART_DEFENCE = 122;
 
-        addStartNpc(32536);
-        addFirstTalkId(32536);
-        addTalkId(32536);
-    }
+    private static final String EXAMINE = "examine_tumor";
+    private static final String NOT_ALONE = "32535-2.htm";
+    private static final String NOWHERE_TO_GO = "32535-3.htm";
+    private static final String NOT_READY = "32535-4.htm";
+    private static final String NO_TEAR = "32535-6.htm";
+    private static final String WAY_TO_THE_HEART = "32535-8.htm";
+    private static final String HEART_LOOK = "32536-1.htm";
+    private static final String HEART_NOT_ALONE = "32536-2.htm";
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
+    private final Reflections reflections;
+    private final Parties parties;
+    private final Items items;
 
-        QuestState st = player.getQuestState(getName());
-        if (st == null) {
-            st = newQuestState(player);
-        }
-
-        InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-
-        if ((world != null) && (world.getTemplateId() == 119)) {
-            if (event.equalsIgnoreCase("examine_tumor")) {
-                if ((player.getParty() == null) || (player.getParty().getLeader() != player)) {
-                    htmltext = "32535-2.htm";
-                } else {
-                    htmltext = "32535-1.htm";
-                }
-            } else if (event.equalsIgnoreCase("showcheckpage")) {
-                if (player.getInventory().getItemByItemId(13797) == null) {
-                    htmltext = "32535-6.htm";
-                } else if ((warpTimer + 60000) > ClockBridge.gameMillis()) {
-                    htmltext = "32535-4.htm";
-                } else if (world.getParameters().getInt("tag", 0) <= 0) {
-                    htmltext = "32535-3.htm";
-                } else {
-                    htmltext = "32535-5a.htm";
-                }
-            }
-        } else if ((world != null) && (world.getTemplateId() == 120)) {
-            if (event.equalsIgnoreCase("examine_tumor")) {
-                if ((player.getParty() == null) || (player.getParty().getLeader() != player)) {
-                    htmltext = "32535-2.htm";
-                } else {
-                    htmltext = "32535-1.htm";
-                }
-            } else if (event.equalsIgnoreCase("showcheckpage")) {
-                if (player.getInventory().getItemByItemId(13797) == null) {
-                    htmltext = "32535-6.htm";
-                } else if ((warpTimer + 60000) > ClockBridge.gameMillis()) {
-                    htmltext = "32535-4.htm";
-                } else if (world.getParameters().getInt("tag", 0) <= 0) {
-                    htmltext = "32535-3.htm";
-                } else {
-                    htmltext = "32535-5b.htm";
-                }
-            }
-        } else if ((world != null) && (world.getTemplateId() == 121)) {
-            if (event.equalsIgnoreCase("examine_tumor")) {
-                if (npc.getId() == 32536) {
-                    if ((player.getParty() == null) || (player.getParty().getLeader() != player)) {
-                        htmltext = "32536-2.htm";
-                    } else {
-                        htmltext = "32536-1.htm";
-                    }
-                }
-
-                if (npc.getId() == 32535) {
-                    if ((player.getParty() == null) || (player.getParty().getLeader() != player)) {
-                        htmltext = "32535-2.htm";
-                    } else {
-                        htmltext = "32535-7.htm";
-                    }
-                }
-            } else if (event.equalsIgnoreCase("showcheckpage")) {
-                if (player.getInventory().getItemByItemId(13797) == null) {
-                    htmltext = "32535-6.htm";
-                } else if ((warpTimer + 60000) > ClockBridge.gameMillis()) {
-                    htmltext = "32535-4.htm";
-                } else if (world.getParameters().getInt("tag", 0) <= 0) {
-                    htmltext = "32535-3.htm";
-                } else {
-                    htmltext = "32535-5.htm";
-                }
-            } else if (event.equalsIgnoreCase("reenter")) {
-                if ((player.getInventory().getItemByItemId(13797) == null)
-                        || (player.getInventory().getItemByItemId(13797).getCount() < 3)) {
-                    htmltext = "32535-6.htm";
-                } else {
-                    htmltext = "32535-8.htm";
-                }
-            }
-        } else if ((world != null) && (world.getTemplateId() == 122)) {
-            if (event.equalsIgnoreCase("examine_tumor")) {
-                if (npc.getId() == 32535) {
-                    htmltext = "32535-4.htm";
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    /**
+     * @param look what the leader of a party sees in a tumor
+     * @param way how to go through it
+     * @param fewest so many have to be destroyed, or there is nowhere to go
+     */
+    @Builder(toBuilder = true)
+    private record Hall(ReflectionScope<Object> runs, String look, String way, int fewest) {}
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        QuestState st = player.getQuestState(getName());
-        if (st == null) {
-            st = newQuestState(player);
-        }
+    public void register(ScriptRegistration on) {
+        final List<Hall> halls = List.of(
+                Hall.builder()
+                        .runs(runsOf(EROSION_ATTACK))
+                        .look("32535-1.htm")
+                        .way("32535-5a.htm")
+                        .fewest(2)
+                        .build(),
+                Hall.builder()
+                        .runs(runsOf(EROSION_DEFENCE))
+                        .look("32535-1.htm")
+                        .way("32535-5b.htm")
+                        .fewest(1)
+                        .build(),
+                Hall.builder()
+                        .runs(runsOf(HEART_ATTACK))
+                        .look("32535-7.htm")
+                        .way("32535-5.htm")
+                        .fewest(2)
+                        .build());
+        halls.forEach(hall -> List.of(hall.look(), hall.way()).forEach(on::requirePage));
+        List.of(NOT_ALONE, NOWHERE_TO_GO, NOT_READY, NO_TEAR, WAY_TO_THE_HEART, HEART_LOOK, HEART_NOT_ALONE)
+                .forEach(on::requirePage);
 
-        if (npc.getId() == 32535) {
-            return "32535.htm";
-        }
+        final ReflectionScope<Object> heartAttack = runsOf(HEART_ATTACK);
+        final ReflectionScope<Object> heartDefence = runsOf(HEART_DEFENCE);
+        on.npc(DESTROYED_TUMOR)
+                .firstTalk("32535.htm")
+                .link(EXAMINE, click -> examine(click, halls, heartDefence))
+                .link("showcheckpage", click -> showTheWay(click, halls));
+        heartAttack.npc(on, DESTROYED_TUMOR).link("reenter", this::showTheWayToTheHeart);
+        on.npc(TUMOR_BEFORE_THE_HEART).firstTalk("32536.htm");
+        heartAttack
+                .npc(on, TUMOR_BEFORE_THE_HEART)
+                .link(EXAMINE, click -> click.open(leadsAParty(click.player()) ? HEART_LOOK : HEART_NOT_ALONE));
+    }
 
-        if (npc.getId() == 32536) {
-            return "32536.htm";
-        }
+    private ReflectionScope<Object> runsOf(int template) {
+        return reflections.of(template, Object.class, Object::new);
+    }
 
-        return "";
+    private boolean leadsAParty(Player player) {
+        return (player.getParty() != null) && parties.leadsParty(player);
+    }
+
+    private void examine(Click click, List<Hall> halls, ReflectionScope<Object> heartDefence) {
+        if (heartDefence.isInside(click.npc())) {
+            click.open(NOT_READY);
+            return;
+        }
+        halls.stream()
+                .filter(hall -> hall.runs().isInside(click.npc()))
+                .forEach(hall -> click.open(leadsAParty(click.player()) ? hall.look() : NOT_ALONE));
+    }
+
+    private void showTheWay(Click click, List<Hall> halls) {
+        halls.stream()
+                .filter(hall -> hall.runs().isInside(click.npc()))
+                .forEach(hall -> click.open(wayFrom(click, hall)));
+    }
+
+    private String wayFrom(Click click, Hall hall) {
+        if (!items.has(click.player(), TEAR_OF_A_FREED_SOUL)) {
+            return NO_TEAR;
+        }
+        final int destroyed = hall.runs().findAll(click.npc(), DESTROYED_TUMOR).size();
+        return destroyed < hall.fewest() ? NOWHERE_TO_GO : hall.way();
+    }
+
+    private void showTheWayToTheHeart(Click click) {
+        final long tears = items.count(click.player(), TEAR_OF_A_FREED_SOUL);
+        click.open(tears < TEARS_TO_THE_HEART ? NO_TEAR : WAY_TO_THE_HEART);
     }
 }
