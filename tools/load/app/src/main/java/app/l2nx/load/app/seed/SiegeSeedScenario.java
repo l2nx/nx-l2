@@ -9,14 +9,12 @@ import app.l2nx.load.app.seed.model.SiegeArmy;
 import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.AcceptInvitation;
 import app.l2nx.load.bot.intent.AdminCommand;
-import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.Invite;
 import app.l2nx.load.bot.intent.Logout;
 import app.l2nx.load.bot.model.LoadBotIdentity;
-import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.LoadScenario;
@@ -130,16 +128,17 @@ public final class SiegeSeedScenario implements LoadScenario {
         private final int clan;
         private final String name;
         private final Iterator<AdminCommand> kit;
+        private final SeedTeleport teleport;
         private final Set<String> given = new HashSet<>();
         private Intent asked;
         private int waited;
-        private boolean teleportSent;
         private boolean allianceAccepted;
 
         private Recruit(int index) {
             this.index = index;
             clan = index == SiegeArmy.MARSHAL ? NO_CLAN : army.clanOf(index);
             name = army.characterName(accountPrefix, index);
+            teleport = new SeedTeleport(army.position(index));
             final List<AdminCommand> commands = new ArrayList<>(SeedLoadScenario.commands(name, army.kitOf(index)));
             if (clan != NO_CLAN && army.leads(index) && !army.defends(clan)) {
                 commands.add(new AdminCommand("create_item " + GEMSTONE_C + " " + HEADQUARTERS_COST));
@@ -160,17 +159,9 @@ public final class SiegeSeedScenario implements LoadScenario {
             if (kit.hasNext()) {
                 return kit.next();
             }
-            final Position place = army.position(index);
-            if (!teleportSent) {
-                teleportSent = true;
-                return new AdminTeleport(place);
-            }
             if (!present.containsKey(index)) {
-                if (bot.failedIntents(IntentKind.ADMIN_TELEPORT) > 0) {
-                    return new Logout();
-                }
-                if (bot.position().x() != place.x() || bot.position().y() != place.y()) {
-                    return null;
+                if (!teleport.hasLanded(bot)) {
+                    return teleport.next(bot);
                 }
                 present.put(index, bot.selfObjectId());
             }

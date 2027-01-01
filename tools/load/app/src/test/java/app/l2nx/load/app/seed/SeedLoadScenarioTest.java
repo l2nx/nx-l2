@@ -117,12 +117,14 @@ class SeedLoadScenarioTest {
         }
 
         @Test
-        void next_shouldLogOutWithoutCounting_whenTheTeleportFailed() {
+        void next_shouldTeleportOnceMore_forEachTeleportThatFailed() {
             final LoadBehaviour behaviour = afterTheTeleport();
             final LoadBotView bot = bot(Position.builder().x(1).y(2).z(3).build());
             when(bot.failedIntents(IntentKind.ADMIN_TELEPORT)).thenReturn(1L);
 
-            assertThat(behaviour.next(bot, random)).isEqualTo(new Logout());
+            assertThat(behaviour.next(bot, random))
+                    .isEqualTo(new AdminTeleport(CharacterPlan.HUNTING.position(2, BOTS)));
+            assertThat(behaviour.next(bot, random)).as("while it has no answer").isNull();
             assertThat(scenario.seeded()).isZero();
         }
 

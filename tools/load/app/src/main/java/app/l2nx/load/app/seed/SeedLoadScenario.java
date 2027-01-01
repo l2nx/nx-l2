@@ -8,7 +8,6 @@ import app.l2nx.load.app.seed.model.CharacterKit;
 import app.l2nx.load.app.seed.model.CharacterPlan;
 import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.AdminCommand;
-import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
@@ -116,13 +115,12 @@ public final class SeedLoadScenario implements LoadScenario {
 
     private final class Seeding implements LoadBehaviour {
         private final List<AdminCommand> commands;
-        private final Position destination;
+        private final SeedTeleport teleport;
         private int next;
-        private boolean teleportSent;
 
         private Seeding(List<AdminCommand> commands, Position destination) {
             this.commands = commands;
-            this.destination = destination;
+            teleport = new SeedTeleport(destination);
         }
 
         @Override
@@ -135,16 +133,11 @@ public final class SeedLoadScenario implements LoadScenario {
             if (next < commands.size()) {
                 return commands.get(next++);
             }
-            if (!teleportSent) {
-                teleportSent = true;
-                return new AdminTeleport(destination);
-            }
-            final Position position = bot.position();
-            if (position.x() == destination.x() && position.y() == destination.y()) {
+            if (teleport.hasLanded(bot)) {
                 seeded.incrementAndGet();
                 return new Logout();
             }
-            return bot.failedIntents(IntentKind.ADMIN_TELEPORT) > 0 ? new Logout() : null;
+            return teleport.next(bot);
         }
     }
 }

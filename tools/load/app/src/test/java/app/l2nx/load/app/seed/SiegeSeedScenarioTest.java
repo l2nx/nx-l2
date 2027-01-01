@@ -111,6 +111,15 @@ class SiegeSeedScenarioTest {
         }
 
         @Test
+        void seed_shouldTeleportAgain_whenATeleportFailed() {
+            recruits.forEach(recruit -> recruit.teleportsToFail = 2);
+
+            play(BOTS);
+
+            assertThat(scenario.seeded()).isEqualTo(BOTS);
+        }
+
+        @Test
         void seed_shouldNotCountAClan_whenOneOfItNeverCame() {
             play(BOTS - 1);
 
@@ -142,6 +151,8 @@ class SiegeSeedScenarioTest {
         private Integer allianceOf;
         private Recruit inviter;
         private int deaf;
+        private int teleportsToFail;
+        private long failedTeleports;
         private boolean gone;
 
         private Recruit(int index) {
@@ -169,7 +180,14 @@ class SiegeSeedScenarioTest {
             switch (intent) {
                 case null -> {}
                 case AdminCommand admin -> command(admin.command());
-                case AdminTeleport admin -> when(bot.position()).thenReturn(admin.destination());
+                case AdminTeleport admin -> {
+                    if (failedTeleports < teleportsToFail) {
+                        failedTeleports++;
+                        when(bot.failedIntents(IntentKind.ADMIN_TELEPORT)).thenReturn(failedTeleports);
+                    } else {
+                        when(bot.position()).thenReturn(admin.destination());
+                    }
+                }
                 case Invite invite -> {
                     final Recruit asked = recruits.get(invite.objectId() - 1_000);
                     if (asked.deaf > 0) {
