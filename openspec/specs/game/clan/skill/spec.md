@@ -36,6 +36,25 @@ The server SHALL give no clan skills to a player in an Olympiad game, whatever c
 - **WHEN** a clan learns a skill while a member is in an Olympiad game
 - **THEN** the member gets it only after the game
 
+### Requirement: The clan skills rest while the reputation is below zero
+
+While the reputation of a clan is below zero, its members SHALL keep the skills of the clan and of its subunits, and the skills SHALL have no effect. At zero or above they SHALL work again, for everybody who is in the game, in offline play too, and for whoever enters it later.
+
+#### Scenario: The reputation falls below zero
+
+- **WHEN** the reputation of a clan goes from 0 to -1 while members are in the game
+- **THEN** they are told once that the skills are de-activated, and lose what the skills gave them
+
+#### Scenario: The reputation is back at zero
+
+- **WHEN** the reputation goes from -1 to 0
+- **THEN** the members have the effects again without entering the game anew
+
+#### Scenario: A member enters meanwhile
+
+- **WHEN** a member enters the game while the reputation is below zero
+- **THEN** the skills are in the list, and none of them has an effect
+
 ## Decisions
 
 - **The rule is that of the login.** The skill tree names the lowest social class for each skill. The rule that once applied in the game read a field none of the clan skills has, and so gave everything to everybody.
