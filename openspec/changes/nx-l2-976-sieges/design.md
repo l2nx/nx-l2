@@ -262,3 +262,12 @@ reads the item where the number belongs. `PartyLoot.tellTheOthers` has the right
 ## Open questions
 
 None.
+
+## What the review of the delivery changed
+
+**A siege beside a territory war (§1.2, §1.3).** A siege that runs during a war now has its sides, so three more things go by them:
+
+- a headquarters belongs to the siege in which the clan attacks, and only without one to the war (l2nx/nx-l2#1041). It stands for the limit of the clan, as a place
+  to come back to, and goes with the siege;
+- a fort siege that begins in a war gives those who stay inside the fame of the siege, and everybody sees them by their new side;
+- who dies with the combat flag of a fortress loses it. The rule of the war is for a ward only.
