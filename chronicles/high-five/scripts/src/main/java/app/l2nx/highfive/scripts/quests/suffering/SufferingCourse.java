@@ -36,6 +36,7 @@ import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.reflection.ReflectionScope;
 import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -57,10 +58,9 @@ public class SufferingCourse {
     private static final int FIRST_CHEST = 13777;
 
     private static final int LAST_CHEST = 13786;
-    /** What the script of the hall calls the chest the run has earned. */
-    private static final String CHEST = "tag";
+    private static final Duration FASTEST_RUN = Duration.ofMinutes(21);
+    private static final int MINUTES_TO_THE_NEXT_CHEST = 2;
 
-    private static final int NO_CHEST = -1;
     private static final int SCROLL_OF_ESCAPE = 736;
     private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(5);
 
@@ -69,6 +69,12 @@ public class SufferingCourse {
     private final Parties parties;
     private final Reflections reflections;
     private final SeedOfInfinity seedOfInfinity;
+    private final ScriptState<Prize> prizes = ScriptState.of(Prize.class, Prize::new);
+
+    private static final class Prize {
+        /** {@code null} while the run has earned none. */
+        private Integer chest;
+    }
 
     public void register(ScriptRegistration on, SufferingHall hall) {
         final QuestRegistration quest = quests.define(on, hall.questId());
@@ -89,6 +95,19 @@ public class SufferingCourse {
         quest.talk(TEPIOS_IN_THE_HALL).atStep(DEFEAT_THE_TWINS).run(end::talk);
     }
 
+    /**
+     * Keeps the chest the run has earned on Tepios, who hands it over.
+     *
+     * @param run how long it took
+     */
+    public void setPrize(Npc tepios, Duration run) {
+        final Duration late = run.minus(FASTEST_RUN);
+        final int chest = late.isNegative()
+                ? FIRST_CHEST
+                : FIRST_CHEST + 1 + Math.toIntExact(late.toMinutes() / MINUTES_TO_THE_NEXT_CHEST);
+        prizes.of(tepios).chest = Math.min(chest, LAST_CHEST);
+    }
+
     @RequiredArgsConstructor
     private final class End {
         private final SufferingHall hall;
@@ -97,8 +116,8 @@ public class SufferingCourse {
 
         private void talk(QuestTalk talk) {
             final Npc tepios = talk.npc();
-            final int chest = chestOf(tepios);
-            if ((chest == NO_CHEST) || !hasPlayed(talk.player(), tepios)) {
+            final Integer chest = run.isInside(tepios) ? prizes.of(tepios).chest : null;
+            if ((chest == null) || !hasPlayed(talk.player(), tepios)) {
                 talk.open("32530-11.html");
             } else if (!parties.leadsParty(talk.player())) {
                 talk.open("32530-10.html");
@@ -113,11 +132,6 @@ public class SufferingCourse {
                 run.closeOnceEmpty(tepios);
                 talk.open("32530-0" + (chest - FIRST_CHEST) + ".html");
             }
-        }
-
-        private int chestOf(Npc tepios) {
-            final int chest = run.isInside(tepios) ? run.parameter(tepios, CHEST, NO_CHEST) : NO_CHEST;
-            return (chest >= FIRST_CHEST) && (chest <= LAST_CHEST) ? chest : NO_CHEST;
         }
 
         private boolean hasPlayed(Player player, Npc tepios) {

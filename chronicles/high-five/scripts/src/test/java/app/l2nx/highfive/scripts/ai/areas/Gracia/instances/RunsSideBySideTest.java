@@ -52,17 +52,13 @@ import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOfSufferingAttack;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.SeedOfDestruction;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,7 +68,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 /** Several groups play a hall at the same time or one after the other: what happens in one run is nothing to the others. */
@@ -92,9 +87,6 @@ class RunsSideBySideTest {
     // A loop per test: a run leaves its timers scheduled.
     @RegisterExtension
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
-
-    private static final int KLODEKUS = 25665;
-    private static final int KLANIKUS = 25666;
 
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Map<Integer, InstanceWorld> runs = new HashMap<>();
@@ -238,57 +230,6 @@ class RunsSideBySideTest {
         }
 
         assertThat(called).allSatisfy(portals -> assertThat(portals).isPositive());
-    }
-
-    @ParameterizedTest
-    @ValueSource(classes = {HallOfSufferingAttack.class, HallOfSufferingDefence.class})
-    void hallOfSuffering_shouldGoOnWithTheTwinsOfARun_whenAnotherRunIsWon(Class<? extends Quest> type) {
-        final Quest hall = script(type);
-        final List<Timer> running = timersOf(hall);
-        final Npc firstTwin = fightTheTwins(hall, enter(hall, 32537));
-        final Npc secondTwin = fightTheTwins(hall, enter(hall, 32537));
-
-        when(first(KLODEKUS, 1).isDead()).thenReturn(true);
-        when(first(KLANIKUS, 1).isDead()).thenReturn(true);
-        WorldLoopExtension.runInPass(() -> hall.onKill(firstTwin, players.get(1), false));
-
-        assertThat(running)
-                .containsExactlyInAnyOrder(
-                        new Timer("spawnBossGuards", secondTwin, null), new Timer("isTwinSeparated", secondTwin, null));
-    }
-
-    /** Kills what stands in the rooms before them and hits the first twin. */
-    private Npc fightTheTwins(Quest hall, Player player) {
-        final int run = player.getInstanceId();
-        final Set<Npc> killed = new HashSet<>();
-        while (count(KLODEKUS, run) == 0) {
-            final List<Npc> alive = spawned.stream()
-                    .filter(npc -> npc.instanceId() == run)
-                    .map(Spawned::npc)
-                    .filter(killed::add)
-                    .toList();
-            assertThat(alive).isNotEmpty();
-            WorldLoopExtension.runInPass(() -> alive.forEach(npc -> hall.onKill(npc, player, false)));
-        }
-        final Npc twin = first(KLODEKUS, run);
-        WorldLoopExtension.runInPass(() -> hall.onAttack(twin, player, 1, false, null));
-        return twin;
-    }
-
-    /** Those that run: by name the script cancels all of them, with the NPC and the player just the one. */
-    private static List<Timer> timersOf(Quest script) {
-        final List<Timer> running = new ArrayList<>();
-        doAnswer(start -> running.add(new Timer(start.getArgument(0), start.getArgument(2), start.getArgument(3))))
-                .when(script)
-                .startQuestTimer(anyString(), anyLong(), any(), any());
-        doAnswer(cancel -> running.removeIf(timer -> timer.name().equals(cancel.getArgument(0))))
-                .when(script)
-                .cancelQuestTimers(anyString());
-        doAnswer(cancel ->
-                        running.remove(new Timer(cancel.getArgument(0), cancel.getArgument(1), cancel.getArgument(2))))
-                .when(script)
-                .cancelQuestTimer(anyString(), any(), any());
-        return running;
     }
 
     @Test
@@ -457,8 +398,6 @@ class RunsSideBySideTest {
         spawned.add(new Spawned(npc, npcId, instanceId));
         return npc;
     }
-
-    private record Timer(String name, Npc npc, Player player) {}
 
     private record Spawned(Npc npc, int npcId, int instanceId) {}
 }

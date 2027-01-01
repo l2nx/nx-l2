@@ -36,6 +36,7 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering.Q00694_BreakThroughTheHallOfSuffering;
 import app.l2nx.highfive.scripts.quests.Q00695_DefendTheHallOfSuffering.Q00695_DefendTheHallOfSuffering;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -94,6 +95,7 @@ class SufferingCourseTest {
     private final List<Integer> locked = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private boolean paidBeforeTheLock;
+    private SufferingCourse course;
     private ScriptPlay play;
     private Attackable tepios;
     private Player leader;
@@ -153,19 +155,17 @@ class SufferingCourseTest {
             return null;
         });
 
-        play = new ScriptPlay(script.apply(
-                new SufferingCourse(new Quests(), bags, new Parties(), new Reflections(), new SeedOfInfinity())));
-        tepios = play.npc(TEPIOS);
-        when(tepios.getInstanceId()).thenReturn(HALL);
-        when(manager.getWorld(tepios)).thenReturn(run);
+        course = new SufferingCourse(new Quests(), bags, new Parties(), new Reflections(), new SeedOfInfinity());
+        play = new ScriptPlay(script.apply(course));
+        tepios = tepiosInTheHall();
         leader = player();
         member = player();
         WorldLoopExtension.runInPass(() -> {
             run.setInstance(hall);
-            run.setParameter("tag", CHEST);
             run.addAllowed(leader);
             run.addAllowed(member);
         });
+        winAfter(Duration.ofMinutes(26));
         party(leader, member);
     }
 
@@ -175,6 +175,17 @@ class SufferingCourseTest {
             play.close();
         }
         statics.forEach(MockedStatic::close);
+    }
+
+    private Attackable tepiosInTheHall() {
+        final Attackable npc = play.npc(TEPIOS);
+        when(npc.getInstanceId()).thenReturn(HALL);
+        when(manager.getWorld(npc)).thenReturn(run);
+        return npc;
+    }
+
+    private void winAfter(Duration time) {
+        WorldLoopExtension.runInPass(() -> course.setPrize(tepios, time));
     }
 
     private Player newcomer() {
@@ -260,9 +271,29 @@ class SufferingCourseTest {
     }
 
     @ParameterizedTest(name = "{0}: {1}")
-    @CsvSource({"13777, 32530-00.html", "13781, 32530-04.html", "13786, 32530-09.html"})
-    void end_shouldGiveTheChestOfTheTimeToEverybody(int chest, String page) {
-        WorldLoopExtension.runInPass(() -> run.setParameter("tag", chest));
+    @CsvSource({
+        "PT20M59.999S, 13777, 32530-00.html",
+        "PT21M, 13778, 32530-01.html",
+        "PT22M59.999S, 13778, 32530-01.html",
+        "PT23M, 13779, 32530-02.html",
+        "PT24M59.999S, 13779, 32530-02.html",
+        "PT25M, 13780, 32530-03.html",
+        "PT26M59.999S, 13780, 32530-03.html",
+        "PT27M, 13781, 32530-04.html",
+        "PT28M59.999S, 13781, 32530-04.html",
+        "PT29M, 13782, 32530-05.html",
+        "PT30M59.999S, 13782, 32530-05.html",
+        "PT31M, 13783, 32530-06.html",
+        "PT32M59.999S, 13783, 32530-06.html",
+        "PT33M, 13784, 32530-07.html",
+        "PT34M59.999S, 13784, 32530-07.html",
+        "PT35M, 13785, 32530-08.html",
+        "PT36M59.999S, 13785, 32530-08.html",
+        "PT37M, 13786, 32530-09.html",
+        "PT60M, 13786, 32530-09.html"
+    })
+    void end_shouldGiveTheChestOfTheTimeToEverybody(Duration time, int chest, String page) {
+        winAfter(time);
 
         assertThat(talk(leader)).isEqualTo(page);
 
@@ -272,17 +303,6 @@ class SufferingCourseTest {
         }
         verify(hall).setDuration(300_000);
         verify(hall).setEmptyDestroyTime(0);
-    }
-
-    @ParameterizedTest(name = "chest {0}")
-    @ValueSource(ints = {13776, 13787})
-    void end_shouldNotCome_withAChestThatIsNone(int chest) {
-        WorldLoopExtension.runInPass(() -> run.setParameter("tag", chest));
-
-        assertThat(talk(leader)).isEqualTo(NOTHING_LEFT);
-
-        hasNothing(leader);
-        assertThat(locked).isEmpty();
     }
 
     @Test
@@ -398,13 +418,13 @@ class SufferingCourseTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"a stranger speaks", "the twins live", "another hall", "outside any hall", "in town"})
+    @ValueSource(strings = {"a stranger speaks", "nobody has won", "another hall", "outside any hall", "in town"})
     void end_shouldNotCome(String when) {
         final Player speaker = when.equals("a stranger speaks") ? player() : leader;
         Attackable asked = tepios;
         switch (when) {
             case "a stranger speaks" -> party(speaker, leader, member);
-            case "the twins live" -> WorldLoopExtension.runInPass(() -> run.setParameter("tag", null));
+            case "nobody has won" -> asked = tepiosInTheHall();
             case "another hall" -> when(hall.getTemplateId()).thenReturn(template == 115 ? 116 : 115);
             case "outside any hall" -> when(tepios.getInstanceId()).thenReturn(0);
             default -> asked = play.npc(TEPIOS_IN_TOWN);

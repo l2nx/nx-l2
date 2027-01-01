@@ -29,8 +29,6 @@ import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionDefence.HallOfErosionDefence;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOfSufferingAttack;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityAttack.HeartInfinityAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops.ChamblainsMountedTroop;
@@ -64,8 +62,6 @@ public class GraciaLoader {
         WarriorsMountedTroop.class,
         HallOfErosionAttack.class,
         HallOfErosionDefence.class,
-        HallOfSufferingAttack.class,
-        HallOfSufferingDefence.class,
         HeartInfinityAttack.class,
         HeartInfinityDefence.class,
         AirShipGludioGracia.class,
