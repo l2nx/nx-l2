@@ -199,16 +199,18 @@ public final class MithrilMine implements Script {
             return;
         }
 
-        final QuestProgress sword = swordOf(kill.player());
+        // The mine stays open a little longer than his body lies there.
+        final Npc kegor = mine.find(kill.npc(), KEGOR);
+        if ((kegor == null) || kegor.isDead()) {
+            return;
+        }
+
+        final Player player = kill.player();
+        final QuestProgress sword = swordOf(player);
         if (isLookingForKegor(sword)) {
             run.blessings.cancelAll();
             sword.advanceTo(KEGOR_IS_SAFE);
-            final Player player = kill.player();
-            final Npc kegor = mine.find(kill.npc(), KEGOR);
-            // The mine stays open a little longer than his body lies there.
-            if (kegor != null) {
-                timers.with(kegor, player).after(Duration.ofSeconds(3), () -> thank(kegor, player));
-            }
+            timers.with(kegor, player).after(Duration.ofSeconds(3), () -> thank(kegor, player));
         }
     }
 

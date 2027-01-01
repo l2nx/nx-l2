@@ -46,6 +46,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -208,17 +210,22 @@ class MithrilMineTest {
         verify(reflection).setDuration(1_000);
     }
 
-    @Test
-    void nobody_shouldSpeak_whenTheLastRaiderDiesAfterKegorIsGone() {
+    @ParameterizedTest(name = "his body is gone: {0}")
+    @ValueSource(booleans = {false, true})
+    void kegor_shouldNotBeSafe_whenTheLastRaiderDiesAfterHim(boolean bodyGone) {
         bringRaiders();
+        when(kegor.isDead()).thenReturn(true);
         play.kill(player, kegor);
-        WorldLoopExtension.runInPass(() -> Lives.end(kegor));
-        when(reflection.getNpc(KEGOR)).thenReturn(null);
+        if (bodyGone) {
+            WorldLoopExtension.runInPass(() -> Lives.end(kegor));
+            when(reflection.getNpc(KEGOR)).thenReturn(null);
+        }
         clearInvocations(speech);
 
         raiders.forEach(raider -> play.kill(player, raider));
         play.pass(Duration.ofSeconds(3));
 
+        verify(sword, never()).advanceTo(SAFE);
         verifyNoInteractions(speech);
     }
 
