@@ -30,6 +30,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.SkillSeen;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.world.ai.NpcAi;
@@ -44,7 +45,8 @@ import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
 /**
- * A young or adult beast answers only to the plain spice of its line; blessed and S-grade spice work on a baby.
+ * A young or adult beast answers only to the player who has raised it, and only to the plain spice of its line; a baby
+ * answers to everybody, and blessed and S-grade spice work on it.
  *
  * @author Fulminus, Gigiikun
  */
@@ -110,6 +112,13 @@ public final class BeastFarm implements Script {
     private final Spawns spawns;
     private final TamedBeasts tamedBeasts;
 
+    private final ScriptState<Raiser> raisers = ScriptState.of(Raiser.class, Raiser::new);
+
+    private static final class Raiser {
+        /** Stays the same over a new login; 0: nobody has raised the beast. */
+        private int objectId;
+    }
+
     @Builder(toBuilder = true)
     private record Kind(String name, int baby, List<Integer> golden, List<Integer> crystal, int tamed) {
         List<Integer> raisedWith(int plainSpice) {
@@ -163,12 +172,12 @@ public final class BeastFarm implements Script {
         final int adult = ages.get(1);
         final int fullGrown = ages.get(2);
         whenFed(on, young, (seen, spice) -> {
-            if ((spice == itsSpice) && succeeds(YOUNG_GROWS)) {
+            if (answers(seen, spice, itsSpice) && succeeds(YOUNG_GROWS)) {
                 grow(seen, adult);
             }
         });
         whenFed(on, adult, (seen, spice) -> {
-            if (spice != itsSpice) {
+            if (!answers(seen, spice, itsSpice)) {
                 return;
             }
             if (succeeds(ADULT_IS_TAMED)) {
@@ -180,10 +189,16 @@ public final class BeastFarm implements Script {
         whenFed(on, fullGrown, this::spitOut);
     }
 
+    private boolean answers(SkillSeen seen, Spice spice, Spice itsSpice) {
+        return (spice == itsSpice)
+                && (raisers.of(seen.npc()).objectId == seen.caster().getObjectId());
+    }
+
     private static void whenFed(ScriptRegistration on, int beastId, BiConsumer<SkillSeen, Spice> outcome) {
         on.npc(beastId).skillSeen(seen -> {
             final Npc beast = seen.npc();
-            if (!seen.targets().contains(beast)) {
+            // The script hears of the spice a pass later: the beast may have grown or died since.
+            if (!seen.targets().contains(beast) || beast.isDead() || beast.isDecayed()) {
                 return;
             }
             final Spice spice = SPICES.get(seen.skill().getId());
@@ -218,6 +233,7 @@ public final class BeastFarm implements Script {
         final Location place = seen.npc().getLocation();
         spawns.despawn(seen.npc());
         final Npc next = spawns.spawn(nextId, place);
+        raisers.of(next).objectId = seen.caster().getObjectId();
         ai.attack(next, seen.caster(), HATE_OF_A_GROWN_ONE);
         scenes.select(seen.caster(), next);
     }

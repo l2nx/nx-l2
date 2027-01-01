@@ -6,6 +6,8 @@ package app.l2nx.highfive.scripts.ai.areas.BeastFarm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -16,7 +18,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.clock.SystemGameClock;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.loot.Drops;
@@ -42,6 +43,7 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -84,6 +86,7 @@ class BeastFarmTest {
     private final MockedStatic<Replication> around = mockStatic(Replication.class);
     private final ScriptPlay play = new ScriptPlay(new BeastFarm(drops, ai, scenes, spawns, tamedBeasts));
     private final Player feeder = play.player();
+    private final Player stranger = play.player();
 
     /** The arrays hold the beast fed with golden spice and the one fed with crystal spice. */
     @RequiredArgsConstructor
@@ -139,6 +142,12 @@ class BeastFarmTest {
                 default -> throw new AssertionError("nothing on the farm is drawn out of " + bound);
             };
         }
+    }
+
+    @BeforeEach
+    void setUp() {
+        when(feeder.getObjectId()).thenReturn(1);
+        when(stranger.getObjectId()).thenReturn(2);
     }
 
     @AfterEach
@@ -289,17 +298,118 @@ class BeastFarmTest {
         verifyNoInteractions(ai, spawns, scenes, tamedBeasts, drops);
     }
 
+    private static Stream<Arguments> thoseThatHaveARaiser() {
+        return Arrays.stream(Kind.values())
+                .flatMap(kind -> Stream.of(
+                        arguments(kind.young[0], GOLDEN, "39", kind.adult[0]),
+                        arguments(kind.young[1], CRYSTAL, "39", kind.adult[1]),
+                        arguments(kind.adult[0], GOLDEN, "20 24", kind.fullGrown[0]),
+                        arguments(kind.adult[1], CRYSTAL, "20 24", kind.fullGrown[1])));
+    }
+
+    @ParameterizedTest(name = "{0} by {1}")
+    @MethodSource("thoseThatHaveARaiser")
+    void beast_shouldGrowOnlyForItsRaiser(int beastId, int skillId, String drawn, int grownId) {
+        final Npc beast = raised(beastId);
+        final Npc grown = play.npc(grownId);
+        when(spawns.spawn(grownId, PLACE)).thenReturn(grown);
+
+        feed(stranger, beast, skillId, null);
+
+        around.verify(() -> Replication.emit(beast, GestureShown.of(beast, EATS)));
+        verifyNoInteractions(ai, spawns, scenes, tamedBeasts, drops);
+
+        feed(feeder, beast, skillId, drawn);
+
+        verify(spawns).despawn(beast);
+        verify(ai).attack(grown, feeder, 99_999);
+    }
+
+    @ParameterizedTest(name = "{0} by {1}")
+    @MethodSource("thoseThatHaveARaiser")
+    void beast_shouldOnlyEat_whenNobodyHasRaisedIt(int beastId, int skillId) {
+        final Npc beast = beast(beastId);
+
+        feed(feeder, beast, skillId, null);
+
+        around.verify(() -> Replication.emit(beast, GestureShown.of(beast, EATS)));
+        verifyNoInteractions(ai, spawns, scenes, tamedBeasts, drops);
+    }
+
+    @Test
+    void beast_shouldGrowOnce_whenItIsFedTwice() {
+        final Npc baby = beast(Kind.COUGAR.baby);
+        final int youngId = Kind.COUGAR.young[0];
+        final Npc young = play.npc(youngId);
+        when(spawns.spawn(youngId, PLACE)).thenReturn(young);
+        doAnswer(_ -> when(baby.isDecayed()).thenReturn(true)).when(spawns).despawn(baby);
+
+        feed(feeder, baby, GOLDEN, null);
+        feed(stranger, baby, GOLDEN, null);
+
+        around.verify(() -> Replication.emit(baby, GestureShown.of(baby, EATS)));
+        verify(spawns).spawn(youngId, PLACE);
+        verify(ai).attack(young, feeder, 99_999);
+        verifyNoMoreInteractions(ai);
+    }
+
+    @Test
+    void beast_shouldNotEat_whenItIsDead() {
+        final Npc baby = beast(Kind.COUGAR.baby);
+        when(baby.isDead()).thenReturn(true);
+
+        feed(feeder, baby, GOLDEN, null);
+
+        around.verifyNoInteractions();
+        verifyNoInteractions(ai, spawns, scenes, tamedBeasts, drops);
+    }
+
+    /** The feeder feeds a beast of this kind; they have raised it themselves. */
     private Npc feed(int beastId, int skillId, String drawn) {
+        final Npc beast = raised(beastId);
+
+        feed(feeder, beast, skillId, drawn);
+
+        around.verify(() -> Replication.emit(beast, GestureShown.of(beast, EATS)));
+        return beast;
+    }
+
+    private void feed(Player player, Npc beast, int skillId, String drawn) {
         if (drawn != null) {
             Arrays.stream(drawn.split(" ")).map(Integer::valueOf).forEach(rolls::add);
         }
-        final Attackable beast = play.npc(beastId);
-        when(beast.getLocation()).thenReturn(PLACE);
 
-        play.cast(feeder, beast, skill(skillId));
+        play.cast(player, beast, skill(skillId));
 
-        around.verify(() -> Replication.emit(beast, GestureShown.of(beast, EATS)));
         assertThat(rolls).isEmpty();
+    }
+
+    /** A young or an adult beast that the feeder has raised from a baby; any other as it stands in the world. */
+    private Npc raised(int beastId) {
+        for (Kind kind : Kind.values()) {
+            for (int line = 0; line < 2; line++) {
+                if (beastId == kind.young[line]) {
+                    return raise(kind.baby, GOLDEN + line, null, beastId);
+                }
+                if (beastId == kind.adult[line]) {
+                    return raise(kind.young[line], GOLDEN + line, "39", beastId);
+                }
+            }
+        }
+        return beast(beastId);
+    }
+
+    private Npc raise(int beastId, int skillId, String drawn, int nextId) {
+        final Npc next = beast(nextId);
+        when(spawns.spawn(nextId, PLACE)).thenReturn(next);
+        feed(beastId, skillId, drawn);
+        clearInvocations(ai, spawns, scenes);
+        return next;
+    }
+
+    private Npc beast(int beastId) {
+        final Npc beast = play.npc(beastId);
+        when(beast.getLocation()).thenReturn(PLACE);
         return beast;
     }
 
