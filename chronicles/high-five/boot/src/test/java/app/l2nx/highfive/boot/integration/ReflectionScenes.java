@@ -4043,13 +4043,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     });
                     fight.require(
                             "each of the five has its own medal",
-                            () -> IntStream.of(MEDALS)
-                                    .allMatch(medal -> NAMES.stream()
-                                                    .mapToLong(name -> ((Player) fight.creature(name))
-                                                            .getInventory()
-                                                            .getInventoryItemCount(medal, -1))
-                                                    .sum()
-                                            == 1));
+                            () -> IntStream.of(MEDALS).allMatch(medal -> held(fight, medal) == 1));
                     fight.act(() -> {
                         final Npc tombstone = seen(fight, TOMBSTONE).getFirst();
                         NAMES.forEach(name -> moveTo(fight.creature(name), tombstone.getLocation()));
@@ -4061,10 +4055,20 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             () -> NAMES.stream()
                                     .allMatch(name ->
                                             ((Player) fight.creature(name)).isInsideRadius2D(26_612, 248_567, 0, 200)));
+                    fight.require(
+                            "the tombstone has taken the medals",
+                            () -> IntStream.of(MEDALS).allMatch(medal -> held(fight, medal) == 0));
                 } finally {
                     fight.act(() -> NAMES.forEach(name -> forget(fight.creature(name))));
                 }
             }));
+        }
+
+        private static long held(RecordedFight fight, int medal) {
+            return NAMES.stream()
+                    .mapToLong(name ->
+                            ((Player) fight.creature(name)).getInventory().getInventoryItemCount(medal, -1))
+                    .sum();
         }
 
         /** As a touch with luck does, whatever the dice of the scene say. */

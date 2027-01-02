@@ -50,10 +50,11 @@ import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 
@@ -397,20 +398,38 @@ public final class TullyDetonator implements Script {
     private void leadOut(Talk talk) {
         final Npc tombstone = talk.npc();
         final List<Player> party = talk.player().getParty() == null ? List.of() : parties.partyOf(talk.player());
-        final Set<Integer> medals = party.stream()
+        final List<Player> near = party.stream()
                 .filter(member -> LocationUtil.checkIfInRange(NEAR_THE_TOMBSTONE, member, tombstone, true))
-                .flatMap(member -> MEDALS.stream()
-                        .filter(medal -> items.has(member, medal))
-                        .limit(1))
-                .collect(Collectors.toSet());
-        if (medals.isEmpty()) {
+                .toList();
+        final Map<Integer, Player> holders = new HashMap<>();
+        if (near.stream().noneMatch(this::holdsAMedal)) {
             talk.open("32344-03.htm");
-        } else if (medals.size() < MEDALS.size()) {
+        } else if (!findHolders(MEDALS, near, holders)) {
             talk.open("32344-02.htm");
         } else {
+            holders.forEach((medal, holder) -> items.take(holder, medal, 1));
             party.stream()
                     .filter(member -> LocationUtil.checkIfInRange(TAKEN_BY_THE_TOMBSTONE, member, tombstone, false))
                     .forEach(member -> movements.teleport(member, OUT_OF_THE_CITADEL));
         }
+    }
+
+    /** Each groove takes its medal from another member, as the tombstone says; who holds several kinds can stand for any of them. */
+    private boolean findHolders(List<Integer> grooves, List<Player> members, Map<Integer, Player> holders) {
+        if (grooves.isEmpty()) {
+            return true;
+        }
+
+        final int medal = grooves.getFirst();
+        for (Player member : members) {
+            if (!holders.containsValue(member) && items.has(member, medal)) {
+                holders.put(medal, member);
+                if (findHolders(grooves.subList(1, grooves.size()), members, holders)) {
+                    return true;
+                }
+                holders.remove(medal);
+            }
+        }
+        return false;
     }
 }

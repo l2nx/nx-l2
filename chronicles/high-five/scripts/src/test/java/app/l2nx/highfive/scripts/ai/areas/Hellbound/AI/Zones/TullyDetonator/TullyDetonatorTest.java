@@ -54,6 +54,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -119,6 +121,12 @@ class TullyDetonatorTest {
         public Item give(Player player, int itemId, long count) {
             of(player).add(itemId);
             return null;
+        }
+
+        @Override
+        public boolean take(Player player, int itemId, long count) {
+            assertThat(count).isEqualTo(1);
+            return of(player).remove((Integer) itemId);
         }
     }
 
@@ -663,12 +671,11 @@ class TullyDetonatorTest {
             assertThat(play.pagesOf(alone)).containsExactly("32344-03.htm");
         }
 
-        /** Of each member only the first one they hold. */
         @ParameterizedTest(name = "the medals {0} and {1}, the others {2} away: {3}")
         @CsvSource({
             "'', '', 300, 32344-03.htm",
             "'10427', '10428', 301, 32344-03.htm",
-            "'10427 10428 10429 10430 10431', '', 300, 32344-02.htm",
+            "'10427 10428 10429 10430', '10427 10430', 300, 32344-02.htm",
             "'10427', '10428', 300, 32344-02.htm"
         })
         void party_shouldStay_withoutTheFiveMedals(String his, String hers, int away, String page) {
@@ -681,14 +688,81 @@ class TullyDetonatorTest {
 
             assertThat(play.pagesOf(player)).containsExactly(page);
             verifyNoInteractions(movements);
+            assertThat(medals.of(player).size() + medals.of(member).size())
+                    .as("the medals they keep")
+                    .isEqualTo(StringUtils.countMatches(his + hers, "104"));
         }
 
         private void give(Player one, String numbers) {
-            for (String number : numbers.split(" ")) {
-                if (!number.isEmpty()) {
-                    medals.give(one, Integer.parseInt(number), 1);
-                }
+            numbers(numbers).forEach(medal -> medals.give(one, medal, 1));
+        }
+
+        private static List<Integer> numbers(String medals) {
+            return Stream.of(medals.split(" "))
+                    .filter(number -> !number.isEmpty())
+                    .map(Integer::valueOf)
+                    .toList();
+        }
+
+        /** One for each groove, each from another member, and nobody gives a second one of a kind. */
+        @ParameterizedTest(name = "{0}: they keep {1}")
+        @CsvSource({
+            "10427 | 10428 | 10429 | 10430 | 10431, | | | |",
+            "10427 10427 | 10428 | 10429 | 10430 | 10431, 10427 | | | |",
+            "10427 10428 | 10427 | 10429 | 10430 | 10431, 10427 | | | |",
+            "10427 10428 10429 10430 10431 | 10427 | 10428 | 10429 | 10430, 10427 10428 10429 10430 | | | |"
+        })
+        void tombstone_shouldTakeOneMedal_ofEachOfFiveMembers(String medalsOfEach, String kept) {
+            final List<Player> five = partyOfFive(medalsOfEach);
+
+            play.talk(five.getFirst(), tombstone);
+
+            final String[] left = kept.split("\\|", -1);
+            for (int i = 0; i < five.size(); i++) {
+                assertThat(medals.of(five.get(i))).isEqualTo(numbers(left[i].trim()));
+                verify(movements).teleport(five.get(i), wayOut);
             }
+            assertThat(play.pagesOf(five.getFirst())).isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"10427 10428 10429 10430 10431 | | | | ", "10427 10428 | 10429 | 10430 | 10431 | "})
+        void tombstone_shouldAskForFiveMembers_withAMedalEach(String medalsOfEach) {
+            final List<Player> five = partyOfFive(medalsOfEach);
+
+            play.talk(five.getFirst(), tombstone);
+
+            assertThat(play.pagesOf(five.getFirst())).containsExactly("32344-02.htm");
+            verifyNoInteractions(movements);
+            assertThat(five.stream().mapToInt(one -> medals.of(one).size()).sum())
+                    .as("the medals they keep")
+                    .isEqualTo(5);
+        }
+
+        private List<Player> partyOfFive(String medalsOfEach) {
+            final List<Player> five = new ArrayList<>();
+            for (String his : medalsOfEach.split("\\|", -1)) {
+                final Player one = player(PlayerClass.DUELIST);
+                place(one, tombstone, 300);
+                give(one, his.trim());
+                five.add(one);
+            }
+            final Party party = mock(Party.class);
+            when(party.getMembers()).thenReturn(five);
+            five.forEach(one -> when(one.getParty()).thenReturn(party));
+            return five;
+        }
+
+        @Test
+        void tombstone_shouldNotCountTheMedal_ofWhoStandsTooFarAway() {
+            give(player, "10427 10428 10429 10430");
+            give(member, "10431");
+            place(member, tombstone, 301);
+
+            play.talk(player, tombstone);
+
+            assertThat(play.pagesOf(player)).containsExactly("32344-02.htm");
+            assertThat(medals.of(player)).hasSize(4);
         }
 
         @Test
