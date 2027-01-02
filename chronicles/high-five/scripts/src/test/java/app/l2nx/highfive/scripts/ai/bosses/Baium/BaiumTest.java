@@ -139,7 +139,6 @@ class BaiumTest {
         when(spawns.spawn(eq(CUBE), any())).thenAnswer(_ -> appear(CUBE, cubes));
         when(spawns.spawn(eq(ARCHANGEL), any(), anyInt(), anyBoolean(), anyBoolean()))
                 .thenAnswer(_ -> appear(ARCHANGEL, angels));
-        when(spawns.find(BAIUM)).thenAnswer(_ -> bosses.came.isEmpty() ? null : bosses.came.getLast());
         doAnswer(call -> {
                     final Npc gone = call.getArgument(0);
                     inside.remove(gone);
@@ -425,6 +424,38 @@ class BaiumTest {
 
         assertThat(statues).hasSize(2);
         assertThat(inside).doesNotContainAnyElementsOf(angels).doesNotContain(bosses.came.getFirst());
+    }
+
+    /** A game master has put up a second one. */
+    private Attackable second() {
+        final Attackable second = play.npc(BAIUM);
+        when(spawns.find(BAIUM)).thenReturn(second);
+        return second;
+    }
+
+    @Test
+    void patience_shouldBeThatOfTheBossWhoFights_whenThereAreTwo() {
+        wake();
+        second();
+        play.pass(Duration.ofMinutes(29));
+
+        play.attack(waker, angels.getFirst(), false);
+        play.pass(Duration.ofMinutes(29));
+
+        assertThat(statues).hasSize(1);
+    }
+
+    @Test
+    void bossWhoFights_shouldBecomeTheStatue_whenThereAreTwo() {
+        final Attackable baium = wake();
+        final Attackable second = second();
+        inside.remove(baium);
+
+        play.pass(Duration.ofMinutes(31));
+
+        assertThat(statues).hasSize(2);
+        verify(spawns).despawn(baium);
+        verify(spawns, never()).despawn(second);
     }
 
     @Test

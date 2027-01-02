@@ -319,7 +319,7 @@ public final class Baium implements Script, BossFight {
 
     private void giveUp() {
         // The fight may have led him off the roof.
-        final Npc baium = spawns.find(BAIUM);
+        final Npc baium = bosses.find(BAIUM);
         if (baium != null) {
             spawns.despawn(baium);
         }
@@ -380,7 +380,7 @@ public final class Baium implements Script, BossFight {
         if (angel.isDead()) {
             return;
         }
-        final Npc baium = spawns.find(BAIUM);
+        final Npc baium = bosses.find(BAIUM);
         if (baium != null) {
             fights.of(baium).lastHit = ClockBridge.gameMillis();
         }
