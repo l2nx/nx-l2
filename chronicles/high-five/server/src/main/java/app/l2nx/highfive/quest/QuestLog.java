@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestOfTheLog;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
@@ -98,7 +99,10 @@ public class QuestLog implements PlayerLifecycle {
         return quests;
     }
 
-    /** Only a started quest of the client's log is given up. The tutorial is in no log: it goes on by itself. */
+    /**
+     * Only a started quest of the client's log is given up. The tutorial is in no log: it goes on by itself. Of a quest that only its script
+     * ends the client is told that it goes on.
+     */
     public static void abandon(Player player, int questId) {
         final Quest quest = ScriptManager.getInstance().getQuest(questId);
         final QuestState state =
@@ -108,7 +112,9 @@ public class QuestLog implements PlayerLifecycle {
             return;
         }
 
-        state.exitQuest(true);
+        if (!(quest instanceof QuestOfTheLog)) {
+            state.exitQuest(true);
+        }
         show(player);
     }
 

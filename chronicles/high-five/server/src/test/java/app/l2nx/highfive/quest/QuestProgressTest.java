@@ -207,6 +207,20 @@ class QuestProgressTest {
             verify(player, never()).tell(any(ViewEvent.class));
         }
 
+        /** The client offers to give up every quest of its log. */
+        @Test
+        void questOfTheLog_shouldGoOn_whenThePlayerGivesItUp() {
+            WorldLoopExtension.runInPass(() -> {
+                progress().startUnasked();
+                clearInvocations(player);
+
+                QuestLog.abandon(player, NUMBER);
+
+                assertThat(progress().isStarted()).isTrue();
+                verify(player).tell(new QuestLogShown(List.of(new QuestLogShown.Entry(NUMBER, 1, 0))));
+            });
+        }
+
         @Test
         void defineForTheLog_shouldShowTheQuestToTheClientByItsNumber() {
             WorldLoopExtension.runInPass(() -> {

@@ -31,6 +31,7 @@ import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestOfTheLog;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
@@ -69,22 +70,22 @@ public class Quests {
     /** @param titledAs the quest whose title the client shows in the list of an NPC, for one of which it has no title */
     public QuestRegistration define(ScriptRegistration on, int questId, int titledAs) {
         on.useQuestWindow(questId);
-        return new QuestRegistration(on, add(questId, on.script().name(), titledAs), this);
+        return new QuestRegistration(on, add(new Quest(questId, on.script().name(), titledAs)), this);
     }
 
     /**
-     * A quest that no NPC gives: the log of the client shows it, and the script begins and ends it. One script may have many of them.
+     * A quest that no NPC gives: the log of the client shows it. Only the script begins and ends it, the player cannot give it up. One script
+     * may have many of them.
      *
      * @param name what its progress is stored by
      * @param questId the number the client knows the quest by
      */
     public void defineForTheLog(String name, int questId) {
-        add(questId, name, questId);
+        add(new QuestOfTheLog(questId, name));
     }
 
     /** What the old code sees of the quest: its number, its name and its items. It answers nothing. */
-    private static Quest add(int questId, String name, int titledAs) {
-        final Quest quest = new Quest(questId, name, titledAs);
+    private static Quest add(Quest quest) {
         quest.register();
         ScriptManager.getInstance().addNewQuest(quest);
         return quest;
