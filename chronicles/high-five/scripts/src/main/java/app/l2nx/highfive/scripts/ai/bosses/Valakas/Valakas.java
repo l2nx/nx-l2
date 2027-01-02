@@ -359,8 +359,9 @@ public final class Valakas implements Script {
         final double health = healthOf(valakas);
         final int level = casting.levelOn(valakas, RECOVERY);
         RECOVERIES.stream()
-                .filter(recovery -> (health < recovery.below()) && (recovery.level() != level))
+                .filter(recovery -> health < recovery.below())
                 .findFirst()
+                .filter(recovery -> recovery.level() != level)
                 .ifPresent(recovery -> casting.cast(valakas, valakas, new SkillHolder(RECOVERY, recovery.level())));
     }
 
@@ -478,7 +479,7 @@ public final class Valakas implements Script {
         }
         bosses.died(VALAKAS, nextReturn(), this::comeBack);
 
-        show(new MusicPlayed("B03_D"));
+        show(new MusicPlayed("BS03_D"));
         show(CameraMoved.of(valakas, 1_200, 20, -10, 0, 13_000));
         final TimerScope scene = timers.with(valakas);
         ValakasFilm.END.forEach(picture -> scene.after(

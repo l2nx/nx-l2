@@ -830,13 +830,10 @@ class ValakasTest {
         @CsvSource({
             "249, 0, 4",
             "249, 3, 4",
-            "249, 4, 3",
             "250, 4, 3",
             "499, 2, 3",
-            "499, 3, 2",
             "500, 3, 2",
             "749, 1, 2",
-            "749, 2, 1",
             "750, 2, 1",
             "750, 0, 1"
         })
@@ -850,11 +847,12 @@ class ValakasTest {
             verify(casting).cast(valakas(), valakas(), new SkillHolder(RECOVERY, cast));
         }
 
-        @Test
-        void recovery_shouldStay_whenItIsThatOfHisHealth() {
+        @ParameterizedTest(name = "{0} of 1000, level {1} on him")
+        @CsvSource({"249, 4", "499, 3", "749, 2", "750, 1"})
+        void recovery_shouldStay_whenItIsThatOfHisHealth(int life, int levelOnHim) {
             reachTheFight();
-            life(valakas(), 750);
-            when(casting.levelOn(valakas(), RECOVERY)).thenReturn(1);
+            life(valakas(), life);
+            when(casting.levelOn(valakas(), RECOVERY)).thenReturn(levelOnHim);
 
             pass(A_MINUTE);
 
@@ -1041,7 +1039,7 @@ class ValakasTest {
             slay();
 
             assertThat(bosses.status).isEqualTo(BossStatus.DEAD);
-            assertThat(told).contains(new MusicPlayed("B03_D"));
+            assertThat(told).contains(new MusicPlayed("BS03_D"));
             assertThat(textOf(pictures().getLast())).isEqualTo("1200 20 -10, 0 13000, 0 0, false 0 0");
             assertThat(watch(300, 600, 3_800, 8_200, 8_700, 13_300, 14_000, 16_500))
                     .containsExactly(
