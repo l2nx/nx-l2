@@ -49,5 +49,5 @@ The outcomes are read from the old classes before they are replaced, each regist
 
 ## 6. Before it goes out
 
-- [ ] 6.1 The full check, and the date of the next war in the log of the started server
-- [ ] 6.2 A live run: a war at its hour, its quests in the log of the client, its end
+- [x] 6.1 The full check, and the date of the next war in the log of the started server
+- [x] 6.2 A live run: a war at its hour, its quests in the log of the client, its end

@@ -38,7 +38,7 @@ Every converted script: the outcomes are read from the old class before it is re
       numbers found
 - [x] 5.3 The lists by name: in `ServerTextArchitectureTest` the line without words is that of `ArenaMatch`, no longer those of `CtF`, `Deathmatch` and `TvT`; where `ScriptRules` and `PlayerWalkArchitectureTest` name one of the six or a call that only
       they made, the line goes
-- [ ] 5.4 The server starts with the six scripts, and without custom NPCs as well (`boot:test`)
+- [x] 5.4 The server starts with the six scripts, and without custom NPCs as well (`boot:test`)
 - [x] 5.5 `docs/runbooks/script-conversion.md`, the table "Old and new": the class `Event` is `StartableEvent` with `EventStarts.define(..)`, and the other methods of design §2. `docs/public/en/feature-map/event.md` names `ArenaEvents` beside the three
       games of the arena and `EventStarts` beside the mini events
 
