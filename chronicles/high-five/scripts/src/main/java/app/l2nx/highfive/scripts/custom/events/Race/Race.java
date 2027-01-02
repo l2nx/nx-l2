@@ -345,20 +345,23 @@ public final class Race implements Script, StartableEvent {
         course.timers.cancelAll();
         course.underway = false;
         final TimerScope way = timers.with(world);
-        racers().forEach(racer -> {
-            final int handle = racer.getObjectId();
+        for (int handle : List.copyOf(course.list)) {
             way.inTurn(() -> bringBack(handle));
-        });
+        }
         course.npcs.forEach(this::takeAway);
         course.npcs.clear();
         announce(ScriptText.EVENT_OVER);
     }
 
+    /** Who is still on the way. Nobody is taken out of a fight. */
     private void bringBack(int handle) {
         final Player player = World.getPlayer(handle);
-        if (player != null) {
-            entries.of(player).onTheWay = false;
-            casting.endTransformation(player);
+        if ((player == null) || !entries.of(player).onTheWay) {
+            return;
+        }
+        entries.of(player).onTheWay = false;
+        casting.endTransformation(player);
+        if (!player.isInCombat()) {
             movements.teleportNear(player, inTheReflectionOf(player, PLACE_OF_START));
         }
     }

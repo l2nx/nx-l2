@@ -261,6 +261,16 @@ class RaceTest {
         }
 
         @Test
+        void cancel_shouldLeaveEverybodyWhereTheyAre_beforeTheStart() {
+            signUp(racer);
+
+            assertThat(cancel()).isTrue();
+
+            verify(movements, never()).teleportNear(any(), any());
+            verify(casting, never()).endTransformation(any());
+        }
+
+        @Test
         void race_shouldBeCalledOff_whenNobodyOfTheListIsInTheGame() {
             signUp(racer);
             world.remove(1);
@@ -547,6 +557,17 @@ class RaceTest {
             verify(movements, never()).teleportNear(eq(gone), any());
             play.pass(LONGEST_RACE);
             assertThat(lines()).endsWith(line(ScriptText.EVENT_OVER)).hasSize(3);
+        }
+
+        @Test
+        void end_shouldLeaveWhoFightsWhereTheyAre() {
+            when(racer.isInCombat()).thenReturn(true);
+
+            cancel();
+
+            verify(casting).endTransformation(racer);
+            verify(movements, never()).teleportNear(eq(racer), any());
+            assertBroughtBack(loser);
         }
 
         @Test
