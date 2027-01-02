@@ -155,6 +155,8 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a method that sets the defence or the regeneration of an NPC anew by the state of the fight | `StatChanges.put(npc, this, modifiers)`: the modifiers of one source are replaced as a whole |
 | `onAttack` that ends the blow (`TerminateReturn`) for an NPC nobody may hit | `on.npc(..).refuseSwings(npc -> ...)` |
 | `onOlympiadMatchFinish`, `addOlympiadMatchFinishId` | `on.happened(OlympiadMatchFought.class, ..)`, each match once; the defeats of the period `OlympiadRecords.defeatsOf(player)` |
+| `OnDayNightChange` | `on.happened(DayNightChanged.class, change -> ..)`: `change.night()` |
+| `OnCastleSiegeStart`, `OnCastleSiegeFinish` | `on.happened(CastleSiegeBegan.class, ..)`, `on.happened(CastleSiegeEnded.class, ..)`, for every castle: compare `castleId()` |
 | `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
@@ -165,6 +167,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
 | `collectItems` in a kill: loot, which follows the rate of quest items | `items.collect(player, item, n)` |
 | `giveItems`: a gift of an NPC, a key, a mark, as many as written | `items.give(player, item, n)` |
+| `ItemHandler.getInstance().getHandler(..).onItemUse(player, item, true)`: a script uses an item of the player | `items.use(player, item)`: the first of its number in the bag, nothing without one |
 | `takeItems(player, id, -1)` | `items.takeAll(player, id)` |
 | count, then take, then give | `items.exchange(player, cost, goods)`: a page for `DONE`, one for `NOT_ENOUGH`, none for `REFUSED`. With a random item `items.exchangeForOneOf(..)`, never a draw before the question about the bag |
 | `giveAdena(.., true)`, `addExpAndSp` | `items.rewardAdena`, `quests.rewardExperience` |
@@ -192,6 +195,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `world.getNpcs(ids)`; a list of NPCs kept beside the reflection, or their number in `world.setParameter(..)` | `dungeon.findAll(npc, ids)`: who stands there now, in the order they came; `countAlive` also counts one with HP that was taken away and waits for its return |
 | `npc.vitals().setDead(true)` without `doDie`, as in `bossSimpleDie`: a boss lies there and may get up again | `death.fall(npc)`, then `death.getUp(npc, hp)` or, for the real death, `death.killFallen(npc, killer)` |
 | `addDamageHate(target, 0, hate)` without an order to attack | `ai.hate(npc, target, hate)`; with the order `ai.attack(npc, target, hate)` |
+| `creature.reduceCurrentHp(hp, by, null)`: a wound by a number of the script, for an NPC or a player | `death.wound(creature, hp, by)`, `null` for a wound by nobody |
 | the entry, the wards and the tumors of a hall of the Seed of Infinity, in each script | `TumorHalls`: `enter`, `spring`, `destroy`, `revive`, `lead` |
 | `door.setMeshIndex(2)` and `door.setTargetable(false)`: a door that a skill has to find | `dungeon.hideDoor(npc, doorId)`; the data of the door say `stealth="true"` and `targetable="false"` |
 | `door.setIsAttackableDoor(true)`: a door players may break in one run | `dungeon.makeBreakable(npc, doorIds)` |
@@ -201,11 +205,13 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `npc.setTitle(title)` for an NPC that already stands there | `scenes.changeTitle(npc, title)`; who sees it already reads the old one |
 | `World.getNearestVisibleObject(npc, type, filter)` | `neighbours.nearest(npc, type, filter)`, `null` for none |
 | `teleToLocation(x, y, z, true)` for who stays in the reflection | `movements.teleport(player, place)`, exactly to the place. Not `movements.teleportNear`: it takes the player to the reflection of the place, which is the open world for a place without one |
+| `teleToLocation(place, spread)` | `movements.teleportNear(player, place, spread)`: up to `spread` beside the place along each axis |
 | `npc.setInvisible(true)`, `npc.setInvisible(false)` | `scenes.hide(npc)`, `scenes.show(npc)` |
 | `AttackStanceTaskManager.addAttackStanceTask(npc)` with `AttackStanceChanged.begun(npc)` | `scenes.takeFightingPose(npc)`, for 15 seconds |
 | `npc.sayTo(player, ChatType.WHISPER, line, name)` | `speech.whisper(npc, player, line, name)` |
 | `list.add(npc)` in `onSpawn` of an NPC the script brings itself | keep what `spawns.spawn(...)` returns: `spawn` runs a pass later, when the fight may be over |
 | `npc.setRunning()` | `movements.run(npc)` |
+| `npc.say(ChatType.NPC_GENERAL, "?")`: an NPC that has noticed somebody | `speech.wonder(npc)` |
 | `sendPacket(SystemMessageId.X)`, `new SystemMessage(SystemMessageId.X)` with `addInt`, `addItemName` … | `player.tell(MessageKey.X)`, `MessageShown.builder(MessageKey.X)` with `number`, `item` … and `build()` |
 | `player.sendMessage("…")` for a player | a key with its text in every language file: `player.tell(ServerText.X)`, `ServerTextShown.builder(ServerText.X)` with parameters |
 | `sendPacket(ActionFailed.STATIC_PACKET)` | `player.tell(ActionCancelled.INSTANCE)` |

@@ -102,7 +102,7 @@ class ServerTextArchitectureTest {
                     "scripts.conquerablehalls.RainbowGames"),
             Reason.NO_WORDS,
             Set.of(
-                    "scripts.ai.areas.PrimevalIsle.PrimevalIsle",
+                    "chat.Speech",
                     "scripts.custom.events.CaptureTheFlag.CtF",
                     "scripts.custom.events.Deathmatch.Deathmatch",
                     "scripts.custom.events.TeamVsTeam.TvT"));

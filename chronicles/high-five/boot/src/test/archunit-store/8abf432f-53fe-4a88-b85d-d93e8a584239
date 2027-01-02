@@ -4,37 +4,6 @@ Field <app.l2nx.highfive.mechanics.script.Quest.customQuest> is set after the st
 Field <app.l2nx.highfive.mechanics.script.Quest.handlers> is a collection that is changed after the start
 Field <app.l2nx.highfive.mechanics.script.Quest.registered> is set after the start
 Field <app.l2nx.highfive.mechanics.script.Quest.registeredItemIds> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann.npcInstance> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.allowAgentSpawn> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.allowAgentSpawn_7th> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.allowServantSpawn> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.brokenContraptions> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.countdown> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.countdownTime> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.is7thFloorAttackBegan> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.killedFollowersCount> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.nextServantIdx> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.pillarSpawn> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.postMortemSpawn> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.rewardedContraptions> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.spawnedAgent> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.spawnedFollowerMinions> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.spawnedFollowers> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop.talkedContraptions> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.ImperialTomb.FourSepulchers.FourSepulchers.STORED_MONSTER_SPAWNS> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.ImperialTomb.FourSepulchers.FourSepulchers.STORED_PROGRESS> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.balconyKills> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.boss> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.camera> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.lastAttack> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.ritualVictim> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.spawned> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter.status> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.aggroMode> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.loc> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.massymore> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.targets> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom.venom> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.boss> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.fight> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.waiting> is set after the start

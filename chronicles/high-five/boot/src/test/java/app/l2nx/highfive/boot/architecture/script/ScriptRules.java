@@ -229,7 +229,9 @@ final class ScriptRules {
             "SavingSanta",
             "SeerUgoros",
             "Seyo",
-            "TerritoryManagers");
+            "TerritoryManagers",
+            // No trade: a machine gives a medal, and the tombstone takes one from each of five players.
+            "TullyDetonator");
 
     static Set<String> scriptsThatTakeAndGive(JavaClasses classes) {
         return classes.stream()

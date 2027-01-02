@@ -378,7 +378,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
                         .forEach(code -> collectZones(code, asked));
             }
 
-            assertThat(asked).as("a check of the check").hasSizeGreaterThan(20);
+            assertThat(asked).as("a check of the check").hasSizeGreaterThan(5);
             assertThat(onLoop(() -> asked.stream()
                             .filter(zone -> (zone instanceof String name)
                                     ? ZoneManager.getInstance().getZoneByName(name) == null

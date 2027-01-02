@@ -47,6 +47,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -319,9 +320,9 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final int[] id = new int[1];
                 fight.act(() -> {
-                    id[0] = InstanceManager.getInstance()
-                            .createDynamicInstance(DEVILS_ISLE)
-                            .getId();
+                    final Instance isle = InstanceManager.getInstance().createDynamicInstance(DEVILS_ISLE);
+                    id[0] = isle.getId();
+                    isle.spawnGroup("isle");
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.setInvul(true);
                     hero.teleToLocation(ON_THE_ISLE, id[0], 0);
@@ -3647,35 +3648,22 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int CHAPEL_KEY = 7_260;
         private static final int GOBLET_OF_THE_CONQUEROR = 7_258;
         private static final int[] GOBLETS = {7_256, 7_257, 7_258, 7_259};
+        private static final int MONSTERS_OF_THE_FIFTH_ROOM = 35;
+        private static final int LEAST_REWARD_CHESTS = 58;
+        private static final Location FIFTH_ROOM = new Location(189_306, -85_571, -7_216);
         private static final List<String> PARTY = List.of("hero", "second", "third", "fourth");
 
         @Test
         void party_shouldWinAGoblet_andFindTheSepulcherFromItsBeginning_anHourLater() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                fight.act(() -> {
-                    final Quest goblets = ScriptManager.getInstance().getScript("Q00620_FourGoblets");
-                    Party party = null;
-                    for (String name : PARTY) {
-                        final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
-                        member.setInvul(true);
-                        goblets.newQuestState(member).startQuest();
-                        fight.give(member, ENTRANCE_PASS, 2);
-                        if (party == null) {
-                            party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
-                            member.setParty(party);
-                        } else {
-                            member.joinParty(party);
-                        }
-                    }
-                    gather(fight);
-                });
+                fight.act(() -> formTheParty(fight));
                 try {
-                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.act(() -> follow(fight, statue(), "ENTER"));
                     fight.require(
                             "nobody enters before the hour", () -> !sepulcher().hasPlayersInside());
 
                     fight.play(Duration.ofMinutes(56));
-                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.act(() -> follow(fight, statue(), "ENTER"));
                     fight.require("the party is in", () -> membersInside(fight) == PARTY.size());
                     fight.require("a pass is taken from each", () -> held(fight, ENTRANCE_PASS) == PARTY.size());
                     fight.require("a used one is given to each", () -> held(fight, USED_PASS) == PARTY.size());
@@ -3710,7 +3698,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             "the time is over for everybody", () -> !sepulcher().hasPlayersInside());
                     fight.act(() -> gather(fight));
                     waitForTheHour(fight);
-                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.act(() -> follow(fight, statue(), "ENTER"));
                     fight.require("the party is in again", () -> membersInside(fight) == PARTY.size());
                     fight.require(
                             "nothing of the first run is left",
@@ -3721,21 +3709,88 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     clearTheRoom(fight);
                     passTheGate(fight, 0);
                 } finally {
-                    fight.act(() -> {
-                        script().cancelAllQuestTimers();
-                        inside(MYSTERIOUS_CHEST, KEY_CHEST, TELEPORTER).forEach(Npc::deleteMe);
-                        monsters().forEach(Npc::deleteMe);
-                        PARTY.forEach(name -> forget(fight.creature(name)));
-                    });
+                    leaveNothing(fight);
                 }
             }));
         }
 
+        @Test
+        void rooms_shouldFill_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(this::fillTheLargestRooms);
+        }
+
+        private void fillTheLargestRooms(PassWatch passes) {
+            onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> formTheParty(fight));
+                try {
+                    fight.skip(Duration.ofMinutes(56));
+                    fight.act(() -> follow(fight, statue(), "ENTER"));
+                    fight.require("the party is in", () -> membersInside(fight) == PARTY.size());
+                    for (int gate = 0; gate < GATES.length - 1; gate++) {
+                        final int next = gate;
+                        fight.act(() -> {
+                            fight.give(hero(fight), CHAPEL_KEY, 1);
+                            follow(fight, inside(GATEKEEPERS[next]).getFirst(), "OPEN_GATE");
+                        });
+                    }
+                    fight.act(() -> gather(fight, FIFTH_ROOM.getX(), FIFTH_ROOM.getY(), FIFTH_ROOM.getZ()));
+                    fight.play(Duration.ofSeconds(3));
+                    passes.play(
+                            fight,
+                            "the fifth room",
+                            Duration.ofSeconds(4),
+                            () -> firstTalk(inside(MYSTERIOUS_CHEST).getFirst(), hero(fight)),
+                            () -> {});
+                    fight.require("its monsters are there", () -> monsters().size() == MONSTERS_OF_THE_FIFTH_ROOM);
+
+                    fight.act(() -> monsters().forEach(Npc::deleteMe));
+                    passes.play(
+                            fight,
+                            "the treasury",
+                            Duration.ofSeconds(10),
+                            () -> strikeDown(fight, List.of(Quest.addSpawn(CONQUEROR, FIFTH_ROOM))),
+                            () -> {});
+                    fight.require(
+                            "its chests are there", () -> inside(REWARD_CHEST).size() >= LEAST_REWARD_CHESTS);
+                } finally {
+                    leaveNothing(fight);
+                }
+            }));
+        }
+
+        private static void formTheParty(RecordedFight fight) {
+            final Quest goblets = ScriptManager.getInstance().getScript("Q00620_FourGoblets");
+            Party party = null;
+            for (String name : PARTY) {
+                final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
+                member.setInvul(true);
+                goblets.newQuestState(member).startQuest();
+                fight.give(member, ENTRANCE_PASS, 2);
+                if (party == null) {
+                    party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
+                    member.setParty(party);
+                } else {
+                    member.joinParty(party);
+                }
+            }
+            gather(fight);
+        }
+
+        private static void leaveNothing(RecordedFight fight) {
+            fight.act(() -> {
+                // The zone would keep them, and let nobody else in.
+                gather(fight);
+                inside(MYSTERIOUS_CHEST, KEY_CHEST, TELEPORTER).forEach(Npc::deleteMe);
+                monsters().forEach(Npc::deleteMe);
+                PARTY.forEach(name -> forget(fight.creature(name)));
+            });
+        }
+
         /** Until there is a key: a monster that comes later is struck down too, and a petrified one once it can be. */
-        private static void clearTheRoom(RecordedFight fight) {
+        private void clearTheRoom(RecordedFight fight) {
             fight.require(
                     "a chest calls the monsters", () -> inside(MYSTERIOUS_CHEST).size() == 1);
-            fight.act(() -> script().onFirstTalk(inside(MYSTERIOUS_CHEST).getFirst(), hero(fight)));
+            fight.act(() -> firstTalk(inside(MYSTERIOUS_CHEST).getFirst(), hero(fight)));
             fight.require("they have come", () -> !monsters().isEmpty());
             final boolean[] key = new boolean[1];
             for (int step = 0; (step < 100) && !key[0]; step++) {
@@ -3744,13 +3799,13 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 fight.act(() -> key[0] = !inside(KEY_CHEST).isEmpty());
             }
             fight.require("there is a key", () -> inside(KEY_CHEST).size() == 1);
-            fight.act(() -> script().onFirstTalk(inside(KEY_CHEST).getFirst(), hero(fight)));
+            fight.act(() -> firstTalk(inside(KEY_CHEST).getFirst(), hero(fight)));
             fight.require("the hero has it", () -> held(fight, CHAPEL_KEY) == 1);
         }
 
-        private static void passTheGate(RecordedFight fight, int room) {
+        private void passTheGate(RecordedFight fight, int room) {
             fight.require("the gate %d is shut".formatted(room + 1), () -> !isOpen(GATES[room]));
-            fight.act(() -> talk(fight, inside(GATEKEEPERS[room]).getFirst(), "OPEN_GATE"));
+            fight.act(() -> follow(fight, inside(GATEKEEPERS[room]).getFirst(), "OPEN_GATE"));
             fight.require("the gate %d opens".formatted(room + 1), () -> isOpen(GATES[room]));
             fight.play(Duration.ofSeconds(16));
             fight.require("and shuts behind them", () -> !isOpen(GATES[room]));
@@ -3779,8 +3834,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             }
         }
 
-        private static void talk(RecordedFight fight, Npc npc, String event) {
-            script().onEvent(event, npc, hero(fight));
+        private void follow(RecordedFight fight, Npc npc, String link) {
+            click("FourSepulchers", link, npc, hero(fight));
             for (String name : PARTY) {
                 ((Player) fight.creature(name)).onTeleported();
             }
@@ -3831,8 +3886,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             return ZoneManager.getInstance().getZoneById(SEPULCHER);
         }
 
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("FourSepulchers");
+        private static void firstTalk(Npc npc, Player player) {
+            EventDispatcher.getInstance().notifyEvent(new OnNpcFirstTalk(npc, player), npc);
         }
     }
 
@@ -3852,13 +3907,20 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int CONTRAPTION = 32_371;
         private static final int TOMBSTONE = 32_344;
         private static final int[] MEDALS = {10_427, 10_428, 10_429, 10_430, 10_431};
+        private static final List<String> NAMES = List.of("hero", "second", "third", "fourth", "fifth");
+        private static final List<Integer> KINDS_OF_THE_SEVENTH_FLOOR =
+                List.of(25_597, 25_598, 25_599, 25_600, 25_601, 25_602);
+        private static final int MONSTERS_OF_THE_SEVENTH_FLOOR = 35;
+        private static final Duration UNTIL_THE_CUBE_COMES = Duration.ofMinutes(1);
+        private static final Duration CUBE_STAYS = Duration.ofMinutes(10);
+        private static final Duration UNTIL_THE_FLOOR_FILLS = Duration.ofMinutes(2);
 
         @Test
         void doorman_shouldOpenItsDoors_andShutThemTwoMinutesLater() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
-                    script().onEvent("open", World.getNpc(DOORMAN), hero);
+                    click("TullyWorkshop", "open", World.getNpc(DOORMAN), hero);
                 });
                 fight.require("the doors are open", () -> areOpen(HIS_DOORS));
                 fight.play(Duration.ofSeconds(125));
@@ -3902,22 +3964,65 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
 
         @Test
+        void seventhFloor_shouldEmptyAndFill_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(this::emptyAndFillTheSeventhFloor);
+        }
+
+        private void emptyAndFillTheSeventhFloor(PassWatch passes) {
+            onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> formAParty(fight, SEVENTH_FLOOR));
+                try {
+                    fight.play(Duration.ofSeconds(3));
+                    fight.require(
+                            "the floor is full", () -> onTheSeventhFloor().size() == MONSTERS_OF_THE_SEVENTH_FLOOR);
+                    passes.play(
+                            fight,
+                            "the floor empties",
+                            Duration.ofSeconds(10),
+                            () -> onTheSeventhFloor().stream()
+                                    .filter(npc -> IntStream.of(FOLLOWERS).anyMatch(id -> id == npc.getId()))
+                                    .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)),
+                            () -> {});
+                    fight.require("nobody is left", () -> onTheSeventhFloor().isEmpty());
+                    fight.skip(UNTIL_THE_CUBE_COMES);
+                    fight.skip(CUBE_STAYS);
+                    fight.skip(UNTIL_THE_FLOOR_FILLS.minusSeconds(1));
+                    passes.play(fight, "the floor fills", Duration.ofSeconds(4), () -> {}, () -> {});
+                    fight.require(
+                            "everybody is back", () -> onTheSeventhFloor().size() == MONSTERS_OF_THE_SEVENTH_FLOOR);
+                } finally {
+                    fight.act(() -> NAMES.forEach(name -> forget(fight.creature(name))));
+                }
+            }));
+        }
+
+        private static List<Npc> onTheSeventhFloor() {
+            return KINDS_OF_THE_SEVENTH_FLOOR.stream()
+                    .flatMap(id -> World.getNpcs(id).stream())
+                    .filter(npc -> !npc.isDead())
+                    .toList();
+        }
+
+        private static void formAParty(RecordedFight fight, Location place) {
+            Party party = null;
+            for (String name : NAMES) {
+                final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
+                member.setInvul(true);
+                moveTo(member, place);
+                if (party == null) {
+                    party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
+                    member.setParty(party);
+                } else {
+                    member.joinParty(party);
+                }
+            }
+        }
+
+        @Test
         void tully_shouldLeaveFiveMedals_whichOpenTheWayOut() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                final List<String> names = List.of("hero", "second", "third", "fourth", "fifth");
                 fight.act(() -> {
-                    Party party = null;
-                    for (String name : names) {
-                        final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
-                        member.setInvul(true);
-                        moveTo(member, HIS_ROOM);
-                        if (party == null) {
-                            party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
-                            member.setParty(party);
-                        } else {
-                            member.joinParty(party);
-                        }
-                    }
+                    formAParty(fight, HIS_ROOM);
                     final Npc tully = Quest.addSpawn(TULLY, HIS_ROOM);
                     tully.reduceCurrentHp(tully.getMaxHp() + 1, hero(fight), null);
                 });
@@ -3931,14 +4036,14 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             () -> seen(fight, CONTRAPTION).size() == MEDALS.length);
                     fight.act(() -> {
                         final List<Npc> contraptions = seen(fight, CONTRAPTION);
-                        for (int i = 0; i < names.size(); i++) {
-                            script().onEvent("take_reward", contraptions.get(i), fight.creature(names.get(i)));
+                        for (int i = 0; i < NAMES.size(); i++) {
+                            click("TullyDetonator", "take_reward", contraptions.get(i), fight.creature(NAMES.get(i)));
                         }
                     });
                     fight.require(
                             "each of the five has its own medal",
                             () -> IntStream.of(MEDALS)
-                                    .allMatch(medal -> names.stream()
+                                    .allMatch(medal -> NAMES.stream()
                                                     .mapToLong(name -> ((Player) fight.creature(name))
                                                             .getInventory()
                                                             .getInventoryItemCount(medal, -1))
@@ -3946,17 +4051,17 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                                             == 1));
                     fight.act(() -> {
                         final Npc tombstone = seen(fight, TOMBSTONE).getFirst();
-                        names.forEach(name -> moveTo(fight.creature(name), tombstone.getLocation()));
-                        script().onTalk(tombstone, hero(fight));
-                        names.forEach(name -> ((Player) fight.creature(name)).onTeleported());
+                        NAMES.forEach(name -> moveTo(fight.creature(name), tombstone.getLocation()));
+                        talk("TullyDetonator", tombstone, hero(fight));
+                        NAMES.forEach(name -> ((Player) fight.creature(name)).onTeleported());
                     });
                     fight.require(
                             "they are out",
-                            () -> names.stream()
+                            () -> NAMES.stream()
                                     .allMatch(name ->
                                             ((Player) fight.creature(name)).isInsideRadius2D(26_612, 248_567, 0, 200)));
                 } finally {
-                    fight.act(() -> names.forEach(name -> forget(fight.creature(name))));
+                    fight.act(() -> NAMES.forEach(name -> forget(fight.creature(name))));
                 }
             }));
         }
@@ -3978,10 +4083,6 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             && (Math.abs(npc.getZ() - hero(fight).getZ()) < 700)
                             && IntStream.of(ids).anyMatch(id -> id == npc.getId()))
                     .toList();
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("TullyWorkshop");
         }
     }
 
