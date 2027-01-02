@@ -29,8 +29,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.item.Items.Exchanged;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -839,8 +839,7 @@ class Q00336_CoinsOfMagicTest {
     /** What a quest names as its items is taken when it ends: the coins belong to the player. */
     @Test
     void end_shouldTakeThePapersOnly() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken).containsExactlyInAnyOrder(DIAGRAM, KALDIS, CARD_1, CARD_2, CARD_3);
     }

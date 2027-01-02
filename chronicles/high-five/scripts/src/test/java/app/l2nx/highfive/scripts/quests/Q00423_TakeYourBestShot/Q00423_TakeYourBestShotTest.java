@@ -10,8 +10,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -45,7 +43,7 @@ class Q00423_TakeYourBestShotTest {
     @BeforeEach
     void setUp() {
         play = new ScriptPlay(new Q00423_TakeYourBestShot(quests, bag));
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(249, QUEST_BEFORE)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(QUEST_BEFORE, 249));
         player = play.player();
     }
 

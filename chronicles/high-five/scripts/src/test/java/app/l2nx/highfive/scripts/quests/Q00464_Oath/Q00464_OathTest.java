@@ -23,8 +23,8 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.loot.Drops;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.Map;
@@ -210,8 +210,7 @@ class Q00464_OathTest {
 
     @Test
     void end_shouldTakeEveryItemOfTheQuest() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken).containsExactlyInAnyOrder(BOOK, BOOK_WITH_AN_OWNER);
     }

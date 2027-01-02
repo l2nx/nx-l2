@@ -24,8 +24,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -701,8 +701,7 @@ class Q00333_HuntOfTheBlackLionTest {
     /** What a quest names as its items is taken when it ends. */
     @Test
     void end_shouldTakeEveryItemOfTheQuest() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken)
                 .containsExactlyInAnyOrder(

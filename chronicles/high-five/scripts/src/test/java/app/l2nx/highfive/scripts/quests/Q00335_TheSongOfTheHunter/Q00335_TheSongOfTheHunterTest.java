@@ -35,9 +35,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -1200,8 +1200,7 @@ class Q00335_TheSongOfTheHunterTest {
     /** What a quest names as its items is taken when it ends: the dagger and all papers and trophies. */
     @Test
     void end_shouldTakeEveryItemOfTheQuest() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken)
                 .containsExactlyInAnyOrder(IntStream.concat(IntStream.of(3471), IntStream.rangeClosed(3692, 3810))

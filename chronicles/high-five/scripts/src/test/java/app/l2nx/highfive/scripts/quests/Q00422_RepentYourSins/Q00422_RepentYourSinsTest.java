@@ -65,6 +65,7 @@ class Q00422_RepentYourSinsTest {
 
     private final Bag bag = spy(new Bag());
     private final RandomGenerator random = mock(RandomGenerator.class);
+    private final Quests quests = new Quests();
     private MockedStatic<ClockBridge> clock;
     private ScriptPlay play;
     private Player player;
@@ -73,7 +74,7 @@ class Q00422_RepentYourSinsTest {
     void setUp() {
         clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS);
         clock.when(ClockBridge::random).thenReturn(random);
-        play = new ScriptPlay(new Q00422_RepentYourSins(new Quests(), bag));
+        play = new ScriptPlay(new Q00422_RepentYourSins(quests, bag));
         player = play.player();
         when(player.getLevel()).thenReturn(40);
         haveMurdered(5);
@@ -436,7 +437,7 @@ class Q00422_RepentYourSinsTest {
     }
 
     private void advanceTo(int step) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(step));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(step));
     }
 
     private int step() {

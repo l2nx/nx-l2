@@ -58,6 +58,7 @@ class Q00345_MethodToRaiseTheDeadTest {
 
     private final Bag bag = new Bag();
     private final RandomGenerator random = mock(RandomGenerator.class);
+    private final Quests quests = new Quests();
     private MockedStatic<ClockBridge> clock;
     private ScriptPlay play;
     private Player player;
@@ -66,7 +67,7 @@ class Q00345_MethodToRaiseTheDeadTest {
     void setUp() {
         clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS);
         clock.when(ClockBridge::random).thenReturn(random);
-        play = new ScriptPlay(new Q00345_MethodToRaiseTheDead(new Quests(), bag));
+        play = new ScriptPlay(new Q00345_MethodToRaiseTheDead(quests, bag));
         player = play.player();
         when(player.getLevel()).thenReturn(35);
     }
@@ -358,7 +359,7 @@ class Q00345_MethodToRaiseTheDeadTest {
         holdAllBones();
         bag.with(POWDER, 1);
         play.talk(player, JAR);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, DOROTHY);
         play.click(player, DOROTHY, "30970-02.htm");
@@ -398,7 +399,7 @@ class Q00345_MethodToRaiseTheDeadTest {
 
     /** With all that the quest has noted before. */
     private void goOnAt(int step) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(step));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(step));
     }
 
     private int step() {

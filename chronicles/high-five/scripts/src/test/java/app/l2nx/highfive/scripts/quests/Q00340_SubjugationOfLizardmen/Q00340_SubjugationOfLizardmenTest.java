@@ -20,8 +20,8 @@ import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -61,6 +61,7 @@ class Q00340_SubjugationOfLizardmenTest {
     private final Bag bag = new Bag();
     private final Spawns spawns = mock(Spawns.class);
     private final List<Attackable> chests = new ArrayList<>();
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
@@ -72,7 +73,7 @@ class Q00340_SubjugationOfLizardmenTest {
             chests.add(chest);
             return chest;
         });
-        play = new ScriptPlay(new Q00340_SubjugationOfLizardmen(new Quests(), bag, spawns, ScriptPlay.timers()));
+        play = new ScriptPlay(new Q00340_SubjugationOfLizardmen(quests, bag, spawns, ScriptPlay.timers()));
         player = player(11);
     }
 
@@ -344,7 +345,7 @@ class Q00340_SubjugationOfLizardmenTest {
     void givingUp_shouldLeaveTheOfferOpen() {
         when(player.getLevel()).thenReturn(17);
         startedAt(5);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, WEISZ);
         play.click(player, WEISZ, "30385-03.htm");
@@ -356,8 +357,7 @@ class Q00340_SubjugationOfLizardmenTest {
     /** What a quest names as its items is taken when it ends. */
     @Test
     void end_shouldTakeEveryItemOfTheQuest() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken).containsExactlyInAnyOrder(CARGO, SYMBOL, ROSARY, TOTEM);
     }

@@ -21,7 +21,7 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.stream.IntStream;
@@ -45,7 +45,8 @@ class Q00458_PerfectFormTest {
     private static final int CRYSTAL_SPICE_CRATE = 15483;
 
     private final Bag bag = spy(new Bag());
-    private final ScriptPlay play = new ScriptPlay(new Q00458_PerfectForm(new Quests(), bag));
+    private final Quests quests = new Quests();
+    private final ScriptPlay play = new ScriptPlay(new Q00458_PerfectForm(quests, bag));
 
     @AfterEach
     void close() {
@@ -197,13 +198,12 @@ class Q00458_PerfectFormTest {
     private Player judged(String counter, int value) {
         final Player player = player(82);
         play.startQuest(player, NAME, 2);
-        WorldLoopExtension.runInPass(() -> QuestLog.stateOf(player, NAME).set(counter, Integer.toString(value)));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).set(QuestCounter.named(counter), value));
         return player;
     }
 
     private int count(Player player, String counter) {
-        return WorldLoopExtension.callInPass(
-                () -> QuestLog.stateOf(player, NAME).getInt(counter));
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).get(QuestCounter.named(counter)));
     }
 
     private Player player(int level) {

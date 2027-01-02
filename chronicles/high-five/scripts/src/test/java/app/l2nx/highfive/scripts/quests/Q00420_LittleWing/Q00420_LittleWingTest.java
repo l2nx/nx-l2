@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.HashMap;
@@ -94,6 +95,7 @@ class Q00420_LittleWingTest {
     private final Bag bag = spy(new Bag());
     private final Speech speech = mock(Speech.class);
     private final RandomGenerator random = mock(RandomGenerator.class);
+    private final Quests quests = new Quests();
     private MockedStatic<ClockBridge> clock;
     private ScriptPlay play;
     private Player player;
@@ -102,7 +104,7 @@ class Q00420_LittleWingTest {
     void setUp() {
         clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS);
         clock.when(ClockBridge::random).thenReturn(random);
-        play = new ScriptPlay(new Q00420_LittleWing(new Quests(), bag, speech));
+        play = new ScriptPlay(new Q00420_LittleWing(quests, bag, speech));
         player = play.player();
         when(player.getLevel()).thenReturn(35);
     }
@@ -354,7 +356,7 @@ class Q00420_LittleWingTest {
     void remadeStone_shouldLeadToTheValleyAgain() {
         choose(DELUXE);
         bag.takeAll(player, DELUXE_LIST);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(4));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(4));
         play.click(player, CRONOS, "30610-12.html");
         bag.with(COAL, 10)
                 .with(CHARCOAL, 10)
@@ -719,7 +721,7 @@ class Q00420_LittleWingTest {
         final Player sated = play.player();
         when(sated.getObjectId()).thenReturn(13);
         play.startQuest(sated, NAME, step);
-        WorldLoopExtension.runInPass(() -> sated.getQuestState(NAME).set("thief", LETO_WARRIOR));
+        WorldLoopExtension.runInPass(() -> quests.byName(sated, NAME).set(QuestCounter.named("thief"), LETO_WARRIOR));
         doReturn(enough).when(bag).count(sated, trophy);
         final Party party = mock(Party.class);
         doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(stranger, sated, player)))
@@ -742,7 +744,7 @@ class Q00420_LittleWingTest {
     @Test
     void whoGaveUp_shouldBeginAnew_withTheOtherStone() {
         choose(DELUXE);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
         bag.takeAll(player, DELUXE_LIST);
 
         play.talk(player, COOPER);
@@ -774,7 +776,7 @@ class Q00420_LittleWingTest {
     }
 
     private void set(String counter, int value) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).set(counter, value));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).set(QuestCounter.named(counter), value));
     }
 
     private int step() {

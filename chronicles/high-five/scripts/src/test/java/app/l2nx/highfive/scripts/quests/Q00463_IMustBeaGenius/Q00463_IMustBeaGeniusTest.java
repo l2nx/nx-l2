@@ -20,7 +20,7 @@ import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import org.junit.jupiter.api.AfterEach;
@@ -174,8 +174,8 @@ class Q00463_IMustBeaGeniusTest {
         final Player player = player(70);
         play.startQuest(player, NAME, 1);
         WorldLoopExtension.runInPass(() -> {
-            QuestLog.stateOf(player, NAME).set("number", Integer.toString(number));
-            QuestLog.stateOf(player, NAME).set("chance", Integer.toString(choice));
+            quests.byName(player, NAME).set(QuestCounter.named("number"), number);
+            quests.byName(player, NAME).set(QuestCounter.named("chance"), choice);
         });
         return player;
     }

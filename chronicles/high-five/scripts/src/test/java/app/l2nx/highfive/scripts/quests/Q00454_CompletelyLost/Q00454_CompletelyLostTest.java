@@ -29,7 +29,7 @@ import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.ai.NpcAi;
@@ -150,7 +150,7 @@ class Q00454_CompletelyLostTest {
         play.click(second, soldier, YES);
         play.startQuest(third, NAME, 1);
         play.click(elsewhere, soldier, YES);
-        WorldLoopExtension.runInPass(() -> elsewhere.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(elsewhere, NAME).drop());
         play.click(elsewhere, another, YES);
         play.click(leader, soldier, "agree2");
         standBeforeErmian();
@@ -319,7 +319,7 @@ class Q00454_CompletelyLostTest {
     })
     void ermian_shouldPayFromTheTable(int group, int draw, boolean recipe, int itemId, long count) {
         play.startQuest(leader, NAME, 1);
-        WorldLoopExtension.runInPass(() -> QuestLog.stateOf(leader, NAME).set("outcome", "2"));
+        WorldLoopExtension.runInPass(() -> quests.byName(leader, NAME).set(QuestCounter.named("outcome"), 2));
         final RandomGenerator random = mock(RandomGenerator.class);
         when(random.nextInt(3)).thenReturn(group);
         when(random.nextInt(100)).thenReturn(draw);

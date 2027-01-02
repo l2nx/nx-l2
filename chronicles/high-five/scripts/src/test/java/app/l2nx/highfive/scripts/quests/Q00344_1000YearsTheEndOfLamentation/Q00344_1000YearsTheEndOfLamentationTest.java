@@ -14,6 +14,7 @@ import static org.mockito.Mockito.spy;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.List;
@@ -50,6 +51,7 @@ class Q00344_1000YearsTheEndOfLamentationTest {
     private static final int DELIVERIES = 2_000;
 
     private final Bag bag = spy(new Bag());
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
@@ -58,7 +60,7 @@ class Q00344_1000YearsTheEndOfLamentationTest {
         doAnswer(call -> bag.with(call.getArgument(1), call.<Long>getArgument(2)))
                 .when(bag)
                 .reward(any(), anyInt(), anyLong());
-        play = new ScriptPlay(new Q00344_1000YearsTheEndOfLamentation(new Quests(), bag));
+        play = new ScriptPlay(new Q00344_1000YearsTheEndOfLamentation(quests, bag));
         player = play.player();
     }
 
@@ -162,6 +164,6 @@ class Q00344_1000YearsTheEndOfLamentationTest {
     }
 
     private void rememberTheRelic(int number) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setMemoState(number));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).set(QuestCounter.named("memoState"), number));
     }
 }

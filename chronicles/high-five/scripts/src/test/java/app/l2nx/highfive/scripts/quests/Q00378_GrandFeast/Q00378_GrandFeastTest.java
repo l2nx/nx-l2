@@ -41,12 +41,13 @@ class Q00378_GrandFeastTest {
     private static final int ADENA = 57;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void setUp() {
-        play = new ScriptPlay(new Q00378_GrandFeast(new Quests(), bag));
+        play = new ScriptPlay(new Q00378_GrandFeast(quests, bag));
         player = play.player();
         when(player.getLevel()).thenReturn(20);
     }
@@ -196,7 +197,7 @@ class Q00378_GrandFeastTest {
     @Test
     void givingUp_shouldLeaveTheOfferOpen() {
         startedAt(4);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, RANSPO);
 
@@ -222,7 +223,7 @@ class Q00378_GrandFeastTest {
     }
 
     private void goOnAt(int step) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(step));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(step));
     }
 
     private int step() {

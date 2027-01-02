@@ -15,6 +15,7 @@ import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.Map;
@@ -60,6 +61,7 @@ class Q00343_UnderTheShadowOfTheIvoryTowerTest {
 
     private final Bag bag = new Bag();
     private final RandomGenerator random = mock(RandomGenerator.class);
+    private final Quests quests = new Quests();
     private MockedStatic<ClockBridge> clock;
     private ScriptPlay play;
     private Player player;
@@ -68,7 +70,7 @@ class Q00343_UnderTheShadowOfTheIvoryTowerTest {
     void setUp() {
         clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS);
         clock.when(ClockBridge::random).thenReturn(random);
-        play = new ScriptPlay(new Q00343_UnderTheShadowOfTheIvoryTower(new Quests(), bag));
+        play = new ScriptPlay(new Q00343_UnderTheShadowOfTheIvoryTower(quests, bag));
         player = play.player();
     }
 
@@ -528,10 +530,10 @@ class Q00343_UnderTheShadowOfTheIvoryTowerTest {
     }
 
     private void set(String counter, int value) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).set(counter, value));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).set(QuestCounter.named(counter), value));
     }
 
     private int get(String counter) {
-        return WorldLoopExtension.callInPass(() -> player.getQuestState(NAME).getInt(counter));
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).get(QuestCounter.named(counter)));
     }
 }

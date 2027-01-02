@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -601,7 +602,7 @@ class Q00421_LittleWingsBigAdventureTest {
     }
 
     private void set(String variable, String value) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).set(variable, value));
+        WorldLoopExtension.runInPass(() -> QuestPlay.write(player, NAME, variable, value));
     }
 
     private int step() {

@@ -29,8 +29,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.script.Lives;
@@ -101,6 +101,7 @@ class Q00334_TheWishingPotionTest {
     private final Spawns spawns = mock(Spawns.class);
     private final Speech speech = mock(Speech.class);
     private final List<Attackable> guests = new ArrayList<>();
+    private final Quests quests = new Quests();
     private MockedStatic<ClockBridge> clock;
     private ScriptPlay play;
     private Attackable matild;
@@ -116,7 +117,7 @@ class Q00334_TheWishingPotionTest {
             guests.add(guest);
             return guest;
         });
-        play = new ScriptPlay(new Q00334_TheWishingPotion(new Quests(), bag, spawns, ScriptPlay.timers(), speech));
+        play = new ScriptPlay(new Q00334_TheWishingPotion(quests, bag, spawns, ScriptPlay.timers(), speech));
         matild = play.npc(MATILD);
         player = player(11);
     }
@@ -842,8 +843,7 @@ class Q00334_TheWishingPotionTest {
     /** What a quest names as its items is taken when it ends. */
     @Test
     void end_shouldTakeEveryItemOfTheQuest() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken)
                 .containsExactlyInAnyOrder(
@@ -934,7 +934,7 @@ class Q00334_TheWishingPotionTest {
     }
 
     private void giveUp() {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
     }
 
     private void clickTwice(String link) {

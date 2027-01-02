@@ -73,6 +73,7 @@ class Q00511_AwlUnderFootTest {
     private final Casting casting = mock(Casting.class);
     private DungeonStage stage;
     private ScriptPlay play;
+    private Quests quests;
     private Player leader;
     private Player fighter;
     private Npc warden;
@@ -89,10 +90,11 @@ class Q00511_AwlUnderFootTest {
 
     private void begin(Items items) {
         stage = new DungeonStage();
+        quests = new Quests();
         final Parties parties = new Parties();
         play = stage.play(new Q00511_AwlUnderFoot(
                 new Reflections(),
-                new Quests(),
+                quests,
                 items,
                 parties,
                 stage.spawns(),
@@ -417,8 +419,7 @@ class Q00511_AwlUnderFootTest {
         when(player.getClan()).thenReturn(withoutAClan ? null : strangers);
     }
 
-    private static boolean isOnTheQuest(Player player) {
-        return WorldLoopExtension.callInPass(() -> (player.getQuestState(NAME) != null)
-                && player.getQuestState(NAME).isStarted());
+    private boolean isOnTheQuest(Player player) {
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).isStarted());
     }
 }

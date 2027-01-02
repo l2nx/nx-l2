@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -96,6 +97,7 @@ class Q00337_AudienceWithTheLandDragonTest {
     private final Spawns spawns = mock(Spawns.class);
     private final NpcAi ai = mock(NpcAi.class);
     private final List<Attackable> called = new ArrayList<>();
+    private final Quests quests = new Quests();
     private MockedStatic<ClockBridge> clock;
     private ScriptPlay play;
     private Player player;
@@ -110,7 +112,7 @@ class Q00337_AudienceWithTheLandDragonTest {
             called.add(npc);
             return npc;
         });
-        play = new ScriptPlay(new Q00337_AudienceWithTheLandDragon(new Quests(), bag, spawns, ScriptPlay.timers(), ai));
+        play = new ScriptPlay(new Q00337_AudienceWithTheLandDragon(quests, bag, spawns, ScriptPlay.timers(), ai));
         player = player(11);
     }
 
@@ -644,7 +646,7 @@ class Q00337_AudienceWithTheLandDragonTest {
         when(player.getLevel()).thenReturn(50);
         startedAt(1);
         set("hasMarkOfKendra");
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, GABRIELLE);
         play.click(player, GABRIELLE, "30753-05.htm");
@@ -710,7 +712,7 @@ class Q00337_AudienceWithTheLandDragonTest {
     }
 
     private void set(String mark) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).set(mark, 1));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).set(QuestCounter.named(mark), 1));
     }
 
     private int step() {

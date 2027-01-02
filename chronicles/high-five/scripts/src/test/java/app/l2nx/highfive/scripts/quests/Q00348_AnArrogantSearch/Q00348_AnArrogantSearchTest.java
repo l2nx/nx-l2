@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -1073,7 +1074,7 @@ class Q00348_AnArrogantSearchTest {
     void givingUp_shouldForgetTheArks() {
         startedAt(5);
         Arrays.stream(Sought.values()).forEach(sought -> set(player, sought.counter, 3));
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, HANELLIN);
         play.click(player, HANELLIN, "30864-04.htm");
@@ -1215,11 +1216,11 @@ class Q00348_AnArrogantSearchTest {
     }
 
     private void set(Player seeker, String counter, int value) {
-        WorldLoopExtension.runInPass(() -> seeker.getQuestState(NAME).set(counter, value));
+        WorldLoopExtension.runInPass(() -> quests.byName(seeker, NAME).set(QuestCounter.named(counter), value));
     }
 
     private int valueOf(Player seeker, String counter) {
-        return WorldLoopExtension.callInPass(() -> seeker.getQuestState(NAME).getInt(counter));
+        return WorldLoopExtension.callInPass(() -> quests.byName(seeker, NAME).get(QuestCounter.named(counter)));
     }
 
     private int step() {
