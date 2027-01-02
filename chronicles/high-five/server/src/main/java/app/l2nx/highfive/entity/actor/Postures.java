@@ -26,10 +26,12 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSit;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.movement.PlayerSatDown;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.movement.view.PostureChanged;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -61,6 +63,7 @@ public final class Postures {
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SIT, player)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnPlayerSit(player), player);
         }
+        DomainEvents.publish(new PlayerSatDown(player));
         Seats.take(player);
         SitAnimation.begin(player, true);
         player.getAI().setIntentionRest();

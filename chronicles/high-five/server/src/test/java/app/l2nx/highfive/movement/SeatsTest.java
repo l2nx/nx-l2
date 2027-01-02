@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.movement.view.SeatTaken;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
 import org.junit.jupiter.api.AfterEach;
@@ -42,6 +43,7 @@ class SeatsTest {
 
     private final Player player = mock(Player.class);
     private final MockedStatic<Replication> replication = mockStatic(Replication.class);
+    private final MockedStatic<DomainEvents> facts = mockStatic(DomainEvents.class);
 
     @BeforeEach
     void standInFrontOfTheThrone() {
@@ -56,6 +58,7 @@ class SeatsTest {
 
     @AfterEach
     void close() {
+        facts.close();
         replication.close();
     }
 
@@ -85,6 +88,7 @@ class SeatsTest {
         sitsDown();
 
         nobodyIsToldOfASeat();
+        facts.verifyNoInteractions();
     }
 
     @Test
@@ -97,6 +101,13 @@ class SeatsTest {
         order.verify(player).tell(taken);
         order.verify(replication, () -> Replication.emit(eq(player), any(PostureChanged.class)), times(1));
         order.verify(replication, () -> Replication.emit(player, taken), times(1));
+    }
+
+    @Test
+    void sitOrStand_shouldTellTheScriptsWhoSitsDown() {
+        sitsDown();
+
+        facts.verify(() -> DomainEvents.publish(new PlayerSatDown(player)));
     }
 
     /** Relax and Chameleon Rest begin so. */

@@ -42,12 +42,14 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.holders.DropProtection;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.loot.ItemPickedUp;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemPickup;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.GroundItemFell;
@@ -248,6 +250,7 @@ public final class GroundItem extends WorldObject {
 
         if (picker instanceof Player player) {
             tellScripts(player);
+            DomainEvents.publish(new ItemPickedUp(player, item.getId()));
         }
         return item;
     }

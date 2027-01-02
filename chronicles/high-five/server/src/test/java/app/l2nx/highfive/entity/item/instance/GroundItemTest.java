@@ -28,14 +28,17 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.loot.ItemPickedUp;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.GroundItemFell;
 import app.l2nx.highfive.replication.view.GroundItemShown;
@@ -203,6 +206,31 @@ class GroundItemTest {
                 assertThat(holding.destroyed()).isEmpty();
                 LiveItems.remove(item);
             });
+        }
+    }
+
+    @Nested
+    class PickUp {
+        @Test
+        void pickUp_shouldTellTheScripts_whenAPlayerTakesTheItem() {
+            final Player player = mock(Player.class);
+
+            facts(player).verify(() -> DomainEvents.publish(new ItemPickedUp(player, ITEM_ID)));
+        }
+
+        @Test
+        void pickUp_shouldTellTheScriptsNothing_whenAServitorTakesTheItem() {
+            facts(mock(Servitor.class)).verifyNoInteractions();
+        }
+
+        private MockedStatic<DomainEvents> facts(Creature picker) {
+            final MockedStatic<DomainEvents> facts = mockStatic(DomainEvents.class);
+            bridges.add(facts);
+            WorldLoopExtension.runInPass(() -> {
+                World.init();
+                GroundItem.lay(inTheWorld(), null, 0, 0, 0).pickUp(picker);
+            });
+            return facts;
         }
     }
 
