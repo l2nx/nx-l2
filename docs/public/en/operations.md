@@ -6,17 +6,16 @@ description: Configure, monitor, containerize and restart the nx-l2 login and ga
 Both servers run on Spring Boot. This page covers what an operator sets and watches. The login settings are
 `l2nx.login.*` keys of `application.yaml`, the network settings of both servers `l2nx.network.*`, the link between
 the servers `spring.grpc.*` and `l2nx.gslink.*`, the postbox `l2nx.mail.*` ([mail](/core/features/mail/#settings)), the
-game server itself `l2nx.game.*`; the other game settings stay in the `.ini` files of `config/`.
+game server itself `l2nx.game.*`, the rules of the game the other groups under `l2nx`.
 
 ## Configuration
 
 | Where                     | What                                                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config/*.ini`            | game settings (game server only)                                                                                                                              |
-| `config/application.yaml` | database, management port and address, logging, `l2nx.login.*`, `l2nx.network.*`, the GS-link (`spring.grpc.*`, `l2nx.gslink.*`), the postbox (`l2nx.mail.*`) |
+| `config/application.yaml` | every setting: database, management port and address, logging, the GS-link (`spring.grpc.*`, `l2nx.gslink.*`), everything else under `l2nx`                    |
 | environment variables     | override the Spring Boot keys of the file and of the built-in defaults                                                                                        |
 
-`config/application.yaml` sits in the distribution (next to the `.ini` files of the game server); Spring Boot reads it without extra flags and
+`config/application.yaml` sits in the distribution; Spring Boot reads it without extra flags and
 it overrides the built-in defaults. Environment variables win over the file: `SPRING_DATASOURCE_URL`,
 `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SERVER_PORT`, `SERVER_ADDRESS`.
 
@@ -27,9 +26,8 @@ The server has no setting with this name:
     l2nx.network.auth-timeot (URL [file:config/application.yaml] - 6:18)
 ```
 
-The `.ini` files move to `application.yaml` one after another. While a file that has moved still lies in `config/`, the game
-server does not start: it lists what you have changed in it, under the new names. Copy that and delete the file.
-Every file that is no longer in `config/` of the distribution has moved.
+The servers read no `.ini` files any more. While an old one still lies in `config/`, the game server does not start: it lists
+what you have changed in it, under the new names, or says that the function is gone. Copy that and delete the file.
 
 `//reload config` takes all changed settings or, when one is wrong, none. It names those that only a start reads. Packet
 logging switched by `//debug packets` stays as the game master has set it until the server stops. Without the command it is a
@@ -74,14 +72,15 @@ restart:
 | Addition                                                               | Where                                                                        |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | A private store or workshop goes on after its player has left          | `l2nx.trade.offline`: `stores`, `workshops`                                  |
-| Monsters appear at a random place near their own                       | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                       |
 | `.expoff` and `.expon`: a player earns no experience for a while       | `l2nx.chat.commands`: `experience`                                           |
 | `/time` also shows the time of the server                              | `l2nx.chat.commands`: `server-time`                                          |
 | Nevit's Blessing is not limited by hunting time                        | `l2nx.nevit`: `blessed-any-time`                                             |
 | Songs and dances are kept when a player leaves                         | `l2nx.skill.effects.kept`: `dances`                                          |
 | The buffs of a clan hall cost no MP                                    | `l2nx.clan-hall`: `magic-costs-no-mp`                                        |
 | Everybody may trade with the Merchant and the Blacksmith of Mammon     | `l2nx.seven-signs`: `mammons-only-for-winners`, here `false` is the addition |
-| Anything else in `Custom/`: auto play, premium, champions and the like | the file of its name                                                         |
+| Auto play                                                              | `l2nx.autoplay`: `enabled`                                                   |
+| Premium                                                                | `l2nx.premium`: `enabled`                                                    |
+| Champions                                                              | `l2nx.monster.champions`: `enabled`                                          |
 
 Four additions are on, each for a reason:
 
@@ -688,7 +687,7 @@ A game master reads changed files again with `//reload`:
 | `//reload html`         | all pages; `//reload html <path>` one page or folder under `data/html`   |
 | `//reload localisations`| `data/lang/*.properties`                                                 |
 | `//reload access`       | `config/AccessLevels.xml`, `config/AdminCommands.xml`                    |
-| `//reload config`       | `config/**/*.ini`, `config/chatfilter.txt`                               |
+| `//reload config`       | `config/application.yaml`, `config/chatfilter.txt`                       |
 
 The files are read in the background and the game goes on meanwhile; the new data comes into use all at once. Several
 reloads run one after another, in the order they were asked for.
@@ -710,10 +709,6 @@ twice, with both files. Every file has to name its schema, as those that come wi
 `data/stats/items/custom`, `data/stats/skills/custom`, `data/stats/npcs/custom`, `data/multisell/custom` and
 `data/buylists/custom`. One with an id the server has takes the place of it as a whole, and the log names the id and both
 files. The same id twice among your own files stops the start.
-
-**In the `.ini` files the start is more lenient than a reload**: most bad values it skips with a `WARN` in the log and
-goes on. A yes/no setting takes `True` or `False`, in any case and with spaces around it; anything else, such as `yes` or
-`1`, gives its default. A word inside some lists of numbers and zero for a period that must be positive stop the start.
 
 Without `config/ipconfig.xml` the game server asks `checkip.amazonaws.com` for its external address as it starts. When no
 answer comes within a few seconds it starts with `127.0.0.1`, so nobody from outside can enter, and the log has a `WARN`.

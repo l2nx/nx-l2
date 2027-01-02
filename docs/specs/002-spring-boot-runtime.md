@@ -132,8 +132,8 @@ and `systemctl stop` are not restarted.
 ## 4. Configuration
 
 - **Standard Spring Boot locations:** defaults in `application.yaml` on the classpath of each `boot` module,
-  operator overrides in `config/application.yaml` of the distribution (Spring Boot reads `./config/` by default,
-  next to the `.ini` files), environment variables on top (`SPRING_DATASOURCE_PASSWORD`).
+  operator overrides in `config/application.yaml` of the distribution (Spring Boot reads `./config/` by default),
+  environment variables on top (`SPRING_DATASOURCE_PASSWORD`).
 - **Shared defaults** (datasource, `server.address`, management) live once in
   `libs/boot/src/main/resources/l2nx-defaults.yaml`. An `EnvironmentPostProcessor` of `libs/boot`
   (`DefaultsEnvironmentPostProcessor`, registered in `META-INF/spring.factories`) adds it as the lowest-priority

@@ -100,7 +100,7 @@ Changes on top of the imported history, each its own commit:
    - the game-only code (`ThreadPool`, `ConfigReader`, `IXmlReader`, `DatabaseFactory`) is in
      `chronicles/high-five/server` (`threads`, `config`, `data/xml`, `data/sql`);
    - the helpers that duplicated the JDK or commons-lang3 are removed in favour of them.
-     The login server dropped its `.ini` files for `l2nx.login.*` in `application.yaml`.
+     Both servers dropped their `.ini` files for `application.yaml`: `l2nx.login.*`, and the other groups under `l2nx`.
 9. **Stage 3, PostgreSQL ([spec 006](specs/006-database.md)):** the imported MariaDB SQL (`chronicles/high-five/datapack/sql/`,
    `login/server/sql/`) is removed. The schemas are rewritten as one Liquibase baseline per server
    (`db/login/` of `login/server`, `db/game/` of `chronicles/high-five/server`), and the static rows that were SQL (spawns of

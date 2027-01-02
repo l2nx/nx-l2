@@ -23,104 +23,28 @@
  */
 package app.l2nx.highfive.config;
 
-import app.l2nx.highfive.config.ConfigLoader.Settings;
 import app.l2nx.highfive.reload.Reload;
-import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Properties;
-import java.util.stream.Stream;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
-/**
- * The settings are static fields of many classes, so there is no single thing to swap: one pass of the loop assigns all
- * of them, and puts the old values back when any of the new ones is bad.
- */
-@RequiredArgsConstructor
+/** The settings and the words of the chat filter, read again while the server runs. */
 public class ConfigReload implements Reload<ConfigFiles> {
-    private static final Path FOLDER = Path.of("config");
-
-    private final List<Settings> settings;
-
     /** What the last reload has found changed and cannot change while the server runs. */
     @Getter
     private List<String> needsAStart = List.of();
 
     @Override
     public ConfigFiles read() throws IOException {
-        // The first access to a field by reflection is slow: made here, it does not hold the pass that swaps.
-        fields();
-        final Map<Path, Properties> files = new HashMap<>();
-        try (Stream<Path> found = Files.walk(FOLDER)) {
-            for (Path path :
-                    found.filter(file -> file.toString().endsWith(".ini")).toList()) {
-                files.put(ConfigReader.key(path.toFile()), read(path.toFile()));
-            }
-        }
-        return new ConfigFiles(files, ServerConfig.readChatFilter(), GameSettings.readAgain());
-    }
-
-    private static Properties read(File file) throws IOException {
-        try {
-            return ConfigReader.read(file);
-        } catch (IllegalArgumentException | IOException e) {
-            throw new IOException(file.getName() + ": " + e.getMessage(), e);
-        }
+        return new ConfigFiles(ServerConfig.readChatFilter(), GameSettings.readAgain());
     }
 
     @Override
     public void swap(ConfigFiles files) {
-        final Map<Field, Object> before = fields();
-        try {
-            ConfigReader.reload(files.settings(), () -> {
-                settings.forEach(one -> one.load().run());
-            });
-            ServerConfig.FILTER_LIST = files.chatFilter();
-            ConfigLoader.checkItemTemplates(files.moved().environment());
-            // Last, since nothing puts it back: it has been read and checked, and cannot fail.
-            files.moved().putInPlace().run();
-            needsAStart = files.moved().start();
-        } catch (ConfigReader.BadSettingException | IllegalStateException e) {
-            restore(before);
-            throw e;
-        } catch (RuntimeException e) {
-            restore(before);
-            throw new IllegalArgumentException(ConfigReader.lastAsked() + ": " + e.getMessage(), e);
-        }
-    }
-
-    Map<Field, Object> fields() {
-        final Map<Field, Object> values = new HashMap<>();
-        Stream.concat(Stream.of(ServerConfig.class), settings.stream().map(Settings::type))
-                .flatMap(type -> Stream.of(type.getDeclaredFields()))
-                .filter(field -> Modifier.isStatic(field.getModifiers()) && !Modifier.isFinal(field.getModifiers()))
-                .forEach(field -> values.put(field, get(field)));
-        return values;
-    }
-
-    static Object get(Field field) {
-        try {
-            field.setAccessible(true);
-            return field.get(null);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    static void restore(Map<Field, Object> before) {
-        before.forEach((field, value) -> {
-            try {
-                field.set(null, value);
-            } catch (IllegalAccessException e) {
-                throw new IllegalStateException(e);
-            }
-        });
+        // First, since it alone can refuse: nothing has changed then.
+        ConfigLoader.checkItemTemplates(files.settings().environment());
+        ServerConfig.FILTER_LIST = files.chatFilter();
+        files.settings().putInPlace().run();
+        needsAStart = files.settings().start();
     }
 }

@@ -25,21 +25,14 @@ package app.l2nx.highfive.config;
 import app.l2nx.highfive.character.BirthdaySettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.fishing.FishingSettings;
-import java.util.List;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.ConfigurableEnvironment;
 
-/**
- * Central configuration loader for initializing all server configuration components.<br>
- * This class serves as the entry point for loading all server configuration settings from various configuration files.<br>
- * The configurations are typically located in the config directory within the server root folder.
- * @author Mobius
- */
+/** Checks the settings that name something of the data. */
 public class ConfigLoader {
-    /** In the order they are read: some take a value of an earlier one. */
-    static final List<Settings> SETTINGS = List.of();
+    private ConfigLoader() {}
 
-    /** Needs loaded item templates, so at start it runs after the settings, not inside {@link #init()}. */
+    /** Needs loaded item templates, so at the start it runs long after the settings are read. */
     public static void checkItemTemplates() {
         checkItemTemplates(GameSettings.BIRTHDAY.get(), GameSettings.FISHING.get());
     }
@@ -64,15 +57,4 @@ public class ConfigLoader {
             throw new IllegalStateException(setting + " names no item template: " + itemId);
         }
     }
-
-    public static void init() {
-        ServerConfig.load();
-        SETTINGS.forEach(settings -> settings.load().run());
-    }
-
-    public static ConfigReload reload() {
-        return new ConfigReload(SETTINGS);
-    }
-
-    record Settings(Class<?> type, Runnable load) {}
 }

@@ -25,10 +25,9 @@ set -a; . ./.env; set +a                      # in every terminal that starts a 
 ```
 
 `./gradlew installDist` builds runnable distributions in `login/boot/build/install/login-server` and
-`chronicles/high-five/boot/build/install/game-server`; configuration is in their `config/` directories: the game and
-login settings in `.ini` files, the database and the management surface in `config/application.yaml` (or environment
-variables such as `SPRING_DATASOURCE_PASSWORD`). Geodata is not shipped: put it into `data/geodata` of the game server
-distribution.
+`chronicles/high-five/boot/build/install/game-server`; configuration is in their `config/application.yaml` (or
+environment variables such as `SPRING_DATASOURCE_PASSWORD`). Geodata is not shipped: put it into `data/geodata` of the
+game server distribution.
 
 Each server also serves Spring Boot Actuator (health, info, Prometheus metrics, loggers, thread dump) on a management
 port bound to `127.0.0.1`: `8106` for login, `8777` for game. Docker images are built from the distributions:

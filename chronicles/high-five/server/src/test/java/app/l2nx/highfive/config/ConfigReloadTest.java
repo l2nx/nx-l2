@@ -12,21 +12,14 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ReloadableSettings;
-import app.l2nx.highfive.config.ConfigLoader.Settings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import java.io.File;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -34,19 +27,21 @@ import org.mockito.MockedStatic;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
-/** Alone: it assigns every setting of the server, though it puts them all back. */
-@Isolated
 @ResourceLock("ServerConfig")
 class ConfigReloadTest {
-    private final ConfigReload reload = (ConfigReload) ConfigLoader.reload();
-    private final Map<Field, Object> before = reload.fields();
+    private static final int NO_ITEM = 2_000_000_001;
+
+    private final ConfigReload reload = new ConfigReload();
+    private final AtomicBoolean inPlace = new AtomicBoolean();
+    private final List<String> before = ServerConfig.FILTER_LIST;
     private MockedStatic<ItemData> items;
 
     @BeforeEach
     void start() {
-        ServerConfig.DATAPACK_ROOT = new File(".");
+        ServerConfig.FILTER_LIST = List.of("old");
         final ItemData data = mock(ItemData.class);
         when(data.getTemplate(anyInt())).thenReturn(mock(ItemTemplate.class));
+        when(data.getTemplate(NO_ITEM)).thenReturn(null);
         items = mockStatic(ItemData.class);
         items.when(ItemData::getInstance).thenReturn(data);
     }
@@ -54,63 +49,36 @@ class ConfigReloadTest {
     @AfterEach
     void restore() {
         items.close();
-        ConfigReload.restore(before);
+        ServerConfig.FILTER_LIST = before;
+    }
+
+    private ConfigFiles files(Map<String, Object> settings) {
+        final StandardEnvironment environment = new StandardEnvironment();
+        environment.getPropertySources().addFirst(new MapPropertySource("changed", settings));
+        return new ConfigFiles(
+                List.of("new"),
+                new ReloadableSettings.Read(environment, List.of("l2nx.game.server-id"), () -> inPlace.set(true)));
     }
 
     @Test
-    void swap_shouldLeaveWhatOnlyARestartChanges() throws Exception {
-        ServerConfig.HEX_ID = new byte[] {1, 2};
-        final ConfigFiles files = reload.read();
+    void swap_shouldPutTheSettingsAndTheChatFilterInPlace_andNameWhatNeedsAStart() {
+        reload.swap(files(Map.of()));
 
-        reload.swap(files);
-
-        assertThat(ServerConfig.HEX_ID).containsExactly(1, 2);
-        assertThat(ServerConfig.GAME_SERVER_HOSTS).isSameAs(hosts());
+        assertThat(inPlace).isTrue();
+        assertThat(ServerConfig.FILTER_LIST).containsExactly("new");
+        assertThat(reload.getNeedsAStart()).containsExactly("l2nx.game.server-id");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"l2nx.birthday.gift", "l2nx.fishing.championship.prize-item"})
-    void swap_shouldNameTheSettingAndPutEverythingBack_whenItNamesNoItem(String setting) throws Exception {
-        reload.swap(reload.read());
-        final Map<String, String> expected = contents();
-        final ConfigFiles read = reload.read();
-        final StandardEnvironment changed = new StandardEnvironment();
-        changed.getPropertySources().addFirst(new MapPropertySource("changed", Map.of(setting, 2_000_000_001)));
-        final AtomicBoolean inPlace = new AtomicBoolean();
-        final ConfigFiles files = new ConfigFiles(
-                read.settings(),
-                read.chatFilter(),
-                new ReloadableSettings.Read(changed, List.of(), () -> inPlace.set(true)));
-        when(ItemData.getInstance().getTemplate(2_000_000_001)).thenReturn(null);
+    void swap_shouldNameTheSettingAndChangeNothing_whenItNamesNoItem(String setting) {
+        final ConfigFiles files = files(Map.of(setting, NO_ITEM));
 
         assertThatThrownBy(() -> reload.swap(files))
                 .hasMessageContaining(setting)
                 .hasMessageContaining("2000000001");
 
         assertThat(inPlace).isFalse();
-        assertThat(contents()).isEqualTo(expected);
-    }
-
-    private Object hosts() {
-        return before.entrySet().stream()
-                .filter(entry -> entry.getKey().getName().equals("GAME_SERVER_HOSTS"))
-                .findFirst()
-                .orElseThrow()
-                .getValue();
-    }
-
-    /** By value and with what is final too: a list emptied in place would look the same by its reference. */
-    private static Map<String, String> contents() {
-        final Map<String, String> contents = new TreeMap<>();
-        Stream.concat(
-                        Stream.of(ServerConfig.class),
-                        ConfigLoader.SETTINGS.stream().map(Settings::type))
-                .flatMap(type -> Stream.of(type.getDeclaredFields()))
-                .filter(field -> Modifier.isStatic(field.getModifiers()) && !field.isSynthetic())
-                .forEach(field -> contents.put(
-                        field.getDeclaringClass().getSimpleName() + "." + field.getName(),
-                        org.assertj.core.presentation.StandardRepresentation.STANDARD_REPRESENTATION.toStringOf(
-                                ConfigReload.get(field))));
-        return contents;
+        assertThat(ServerConfig.FILTER_LIST).containsExactly("old");
     }
 }

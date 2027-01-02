@@ -24,7 +24,6 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.ConfigReload;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.GmListTable;
@@ -81,7 +80,7 @@ public class AdminReload implements IAdminCommandHandler {
                 }
                 case "buylist" -> reload(activeChar, "Buylists", BuyListData.getInstance());
                 case "config" -> {
-                    final ConfigReload config = ConfigLoader.reload();
+                    final ConfigReload config = new ConfigReload();
                     reload(activeChar, "Configs", config, () -> {
                         HtmCache.getInstance().settingsChanged();
                         LoginService.getInstance().settingsChanged();

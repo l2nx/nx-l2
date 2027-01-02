@@ -23,8 +23,7 @@ class SettingsReferenceTest {
             ---
 
             All settings of the game server that stand in `config/application.yaml`; where else one can be set, and what a mistake
-            does, is told in [operations](/core/operations/#configuration). Whoever sets nothing gets the defaults. The rules of the
-            game that are not here yet are in the `.ini` files of `config/`.
+            does, is told in [operations](/core/operations/#configuration). Whoever sets nothing gets the defaults.
 
             Each group has the beginning of the names as its title: `client.port` under `l2nx.game` is `l2nx.game.client.port`. A
             time has its unit, such as `500ms`, `30s`, `5m`, `6h` or `7d`. A list is written with commas or as a list of YAML.

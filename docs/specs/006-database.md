@@ -25,7 +25,7 @@ servers from MariaDB.
   foreign key and does not store the login: a character is created only for the account of the session. An admin
   command acting on an account names one of its characters; the game server takes the account from
   `characters.account_id`, so it needs no lookup on the login server. The protocol changes together with the game
-  server's switch (§7). A login server accepts a password change or a route report only for an account on the game
+  server's switch (§7). A login server accepts a route report only for an account on the game
   server that sent it, since the player acts for itself there; an access-level change or a temporary ban applies to
   any account, online or not, since the game server resolved it from its own characters, and is logged with the game
   server's id. Every refusal is logged; none is ignored silently ([spec 008 §10](008-network.md#10-gs-link)).

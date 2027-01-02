@@ -111,7 +111,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 
-/** The settings of the game that are no {@code .ini} files any more, in place before the first bean is made. */
+/** The settings of the game, in place before the first bean is made. */
 public class GameSettings implements ApplicationContextInitializer<ConfigurableApplicationContext> {
     public static final Setting<DevelopmentSettings> DEVELOPMENT = Setting.of(DevelopmentSettings.class);
 

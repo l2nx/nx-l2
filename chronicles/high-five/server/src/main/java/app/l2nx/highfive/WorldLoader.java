@@ -193,7 +193,7 @@ public class WorldLoader {
         sectionStartTime = startTime;
         Shutdown.bind(serverExit);
 
-        ConfigLoader.init();
+        ServerConfig.load();
         startEngine();
     }
 

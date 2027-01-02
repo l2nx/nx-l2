@@ -18,7 +18,7 @@ import app.l2nx.highfive.boot.integration.recording.RelationScenes;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.ConfigLoader;
+import app.l2nx.highfive.config.ConfigReload;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessRight;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -139,7 +139,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
             return Stream.of(
                     Arguments.of("access", (Supplier<Reload<?>>) AdminData::getInstance),
                     Arguments.of("buylist", (Supplier<Reload<?>>) BuyListData::getInstance),
-                    Arguments.of("config", (Supplier<Reload<?>>) ConfigLoader::reload),
+                    Arguments.of("config", (Supplier<Reload<?>>) ConfigReload::new),
                     Arguments.of("html", (Supplier<Reload<?>>)
                             () -> HtmCache.getInstance().all()),
                     Arguments.of("localisations", (Supplier<Reload<?>>) TextFiles::getInstance),
