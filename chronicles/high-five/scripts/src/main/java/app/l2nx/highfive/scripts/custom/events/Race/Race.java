@@ -320,7 +320,7 @@ public final class Race implements Script, StartableEvent {
         }
         casting.endKind(player, AbnormalType.SPEED_UP);
         SONG_OF_WIND_AND_TOTEM.forEach(skill -> casting.end(player, skill));
-        casting.strike(player, player, new SkillHolder(course().shape, 1));
+        casting.strike(player, player, new SkillHolder(course().shape, 1), LONGEST_RACE);
     }
 
     private void arrive(Click click) {

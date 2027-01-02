@@ -20,6 +20,7 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,16 @@ class CastingTest {
         when(holder.getSkillId()).thenReturn(id);
         when(holder.getSkill()).thenReturn(skill);
         return holder;
+    }
+
+    @Test
+    void strike_shouldLastAsLongAsAsked() {
+        final Monster target = mock(Monster.class);
+        final SkillHolder skill = skillOnItself(1);
+
+        WorldLoopExtension.runInPass(() -> casting.strike(monster, target, skill, Duration.ofMinutes(10)));
+
+        verify(skill.getSkill()).applyEffects(monster, target, true, 600);
     }
 
     @ParameterizedTest(name = "walks {0}: begins {1}")

@@ -88,6 +88,11 @@ public class Casting {
         skill.getSkill().applyEffects(caster, target);
     }
 
+    /** As {@link #strike(Creature, Creature, SkillHolder)}, for so long instead of the time of the skill. */
+    public void strike(Creature caster, Creature target, SkillHolder skill, Duration time) {
+        skill.getSkill().applyEffects(caster, target, true, (int) time.toSeconds());
+    }
+
     /** @return the level of the skill whose effects the target is under, 0 for none */
     public int levelOn(Creature target, int skillId) {
         final BuffInfo effects = target.getEffectList().getBuffInfoBySkillId(skillId);

@@ -317,7 +317,7 @@ class RaceTest {
             startTheRaceTo(0);
 
             verify(other).tell(said(ScriptText.RACE_FINISH_AT_CATACOMB));
-            verify(casting, never()).strike(eq(back), any(), any());
+            verify(casting, never()).strike(eq(back), any(), any(), any());
         }
     }
 
@@ -353,7 +353,7 @@ class RaceTest {
             order.verify(casting).endKind(racer, AbnormalType.SPEED_UP);
             order.verify(casting).end(racer, new SkillHolder(268, 1));
             order.verify(casting).end(racer, new SkillHolder(298, 1));
-            order.verify(casting).strike(racer, racer, new SkillHolder(FROG, 1));
+            order.verify(casting).strike(racer, racer, new SkillHolder(FROG, 1), LONGEST_RACE);
             verify(casting, never()).endTransformation(any());
         }
 
@@ -369,7 +369,7 @@ class RaceTest {
 
             final InOrder order = inOrder(casting);
             order.verify(casting).endTransformation(racer);
-            order.verify(casting).strike(racer, racer, new SkillHolder(FROG, 1));
+            order.verify(casting).strike(racer, racer, new SkillHolder(FROG, 1), LONGEST_RACE);
         }
 
         @Test
@@ -396,7 +396,7 @@ class RaceTest {
             startTheRaceTo(0);
 
             verify(racer).tell(said(ScriptText.RACE_TOO_FAR));
-            verify(casting, never()).strike(eq(racer), any(), any());
+            verify(casting, never()).strike(eq(racer), any(), any(), any());
             play.firstTalk(racer, npc(START));
             play.firstTalk(near, npc(START));
             assertThat(play.pagesOf(racer)).endsWith("900103-started-0.htm");
@@ -433,7 +433,7 @@ class RaceTest {
             verify(casting).endTransformation(racer);
 
             play.click(racer, npc(START), "transform");
-            verify(casting, times(2)).strike(racer, racer, new SkillHolder(FROG, 1));
+            verify(casting, times(2)).strike(racer, racer, new SkillHolder(FROG, 1), LONGEST_RACE);
         }
 
         @Test
@@ -454,8 +454,8 @@ class RaceTest {
             play.click(racer, npc(START), "quit");
             play.click(racer, npc(START), "transform");
 
-            verify(casting, never()).strike(eq(stranger), any(), any());
-            verify(casting, times(1)).strike(racer, racer, new SkillHolder(FROG, 1));
+            verify(casting, never()).strike(eq(stranger), any(), any(), any());
+            verify(casting, times(1)).strike(racer, racer, new SkillHolder(FROG, 1), LONGEST_RACE);
             assertThat(play.pagesOf(stranger)).containsExactly("900103-started-0.htm");
             assertThat(play.pagesOf(racer)).endsWith("900103-started-0.htm");
         }
@@ -574,7 +574,7 @@ class RaceTest {
             play.click(back, npc(START), "transform");
 
             assertThat(play.pagesOf(back)).containsExactly("900104-notrans.htm");
-            verify(casting).strike(back, back, new SkillHolder(FROG, 1));
+            verify(casting).strike(back, back, new SkillHolder(FROG, 1), LONGEST_RACE);
         }
 
         @Test
@@ -695,7 +695,7 @@ class RaceTest {
                             .skill(shape, 1)
                             .build());
             assertThat(play.pagesOf(gameMaster)).containsExactly("admin_menu.htm");
-            verify(casting).strike(racer, racer, new SkillHolder(shape, 1));
+            verify(casting).strike(racer, racer, new SkillHolder(shape, 1), LONGEST_RACE);
             wearsTheShape(racer, shape);
             play.click(racer, npc(FINISH), "finish");
             assertThat(play.pagesOf(racer)).endsWith("900104-winner.htm");
@@ -711,7 +711,7 @@ class RaceTest {
             startTheRaceTo(0);
 
             verify(gameMaster).tell(ScriptText.RACE_SKILL_ERROR);
-            verify(casting).strike(racer, racer, new SkillHolder(FROG, 1));
+            verify(casting).strike(racer, racer, new SkillHolder(FROG, 1), LONGEST_RACE);
         }
 
         @Test
@@ -723,7 +723,7 @@ class RaceTest {
             play.click(racer, npc(START), "transform");
 
             verify(gameMaster).tell(ScriptText.RACE_ALREADY_STARTED);
-            verify(casting, times(2)).strike(racer, racer, new SkillHolder(FROG, 1));
+            verify(casting, times(2)).strike(racer, racer, new SkillHolder(FROG, 1), LONGEST_RACE);
         }
 
         @Test
