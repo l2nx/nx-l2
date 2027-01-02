@@ -168,8 +168,9 @@ and `systemctl stop` are not restarted.
 - **A file in a `custom` folder replaces the shipped one of the same id**, whole, with an `INFO` line that names both: an item,
   a skill, an NPC, an exchange, a shop. That is what the folder is for: the files of the server stay as they came. The same id
   twice within one layer stops the start. Our own files in `custom` repeat no id of the official game.
-- **The rules of the game moved the same way.** What is left in `config/Custom/*.ini` are 17 additions to the official game and
-  two settings of the community board, until it is decided which of them stay ([#17](https://github.com/l2nx/nx-l2/issues/17)).
+- **The rules of the game moved the same way.** What is left in `config/Custom/*.ini` are three additions to the official
+  game (`FreeMounts.ini`, `MerchantZeroSellPrice.ini`, `Rebirth.ini`), which go too
+  ([#17](https://github.com/l2nx/nx-l2/issues/17)). An old file of an addition that is gone stops the start and says so.
 - **How a setting is written:**
   - **Setting or data.** One rule of the server is a setting. A row for each level, rank or place of the world is data of the
     datapack, XML with a schema, read at the start only: `ResidenceFunctions.xml`, `ClanLevels.xml`.

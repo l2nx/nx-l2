@@ -14,7 +14,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -96,28 +95,17 @@ public final class MovedSettings {
         return settings;
     }
 
-    /**
-     * @param stillRead the files of which only a part has moved: they may stay, the settings that have moved may not
-     * @throws MovedFileException when an owner would believe in a setting that nobody reads
-     */
-    // TODO: stillRead goes with the last .ini file, when each file has moved as a whole.
-    public void check(Path folder, Set<String> stillRead) {
+    /** @throws MovedFileException when an owner would believe in a file that nobody reads */
+    public void check(Path folder) {
         final Map<String, List<String>> files = new TreeMap<>();
-        final Map<String, List<String>> lines = new TreeMap<>();
         settings.stream().collect(Collectors.groupingBy(Moved::file)).forEach((file, moved) -> {
             final Path path = folder.resolve(file);
-            if (!Files.exists(path)) {
-                return;
-            }
-            final Properties old = read(path);
-            if (!stillRead.contains(file)) {
-                files.put(path.toString(), changesIn(old, moved));
-            } else if (moved.stream().anyMatch(setting -> old.containsKey(setting.key()))) {
-                lines.put(path.toString(), linesIn(old, moved));
+            if (Files.exists(path)) {
+                files.put(path.toString(), changesIn(read(path), moved));
             }
         });
-        if (!files.isEmpty() || !lines.isEmpty()) {
-            throw new MovedFileException(files, lines);
+        if (!files.isEmpty()) {
+            throw new MovedFileException(files);
         }
     }
 
@@ -134,23 +122,7 @@ public final class MovedSettings {
     private static List<String> changesIn(Properties old, List<Moved> moved) {
         return moved.stream()
                 .filter(setting -> setting.isChangedIn(old) || setting.hasAnotherDefault())
-                .map(setting -> lineOf(setting, old))
+                .map(setting -> setting.isChangedIn(old) ? setting.with(setting.valueIn(old)) : setting.otherDefault())
                 .toList();
-    }
-
-    private static List<String> linesIn(Properties old, List<Moved> moved) {
-        return moved.stream()
-                .filter(setting -> old.containsKey(setting.key()))
-                .map(setting -> lineOf(setting, old))
-                .toList();
-    }
-
-    private static String lineOf(Moved setting, Properties old) {
-        if (setting.isChangedIn(old)) {
-            return setting.with(setting.valueIn(old));
-        }
-        return setting.hasAnotherDefault()
-                ? setting.otherDefault()
-                : setting.key() + ": as we shipped it, only delete the line";
     }
 }

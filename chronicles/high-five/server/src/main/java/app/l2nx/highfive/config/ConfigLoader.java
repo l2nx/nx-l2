@@ -23,24 +23,9 @@
 package app.l2nx.highfive.config;
 
 import app.l2nx.highfive.character.BirthdaySettings;
-import app.l2nx.highfive.config.custom.BankingConfig;
-import app.l2nx.highfive.config.custom.CancelReturnConfig;
-import app.l2nx.highfive.config.custom.CommunityBoardConfig;
-import app.l2nx.highfive.config.custom.DelevelManagerConfig;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.FindPvpConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
-import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
-import app.l2nx.highfive.config.custom.NoblessMasterConfig;
-import app.l2nx.highfive.config.custom.PasswordChangeConfig;
-import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
-import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
-import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
-import app.l2nx.highfive.config.custom.StartingTitleConfig;
-import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.fishing.FishingSettings;
 import java.util.List;
@@ -56,24 +41,9 @@ import org.springframework.core.env.ConfigurableEnvironment;
 public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
-            new Settings(BankingConfig.class, BankingConfig::load),
-            new Settings(CancelReturnConfig.class, CancelReturnConfig::load),
-            new Settings(CommunityBoardConfig.class, CommunityBoardConfig::load),
-            new Settings(DelevelManagerConfig.class, DelevelManagerConfig::load),
-            new Settings(FactionSystemConfig.class, FactionSystemConfig::load),
-            new Settings(FakePlayersConfig.class, FakePlayersConfig::load),
-            new Settings(FindPvpConfig.class, FindPvpConfig::load),
             new Settings(FreeMountsConfig.class, FreeMountsConfig::load),
-            new Settings(HellboundStatusConfig.class, HellboundStatusConfig::load),
             new Settings(MerchantZeroSellPriceConfig.class, MerchantZeroSellPriceConfig::load),
-            new Settings(NoblessMasterConfig.class, NoblessMasterConfig::load),
-            new Settings(PasswordChangeConfig.class, PasswordChangeConfig::load),
-            new Settings(PvpRewardItemConfig.class, PvpRewardItemConfig::load),
-            new Settings(PvpTitleColorConfig.class, PvpTitleColorConfig::load),
-            new Settings(RandomSpawnsConfig.class, RandomSpawnsConfig::load),
-            new Settings(RebirthConfig.class, RebirthConfig::load),
-            new Settings(StartingTitleConfig.class, StartingTitleConfig::load),
-            new Settings(WalkerBotProtectionConfig.class, WalkerBotProtectionConfig::load));
+            new Settings(RebirthConfig.class, RebirthConfig::load));
 
     /** Needs loaded item templates, so at start it runs after the settings, not inside {@link #init()}. */
     public static void checkItemTemplates() {

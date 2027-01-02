@@ -12,7 +12,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,7 +29,7 @@ class MovedSettingsTest {
     void check_shouldPass_whenNoOldFileIsThere() throws IOException {
         Files.writeString(folder.resolve("Other.ini"), "Port = 1");
 
-        assertThatCode(() -> settings.check(folder, Set.of())).doesNotThrowAnyException();
+        assertThatCode(() -> settings.check(folder)).doesNotThrowAnyException();
     }
 
     @Test
@@ -39,8 +38,7 @@ class MovedSettingsTest {
                 folder.resolve("Trial.ini"),
                 "# text\nPort = 8888\nOpen = TRUE \nWords = [a-z]'s\nExtra = \nSizes = 5x6\nGone = 1\n");
 
-        final MovedFileException actual =
-                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of()));
+        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
 
         assertThat(actual.getFiles().values())
                 .singleElement()
@@ -63,8 +61,7 @@ class MovedSettingsTest {
     void check_shouldReadATextOfSeveralLines(String line, String expected) throws IOException {
         Files.writeString(folder.resolve("Trial.ini"), line + "\n");
 
-        final MovedFileException actual =
-                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of()));
+        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
 
         assertThat(actual.getFiles().values())
                 .singleElement()
@@ -76,35 +73,10 @@ class MovedSettingsTest {
     void check_shouldAlsoRefuseAFileWithNothingChanged() throws IOException {
         Files.writeString(folder.resolve("Trial.ini"), "Port = 7777");
 
-        final MovedFileException actual =
-                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of()));
+        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
 
         assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
                 .contains("Trial.ini holds only the values we shipped.");
-    }
-
-    @Test
-    void check_shouldLetAFileStay_ofWhichTheMovedSettingsAreGone() throws IOException {
-        Files.writeString(folder.resolve("Trial.ini"), "Gone = 1");
-
-        assertThatCode(() -> settings.check(folder, Set.of("Trial.ini"))).doesNotThrowAnyException();
-    }
-
-    @Test
-    void check_shouldNameEveryMovedSetting_thatStillStandsInAFileThatIsReadOn() throws IOException {
-        Files.writeString(folder.resolve("Trial.ini"), "Port = 8888\nOpen = True\nGone = 1");
-
-        final MovedFileException actual =
-                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of("Trial.ini")));
-
-        assertThat(actual.getFiles()).isEmpty();
-        assertThat(actual.getLines().values())
-                .singleElement()
-                .asList()
-                .containsExactly("l2nx.trial.port: 8888", "Open: as we shipped it, only delete the line");
-        assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
-                .contains("Trial.ini is read on, but not these lines of it:")
-                .contains("    l2nx.trial.port: 8888");
     }
 
     /** Else a server would change its rules without a word to its owner. */
@@ -113,8 +85,7 @@ class MovedSettingsTest {
     void check_shouldTellThatADefaultIsAnotherOneNow(String content) throws IOException {
         Files.writeString(folder.resolve("Mind.ini"), content);
 
-        final MovedFileException actual =
-                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of()));
+        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
 
         assertThat(actual.getFiles().values())
                 .singleElement()
@@ -127,9 +98,8 @@ class MovedSettingsTest {
     void check_shouldOnlyListTheValueOfTheOwner_whenItIsNeitherDefault() throws IOException {
         Files.writeString(folder.resolve("Mind.ini"), "Most = 500");
 
-        final MovedFileException actual =
-                catchThrowableOfType(MovedFileException.class, () -> settings.check(folder, Set.of("Mind.ini")));
+        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
 
-        assertThat(actual.getLines().values()).singleElement().asList().containsExactly("l2nx.trial.most: 500");
+        assertThat(actual.getFiles().values()).singleElement().asList().containsExactly("l2nx.trial.most: 500");
     }
 }

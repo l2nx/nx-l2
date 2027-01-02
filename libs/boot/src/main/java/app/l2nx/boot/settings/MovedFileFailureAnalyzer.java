@@ -18,19 +18,9 @@ public class MovedFileFailureAnalyzer extends AbstractFailureAnalyzer<MovedFileE
         cause.getFiles()
                 .forEach((file, changes) ->
                         description.append(LINE).append(LINE).append(file).append(textOf(changes)));
-        cause.getLines()
-                .forEach((file, moved) -> description
-                        .append(LINE)
-                        .append(LINE)
-                        .append(file)
-                        .append(" is read on, but not these lines of it:")
-                        .append(LINE)
-                        .append(INDENT)
-                        .append(String.join(LINE + INDENT, moved)));
         return new FailureAnalysis(
                 description.toString(),
-                "Write the values listed into config/application.yaml, then delete the files that are read no more and the lines"
-                        + " that have moved from the others.",
+                "Write the values listed into config/application.yaml, then delete these files.",
                 cause);
     }
 

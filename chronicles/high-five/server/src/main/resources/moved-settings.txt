@@ -1255,3 +1255,20 @@ Custom/ClassBalance.ini | SkillMasteryChanceMultipliers | (one line for each cla
 Custom/ClassBalance.ini | SkillReuseMultipliers | (one line for each class under l2nx.class-balance.reuse, as "archmage: 1.1") | 
 Custom/ClassBalance.ini | ExpAmountMultipliers | (one line for each class under l2nx.class-balance.xp, as "archmage: 1.1") | 
 Custom/ClassBalance.ini | SpAmountMultipliers | (one line for each class under l2nx.class-balance.sp, as "archmage: 1.1") | 
+Custom/Banking.ini | BankingEnabled | (no setting any more, the function of BankingEnabled is gone) | False
+Custom/Banking.ini | BankingAutoConvert | (no setting any more, the function of BankingAutoConvert is gone) | False
+Custom/CancelReturn.ini | CancelReturn | (no setting any more, the function of CancelReturn is gone) | False
+Custom/CommunityBoard.ini | CommunityEnableDelevel | (no setting any more, the function of CommunityEnableDelevel is gone) | False
+Custom/DelevelManager.ini | Enabled | (no setting any more, the function of DelevelManager is gone) | False
+Custom/FactionSystem.ini | EnableFactionSystem | (no setting any more, the function of EnableFactionSystem is gone) | False
+Custom/FakePlayers.ini | EnableFakePlayers | (no setting any more, the function of EnableFakePlayers is gone) | False
+Custom/FindPvP.ini | EnableFindPvP | (no setting any more, the function of EnableFindPvP is gone) | False
+Custom/HellboundStatus.ini | HellboundStatus | (no setting any more, the function of HellboundStatus is gone) | False
+Custom/NoblessMaster.ini | Enabled | (no setting any more, the function of NoblessMaster is gone) | False
+Custom/PasswordChange.ini | AllowChangePassword | (no setting any more, the function of AllowChangePassword is gone) | False
+Custom/PvpRewardItem.ini | RewardPvpItem | (no setting any more, the function of RewardPvpItem is gone) | False
+Custom/PvpRewardItem.ini | RewardPkItem | (no setting any more, the function of RewardPkItem is gone) | False
+Custom/PvpTitleColor.ini | EnablePvPColorSystem | (no setting any more, the function of EnablePvPColorSystem is gone) | False
+Custom/RandomSpawns.ini | EnableRandomMonsterSpawns | (no setting any more, the function of EnableRandomMonsterSpawns is gone) | False
+Custom/StartingTitle.ini | EnableStartingTitle | (no setting any more, the function of EnableStartingTitle is gone) | False
+Custom/WalkerBotProtection.ini | L2WalkerProtection | (no setting any more, the function of L2WalkerProtection is gone) | False

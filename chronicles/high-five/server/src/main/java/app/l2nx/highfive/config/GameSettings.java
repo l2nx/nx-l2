@@ -105,7 +105,6 @@ import app.l2nx.highfive.vitality.VitalitySettings;
 import jakarta.validation.Validation;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -477,16 +476,12 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";
 
-    /** Files that move by parts: what is left in them is still read. */
-    // TODO: goes with the last .ini file.
-    static final Set<String> STILL_READ = Set.of("Custom/CommunityBoard.ini");
-
     // Set before the start makes its first thread; the background part of a reload asks it.
     private static ConfigurableEnvironment environment = new StandardEnvironment();
 
     @Override
     public void initialize(ConfigurableApplicationContext context) {
-        MovedSettings.read(context.getClassLoader(), MOVED).check(FOLDER, STILL_READ);
+        MovedSettings.read(context.getClassLoader(), MOVED).check(FOLDER);
         environment = context.getEnvironment();
         settings(OF_THE_START).read(environment).putInPlace().run();
         settings(RELOADABLE).read(environment).putInPlace().run();

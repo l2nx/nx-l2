@@ -22,39 +22,14 @@
  */
 package app.l2nx.highfive.config.custom;
 
-import app.l2nx.highfive.config.ConfigReader;
+// TODO: goes with what is left of the fake players, which these constants keep off.
+public final class FakePlayersConfig {
+    public static final boolean FAKE_PLAYER_AUTO_ATTACKABLE = false;
+    public static final boolean FAKE_PLAYER_AGGRO_MONSTERS = false;
+    public static final boolean FAKE_PLAYER_AGGRO_PLAYERS = false;
+    public static final boolean FAKE_PLAYER_AGGRO_FPC = false;
+    public static final boolean FAKE_PLAYER_CAN_DROP_ITEMS = false;
+    public static final boolean FAKE_PLAYER_CAN_PICKUP = false;
 
-/**
- * This class loads all the custom fake player related configurations.
- * @author Mobius
- */
-public class FakePlayersConfig {
-    // File
-    private static final String FAKE_PLAYERS_CONFIG_FILE = "./config/Custom/FakePlayers.ini";
-
-    // Constants
-    public static boolean FAKE_PLAYERS_ENABLED;
-    public static boolean FAKE_PLAYER_USE_SHOTS;
-    public static boolean FAKE_PLAYER_KILL_PVP;
-    public static boolean FAKE_PLAYER_KILL_KARMA;
-    public static boolean FAKE_PLAYER_AUTO_ATTACKABLE;
-    public static boolean FAKE_PLAYER_AGGRO_MONSTERS;
-    public static boolean FAKE_PLAYER_AGGRO_PLAYERS;
-    public static boolean FAKE_PLAYER_AGGRO_FPC;
-    public static boolean FAKE_PLAYER_CAN_DROP_ITEMS;
-    public static boolean FAKE_PLAYER_CAN_PICKUP;
-
-    public static void load() {
-        final ConfigReader config = new ConfigReader(FAKE_PLAYERS_CONFIG_FILE);
-        FAKE_PLAYERS_ENABLED = config.getBoolean("EnableFakePlayers", false);
-        FAKE_PLAYER_USE_SHOTS = config.getBoolean("FakePlayerUseShots", false);
-        FAKE_PLAYER_KILL_PVP = config.getBoolean("FakePlayerKillsRewardPvP", false);
-        FAKE_PLAYER_KILL_KARMA = config.getBoolean("FakePlayerUnflaggedKillsKarma", false);
-        FAKE_PLAYER_AUTO_ATTACKABLE = config.getBoolean("FakePlayerAutoAttackable", false);
-        FAKE_PLAYER_AGGRO_MONSTERS = config.getBoolean("FakePlayerAggroMonsters", false);
-        FAKE_PLAYER_AGGRO_PLAYERS = config.getBoolean("FakePlayerAggroPlayers", false);
-        FAKE_PLAYER_AGGRO_FPC = config.getBoolean("FakePlayerAggroFPC", false);
-        FAKE_PLAYER_CAN_DROP_ITEMS = config.getBoolean("FakePlayerCanDropItems", false);
-        FAKE_PLAYER_CAN_PICKUP = config.getBoolean("FakePlayerCanPickup", false);
-    }
+    private FakePlayersConfig() {}
 }

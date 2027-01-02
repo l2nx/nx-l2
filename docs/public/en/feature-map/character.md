@@ -24,7 +24,7 @@ starting title · race ban (custom) · name-availability pre-check (Ess).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/CreateCharacterHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialEquipmentData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/StartingTitleConfig.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/CreateCharacterHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialEquipmentData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/CharacterCreate.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/CharacterCreate.java` (race/class locks ~:193–325), `mobius-ess:java/org/l2jmobius/gameserver/config/custom/AllowedPlayerRacesConfig.java`
 
@@ -37,7 +37,7 @@ Packets
 | Essence   | `NewCharacter` `13`, `CharacterCreate` `0C`, `RequestCharacterNameCreatable` `D0:AA` | `NewCharacterSuccess` `0D`, `CharCreateOk` `0F`, `CharCreateFail` `10`, `CharSelectionInfo` `09`, `ExIsCharNameCreatable` `FE:010C` |
 
 Notes: `InitialEquipmentData` is identical in all three Mobius trees; the difference is race/class rules and data.
-Starting location / title / allowed races are Mobius customs present in all three.
+Starting location / title / allowed races are Mobius customs present in all three. nx-l2 dropped the starting title.
 
 Known fixes: `l2j-server@fc23f7b5` (2009-04-21, exploit-dupe) — Exploit fix (different characters with same name); `l2j-server@e839c613` (2006-11-01, crash-npe) — Fix for server crash when injecting invalid classID on character create; `mobius@deaefac8` (2018-04-05, crash-npe) — Fixed character creation hang the client.
 
@@ -505,7 +505,7 @@ Sub-features: set own title · clan-given title · title colour custom.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/ChangeTitleHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PvpTitleColorConfig.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/ChangeTitleHandler.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveNickName.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveNickName.java`
 
@@ -517,7 +517,7 @@ Packets
 | High Five | `RequestGiveNickName` `0B` | `UserInfo` `32`, `CharInfo` `31`        |
 | Essence   | `RequestGiveNickName` `0B` | `UserInfo` `32`, `ExCharInfo` `FE:0255` |
 
-Notes: —
+Notes: nx-l2 dropped the title colours by PvP count.
 
 Known fixes: `l2j-server@1c130bcf` (2013-09-24, crash-npe) — BETA: `RequestGiveNickName` packet fixes.
 
