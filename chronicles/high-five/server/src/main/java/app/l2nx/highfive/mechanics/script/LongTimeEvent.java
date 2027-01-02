@@ -39,8 +39,12 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.EventDropManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.announce.EventAnnouncement;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.InTurns;
+import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
 import java.io.File;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -74,8 +78,8 @@ public class LongTimeEvent extends Script {
     protected Date dropStartDate = null;
     protected Date dropEndDate = null;
 
-    @Getter
-    protected boolean eventPeriod = false;
+    /** As it runs now; {@code null} outside of its period. */
+    private Life eventPeriod;
 
     protected String onEnterMsg = "";
     protected String endMsg = "";
@@ -109,6 +113,23 @@ public class LongTimeEvent extends Script {
     public LongTimeEvent(String name) {
         super(name);
         loadConfig();
+    }
+
+    /** The event has begun, and its drops are on. */
+    public record Begun(LongTimeEvent event) implements WorldFact {}
+
+    public boolean isEventPeriod() {
+        return eventPeriod != null;
+    }
+
+    /** Of the event as it runs now; outside of its period one that is over. */
+    public Life getLife() {
+        if (eventPeriod != null) {
+            return eventPeriod;
+        }
+        final Life over = Lives.begin();
+        Lives.end(over);
+        return over;
     }
 
     @Override
@@ -294,7 +315,7 @@ public class LongTimeEvent extends Script {
     }
 
     protected void startEvent() {
-        eventPeriod = true;
+        eventPeriod = Lives.begin();
 
         if ((dropStartDate != null)
                 && (dropEndDate != null)
@@ -316,6 +337,8 @@ public class LongTimeEvent extends Script {
 
         final Long millisToEventEnd = endDate.getTime() - ClockBridge.wallMillis();
         WorldPartition.loop().schedule(new ScheduleEnd(), millisToEventEnd, TimeUnit.MILLISECONDS);
+
+        DomainEvents.publish(new Begun(this));
     }
 
     protected void spawnNpcs() {
@@ -350,7 +373,8 @@ public class LongTimeEvent extends Script {
     }
 
     protected void stopEvent() {
-        eventPeriod = false;
+        Lives.end(eventPeriod);
+        eventPeriod = null;
 
         EventDropManager.getInstance().removeDrops(this);
 

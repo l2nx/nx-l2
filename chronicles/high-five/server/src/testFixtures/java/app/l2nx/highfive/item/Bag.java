@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 public final class Bag extends Items {
     private final Map<Integer, Long> counts = new TreeMap<>();
     private final Map<Integer, Double> chances = new TreeMap<>();
+    private final Map<Integer, Integer> enchantLevels = new TreeMap<>();
     private final List<Integer> used = new ArrayList<>();
 
     public Bag with(int itemId, long count) {
@@ -36,6 +37,11 @@ public final class Bag extends Items {
     /** The chance the script gave the item with its last collect; {@code null} when it has collected none. */
     public Double chanceOf(int itemId) {
         return chances.get(itemId);
+    }
+
+    /** The level on the last one of this kind the script gave enchanted; {@code null} without one. */
+    public Integer enchantLevelOf(int itemId) {
+        return enchantLevels.get(itemId);
     }
 
     /** The items the script has used, in this order. */
@@ -62,6 +68,12 @@ public final class Bag extends Items {
     public Item give(Player player, int itemId, long count) {
         with(itemId, count);
         return mock(Item.class);
+    }
+
+    @Override
+    public Item giveEnchanted(Player player, int itemId, int enchantLevel) {
+        enchantLevels.put(itemId, enchantLevel);
+        return give(player, itemId, 1);
     }
 
     @Override

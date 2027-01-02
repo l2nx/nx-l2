@@ -154,6 +154,25 @@ class ItemsTest {
         }
 
         @Test
+        void giveEnchanted_shouldGiveOneWithTheLevel() {
+            WorldLoopExtension.runInPass(() -> {
+                final Item given = items.giveEnchanted(player, RING_ID, 7);
+
+                assertThat(given).isSameAs(inventory.getItemByItemId(RING_ID));
+                assertThat(given.getEnchantLevel()).isEqualTo(7);
+                assertThat(items.count(player, RING_ID)).isEqualTo(1);
+            });
+
+            verify(port).emit(MessageShown.of(MessageKey.ITEM_EARNED, new MessageParam.ItemTemplate(RING_ID)));
+        }
+
+        @Test
+        void giveEnchanted_shouldGiveNothing_whenThereIsNoSuchItem() {
+            assertThat(WorldLoopExtension.<Item>callInPass(() -> items.giveEnchanted(player, UNKNOWN_ID, 7)))
+                    .isNull();
+        }
+
+        @Test
         void give_shouldDoNothing_whenThereIsNothingToGive() {
             assertThat(WorldLoopExtension.<Item>callInPass(() -> items.give(player, RING_ID, 0)))
                     .isNull();

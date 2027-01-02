@@ -136,6 +136,20 @@ public class Items {
     }
 
     /**
+     * One with this enchant level on it.
+     *
+     * @return the item, {@code null} when nothing was given
+     */
+    public Item giveEnchanted(Player player, int itemId, int enchantLevel) {
+        final Item item = give(player, itemId, 1);
+        if (item != null) {
+            // The player sees the bag at the end of the pass.
+            item.setEnchantLevel(enchantLevel);
+        }
+        return item;
+    }
+
+    /**
      * What a monster drops for a quest: of a quest item as many as its rate makes of the count.
      *
      * @return the item it went into, {@code null} when nothing was given

@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.script;
 
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
@@ -17,6 +18,10 @@ import org.springframework.stereotype.Component;
 public class Messages {
     public void show(Player player, MessageKey key, MessageParam... params) {
         player.getPort().emit(MessageShown.of(key, params));
+    }
+
+    public void showToEverybody(MessageKey key, MessageParam... params) {
+        World.broadcastToAllOnlinePlayers(MessageShown.of(key, params));
     }
 
     /** @param what an item, a skill or a text of the player's own language */
