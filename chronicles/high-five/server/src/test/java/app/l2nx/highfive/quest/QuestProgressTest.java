@@ -476,9 +476,10 @@ class QuestProgressTest {
         @ParameterizedTest(name = "{0} later")
         @CsvSource({
             "PT0S, 2026-01-06T06:30:00Z",
-            "PT16H, 2026-01-06T06:30:00Z",
-            // The hour alone decides.
-            "PT18H15M, 2026-01-07T06:30:00Z"
+            "PT16H20S, 2026-01-06T06:30:00Z",
+            "PT18H15M, 2026-01-06T06:30:00Z",
+            "PT18H29M59S, 2026-01-06T06:30:00Z",
+            "PT18H30M, 2026-01-07T06:30:00Z"
         })
         void finish_shouldStoreWhenTheQuestMayBeginAgain(Duration later, Instant expected) {
             play.startQuest(player, DAILY, 2);

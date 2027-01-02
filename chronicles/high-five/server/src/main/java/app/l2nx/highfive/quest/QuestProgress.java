@@ -29,8 +29,9 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.model.QuestState;
 import app.l2nx.highfive.quest.view.QuestMarked;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -50,8 +51,7 @@ public final class QuestProgress {
     private static final String ACCEPTED = "ItemSound.quest_accept";
     private static final String NEXT_STEP = "ItemSound.quest_middle";
     private static final String FINISHED = "ItemSound.quest_finish";
-    private static final int RESET_HOUR = 6;
-    private static final int RESET_MINUTES = 30;
+    private static final LocalTime DAY_BEGINS = LocalTime.of(6, 30);
     private static final int SOME_SKIPPED = 0x80000001;
     private static final int LAST_STEP_OF_THE_MASK = 31;
 
@@ -204,14 +204,10 @@ public final class QuestProgress {
     }
 
     private void closeUntilTheNextDay() {
-        final Calendar again = ClockBridge.calendar();
-        if (again.get(Calendar.HOUR_OF_DAY) >= RESET_HOUR) {
-            again.add(Calendar.DATE, 1);
-        }
-
-        again.set(Calendar.HOUR_OF_DAY, RESET_HOUR);
-        again.set(Calendar.MINUTE, RESET_MINUTES);
-        write(BEGINS_AGAIN, String.valueOf(again.getTimeInMillis()));
+        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
+        final ZonedDateTime today = now.with(DAY_BEGINS);
+        final ZonedDateTime next = now.isBefore(today) ? today : today.plusDays(1);
+        write(BEGINS_AGAIN, String.valueOf(next.toInstant().toEpochMilli()));
     }
 
     /** Takes the quest items away and forgets the quest: the player may begin it again at once. */
