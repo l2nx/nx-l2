@@ -4,12 +4,7 @@
  */
 package app.l2nx.highfive.quest;
 
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
-
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.quest.model.QuestStates;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import java.util.List;
@@ -26,32 +21,36 @@ public final class QuestPlay {
     private QuestPlay() {}
 
     /** As if the character had just entered the game with these rows. What the player had before is gone. */
-    public static void openLog(Player mock, List<CharacterQuestVariable> rows) {
-        when(mock.getQuestState(anyString())).thenAnswer(call -> QuestLog.stateOf(mock, call.<String>getArgument(0)));
-        QuestStates.KEY.attach(mock, new QuestStates(rows));
-        QuestLog.open(mock);
+    public static void openLog(Player player, List<CharacterQuestVariable> rows) {
+        QuestStates.KEY.attach(player, new QuestStates(rows));
+        QuestLog.open(player);
     }
 
     /** As if the player had come to this step. What they had of the quest before is gone. */
     public static void startAt(Player player, String quest, int step) {
-        final QuestState state = new QuestState(Quests.current().require(quest), player, State.CREATED);
-        state.setState(State.STARTED);
-        state.setCond(step);
+        final QuestProgress progress = anew(player, quest);
+        progress.enter(QuestStage.STARTED, true);
+        progress.advanceQuietlyTo(step);
     }
 
     /** As if the player had completed it for good, long ago. */
     public static void complete(Player player, String quest) {
-        new QuestState(Quests.current().require(quest), player, State.CREATED).setState(State.COMPLETED);
+        anew(player, quest).enter(QuestStage.COMPLETED, true);
+    }
+
+    private static QuestProgress anew(Player player, String quest) {
+        QuestLog.anew(player, Quests.current().require(quest));
+        return Quests.current().byName(player, quest);
     }
 
     /** 0 for a quest that is completed; only of one the player has. */
     public static int stepOf(Player player, String quest) {
-        return QuestLog.stateOf(player, quest).getCond();
+        return Quests.current().byName(player, quest).step();
     }
 
     /** A value that is no number, or that no script writes; only of a quest the player has. */
     public static void write(Player player, String quest, String name, String value) {
-        QuestLog.stateOf(player, quest).set(name, value);
+        Quests.current().byName(player, quest).write(name, value);
     }
 
     /** What the end of the quest takes from the player. */

@@ -5,8 +5,7 @@
 package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.quest.model.QuestState;
 import app.l2nx.highfive.quest.view.QuestMarked;
 
 /**
@@ -28,10 +27,9 @@ public final class QuestEdits {
      * @param questId of a quest there is, see {@link #nameOf}
      */
     public static void begin(Player player, int questId) {
-        final QuestState state = anew(player, questId);
-        state.setState(State.STARTED);
-        state.setCond(1);
-        show(player, state);
+        final QuestProgress progress = anew(player, questId);
+        progress.startUnasked();
+        show(player, questId, progress.step());
     }
 
     /**
@@ -40,7 +38,8 @@ public final class QuestEdits {
      * @param questId of a quest there is, see {@link #nameOf}
      */
     public static void open(Player player, int questId) {
-        show(player, anew(player, questId));
+        anew(player, questId);
+        show(player, questId, 0);
     }
 
     /**
@@ -51,7 +50,7 @@ public final class QuestEdits {
     public static void end(Player player, String quest, boolean forgets) {
         final QuestState state = QuestLog.stateOf(player, quest);
         if (state != null) {
-            state.exitQuest(forgets);
+            new QuestProgress(state.getQuest(), player).end(forgets);
         }
     }
 
@@ -59,55 +58,49 @@ public final class QuestEdits {
     public static void delete(Player player, String quest) {
         final QuestState state = QuestLog.stateOf(player, quest);
         if (state != null) {
-            state.exitQuest(true);
+            new QuestProgress(state.getQuest(), player).drop();
             QuestLog.remove(player, quest);
-            show(player, state);
+            show(player, state.getQuest().getId(), 0);
         }
     }
 
     public static void write(Player player, String quest, String name, String value) {
         final QuestState state = QuestLog.stateOf(player, quest);
         if (state != null) {
-            state.set(name, value);
-            show(player, state);
+            final QuestProgress progress = new QuestProgress(state.getQuest(), player);
+            progress.write(name, value);
+            show(player, state.getQuest().getId(), progress.step());
         }
     }
 
     public static void erase(Player player, String quest, String name) {
         final QuestState state = QuestLog.stateOf(player, quest);
         if (state != null) {
-            state.unset(name);
-            show(player, state);
+            state.getValues().remove(name);
+            show(player, state.getQuest().getId(), new QuestProgress(state.getQuest(), player).step());
         }
     }
 
     /** @return {@code null} for a quest the player does not have */
     public static QuestStage stageOf(Player player, String quest) {
         final QuestState state = QuestLog.stateOf(player, quest);
-        if (state == null) {
-            return null;
-        }
-        if (state.isStarted()) {
-            return QuestStage.STARTED;
-        }
-        return state.isCompleted() ? QuestStage.COMPLETED : QuestStage.CREATED;
+        return state == null ? null : state.getStage();
     }
 
     /** @return {@code null} when the player does not have the quest, or the quest no such value */
     public static String valueOf(Player player, String quest, String name) {
         final QuestState state = QuestLog.stateOf(player, quest);
-        return state == null ? null : state.get(name);
+        return state == null ? null : state.getValues().get(name);
     }
 
-    private static QuestState anew(Player player, int questId) {
-        return new QuestState(Quests.current().find(questId), player, State.CREATED);
+    private static QuestProgress anew(Player player, int questId) {
+        final Quest quest = Quests.current().find(questId);
+        QuestLog.anew(player, quest);
+        return new QuestProgress(quest, player);
     }
 
-    private static void show(Player player, QuestState changed) {
+    private static void show(Player player, int questId, int step) {
         QuestLog.show(player);
-        player.tell(QuestMarked.builder()
-                .questId(changed.getQuest().getId())
-                .step(changed.getCond())
-                .build());
+        player.tell(QuestMarked.builder().questId(questId).step(step).build());
     }
 }

@@ -198,7 +198,6 @@ class Q00143_FallenAngelRequestOfDuskTest {
     }
 
     private boolean isCompleted() {
-        return WorldLoopExtension.callInPass(
-                () -> QuestLog.stateOf(player, NAME).isCompleted());
+        return WorldLoopExtension.callInPass(() -> QuestLog.isCompleted(player, NAME));
     }
 }

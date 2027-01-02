@@ -23,7 +23,7 @@ Sub-features: quest states · cond / memo-state · quest timers · quest items a
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/quest/{Quest.java,Quests.java,QuestRegistration.java,QuestProgress.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/{QuestState.java,State.java,QuestType.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/script/Timers.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/quest/{Quest.java,Quests.java,QuestRegistration.java,QuestProgress.java,QuestStage.java,model/QuestState.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/script/Timers.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/script/Quest.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/script/timers/TimerHolder.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/script/{Quest.java,QuestState.java,QuestCondition.java,QuestDialogType.java}`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/script/timers/TimerHolder.java`
 
@@ -35,7 +35,7 @@ Packets
 | High Five | `REQUEST_QUEST_LIST` `62`, `REQUEST_QUEST_ABORT` `63` | `QUEST_LIST` `86`, `EX_QUEST_ITEM_LIST` `FE:C6`, `EX_QUEST_NPC_LOG_LIST` `FE:C5`, `EX_NPC_QUEST_HTML_MESSAGE` `FE:8D`, `GM_VIEW_QUEST_INFO` `99`, `EX_SHOW_QUEST_MARK` `FE:21`, `EX_SHOW_QUEST_INFO` `FE:20` |
 | Essence   | `REQUEST_QUEST_LIST` `62`, `REQUEST_QUEST_ABORT` `63` | `QUEST_LIST` `86`, `EX_QUEST_ITEM_LIST` `FE:C8`, `EX_QUEST_NPC_LOG_LIST` `FE:C7`, `EX_NPC_QUEST_HTML_MESSAGE` `FE:8E`, `GM_VIEW_QUEST_INFO` `99`, `EX_SHOW_QUEST_MARK` `FE:21`, `EX_SHOW_QUEST_INFO` `FE:20` |
 
-Notes: in nx-l2 a quest is a `Script`, which defines it through `Quests` and hears of talks, links and kills through `QuestRegistration`; `Quest` holds only its number, name, title and items, whether it is daily and whether the player may give it up; `Quests` keeps them all; timers are those of every script (`Timers`). Mobius IL `Quest.java` (5.6k lines) is larger than the HF one (5.3k) and Essence (6.5k); the three are one lineage, so equal logic does not prove IL behaviour — aCis and L2jFrozen keep a separate, smaller quest class per family.
+Notes: in nx-l2 a quest is a `Script`, which defines it through `Quests` and hears of talks, links and kills through `QuestRegistration`; `Quest` holds only its number, name, title and items, whether it is daily and whether the player may give it up; `Quests` keeps them all; `QuestState` is how far one player is, plain data that `QuestProgress` asks and changes; timers are those of every script (`Timers`). Mobius IL `Quest.java` (5.6k lines) is larger than the HF one (5.3k) and Essence (6.5k); the three are one lineage, so equal logic does not prove IL behaviour — aCis and L2jFrozen keep a separate, smaller quest class per family.
 
 Known fixes: `l2jfrozen@089b038c33` (2011-04-02, exploit-dupe) — Quest State fix, Exploit (cast over sell action) maybe fixed, Multisell distance fixed; `l2j-server@f9fceeca5d` (2010-01-07, crash-npe) — Fix for //reload quests NPE, same as before. No, its not recommended to use on live!; `sunrise@3629062547` (2016-05-29, crash-npe) — Fixed some null points cause of python quests
 

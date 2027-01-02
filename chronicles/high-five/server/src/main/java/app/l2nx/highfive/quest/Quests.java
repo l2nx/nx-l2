@@ -30,9 +30,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.Premiums;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -172,11 +169,13 @@ public class Quests implements QuestsDone {
      */
     public void complete(Player player, Class<?> quest) {
         WorldPartition.assertOwner();
-        final QuestState state = QuestLog.stateOrNew(player, require(quest.getSimpleName()));
-        if (!state.isCompleted()) {
+        final Quest done = require(quest.getSimpleName());
+        QuestLog.stateOrNew(player, done);
+        final QuestProgress progress = new QuestProgress(done, player);
+        if (!progress.isCompleted()) {
             // Only a started quest can end.
-            state.setState(State.STARTED);
-            state.exitQuest(QuestType.ONE_TIME);
+            progress.enter(QuestStage.STARTED, true);
+            progress.end(false);
         }
     }
 

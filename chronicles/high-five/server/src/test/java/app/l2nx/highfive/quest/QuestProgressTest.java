@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -49,6 +50,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -218,6 +220,22 @@ class QuestProgressTest {
         assertThat(told).doesNotHaveAnyElementsOfTypes(SoundPlayed.class);
     }
 
+    @Test
+    void complete_shouldTellTheLogOfTheBeginAndOfTheEnd_orOfTheEndAlone() {
+        assertThat(toldBy(() -> quests.complete(player, Errand.class))).containsExactly(logAt(0), emptyLog());
+
+        play.startQuest(player, ERRAND, 3);
+
+        assertThat(toldBy(() -> quests.complete(player, Errand.class))).containsExactly(emptyLog());
+    }
+
+    @Test
+    void complete_shouldLeaveADailyQuestDoneForGood() {
+        WorldLoopExtension.runInPass(() -> quests.complete(player, DailyErrand.class));
+
+        assertThat(stored()).isEqualTo(Map.of("<state>", "Completed"));
+    }
+
     @Nested
     class Begin {
         static Stream<Arguments> ways() {
@@ -241,6 +259,39 @@ class QuestProgressTest {
             assertThat(told).isEqualTo(expected);
             assertThat(stored()).isEqualTo(Map.of("<state>", "Started", "cond", "1"));
         }
+
+        static Stream<Arguments> waysOnceMore() {
+            return Stream.of(
+                    Arguments.of(
+                            "start",
+                            (Consumer<QuestProgress>) QuestProgress::start,
+                            List.of(emptyLog(), emptyLog(), markedAt(1), logAt(1), ACCEPTED)),
+                    Arguments.of(
+                            "startUnasked",
+                            (Consumer<QuestProgress>) QuestProgress::startUnasked,
+                            List.of(logAt(0), logAt(1), markedAt(1))));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("waysOnceMore")
+        void begin_shouldBeginOnceMore_whenTheQuestIsDone(
+                String way, Consumer<QuestProgress> begin, List<ViewEvent> expected) {
+            play.finishQuest(player, ERRAND);
+
+            final List<ViewEvent> told = toldBy(() -> begin.accept(errand()));
+
+            assertThat(told).isEqualTo(expected);
+            assertThat(stored()).isEqualTo(Map.of("<state>", "Started", "cond", "1"));
+        }
+
+        @Test
+        void start_shouldDoNothing_forAStartedQuest() {
+            play.startQuest(player, ERRAND, 1);
+            WorldLoopExtension.runInPass(() -> errand().advanceQuietlyTo(2));
+
+            assertThat(toldBy(() -> errand().start())).isEmpty();
+            assertThat(stored()).isEqualTo(Map.of("<state>", "Started", "cond", "2"));
+        }
     }
 
     @Nested
@@ -254,7 +305,20 @@ class QuestProgressTest {
             assertThat(toldBy(() -> errand().advanceTo(3))).as("the same step").containsExactly(NEXT_STEP);
         }
 
-        /** The highest bit says that a step was skipped. Steps 1 and 2 never come with a mask. */
+        @Test
+        void advance_shouldDoNothing_whenTheQuestIsDone() {
+            play.finishQuest(player, ERRAND);
+
+            final List<ViewEvent> told = toldBy(() -> {
+                errand().advanceTo(2);
+                errand().advanceQuietlyTo(3);
+            });
+
+            assertThat(told).isEmpty();
+            assertThat(stored()).isEqualTo(Map.of("<state>", "Completed"));
+        }
+
+        /** The highest bit says that a step was skipped. Steps 1 and 2 never come with a mask, unless step 1 was skipped. */
         @ParameterizedTest(name = "{0}")
         @CsvSource({
             "a step after the other, 1 2 3 4, 0",
@@ -262,7 +326,11 @@ class QuestProgressTest {
             "then comes the next, 1 4 5, 0x80000019",
             "then it goes back, 1 4 5 4, 0x80000009",
             "it goes back before the skipped one, 1 2 3 4 6 4, 0",
-            "it goes back to the second, 1 4 2, 0"
+            "it goes back to the second, 1 4 2, 0",
+            "it goes back to a skipped one, 1 4 5 3, 0x80000001",
+            "the first is skipped, 2 3, 0x80000007",
+            "a step the mask has no bit for, 1 4 31 32, 0",
+            "such a step skips some, 1 4 40, 0x8000008F"
         })
         void advance_shouldKeepWhichStepsWereDone(String course, String steps, String expectedMask) {
             final int mask = Long.decode(expectedMask).intValue();
@@ -322,6 +390,57 @@ class QuestProgressTest {
         }
 
         @Test
+        void end_shouldTakeTheItems_beforeTheClientIsTold() {
+            play.startQuest(player, ERRAND, 4);
+            clearInvocations(player);
+
+            WorldLoopExtension.runInPass(() -> errand().finish());
+
+            final InOrder order = inOrder(player, player.getInventory());
+            order.verify(player.getInventory()).planTake(eq(PELT), eq(-1L), eq(true), any());
+            order.verify(player).tell(emptyLog());
+        }
+
+        static Stream<Arguments> waysOnceMore() {
+            return Stream.of(
+                    Arguments.of("finish", (Consumer<QuestProgress>) QuestProgress::finish, List.of(FINISHED)),
+                    Arguments.of("finishQuietly", (Consumer<QuestProgress>) QuestProgress::finishQuietly, List.of()),
+                    Arguments.of(
+                            "finishRepeatable",
+                            (Consumer<QuestProgress>) QuestProgress::finishRepeatable,
+                            List.of(FINISHED)),
+                    Arguments.of("drop", (Consumer<QuestProgress>) QuestProgress::drop, List.of()));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("waysOnceMore")
+        void end_shouldPlayItsSoundAlone_whenTheQuestIsDone(
+                String way, Consumer<QuestProgress> end, List<ViewEvent> expected) {
+            play.finishQuest(player, ERRAND);
+
+            final List<ViewEvent> told = toldBy(() -> end.accept(errand()));
+
+            assertThat(told).isEqualTo(expected);
+            assertThat(stored()).isEqualTo(COMPLETED);
+            verifyThePeltsWent(0);
+        }
+
+        @ParameterizedTest(name = "forgotten: {0}")
+        @ValueSource(booleans = {true, false})
+        void mayBegin_shouldHoldAfterTheEnd_whenTheQuestIsForgotten(boolean forgotten) {
+            play.startQuest(player, ERRAND, 1);
+            WorldLoopExtension.runInPass(() -> {
+                if (forgotten) {
+                    errand().finishRepeatable();
+                } else {
+                    errand().finish();
+                }
+
+                assertThat(errand().mayBegin()).isEqualTo(forgotten);
+            });
+        }
+
+        @Test
         void finish_shouldLeaveNoStep_whenTheQuestStaysCompleted() {
             play.startQuest(player, ERRAND, 3);
 
@@ -368,6 +487,22 @@ class QuestProgressTest {
             WorldLoopExtension.runInPass(() -> daily().finish());
 
             assertThat(stored()).isEqualTo(Map.of("<state>", "Completed", "restartTime", "" + expected.toEpochMilli()));
+        }
+
+        @Test
+        void finish_shouldCountTheDayAnew_whenTheQuestIsDone() {
+            play.startQuest(player, DAILY, 2);
+            WorldLoopExtension.runInPass(() -> daily().finish());
+            play.pass(Duration.ofDays(1));
+
+            WorldLoopExtension.runInPass(() -> daily().finish());
+
+            assertThat(stored())
+                    .isEqualTo(Map.of(
+                            "<state>",
+                            "Completed",
+                            "restartTime",
+                            "" + Instant.parse("2026-01-07T06:30:00Z").toEpochMilli()));
         }
 
         @Test

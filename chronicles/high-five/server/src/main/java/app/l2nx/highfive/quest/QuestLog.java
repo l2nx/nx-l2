@@ -27,10 +27,9 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
+import app.l2nx.highfive.quest.model.QuestState;
 import app.l2nx.highfive.quest.model.QuestStates;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import app.l2nx.highfive.quest.repository.QuestTable;
@@ -53,14 +52,14 @@ public class QuestLog implements PlayerLifecycle {
     private final QuestTable table;
 
     /** @return {@code null} for a quest the character never started */
-    public static QuestState stateOf(Player player, String quest) {
+    static QuestState stateOf(Player player, String quest) {
         final QuestStates states = QuestStates.KEY.get(player);
         return states == null ? null : states.getByQuest().get(quest);
     }
 
     static QuestState stateOrNew(Player player, Quest quest) {
         final QuestState state = stateOf(player, quest.getName());
-        return state == null ? new QuestState(quest, player, State.CREATED) : state;
+        return state == null ? anew(player, quest) : state;
     }
 
     public static boolean has(Player player, String quest) {
@@ -69,7 +68,7 @@ public class QuestLog implements PlayerLifecycle {
 
     public static boolean isCompleted(Player player, String quest) {
         final QuestState state = stateOf(player, quest);
-        return (state != null) && state.isCompleted();
+        return (state != null) && (state.getStage() == QuestStage.COMPLETED);
     }
 
     public static int countStarted(Player player) {
@@ -79,7 +78,7 @@ public class QuestLog implements PlayerLifecycle {
     /** What the quest window of the client lists: started quests. */
     public static List<Quest> startedBy(Player player) {
         return QuestStates.KEY.require(player).getByQuest().values().stream()
-                .filter(QuestState::isStarted)
+                .filter(QuestLog::isStarted)
                 .map(QuestState::getQuest)
                 .toList();
     }
@@ -92,11 +91,12 @@ public class QuestLog implements PlayerLifecycle {
     public static List<QuestLogShown.Entry> entriesOf(Player player) {
         final List<QuestLogShown.Entry> quests = new ArrayList<>();
         for (QuestState state : QuestStates.KEY.require(player).getByQuest().values()) {
-            if (state.isStarted()) {
+            if (isStarted(state)) {
+                final QuestProgress progress = new QuestProgress(state.getQuest(), player);
                 quests.add(QuestLogShown.Entry.builder()
                         .questId(state.getQuest().getId())
-                        .step(state.getCond())
-                        .stepsDoneMask(state.getStepsDoneMask())
+                        .step(progress.step())
+                        .stepsDoneMask(progress.get(QuestProgress.STEPS_DONE))
                         .build());
             }
         }
@@ -107,13 +107,13 @@ public class QuestLog implements PlayerLifecycle {
     public static void abandon(Player player, int questId) {
         final Quest quest = Quests.current().find(questId);
         final QuestState state = quest == null ? null : stateOf(player, quest.getName());
-        if ((state == null) || !state.isStarted()) {
+        if ((state == null) || !isStarted(state)) {
             RefusalLog.write(player, ImpossibleRequest.ABANDON_QUEST, "the quest " + questId);
             return;
         }
 
         if (quest.isAbandonable()) {
-            state.exitQuest(true);
+            new QuestProgress(quest, player).drop();
         }
         show(player);
     }
@@ -122,16 +122,18 @@ public class QuestLog implements PlayerLifecycle {
     public static void drop(Player player, String quest) {
         final QuestState state = stateOf(player, quest);
         if (state != null) {
-            state.exitQuest(true);
+            new QuestProgress(state.getQuest(), player).drop();
         }
     }
 
     /** Replaces the state the character had in this quest. */
-    public static void add(Player player, QuestState state) {
-        QuestStates.KEY.require(player).getByQuest().put(state.getQuestName(), state);
+    static QuestState anew(Player player, Quest quest) {
+        final QuestState state = new QuestState(quest);
+        QuestStates.KEY.require(player).getByQuest().put(quest.getName(), state);
+        return state;
     }
 
-    public static void remove(Player player, String quest) {
+    static void remove(Player player, String quest) {
         QuestStates.KEY.require(player).getByQuest().remove(quest);
     }
 
@@ -172,7 +174,9 @@ public class QuestLog implements PlayerLifecycle {
         stored.stream().filter(QuestLog::isState).forEach(row -> {
             final Quest quest = quests.find(row.id().questName());
             if (quest != null) {
-                new QuestState(quest, player, State.getStateId(row.content())).markSaved();
+                final QuestState state = anew(player, quest);
+                state.setStage(QuestStage.ofStored(row.content()));
+                state.setStoredStage(state.getStage());
             } else if (GameSettings.QUEST.get().forgetsUnknown()) {
                 dropped.add(row.id().questName());
             } else {
@@ -182,7 +186,7 @@ public class QuestLog implements PlayerLifecycle {
         stored.stream().filter(row -> !isState(row)).forEach(row -> {
             final Quest quest = quests.find(row.id().questName());
             if (quest != null) {
-                stateOrNew(player, quest).setInternal(row.id().name(), row.content());
+                stateOrNew(player, quest).getValues().put(row.id().name(), row.content() == null ? "" : row.content());
             } else if (!dropped.contains(row.id().questName())) {
                 unknown.add(row);
             }
@@ -192,6 +196,10 @@ public class QuestLog implements PlayerLifecycle {
         }
         states.setRowsWithoutState(List.copyOf(unknown));
         states.setOpen(true);
+    }
+
+    private static boolean isStarted(QuestState state) {
+        return state.getStage() == QuestStage.STARTED;
     }
 
     private static boolean isState(CharacterQuestVariable row) {

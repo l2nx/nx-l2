@@ -24,7 +24,6 @@
 package app.l2nx.highfive.quest.model;
 
 import app.l2nx.highfive.entity.ComponentKey;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +32,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 /** How far a character is in its quests, by quest name. */
-// TODO: hold the progress itself once no script reads a QuestState (#384).
 @Getter
 public final class QuestStates {
     public static final ComponentKey<QuestStates> KEY = ComponentKey.of(QuestStates.class);

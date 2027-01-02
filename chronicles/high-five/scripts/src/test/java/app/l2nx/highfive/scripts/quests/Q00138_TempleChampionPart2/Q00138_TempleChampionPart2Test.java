@@ -117,7 +117,6 @@ class Q00138_TempleChampionPart2Test {
     }
 
     private boolean isCompleted() {
-        return WorldLoopExtension.callInPass(
-                () -> QuestLog.stateOf(player, NAME).isCompleted());
+        return WorldLoopExtension.callInPass(() -> QuestLog.isCompleted(player, NAME));
     }
 }

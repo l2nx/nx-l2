@@ -8,7 +8,7 @@ import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.model.QuestState;
 import app.l2nx.highfive.quest.model.QuestStates;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,11 +36,11 @@ public class QuestTable implements PlayerTable<CharacterQuestVariable.Key, Chara
     }
 
     private static void addRows(List<CharacterQuestVariable> rows, UUID characterId, QuestState state) {
-        final String quest = state.getQuestName();
-        if (state.getSavedStateName() != null) {
-            rows.add(row(characterId, quest, STATE, state.getSavedStateName()));
+        final String quest = state.getQuest().getName();
+        if (state.getStoredStage() != null) {
+            rows.add(row(characterId, quest, STATE, state.getStoredStage().getStored()));
         }
-        state.getVariables().forEach((name, value) -> rows.add(row(characterId, quest, name, textOrNull(value))));
+        state.getValues().forEach((name, value) -> rows.add(row(characterId, quest, name, textOrNull(value))));
     }
 
     private static CharacterQuestVariable row(UUID characterId, String quest, String name, String content) {

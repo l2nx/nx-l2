@@ -253,7 +253,7 @@ Sub-features: script loading · event dispatcher · listeners container · timer
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/scripting/{ScriptEngine.java,ScriptCatalog.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/`, `nx-l2:chronicles/high-five/datapack/config/Scripts.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/scripting/{ScriptEngine.java,ScriptCatalog.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/script/`, `nx-l2:chronicles/high-five/datapack/config/Scripts.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/scripting/ScriptEngine.java`
 
 Packets: none.

@@ -29,7 +29,6 @@ package app.l2nx.highfive.quest;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.script.Scripts;
@@ -114,10 +113,9 @@ class QuestWindow {
 
     /** With the state of the quest; the client has the titles of the quests it knows. */
     private static String title(Player player, Quest quest) {
-        final QuestState state = QuestLog.stateOf(player, quest.getName());
-        final boolean started = (state != null) && state.isStarted();
-        final boolean completed = (state != null) && state.isCompleted();
-        final String text = quest.getNpcStringId() + (started ? "02" : completed ? "03" : "01");
+        final QuestProgress progress = new QuestProgress(quest, player);
+        final String text =
+                quest.getNpcStringId() + (progress.isStarted() ? "02" : progress.isCompleted() ? "03" : "01");
         return "<fstring>" + text + "</fstring>";
     }
 }

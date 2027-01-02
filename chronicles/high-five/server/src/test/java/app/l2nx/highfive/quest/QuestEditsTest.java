@@ -59,10 +59,12 @@ class QuestEditsTest {
     private ScriptPlay play;
     private Player player;
 
+    /** A daily one: an end by a game master sets no date for the next begin. */
     private record Hunt(Quests quests, String name) implements Script {
         @Override
         public void register(ScriptRegistration on) {
-            quests.define(on, NUMBER).items(PELT);
+            final QuestRegistration quest = quests.define(on, NUMBER).items(PELT);
+            quest.repeatDaily();
         }
     }
 
@@ -239,6 +241,18 @@ class QuestEditsTest {
                     row("__compltdStateFlags", Integer.toString(steps1And2And5)));
 
             assertThat(told).containsExactly(logAt(5, steps1And2And5), markOf(5), logAt(5, steps1And2And5), markOf(5));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"0", "x"})
+        void write_shouldLeaveAQuestWithoutAStep_whenTheValueIsNone(String step) {
+            edit(
+                    List.of(STARTED, AT_STEP_2),
+                    () -> QuestEdits.write(player, GUARD, "cond", step),
+                    STARTED,
+                    row("cond", step));
+
+            assertThat(told).containsExactly(logAt(0, 0), logAt(0, 0), markOf(0));
         }
 
         @Test

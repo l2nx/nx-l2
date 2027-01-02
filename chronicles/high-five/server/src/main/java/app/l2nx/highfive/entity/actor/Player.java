@@ -168,7 +168,6 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -211,7 +210,6 @@ import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
-import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.raidboss.GrandBossManager;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.recipe.WorkshopWindows;
@@ -624,12 +622,6 @@ public class Player extends Playable {
         }
 
         return super.getLevelMod();
-    }
-
-    // TODO: delete with the last script that reads a QuestState (#384).
-    public QuestState getQuestState(String quest) {
-        WorldPartition.assertOwner();
-        return QuestLog.stateOf(this, quest);
     }
 
     @Override

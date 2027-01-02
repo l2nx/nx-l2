@@ -179,8 +179,7 @@ class VarkaKetraTest {
     }
 
     private static List<String> questsOf(Player player) {
-        return WorldLoopExtension.callInPass(() -> ALL_QUESTS.stream()
-                .filter(quest -> QuestLog.stateOf(player, quest) != null)
-                .toList());
+        return WorldLoopExtension.callInPass(() ->
+                ALL_QUESTS.stream().filter(quest -> QuestLog.has(player, quest)).toList());
     }
 }

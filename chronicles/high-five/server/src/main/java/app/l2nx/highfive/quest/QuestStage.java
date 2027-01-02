@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.quest;
 
+import java.util.Arrays;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -17,4 +18,12 @@ public enum QuestStage {
     /** The word its row in {@code character_quests} holds. */
     @Getter
     private final String stored;
+
+    /** An unknown word is {@link #CREATED}. */
+    static QuestStage ofStored(String word) {
+        return Arrays.stream(values())
+                .filter(stage -> stage.stored.equals(word))
+                .findFirst()
+                .orElse(CREATED);
+    }
 }
