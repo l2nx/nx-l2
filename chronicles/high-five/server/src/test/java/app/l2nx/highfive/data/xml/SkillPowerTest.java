@@ -31,6 +31,8 @@ class SkillPowerTest {
     private static final String BERSERKER_SPIRIT_OF_ELCADIA = "6717";
     private static final String FERAL_BERSERKER_SPIRIT = "6671";
 
+    private static final String POWER_OF_RAGE = "5711";
+
     private static final Map<String, Element> BY_ID = new HashMap<>();
 
     @BeforeAll
@@ -83,6 +85,12 @@ class SkillPowerTest {
         assertThat(modifiersOf(BERSERKER_SPIRIT_OF_ELCADIA))
                 .isNotEmpty()
                 .containsExactlyInAnyOrderElementsOf(modifiersOf(FERAL_BERSERKER_SPIRIT));
+    }
+
+    /** "Greatly", as much as in the text of Anger (5718). */
+    @Test
+    void powerOfRage_shouldRaiseTheAttack() {
+        assertThat(modifiersOf(POWER_OF_RAGE)).containsExactly("mul pAtk 1.50");
     }
 
     private static List<String> modifiersOf(String id) {

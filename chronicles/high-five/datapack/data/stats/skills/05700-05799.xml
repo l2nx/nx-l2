@@ -192,7 +192,9 @@
 		<magicLevel>61</magicLevel>
 		<reuseDelay>8000</reuseDelay>
 		<effects>
-			<effect name="Buff" />
+			<effect name="Buff">
+				<mul stat="pAtk">1.50</mul>
+			</effect>
 		</effects>
 	</skill>
 	<skill id="5712" levels="1" name="Energy Ditch">
