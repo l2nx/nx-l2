@@ -186,7 +186,7 @@ The day is the year times 1,000 plus the day of the year, by `ClockBridge.wallCl
 
 ## 6. An NPC of a territory
 
-**The first blow** in its life that hurts it, by a player or a servitor, at one of the five protected kinds, told while the war is on and the NPC stands: every fighter of its territory (`wars.fighters()` with this `territoryOf`) gets the quest to protect it, `startForNow`, each in a piece of its own; nothing
+**The first blow** in its life that hurts it, by a player or a servitor, at one of the five protected kinds, told while the war is on and the NPC stands: every fighter of its territory (`wars.fighters()` with this `territoryOf`) gets the quest to protect it, `startForNow`, each in a piece of its own, unless they have changed the side by then; nothing
 for who has it already. Who comes to the territory after the blow gets it then, as long as the NPC stands (§4). Nothing is said. `ScriptState` on the NPC remembers the blow, so healing it and striking it again calls nobody.
 
 **Its kill,** 2.5 seconds after the death as every kill a script hears of:

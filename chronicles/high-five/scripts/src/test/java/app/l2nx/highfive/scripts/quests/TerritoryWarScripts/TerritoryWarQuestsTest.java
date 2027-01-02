@@ -791,6 +791,19 @@ class TerritoryWarQuestsTest {
         }
 
         @Test
+        void firstBlow_shouldNotCall_whoHasChangedTheSideBeforeTheirTurn() {
+            fightersAre(player);
+
+            try (BusyMassWork others = new BusyMassWork()) {
+                play.attack(fighter(ENEMY), play.npc(36499), false);
+                fightsFor(player, ENEMY);
+                others.end();
+            }
+
+            assertThat(questsOf(player)).isEmpty();
+        }
+
+        @Test
         void blow_shouldCallNobodyAgain_alsoAfterTheNpcWasHealed_untilAnotherOneStandsThere() {
             final Player enemy = fighter(ENEMY);
             final Attackable catapult = play.npc(36499);

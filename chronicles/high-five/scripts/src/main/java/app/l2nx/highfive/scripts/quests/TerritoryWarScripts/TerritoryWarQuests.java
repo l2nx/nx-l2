@@ -403,11 +403,11 @@ public final class TerritoryWarQuests implements Script {
         final List<Player> defenders = wars.fighters().stream()
                 .filter(fighter -> wars.territoryOf(fighter) == territory.id())
                 .toList();
-        inTurns(
-                on,
-                "call to protect",
-                defenders,
-                player -> quests.byName(player, protection.quest()).startForNow());
+        inTurns(on, "call to protect", defenders, player -> {
+            if (wars.territoryOf(player) == territory.id()) {
+                quests.byName(player, protection.quest()).startForNow();
+            }
+        });
     }
 
     /** Its fall is told a moment later. It fell in the war, outside of which nobody hurts it, but the gates may be shut again by now. */
