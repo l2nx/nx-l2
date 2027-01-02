@@ -144,7 +144,7 @@ Places, headings, respawn times and the kill delay of the chests stay as they ar
 > 🤖 Machine decision, 2027-01-01: Lematan, his followers, the adventurer and Amaskari (§6) stand in the templates, instead of being spawned by the scripts from constants: where an NPC stands is data, and the other converted dungeons keep it there. Not validated by a human.
 
 **The entry** is the link `enter` of the Devil's Isle Survivor (32498). It is open to who is on quest 129; for anybody else nothing happens. `enterTogether` for the player alone, at (76427, -219045, -3780). In a new run `isle` comes one by one (`spawnGroupInTurn`). The first
-pirate stands 2,200 from the entrance, and nothing waits for the whole group: no kill is counted, and Lematan is there from the beginning. Then, whatever became of the entry: quest 129 at its first step goes to the second, `32498-01.htm`; else
+pirate stands 2,200 from the entrance, and nothing waits for the whole group: no kill is counted, and Lematan is there from the beginning. Who is refused reads why, and nothing else happens. Then: quest 129 at its first step goes to the second, `32498-01.htm`; else
 `32498-02.htm`.
 
 > 🤖 Machine decision, 2027-01-01: the chests and the pirates are one group, instead of one for each kind: they come one by one anyway, and the script asks for none of them alone. Not validated by a human.
@@ -210,7 +210,7 @@ come one by one (`spawnGroupInTurn`). The run remembers for each guard, by its h
 | Darkness of Dawn (32579) | the player leaves the run for (-12585, 122305, -2989) (`leave`), `32579-01.html` |
 | Bookshelf of Dawn (32580) | `endIn` 5 minutes, the player goes to (-75925, 213399, -7128) inside, `32580-01.html` |
 
-35 seconds after the film has begun, by a timer of the player who has put the card in, when the run of that device is still open and the player still a member of it, wherever the player stands: the group `high_priest_of_dawn` appears in that run, and the player reads `BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS`.
+35 seconds after the film has begun, by a timer of the run, whatever has become of the player: the group `high_priest_of_dawn` appears, and every member who is in the game, wherever they stand, reads `BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS`.
 
 ## 6. UrbanArea
 
@@ -223,7 +223,7 @@ come one by one (`spawnGroupInTurn`). The run remembers for each guard, by its h
 
 **The entry** is the talk with Kanaf (32346). First, also for who comes back, unless the player is a game master: no party: `32346-party.htm`; a level of the island below 10: `32346-lvl.htm`. Then `enterTogether` with `parties.partyOf` at (14117, 255434, -2016):
 
-- `mayBegin`: a game master may; not the leader (`ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER`);
+- `mayBegin`: a game master may; not the leader: `32346-leader.htm`;
 - rules: `fromLevel(78)`, `near(1000)`.
 
 In a new run `garrison` comes one by one (`spawnGroupInTurn`), behind the party. Amaskari is the first of it, so she is there before any guard can call her, and nothing waits for the whole group.
@@ -232,7 +232,7 @@ In a new run `garrison` comes one by one (`spawnGroupInTurn`), behind the party.
 
 | The native | What happens |
 | --- | --- |
-| is no stone, or Amaskari is dead | it says `THANK_YOU_FOR_SAVING_ME` and `NOW_I_CAN_ESCAPE_ON_MY_OWN` |
+| is no stone, or Amaskari is dead | it says `THANK_YOU_FOR_SAVING_ME` and `NOW_I_CAN_ESCAPE_ON_MY_OWN`, is stone no more, and vanishes after 3 seconds |
 | else | it is stone no more and is not struck again, says `THANK_YOU_FOR_SAVING_ME` and `GUARDS_ARE_COMING_RUN`, 10 points of trust (`hellbound.addTrust`), vanishes after 3 seconds, and may call Amaskari from 5,000 away |
 
 **Alarm,** once for each life of an NPC (`ScriptState`):
@@ -255,7 +255,7 @@ In a new run `garrison` comes one by one (`spawnGroupInTurn`), behind the party.
 
 `Maguen` moves into `AI/Maguen`, the seven pages of Nemo come along. They name `Script Maguen` in place of `Script Nemo`.
 
-**A Maguen** (18839) appears beside a place like a summoned one, bears the name of its player, runs after them and stays for a minute (`despawn`). The player reads `MAGUEN_APPEARANCE` for 4 seconds. Its state: the handle of the player, whether it is for practice, which plasma it shows,
+**A Maguen** (18839) appears beside a place like a summoned one, bears the name of its player for everybody who sees it, runs after them and stays for a minute (`despawn`). The player reads `MAGUEN_APPEARANCE` for 4 seconds. Its state: the handle of the player, whether it is for practice, which plasma it shows,
 whether it was caught, its timers. All timers but that of the minute end with the player too (`timers.with(maguen, player)`).
 
 **It comes**
@@ -355,7 +355,7 @@ entry they let time pass until everybody stands there. Scenes of the Devil's Isl
 | `ChambersOfDelusionTest` | each row: guardian, template, places, managers; a new run asks for `monsters`, a return does not; each refusal; the marks; the stored places; each room but that of the raid can be the first; 480 and 599 seconds, and a wait that is as long as the time left; the quake 5 seconds before; 324 and 325; the raid room never by an entry or a mark in a small chamber, never twice in a row; 10 minutes left in a great one, the 20 minutes more, no change after it; each link for the leader, a member, the leader of another party, a player alone, with and without a mark; the party one by one; the watch over a stranger, over who has left the party, in the last minute; the way out with and without a stored place, for everybody inside; the kill in a small and a great chamber with 5 minutes left and with more; a chest at a tenth and below, killed by one blow, each border of the table, one that hears it; two runs side by side. It takes over the two cases of the chambers from `WayOutOfARunTest` |
 | `PailakaDevilsLegacyTemplateTest` | over the shipped file: how many of which kind in each group; the places of Lematan, the followers and the adventurer; times, exit, doors, the kill delay of the chests |
 | `PailakaDevilsLegacyTest` | the entry at each step and a second one, nobody without the quest; a new run asks for `isle`, a return does not; each row of §4 for Lematan: 29 and 30, half of his HP, a stop on the ground and on his way, sent again, his death in each of the three; the followers, dead and alive; 800 and beyond; no enemy; the keg without damage, twice, and a monster that is dead; each row of the chest; the water, and who has left the isle by then; the Tigress and another summon. It keeps what it pins today |
-| `SSQSanctumOfTheLordsOfDawnTest` | each condition of the entry; the four corners, also for a guard that has come back; the three lines; who has left the sanctum meanwhile; the guard acts again; the device row by row; the film and the priests, also for a player who is outside by then and for one who is no member any more; the other three NPCs. It takes over the case of the guard from `ReadyForTheNextTest` |
+| `SSQSanctumOfTheLordsOfDawnTest` | each condition of the entry; the four corners, also for a guard that has come back; the three lines; who has left the sanctum meanwhile; the guard acts again; the device row by row; the film and the priests, also for a player who is outside or out of the game by then, for one who is no member any more, and for a run that is closed; the other three NPCs. It takes over the case of the guard from `ReadyForTheNextTest` |
 | `UrbanAreaTemplateTest` | over the shipped file: how many of which kind in each group, Amaskari first in hers, her place, times, exit |
 | `UrbanAreaTest` | each refusal and page with who is named; the native in stone over the whole run, after Amaskari and when it is freed; the alarm once, by sight, then by a blow, and after a respawn; 24 and 25; 1,000, 5,000 and beyond; a new call in place of the earlier one; a caller that is dead, a native that is gone; the tombstone row by row; the dead who stay. It takes over the cases of `EntryOfAPartyTest`, which goes, and that of the town in `WayOutOfARunTest`, which goes too |
 | `MaguenTest` | the kill alone, in a party of two and of nine, at each border of the chance, 2,000 and beyond; the steps with their shortest and longest time; the catch by another player, twice, while nothing is shown; each level of each plasma, added beside the others; each row of the table of levels; the blessing and the collar at their borders; a catch of one for practice; the minute; Nemo's pages, the second Maguen of a player, the 18th and the 19th, one that has gone. It takes over the case of Nemo from `ReadyForTheNextTest` |

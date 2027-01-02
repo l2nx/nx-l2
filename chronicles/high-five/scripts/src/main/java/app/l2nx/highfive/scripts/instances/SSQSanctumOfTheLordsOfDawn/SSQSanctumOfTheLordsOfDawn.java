@@ -225,7 +225,8 @@ public final class SSQSanctumOfTheLordsOfDawn implements Script {
         if (run.hasOpenedTheStorage) {
             sanctum.openDoor(device, DOOR_TO_THE_RITUAL);
             scenes.forPlayers(sanctum.members(device)).movie(Movie.SSQ_RITUAL_OF_PRIEST);
-            timers.with(player).after(UNTIL_THE_PRIESTS_COME, () -> bringThePriests(device, player));
+            // Of the run: the priests come whatever becomes of the player, or it could not be finished.
+            sanctum.timers(device).after(UNTIL_THE_PRIESTS_COME, () -> bringThePriests(device));
         } else {
             run.hasOpenedTheStorage = true;
             sanctum.openDoor(device, DOOR_TO_THE_STORAGE);
@@ -241,11 +242,10 @@ public final class SSQSanctumOfTheLordsOfDawn implements Script {
         talk.open("32578-01.html");
     }
 
-    /** Also for a player who stands outside by then. */
-    private void bringThePriests(Npc device, Player player) {
-        if (sanctum.isInside(device) && sanctum.members(device).contains(player)) {
-            sanctum.spawnGroup(device, "high_priest_of_dawn");
-            player.tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
-        }
+    private void bringThePriests(Npc device) {
+        sanctum.spawnGroup(device, "high_priest_of_dawn");
+        sanctum.members(device)
+                .forEach(member ->
+                        member.tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS));
     }
 }

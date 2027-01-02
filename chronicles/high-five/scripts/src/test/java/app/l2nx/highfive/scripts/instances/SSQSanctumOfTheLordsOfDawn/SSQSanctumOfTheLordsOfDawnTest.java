@@ -365,21 +365,42 @@ class SSQSanctumOfTheLordsOfDawnTest {
             verify(player).tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
         }
 
-        @ParameterizedTest(name = "closed by then: {0}")
-        @CsvSource({"true", "false"})
-        void priests_shouldNotCome_forWhoHasLeftTheRunForGood(boolean closed) {
+        /** The devices are gone by then: without the priests the run could not be finished. */
+        @Test
+        void priests_shouldCome_alsoWhenThePlayerHasLeftTheGameMeanwhile() {
+            enter();
+            openTheStorage();
+            play.talk(player, device(2));
+            stage.logOut(player);
+            WorldLoopExtension.runInPass(() -> Lives.end(player));
+
+            play.pass(UNTIL_THE_PRIESTS_COME);
+
+            assertThat(stage.npcs(PRIEST)).hasSize(1);
+        }
+
+        @Test
+        void priests_shouldBeNoNews_forWhoHasLeftTheRunForGood() {
             enter();
             openTheStorage();
             play.talk(player, device(2));
             play.talk(player, stage.last(DARKNESS_OF_DAWN));
-            if (closed) {
-                stage.close(stage.dungeon());
-            }
+
+            play.pass(UNTIL_THE_PRIESTS_COME);
+
+            verify(player, never()).tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
+        }
+
+        @Test
+        void priests_shouldNotCome_onceTheRunIsClosed() {
+            enter();
+            openTheStorage();
+            play.talk(player, device(2));
+            stage.close(stage.dungeon());
 
             play.pass(UNTIL_THE_PRIESTS_COME);
 
             assertThat(stage.npcs(PRIEST)).isEmpty();
-            verify(player, never()).tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
         }
 
         @Test
