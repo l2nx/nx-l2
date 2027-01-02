@@ -236,10 +236,10 @@ class SavingSantaTest {
     class TheWeapons {
         @ParameterizedTest(name = "ticket {0}, better one {1}: {2}")
         @CsvSource({
-            "0, 0, savingsanta-weapon.htm",
+            "0, 0, savingsanta-noweapon.htm",
             "1, 0, savingsanta-weapon.htm",
             "0, 1, savingsanta-weapon.htm",
-            "1, 1, savingsanta-noweapon.htm"
+            "1, 1, savingsanta-weapon.htm"
         })
         void getWeapon_shouldOpenAPage_byTheTickets(int tickets, int betterTickets, String page) {
             holdTickets(tickets, betterTickets);

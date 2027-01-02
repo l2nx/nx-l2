@@ -261,10 +261,9 @@ public final class SavingSanta implements Script {
     }
 
     private void offerWeapons(Click click) {
-        click.open(
-                items.hasAll(click.player(), WEAPON_TICKET, BETTER_WEAPON_TICKET)
-                        ? "savingsanta-noweapon.htm"
-                        : "savingsanta-weapon.htm");
+        final Player player = click.player();
+        final boolean hasATicket = items.has(player, WEAPON_TICKET) || items.has(player, BETTER_WEAPON_TICKET);
+        click.open(hasATicket ? "savingsanta-weapon.htm" : "savingsanta-noweapon.htm");
     }
 
     private void exchangeTicket(Click click, int weapon) {
