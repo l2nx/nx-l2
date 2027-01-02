@@ -274,7 +274,8 @@ class TerritoryWarManagerTest {
         private final Npc wardBefore = mock(Npc.class);
         private final Npc wardAfter = mock(Npc.class);
         private final ClientPort port = mock(ClientPort.class);
-        private final Player member = mock(Player.class);
+        private final Clan oldOwner = mock(Clan.class);
+        private final Player member = fighter(1, oldOwner);
         private final Castle oldCastle = mock(Castle.class);
         private Territory oldTerritory;
         private Territory newTerritory;
@@ -283,7 +284,7 @@ class TerritoryWarManagerTest {
         void beginAWar() {
             doCallRealMethod().when(port).emitShared(any());
             when(member.getPort()).thenReturn(port);
-            final Clan oldOwner = mock(Clan.class);
+            when(oldOwner.getCastleId()).thenReturn(CASTLE_ID);
             when(oldOwner.getOnlineMembers(0)).thenReturn(List.of(member));
             manager = spy(manager);
             manager.twInProgress = true;
@@ -294,6 +295,7 @@ class TerritoryWarManagerTest {
                 oldTerritory.getOwnedWard()[0].id = WARD;
                 oldTerritory.getOwnedWard()[0].setNPC(wardBefore);
                 newTerritory = territoryWithPlacesForWards(NEW_CASTLE_ID);
+                openTheChannel();
             });
         }
 
@@ -1586,7 +1588,24 @@ class TerritoryWarManagerTest {
             when(second.getPort()).thenReturn(port);
             final Clan clan = mock(Clan.class);
             when(clan.getOnlineMembers(0)).thenReturn(List.of(first, second));
-            WorldLoopExtension.runInPass(() -> manager.registerClan(CASTLE_ID, clan));
+            when(first.getClan()).thenReturn(clan);
+            when(second.getClan()).thenReturn(clan);
+            WorldLoopExtension.runInPass(() -> {
+                manager.registerClan(CASTLE_ID, clan);
+                openTheChannel();
+            });
+        }
+
+        /** The whole clan reads the line. */
+        @Test
+        void announceToParticipants_shouldGiveTheExperience_toWhoMayFight() {
+            when(second.getLevel()).thenReturn(39);
+
+            WorldLoopExtension.runInPass(() -> manager.announceToParticipants(LINE, 135_000, 13_500));
+
+            verify(port, times(2)).emit(LINE);
+            verify(first).addExpAndSp(135_000, 13_500);
+            verify(second, never()).addExpAndSp(anyDouble(), anyDouble());
         }
 
         @Test

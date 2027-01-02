@@ -1350,12 +1350,13 @@ public class TerritoryWarManager implements Siegable {
         }
     }
 
+    /** Everybody of the clans that take part reads it; the experience is for who may fight. */
     public void announceToParticipants(ViewEvent event, int exp, int sp) {
         WorldPartition.assertOwner();
         Audience.emit(event, send -> forEachParticipant(player -> send.accept(player.getPort())));
         if ((exp > 0) || (sp > 0)) {
             // Thousands fight, and each of them may reach a level by it.
-            forEachParticipant(player -> MassWork.run(Kind.CROWD, player, () -> player.addExpAndSp(exp, sp)));
+            fighters().forEach(player -> MassWork.run(Kind.CROWD, player, () -> player.addExpAndSp(exp, sp)));
         }
     }
 

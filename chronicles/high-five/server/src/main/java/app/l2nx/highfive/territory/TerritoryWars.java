@@ -79,7 +79,7 @@ public class TerritoryWars {
         manager.territoryCatapultDestroyed(territory - TerritoryView.FIRST_ID);
     }
 
-    /** All fighters read the line at once, and get the experience one after the other. */
+    /** All of the clans that take part read the line at once; the fighters get the experience one after the other. */
     public void announce(ViewEvent line, int exp, int sp) {
         manager.announceToParticipants(line, exp, sp);
     }
