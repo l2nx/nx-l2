@@ -44,6 +44,7 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.net.Socket;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
@@ -109,15 +110,10 @@ class HighFiveApplicationTest extends HighFiveServerTest {
             // A collection in the middle of an initializer counts as its time. After this one the young generation is
             // empty and the entry does not fill it.
             System.gc();
-            final boolean entered;
+            final Entry entered;
             entry.begin();
             try {
-                entered = onLoop(() -> {
-                    players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
-                    final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
-                    players.forEach(Player::leaveWorld);
-                    return all;
-                });
+                entered = onLoop(() -> enter(players));
             } finally {
                 entry.end();
             }
@@ -133,16 +129,37 @@ class HighFiveApplicationTest extends HighFiveServerTest {
                 proof.end();
             }
 
-            assertThat(entered).isTrue();
+            assertThat(entered.ofAll()).isTrue();
             assertThat(proof.spent())
                     .as("the watch has not seen its own heavy class: %s", proof.report())
                     .isGreaterThanOrEqualTo(HEAVY);
             assertThat(proof.ofLoop)
                     .as("the watch has not seen its own heavy class: %s", proof.report())
                     .containsKey(Proof.class.getName());
-            assertThat(entry.spent())
-                    .as("the first players waited for class initializers: %s", entry.report())
+            assertThat(entry.spent().minus(entered.withoutProcessor()))
+                    .as(
+                            "the first players waited for class initializers: %s%nThe loop was without a processor for %s.",
+                            entry.report(), entered.withoutProcessor())
                     .isLessThan(HEAVY);
+        }
+
+        /**
+         * @param withoutProcessor how long the thread of the loop stood still meanwhile: the timer of the JVM counts that as well when it
+         *     falls into an initializer, and a machine with more threads than processors does it to one that only makes an object. Windows
+         *     counts the time of a thread in steps of 16 ms, so there a heavy initializer may pass; Linux, where CI runs, counts it exactly
+         */
+        private record Entry(boolean ofAll, Duration withoutProcessor) {}
+
+        private static Entry enter(List<Player> players) {
+            final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+            final long ranBefore = threads.getCurrentThreadCpuTime();
+            final long began = System.nanoTime();
+            players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
+            final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
+            players.forEach(Player::leaveWorld);
+            final long took = System.nanoTime() - began;
+            final long ran = threads.getCurrentThreadCpuTime() - ranBefore;
+            return new Entry(all, Duration.ofNanos(Math.max(0, took - ran)));
         }
 
         static Player playerOf(GameClient client) {
