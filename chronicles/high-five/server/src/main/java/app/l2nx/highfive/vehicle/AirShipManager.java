@@ -108,12 +108,12 @@ public class AirShipManager {
         return launch(new Vehicle(VehicleKind.AIRSHIP), x, y, z, heading);
     }
 
-    /** @return {@code null} for a clan without a licence */
+    /** @param clanId has a licence */
     public Vehicle getNewAirShip(int x, int y, int z, int heading, int clanId) {
         WorldPartition.assertOwner();
         final Helm helm = licences.get(clanId);
         if (helm == null) {
-            return null;
+            throw new IllegalArgumentException("The clan " + clanId + " has no licence for an airship");
         }
 
         final Vehicle airship = new Vehicle(VehicleKind.AIRSHIP, helm);
