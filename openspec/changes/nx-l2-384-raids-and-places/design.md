@@ -92,14 +92,15 @@ answer. Else the first that holds:
 | --- | --- |
 | no party | `-SP.html` |
 | not its leader | `-NL.html` |
-| a player is in the tomb | `-FULL.html` |
-| fewer than 4 members | `-SP.html` |
+| a player is in the tomb, or one whom the run of this hour has led in still loads it | `-FULL.html` |
 | minute 0 to 54 of the hour, counted from the epoch | `-NE.html` |
+| fewer than 4 members within 700 of the leader, the leader among them | `-SP.html` |
 | a member neither at the quest nor done with it | `-NS.html` with the name |
 | a member without an Entrance Pass (7075) | `-SE.html` with the name |
 | a member with a weight penalty of 3 or more | `INVENTORY_NEARLY_FULL`, to that member only |
 
-The last three are asked member by member. The pages begin with the number of the statue. Then:
+The last three are asked of every member, also of those farther away. The pages begin with the number of the statue. Who still loads is in no zone: the run knows the handles of those it has led
+in and the hour of its entry, and asks whether one of them is on the way to a place in the tomb (`isTeleporting`, `isInsideZone`). Then:
 
 1. The timers of the run before end: that of the first chest and the look at the monsters.
 2. Every monster in the zone vanishes, and every Mysterious Box (31468), Key Box (31467) and Ghost of Wigoth (31452), in turns. The gatekeepers can open again.
@@ -235,7 +236,8 @@ its chances, 1 at first.
 | a Deinonychus (22743) sees a player, 30 %; an Ornithomimus (22742) that has not fled yet, always | it forgets whom it hates and runs 3,000 straight away from the player (`movements.fleeFrom`). It has fled |
 | any other with `ag_type` 1 sees a player | chance of the first skill by the factor: with it the monster casts it at the player when it is ready, and that is all. Without it the same with the second |
 | a blow | the factor is 2 at half of its HP and below, else 1 |
-| a blow at 30 % of its HP and below, until it has strengthened itself | it forgets whom it hates. When `SelfRangeBuff1` is ready it casts that, runs, and has strengthened itself, also when it is muted and nothing comes of the cast. Then at whom it hated most: each of the two skills with its chance by the factor, when ready |
+| a blow at 30 % of its HP and below, until it has strengthened itself | it forgets whom it hates. When `SelfRangeBuff1` is ready it has strengthened itself: it stops on its way (`movements.halt`), casts that, and runs, and that is all. Muted it fights on without the cast. When no cast has begun, at whom it hated most: each of the two skills with its chance by the factor, when ready |
+| a player comes into its view while it casts `SelfRangeBuff1` | nothing yet, as another skill would take the place of that cast, and one that casts cannot flee: it looks at the player again each second until the cast is over |
 
 **The tyrannosaurs** (22215, 22216, 22217).
 
@@ -356,8 +358,8 @@ has given its medal. One that works goes on working when it gets out of order.
 | The player | What happens |
 | --- | --- |
 | clicks it | the first that holds: it works: `32371-02.htm`; out of order: `32371-04.htm`; else `32371-01a.htm` for a Maestro, `32371-01.htm` for everybody else |
-| touches it (`touch_device`) | 50 % for a Maestro, 20 % for others; 60 and 30 % when it works already. Then it works, and `32371-03a.htm` or `32371-03.htm` opens. Else it is out of order for a minute, then it shouts `DE_ACTIVATE_THE_ALARM`; `32371-04.htm` opens |
-| takes the medal (`take_reward`) | holds one of the five, or it has given its own: `32371-05.htm`. Else the medal is theirs, and this contraption vanishes unless it is the first of the five |
+| touches it (`touch_device`) | out of order: `32371-04.htm`. Else 50 % for a Maestro, 20 % for others; 60 and 30 % when it works already. Then it works, and `32371-03a.htm` or `32371-03.htm` opens. Without luck it is out of order for a minute, then it shouts `DE_ACTIVATE_THE_ALARM`; `32371-04.htm` opens |
+| takes the medal (`take_reward`) | it does not work: `32371-04.htm`. The player holds one of the five, or it has given its own: `32371-05.htm`. Else the medal is theirs, and this contraption vanishes unless it is the first of the five |
 
 "A Maestro" is one by `PlayerClass.equalsOrChildOf`.
 
@@ -373,8 +375,9 @@ has given its medal. One that works goes on working when it gets out of order.
 Its links open the pages `32370-01a` to `-01e` and `-02a` to `-02c`. `teleport` leads to (-12176, 279696, -13596): who is alone goes there. In a party only the leader may ask
 (`ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER`); all have to be within 3,000, else `32370-01f.htm`; then all go (`teleportNear`).
 
-**The tombstone** (32344): a click opens `32344-01.htm` for a player with a medal, else `32344-01a.htm`. Asked for the way: each member of the party within 300 counts for the first medal
-they hold, in the order of the numbers. None, or no party: `32344-03.htm`; fewer than five different ones: `32344-02.htm`; else every member within 6,000 on the ground goes to (26612, 248567, -2856).
+**The tombstone** (32344): a click opens `32344-01.htm` for a player with a medal, else `32344-01a.htm`. Asked for the way: five members of the
+party within 300 have to hold a medal each, of five different kinds. Nobody holds one, or no party: `32344-03.htm`; not the five: `32344-02.htm`; else the tombstone takes one medal of each kind, and every member within 6,000 on the
+ground goes to (26612, 248567, -2856).
 
 ### TullyWorkshop
 
@@ -425,21 +428,22 @@ time.
 
 | When | What happens |
 | --- | --- |
-| the agent there is asked for the blessing (`buff`) | somebody of the party farther than 400: `32372-01b.htm`. Else it casts 5526 at each of them. After a minute everybody within 300 of it goes near the 8th floor, in portions, and it vanishes |
+| the agent there is asked for the blessing (`buff`) | by anybody but the leader of a party: `32372-01a.htm`. Somebody of the party farther than 400: `32372-01b.htm`. Else it casts 5526 at each of them. After a minute everybody within 300 of it goes near the 8th floor, in portions, and it vanishes |
 | 5526 is through | the player goes near the roof |
-| who is alone asks for it | farther than 400: the same page, and the agent casts at whom it has looked at last; it does not go by itself |
 | the agent is refused (`refuse`) | it vanishes. Each living challenger without servitors gets two (25596) and attacks one of the party, drawn for each, unless dead. The fight has begun |
 | a challenger is called for help | one without servitors gets two. Unless the fight has begun already: it begins, and the agent vanishes |
 | the fight has begun | 20 minutes later the floor is over |
 | the third challenger is killed | the floor is over |
 | the floor is over | every monster of the list that is not dead vanishes, in turns. After a minute a cubic appears where the agent stood, for 10 minutes; then everybody within 500 of it goes near the 8th floor, in portions. 2 minutes later the floor begins anew |
-| a blow at Temenir or Kiretcenah | Draxius gives 0.01 % of his HP, as long as he keeps more than 1: to Temenir with 8,499, to Kiretcenah with 6,999 out of 10,000, each while alive |
-| a blow at Temenir or Draxius | with 666 out of 1,000 Kiretcenah, alive, leaves whom he fights (`ai.forgetHate`, `movements.stay`), casts 4065, level 11, at the one that was hit, and gives 3 % of its HP at once |
 | 5331 of Temenir is through | he has 0.5 % more HP |
 
-A blow and a kill count only for the challengers this floor has brought, which it knows by their handles. The pages `32372-02a` to `-02c` open by their links.
+A kill counts only for the challengers this floor has brought, which it knows by their handles. The pages `32372-02a` to `-02c` open by their links.
 
-**Not taken over:** the way down of 32753, which no page offers, and the fourth number of the places of the agent, which the old class never reads.
+**Not taken over:**
+
+- the way down of 32753, which no page offers, and the fourth number of the places of the agent, which the old class never reads;
+- the help for a challenger that is struck: Draxius gives Temenir or Kiretcenah a little of his HP, Kiretcenah heals Temenir or Draxius (4065, level 11). The old class has the code and never
+  asks to hear of a blow at the three, so it never ran.
 
 ## 9. What players notice
 
@@ -455,11 +459,25 @@ Three repairs, which the proposal names too:
 - **The tyrannosaurs** rage (§7). Before, one below 60 % of its HP fought as at full HP, and cast the second Berserk only within 6 seconds after its "?". Now it has 1.9 times its P. Atk. and
   1.15 times its attack speed from 60 % on, 2.8 and 1.33 times and 2.8 times its P. Def. from 30 % on, and uses its skills more often.
 
+These follow the pages and the data:
+
+- **A contraption** that is out of order is so for everybody until its minute is over, and it gives its medal once it works.
+- **The Spooky Tombstone** takes the five medals it asks for, each from another member, as its page says.
+- **The agent on the 7th floor** blesses a party, at the word of its leader.
+- **A tomb** opens when four members stand near its statue, which asks the hour first, and it is full while its party still arrives.
+- **A dinosaur** that is struck on the run stops for its haste and has it then: until that is cast it does nothing else.
+
 And one that hardly anybody can see: when Venom dies in a siege and the towers fall while his body still lies there, the body is no longer brought to the throne, and the gatekeeper does not
 shout that the defences have failed.
 
 > 🤖 Machine decision, 2027-01-01: the failures of the roof and of the tomb are repaired with the rewrite, instead of in commits of their own: the new classes would have to fail on purpose
 > to keep them. Not validated by a human.
+
+> 🤖 Machine decision, 2027-01-02: the agent answers everybody but the leader of a party with its page `32372-01a.htm` ("Only the party leader may speak with him"), as it does when it is
+> clicked. Not validated by a human.
+
+> 🤖 Machine decision, 2027-01-02: a party of more than four may enter while some of it stand elsewhere, and four near the statue are enough: its page asks for "at least four members" and names
+> no other condition of place. Not validated by a human.
 
 ## 10. How the old behaviour is kept
 
@@ -471,21 +489,22 @@ Where the tables above and the old class disagree the class is right, but for §
 | `MovementsTest`, `DeathTest`, `ItemsTest`, `SpeechTest` | the spread; a wounded player; the first of two items, none, one without a handler; the question mark |
 | `GameTimeTaskManagerTest`, `SiegeCourseTest` | each fact, once, with its value; the end after the begin when a game master stops a siege before it has begun |
 | `SepulcherRoomsTest` | the shipped file: how many stand in each room of each tomb; the 16 zones with their skills by id |
-| `FourSepulchersTest` | what it pins today; a shadow killed outside of its tomb; each refusal in its order and with the name; minute 54 and 55; what the entry clears and takes; 700 and 701; each room with its key; room 2 on both sides of its roll, with the place of the last body; a look while some have still to come; a second click on a gate; the gates with their 15 seconds; the call of the statues over two hours; two tombs side by side; 50 minutes |
+| `FourSepulchersTest` | what it pins today; a shadow killed outside of its tomb; each refusal in its order and with the name; minute 54 and 55; what the entry clears and takes; 700 and 701, in a party of four and of five; a second party while the first still loads, once nobody is on the way in, and in the next hour; each room with its key; room 2 on both sides of its roll, with the place of the last body; a look while some have still to come; a second click on a gate; the gates with their 15 seconds; the call of the statues over two hours; two tombs side by side; 50 minutes |
 | `AndreasVanHalterTest` | the 15th and the 16th guard, one while he is dead and one in the fight; the ritual by its times; his death in the ritual; each of the three places; **a blow that kills leaves him where he fell**; 5 hours, and a blow just before; the next raid |
 | `VenomTest` | each status at his start and that of the gatekeeper; 24 hours before a siege, at its hour and after; every row of a blow at its border, in a siege and outside; the towers at 2 and 1; the looks at the siege zone; the tenth and the eleventh he notices, a summon, a dead player; thrown with others within 250; the end of a siege with him alive, dead and missing; the cubic |
 | `EilhalderVonHellmannTest` | night, a second night while he stands, one after his death; day in and out of combat, until the fight is over |
-| `PrimevalIsleTest` | each row of §7, each chance at its border, each HP border; what it pins today about the hate; the rage by blows, never by a call of the script: 61, 60, 31 and 30 %, the second Berserk over the first, a blow while it casts, no "?" under Berserk; prey that has left the game; a second respawn that begins fresh; the bag at 80 % and above, with and without a pet; the party of Sailren |
+| `PrimevalIsleTest` | each row of §7, each chance at its border, each HP border; the haste with nothing beside it, a blow and a player in view while it is cast; what it pins today about the hate; the rage by blows, never by a call of the script: 61, 60, 31 and 30 %, the second Berserk over the first, a blow while it casts, no "?" under Berserk; prey that has left the game; a second respawn that begins fresh; the bag at 80 % and above, with and without a pet; the party of Sailren |
 | `SteelCitadelRoofTest` | both rows by their times, one after the other within seconds; the pillar that appears while Darion lives and while he is dead, and one that is away; its row in the shipped file; the ghost |
-| `TullyDetonatorTest` | the countdown with each line; a golem at 180, 181, 420 and 421 seconds and with 60 as the least; the end and the zone; the speaker; each contraption with its medal, the roll at its borders, the minute out of order; the four places of the ghost; the tombstone with 0, 4 and 5 medals and with one member who holds two; Tully far from his room |
+| `TullyDetonatorTest` | the countdown with each line; a golem at 180, 181, 420 and 421 seconds and with 60 as the least; the end and the zone; the speaker; each contraption with its medal, only once it works, the roll at its borders, the minute out of order for everybody; the four places of the ghost; the tombstone with 0, 4 and 5 kinds of medals, with a member who holds several kinds and one who holds two of a kind, and what it takes; Tully far from his room |
 | `TullyWorkshopTest` | what it pins today about rooms, servants, agents and hate; each way with each refusal; both 18455; the two minutes of a door asked twice; both floors sharing the turn; the 7th floor from each of its begins to each of its ends, and again; who stands in reach when agent and cubic go; the drain of each servant |
 
 - **Chances** are played with a `RandomGenerator` of the test bound by `FixedClockBinding`: the last number that hits and the first that misses.
 - **Shared tests:** `BlowThatKillsTest` holds one case, that of Andreas, and goes. `ReadyForTheNextTest` loses the cases of Eilhalder and Venom, `RunsAfterALogoutTest` that of the
   tyrannosaur.
 - **Each script is broken once on purpose:** a test turns red for that reason, or the test is made stronger.
-- **Scenes on the started server** ask `FourSepulchers` and `TullyWorkshop` by the old API and follow in the last group, with the same outcomes.
-- **The frozen lists** of `archunit-store` are not touched by a task: fewer violations than listed are allowed. The last group cleans the lists.
+- **Scenes on the started server** ask `FourSepulchers`, `TullyWorkshop` and `TullyDetonator` by talks, clicks and links, with the same outcomes. Two more measure the passes of the loop while
+  the fifth room and the treasury of a tomb fill, and while the 7th floor empties and fills: none takes 50 ms. Measured on 2027-01-02: 9 ms at most.
+- **The frozen lists** of `archunit-store` are not touched by the groups 1 to 6: fewer violations than listed are allowed. Group 7 cleans the lists.
 
 > 🤖 Machine decision, 2027-01-01: no delta specs: no capability holds these places, and the repairs make the scripts do what their own numbers and the data say. Not validated by a human.
 

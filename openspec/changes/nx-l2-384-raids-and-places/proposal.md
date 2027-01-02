@@ -18,7 +18,7 @@ Six more scripts of `ai/areas` still extend the old `Quest` classes (l2nx/nx-l2#
 - Four services get one method each or take one kind more (design §2).
 - Rooms full of monsters appear a few in each pass.
 
-Chances, numbers, places, lines and times stay as they are, but for three repairs (design §9):
+Chances, numbers, places, lines and times stay as they are, but for the repairs of design §9. The three that change most:
 
 - **The Primeval Isle:** a tyrannosaur goes berserk at 60 % of its HP and again, stronger, at 30 %, and uses its skills more often then (design §7). Before, it fought on as at full HP.
 - **The roof of the Steel Citadel:** the doors around Darion move also when he appears or dies while the crystal pillar is away. Before, they stayed as they were.
