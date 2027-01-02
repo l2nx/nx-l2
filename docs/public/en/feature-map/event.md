@@ -12,7 +12,7 @@ Paths: `<build-key>:<path>` — `<path>` is relative to the root of the build th
 
 ID: `event.engine` · Shared: **partial**
 
-Date-windowed events driven by a per-event `config.xml` (`<event name active="dd MM yyyy-dd MM yyyy">`), read by `LongTimeEvent`: when the window is open the engine spawns the event NPCs, registers the event drop list (item, count range, chance, level range, monster ids) with `EventDropManager`, applies rate bonuses, broadcasts start/end messages and removes everything at the end. Script classes extend `LongTimeEvent` and add only dialog logic.
+Date-windowed events driven by a per-event `config.xml` (`<event name active="dd MM yyyy-dd MM yyyy">`), read by `LongTimeEvent`: when the window is open the engine spawns the event NPCs, registers the event drop list (item, count range, chance, level range, monster ids) with `EventDropManager`, applies rate bonuses, broadcasts start/end messages and removes everything at the end. In the Mobius builds the script of an event extends `LongTimeEvent`; in nx-l2 it asks `Events` for its event and reacts to its NPCs, its begin and its end.
 Sub-features: active-date window · event NPC spawn list · event drop list · start / end announcement · enable shrines flag (Essence).
 
 | Chronicle | Present | Builds (evidence)                    | Difference                                                         |
@@ -23,7 +23,7 @@ Sub-features: active-date window · event NPC spawn list · event drop list · s
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/LongTimeEvent.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/EventDropManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/minigame/command/ShowEventRankingHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExBrLoadEventTopRankers.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/LongTimeEvent.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/event/Events.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/EventDropManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/minigame/command/ShowEventRankingHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExBrLoadEventTopRankers.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java`, `mobius-ess:java/org/l2jmobius/gameserver/managers/events/EventShrineManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/BrEventRankerList.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/{ExBrLoadEventTopRankers.java,PopupEventHud.java}`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/appearance/ExCuriousHouseMemberUpdate.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/{ExBrBroadcastEventState,ExBrBuffEventState}.java`

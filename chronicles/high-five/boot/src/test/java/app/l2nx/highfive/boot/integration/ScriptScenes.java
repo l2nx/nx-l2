@@ -16,6 +16,8 @@ import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.RelationScenes;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessRight;
@@ -24,22 +26,33 @@ import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SpawnData;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
+import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogAction.TalkToScript;
 import app.l2nx.highfive.html.DialogLinks;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.SoulCrystal;
 import app.l2nx.highfive.item.SoulCrystals;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.UnconnectedClients;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -67,9 +80,11 @@ import java.lang.reflect.AccessFlag;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -85,6 +100,7 @@ import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.Appender;
@@ -109,6 +125,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** What scripts, their stored values and the files of the server do on a started one. */
 abstract class ScriptScenes extends HighFiveServerTest {
+    /** The client of a player in a scene has no loading screen to come back from. */
+    private static void stand(Player player, Location place) {
+        player.teleToLocation(place, 0, 0);
+        player.onTeleported();
+    }
+
     /** A reload refuses what the start only warns of, so the files of the datapack must have nothing of the kind. */
     @Nested
     @Order(3)
@@ -209,38 +231,177 @@ abstract class ScriptScenes extends HighFiveServerTest {
         }
     }
 
+    /** Sumiel stands in two rooms of the Monastery of Silence, and the server itself has put his nine furnaces around each of them. */
+    @Nested
+    @Order(3)
+    class FurnacesOfTheMonastery {
+        private static final int SUMIEL = 32_758;
+        private static final int FURNACE = 18_913;
+        private static final int TREASURE_CHEST = 18_911;
+        private static final int UNLIT_TORCHLIGHT = 15_540;
+        private static final int TORCHLIGHT = 15_485;
+        private static final int LIT = 1;
+        private static final int ROOM = 1_000;
+
+        @ParameterizedTest(name = "the room of x {0}")
+        @ValueSource(ints = {110_805, 114_956})
+        void chest_shouldCome_toWhoLightsTheFurnacesInTheOrderTheyWereShown(int x) {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 80, 0);
+                    stand(hero, sumiel(x).getLocation());
+                    fight.give(hero, UNLIT_TORCHLIGHT, 1);
+                    click("Minigame", "restart", sumiel(x), hero);
+                    assertThat(furnaces(x)).hasSize(9);
+                });
+
+                // All of them light up first, then one every three seconds.
+                fight.play(Duration.ofSeconds(6));
+                final List<Npc> order = new ArrayList<>();
+                for (int i = 0; i < 9; i++) {
+                    fight.act(() -> order.add(theOneThatBurns(x)));
+                    fight.play(Duration.ofSeconds(3));
+                }
+                fight.record();
+                fight.play(Duration.ofSeconds(2));
+                for (Npc furnace : order) {
+                    fight.require(
+                            "no chest before the last one",
+                            () -> World.getNpcs(TREASURE_CHEST).isEmpty());
+                    fight.act(() -> light(hero(fight), furnace));
+                    fight.playUntil(Duration.ofSeconds(4), () -> furnace.getDisplayEffect() == LIT);
+                    fight.play(Duration.ofSeconds(5));
+                }
+
+                fight.require("he says so", () -> fight.heard("hero", NpcStringId.OH_YOU_VE_SUCCEEDED));
+                fight.require("the chest", () -> World.getNpcs(TREASURE_CHEST).size() == 1);
+                fight.require("the next one may play", () -> sumiel(x).getTarget() == null);
+                fight.play(Duration.ofMinutes(3));
+                fight.require("it has gone", () -> World.getNpcs(TREASURE_CHEST).isEmpty());
+            }));
+        }
+
+        /** The player walks there: Sumiel would lose sight of one who is teleported, and with that the game is over. */
+        private static void light(Player hero, Npc furnace) {
+            hero.setXYZ(furnace.getLocation());
+            hero.setTarget(furnace);
+            final Item torch = hero.getInventory().getItemByItemId(TORCHLIGHT);
+            assertThat(ItemHandler.getInstance().getHandler(torch.getEtcItem()).onItemUse(hero, torch, false))
+                    .isTrue();
+        }
+
+        private static Npc theOneThatBurns(int x) {
+            final List<Npc> burning = furnaces(x).stream()
+                    .filter(furnace -> furnace.getDisplayEffect() == LIT)
+                    .toList();
+            assertThat(burning).hasSize(1);
+            return burning.getFirst();
+        }
+
+        private static List<Npc> furnaces(int x) {
+            return World.getNpcs(FURNACE).stream()
+                    .filter(furnace -> furnace.isInsideRadius2D(sumiel(x), ROOM))
+                    .toList();
+        }
+
+        private static Npc sumiel(int x) {
+            return World.getNpcs(SUMIEL).stream()
+                    .filter(npc -> npc.getX() == x)
+                    .findFirst()
+                    .orElseThrow();
+        }
+    }
+
     /** The guide knows for good whom it has given its gifts, whatever else becomes of the scripts. */
     @Nested
     @Order(3)
     class GiftsOfTheNewbieGuide {
         private static final String SCRIPT = "NewbieGuide";
         private static final int GUIDE = 31_076;
+        private static final int GUIDE_OF_TALKING_ISLAND = 30_598;
+        private static final int SOULSHOT = 5_789;
+
+        private static final String LETTERS_OF_LOVE = "Q00001_LettersOfLove";
+        private static final int DARIN = 30_048;
+        private static final int ROXXY = 30_006;
+        private static final int BAULRO = 30_033;
 
         @ParameterizedTest(name = "the gift {3} for a {0} of level {1}")
         @CsvSource({"FIGHTER, 10, -1000;1, 7832, 5", "WARRIOR, 25, -1000;2, 7833, 1"})
         void coupons_shouldBeGivenOnce(PlayerClass playerClass, int level, String link, int coupon, long count) {
             withANovice(playerClass, level, novice -> {
                 for (int i = 0; i < 2; i++) {
-                    ScriptManager.getInstance()
-                            .getScript(SCRIPT)
-                            .notifyEvent(link, new Npc(NpcData.getInstance().getTemplate(GUIDE)), novice);
+                    click(SCRIPT, link, new Npc(NpcData.getInstance().getTemplate(GUIDE)), novice);
                 }
 
-                assertThat(novice.getInventory().getInventoryItemCount(coupon, -1))
-                        .isEqualTo(count);
+                assertThat(count(novice, coupon)).isEqualTo(count);
             });
         }
 
         @Test
         void shots_shouldComeWithTheFirstRewardOnly() {
             withANovice(PlayerClass.FIGHTER, 10, novice -> {
-                final Quest guide = ScriptManager.getInstance().getScript(SCRIPT);
+                final Class<?> guide = newScript(SCRIPT).getClass();
                 final Boolean first = ReflectionTestUtils.invokeMethod(guide, "takesTheFirstShots", novice);
                 final Boolean second = ReflectionTestUtils.invokeMethod(guide, "takesTheFirstShots", novice);
 
                 assertThat(first).isTrue();
                 assertThat(second).isFalse();
             });
+        }
+
+        /** The quest tells the guide of the errand, and the click on the guide asks the script. */
+        @Test
+        void newcomer_shouldBeWelcomedOnce_andPaidForTheErrandOfAQuest() {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player novice = fight.player("novice", PlayerClass.FIGHTER, 2, 0);
+                    ScriptManager.getInstance().getScript("Q00255_Tutorial").newQuestState(novice);
+                    stand(novice, World.getNpc(GUIDE_OF_TALKING_ISLAND).getLocation());
+                });
+                fight.record();
+
+                talkToTheGuide(fight);
+                fight.require("he sends to Darin", () -> fight.read("novice", "For your first mission, go help"));
+                fight.require("with shots", () -> count(novice(fight), SOULSHOT) == 200);
+
+                fight.act(() -> {
+                    final Player novice = novice(fight);
+                    click(LETTERS_OF_LOVE, "30048-06.htm", World.getNpc(DARIN), novice);
+                    IntStream.of(ROXXY, DARIN, BAULRO, DARIN)
+                            .forEach(npc -> talk(LETTERS_OF_LOVE, World.getNpc(npc), novice));
+                    assertThat(novice.getLevel())
+                            .as("the quest has made him older")
+                            .isEqualTo(5);
+                });
+                final long[] held = new long[1];
+                fight.act(() -> held[0] = count(novice(fight), Inventory.ADENA_ID));
+
+                talkToTheGuide(fight);
+
+                fight.require(
+                        "he tells of the coupon", () -> fight.read("novice", "Congratulations on reaching level 6!"));
+                fight.act(() -> assertThat(count(novice(fight), Inventory.ADENA_ID) - held[0])
+                        .isEqualTo(Items.rewardItem(Inventory.ADENA_ID, 695).getCount()));
+                fight.require("no second welcome", () -> count(novice(fight), SOULSHOT) == 200);
+            }));
+        }
+
+        private static void talkToTheGuide(RecordedFight fight) {
+            fight.act(() -> {
+                final Npc guide = World.getNpc(GUIDE_OF_TALKING_ISLAND);
+                novice(fight).setTarget(guide);
+                ActionClickHandler.getInstance().getHandler(InstanceType.Npc).onAction(novice(fight), guide, true);
+            });
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private static Player novice(RecordedFight fight) {
+            return fight.creature("novice");
+        }
+
+        private static long count(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
         }
 
         private void withANovice(PlayerClass playerClass, int level, Consumer<Player> play) {
@@ -306,6 +467,152 @@ abstract class ScriptScenes extends HighFiveServerTest {
         void clients_shouldKnowWhatOthersAreToThem(String event) {
             onLoop(() -> RecordedFight.stage(
                     context, StatScenario::player, 1, RelationScenes.all().get(event)));
+        }
+    }
+
+    /**
+     * Thomas D. Turkey has caught him, and who beats the turkey four times in a row gets him back. There are 81 ways to answer four times
+     * with scissors, rock or paper, and a player for each of them, so one of them does, whatever Thomas chooses. The event runs by the
+     * clock of the scene, with the helpers and trees of its configuration.
+     */
+    @Nested
+    @Order(3)
+    class RescueOfSanta {
+        private static final String SCRIPT = "SavingSanta";
+        private static final Duration OF_THE_EVENT = Duration.ofMinutes(5);
+        private static final Location BESIDE_THOMAS = new Location(118_035, -126_003, -2_585);
+        private static final int HELPER = 31_863;
+        private static final int THOMAS = 13_183;
+        private static final int SLED = 105;
+        private static final int SANTA = 104;
+        private static final int SAVING_SANTAS_HAT = 20_100;
+        private static final int GIFT = 20_101;
+        private static final int BETTER_GIFT = 20_102;
+        private static final int SCISSORS = 21_014;
+        private static final int CHOICE_OF_A_PLAYER = 23_019;
+        private static final int WINS = 23_022;
+        private static final int ROUNDS = 4;
+        private static final int CHOICES = 3;
+
+        @Test
+        void santa_shouldVisitHisRescuer_afterTheFourthWin() {
+            final List<Date> period = onLoop(() -> List.of(event().getStartDate(), event().getEndDate()));
+            try {
+                onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                    final List<Player> players = new ArrayList<>();
+                    fight.act(() -> {
+                        for (int i = 0; i < Math.powExact(CHOICES, ROUNDS); i++) {
+                            players.add(fight.player("player" + i, PlayerClass.WARRIOR, 0));
+                        }
+                        beginNow();
+                    });
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() -> players.forEach(player -> buyTheHat(fight, player)));
+
+                    // Thomas has come after a second, begins a choice 19 seconds later and then every 17.
+                    fight.play(Duration.ofSeconds(15));
+                    for (int round = 1; round < ROUNDS; round++) {
+                        final int wins = round;
+                        play(fight, players, round);
+                        fight.act(() -> assertThat(players)
+                                .filteredOn(player -> winsOf(player) == wins)
+                                .as("who has won " + wins)
+                                .hasSize(Math.powExact(CHOICES, ROUNDS - wins)));
+                        fight.play(Duration.ofSeconds(9));
+                    }
+                    play(fight, players, ROUNDS);
+                    fight.require("Thomas has gone", () -> World.getNpcs(THOMAS).isEmpty());
+                    fight.require("the sled", () -> World.getNpcs(SLED).size() == 1);
+                    final List<Player> rescuers = new ArrayList<>();
+                    fight.act(() -> players.stream()
+                            .filter(player -> gifts(player) == 1)
+                            .forEach(rescuers::add));
+                    assertThat(rescuers).as("who has a gift for the rescue").hasSize(1);
+
+                    visit(fight, rescuers.getFirst());
+                    fight.play(OF_THE_EVENT);
+                    fight.require(
+                            "the event is over", () -> World.getNpcs(HELPER).isEmpty());
+                }));
+            } finally {
+                onLoop(() -> {
+                    setPeriod(period.getFirst(), period.getLast());
+                    return null;
+                });
+            }
+        }
+
+        private void buyTheHat(RecordedFight fight, Player player) {
+            fight.give(player, Inventory.ADENA_ID, 50_000);
+            click(SCRIPT, "buySavingHat", World.getNpc(HELPER), player);
+            player.getInventory().equipItem(player.getInventory().getItemByItemId(SAVING_SANTAS_HAT));
+            stand(player, BESIDE_THOMAS);
+        }
+
+        /** From four seconds before his choice, by the skills of the hat, until he has answered. */
+        private static void play(RecordedFight fight, List<Player> players, int round) {
+            fight.act(() -> {
+                int ofAll = 0;
+                for (Player player : players) {
+                    final int choice = (ofAll++ / Math.powExact(CHOICES, round - 1)) % CHOICES;
+                    player.setTarget(World.getNpc(THOMAS));
+                    assertThat(player.useMagic(player.getKnownSkill(SCISSORS + choice), false, false))
+                            .isTrue();
+                }
+            });
+            fight.play(Duration.ofSeconds(3));
+            fight.act(() -> assertThat(players).allMatch(player -> player.isAffectedBySkill(CHOICE_OF_A_PLAYER)));
+            fight.play(Duration.ofSeconds(5));
+        }
+
+        /** Santa looks every two minutes for who is in a fight. */
+        private static void visit(RecordedFight fight, Player rescuer) {
+            fight.play(Duration.ofSeconds(110));
+            fight.act(() -> {
+                final Monster monster = fight.monster("monster", 0);
+                monster.teleToLocation(rescuer.getLocation(), 0, 0);
+                rescuer.doAttack(monster);
+            });
+            fight.play(Duration.ofSeconds(10));
+            // The store answers when it has the time, whatever the clock of the scene says.
+            final boolean[] comes = new boolean[1];
+            await().pollInSameThread().pollInterval(Duration.ofMillis(10)).until(() -> {
+                fight.play(Duration.ofMillis(50));
+                fight.act(() -> comes[0] = World.getNpcs(SANTA).size() == 1);
+                return comes[0];
+            });
+            fight.play(Duration.ofSeconds(21));
+            fight.require("one more for the fight", () -> gifts(rescuer) == 2);
+            fight.play(Duration.ofSeconds(10));
+            fight.require("Santa has gone", () -> World.getNpcs(SANTA).isEmpty());
+        }
+
+        private static int winsOf(Player player) {
+            final BuffInfo wins = player.getEffectList().getBuffInfoBySkillId(WINS);
+            return wins == null ? 0 : wins.getSkill().getLevel();
+        }
+
+        private static long gifts(Player player) {
+            return IntStream.of(GIFT, BETTER_GIFT)
+                    .mapToLong(item -> player.getInventory().getInventoryItemCount(item, -1))
+                    .sum();
+        }
+
+        private void beginNow() {
+            final Instant now = Instant.ofEpochMilli(ClockBridge.wallMillis());
+            setPeriod(Date.from(now), Date.from(now.plus(OF_THE_EVENT)));
+            event().onActivate();
+        }
+
+        private void setPeriod(Date begin, Date end) {
+            ReflectionTestUtils.setField(event(), "startDate", begin);
+            ReflectionTestUtils.setField(event(), "endDate", end);
+        }
+
+        /** The only thing the script does when the server has started is to let its event look at the date. */
+        private LongTimeEvent event() {
+            final List<?> starts = (List<?>) ReflectionTestUtils.getField(registration(SCRIPT), "starts");
+            return (LongTimeEvent) ReflectionTestUtils.getField(starts.getFirst(), "arg$1");
         }
     }
 

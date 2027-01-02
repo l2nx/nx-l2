@@ -207,7 +207,7 @@ final class ScriptRules {
             .allowEmptyShould(true);
 
     private static final Set<String> TAKES = Set.of("takeItems", "take", "charge", "chargeAll");
-    private static final Set<String> GIVES = Set.of("giveItems", "give", "grant");
+    private static final Set<String> GIVES = Set.of("giveItems", "give", "giveEnchanted", "grant");
 
     /**
      * Scripts that take something and hand something out by two calls: whoever does so has to think of the room in the bag alone. A trade is
@@ -219,17 +219,13 @@ final class ScriptRules {
             "FourSepulchers",
             "HealerTrainer",
             "HeavyMedal",
-            "LoveYourGatekeeper",
             "MasterOfEnchanting",
-            "MercenaryCaptain",
-            "Minigame",
             "MithrilMine",
             "NoblessMaster",
             "RainbowSpringsChateau",
             "SavingSanta",
             "SeerUgoros",
             "Seyo",
-            "TerritoryManagers",
             // No trade: a machine gives a medal, and the tombstone takes one from each of five players.
             "TullyDetonator");
 

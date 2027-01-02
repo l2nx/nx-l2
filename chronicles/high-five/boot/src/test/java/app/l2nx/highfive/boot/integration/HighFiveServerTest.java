@@ -138,10 +138,14 @@ abstract class HighFiveServerTest extends BootSmokeTest {
     }
 
     Object newScript(String name) {
+        return registration(name).script();
+    }
+
+    ScriptRegistration registration(String name) {
         @SuppressWarnings("unchecked")
         final Map<String, ScriptRegistration> scripts = (Map<String, ScriptRegistration>)
                 ReflectionTestUtils.getField(context.getBean(Scripts.class), "registrations");
-        return scripts.get(name).script();
+        return scripts.get(name);
     }
 
     /** A link of a page of the script, as the player follows it at the NPC. */

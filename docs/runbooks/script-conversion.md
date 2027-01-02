@@ -126,6 +126,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `getNoQuestMsg`, `getAlreadyCompletedMsg` | nothing: the scope answers |
 | `setCond(2, true)`, `exitQuest(false, true)` | `progress().advanceTo(STEP)`, `progress().finish()` |
 | `exitQuest(true, true)`, `exitQuest(QuestType.DAILY, true)` | `progress().finishRepeatable()`; `.daily(page)` at the start and `progress().finish()` |
+| `setState(State.STARTED)` and `exitQuest(false)` of another quest, so that it counts as done | `quests.complete(player, Q00241_X.class)`: done whether it was begun or not, its quest items go, nothing is paid and no sound plays |
 | `getRandomPartyMemberState(player, step, lots, npc)` with lots other than 3 | `.byRandomMemberWithKillerLots(lots)`, the number as it was, with a condition as its second argument |
 | `addItemTalkId`, `onItemTalk`: an item begins the quest | `quest.startDailyByItem(item, doneTodayPage).requires(..).begin(startedPage, handler)`; outside of quests `on.itemOpened(item, handler)` |
 | the link of the yes also stands on a page of a later step | `.acceptAndShowAgain(page)` instead of `accept` |
@@ -144,6 +145,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a condition asked only when the player says yes | `.requires(...)` after `offer` |
 | a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)`; only for some players, as who still holds the mark of a class: `quest.talkAfterwards(npc, player -> ...)` |
 | `giveItems(player, sword, 1, Elementals.FIRE, 10)` | `items.give(player, sword, new Elementals(Elementals.FIRE, 10))` |
+| `giveItems(player, sword, 1)` with `setEnchantLevel(10)` on what it returns | `items.giveEnchanted(player, sword, 10)` |
 | `getItemEquipped(player, PAPERDOLL_RHAND) == SWORD` | `player.getActiveWeaponItem().getId() == SWORD` |
 | `doSimultaneousCast`, `setUseRaidCurse(false)` | `casting.castBeside(npc, target, skill)`, `spawns.liftRaidCurse(boss)` |
 | `skill.applyEffects(player, player)` for a blessing | `casting.strikeEach(List.of(player), skill)` |
@@ -213,6 +215,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `npc.setRunning()` | `movements.run(npc)` |
 | `npc.say(ChatType.NPC_GENERAL, "?")`: an NPC that has noticed somebody | `speech.wonder(npc)` |
 | `sendPacket(SystemMessageId.X)`, `new SystemMessage(SystemMessageId.X)` with `addInt`, `addItemName` … | `player.tell(MessageKey.X)`, `MessageShown.builder(MessageKey.X)` with `number`, `item` … and `build()` |
+| `World.broadcastToAllOnlinePlayers(..)` with a message of the client | `messages.showToEverybody(MessageKey.X, params)` |
 | `player.sendMessage("…")` for a player | a key with its text in every language file: `player.tell(ServerText.X)`, `ServerTextShown.builder(ServerText.X)` with parameters |
 | `sendPacket(ActionFailed.STATIC_PACKET)` | `player.tell(ActionCancelled.INSTANCE)` |
 | `broadcastPacket(new PlaySound(file))` | `scenes.in(zone).sound(file)` |
@@ -224,9 +227,12 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `addSummonSpawnId`, `addSummonTalkId`, a listener for the death of a summon or for a blow at it | `on.summon(npcIds).appears(..)`, `.clicked(..)`, `.died(..)`, `.struckAt(..)` |
 | `summon.say(..)`, `summon.unSummon(owner)` | `speech.sayBySummon(summon, line)`, `spawns.dismiss(summon)` |
 | a loop over `World.getPlayers()` with the map region of the NPC and a packet to each | `speech.shoutInRegion(npc, line)` |
+| a loop over `World.getPlayers()` that asks each for `isInCombat()` | `fighters.visitPlayers(player -> ..)`: those in a fight, each as a piece of `MassWork` |
 | a listener for `ON_NPC_MANOR_BYPASS` | `on.npc(..).manorMenu(request -> ..)` |
 | `$input` in a link, the rest of the event split at spaces | `click.input()`: what the player typed, never a part of the link |
 | a link on a page of no NPC: the community board, a tutorial window | `on.link("event", click -> ..)`; on a page of an NPC it is refused |
+| a folder of hundreds of pages that link to one another, `htmltext = event` for any name | `on.npc(..).allPages()`: each page of the folder opens by a link of its name |
+| a page sent to another player than the one who has clicked | `click.openFor(other, page, values)`: as one of no NPC, so its links are registered by `on.link(..)` |
 | tags written into a page by `replace` | `click.open(page, values, markup)`: values are shown as text, markup as it is; `click.openOnBoard(..)` for the board |
 | a listener for the login, the level, the class, a question mark or a received item of any player | `on.players().entered(..)`, `.levelChanged(..)`, `.classTransferred(..)`, `.markPressed(number, ..)`, `.itemReceived(..)` |
 | a list of the NPCs of a room and a count of the dead | `Pack`: `add(npcs)`, `fell(npc)` is `true` for the last one, `standing()` are the handles of those who still stand |
@@ -240,6 +246,8 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `new SpecialCamera(..)` | `CameraMoved.of(npc, distance, yaw, pitch, travel, stay)`, with `.turning(turn, rise)`, `.inWidescreen()` |
 | `new RadarControl(0, 2, x, y, z)` | `Radar.flag(player, x, y, z)`; with an arrow `Radar.mark` |
 | code in `onActivate` | `on.whenLoaded(this::...)` |
+| a class that extends `LongTimeEvent` | `events.define(on)`: the period, the spawns and the drops of its `config.xml`; the NPCs by `event.npc(..)`, which ask the script only while the event runs |
+| `startEvent()` overridden, a timer that asks `isEventPeriod()` each time | `event.begun(code)`, and `timers.with(event.life())` or a `ScriptState` on that life: both end with the event |
 
 ## What the API itself changes
 
