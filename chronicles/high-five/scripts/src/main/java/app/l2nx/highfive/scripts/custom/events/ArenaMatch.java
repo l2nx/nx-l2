@@ -59,6 +59,7 @@ import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.replication.Replication;
@@ -636,7 +637,8 @@ public final class ArenaMatch {
         home.forEach(Player::leaveParty);
         closeTheArena();
         if (!rules.hasSides()) {
-            home.forEach(arena::ejectPlayer);
+            // No pieces of the course: it ends here.
+            home.forEach(player -> MassWork.run(MassWork.Kind.CROWD, player, () -> arena.ejectPlayer(player)));
         }
         end();
     }

@@ -68,6 +68,7 @@ import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.minigame.view.MatchScoresShown.Score;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.reflection.Reflections;
@@ -1266,6 +1267,26 @@ public class ArenaEventsTest {
             });
             assertThat(coliseum.closing.values()).containsExactly(alone ? MINUTE : SECOND);
             assertThat(coliseum.ejected).isEqualTo(alone ? players : List.of());
+        }
+
+        @Test
+        void wayHome_shouldTakeThePlayersOneByOne_whenTheyAreManyAtOnce() {
+            final List<Player> players = fight(ALONE, 4);
+            pass(ALONE.fight());
+            pass(Duration.ofMillis(6_999));
+            // By this clock the time of every pass is spent at once.
+            final long[] now = new long[1];
+            final MassWork before =
+                    WorldLoopExtension.callInPass(() -> MassWork.swap(new MassWork(() -> now[0] += 10_000_000)));
+            try {
+                pass(Duration.ofMillis(1));
+                assertThat(coliseum.ejected).hasSizeLessThan(4);
+
+                IntStream.range(0, 10).forEach(_ -> pass(Duration.ofMillis(100)));
+                assertThat(coliseum.ejected).isEqualTo(players);
+            } finally {
+                WorldLoopExtension.runInPass(() -> MassWork.swap(before));
+            }
         }
 
         @Test
