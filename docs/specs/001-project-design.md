@@ -53,7 +53,7 @@ and 1005 MIT Java files in the core, plus 924 GPLv3 and 367 MIT scripts.
   then it stays in its chronicle. CI fails on a GPLv3 file in any of them.
 - **A chronicle module turns permissive when its last GPLv3 file is rewritten.** CI prints the GPLv3 file count
   per module from the SPDX headers (§2, REUSE).
-- **A conversion to the new script API is no rewrite.** The file of a script keeps the license and the copyright of its
+- **Moving a script to the script API is no rewrite.** The file of a script keeps the license and the copyright of its
   source. What several scripts share takes them from the scripts its logic or numbers come from, of different ones the
   stricter: one GPLv3 source makes it GPLv3. Apache 2.0 is only for what is derived from no upstream file.
 - **How moved code was found, 2026-12-24:** the tree as it was imported is compared with today's Apache files, and every
@@ -286,7 +286,7 @@ Rules:
 `scripts` is released and versioned on its own (tag `high-five-scripts/vX.Y`), with a README that lists the
 quests and NPC behaviour it covers. It is meant to become a recognisable unit that other builds take.
 
-- **Now:** scripts compile against the chronicle's `server` (`Quest`, `Npc`, `Player`, as in Mobius). Builds on
+- **Now:** scripts compile against the chronicle's `server` (the script API, `Npc`, `Player`). Builds on
   top of `nx-l2` (forks, operator customisations) consume the artifact as is.
 - **Target:** a stable script API that other emulators implement, so the scripts run outside `nx-l2`. [#5](https://github.com/l2nx/nx-l2/issues/5).
 - **Release:** stage 1 builds `scripts` as a module; the separate release and its README come later ([#11](https://github.com/l2nx/nx-l2/issues/11)).
@@ -297,15 +297,14 @@ quests and NPC behaviour it covers. It is meant to become a recognisable unit th
 
 How the server finds scripts (`server` cannot depend on `scripts`, so discovery goes through the classpath):
 
-- **`ScriptEngine` scans `app.l2nx.highfive.scripts` with ClassGraph** and calls the
-  `public static void main(String[])` of each top-level class, sorted by name, as Mobius did after compiling.
-  `handlers.MasterHandler` and `handlers.EffectMasterHandler` run first. A script is named relative to that package
-  (`handlers.MasterHandler`). Scripts of the new API ([spec 015](015-script-api.md)) have no `main`: the scan finds
-  them by their type and `ScriptLoader` creates them.
+- **`ScriptEngine` scans `app.l2nx.highfive.scripts` with ClassGraph** for classes that implement `Script`, and `ScriptLoader`
+  creates and registers each, sorted by the name of the class ([spec 015](015-script-api.md)). A script has no `main`.
+- **The handlers are two lists,** `handlers.MasterHandler` and `handlers.EffectMasterHandler`. `ScriptEngine` runs their `main` by name, before
+  the scripts.
 - **`config/Scripts.xml` keeps its meaning:** an excluded folder or file name matches a package segment or a
   simple class name; `include` inside an excluded folder re-admits a class.
-- **Script data stays on disk** in `datapack/data/scripts/<path>/`, the path Mobius used, so `HtmCache` and the
-  core are unchanged. `Quest.getPath()` derives `<path>` from the class name: the `app.l2nx.highfive.scripts.`
+- **Script data stays on disk** in `datapack/data/scripts/<path>/`, the path Mobius used.
+  `ScriptEngine.getScriptFolder` derives `<path>` from the class name: the `app.l2nx.highfive.scripts.`
   prefix is cut, the dots become `/`, the class name is dropped.
 
 ## 5. Stack

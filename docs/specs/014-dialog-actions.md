@@ -1,6 +1,6 @@
 # 014 — Dialog actions
 
-Status: 2026-12-22, deliveries 1 and 2 of 3 (§7). What a link on a dialog page does, as a value. Part of the module `html`; the rules on
+Status: 2027-01-02, built (§7). What a link on a dialog page does, as a value. Part of the module `html`; the rules on
 what a client may click stay in [012](012-client-input.md) §3.4–3.6.
 
 ## 1. Today
@@ -13,7 +13,7 @@ scripts name do not exist ([#357](https://github.com/l2nx/nx-l2/issues/357)).
 
 | Action type | Links | Handler |
 | --- | --- | --- |
-| `ListQuests`, `TalkToScript`, `FollowScriptLink` | 15,243 | delivery 3, with the script API |
+| `ListQuests`, `TalkToScript`, `FollowScriptLink` | 15,243 | `quest` for the first two, `script` |
 | `AdminCommand` | 3,167 | `handler` |
 | `OpenTalk` | 1,307 | `handler` |
 | `OpenPage` | 769 | `html` |
@@ -69,13 +69,13 @@ public sealed interface DialogAction {
     one with a missing or wrong value does nothing.
 - **D4. An action is data, the module that owns the meaning runs it.** `html` knows no shop and no script: `shop`
   registers the handler of `OpenShop`, the script API that of `FollowScriptLink`. Two handlers for one type fail the start.
-  A type without a handler goes the old way by its text (`UntypedLinks`), until delivery 3 empties it.
+  A type without a handler goes by its text (`UntypedLinks`): that is `Unparsed`.
 - **D5. Every link of the datapack is checked by a test** that reads all pages: a shop or multisell list exists, a page exists,
   a script exists. The count of `Unparsed` links is pinned and may only fall.
   - **Scripts the server does not have** are a pinned list of 7 names; their content is missing or needs more than a new
     name. The other wrong names were links to scripts under an old name and lead to the right one now.
-  - **Events of scripts are not checked yet.** A script in the old shape compares strings in code, so a test could only
-    search its source. The new script API lists its events, the check comes with it.
+  - **Events of scripts are checked on the started server** against the links the scripts have registered (`Scripts.eventsOf`). A link with a
+    `%place%` in it is left to the test of its script.
 
 - **D6. `DialogWindows` is a class of static methods over the component.** It holds no state and needs no bean: besides
   the component it reads the NPC of a page from `World` and sends to the port of the player it was given.
@@ -101,9 +101,8 @@ public sealed interface DialogAction {
 
 - An empty link does nothing; before, it disconnected the client.
 - A handler that throws is logged; before, a game master also got a page with the stack trace.
-- A click on a link of the class master is one run. It ran twice, once as the script and once as the listener of
-  `ON_PLAYER_BYPASS`, which is gone (#347): an old script says itself that it answers on a page of no NPC
-  (`Quest.onEventWithoutNpc`).
+- A click on a link of the class master is one run; before, it ran twice
+  ([#347](https://github.com/l2nx/nx-l2/issues/347)). A script says itself which links it answers on a page of no NPC (`on.link`).
 - A link to a page by its path counts towards the flood limit of clicks, like every other link.
 - A link to a page by its path, and the talk of a doorman or a priest of the Seven Signs, do nothing while the player
   casts, sits or has a store open, like every other typed link. A teleporter refuses them to a transformed player.

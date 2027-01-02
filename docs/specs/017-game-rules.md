@@ -44,7 +44,7 @@ All rules here were decided while the code was rewritten, those of the owner are
   since the geodata have no way on to Ekimus.
 - **Through the crack in a dead tumour** go with the leader all members of the party who are near; the tears of the leader pay for all.
 - **In the Den of Evil** an Eye of Kasha comes back after 15 seconds, four of a kind explode after 2 minutes, and the monsters of the room die
-  with them. The times come from the old script, no source confirms them.
+  with them. The times are those of L2J Mobius, no source confirms them.
 
 ## Clans, residences and sieges
 

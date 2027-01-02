@@ -208,7 +208,7 @@ server and off in production, as Netty asserts inside its event loop. Build rule
 in every public method of a marked type and forbids concurrent collections, locks, atomics, `volatile` and public
 mutable fields there, and it reads `synchronized` methods and blocks from the compiled bytecode (the JDK ClassFile
 API), so no separate static-analysis tool is involved. A subclass of a marked type (a
-script extending a monster) carries the mark too, and a test pins the short list of exceptions (static data such as
+monster, a door) carries the mark too, and a test pins the short list of exceptions (static data such as
 templates), which only shrinks. A second ArchUnit gate covers every game class, marked or not: no concurrent
 collection, lock, atomic, `volatile` or `synchronized` outside an allowlist of 19 types that run off the loop by
 design (the loop bridges, the network and login side of a connection, the game port lifecycle and the shutdown, the
@@ -223,15 +223,13 @@ is frozen under this gate, so the build fails on any violation.
   read: every data table publishes a read-only copy at the end of each load, so a reader never sees a half-loaded table.
   Plain locations are value types handed out as copies. The skill and stat part is covered too: the modifiers of a
   creature's stats, the buff timers, the
-  channelized state, the channelizer and the limited products of a buy list are single writers. Quests are covered
-  too: a quest keeps its timers and registered event listeners in single-writer holders it owns, so the hundreds of
-  quest scripts that extend it need no mark and no check of their own. The quest timers, the npc timer executor and the
-  event listeners are single writers (a listener checks its owner when it runs, about 0.6 ns per listener of a
-  dispatch), and so are the clan hall siege engine and its conquerable hall scripts.
-  Scripts load staged, once, at the start ([#86](https://github.com/l2nx/nx-l2/issues/86)): a construction only
-  records what it registers (listeners, quest timers, handlers), and once every script is built each one's activation
-  hook runs, where spawns, own schedules and global variable writes now live. A script that spawns, schedules, adds a
-  listener, writes a global variable or registers a handler from its constructor stops the start.
+  channelized state, the channelizer and the limited products of a buy list are single writers. Scripts and quests are
+  covered too: the registries of scripts and quests, the timers a script sets and its event listeners are single writers, so the
+  hundreds of scripts behind them need no mark and no check of their own (a check costs about 0.6 ns per listener of a
+  dispatch). So are the siege of a clan hall and its registrations.
+  Scripts are loaded once, at the start ([#86](https://github.com/l2nx/nx-l2/issues/86)): every script is created and says what it
+  reacts to, then all of them begin to react, and then each runs its code for the start, the place for first spawns and timers. So
+  what one script spawns meets the reactions of all others. A mistake of any script stops the start, with one list of all of them.
   The tables that change while the world runs are single writers as well: character names and access, summons and
   their stored effects, clans, clan halls, crests, announcements, bot reports, buffer schemes, spawns and spawn
   groups, and the live parts that used to sit in static tables: the GMs online (their own table, split from the access
@@ -241,7 +239,7 @@ is frozen under this gate, so the build fails on any violation.
   the saved rows bring them back on the next load.
   Handlers, AI, utilities and scripts are covered as well. The handler registries are filled by the scripts on the loop, so they are single writers, and so are the trade list and the
   partner request of a player. AI, scripts, quests, the community board and the per-client flood protector carry no
-  mark and no check of their own: an AI is reached through its creature, a script through the quest holders and the
+  mark and no check of their own: an AI is reached through its creature, a script through the registries and the
   dispatch that check, a flood protector through its client's packets, the board through its registry. Their
   concurrent collections became linked ones where objects are keys or the order is walked (an identity hash is not a
   deterministic order), and plain hash ones for ids nobody walks. A walk whose body removes from the list it walks
@@ -377,7 +375,7 @@ replays a session.
 - **Every world entity and every manager are single writers, with one exception:** the account variables facade, which
   holds no state. A new connection is checked against a set of banned addresses that the loop keeps for the network.
   The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas
-  are single writers too, and so are quests with their timers and event listeners. Data tables are covered as well (read-only copies, see above), and so are handlers, AI, the community board, utilities and scripts: no concurrency primitive is left in them ([#161](https://github.com/l2nx/nx-l2/issues/161)).
+  are single writers too, and so are quests, the timers of scripts and event listeners. Data tables are covered as well (read-only copies, see above), and so are handlers, AI, the community board, utilities and scripts: no concurrency primitive is left in them ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
   - replay recording in production ([#44](https://github.com/l2nx/nx-l2/issues/44)).
 - **The open world is a single writer on the world loop** and all its game timers run on the loop API. AI think and

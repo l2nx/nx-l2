@@ -208,7 +208,7 @@ deadline — ближайшая точка его сетки периода. Т�
 тестах, load run и на тестовом сервере и выключен на prod, как Netty делает assert внутри своего event loop. Правила сборки держат это в силе: ArchUnit
 требует проверку первой строкой в каждом public-методе помеченного типа и запрещает в нём concurrent-коллекции,
 блокировки, atomics, `volatile` и public изменяемые поля; он же читает `synchronized`-методы и блоки из скомпилированного байткода (JDK ClassFile API), так что отдельного
-инструмента статического анализа нет. Подкласс помеченного типа (скрипт, расширяющий монстра) тоже
+инструмента статического анализа нет. Подкласс помеченного типа (монстр, дверь) тоже
 помечен, а тест фиксирует короткий список исключений (статические данные вроде шаблонов), который только сокращается. Второй гейт ArchUnit покрывает каждый игровой класс, помечен он или нет: никаких
 concurrent-коллекций, блокировок, atomics, `volatile` и `synchronized` вне allowlist из 19 типов, которые по
 замыслу работают вне loop (мосты loop, сетевая и login-сторона соединения, жизненный цикл игрового порта и shutdown,
@@ -223,16 +223,14 @@ concurrent-коллекций, блокировок, atomics, `volatile` и `syn
   read-only копию в конце загрузки, поэтому читатель никогда не видит наполовину загруженную таблицу. Простые
   координаты — value types, которые отдаются копиями. Часть skills и статов тоже покрыта: модификаторы статов
   creature, buff timers, channelized state, channelizer и
-  limited products buy list — single writers. Quests тоже покрыты: quest держит свои timers и зарегистрированные event
-  listeners в single-writer holders, которыми владеет сам, поэтому сотням скриптов квестов, которые его расширяют,
-  не нужна ни своя пометка, ни своя проверка. Quest timers, npc timer executor и event listeners — single writers
-  (listener проверяет владельца при запуске, около 0,6 нс на listener при dispatch), как и clan hall siege engine
-  с его скриптами conquerable halls.
-  Скрипты загружаются staged, один раз, на старте ([#86](https://github.com/l2nx/nx-l2/issues/86)): конструктор только
-  записывает, что регистрирует (listeners, quest timers, handlers), а когда построены все скрипты, запускается
-  activation hook каждого, где теперь живут spawns, собственные расписания и запись глобальных переменных. Скрипт,
-  который в конструкторе делает spawn, ставит задачу в расписание, добавляет listener, пишет глобальную переменную или
-  регистрирует handler, останавливает старт.
+  limited products buy list — single writers. Скрипты и quests тоже покрыты: реестры скриптов и quests, timers,
+  которые ставит скрипт, и его event listeners — single writers, поэтому сотням скриптов за ними не нужна ни своя
+  пометка, ни своя проверка (проверка стоит около 0,6 нс на listener при dispatch). Single writers — и осада clan hall
+  с её регистрациями.
+  Скрипты загружаются один раз, на старте ([#86](https://github.com/l2nx/nx-l2/issues/86)): каждый скрипт создаётся и
+  называет, на что реагирует, затем все они начинают реагировать, и только потом каждый выполняет свой код старта, место
+  для первых spawns и timers. Поэтому spawn одного скрипта застаёт реакции всех остальных. Ошибка любого скрипта
+  останавливает старт, со списком всех ошибок сразу.
   Таблицы, которые меняются, пока мир работает, тоже single writers: имена и доступ персонажей, summons и их
   сохранённые effects, кланы, clan halls, crests, объявления, bot reports, buffer schemes, спауны и spawn groups, а также живые части, которые раньше лежали в статических таблицах: GM в сети
   (отдельная таблица, выделенная из уровней доступа), заспауненные fences и HTML cache. Geodata остаётся обычными
@@ -242,7 +240,7 @@ concurrent-коллекций, блокировок, atomics, `volatile` и `syn
   строки возвращают их при следующей загрузке.
   Handlers, AI, utilities и скрипты тоже покрыты. Реестры handlers заполняют скрипты в цикле, поэтому они single writers, как и trade list и partner request игрока.
   У AI, скриптов, quests, community board и flood protector каждого клиента нет ни своей пометки, ни своей проверки:
-  до AI доходят через его creature, до скрипта — через quest holders и dispatch, которые проверяют, до flood protector —
+  до AI доходят через его creature, до скрипта — через реестры и dispatch, которые проверяют, до flood protector —
   через пакеты его клиента, до board — через её реестр. Их concurrent-коллекции стали linked там, где ключи — объекты
   или порядок обходится (identity hash не даёт детерминированного порядка), и обычными hash для id, которые никто не
   обходит. Обход, тело которого удаляет из обходимого списка, идёт по snapshot. Блокировок и re-entry guards больше
@@ -383,7 +381,7 @@ java -cp engine/core/build/libs/engine-core-jmh.jar app.l2nx.engine.core.loop.La
 - **Каждая сущность мира и каждый manager — single writer, с одним исключением:** фасад переменных аккаунта, который не
   хранит состояния. Новое соединение проверяется по набору забаненных адресов, который loop ведёт для сети.
   Олимпиада, осады, Seven Signs, dimensional rift, рыбалка, petitions, Kratei's Cube и арены coliseum — тоже single
-  writers, как и quests с их timers и event listeners. Таблицы данных тоже покрыты (read-only копии, см. выше), как и handlers, AI, community board, utilities и скрипты: concurrency primitives в них не осталось ([#161](https://github.com/l2nx/nx-l2/issues/161)).
+  writers, как и quests, timers скриптов и event listeners. Таблицы данных тоже покрыты (read-only копии, см. выше), как и handlers, AI, community board, utilities и скрипты: concurrency primitives в них не осталось ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Открытая работа:**
   - запись для replay в продакшене ([#44](https://github.com/l2nx/nx-l2/issues/44)).
 - **Открытый мир — single writer в цикле мира,** и все его игровые таймеры идут через API цикла. AI think и

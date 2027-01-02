@@ -130,7 +130,7 @@ its dependencies.
 - **The same for a class:** it needs a reason of its own, state with an owner, a rule or a boundary. A type with one caller and no
   rule goes back into its caller, and one implementation is no reason for an interface.
 - **No hand-written class of the server over 1,000 lines** (owner, 2026-12-22), so that a person can read it; tables of ids are left
-  out, and `Quest` lives until the last old script is converted. An aim, not reached: 28 files are longer on 2026-12-25, tables included.
+  out. An aim, not reached: 25 files are longer on 2027-01-02, tables included.
   `EntityFacadeSizeTest` counts the fields and methods of `Player` and `Creature` alone.
 - **`inventory` stands above `item`:** `item` holds what an item is and how it moves, `inventory` the commands of the
   player, which ask the exchange, the stores and fishing whether they may.

@@ -270,7 +270,7 @@ With one writer, locks and concurrent collections only cost time. Every world en
   `volatile` or concurrent collection, no public non-final field, the ownership check first in every public method (§7).
   A `ScheduledFuture` as a timer handle and a bare `Executor` for the way back to the loop are allowed. `synchronized`
   is read from the bytecode, since ArchUnit does not see a block.
-- **Every subclass carries it too,** or the overrides of a script's `extends Monster` would write the state of their
+- **Every subclass carries it too,** or the overrides of a `Monster` would write the state of their
   parent unchecked. The exceptions (templates, static data) are a list that only shrinks, and a test pins the number of
   annotated types, so a removed annotation is noticed. Outside the chronicle no class may carry it, since the checks do
   not read it there.
@@ -284,8 +284,7 @@ With one writer, locks and concurrent collections only cost time. Every world en
   ([replication.md §1](replication.md#1-client-view)) would disagree with the regions.
 - **Iteration order is deterministic,** since ties in hate, the owner of a drop and random picks follow it and replay
   (§9) needs the same choice. Keys compare by `equals`, never by identity; where order decides, the map is a linked one.
-  Effects keep insertion order, which stacking and the client rely on, items the order they were added in, listeners
-  priority and then registration.
+  Effects keep insertion order, which stacking and the client rely on, items and listeners the order they were added in.
 - **An attack ordered from inside an attack is dropped,** as the lock did before by failing to be taken twice.
 - What it brought and cost, by JMH: visibility 7 to 48 % faster, a move through four zones 340 to 186 ns, the hate list
   84 to 102 ns with the checks on ([#164](https://github.com/l2nx/nx-l2/issues/164)).
@@ -310,8 +309,8 @@ frozen under it.
   reader sees half a table, and a lookup pays nothing. Where the order is visible (lists for the client, first match,
   weighted picks) it is a read-only view of a linked map: the order of `Map.copyOf` changes from one JVM to the next.
   Geodata counts as static, though an admin edits cells: its reads sit on every step.
-- **Not marked, since they are reached through something that checks:** AI (its creature), scripts and quests (the quest
-  holders and the dispatch), the flood protector (its client's packets), the community board (its registry).
+- **Not marked, since they are reached through something that checks:** AI (its creature), scripts (the
+  registries of scripts and quests, and the dispatch), the flood protector (its client's packets), the community board (its registry).
 - **A zone is held by its id and looked up on use,** never as an object. Rejected: explicit ids in the datapack, 2,800
   zones have none and the 40 copies of an arena differ only by order.
 - **A walk of a task manager goes over a snapshot, reads each entry again before it acts, and takes it out before it
@@ -322,10 +321,9 @@ frozen under it.
   instances change with a restart. Rejected: correct reloads for all ([#87](https://github.com/l2nx/nx-l2/issues/87)):
   each is a second start order no test runs, on the loop in front of every player. The price: an author restarts to see
   a changed spawn.
-- **Scripts load staged, once, at the start** ([#86](https://github.com/l2nx/nx-l2/issues/86)): constructors only record
-  what they register, and the activation hooks run when the whole set is registered, so a spawn meets all listeners. A
-  constructor that spawns, schedules or writes a global variable fails the start with the name of every script that did.
-  A script lives as long as the server.
+- **Scripts are loaded once, at the start** ([#86](https://github.com/l2nx/nx-l2/issues/86)): every script is created and says what it reacts
+  to, then all of them begin to react, and then each runs its `whenLoaded`, the place for spawns and timers of its own. So a spawn meets
+  the reactions of all scripts. A mistake of any script stops the start, with one list of all of them. A script lives as long as the server.
 - **What a network thread encodes is copied when the packet is built** (buy lists, raid points), since live state may
   change until then.
 

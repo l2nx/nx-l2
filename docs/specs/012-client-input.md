@@ -81,8 +81,8 @@ while one is pending) and the buttons of the community board (exact texts; Homep
 client has built in). The tutorial's question mark and client events
 carry a number and only open pages.
 
-The event runs with the NPC whose page offered it (`OldScriptEvents.send`), not with the one the player clicked
-last. Only a page of no NPC (an item, the board) falls back to the last one clicked.
+The event runs with the NPC whose page offered it, not with the one the player clicked last. A page of no NPC (an item,
+the board) has none: only a link the script has registered for such pages (`on.link`) answers there.
 
 *Before:* the tutorial packets passed any text to the scripts, so a client could call any event that listens to them. An
 event got the last clicked NPC, so an action of one NPC's page could kill or remove another.
@@ -110,11 +110,11 @@ rid of the items and click; or click twice when the event answers in the other w
 - gives only when the price is there: the take succeeded, or the whole amount was counted in the same event. A quest
   item the player can only destroy needs no count when the step is checked: its absence costs the player, not the
   server;
-- accepts a quest only from `isCreated()` and finishes it only when it is started, so a second click finds another
-  state.
+- accepts a quest only when the player may begin it (`QuestProgress.mayBegin`) and finishes it only when it is started, so a
+  second click finds another state.
 
-A finished quest has no step: `QuestState.exitQuest` resets it together with the variables. It used to stay until relog,
-so `isCond` of the last step held for a completed quest.
+A finished quest has no step: its end empties the step together with the other values, and `QuestProgress.isAtStep` holds only for
+a started quest.
 
 ### 3.7 An attempt at the secondary password is counted before it is checked
 
