@@ -123,6 +123,7 @@ public final class IceQueensCastleBattle implements Script {
     private static final Duration FILM_OF_THE_DESTROYED_HALL = Duration.ofMillis(21_500);
     private static final Duration UNTIL_SHE_LEAVES_THE_THRONE = Duration.ofSeconds(10);
     private static final Duration BETWEEN_TWO_BLESSINGS = Duration.ofSeconds(15);
+    private static final Duration UNTIL_HER_CAST_IS_OVER = Duration.ofSeconds(1);
     private static final Duration FILM_OF_THE_HELPERS = Duration.ofSeconds(27);
     private static final Duration BETWEEN_TWO_TRIES = Duration.ofSeconds(5);
     private static final Duration AFTER_A_STRIKE = Duration.ofSeconds(20);
@@ -272,6 +273,15 @@ public final class IceQueensCastleBattle implements Script {
 
     private void play(Npc inside, Movie film) {
         scenes.forPlayers(runs.playersInside(inside)).movie(film);
+    }
+
+    /** The monsters go on meanwhile, so nothing hurts who watches. */
+    private void playInTheFight(Npc inside, Movie film, Duration length) {
+        for (Player player : runs.playersInside(inside)) {
+            death.protect(player);
+            timers.with(player).after(length, () -> death.unprotect(player));
+        }
+        play(inside, film);
     }
 
     private void showTheClock(Npc inside, Duration rest, NpcStringId line) {
@@ -437,7 +447,7 @@ public final class IceQueensCastleBattle implements Script {
 
     private void callGlakias(Npc inside, Run run) {
         run.stage = Stage.GLAKIAS;
-        play(inside, Movie.SC_ICE_HEAVYKNIGHT_SPAWN);
+        playInTheFight(inside, Movie.SC_ICE_HEAVYKNIGHT_SPAWN, FILM_OF_GLAKIAS);
         run.act().after(FILM_OF_GLAKIAS, () -> {
             hall.wakeTheStatuesAbove(inside);
             glakias.appear(bring(inside, run.mode.glakias, PLACE_OF_GLAKIAS));
@@ -477,8 +487,17 @@ public final class IceQueensCastleBattle implements Script {
         act.after(UNTIL_THE_FIRST_BLIZZARD, () -> castTheBlizzard(inside));
         if (run.mode == Mode.HARD) {
             casting.cast(freya, RAGE_OF_ICE);
-            act.every(BETWEEN_TWO_BLESSINGS, () -> casting.cast(freya, FREYAS_BLESS));
+            act.after(BETWEEN_TWO_BLESSINGS, () -> bless(freya, act));
         }
+    }
+
+    /** Herself, and not in place of what she is casting. */
+    private void bless(Npc freya, TimerScope act) {
+        final boolean isCasting = freya.isCastingNow();
+        if (!isCasting) {
+            casting.cast(freya, FREYAS_BLESS);
+        }
+        act.after(isCasting ? UNTIL_HER_CAST_IS_OVER : BETWEEN_TWO_BLESSINGS, () -> bless(freya, act));
     }
 
     private void strikeHerself(Attack blow) {
@@ -499,11 +518,7 @@ public final class IceQueensCastleBattle implements Script {
     private void showTheHelpers(Npc freya, Run run) {
         death.prevent(freya);
         ai.pause(freya);
-        for (Player player : runs.playersInside(freya)) {
-            death.protect(player);
-            timers.with(player).after(FILM_OF_THE_HELPERS, () -> death.unprotect(player));
-        }
-        play(freya, Movie.SC_BOSS_KEGOR_INTRUSION);
+        playInTheFight(freya, Movie.SC_BOSS_KEGOR_INTRUSION, FILM_OF_THE_HELPERS);
         run.act().after(FILM_OF_THE_HELPERS, () -> {
             death.allow(freya);
             ai.resume(freya);

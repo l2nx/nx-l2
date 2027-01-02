@@ -126,14 +126,14 @@ With the fight the status is "in the fight", he can be hurt, and when the settin
 | else | on a strider and not hindered yet: he casts 4258 at the player at once. The last blow is now |
 
 **Every minute:** without a blow for more than 15 minutes the fight is over. He goes to the far place, forgets everybody (`ai.giveUp`), is whole again and alive, nothing hurts him, and everybody is sent out (`oustAllPlayers`). Else his
-regeneration (4691) is looked at, and he casts the level of the first row that holds on himself:
+regeneration (4691) is looked at: the first row that holds names its level, and he casts it on himself unless it is on him:
 
-| Health | Not on him yet | He casts level |
-| --- | --- | --- |
-| below a quarter | level 4 | 4 |
-| below half | level 3 | 3 |
-| below three quarters | level 2 | 2 |
-| any | level 1 | 1 |
+| Health | Level |
+| --- | --- |
+| below a quarter | 4 |
+| below half | 3 |
+| below three quarters | 2 |
+| any | 1 |
 
 **Every two seconds,** unless he casts:
 
@@ -159,7 +159,7 @@ regeneration (4691) is looked at, and he casts the level of the first row that h
 
 ### The end
 
-Whoever killed him (`died`): his timers end, the return is drawn from the settings (`respawn`, up to `respawnSpread` earlier or later) and stored with the death at once. The lair hears the music `B03_D` and sees the first picture: 1200, 20, -10,
+Whoever killed him (`died`): his timers end, the return is drawn from the settings (`respawn`, up to `respawnSpread` earlier or later) and stored with the death at once. The lair hears the music `BS03_D` and sees the first picture: 1200, 20, -10,
 13 seconds, not in widescreen. Then, in widescreen and `angled(1, 0)`, with timers of the body:
 
 | After | Distance, yaw, pitch | Travel, stay (ms) | Turn, rise |
@@ -218,7 +218,7 @@ The four helpers of the script lie beside it, as `BelethSkills` and `ScarletVanH
 | A knight out of a statue wakes after | 15 to 20 s | 5 to 10 s |
 | A slain knight comes back after | 50 to 60 s | 30 to 60 s |
 | Time for the knights and Glakias | none | 6 minutes, with a clock |
-| Her own buffs | none | 6285 when she comes, 6284 every 15 s |
+| Her own buffs | none | 6285 when she comes, 6284 every 15 s, and not before the end of what she casts |
 | Quest 10286 from step 5 to 6 | with the open door | none |
 
 All times between two numbers are whole seconds, both included.
@@ -266,8 +266,8 @@ and Kegor appear animated, the monsters of the hall do not. "Slain" and "his kil
 | a blow that finds her below 2 % | she vanishes, the act is over, film `SC_BOSS_FREYA_PHASECH_A` |
 | 23.1 s later | Freya (29178) stands at her spell: nothing hurts her, she does nothing (`ai.pause`) and does not wander. Clock of 60 s, `TIME_REMAINING_UNTIL_NEXT_BATTLE`. Stage `KNIGHTS` |
 | 60 s later | **the second act:** its monsters, `BEGIN_STAGE_2`. Hard: clock of 360 s, `BATTLE_END_LIMIT_TIME` |
-| the 10th slain knight | stage `GLAKIAS`, film `SC_ICE_HEAVYKNIGHT_SPAWN` |
-| 7 s later | Glakias appears, animated. Eight more statues, those above, join; their knights come 5 s later. Hard: 3 s later the clock again with what is left |
+| the 10th slain knight | stage `GLAKIAS`, film `SC_ICE_HEAVYKNIGHT_SPAWN`. The knights fight on, and nothing hurts those inside (`death.protect`) |
+| 7 s later | the protection ends. Glakias appears, animated. Eight more statues, those above, join; their knights come 5 s later. Hard: 3 s later the clock again with what is left |
 | his kill | the act is over. Clock of 60 s, `TIME_REMAINING_UNTIL_NEXT_BATTLE` |
 | 60 s later | the Freya at her spell vanishes, film `SC_BOSS_FREYA_PHASECH_B` |
 | 21.5 s later | everybody sees the hall destroyed (`FreyaHallShown(true)`, the emitters on). Freya herself appears on her throne. Stage `HERSELF`, `BEGIN_STAGE_3`. **The third act:** its monsters, the blizzard after 50 s. Hard: her buffs |
@@ -278,7 +278,7 @@ and Kegor appear animated, the monsters of the hall do not. "Slain" and "his kil
 - **The clock** of the hard mode begins with the second act. When it runs out and Glakias has not died, the act is over: film `SC_BOSS_FREYA_DEFEAT`, and 22 seconds later the run closes. Who still stands in the hall stays until then.
   Has he died and is his kill still to be told, 2.5 s after his death, the clock changes nothing and his kill ends the act.
 - **The protection** is a timer of each player, so it also ends for who has left the run meanwhile. One who is invulnerable for another reason stays so.
-- **Who watches a film** is protected in this one only, as today.
+- **Who watches a film** is protected in these two, which come in the middle of an act.
 
 **The blizzard.** She casts unless nothing can hurt her at that moment; the next one is planned either way. The ordinary one shows `STRONG_MAGIC_POWER_CAN_BE_FELT_FROM_SOMEWHERE`. Hard: when her health is below 80, 60, 40 or 20 %, for the first,
 second, third and fourth strong one of the run, the strong one takes its place, with `MAGIC_POWER_SO_STRONG_THAT_IT_COULD_MAKE_YOU_LOSE_YOUR_MIND_CAN_BE_FELT_FROM_SOMEWHERE`, and 7 s later everybody inside has no MP (a timer of the run). With each, also one that
@@ -386,7 +386,6 @@ failed in the log, and both came to fight a body. One blow for a fifth of her he
 
 These look like slips of the old classes. A conversion does not mend them; whoever writes it takes them over as they stand above:
 
-- Valakas below three quarters of his health casts a weaker regeneration each minute although the stronger one is on him.
 - He sets out for the place he has appeared at when the last player leaves the lair, since he belongs to it: the far place, or after a restart where the last save saw him.
 - The four strong blizzards are counted over the whole run: those of the throne are missing later.
 - Leader's Roar comes once, though it lasts five minutes.

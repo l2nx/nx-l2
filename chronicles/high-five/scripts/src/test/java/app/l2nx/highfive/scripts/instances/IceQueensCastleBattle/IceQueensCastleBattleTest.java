@@ -697,6 +697,21 @@ class IceQueensCastleBattleTest {
         }
 
         @Test
+        void blessing_shouldWaitForTheEndOfHerCast() {
+            comeTo(Battle.HARD, Stage.HERSELF);
+            when(freya().isCastingNow()).thenReturn(true);
+            pass(Duration.ofSeconds(17));
+            assertThat(whatHappened()).doesNotContain("casts 6284");
+
+            when(freya().isCastingNow()).thenReturn(false);
+            pass(A_SECOND);
+            assertThat(whatHappened()).containsOnlyOnce("casts 6284");
+            pass(Duration.ofSeconds(15));
+
+            assertThat(whatHappened()).filteredOn("casts 6284"::equals).hasSize(2);
+        }
+
+        @Test
         void hardSecondAct_shouldBeginWithTheClock() {
             comeTo(Battle.HARD, Stage.THRONE);
             strike(stage.last(ON_THE_THRONE), 19);
@@ -822,6 +837,21 @@ class IceQueensCastleBattleTest {
 
             assertThat(whatHappened())
                     .containsExactly("film SC_ICE_HEAVYKNIGHT_SPAWN", "statues above", "comes 25699", "fights 25699");
+        }
+
+        @Test
+        void audience_shouldBeProtectedForTheFilm() {
+            comeTo(Battle.EASY, Stage.KNIGHTS);
+            slayKnights(10);
+            verify(death).protect(leader);
+            verify(death).protect(mate);
+            pass(Duration.ofSeconds(7).minus(STEP));
+            verify(death, never()).unprotect(any());
+
+            pass(STEP);
+
+            verify(death).unprotect(leader);
+            verify(death).unprotect(mate);
         }
 
         @Test
@@ -1025,6 +1055,7 @@ class IceQueensCastleBattleTest {
         @Test
         void audience_shouldBeProtectedForTheFilm_alsoWhoHasLeftTheRun() {
             comeTo(Battle.EASY, Stage.HERSELF);
+            clearInvocations(death);
             strike(freya(), 199);
             verify(death).protect(leader);
             verify(death).protect(mate);
