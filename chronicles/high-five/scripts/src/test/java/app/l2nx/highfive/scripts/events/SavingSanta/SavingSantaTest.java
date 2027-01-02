@@ -303,7 +303,7 @@ class SavingSantaTest {
 
             assertThat(bag.content()).isEqualTo(Map.of(TICKET, 1L, 14621, 1L));
             assertThat(bag.enchantLevelOf(14621)).isEqualTo(10);
-            verify(messages).show(player, MessageKey.INCORRECT_ITEM_COUNT);
+            verifyNoInteractions(messages);
         }
 
         @Test
@@ -311,6 +311,7 @@ class SavingSantaTest {
             click("weapon_1");
 
             assertThat(bag.content()).isEmpty();
+            assertThat(play.pagesOf(player)).containsExactly("savingsanta-noweapon.htm");
         }
     }
 

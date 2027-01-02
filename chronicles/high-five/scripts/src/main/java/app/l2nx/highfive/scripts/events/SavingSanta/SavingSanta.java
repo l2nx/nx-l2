@@ -76,6 +76,7 @@ public final class SavingSanta implements Script {
 
     private static final int WEAPON_TICKET = 20107;
     private static final int BETTER_WEAPON_TICKET = 20108;
+    private static final String NO_TICKET = "savingsanta-noweapon.htm";
     private static final int ENCHANT_OF_THE_BETTER = 10;
     private static final int LEAST_ENCHANT = 4;
     private static final int MOST_ENCHANT = 16;
@@ -263,16 +264,17 @@ public final class SavingSanta implements Script {
     private void offerWeapons(Click click) {
         final Player player = click.player();
         final boolean hasATicket = items.has(player, WEAPON_TICKET) || items.has(player, BETTER_WEAPON_TICKET);
-        click.open(hasATicket ? "savingsanta-weapon.htm" : "savingsanta-noweapon.htm");
+        click.open(hasATicket ? "savingsanta-weapon.htm" : NO_TICKET);
     }
 
     private void exchangeTicket(Click click, int weapon) {
         final Player player = click.player();
         if (items.take(player, BETTER_WEAPON_TICKET, 1)) {
             items.giveEnchanted(player, weapon, ENCHANT_OF_THE_BETTER);
-            messages.show(player, MessageKey.INCORRECT_ITEM_COUNT);
         } else if (items.take(player, WEAPON_TICKET, 1)) {
             items.giveEnchanted(player, weapon, ClockBridge.random().nextInt(LEAST_ENCHANT, MOST_ENCHANT + 1));
+        } else {
+            click.open(NO_TICKET);
         }
     }
 
