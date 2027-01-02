@@ -161,7 +161,7 @@ class Glakias {
     }
 
     private void shout(Npc glakias, Fight fight) {
-        if (fight.done || glakias.isDead()) {
+        if (fight.done || glakias.isDead() || !runs.of(glakias).isInAnAct()) {
             return;
         }
         runs.show(glakias, NpcStringId.THE_SPACE_FEELS_LIKE_ITS_GRADUALLY_STARTING_TO_SHAKE);

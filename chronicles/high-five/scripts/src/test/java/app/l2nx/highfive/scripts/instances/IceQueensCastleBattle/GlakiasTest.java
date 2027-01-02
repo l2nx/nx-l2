@@ -91,6 +91,7 @@ class GlakiasTest {
     private final List<AutoCloseable> bindings = new ArrayList<>();
     private DungeonStage stage;
     private ScriptPlay play;
+    private CastleRuns runs;
     private Glakias script;
     private Player hero;
     private Player hated;
@@ -140,8 +141,8 @@ class GlakiasTest {
                 .when(() -> Replication.tell(any(Iterable.class), any(ViewEvent.class)))
                 .then(call -> told.add(call.getArgument(1)));
         stage = bind(new DungeonStage());
-        script = new Glakias(
-                new CastleRuns(new Reflections()), hall, ScriptPlay.timers(), neighbours, ai, casting, speech);
+        runs = new CastleRuns(new Reflections());
+        script = new Glakias(runs, hall, ScriptPlay.timers(), neighbours, ai, casting, speech);
         play = stage.play(new Battle());
         when(casting.canCast(any(), any())).thenReturn(true);
         doAnswer(call -> cast.add(new Spell(call.<SkillHolder>getArgument(2).getSkillId(), call.getArgument(1))))
@@ -153,6 +154,7 @@ class GlakiasTest {
         final ReflectionScope<Object> entrance = new Reflections().of(HARD, Object.class, Object::new);
         WorldLoopExtension.runInPass(() -> entrance.enter(hero, new Location(1, 2, 3)));
         glakias = stage.bring(GLAKIAS, stage.dungeon().getId());
+        WorldLoopExtension.runInPass(() -> runs.of(glakias).beginAct(runs.timers(glakias)));
         life(1_000);
         when(ai.enemyOf(glakias)).thenReturn(hated);
         WorldLoopExtension.runInPass(() -> script.appear(glakias));
@@ -368,6 +370,18 @@ class GlakiasTest {
                 life(19);
                 strike();
             }
+
+            pass(Duration.ofMinutes(1));
+
+            verifyNoInteractions(speech);
+            verify(hall, never()).callABreath(any(), any());
+        }
+
+        @Test
+        void shout_shouldNotCome_whenTheActIsOver() {
+            dice.ofFour = 3;
+            begin();
+            WorldLoopExtension.runInPass(() -> runs.of(glakias).endAct());
 
             pass(Duration.ofMinutes(1));
 

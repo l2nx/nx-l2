@@ -409,7 +409,12 @@ public final class IceQueensCastleBattle implements Script {
 
     /** Who still stands in the hall stays until the run closes. */
     private void lose(Npc inside) {
-        runs.of(inside).endAct();
+        final Run run = runs.of(inside);
+        // Glakias has fallen in time: his kill is told later and ends the act.
+        if (runs.findAll(inside, run.mode.glakias).stream().anyMatch(Npc::isDead)) {
+            return;
+        }
+        run.endAct();
         play(inside, Movie.SC_BOSS_FREYA_DEFEAT);
         runs.timers(inside).after(FILM_OF_THE_DEFEAT, () -> runs.close(inside));
     }

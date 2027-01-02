@@ -866,6 +866,25 @@ class IceQueensCastleBattleTest {
 
             assertThat(whatHappened()).doesNotContain("film SC_BOSS_FREYA_DEFEAT");
         }
+
+        @Test
+        void hardBattle_shouldGoOn_whenGlakiasFallsInTheLastSecond() {
+            comeTo(Battle.HARD, Stage.GLAKIAS);
+            final Attackable captain = stage.last(25_700);
+            passUntil(198.5 + 359);
+            course.clear();
+
+            stage.dieUntold(captain);
+            pass(UNTIL_THE_KILL_IS_TOLD);
+            assertThat(course).isEmpty();
+            play.kill(leader, captain);
+            pass(Duration.ofMillis(81_500));
+
+            assertThat(whatHappened())
+                    .startsWith("hall ends", "clock 60", "goes 29178", "film SC_BOSS_FREYA_PHASECH_B")
+                    .contains("comes 29180")
+                    .doesNotContain("film SC_BOSS_FREYA_DEFEAT");
+        }
     }
 
     @Nested
