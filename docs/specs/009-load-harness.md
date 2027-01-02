@@ -307,6 +307,9 @@ compared is the difference within a pair.
 - **A scene for a measurement is staged by `RecordedFight.stageForMeasuring`,** with the budgets of the server. `stage`,
   for the recorded fights, has none that ends, so that a slow machine records the same; the length of a pass there says
   nothing about a server.
+- **A scene that holds its passes under the limit (`PassWatch`) leaves out the pauses of the collector.** The tests run on
+  G1, whose pauses on a machine as small as that of CI are longer than a pass may take. Those of the server are of ZGC: see
+  its `gc.log` and the runs of this harness.
 - Targets of every kind are struck first, or the compiler has met one class of target in each place, and a call that
   costs something on a server costs nothing here.
 - A change that is slower by more than its margin is not delivered as it is. So `isAlikeDead` of a player reads a field:

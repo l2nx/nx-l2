@@ -43,6 +43,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.util.ResourceLeakDetector;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -192,6 +193,8 @@ abstract class HighFiveServerTest extends BootSmokeTest {
 
         private static final Duration LIMIT = Duration.ofMillis(50);
 
+        private static final List<GarbageCollectorMXBean> COLLECTORS = ManagementFactory.getGarbageCollectorMXBeans();
+
         private final Map<String, Duration> longest = new LinkedHashMap<>();
 
         private PassWatch() {}
@@ -246,8 +249,22 @@ abstract class HighFiveServerTest extends BootSmokeTest {
 
         private void watch(String stage, Runnable pass) {
             final long begin = System.nanoTime();
+            final long pausedBefore = pausedMillis();
             pass.run();
-            longest.merge(stage, Duration.ofNanos(System.nanoTime() - begin), ObjectUtils::max);
+            final long paused = pausedMillis() - pausedBefore;
+            final Duration took = Duration.ofNanos(System.nanoTime() - begin).minusMillis(paused);
+            longest.merge(stage, took, ObjectUtils::max);
+        }
+
+        /**
+         * All pauses of the collector so far. They belong to the JVM of the tests, not to the pass they fall into: G1 may stop it for more
+         * than the limit, and about once in each play, so at the same stage of both. The server runs on ZGC, which stops it for less than a
+         * millisecond; its beans would count here how long it works beside the program.
+         */
+        private static long pausedMillis() {
+            return COLLECTORS.stream()
+                    .mapToLong(GarbageCollectorMXBean::getCollectionTime)
+                    .sum();
         }
     }
 
