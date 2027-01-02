@@ -23,7 +23,6 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.custom.CancelReturnConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -32,17 +31,12 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.olympiad.OlympiadMatches;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.StatSet;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Dispel By Slot Probability effect implementation.
@@ -87,85 +81,6 @@ public class DispelBySlotProbability extends AbstractEffect {
             return;
         }
 
-        if (!CancelReturnConfig.CANCEL_RETURN_ON) {
-            normalCancel(effected);
-            return;
-        }
-
-        if ((effector.isPlayer() && !CancelReturnConfig.CANCEL_RETURN_PLAYER)
-                || ((effector.isMonster() || effector.isRaid()) && !CancelReturnConfig.CANCEL_RETURN_MOB)) {
-            normalCancel(effected);
-            return;
-        }
-
-        if (!CancelReturnConfig.CANCEL_RETURN_PLAYER_OLYS
-                && effected.isPlayer()
-                && OlympiadMatches.isInArena(effected.asPlayer())) {
-            normalCancel(effected);
-            return;
-        }
-
-        final EffectList effectList = effected.getEffectList();
-        final List<BuffInfo> canceled = new ArrayList<>();
-        for (Entry<AbnormalType, Short> entry : dispelAbnormals.entrySet()) {
-            if (ClockBridge.random().nextInt(100) < rate) {
-                // Dispel transformations (buff and by GM).
-                if ((entry.getKey() == AbnormalType.TRANSFORM)
-                        && (Shapes.isTransformed(effected)
-                                || (effected.isPlayer()
-                                        || (entry.getValue() == Shapes.idOf(effected.asPlayer()))
-                                        || (entry.getValue() < 0)))) {
-                    effected.stopTransformation(true);
-                }
-
-                final BuffInfo toDispel = effectList.getBuffInfoByAbnormalType(entry.getKey());
-                if ((toDispel != null)
-                        && ((entry.getValue() < 0)
-                                || (entry.getValue() >= toDispel.getSkill().getAbnormalLevel()))) {
-                    canceled.add(toDispel);
-                    effectList.stopSkillEffects(SkillFinishType.REMOVED, entry.getKey());
-                }
-            }
-        }
-
-        if (canceled.isEmpty()) {
-            return;
-        }
-
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            if (!effected.isPlayer()
-                                    || effected.isDead()
-                                    || !effected.asPlayer().isOnline()) {
-                                return;
-                            }
-
-                            for (BuffInfo oldInfo : canceled) {
-                                final Skill sk = oldInfo.getSkill();
-                                final int timeLeft = oldInfo.getTime();
-                                if ((sk == null) || (timeLeft <= 0)) {
-                                    continue;
-                                }
-
-                                if (effected.getEffectList().getBuffInfoBySkillId(sk.getId()) != null) {
-                                    continue;
-                                }
-
-                                sk.applyEffects(effected, effected);
-
-                                final BuffInfo newInfo =
-                                        effected.getEffectList().getBuffInfoBySkillId(sk.getId());
-                                if (newInfo != null) {
-                                    newInfo.setAbnormalTime(timeLeft);
-                                }
-                            }
-                        },
-                        CancelReturnConfig.TIME_TO_RETURN,
-                        TimeUnit.MILLISECONDS);
-    }
-
-    private void normalCancel(Creature effected) {
         final EffectList effectList = effected.getEffectList();
         for (Entry<AbnormalType, Short> entry : dispelAbnormals.entrySet()) {
             if (ClockBridge.random().nextInt(100) < rate) {

@@ -22,18 +22,11 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
-import app.l2nx.highfive.config.custom.CancelReturnConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.olympiad.OlympiadMatches;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Dispel All effect implementation.
@@ -60,66 +53,6 @@ public class DispelAll extends AbstractEffect {
             return;
         }
 
-        if (!CancelReturnConfig.CANCEL_RETURN_ON) {
-            effected.stopAllEffects();
-            return;
-        }
-
-        if ((effector.isPlayer() && !CancelReturnConfig.CANCEL_RETURN_PLAYER)
-                || ((effector.isMonster() || effector.isRaid()) && !CancelReturnConfig.CANCEL_RETURN_MOB)) {
-            effected.stopAllEffects();
-            return;
-        }
-
-        if (!CancelReturnConfig.CANCEL_RETURN_PLAYER_OLYS
-                && effected.isPlayer()
-                && OlympiadMatches.isInArena(effected.asPlayer())) {
-            effected.stopAllEffects();
-            return;
-        }
-
-        final List<BuffInfo> canceled = effected.getEffectList().getEffects();
-        for (BuffInfo info : canceled) {
-            effected.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, info.getSkill());
-        }
-
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            if (effected.isDead()) {
-                                return;
-                            }
-
-                            if (effected.isPlayer() && !effected.asPlayer().isOnline()) {
-                                return;
-                            }
-
-                            if (!effected.isPlayer() && !effected.isMonster()) {
-                                return;
-                            }
-
-                            for (BuffInfo info : canceled) {
-                                final Skill sk = info.getSkill();
-                                final int timeLeft = info.getTime();
-
-                                if ((sk == null) || (timeLeft <= 0)) {
-                                    continue;
-                                }
-
-                                if (effected.getEffectList().getBuffInfoBySkillId(sk.getId()) != null) {
-                                    continue;
-                                }
-
-                                sk.applyEffects(effected, effected);
-
-                                final BuffInfo newInfo =
-                                        effected.getEffectList().getBuffInfoBySkillId(sk.getId());
-                                if (newInfo != null) {
-                                    newInfo.setAbnormalTime(timeLeft);
-                                }
-                            }
-                        },
-                        CancelReturnConfig.TIME_TO_RETURN,
-                        TimeUnit.MILLISECONDS);
+        effected.stopAllEffects();
     }
 }

@@ -250,7 +250,7 @@ cancel/steal · cancel return.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/creature/EffectList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/BuffInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/AbnormalType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/skill/command/DispelAbnormalHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/CancelReturnConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/CancelReturn.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/BuffTimer.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/creature/EffectList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/BuffInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/AbnormalType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/skill/command/DispelAbnormalHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/BuffTimer.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/holders/creature/EffectList.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/skill/BuffInfo.java`, `mobius-il:java/org/l2jmobius/gameserver/config/custom/CancelReturnConfig.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/skill/BuffFinishTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/holders/creature/EffectList.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/skill/enums/DispelSlotType.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestDispel.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/skill/BuffFinishTask.java`
 
@@ -263,7 +263,7 @@ Packets
 | Essence   | `RequestDispel` `D0:48` | `AbnormalStatusUpdate` `85`, `ShortBuffStatusUpdate` `FA`, `PartySpelled` `F4`, `ExAbnormalStatusUpdateFromTarget` `FE:E7`, `ExUserInfoAbnormalVisualEffect` `FE:0159`; masks: `NpcInfoType.ABNORMALS` (bit `0x24`) |
 
 Notes: `CancelReturnConfig` is byte-identical in all three Mobius trees (custom). Fork L2jOrion (hl4p3x, IL) adds its
-own `CancelReturn`.
+own `CancelReturn`. nx-l2 dropped the return of cancelled buffs.
 
 Known fixes: `mobius@cf38303a` (2020-07-20, exploit-dupe) — Fixed buff with herb stacking exploit; `mobius@e5b9a0b6` (2019-05-28, crash-npe) — BuffInfo cancel task NPE check.
 
