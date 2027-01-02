@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -504,6 +505,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
     @Nested
     @Order(3)
     class FightWithFreya {
+        private static final String SCRIPT = "IceQueensCastleBattle";
+        private static final int JINIA_BEFORE_THE_CASTLE = 32_781;
         private static final int SIRRA = 32_762;
         private static final int DOOR = 23_140_101;
         private static final int FREYA_ON_THE_THRONE = 29_177;
@@ -511,6 +514,13 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int JINIA_IN_THE_FIGHT = 18_850;
         private static final int KEGOR = 18_851;
         private static final String QUEST = "Q10286_ReunionWithSirra";
+        private static final int LEVEL = 82;
+        private static final Location MIDDLE_OF_THE_HALL = new Location(114_730, -114_805, -11_200);
+        private static final int GLACIER = 18_853;
+        /** Three parties of nine in one command channel. */
+        private static final List<String> RAID = Stream.concat(
+                        Stream.of("hero"), IntStream.range(1, 27).mapToObj(number -> "raider" + number))
+                .toList();
 
         /** The hard one has a boss of its own, no part of the quest, and six minutes for Glakias. */
         private enum Mode {
@@ -537,11 +547,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         @EnumSource
         void freya_shouldFightThroughFourStages_andNotForgetWhoHasLoggedInAgain(Mode mode) {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                final InstanceWorld[] run = new InstanceWorld[1];
-                fight.act(() -> {
-                    enter(fight, mode);
-                    run[0] = InstanceManager.getInstance().getWorld(hero(fight));
-                });
+                final InstanceWorld[] run = {enter(fight, mode)};
                 try {
                     fight.require("both are in", () -> run[0].getAllowed().size() == 2);
                     fight.act(() -> {
@@ -556,7 +562,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             quest.setState(State.STARTED);
                             quest.setCond(5);
                         }
-                        script().onEvent("openDoor", run[0].getNpc(SIRRA), hero(fight));
+                        click(SCRIPT, "openDoor", run[0].getNpc(SIRRA), hero(fight));
                     });
                     fight.require("the door is open", () -> run[0].getDoor(DOOR).isOpen());
                     fight.require(
@@ -603,7 +609,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.play(Duration.ofSeconds(25));
                     fight.require("Jinia goes", () -> alive(run[0], JINIA_IN_THE_FIGHT) == 0);
                     fight.require("Kegor waits for a word", () -> alive(run[0], KEGOR) == 1);
-                    fight.act(() -> script().onEvent("killFreya", run[0].getNpc(KEGOR), hero(fight)));
+                    fight.act(() -> click(SCRIPT, "killFreya", run[0].getNpc(KEGOR), hero(fight)));
                     fight.require("the quest is done here", () -> cond(hero(fight)) == (mode == Mode.EASY ? 7 : 5));
                     fight.require(
                             "this run is taken",
@@ -627,12 +633,10 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         void hardFreya_shouldWin_whenGlakiasLivesForSixMinutes() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final Mode mode = Mode.HARD;
-                final InstanceWorld[] run = new InstanceWorld[1];
+                final InstanceWorld[] run = {enter(fight, mode)};
                 fight.act(() -> {
-                    enter(fight, mode);
-                    run[0] = InstanceManager.getInstance().getWorld(hero(fight));
                     List.of(hero(fight), mate(fight)).forEach(player -> player.setInvul(true));
-                    script().onEvent("openDoor", run[0].getNpc(SIRRA), hero(fight));
+                    click(SCRIPT, "openDoor", run[0].getNpc(SIRRA), hero(fight));
                 });
                 try {
                     fight.play(Duration.ofSeconds(122));
@@ -662,17 +666,151 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             }));
         }
 
-        private static void enter(RecordedFight fight, Mode mode) {
-            final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
-            final Player mate = fight.player("mate", PlayerClass.WARRIOR, 100);
-            final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
-            hero.setParty(party);
-            mate.joinParty(party);
-            hero.setAccessLevel(100);
-            script().onEvent(mode.entry, null, hero);
-            hero.setAccessLevel(0);
-            hero.onTeleported();
-            mate.onTeleported();
+        @Test
+        void raid_shouldFightThroughThreeActs_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(this::fightWithTwentySeven);
+        }
+
+        private void fightWithTwentySeven(PassWatch passes) {
+            onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                final Mode mode = Mode.HARD;
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> formTheChannel(fight));
+                try {
+                    passes.play(fight, RAID, "the entry", Duration.ofSeconds(3), () -> {
+                        click(SCRIPT, mode.entry, World.getNpc(JINIA_BEFORE_THE_CASTLE), hero(fight));
+                        run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                    });
+                    fight.require(
+                            "all of them are in", () -> run[0].getAllowed().size() == RAID.size());
+                    passes.play(
+                            fight,
+                            RAID,
+                            "the door opens",
+                            Duration.ofSeconds(1),
+                            () -> click(SCRIPT, "openDoor", run[0].getNpc(SIRRA), hero(fight)));
+                    fight.act(() -> RAID.forEach(name -> {
+                        final Player player = fight.creature(name);
+                        player.teleToLocation(MIDDLE_OF_THE_HALL, run[0].getInstanceId(), 0);
+                        player.onTeleported();
+                    }));
+                    fight.skip(Duration.ofMinutes(1));
+                    fight.skip(Duration.ofSeconds(53));
+                    passes.play(fight, RAID, "the first act begins", Duration.ofSeconds(6), () -> {});
+                    fight.require("her hall is full", () -> monsters(run[0], mode) == 12);
+                    passes.play(
+                            fight,
+                            RAID,
+                            "the first act ends",
+                            Duration.ofSeconds(3),
+                            () -> wound(fight, run[0], FREYA_ON_THE_THRONE, 0.99));
+                    fight.require("and empty", () -> monsters(run[0], mode) == 0);
+
+                    fight.skip(Duration.ofSeconds(21));
+                    fight.skip(Duration.ofSeconds(59));
+                    passes.play(fight, RAID, "the second act begins", Duration.ofSeconds(4), () -> {});
+                    fight.require("her hall is full again", () -> monsters(run[0], mode) == 13);
+                    passes.play(
+                            fight,
+                            RAID,
+                            "Glakias comes",
+                            Duration.ofSeconds(20),
+                            () -> wound(fight, run[0], mode.knight, 1));
+                    fight.require("he is there", () -> alive(run[0], mode.glakias) == 1);
+                    passes.play(
+                            fight,
+                            RAID,
+                            "the second act ends",
+                            Duration.ofSeconds(4),
+                            () -> wound(fight, run[0], mode.glakias, 1));
+
+                    fight.skip(Duration.ofSeconds(59));
+                    fight.skip(Duration.ofSeconds(21));
+                    passes.play(fight, RAID, "the third act begins", Duration.ofSeconds(4), () -> {});
+                    fight.require("she comes with all of hers", () -> monsters(run[0], mode) == 23);
+                    fight.skip(Duration.ofSeconds(44));
+                    passes.play(fight, RAID, "her blizzard", Duration.ofSeconds(15), () -> {});
+                    passes.play(
+                            fight,
+                            RAID,
+                            "the film of her helpers",
+                            Duration.ofSeconds(30),
+                            () -> wound(fight, run[0], mode.freya, 0.9));
+                    fight.require("Kegor has come", () -> alive(run[0], KEGOR) == 1);
+                    passes.play(
+                            fight,
+                            RAID,
+                            "her death",
+                            Duration.ofSeconds(20),
+                            () -> wound(fight, run[0], mode.freya, 1));
+                    fight.require("all of hers are dead", () -> monsters(run[0], mode) == 0);
+                    fight.act(() -> click(SCRIPT, "killFreya", run[0].getNpc(KEGOR), hero(fight)));
+                    fight.play(Duration.ofSeconds(58)
+                            .plus(GameSettings.REFLECTION.get().closesAfter()));
+                    passes.play(fight, RAID, "the run closes", Duration.ofSeconds(5), () -> {});
+                    fight.require(
+                            "everybody is out",
+                            () -> RAID.stream()
+                                    .allMatch(
+                                            name -> fight.<Player>creature(name).getInstanceId() == 0));
+                } finally {
+                    fight.act(() -> {
+                        if (run[0] != null) {
+                            InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        }
+                        RAID.forEach(name -> forget(fight.creature(name)));
+                    });
+                }
+            }));
+        }
+
+        private static void formTheChannel(RecordedFight fight) {
+            final Npc jinia = World.getNpc(JINIA_BEFORE_THE_CASTLE);
+            Party party = null;
+            for (String name : RAID) {
+                final Player player = fight.player(name, PlayerClass.WARLORD, LEVEL, 0);
+                player.setInvul(true);
+                player.teleToLocation(jinia.getLocation(), 0, 0);
+                player.onTeleported();
+                if ((party == null) || (party.getMemberCount() == 9)) {
+                    party = new Party(player, PartyDistributionType.FINDERS_KEEPERS);
+                    player.setParty(party);
+                    if (hero(fight) == player) {
+                        new CommandChannel(player);
+                    } else {
+                        hero(fight).getParty().getCommandChannel().addParty(party);
+                    }
+                } else {
+                    player.joinParty(party);
+                }
+            }
+        }
+
+        private static long monsters(InstanceWorld run, Mode mode) {
+            return alive(run, mode.knight) + alive(run, GLACIER);
+        }
+
+        /** As a game master, who needs no command channel. */
+        private InstanceWorld enter(RecordedFight fight, Mode mode) {
+            final InstanceWorld[] run = new InstanceWorld[1];
+            fight.act(() -> {
+                final Npc jinia = World.getNpc(JINIA_BEFORE_THE_CASTLE);
+                final Party party = new Party(
+                        fight.player("hero", PlayerClass.WARRIOR, LEVEL, 0), PartyDistributionType.FINDERS_KEEPERS);
+                hero(fight).setParty(party);
+                fight.player("mate", PlayerClass.WARRIOR, LEVEL, 100).joinParty(party);
+                for (Player player : List.of(hero(fight), mate(fight))) {
+                    player.teleToLocation(jinia.getLocation(), 0, 0);
+                    player.onTeleported();
+                }
+                hero(fight).setAccessLevel(100);
+                click(SCRIPT, mode.entry, jinia, hero(fight));
+                hero(fight).setAccessLevel(0);
+                run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+            });
+            fight.play(Duration.ofSeconds(1));
+            fight.act(() -> List.of(hero(fight), mate(fight)).forEach(Player::onTeleported));
+            return run[0];
         }
 
         private static Player mate(RecordedFight fight) {
@@ -688,14 +826,14 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
 
         private static void strike(RecordedFight fight, InstanceWorld run, int id, double part) {
-            fight.act(() -> run.getAliveNpcs(id).stream()
-                    .filter(Npc::isSpawned)
-                    .forEach(npc -> npc.reduceCurrentHp((npc.getMaxHp() * part) + 1, hero(fight), null)));
+            fight.act(() -> wound(fight, run, id, part));
             fight.play(Duration.ofSeconds(8));
         }
 
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("IceQueensCastleBattle");
+        private static void wound(RecordedFight fight, InstanceWorld run, int id, double part) {
+            run.getAliveNpcs(id).stream()
+                    .filter(Npc::isSpawned)
+                    .forEach(npc -> npc.reduceCurrentHp((npc.getMaxHp() * part) + 1, hero(fight), null));
         }
     }
 
@@ -1271,14 +1409,14 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             PassWatch.requireShortPasses(passes -> play(CHAMBER_OF_THE_TOWER, PARTY, passes, (fight, run) -> {
                 final Location[] room = new Location[1];
                 fight.act(() -> room[0] = first(fight).getLocation());
-                watch(fight, passes, "another room", UNTIL_ALL_ARE_THERE, () -> ask(fight, run, "next_room"));
+                passes.play(fight, PARTY, "another room", UNTIL_ALL_ARE_THERE, () -> ask(fight, run, "next_room"));
                 fight.require(
                         "everybody is in another room",
                         () -> members(fight, PARTY)
                                 .noneMatch(member -> member.isInsideRadius2D(room[0], 500)
                                         || !member.isInsideRadius2D(first(fight), 300)
                                         || (member.getInstanceId() != run.getInstanceId())));
-                watch(fight, passes, "the way out", UNTIL_ALL_ARE_THERE, () -> ask(fight, run, "go_out"));
+                passes.play(fight, PARTY, "the way out", UNTIL_ALL_ARE_THERE, () -> ask(fight, run, "go_out"));
                 fight.require(
                         "everybody is outside",
                         () -> members(fight, PARTY).allMatch(member -> member.getInstanceId() == 0));
@@ -1306,7 +1444,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 final InstanceWorld[] run = new InstanceWorld[1];
                 fight.act(() -> gather(fight, names, World.getNpc(entry.guide)));
                 try {
-                    watch(fight, passes, "the entry", UNTIL_ALL_HAVE_COME, () -> {
+                    passes.play(fight, PARTY, "the entry", UNTIL_ALL_HAVE_COME, () -> {
                         enter(entry, first(fight));
                         run[0] = InstanceManager.getInstance().getWorld(first(fight));
                     });
@@ -1363,18 +1501,6 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
         private void ask(RecordedFight fight, InstanceWorld run, String link) {
             click("ChambersOfDelusion", link, run.getNpc(32_693), first(fight));
-        }
-
-        private static void watch(RecordedFight fight, PassWatch passes, String stage, Duration time, Runnable piece) {
-            passes.play(
-                    fight,
-                    stage,
-                    time,
-                    piece,
-                    () -> PARTY.stream()
-                            .map(fight::<Player>creature)
-                            .filter(member -> (member != null) && member.isTeleporting())
-                            .forEach(Player::onTeleported));
         }
 
         private static Stream<Player> members(RecordedFight fight, List<String> names) {

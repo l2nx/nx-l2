@@ -673,7 +673,7 @@ its own, because a client that stopped reading must not take the time the logout
 
 ## 13. Tests
 
-- **Leak detection is `paranoid` in every test JVM,** checked once after its last test: the check forces a full GC,
+- **Leak detection is `paranoid` in every test JVM** (but for the scenes that measure a pass, `PassWatch`), checked once after its last test: the check forces a full GC,
   which stalls every test beside it.
 - **The gate of the legacy routes** and the completeness of adapters (§8) only shrink
   ([wiring-layout §4](003-engine-core/wiring-layout.md#verification)).

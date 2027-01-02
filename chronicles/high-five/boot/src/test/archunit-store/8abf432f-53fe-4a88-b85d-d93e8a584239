@@ -7,9 +7,6 @@ Field <app.l2nx.highfive.mechanics.script.Quest.registeredItemIds> is set after 
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.boss> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.fight> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas.waiting> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.currentTarget> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.lastAttackTime> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.valakas> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame.rooms> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF.BLUE_SCORE> is set after the start
 Field <app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF.BLUE_TEAM> is a collection that is changed after the start

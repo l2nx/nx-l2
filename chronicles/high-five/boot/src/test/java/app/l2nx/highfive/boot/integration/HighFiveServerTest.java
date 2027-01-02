@@ -28,8 +28,6 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -42,6 +40,7 @@ import app.l2nx.highfive.script.ServerValues;
 import app.l2nx.highfive.session.SessionKey;
 import com.zaxxer.hikari.HikariDataSource;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.netty.util.ResourceLeakDetector;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.management.ManagementFactory;
@@ -128,25 +127,13 @@ abstract class HighFiveServerTest extends BootSmokeTest {
 
     static volatile int openPort;
 
-    /** As its script does when the time has come, old or new. Its former timers run by the clock of the server. */
-    void callTheBoss(String name, String comes) {
-        final Quest old = ScriptManager.getInstance().getScript(name);
-        if (old != null) {
-            old.cancelAllQuestTimers();
-            old.onEvent(comes, null, null);
-            return;
-        }
+    /** As its script does when the time has come. */
+    void callTheBoss(String name) {
         ReflectionTestUtils.invokeMethod(newScript(name), "comeBack");
     }
 
-    /** What its script does when the server has started, old or new. */
+    /** What its script does when the server has started. */
     void restartTheBoss(String name) {
-        final Quest old = ScriptManager.getInstance().getScript(name);
-        if (old != null) {
-            old.cancelAllQuestTimers();
-            old.onActivate();
-            return;
-        }
         ReflectionTestUtils.invokeMethod(newScript(name), "restore");
     }
 
@@ -208,9 +195,16 @@ abstract class HighFiveServerTest extends BootSmokeTest {
         /** Plays the scene twice: another program may take the time of one run, hardly of the same stage in both. */
         static void requireShortPasses(Consumer<PassWatch> scene) {
             final PassWatch first = new PassWatch();
-            scene.accept(first);
             final PassWatch second = new PassWatch();
-            scene.accept(second);
+            // Of a test, never of a server: it notes a stack trace for every write into a frame.
+            final ResourceLeakDetector.Level leaks = ResourceLeakDetector.getLevel();
+            ResourceLeakDetector.setLevel(ResourceLeakDetector.Level.DISABLED);
+            try {
+                scene.accept(first);
+                scene.accept(second);
+            } finally {
+                ResourceLeakDetector.setLevel(leaks);
+            }
             second.longest.forEach((stage, pass) -> first.longest.merge(stage, pass, ObjectUtils::min));
 
             assertThat(first.longest)
@@ -231,6 +225,19 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                 }
                 fight.act(afterEachStep);
             }
+        }
+
+        /** The same, and whoever of them has been sent somewhere arrives with the next step. */
+        void play(RecordedFight fight, List<String> players, String stage, Duration time, Runnable piece) {
+            play(
+                    fight,
+                    stage,
+                    time,
+                    piece,
+                    () -> players.stream()
+                            .map(fight::<Player>creature)
+                            .filter(player -> (player != null) && player.isTeleporting())
+                            .forEach(Player::onTeleported));
         }
 
         private void watch(String stage, Runnable pass) {

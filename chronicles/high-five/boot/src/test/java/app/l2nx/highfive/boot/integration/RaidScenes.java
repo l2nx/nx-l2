@@ -79,6 +79,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
@@ -152,7 +153,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("he is slain", () -> status() == DEAD);
                     fight.act(() -> {
                         enter(fight, "late");
-                        click("EXIT", World.getNpc(CUBE), fight.creature("mate"));
+                        click(SCRIPT, "EXIT", World.getNpc(CUBE), fight.creature("mate"));
                         arrive(fight);
                     });
                     fight.require("nobody comes after his death", () -> count(fight, "late") == 1);
@@ -222,24 +223,8 @@ abstract class RaidScenes extends HighFiveServerTest {
 
         /** Whatever another scene has left on the roof. */
         private void putToSleep() {
-            final Quest old = ScriptManager.getInstance().getScript(SCRIPT);
-            if (old == null) {
-                GrandBossManager.getInstance().getFight(BAIUM).respawn();
-                ReflectionTestUtils.invokeMethod(newScript(SCRIPT), "giveUp");
-                return;
-            }
-            old.cancelAllQuestTimers();
-            old.onEvent("CLEAR_ZONE", null, null);
-            old.onEvent("CLEAR_STATUS", null, null);
-        }
-
-        private void click(String event, Npc npc, Player player) {
-            final Quest old = ScriptManager.getInstance().getScript(SCRIPT);
-            if (old == null) {
-                context.getBean(Scripts.class).click(SCRIPT, event, player, npc);
-            } else {
-                old.onEvent(event, npc, player);
-            }
+            GrandBossManager.getInstance().getFight(BAIUM).respawn();
+            ReflectionTestUtils.invokeMethod(newScript(SCRIPT), "giveUp");
         }
 
         private void wake(RecordedFight fight) {
@@ -252,7 +237,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     () -> RAID.stream()
                             .allMatch(name -> fight.<Player>creature(name).isInsideRadius2D(ON_THE_ROOF, 300)));
             fight.require("for a fabric each", () -> RAID.stream().allMatch(name -> count(fight, name) == 0));
-            fight.act(() -> click("WAKE_UP", World.getNpc(STONE), hero(fight)));
+            fight.act(() -> click(SCRIPT, "WAKE_UP", World.getNpc(STONE), hero(fight)));
             fight.require(
                     "he wakes up", () -> (status() != ASLEEP) && (standing(BAIUM) == 1) && (standing(STONE) == 0));
             fight.play(Duration.ofSeconds(17));
@@ -268,7 +253,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
         private void enter(RecordedFight fight, String name) {
             final Player player = fight.creature(name);
-            click("ENTER", World.getNpc(VORTEX), player);
+            click(SCRIPT, "ENTER", World.getNpc(VORTEX), player);
             player.onTeleported();
         }
 
@@ -453,71 +438,6 @@ abstract class RaidScenes extends HighFiveServerTest {
         }
     }
 
-    /** #675: whoever struck the last blow was thrown out of the lair, away from the drop and the cubes. */
-    @Nested
-    @Order(3)
-    class DeathOfValakas {
-        private static final int VALAKAS = 29_028;
-        private static final int CUBE = 31_759;
-        private static final int LAIR_ZONE = 12_010;
-        private static final Location LAIR = new Location(212_852, -114_842, -1_632);
-        private static final int ASLEEP = 0;
-        private static final int FIGHTING = 2;
-
-        @Test
-        void valakas_shouldLeaveHisKillerInTheLair_whoSeesTheCubesThatLeadOut() {
-            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                final Npc[] valakas = new Npc[1];
-                fight.act(() -> {
-                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
-                    bosses().setStatus(VALAKAS, ASLEEP);
-                    lair().allowPlayerEntry(hero, 30);
-                    hero.setInvul(true);
-                    hero.teleToLocation(LAIR.getX() + 300, LAIR.getY(), LAIR.getZ());
-                    hero.onTeleported();
-                    valakas[0] = Quest.addSpawn(VALAKAS, LAIR);
-                    script().notifyEvent("VALAKAS_START_ENCOUNTER", valakas[0], null);
-                });
-                try {
-                    fight.playUntil(() -> bosses().getStatus(VALAKAS) == FIGHTING);
-                    fight.play(Duration.ofSeconds(3));
-                    fight.act(() -> valakas[0].reduceCurrentHp(valakas[0].getMaxHp() + 1, hero(fight), null));
-                    fight.play(Duration.ofSeconds(1));
-                    fight.require("Valakas is dead", valakas[0]::isDead);
-                    fight.require("his killer is in the lair", () -> lair().isInsideZone(hero(fight)));
-                    fight.play(Duration.ofSeconds(17));
-                    fight.require(
-                            "the killer sees cubes",
-                            () -> World.getVisibleObjects(hero(fight), Npc.class).stream()
-                                    .anyMatch(npc -> npc.getId() == CUBE));
-                } finally {
-                    fight.act(() -> {
-                        script().cancelAllQuestTimers();
-                        World.getVisibleObjects().stream()
-                                .filter(object -> (object instanceof Npc npc) && (npc.getId() == CUBE))
-                                .toList()
-                                .forEach(cube -> ((Npc) cube).deleteMe());
-                        valakas[0].deleteMe();
-                        bosses().setStatus(VALAKAS, ASLEEP);
-                        forget(hero(fight));
-                    });
-                }
-            }));
-        }
-
-        private static GrandBossManager bosses() {
-            return GrandBossManager.getInstance();
-        }
-
-        private static BossZone lair() {
-            return ZoneManager.getInstance().getZoneById(LAIR_ZONE, BossZone.class);
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("Valakas");
-        }
-    }
-
     /** Anais lights a furnace at each quarter of his health, and a ward of the grail comes out of it. */
     @Nested
     @Order(3)
@@ -602,12 +522,9 @@ abstract class RaidScenes extends HighFiveServerTest {
         void doctor_shouldComeBack_whetherHisGolemIsLeftOrDestroyed() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
-                    if (script() != null) {
-                        script().cancelAllQuestTimers();
-                    }
                     all(DOCTOR).forEach(Npc::deleteMe);
                     all(GOLEM).forEach(Npc::deleteMe);
-                    callTheBoss("DrChaos", "reset_drchaos");
+                    callTheBoss("DrChaos");
                     fight.player("hero", PlayerClass.WARLORD, 50, 0).setInvul(true);
                     go(fight, FAR_AWAY);
                 });
@@ -687,10 +604,6 @@ abstract class RaidScenes extends HighFiveServerTest {
                     .map(Npc.class::cast)
                     .toList()
                     .stream();
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("DrChaos");
         }
     }
 
@@ -819,7 +732,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     hero.setInvul(true);
                     hero.setParty(new Party(hero, PartyDistributionType.FINDERS_KEEPERS));
                     new CommandChannel(hero);
-                    callTheBoss("Beleth", "BELETH_UNLOCK");
+                    callTheBoss("Beleth");
                 });
                 try {
                     enter(fight);
@@ -866,7 +779,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.act(() -> {
                         hero(fight).teleToLocation(TeleportWhereType.TOWN);
                         hero(fight).onTeleported();
-                        callTheBoss("Beleth", "BELETH_UNLOCK");
+                        callTheBoss("Beleth");
                     });
                     fight.require("he is back and his entrance is open", () -> (status() == ALIVE) && isOpen(ENTRANCE));
                     enter(fight);
@@ -1162,7 +1075,7 @@ abstract class RaidScenes extends HighFiveServerTest {
         @Test
         void core_shouldCallItsGuardsBack_andKnowNoIntruderWhenItReturns() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                begin(fight, "Core", "core_unlock", CORE, GUARDS_OF_CORE);
+                begin(fight, "Core", CORE, GUARDS_OF_CORE);
                 try {
                     fight.require("seventeen guards stand around it", () -> guards() == 17);
                     fight.require("it knows of no intruder", () -> !isAttacked());
@@ -1207,7 +1120,7 @@ abstract class RaidScenes extends HighFiveServerTest {
         @Test
         void orfen_shouldFleeToHerNest_andTheNextOneStayWhereSheCame() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                begin(fight, "Orfen", "orfen_unlock", ORFEN, Set.of(RAIKEL_LEOS));
+                begin(fight, "Orfen", ORFEN, Set.of(RAIKEL_LEOS));
                 try {
                     fight.require("four guards come with her", () -> standing(Set.of(RAIKEL_LEOS)) == 4);
                     fight.require("far from her nest", () -> !isInTheNest());
@@ -1260,7 +1173,7 @@ abstract class RaidScenes extends HighFiveServerTest {
         @Test
         void queenAnt_shouldBeHealedAfterHerLarva_andTakeItWithHer() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                begin(fight, "QueenAnt", "queen_unlock", QUEEN_ANT, Set.of(LARVA, NURSE, COURT_GUARD));
+                begin(fight, "QueenAnt", QUEEN_ANT, Set.of(LARVA, NURSE, COURT_GUARD));
                 try {
                     fight.require("six nurses", () -> standing(Set.of(NURSE)) == 6);
                     fight.require("eight guards of her court", () -> standing(Set.of(COURT_GUARD)) == 8);
@@ -1303,16 +1216,12 @@ abstract class RaidScenes extends HighFiveServerTest {
         }
 
         /** Whoever stands there has lived by the clock of the server, or was slain by another scene. */
-        private void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
+        private void begin(RecordedFight fight, String script, int boss, Set<Integer> guards) {
             fight.act(() -> {
-                // First, or the script brings back whoever is taken away.
-                if (script(script) != null) {
-                    script(script).cancelAllQuestTimers();
-                }
                 all(guards).forEach(Npc::deleteMe);
                 all(Set.of(CUBE)).forEach(Npc::deleteMe);
                 all(Set.of(boss)).forEach(Npc::deleteMe);
-                callTheBoss(script, comes);
+                callTheBoss(script);
                 final Player hero = fight.player("hero", PlayerClass.WARLORD, 50, 0);
                 hero.setInvul(true);
                 hero.teleToLocation(one(boss).getLocation(), 0, 0);
@@ -1367,10 +1276,6 @@ abstract class RaidScenes extends HighFiveServerTest {
 
         private static int status(int boss) {
             return GrandBossManager.getInstance().getStatus(boss);
-        }
-
-        private static Quest script(String name) {
-            return ScriptManager.getInstance().getScript(name);
         }
     }
 
@@ -1584,12 +1489,13 @@ abstract class RaidScenes extends HighFiveServerTest {
         private static final int CUBE = 31_759;
         private static final int LAIR = 12_010;
         private static final int FLOATING_STONE = 7_267;
-        private static final int ASLEEP = 0;
-        private static final int WAITING = 1;
-        private static final int FIGHTING = 2;
-        private static final int DEAD = 3;
         private static final Duration OPENING_SCENE = Duration.ofSeconds(27);
         private static final List<String> RAID = List.of("hero", "mate");
+        private static final List<String> TWO_HUNDRED = Stream.concat(
+                        Stream.of("hero"), IntStream.range(1, 200).mapToObj(number -> "raider" + number))
+                .toList();
+        private static final Location MIDDLE = new Location(212_852, -114_842, -1_632);
+        private static final Duration UNTIL_ALL_SEE_EACH_OTHER = Duration.ofSeconds(10);
 
         @Test
         void raid_shouldFindHimAsleepAgain_whetherItLeavesHimOrSlaysHim() {
@@ -1615,7 +1521,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("he is wounded", () -> !boss().asAttackable().isAggroListEmpty());
                     fight.play(Duration.ofMinutes(17));
                     fight.act(() -> arrive(fight));
-                    fight.require("nobody strikes him for a quarter of an hour", () -> status() == ASLEEP);
+                    fight.require("nobody strikes him for a quarter of an hour", () -> status() == BossStatus.ALIVE);
                     fight.require(
                             "and nobody has a share of him any more",
                             () -> boss().asAttackable().isAggroListEmpty());
@@ -1624,11 +1530,16 @@ abstract class RaidScenes extends HighFiveServerTest {
                     wake(fight);
                     fight.act(() -> strike(fight, boss().getMaxHp() + 1));
                     fight.play(Duration.ofSeconds(8));
-                    fight.require("he is slain", () -> status() == DEAD);
+                    fight.require("he is slain", () -> status() == BossStatus.DEAD);
                     fight.play(Duration.ofSeconds(17));
+                    // #675: whoever struck the last blow was thrown out of the lair, away from the drop and the cubes.
+                    fight.require(
+                            "his killer sees cubes",
+                            () -> World.getVisibleObjects(hero(fight), Npc.class).stream()
+                                    .anyMatch(npc -> npc.getId() == CUBE));
                     fight.act(() -> {
                         enter(fight, "late");
-                        click("EXIT", World.getNpc(CUBE), fight.creature("mate"));
+                        click(SCRIPT, "EXIT", World.getNpc(CUBE), fight.creature("mate"));
                         arrive(fight);
                     });
                     fight.require("nobody comes after his death", () -> !isInside(fight, "late"));
@@ -1644,7 +1555,9 @@ abstract class RaidScenes extends HighFiveServerTest {
                             .valakas()
                             .respawn()
                             .plus(GameSettings.RAID_BOSS.get().valakas().respawnSpread()));
-                    fight.require("until his time has come", () -> (status() == ASLEEP) && (standing(VALAKAS) == 1));
+                    fight.require(
+                            "until his time has come",
+                            () -> (status() == BossStatus.ALIVE) && (standing(VALAKAS) == 1));
                 } finally {
                     fight.act(() -> {
                         putToSleep();
@@ -1678,6 +1591,74 @@ abstract class RaidScenes extends HighFiveServerTest {
             }));
         }
 
+        @Test
+        void lair_shouldHoldTwoHundredPlayers_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(this::fightWithTwoHundred);
+        }
+
+        /** The first raid is thrown out after a quarter of an hour without a blow, the second one slays him. */
+        private void fightWithTwoHundred(PassWatch passes) {
+            onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                fight.act(this::putToSleep);
+                for (String name : TWO_HUNDRED) {
+                    fight.act(
+                            () -> fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
+                }
+                try {
+                    wakeWithTwoHundred(fight, passes);
+                    fight.skip(Duration.ofMinutes(14));
+                    passes.play(fight, TWO_HUNDRED, "the raid is thrown out", Duration.ofMinutes(1), () -> {});
+                    fight.require("he sleeps again", () -> status() == BossStatus.ALIVE);
+                    fight.require("and everybody is out", () -> lair().getPlayerCount() == 0);
+
+                    wakeWithTwoHundred(fight, passes);
+                    for (String name : TWO_HUNDRED) {
+                        fight.act(() -> boss().reduceCurrentHp(1, fight.creature(name), null));
+                    }
+                    passes.play(
+                            fight,
+                            TWO_HUNDRED,
+                            "his death and the cubes",
+                            Duration.ofSeconds(19),
+                            () -> strike(fight, boss().getMaxHp() + 1));
+                    fight.require("he is slain", () -> status() == BossStatus.DEAD);
+                    fight.require("fifteen cubes lead out", () -> standing(CUBE) == 15);
+                    fight.skip(Duration.ofMinutes(14).plusSeconds(50));
+                    passes.play(
+                            fight,
+                            TWO_HUNDRED,
+                            "the cubes vanish and everybody is led out",
+                            Duration.ofSeconds(15),
+                            () -> {});
+                    fight.require("nobody is left", () -> (lair().getPlayerCount() == 0) && (standing(CUBE) == 0));
+                } finally {
+                    fight.act(() -> {
+                        putToSleep();
+                        TWO_HUNDRED.forEach(name -> forget(fight.creature(name)));
+                    });
+                }
+            }));
+        }
+
+        private void wakeWithTwoHundred(RecordedFight fight, PassWatch passes) {
+            TWO_HUNDRED.stream().skip(1).forEach(name -> fight.act(() -> enter(fight, name)));
+            fight.play(UNTIL_ALL_SEE_EACH_OTHER);
+            passes.play(fight, TWO_HUNDRED, "the last one enters", Duration.ofSeconds(1), () -> enter(fight, "hero"));
+            fight.require("all of them are in his lair", () -> lair().getPlayerCount() == TWO_HUNDRED.size());
+            for (String name : TWO_HUNDRED) {
+                fight.act(() -> {
+                    final Player player = fight.creature(name);
+                    player.teleToLocation(MIDDLE, 0, 0);
+                    player.onTeleported();
+                });
+            }
+            fight.play(UNTIL_ALL_SEE_EACH_OTHER);
+            fight.skip(GameSettings.RAID_BOSS.get().valakas().gathering().minusSeconds(25));
+            passes.play(fight, TWO_HUNDRED, "he comes", Duration.ofSeconds(5).plus(OPENING_SCENE), () -> {});
+            fight.require("he fights", () -> status() == BossStatus.IN_FIGHT);
+            passes.play(fight, TWO_HUNDRED, "the fight", Duration.ofSeconds(20), () -> {});
+        }
+
         private static BossZone lair() {
             return ZoneManager.getInstance().getZoneById(LAIR, BossZone.class);
         }
@@ -1685,7 +1666,7 @@ abstract class RaidScenes extends HighFiveServerTest {
         private void wake(RecordedFight fight) {
             fight.act(() -> RAID.forEach(name -> enter(fight, name)));
             fight.require("the raid is in his lair", () -> RAID.stream().allMatch(name -> isInside(fight, name)));
-            fight.require("he waits for more of them", () -> status() == WAITING);
+            fight.require("he waits for more of them", () -> status() == BossStatus.WAITING);
             fight.play(GameSettings.RAID_BOSS.get().valakas().gathering().plusSeconds(2));
             fight.act(() -> RAID.forEach(name -> {
                 final Player player = fight.creature(name);
@@ -1699,7 +1680,7 @@ abstract class RaidScenes extends HighFiveServerTest {
             });
             fight.play(OPENING_SCENE);
             fight.act(() -> enter(fight, "late"));
-            fight.require("he fights", () -> status() == FIGHTING);
+            fight.require("he fights", () -> status() == BossStatus.IN_FIGHT);
             fight.require("and nobody else gets in", () -> !isInside(fight, "late"));
         }
 
@@ -1710,7 +1691,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                             (object instanceof Npc npc) && Set.of(VALAKAS, CUBE).contains(npc.getId()))
                     .toList()
                     .forEach(npc -> ((Npc) npc).deleteMe());
-            callTheBoss(SCRIPT, "VALAKAS_UNLOCK");
+            callTheBoss(SCRIPT);
         }
 
         private static void strike(RecordedFight fight, double damage) {
@@ -1726,20 +1707,11 @@ abstract class RaidScenes extends HighFiveServerTest {
         }
 
         private void askKlein(RecordedFight fight, String name) {
-            click("ENTER", World.getNpc(KLEIN), fight.creature(name));
+            click(SCRIPT, "ENTER", World.getNpc(KLEIN), fight.creature(name));
         }
 
         private void askTheHeart(RecordedFight fight, String name) {
-            click("ENTER_LAIR", World.getNpc(HEART_OF_VOLCANO), fight.creature(name));
-        }
-
-        private void click(String event, Npc npc, Player player) {
-            final Quest old = ScriptManager.getInstance().getScript("ValakasTeleporters");
-            if (old == null) {
-                context.getBean(Scripts.class).click(SCRIPT, event, player, npc);
-            } else {
-                old.onEvent(event, npc, player);
-            }
+            click(SCRIPT, "ENTER_LAIR", World.getNpc(HEART_OF_VOLCANO), fight.creature(name));
         }
 
         private static void arrive(RecordedFight fight) {
@@ -1747,7 +1719,7 @@ abstract class RaidScenes extends HighFiveServerTest {
         }
 
         private static boolean isInside(RecordedFight fight, String name) {
-            return ZoneManager.getInstance().getZoneById(LAIR).isInsideZone(fight.creature(name));
+            return lair().isInsideZone(fight.creature(name));
         }
 
         private static Npc boss() {
@@ -1760,8 +1732,8 @@ abstract class RaidScenes extends HighFiveServerTest {
                     .count();
         }
 
-        private static int status() {
-            return GrandBossManager.getInstance().getStatus(VALAKAS);
+        private static BossStatus status() {
+            return BossStatus.values()[GrandBossManager.getInstance().getStatus(VALAKAS)];
         }
     }
 
@@ -1898,7 +1870,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     queens().forEach(Npc::deleteMe);
                     ServerValue.named("QueenShyeed", "comesAt").set(0);
-                    callTheBoss("QueenShyeed", "respawn");
+                    callTheBoss("QueenShyeed");
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.setInvul(true);
                     hero.teleToLocation(IN_THE_NEST, 0, 0);

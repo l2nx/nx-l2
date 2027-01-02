@@ -48,8 +48,8 @@ opened by the link of its own page; `on.requireItem` for an item the script give
 datapack without it stops the start; `on.happened` for a change of the whole world. `on.whenLoaded(code)` runs once every
 script reacts already: the place for the first spawns.
 
-Three scopes narrow a registration. They replace the base classes `Quest`, `InstanceScript`, `Event` and
-`LongTimeEvent`, and one script may use several of them, as a dungeon with its own quest does. Each comes from the
+Three scopes narrow a registration. They replace the base classes `Quest`, `Event` and `LongTimeEvent`;
+that of the dungeons is gone. One script may use several of them, as a dungeon with its own quest does. Each comes from the
 service of its module, so `script` knows none of them and a boss does not depend on quests.
 
 | Scope | A handler runs only when | It also receives |
@@ -754,8 +754,8 @@ its outcome and is written honestly: the old "less or equal" becomes "less" with
    > after a restart; before, a restart lost it. The leader is marked with the date of that return, so the mark is worth nothing after the
    > next death, and mark and ring are saved together ([#598](https://github.com/l2nx/nx-l2/issues/598)). Not validated by a human.
 
-4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
-   `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
+4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `Event`, `LongTimeEvent`, `NpcVariables`,
+   `scriptValue` and the five kinds of listeners are deleted.
 
    > 🤖 Machine decision, 2026-12-25: from the fifth level of Hellbound on its watchmen and summoners (22320, 22321) come without
    > the natives they have enslaved, instead of with them on every level. The script of the island has always asked for it, and nothing

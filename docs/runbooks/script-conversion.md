@@ -179,7 +179,6 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `getVariables().getLong(...)` of the player | `CharacterValue.named("<Script>", "<value>")`, a `static final` field; several places become several numbers |
 | a stored date with a timer to it | `dates.runAt(COMES_AT, instant, code)`, and in `whenLoaded` `dates.resume(COMES_AT, code)` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
-| `checkConditions` and `enterInstance` of a party or a command channel | `if (dungeon.enterTogether(leader, parties.partyOf(leader), place, mayBegin, EntryRule.fromLevel(75), EntryRule.near(1000)) == EntryOutcome.NEW)`, then the price, `setExit`, `timers`, the first wave; nobody in two reflections and the reset of the template are asked by itself |
 | an array of entrances, one of them drawn for each who enters | `state -> ...` as the place of `enterTogether`: it is asked once for each who enters |
 | a loop over `getAllInstanceTimes` that compares the names of instances: one run a day over several templates | `EntryRule.noneLocked(TEMPLATE_IDS)` among the rules of `enterTogether`, with all templates of the kind |
 | the level or another condition asked again of who comes back | `if (dungeon.hasRun(player) && ...)` before `enterTogether`, which asks no rule of them |
@@ -192,15 +191,16 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `npc.asAttackable().setSeeThroughSilentMove(true)` | `spawns.noticeSilentMove(npc)`; for one that does so at every place its data say `seesThroughSilentMove` |
 | `world.getAliveNpcs(..)`, `world.spawnGroup(..)`, `world.closeDoor(..)`, `world.timers()` | the same of the scope: `countAlive`, `spawnGroup`, `closeDoor`, `timers`, each with something that is inside |
 | `spawnGroup` of more than about twenty, which takes too long for one pass | `dungeon.spawnGroupInTurn(reflection, group, npc -> ..)`; what needs all of them, also the count of a kill for a `Pack`, is a piece behind them: `dungeon.timers(npc).inTurn(..)` |
-| `world.getNpcs(ids)`; a list of NPCs kept beside the reflection, or their number in `world.setParameter(..)` | `dungeon.findAll(npc, ids)`: who stands there now, in the order they came; `countAlive` also counts one with HP that was taken away and waits for its return |
+| `world.getNpcs(ids)`; a list of NPCs kept beside the reflection | `dungeon.findAll(npc, ids)`: who stands there now, in the order they came; `countAlive` also counts one with HP that was taken away and waits for its return |
 | `npc.vitals().setDead(true)` without `doDie`, as in `bossSimpleDie`: a boss lies there and may get up again | `death.fall(npc)`, then `death.getUp(npc, hp)` or, for the real death, `death.killFallen(npc, killer)` |
+| `player.doDie(player)`, `npc.doDie(killer)` | `death.kill(creature, killer)`, `null` for nobody |
+| `DecayTaskManager.cancel(npc)`: the body stays until the script takes it away | `death.keepTheBody(npc)` |
 | `addDamageHate(target, 0, hate)` without an order to attack | `ai.hate(npc, target, hate)`; with the order `ai.attack(npc, target, hate)` |
 | `creature.reduceCurrentHp(hp, by, null)`: a wound by a number of the script, for an NPC or a player | `death.wound(creature, hp, by)`, `null` for a wound by nobody |
 | the entry, the wards and the tumors of a hall of the Seed of Infinity, in each script | `TumorHalls`: `enter`, `spring`, `destroy`, `revive`, `lead` |
 | `door.setMeshIndex(2)` and `door.setTargetable(false)`: a door that a skill has to find | `dungeon.hideDoor(npc, doorId)`; the data of the door say `stealth="true"` and `targetable="false"` |
 | `door.setIsAttackableDoor(true)`: a door players may break in one run | `dungeon.makeBreakable(npc, doorIds)` |
 | a scene or a spell for those in the dungeon | `dungeon.playersInside(npc)`; `members` counts those who are outside for now, too |
-| `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
 | `npc.setTitle(title)` for an NPC that already stands there | `scenes.changeTitle(npc, title)`; who sees it already reads the old one |
 | `World.getNearestVisibleObject(npc, type, filter)` | `neighbours.nearest(npc, type, filter)`, `null` for none |
@@ -235,7 +235,6 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | the start time of an instance kept in the world of the script | `dungeon.age(npc)` |
 | `instance.getInstanceEndTime()` minus the time of now | `dungeon.timeLeft(npc)` |
 | `instance.eject(player)`, `ejectPlayer` | `dungeon.eject(player)`, to the exit of the template or to a town; `dungeon.release(npc, player)` when the player is to enter a new one |
-| `world.getStatus()` of an old script | `dungeon.status(npc)`, until the other script is converted |
 | `new SocialAction(id, n)` | `GestureShown.of(npc, n)`, to the viewers with `Replication.emit(npc, event)` |
 | `new ExShowScreenMessage(..)`, `showOnScreenMsg` | `ScreenLineShown.of(line, duration)`, with `.at(position)`, `.fading()` |
 | `new SpecialCamera(..)` | `CameraMoved.of(npc, distance, yaw, pitch, travel, stay)`, with `.turning(turn, rise)`, `.inWidescreen()` |

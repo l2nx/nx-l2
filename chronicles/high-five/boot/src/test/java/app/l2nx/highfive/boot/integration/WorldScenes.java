@@ -474,7 +474,7 @@ abstract class WorldScenes extends HighFiveServerTest {
                             .filter(object -> object.getId() == queenAnt)
                             .toList()
                             .forEach(queen -> ((Monster) queen).deleteMe());
-                    callTheBoss("QueenAnt", "queen_unlock");
+                    callTheBoss("QueenAnt");
                 });
                 final Monster queen = ask(fight, () -> World.getNpc(queenAnt).asMonster());
                 final long all = ask(fight, () -> standing(queen, royalGuard));
