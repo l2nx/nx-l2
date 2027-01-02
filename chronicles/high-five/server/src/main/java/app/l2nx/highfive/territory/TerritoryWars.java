@@ -42,9 +42,20 @@ public class TerritoryWars {
         return manager.fighters();
     }
 
-    /** Whether the fall of the player counts in the war: by the rules for any other victory over a player ({@code l2nx.pvp.anti-feed}). */
+    /**
+     * Whether the fall of the player counts in the war: the two fight for two territories and are not of one party. Beyond that by the rules
+     * for any other victory over a player ({@code l2nx.pvp.anti-feed}).
+     *
+     * @param killer a player or what acts for one, or an NPC
+     */
     public boolean isVictory(Creature killer, Player fallen) {
-        return AntiFeedManager.getInstance().check(killer, fallen);
+        final Player player = killer.controller();
+        final int beaten = territoryOf(fallen);
+        return (player != null)
+                && (beaten != 0)
+                && fightsAgainst(player, beaten)
+                && ((player.getParty() == null) || (player.getParty() != fallen.getParty()))
+                && AntiFeedManager.getInstance().check(killer, fallen);
     }
 
     /**

@@ -391,16 +391,13 @@ public final class TerritoryWarQuests implements Script {
                 || (killer == null)
                 || (killer == fallen)
                 || (fallen.getLevel() < LEAST_LEVEL_OF_AN_ENEMY)
-                || !wars.isOn()) {
+                || !wars.isOn()
+                || !wars.isVictory(killer, fallen)) {
             return;
         }
 
         final Player player = killer.controller();
         final int beaten = wars.territoryOf(fallen);
-        if ((player == null) || (beaten == 0) || !wars.isVictory(killer, fallen)) {
-            return;
-        }
-
         givePoints(player, beaten, WarPoint.PLAYER_KILL);
         // From the servitor that has struck, where the point is for who is near the player.
         final List<Player> victors = wars.victors(killer, beaten);

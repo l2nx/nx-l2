@@ -76,6 +76,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -495,18 +496,30 @@ class TerritoryWarQuestsTest {
             counts(stranger, false, false);
         }
 
-        @Test
-        void death_shouldCountForTheParty_whenTheKillerFightsForNobody() {
-            fightsFor(player, NOBODY);
+        /** Of its own side or of none: the others of its party have beaten nobody. */
+        @ParameterizedTest(name = "the killer fights for {0}")
+        @ValueSource(ints = {ENEMY, NOBODY})
+        void death_shouldCountForNobody_whenTheKillerIsNoEnemyOfTheFallenOne(int territory) {
+            fightsFor(player, territory);
             final Player near = fighter(OWN);
             inAPartyWith(player, near);
-            play.startQuest(player, "Q00176_StepsForHonor", 1);
 
             fall(fighter(ENEMY), player);
 
-            counts(near, true, true);
-            verify(manager, never()).givePoint(player, WarPoint.PLAYER_KILL);
-            assertThat(numberIn(player, "Q00176_StepsForHonor", "kills")).isZero();
+            counts(player, false, false);
+            counts(near, false, false);
+        }
+
+        @Test
+        void death_shouldCountForNobody_whenTheFallenOneIsOfThePartyOfTheKiller() {
+            final Player fallen = fighter(ENEMY);
+            final Player near = fighter(OWN);
+            inAPartyWith(player, near, fallen);
+
+            fall(fallen, player);
+
+            counts(player, false, false);
+            counts(near, false, false);
         }
 
         /** As with any other victory over a player. */
