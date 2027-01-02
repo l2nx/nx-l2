@@ -31,6 +31,9 @@ import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.QuestType;
+import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -76,6 +79,22 @@ public class Quests {
     /** @param quest the script of the quest, old or new */
     public QuestProgress of(Player player, Class<?> quest) {
         return progressOf(player, ScriptManager.getInstance().getScript(quest.getSimpleName()));
+    }
+
+    /**
+     * The quest counts as done, whether the player has begun it or not: its quest items go, nothing is paid and no sound plays. Nothing
+     * happens to one that is done.
+     *
+     * @param quest the script of the quest, old or new
+     */
+    public void complete(Player player, Class<?> quest) {
+        final QuestState state =
+                ScriptManager.getInstance().getScript(quest.getSimpleName()).getQuestState(player, true);
+        if (!state.isCompleted()) {
+            // Only a started quest can end.
+            state.setState(State.STARTED);
+            state.exitQuest(QuestType.ONE_TIME);
+        }
     }
 
     /**

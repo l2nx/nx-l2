@@ -13,5 +13,6 @@ import org.springframework.stereotype.Component;
 public class Nobility {
     public void grant(Player player) {
         RankChanges.setNoble(player, true);
+        player.updateUserInfo();
     }
 }

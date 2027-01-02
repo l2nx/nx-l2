@@ -23,238 +23,188 @@
  */
 package app.l2nx.highfive.scripts.ai.others.TerritoryManagers;
 
-import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.entity.actor.Npc;
+import static app.l2nx.highfive.item.Items.item;
+
+import app.l2nx.highfive.character.Nobility;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.rank.Ranks;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.scripts.quests.Q00235_MimirsElixir.Q00235_MimirsElixir;
+import app.l2nx.highfive.scripts.quests.Q00236_SeedsOfChaos.Q00236_SeedsOfChaos;
+import app.l2nx.highfive.scripts.quests.Q00241_PossessorOfAPreciousSoul1.Q00241_PossessorOfAPreciousSoul1;
+import app.l2nx.highfive.scripts.quests.Q00242_PossessorOfAPreciousSoul2.Q00242_PossessorOfAPreciousSoul2;
+import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_PossessorOfAPreciousSoul3;
+import app.l2nx.highfive.scripts.quests.Q00247_PossessorOfAPreciousSoul4.Q00247_PossessorOfAPreciousSoul4;
 import app.l2nx.highfive.shop.Multisells;
+import app.l2nx.highfive.territory.TerritoryWarSettings;
+import app.l2nx.highfive.territory.TerritoryWars;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
+import app.l2nx.highfive.territory.WarReward;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * Nine managers, one for each territory, who reward what was done in its last war and make nobles.
+ *
  * @author Zoey76
  * @version 1.1
  */
-public class TerritoryManagers extends Script {
-    private static final int[] preciousSoul1ItemIds = {7587, 7588, 7589, 7597, 7598, 7599};
-    private static final int[] preciousSoul2ItemIds = {7595};
-    private static final int[] preciousSoul3ItemIds = {7678, 7591, 7592, 7593};
+@RequiredArgsConstructor
+public final class TerritoryManagers implements Script {
+    /** From Gludio to Schuttgart, in the order of the castles; so are their badges and their goods. */
+    private static final int[] MANAGERS = IntStream.rangeClosed(36490, 36498).toArray();
 
-    private TerritoryManagers() {
-        for (int i = 0; i < 9; i++) {
-            addFirstTalkId(36490 + i);
-            addTalkId(36490 + i);
-            addStartNpc(36490 + i);
-        }
-    }
+    private static final int FIRST_CASTLE = 1;
+    private static final int FIRST_BADGE = 13757;
+    private static final int FIRST_GOODS = 364900001;
+    private static final int BETWEEN_GOODS = 10000;
+
+    private static final int MIN_LEVEL = 40;
+    private static final int MIN_CLASS_LEVEL = 2;
+    private static final int MIN_LEVEL_OF_A_NOBLE = 75;
+
+    private static final int ADENA_FOR_A_BADGE = 5000;
+
+    private static final int NOBLESSE_TIARA = 7694;
+
+    /** Caradine's two letters, Virgil's, Arkenia's, and the Star of Destiny. */
+    private static final int[] LETTERS = {7678, 7679, 1239, 1246, 5011};
+
+    private static final String NOT_YET = "36490-08.html";
+    private static final String NOT_ENOUGH_BADGES = "36490-02.html";
+    private static final String NO_REWARD = "reward-0a.html";
+
+    private final TerritoryWarSettings settings;
+    private final TerritoryWars wars;
+    private final Items items;
+    private final Multisells multisells;
+    private final Quests quests;
+    private final Nobility nobility;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if ((player.getPlayerClass().level() < 2) || (player.getLevel() < 40)) {
-            return "36490-08.html";
-        }
-
-        return npc.getId() + ".html";
+    public void register(ScriptRegistration on) {
+        on.npc(MANAGERS)
+                .firstTalk(TerritoryManagers::greet)
+                .pages("36490-03.html", "reward-3.html")
+                .link("36490-04.html", this::tellThePriceOfANoble)
+                .link("BuyProducts", this::openGoods)
+                .link("MakeMeNoble", this::makeNoble)
+                .link("CalcRewards", click -> answerAboutTheReward(click, TerritoryManagers::tellOfTheReward))
+                .link("ReceiveRewards", click -> answerAboutTheReward(click, this::payTheReward));
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final int npcId = npc.getId();
-        final int itemId = 13757 + (npcId - 36490);
-        final int territoryId = 81 + (npcId - 36490);
-        switch (event) {
-            case "36490-03.html": {
-                htmltext = event;
-                break;
-            }
-            case "36490-04.html": {
-                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                html.setFile(player, "data/scripts/ai/others/TerritoryManagers/36490-04.html");
-                html.replace(
-                        "%badge%",
-                        String.valueOf(TerritoryWarManager.getInstance().getMinTwBadgeForNobless()));
-                player.showHtml(html);
-                break;
-            }
-            case "BuyProducts": {
-                if (player.getInventory().getItemByItemId(itemId) != null) {
-                    final int multiSellId = 364900001 + ((npcId - 36490) * 10000);
-                    Multisells.getInstance().open(npc, player, multiSellId);
-                } else {
-                    htmltext = "36490-02.html";
-                }
-                break;
-            }
-            case "MakeMeNoble": {
-                final List<ItemHolder> badges = List.of(
-                        new ItemHolder(itemId, TerritoryWarManager.getInstance().getMinTwBadgeForNobless()));
-                if (Ranks.isNoble(player)) {
-                    htmltext = "36490-05.html";
-                } else if (player.getLevel() < 75) {
-                    htmltext = "36490-06.html";
-                } else if (!Items.chargeAll(ItemProcessType.FEE, player, badges, npc)) {
-                    htmltext = "36490-02.html";
-                } else {
-                    // Possessor of a Precious Soul - 1 (241)
-                    processNoblesseQuest(player, 241, preciousSoul1ItemIds);
-
-                    // Possessor of a Precious Soul - 2 (242)
-                    processNoblesseQuest(player, 242, preciousSoul2ItemIds);
-
-                    // Possessor of a Precious Soul - 3 (246)
-                    processNoblesseQuest(player, 246, preciousSoul3ItemIds);
-
-                    // Possessor of a Precious Soul - 4 (247)
-                    processNoblesseQuest(player, 247, null);
-
-                    Items.grant(ItemProcessType.REWARD, player, 7694, 1, npc);
-
-                    RankChanges.setNoble(player, true);
-                    player.updateUserInfo();
-
-                    // Seeds of Chaos (236) for Kamael, Mimir's Elixir (235) otherwise.
-                    final Quest q = ScriptManager.getInstance().getQuest((player.getRace() == Race.KAMAEL) ? 236 : 235);
-                    if (q != null) {
-                        QuestState qs = player.getQuestState(q.getName());
-                        if (qs == null) {
-                            qs = q.newQuestState(player);
-                            qs.setState(State.STARTED);
-                        }
-
-                        qs.exitQuest(false);
-                    }
-
-                    // Caradine's Letter
-                    deleteIfExist(player, 7678, npc);
-
-                    // Caradine's Letter
-                    deleteIfExist(player, 7679, npc);
-
-                    // Star of Destiny
-                    deleteIfExist(player, 5011, npc);
-
-                    // Virgil's Letter
-                    deleteIfExist(player, 1239, npc);
-
-                    // Arkenia's Letter
-                    deleteIfExist(player, 1246, npc);
-                }
-                break;
-            }
-            case "CalcRewards": {
-                final int[] reward = TerritoryWarManager.getInstance().calcReward(player);
-                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                if (TerritoryWarManager.getInstance().isTWInProgress() || (reward[0] == 0)) {
-                    html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0a.html");
-                } else if (reward[0] != territoryId) {
-                    html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0b.html");
-                    html.replace(
-                            "%castle%",
-                            CastleManager.getInstance()
-                                    .getCastleById(reward[0] - 80)
-                                    .getName());
-                } else if (reward[1] == 0) {
-                    html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0a.html");
-                } else {
-                    html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-1.html");
-                    html.replace(
-                            "%castle%",
-                            CastleManager.getInstance()
-                                    .getCastleById(reward[0] - 80)
-                                    .getName());
-                    html.replace("%badge%", String.valueOf(reward[1]));
-                    html.replace("%adena%", String.valueOf(reward[1] * 5000));
-                }
-
-                html.replace("%territoryId%", String.valueOf(territoryId));
-                html.replace("%objectId%", String.valueOf(npc.getObjectId()));
-                player.showHtml(html);
-                player.tell(ActionCancelled.INSTANCE);
-                break;
-            }
-            case "ReceiveRewards": {
-                final Integer mappedBadge = TerritoryWarManager.TERRITORY_ITEM_IDS.get(territoryId);
-                final int badgeId = (mappedBadge != null) ? mappedBadge : 57;
-
-                final int[] reward = TerritoryWarManager.getInstance().calcReward(player);
-                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                if (TerritoryWarManager.getInstance().isTWInProgress() || (reward[0] == 0)) {
-                    html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0a.html");
-                } else if (reward[0] != territoryId) {
-                    html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0b.html");
-                    html.replace(
-                            "%castle%",
-                            CastleManager.getInstance()
-                                    .getCastleById(reward[0] - 80)
-                                    .getName());
-                } else if (reward[1] == 0) {
-                    html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0a.html");
-                } else {
-                    html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-2.html");
-                    Items.grant(ItemProcessType.REWARD, player, badgeId, reward[1], npc);
-                    Items.grant(ItemProcessType.REWARD, player, Inventory.ADENA_ID, reward[1] * 5000, npc);
-                    WarPointsOfPlayers.take(player);
-                }
-
-                html.replace("%objectId%", String.valueOf(npc.getObjectId()));
-                player.showHtml(html);
-                player.tell(ActionCancelled.INSTANCE);
-                break;
-            }
-            default: {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+    private static void greet(Talk talk) {
+        final Player player = talk.player();
+        talk.open(
+                (player.getLevel() < MIN_LEVEL) || (player.getPlayerClass().level() < MIN_CLASS_LEVEL)
+                        ? NOT_YET
+                        : talk.npc().getId() + ".html");
     }
 
-    /** Completes the quest unless done, taking {@code itemIds} first; {@code null} takes none. */
-    private void processNoblesseQuest(Player player, int questId, int[] itemIds) {
-        final Quest q = ScriptManager.getInstance().getQuest(questId);
-        if (q == null) {
+    /** 0 for Gludio. */
+    private static int numberOf(Click click) {
+        return click.npc().getId() - MANAGERS[0];
+    }
+
+    private static int badgeOf(Click click) {
+        return FIRST_BADGE + numberOf(click);
+    }
+
+    private void tellThePriceOfANoble(Click click) {
+        click.open(
+                "36490-04.html",
+                Map.of("badge", String.valueOf(settings.badges().noblesse())));
+    }
+
+    private void openGoods(Click click) {
+        if (items.has(click.player(), badgeOf(click))) {
+            multisells.open(click.npc(), click.player(), FIRST_GOODS + numberOf(click) * BETWEEN_GOODS);
+        } else {
+            click.open(NOT_ENOUGH_BADGES);
+        }
+    }
+
+    private void makeNoble(Click click) {
+        final Player player = click.player();
+        if (Ranks.isNoble(player)) {
+            click.open("36490-05.html");
+            return;
+        }
+        if (player.getLevel() < MIN_LEVEL_OF_A_NOBLE) {
+            click.open("36490-06.html");
             return;
         }
 
-        QuestState qs = player.getQuestState(q.getName());
-        if (qs == null) {
-            qs = q.newQuestState(player);
-            qs.setState(State.STARTED);
-        }
-
-        if (!qs.isCompleted()) {
-            if (itemIds != null) {
-                for (int itemId : itemIds) {
-                    takeItems(player, itemId, -1);
-                }
+        final int price = settings.badges().noblesse();
+        final List<ItemHolder> cost = price == 0 ? List.of() : List.of(item(badgeOf(click), price));
+        switch (items.exchange(player, cost, List.of(item(NOBLESSE_TIARA, 1)))) {
+            case DONE -> endTheWayOfANoble(player);
+            case NOT_ENOUGH -> click.open(NOT_ENOUGH_BADGES);
+            case REFUSED -> {
+                // The player has read why.
             }
-
-            qs.exitQuest(false);
         }
     }
 
-    private void deleteIfExist(Player player, int itemId, Npc npc) {
-        final long held = player.getInventory().getInventoryItemCount(itemId, -1);
-        Items.charge(ItemProcessType.DESTROY, player, itemId, held, npc);
+    /** The quests that lead there count as done. */
+    private void endTheWayOfANoble(Player player) {
+        endQuest(player, Q00241_PossessorOfAPreciousSoul1.class, 7587, 7588, 7589, 7597, 7598, 7599);
+        endQuest(player, Q00242_PossessorOfAPreciousSoul2.class, 7595);
+        endQuest(player, Q00246_PossessorOfAPreciousSoul3.class, 7678, 7591, 7592, 7593);
+        endQuest(player, Q00247_PossessorOfAPreciousSoul4.class);
+        quests.complete(
+                player, player.getRace() == Race.KAMAEL ? Q00236_SeedsOfChaos.class : Q00235_MimirsElixir.class);
+        nobility.grant(player);
+        items.takeAll(player, LETTERS);
     }
 
-    public static void main(String[] args) {
-        new TerritoryManagers();
+    /** @param left what the quest may have left in the bag */
+    private void endQuest(Player player, Class<? extends Script> quest, int... left) {
+        if (!quests.of(player, quest).isCompleted()) {
+            items.takeAll(player, left);
+        }
+        quests.complete(player, quest);
+    }
+
+    /** @param whenEarned gets the reward of who has earned one here */
+    private void answerAboutTheReward(Click click, BiConsumer<Click, WarReward> whenEarned) {
+        final WarReward reward = wars.isOn() ? null : wars.rewardOf(click.player());
+        if (reward == null) {
+            click.open(NO_REWARD);
+        } else if (reward.castleId() != FIRST_CASTLE + numberOf(click)) {
+            click.open("reward-0b.html", Map.of("castle", reward.castle()));
+        } else if (reward.badges() == 0) {
+            click.open(NO_REWARD);
+        } else {
+            whenEarned.accept(click, reward);
+        }
+    }
+
+    private static void tellOfTheReward(Click click, WarReward reward) {
+        click.open(
+                "reward-1.html",
+                Map.of(
+                        "castle", reward.castle(),
+                        "badge", String.valueOf(reward.badges()),
+                        "adena", String.valueOf(reward.badges() * ADENA_FOR_A_BADGE)));
+    }
+
+    private void payTheReward(Click click, WarReward reward) {
+        final Player player = click.player();
+        items.give(player, badgeOf(click), reward.badges());
+        items.give(player, Inventory.ADENA_ID, (long) reward.badges() * ADENA_FOR_A_BADGE);
+        WarPointsOfPlayers.take(player);
+        click.open("reward-2.html");
     }
 }
