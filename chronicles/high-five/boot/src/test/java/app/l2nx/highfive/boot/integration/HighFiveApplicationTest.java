@@ -407,10 +407,7 @@ class HighFiveApplicationTest extends HighFiveServerTest {
             assertThat(actual).containsExactly("ready, port open", "ReadinessState ACCEPTING_TRAFFIC");
         }
 
-        /**
-         * Scripts of the new API only: what the old ones answer is known nowhere.
-         * Links with a %place% are left to the script's test.
-         */
+        /** Of the scripts the server has. Links with a %place% are left to the script's test. */
         @Test
         void everyLinkOfAScript_shouldHaveAHandler() throws Exception {
             final List<FollowScriptLink> links = new ArrayList<>();

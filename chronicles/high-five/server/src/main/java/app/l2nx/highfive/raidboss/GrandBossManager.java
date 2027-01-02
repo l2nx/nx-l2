@@ -333,7 +333,7 @@ public class GrandBossManager implements CharacterRowHolder {
         fights.put(bossId, fight);
     }
 
-    /** @return {@code null} for a boss whose script is of the old kind, or has no fight to operate */
+    /** @return {@code null} for a boss whose script has no fight to operate */
     public BossFight getFight(int bossId) {
         WorldPartition.assertOwner();
         return fights.get(bossId);

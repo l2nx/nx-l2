@@ -433,7 +433,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return null;
     }
 
-    // TODO: goes with the new script API; the server itself asks controller() or matches the type.
+    // TODO: delete when no script calls it; the server itself asks controller() or matches the type.
     public final Player asPlayer() {
         WorldPartition.assertOwner();
         return controller();

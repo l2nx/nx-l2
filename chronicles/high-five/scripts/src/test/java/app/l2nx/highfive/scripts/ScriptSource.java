@@ -46,7 +46,6 @@ final class ScriptSource {
         }
     }
 
-    /** A script of the new API. */
     boolean registersItsLinks() {
         return code.contains("(ScriptRegistration on)");
     }

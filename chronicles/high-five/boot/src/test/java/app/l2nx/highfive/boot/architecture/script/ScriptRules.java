@@ -201,7 +201,7 @@ final class ScriptRules {
 
     /**
      * Scripts that take something and hand something out by two calls: whoever does so has to think of the room in the bag alone. A trade is
-     * {@code Items.exchange}; a script goes from here when it is converted, and the list only shrinks. A quest rewards whom it has to
+     * {@code Items.exchange}; a script goes from here when it uses that, and the list only shrinks. A quest rewards whom it has to
      * reward, so quests are not among them.
      */
     static final Set<String> TAKE_AND_GIVE_BY_THEMSELVES = Set.of(
