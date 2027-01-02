@@ -25,360 +25,316 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.quest.PartyDraw;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.List;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Maguen AI.
+ * The Maguens of the Seed of Annihilation: one comes to a player after the kill of an elite, shows one plasma after the other and gives
+ * the one that is caught with the collector. Three of them make a blessing. Nemo hands out the collector and calls a Maguen for practice.
+ *
  * @author St3eT
  */
-public class Maguen extends Script {
-    // NPC
-    private static final int MAGUEN = 18839; // Wild Maguen
-    private static final int[] ELITES = {
-        22750, // Elite Bgurent (Bistakon)
-        22751, // Elite Brakian (Bistakon)
-        22752, // Elite Groikan (Bistakon)
-        22753, // Elite Treykan (Bistakon)
-        22757, // Elite Turtlelian (Reptilikon)
-        22758, // Elite Krajian (Reptilikon)
-        22759, // Elite Tardyon (Reptilikon)
-        22763, // Elite Kanibi (Kokracon)
-        22764, // Elite Kiriona (Kokracon)
-        22765, // Elite Kaiona (Kokracon)
-    };
+@RequiredArgsConstructor
+public final class Maguen implements Script {
+    private static final int MAGUEN = 18839;
+    private static final int NEMO = 32735;
+    private static final int[] ELITES = {22750, 22751, 22752, 22753, 22757, 22758, 22759, 22763, 22764, 22765};
 
-    // Item
-    private static final int MAGUEN_PET = 15488; // Maguen Pet Collar
-    private static final int ELITE_MAGUEN_PET = 15489; // Elite Maguen Pet Collar
+    private static final int COLLECTOR = 15487;
+    private static final int COLLAR = 15488;
+    private static final int ELITE_COLLAR = 15489;
+    /** What the collector casts. */
+    private static final int MAGUEN_MACHINE = 9060;
 
-    // Skills
-    private static final SkillHolder MACHINE = new SkillHolder(9060, 1); // Maguen Machine
-    private static final SkillHolder B_BUFF_1 = new SkillHolder(6343, 1); // Maguen Plasma - Power
-    private static final SkillHolder B_BUFF_2 = new SkillHolder(6343, 2); // Maguen Plasma - Power
-    private static final SkillHolder C_BUFF_1 = new SkillHolder(6365, 1); // Maguen Plasma - Speed
-    private static final SkillHolder C_BUFF_2 = new SkillHolder(6365, 2); // Maguen Plasma - Speed
-    private static final SkillHolder R_BUFF_1 = new SkillHolder(6366, 1); // Maguen Plasma - Critical
-    private static final SkillHolder R_BUFF_2 = new SkillHolder(6366, 2); // Maguen Plasma - Critical
-    private static final SkillHolder B_PLASMA1 = new SkillHolder(6367, 1); // Maguen Plasma - Bistakon
-    private static final SkillHolder B_PLASMA2 = new SkillHolder(6367, 2); // Maguen Plasma - Bistakon
-    private static final SkillHolder B_PLASMA3 = new SkillHolder(6367, 3); // Maguen Plasma - Bistakon
-    private static final SkillHolder C_PLASMA1 = new SkillHolder(6368, 1); // Maguen Plasma - Cokrakon
-    private static final SkillHolder C_PLASMA2 = new SkillHolder(6368, 2); // Maguen Plasma - Cokrakon
-    private static final SkillHolder C_PLASMA3 = new SkillHolder(6368, 3); // Maguen Plasma - Cokrakon
-    private static final SkillHolder R_PLASMA1 = new SkillHolder(6369, 1); // Maguen Plasma - Reptilikon
-    private static final SkillHolder R_PLASMA2 = new SkillHolder(6369, 2); // Maguen Plasma - Reptilikon
-    private static final SkillHolder R_PLASMA3 = new SkillHolder(6369, 3); // Maguen Plasma - Reptilikon
+    /** In a thousand, and as much again for each of the party. */
+    private static final int CHANCE_OF_A_MAGUEN = 10;
 
-    public Maguen() {
-        addKillId(ELITES);
-        addSkillSeeId(MAGUEN);
-        addSpellFinishedId(MAGUEN);
+    private static final int NEAR_THE_BODY = 2000;
+    private static final int MOST_FOR_PRACTICE = 18;
+    private static final int NEAR_ITS_PLAYER = 100;
+    private static final int SHOWS_NOTHING = 4;
+    private static final int KINDS_OF_GESTURES = 3;
+    private static final int MOST_OF_A_PLASMA = 3;
+    private static final int CHANCE_OF_THE_LOWER_BLESSING = 70;
+
+    private static final Duration A_LINE_STAYS = Duration.ofSeconds(4);
+    private static final Duration ITS_TIME = Duration.ofMinutes(1);
+    private static final Duration BETWEEN_TWO_LOOKS = Duration.ofSeconds(1);
+    private static final Duration UNTIL_THE_FIRST_PLASMA = Duration.ofSeconds(4);
+    private static final Duration UNTIL_THE_END_OF_THE_SHOW = Duration.ofMillis(500);
+    private static final Duration UNTIL_THE_END_AFTER_A_BLESSING = Duration.ofSeconds(3);
+    private static final Duration UNTIL_THE_END_AFTER_A_PLASMA = Duration.ofSeconds(1);
+
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final Casting casting;
+    private final Death death;
+    private final Scenes scenes;
+    private final Items items;
+    private final ScriptState<Visit> visits = ScriptState.of(Visit.class, Visit::new);
+
+    /** In the order of the looks that show them, from 1 on. */
+    @RequiredArgsConstructor
+    private enum Plasma {
+        BISTAKON(6367, 6343, NpcStringId.ENOUGH_MAGUEN_PLASMA_BISTAKON_HAVE_GATHERED),
+        COKRAKON(6368, 6365, NpcStringId.ENOUGH_MAGUEN_PLASMA_COKRAKON_HAVE_GATHERED),
+        REPTILIKON(6369, 6366, NpcStringId.ENOUGH_MAGUEN_PLASMA_LEPTILIKON_HAVE_GATHERED);
+
+        private static final List<Plasma> ALL = List.of(values());
+
+        private final int skillId;
+        private final int blessingId;
+        private final NpcStringId enough;
+
+        private static Plasma drawn() {
+            return ALL.get(ClockBridge.random().nextInt(ALL.size()));
+        }
+
+        private SkillHolder skill(int level) {
+            return new SkillHolder(skillId, level);
+        }
+    }
+
+    /** Of a Maguen to its player. */
+    private static final class Visit {
+        private int playerHandle;
+        private boolean isForPractice;
+        /** {@code null} while it shows nothing. */
+        private Plasma shown;
+        /** The search for the player and what it shows then. They end with the catch. */
+        private TimerScope steps;
+
+        private TimerScope end;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc == null) || (player == null)) {
-            return null;
-        }
-
-        switch (event) {
-            case "SPAWN_MAGUEN": {
-                final Npc maguen = addSpawn(MAGUEN, npc.getLocation(), true, 60000, true);
-                maguen.getVariables().set("SUMMON_PLAYER", player);
-                maguen.setTitle(player.getName());
-                maguen.setRunning();
-                maguen.getAI().setIntentionFollow(player);
-                maguen.broadcastStatusUpdate();
-                player.tell(ScreenLineShown.of(NpcStringId.MAGUEN_APPEARANCE, Duration.ofSeconds(4)));
-                startQuestTimer("DIST_CHECK_TIMER", 1000, maguen, player);
-                break;
-            }
-            case "DIST_CHECK_TIMER": {
-                if ((npc.calculateDistance3D(player) < 100)
-                        && (npc.getVariables().getInt("IS_NEAR_PLAYER") == 0)) {
-                    npc.getVariables().set("IS_NEAR_PLAYER", 1);
-                    startQuestTimer("FIRST_TIMER", 4000, npc, player);
-                } else {
-                    startQuestTimer("DIST_CHECK_TIMER", 1000, npc, player);
-                }
-                break;
-            }
-            case "FIRST_TIMER": {
-                npc.getAI().stopFollow();
-                final int randomEffect = getRandom(1, 3);
-                npc.setDisplayEffect(randomEffect);
-                npc.getVariables().set("NPC_EFFECT", randomEffect);
-                startQuestTimer("SECOND_TIMER", 5000 + getRandom(300), npc, player);
-                npc.broadcastSocialAction(getRandom(1, 3));
-                break;
-            }
-            case "SECOND_TIMER": {
-                final int randomEffect = getRandom(1, 3);
-                npc.setDisplayEffect(4);
-                npc.setDisplayEffect(randomEffect);
-                npc.getVariables().set("NPC_EFFECT", randomEffect);
-                startQuestTimer("THIRD_TIMER", 4600 + getRandom(600), npc, player);
-                npc.broadcastSocialAction(getRandom(1, 3));
-                break;
-            }
-            case "THIRD_TIMER": {
-                final int randomEffect = getRandom(1, 3);
-                npc.setDisplayEffect(4);
-                npc.setDisplayEffect(randomEffect);
-                npc.getVariables().set("NPC_EFFECT", randomEffect);
-                startQuestTimer("FORTH_TIMER", 4200 + getRandom(900), npc, player);
-                npc.broadcastSocialAction(getRandom(1, 3));
-                break;
-            }
-            case "FORTH_TIMER": {
-                npc.getVariables().set("NPC_EFFECT", 0);
-                npc.setDisplayEffect(4);
-                startQuestTimer("END_TIMER", 500, npc, player);
-                npc.broadcastSocialAction(getRandom(1, 3));
-                break;
-            }
-            case "END_TIMER": {
-                if (npc.getVariables().getInt("TEST_MAGUEN") == 1) {
-                    player.getEffectList()
-                            .stopSkillEffects(
-                                    SkillFinishType.REMOVED,
-                                    B_PLASMA1.getSkill().getAbnormalType());
-                    player.getEffectList()
-                            .stopSkillEffects(
-                                    SkillFinishType.REMOVED,
-                                    C_PLASMA1.getSkill().getAbnormalType());
-                    player.getEffectList()
-                            .stopSkillEffects(
-                                    SkillFinishType.REMOVED,
-                                    R_PLASMA1.getSkill().getAbnormalType());
-                }
-
-                npc.doDie(null);
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(ELITES).kill(this::mayCome);
+        on.npc(MAGUEN).skillSeen(this::giveThePlasma).castFinished(this::weigh);
+        on.npc(NEMO)
+                .firstTalk("32735.html")
+                .pages("32735-01.html")
+                .link("giveCollector", this::giveTheCollector)
+                .link("summonMaguen", this::callForPractice);
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        final BuffInfo infoB = player.getEffectList()
-                .getBuffInfoByAbnormalType(B_PLASMA1.getSkill().getAbnormalType());
-        final BuffInfo infoC = player.getEffectList()
-                .getBuffInfoByAbnormalType(C_PLASMA1.getSkill().getAbnormalType());
-        final BuffInfo infoR = player.getEffectList()
-                .getBuffInfoByAbnormalType(R_PLASMA1.getSkill().getAbnormalType());
-        final int b = infoB == null ? 0 : infoB.getSkill().getAbnormalLevel();
-        final int c = infoC == null ? 0 : infoC.getSkill().getAbnormalLevel();
-        final int r = infoR == null ? 0 : infoR.getSkill().getAbnormalLevel();
-        if ((b == 3) && (c == 0) && (r == 0)) {
-            player.tell(
-                    ScreenLineShown.of(NpcStringId.ENOUGH_MAGUEN_PLASMA_BISTAKON_HAVE_GATHERED, Duration.ofSeconds(4)));
-            player.getEffectList()
-                    .stopSkillEffects(
-                            SkillFinishType.REMOVED, B_PLASMA1.getSkill().getAbnormalType());
-            npc.setTarget(player);
-            npc.doCast((getRandom(100) < 70) ? B_BUFF_1.getSkill() : B_BUFF_2.getSkill());
-            maguenPetChance(player);
-            startQuestTimer("END_TIMER", 3000, npc, player);
-        } else if ((b == 0) && (c == 3) && (r == 0)) {
-            player.tell(
-                    ScreenLineShown.of(NpcStringId.ENOUGH_MAGUEN_PLASMA_COKRAKON_HAVE_GATHERED, Duration.ofSeconds(4)));
-            player.getEffectList()
-                    .stopSkillEffects(
-                            SkillFinishType.REMOVED, C_PLASMA1.getSkill().getAbnormalType());
-            npc.setTarget(player);
-            npc.doCast((getRandom(100) < 70) ? C_BUFF_1.getSkill() : C_BUFF_2.getSkill());
-            maguenPetChance(player);
-            startQuestTimer("END_TIMER", 3000, npc, player);
-        } else if ((b == 0) && (c == 0) && (r == 3)) {
-            player.tell(ScreenLineShown.of(
-                    NpcStringId.ENOUGH_MAGUEN_PLASMA_LEPTILIKON_HAVE_GATHERED, Duration.ofSeconds(4)));
-            player.getEffectList()
-                    .stopSkillEffects(
-                            SkillFinishType.REMOVED, R_PLASMA1.getSkill().getAbnormalType());
-            npc.setTarget(player);
-            npc.doCast((getRandom(100) < 70) ? R_BUFF_1.getSkill() : R_BUFF_2.getSkill());
-            maguenPetChance(player);
-            startQuestTimer("END_TIMER", 3000, npc, player);
-        } else if ((b + c + r) == 3) {
-            if ((b == 1) && (c == 1) && (r == 1)) {
-                player.getEffectList()
-                        .stopSkillEffects(
-                                SkillFinishType.REMOVED, B_PLASMA1.getSkill().getAbnormalType());
-                player.getEffectList()
-                        .stopSkillEffects(
-                                SkillFinishType.REMOVED, C_PLASMA1.getSkill().getAbnormalType());
-                player.getEffectList()
-                        .stopSkillEffects(
-                                SkillFinishType.REMOVED, R_PLASMA1.getSkill().getAbnormalType());
-                player.tell(ScreenLineShown.of(
-                        NpcStringId.THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_AND_ARE_HARMONIZED, Duration.ofSeconds(4)));
-                SkillHolder skillToCast = null;
-                switch (getRandom(3)) {
-                    case 0: {
-                        skillToCast = (getRandom(100) < 70) ? B_BUFF_1 : B_BUFF_2;
-                        break;
-                    }
-                    case 1: {
-                        skillToCast = (getRandom(100) < 70) ? C_BUFF_1 : C_BUFF_2;
-                        break;
-                    }
-                    case 2: {
-                        skillToCast = (getRandom(100) < 70) ? R_BUFF_1 : R_BUFF_2;
-                        break;
-                    }
-                }
+    private void mayCome(Kill kill) {
+        final Player killer = kill.player();
+        final Party party = killer.getParty();
+        if (party == null) {
+            return;
+        }
+        final Player drawn = PartyDraw.draw(killer, kill.npc(), _ -> true);
+        final int chance = CHANCE_OF_A_MAGUEN + (CHANCE_OF_A_MAGUEN * party.getMemberCount());
+        if ((drawn != null)
+                && (ClockBridge.random().nextInt(1000) < chance)
+                && (kill.npc().calculateDistance3D(killer) < NEAR_THE_BODY)) {
+            bring(kill.npc(), drawn, false);
+        }
+    }
 
-                if (skillToCast != null) {
-                    npc.setTarget(player);
-                    npc.doCast(skillToCast.getSkill());
-                }
+    private void bring(Npc beside, Player player, boolean isForPractice) {
+        final Npc maguen = spawns.summonNear(MAGUEN, beside.getLocation());
+        final Visit visit = visits.of(maguen);
+        visit.playerHandle = player.getObjectId();
+        visit.isForPractice = isForPractice;
+        visit.steps = timers.with(maguen, player);
+        visit.end = timers.with(maguen, player);
+        scenes.changeTitle(maguen, player.getName());
+        movements.run(maguen);
+        movements.follow(maguen, player);
+        tell(player, NpcStringId.MAGUEN_APPEARANCE);
+        visit.steps.every(BETWEEN_TWO_LOOKS, () -> lookForThePlayer(maguen, player, visit.steps));
+        timers.with(maguen).after(ITS_TIME, () -> spawns.despawn(maguen));
+    }
 
-                maguenPetChance(player);
-                startQuestTimer("END_TIMER", 3000, npc, player);
-            } else {
-                player.tell(ScreenLineShown.of(
-                        NpcStringId
-                                .THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_BUT_THEY_ARE_RAMMING_INTO_EACH_OTHER_EXPLODING_AND_DYING,
-                        Duration.ofSeconds(4)));
-                player.getEffectList()
-                        .stopSkillEffects(
-                                SkillFinishType.REMOVED, B_PLASMA1.getSkill().getAbnormalType());
-                player.getEffectList()
-                        .stopSkillEffects(
-                                SkillFinishType.REMOVED, C_PLASMA1.getSkill().getAbnormalType());
-                player.getEffectList()
-                        .stopSkillEffects(
-                                SkillFinishType.REMOVED, R_PLASMA1.getSkill().getAbnormalType());
-            }
+    private static void tell(Player player, NpcStringId line) {
+        player.tell(ScreenLineShown.of(line, A_LINE_STAYS));
+    }
+
+    private void lookForThePlayer(Npc maguen, Player player, TimerScope steps) {
+        if (maguen.calculateDistance3D(player) < NEAR_ITS_PLAYER) {
+            steps.cancelAll();
+            steps.after(UNTIL_THE_FIRST_PLASMA, () -> showTheFirst(maguen, player, steps));
+        }
+    }
+
+    private void showTheFirst(Npc maguen, Player player, TimerScope steps) {
+        movements.stay(maguen);
+        show(maguen);
+        steps.after(wait(5000, 300), () -> showTheSecond(maguen, player, steps));
+    }
+
+    private void showTheSecond(Npc maguen, Player player, TimerScope steps) {
+        scenes.changeLook(maguen, SHOWS_NOTHING);
+        show(maguen);
+        steps.after(wait(4600, 600), () -> showTheThird(maguen, player, steps));
+    }
+
+    private void showTheThird(Npc maguen, Player player, TimerScope steps) {
+        scenes.changeLook(maguen, SHOWS_NOTHING);
+        show(maguen);
+        steps.after(wait(4200, 900), () -> endTheShow(maguen, player));
+    }
+
+    private static Duration wait(int leastMillis, int moreMillis) {
+        return Duration.ofMillis(leastMillis + ClockBridge.random().nextInt(moreMillis));
+    }
+
+    private void show(Npc maguen) {
+        final Plasma plasma = Plasma.drawn();
+        visits.of(maguen).shown = plasma;
+        scenes.changeLook(maguen, 1 + plasma.ordinal());
+        gesture(maguen);
+    }
+
+    private static void gesture(Npc maguen) {
+        Replication.emit(
+                maguen, GestureShown.of(maguen, 1 + ClockBridge.random().nextInt(KINDS_OF_GESTURES)));
+    }
+
+    private void endTheShow(Npc maguen, Player player) {
+        visits.of(maguen).shown = null;
+        scenes.changeLook(maguen, SHOWS_NOTHING);
+        gesture(maguen);
+        planTheEnd(maguen, player, UNTIL_THE_END_OF_THE_SHOW);
+    }
+
+    /** The first plan stands: the blessing ends as a skill too. */
+    private void planTheEnd(Npc maguen, Player player, Duration wait) {
+        final TimerScope end = visits.of(maguen).end;
+        if (!end.isRunning()) {
+            end.after(wait, () -> end(maguen, player));
+        }
+    }
+
+    private void end(Npc maguen, Player player) {
+        if (visits.of(maguen).isForPractice) {
+            takeAll(player);
+        }
+        death.kill(maguen, null);
+    }
+
+    private void takeAll(Player player) {
+        Plasma.ALL.forEach(plasma -> take(player, plasma));
+    }
+
+    private void take(Player player, Plasma plasma) {
+        casting.end(player, plasma.skill(1));
+    }
+
+    /** Once: no step is to come any more after the catch, nor when its player has left. */
+    private void giveThePlasma(SkillSeen seen) {
+        final Npc maguen = seen.npc();
+        final Player player = seen.caster();
+        final Visit visit = visits.of(maguen);
+        if ((seen.skill().getId() != MAGUEN_MACHINE)
+                || (visit.shown == null)
+                || !visit.steps.isRunning()
+                || (visit.playerHandle != player.getObjectId())) {
+            return;
+        }
+
+        visit.steps.cancelAll();
+        final int gathered = casting.levelOn(player, visit.shown.skillId);
+        takeAll(player);
+        if (gathered < MOST_OF_A_PLASMA) {
+            casting.cast(maguen, player, visit.shown.skill(gathered + 1));
+        }
+    }
+
+    private void weigh(Cast cast) {
+        final Npc maguen = cast.npc();
+        final Player player = cast.target();
+        final List<Plasma> gathered = Plasma.ALL.stream()
+                .filter(plasma -> casting.levelOn(player, plasma.skillId) > 0)
+                .toList();
+        final int levels = gathered.stream()
+                .mapToInt(plasma -> casting.levelOn(player, plasma.skillId))
+                .sum();
+        if (levels != MOST_OF_A_PLASMA) {
+            planTheEnd(maguen, player, UNTIL_THE_END_AFTER_A_PLASMA);
+        } else if (gathered.size() == 1) {
+            final Plasma plasma = gathered.getFirst();
+            tell(player, plasma.enough);
+            take(player, plasma);
+            bless(maguen, player, plasma);
+        } else if (gathered.size() == Plasma.ALL.size()) {
+            tell(player, NpcStringId.THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_AND_ARE_HARMONIZED);
+            takeAll(player);
+            bless(maguen, player, Plasma.drawn());
         } else {
-            startQuestTimer("END_TIMER", 1000, npc, player);
+            tell(
+                    player,
+                    NpcStringId
+                            .THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_BUT_THEY_ARE_RAMMING_INTO_EACH_OTHER_EXPLODING_AND_DYING);
+            takeAll(player);
         }
-
-        npc.setDisplayEffect(4);
+        scenes.changeLook(maguen, SHOWS_NOTHING);
     }
 
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (((skill == MACHINE.getSkill())
-                        && (caster == npc.getVariables().getObject("SUMMON_PLAYER", Player.class))) //
-                && ((npc.getVariables().getInt("NPC_EFFECT") != 0)
-                        && (npc.getVariables().getInt("BLOCKED_SKILLSEE") == 0))) {
-            final BuffInfo info1 = caster.getEffectList()
-                    .getBuffInfoByAbnormalType(B_PLASMA1.getSkill().getAbnormalType());
-            final BuffInfo info2 = caster.getEffectList()
-                    .getBuffInfoByAbnormalType(C_PLASMA1.getSkill().getAbnormalType());
-            final BuffInfo info3 = caster.getEffectList()
-                    .getBuffInfoByAbnormalType(R_PLASMA1.getSkill().getAbnormalType());
-            final int i1 = info1 == null ? 0 : info1.getSkill().getAbnormalLevel();
-            final int i2 = info2 == null ? 0 : info2.getSkill().getAbnormalLevel();
-            final int i3 = info3 == null ? 0 : info3.getSkill().getAbnormalLevel();
-            caster.getEffectList()
-                    .stopSkillEffects(
-                            SkillFinishType.REMOVED, B_PLASMA1.getSkill().getAbnormalType());
-            caster.getEffectList()
-                    .stopSkillEffects(
-                            SkillFinishType.REMOVED, C_PLASMA1.getSkill().getAbnormalType());
-            caster.getEffectList()
-                    .stopSkillEffects(
-                            SkillFinishType.REMOVED, R_PLASMA1.getSkill().getAbnormalType());
-            cancelQuestTimer("FIRST_TIMER", npc, caster);
-            cancelQuestTimer("SECOND_TIMER", npc, caster);
-            cancelQuestTimer("THIRD_TIMER", npc, caster);
-            cancelQuestTimer("FORTH_TIMER", npc, caster);
-            npc.getVariables().set("BLOCKED_SKILLSEE", 1);
-            SkillHolder skillToCast = null;
-            switch (npc.getVariables().getInt("NPC_EFFECT")) {
-                case 1: {
-                    switch (i1) {
-                        case 0: {
-                            skillToCast = B_PLASMA1;
-                            break;
-                        }
-                        case 1: {
-                            skillToCast = B_PLASMA2;
-                            break;
-                        }
-                        case 2: {
-                            skillToCast = B_PLASMA3;
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case 2: {
-                    switch (i2) {
-                        case 0: {
-                            skillToCast = C_PLASMA1;
-                            break;
-                        }
-                        case 1: {
-                            skillToCast = C_PLASMA2;
-                            break;
-                        }
-                        case 2: {
-                            skillToCast = C_PLASMA3;
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case 3: {
-                    switch (i3) {
-                        case 0: {
-                            skillToCast = R_PLASMA1;
-                            break;
-                        }
-                        case 1: {
-                            skillToCast = R_PLASMA2;
-                            break;
-                        }
-                        case 2: {
-                            skillToCast = R_PLASMA3;
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
+    private void bless(Npc maguen, Player player, Plasma plasma) {
+        final int level = ClockBridge.random().nextInt(100) < CHANCE_OF_THE_LOWER_BLESSING ? 1 : 2;
+        casting.cast(maguen, player, new SkillHolder(plasma.blessingId, level));
+        if (ClockBridge.random().nextInt(10_000) == 0) {
+            items.give(player, ClockBridge.random().nextInt(20) == 0 ? ELITE_COLLAR : COLLAR, 1);
+        }
+        planTheEnd(maguen, player, UNTIL_THE_END_AFTER_A_BLESSING);
+    }
 
-            if (skillToCast != null) {
-                npc.setTarget(caster);
-                npc.doCast(skillToCast.getSkill());
-            }
+    private void giveTheCollector(Click click) {
+        final Player player = click.player();
+        if (items.has(player, COLLECTOR)) {
+            click.open("32735-03.html");
+        } else if (!player.isInventoryUnder90(false)) {
+            click.open("32735-04.html");
+        } else {
+            items.give(player, COLLECTOR, 1);
+            click.open("32735-02.html");
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (killer.isInParty()) {
-            final Player partyMember = PartyDraw.draw(killer, npc, _ -> true);
-            final int i0 = 10 + (10 * killer.getParty().getMemberCount());
-            if ((getRandom(1000) < i0) && (partyMember != null) && (npc.calculateDistance3D(killer) < 2000)) {
-                notifyEvent("SPAWN_MAGUEN", npc, partyMember);
-            }
+    private void callForPractice(Click click) {
+        final Player player = click.player();
+        if (practices().anyMatch(visit -> visit.playerHandle == player.getObjectId())
+                || (practices().count() >= MOST_FOR_PRACTICE)) {
+            click.open("32735-06.html");
+            return;
         }
+        bring(click.npc(), player, true);
+        click.open("32735-05.html");
     }
 
-    private void maguenPetChance(Player player) {
-        final int chance1 = getRandom(10000);
-        final int chance2 = getRandom(20);
-        if ((chance1 == 0) && (chance2 != 0)) {
-            giveItems(player, MAGUEN_PET, 1);
-        } else if (chance1 == 0) {
-            giveItems(player, ELITE_MAGUEN_PET, 1);
-        }
+    private Stream<Visit> practices() {
+        return spawns.findAll(MAGUEN).stream()
+                .filter(maguen -> !maguen.isDead())
+                .map(visits::of)
+                .filter(visit -> visit.isForPractice);
     }
 }

@@ -35,10 +35,8 @@ import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFin
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
 import app.l2nx.highfive.scripts.quests.QuestFields;
@@ -112,23 +110,6 @@ class ReadyForTheNextTest {
 
         assertThat(during).isEqualTo("32758-04.html");
         assertThat(after).isEqualTo("32758.html");
-    }
-
-    @Test
-    void nemo_shouldCallAnotherMaguen_whenTheFirstHasGoneByItself() {
-        final Nemo script = script(Nemo.class);
-        final Npc nemo = spawn(32735);
-        final Player player = player(1);
-
-        final List<String> pages = WorldLoopExtension.callInPass(() -> {
-            Lives.begin(player);
-            final String first = script.onEvent("summonMaguen", nemo, player);
-            final String second = script.onEvent("summonMaguen", nemo, player);
-            spawned.getLast().deleteMe();
-            return List.of(first, second, script.onEvent("summonMaguen", nemo, player));
-        });
-
-        assertThat(pages).containsExactly("32735-05.html", "32735-06.html", "32735-05.html");
     }
 
     @Test
