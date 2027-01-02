@@ -47,6 +47,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -55,11 +56,15 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
-@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ClanHallTest {
+    // The id of a hall is always the same: a save of it that has failed would stay linked for the tests after it.
+    @RegisterExtension
+    static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
+
     private static final int HALL = 22;
     private static final int OWNER = 268_435_457;
     private static final long RATE = 86_400_000L;
@@ -220,13 +225,6 @@ class ClanHallTest {
             }
             when(sieges.getConquerableHalls()).thenReturn(Map.of(WON_HALL, won));
             assertThat(hideout()).isEqualTo(WON_HALL);
-        }
-
-        // Loaded, it would be saved with whatever the next tests link it to.
-        @AfterEach
-        void unregisterTheHall() {
-            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
-                    .unregister(table.getClanHallById(HALL).getPersistentId()));
         }
 
         private static StatSet wonHall() {
