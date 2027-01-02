@@ -135,7 +135,8 @@ final class TerritoryLaws {
                             new Territory(
                                     Integer.parseInt(row.get("npc_kill_count")),
                                     Integer.parseInt(row.get("captured_ward_count")),
-                                    TRUE.equals(row.get("catapult_destroyed"))));
+                                    TRUE.equals(row.get("catapult_destroyed")),
+                                    numbersOf(row.get("fallen_npcs"))));
                 }
             }
             case REGISTERED -> put(registered, row.get("castle_id") + " " + row.get("registrant_id"), gone);
@@ -163,6 +164,12 @@ final class TerritoryLaws {
         }
     }
 
+    /** @param array as PostgreSQL writes one */
+    private static Set<String> numbersOf(String array) {
+        final String numbers = array.substring(1, array.length() - 1);
+        return numbers.isEmpty() ? Set.of() : Set.of(numbers.split(","));
+    }
+
     private static void put(Set<String> rows, String key, boolean gone) {
         if (gone) {
             rows.remove(key);
@@ -171,15 +178,16 @@ final class TerritoryLaws {
         }
     }
 
-    private record Territory(int npcKills, int wards, boolean catapultDestroyed) {
+    private record Territory(int npcKills, int wards, boolean catapultDestroyed, Set<String> fallenNpcs) {
         boolean isUntouched() {
-            return npcKills == 0 && wards == 0 && !catapultDestroyed;
+            return npcKills == 0 && wards == 0 && !catapultDestroyed && fallenNpcs.isEmpty();
         }
 
         boolean isLessThan(Territory before) {
             return npcKills < before.npcKills
                     || wards < before.wards
-                    || (before.catapultDestroyed && !catapultDestroyed);
+                    || (before.catapultDestroyed && !catapultDestroyed)
+                    || !fallenNpcs.containsAll(before.fallenNpcs);
         }
     }
 }

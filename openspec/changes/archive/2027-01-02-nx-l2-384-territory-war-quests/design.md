@@ -30,7 +30,7 @@ log, and that is two columns.
 | `List<Player> victors(Creature killer, int beaten)` | who gets the credit when somebody or something of the territory `beaten` falls: of the party of the player behind the killer, everyone within 2,000 of the killer (`LocationUtil.checkIfInRange`, without the height); without a party that player, at any distance from a servitor. Each of them fights for another territory than the beaten one |
 | `boolean isVictory(Creature killer, Player fallen)` | whether the fall of a player counts (§5) |
 | `void givePoint(Player player, WarPoint point)` | one point of this kind for the territory the player fights for |
-| `void countFallen(Player killer, int territory)` | an NPC of this territory has fallen: one more for the territory of the killer, when it fights for another one. The badges of all its fighters count them |
+| `void countFallen(Player killer, Npc fallen, int territory)` | an NPC of this territory has fallen and does not come back in this war: one more for the territory of the killer, when it fights for another one. The badges of all its fighters count them |
 | `void breakCatapult(int territory)` | `territoryCatapultDestroyed`: the NPCs in the castle go, and its gates open unless it has a siege of its own. Only while the war is on (§6) |
 | `void announce(ViewEvent line, int exp, int sp)` | `announceToParticipants`: the line for everybody of the clans that take part and for the mercenaries, the experience for the `fighters` |
 | `void bringWardHome(Player carrier, Npc outpost)` | §7 |
@@ -144,8 +144,8 @@ badges are paid by the Territory Managers, for the points. A hunt goes on: its n
 | joins a clan that fights in the war | points and enemies at once, the quest of the territory with the next entry into the game |
 
 **A restart in a war.** What is stored: the hunts, their numbers, the points, the day of a reward, the fallen NPCs of each territory and its broken catapult. `takeUp` goes on with the war a second after the start and tells `TerritoryWarBegan`.
-The NPCs of the territories stand there anew and whole, so the first blow at each calls its fighters again.
-Where the catapult had fallen before the restart, the castle is open from the start, and the catapult stands in the fort again all the same, as today.
+The NPCs of the territories that had not fallen stand there anew and whole, so the first blow at each calls its fighters again. One that had fallen, the catapult as well as a leader, a Supplies Safe or a guard, does not come back in this war.
+Where the catapult had fallen before the restart, the castle is open from the start.
 
 > 🤖 Machine decision, 2027-01-02: at the end all fourteen quests are looked at, since a fighter may have changed the side in the war. Not validated by a human.
 
@@ -186,6 +186,8 @@ for who has it already. Who begins to fight for the territory after the blow is 
 | the catapult | `breakCatapult`, when the war is still on; the point `CATAPULT_KILL` to each of `victors(killer, <its territory>)`; `announce` with the line of the row, 135,000 experience and 13,500 SP; the killer, when it fights for another territory, counts a catapult in its quest of the mercenaries; `countFallen` |
 | one of the three leaders or the Supplies Safe | the point `NPC_KILL` to each of `victors(killer, <its territory>)`; `countFallen` |
 | a guard | `countFallen` |
+
+`countFallen` also notes the NPC itself: it does not come again in this war, after a restart neither (§4).
 
 The killer is the player of the kill (`Kill.player`), also when a servitor has struck.
 

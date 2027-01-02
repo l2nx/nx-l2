@@ -29,9 +29,9 @@ class TerritoryLawsTest {
     @BeforeEach
     void aWarWithAFallenGate() {
         commit(war(Kind.INSERT, "last week", "OVER"), war(Kind.INSERT, "today", "PLANNED"));
-        commit(state(9, 2, true), registered(Kind.INSERT));
-        commit(war(Kind.DELETE, "last week", null), war(Kind.UPDATE, "today", "UNDER_WAY"), state(0, 0, false));
-        commit(gate(Kind.INSERT), outpost(Kind.INSERT), state(3, 1, true));
+        commit(state(9, 2, true, "{0,4}"), registered(Kind.INSERT));
+        commit(war(Kind.DELETE, "last week", null), war(Kind.UPDATE, "today", "UNDER_WAY"), state(0, 0, false, "{}"));
+        commit(gate(Kind.INSERT), outpost(Kind.INSERT), state(3, 1, true, "{1,2}"));
     }
 
     @Test
@@ -67,10 +67,11 @@ class TerritoryLawsTest {
     static Stream<Named<List<RowChange[]>>> broken() {
         return Stream.of(
                 of("the gate stands again", new RowChange[] {gate(Kind.DELETE)}),
-                of("the catapult stands again", new RowChange[] {state(3, 1, false)}),
+                of("the catapult stands again", new RowChange[] {state(3, 1, false, "{1,2}")}),
                 of("the outpost does not stand again", new RowChange[] {outpost(Kind.DELETE)}),
-                of("fewer kills", new RowChange[] {state(0, 1, true)}),
-                of("fewer wards", new RowChange[] {state(3, 0, true)}),
+                of("fewer kills", new RowChange[] {state(0, 1, true, "{1,2}")}),
+                of("fewer wards", new RowChange[] {state(3, 0, true, "{1,2}")}),
+                of("an NPC stands again", new RowChange[] {state(4, 1, true, "{1,3}")}),
                 of("an end that plans no war", new RowChange[] {
                     war(Kind.UPDATE, "today", "OVER"), registered(Kind.DELETE), gate(Kind.DELETE), outpost(Kind.DELETE)
                 }),
@@ -115,7 +116,7 @@ class TerritoryLawsTest {
         return row("game.territory_wars", kind, "begins_at", at, "course", course);
     }
 
-    private static RowChange state(int npcKills, int wards, boolean catapultDestroyed) {
+    private static RowChange state(int npcKills, int wards, boolean catapultDestroyed, String fallenNpcs) {
         return row(
                 "game.territory_states",
                 Kind.UPDATE,
@@ -126,7 +127,9 @@ class TerritoryLawsTest {
                 "captured_ward_count",
                 String.valueOf(wards),
                 "catapult_destroyed",
-                String.valueOf(catapultDestroyed));
+                String.valueOf(catapultDestroyed),
+                "fallen_npcs",
+                fallenNpcs);
     }
 
     private static RowChange registered(Kind kind) {

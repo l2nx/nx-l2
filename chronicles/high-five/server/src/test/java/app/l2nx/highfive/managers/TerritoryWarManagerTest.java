@@ -70,6 +70,7 @@ import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
+import app.l2nx.highfive.repository.territory.model.TerritoryState;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
@@ -821,6 +822,82 @@ class TerritoryWarManagerTest {
             assertThat(told).containsExactly(tuple(new TerritoryWarBegan(), true));
         }
 
+        private void slayTheGuardOfTheFort() {
+            WorldLoopExtension.runInPass(() -> {
+                final Npc guard = manager.getTerritory(CASTLE_ID)
+                        .getSpawnList()
+                        .getFirst()
+                        .getNpc();
+                manager.countFallen(fighter(1, mock(Clan.class)), guard, CASTLE_ID + 80);
+            });
+        }
+
+        private List<Integer> fallenOf(int castleId) {
+            return stateOf(castleId).fallenNpcs();
+        }
+
+        private TerritoryState stateOf(int castleId) {
+            return WorldLoopExtension.callInPass(manager::stateRows).stream()
+                    .filter(state -> state.territoryId() == castleId + 80)
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        @Test
+        void startTerritoryWar_shouldForgetTheLastWar_alsoWhereNobodyOwnsTheCastleNow() {
+            WorldLoopExtension.runInPass(() -> {
+                final Territory territory = manager.getTerritory(CASTLE_WITHOUT_OWNER_ID);
+                territory.getQuestDone()[0] = 3;
+                territory.getQuestDone()[1] = 1;
+                ReflectionTestUtils.setField(territory, "catapultDestroyed", true);
+                ReflectionTestUtils.setField(territory.getSpawnList().getFirst(), "fallen", true);
+            });
+
+            withManagers(() -> WorldLoopExtension.runInPass(manager::startTerritoryWar));
+
+            final TerritoryState state = stateOf(CASTLE_WITHOUT_OWNER_ID);
+            assertThat(state.npcKillCount()).isZero();
+            assertThat(state.capturedWardCount()).isZero();
+            assertThat(state.catapultDestroyed()).isFalse();
+            assertThat(state.fallenNpcs()).isEmpty();
+        }
+
+        @Test
+        void takeUp_shouldLeaveOutTheNpcsThatHaveFallenInTheWar() {
+            withManagers(() -> {
+                WorldLoopExtension.runInPass(manager::startTerritoryWar);
+                slayTheGuardOfTheFort();
+                goDownInTheWarOf(now().minus(Duration.ofHours(1)));
+                WorldLoopExtension.runInPass(() -> {
+                    manager.twInProgress = false;
+                    manager.getAllTerritories().forEach(territory -> {
+                        territory.sendNpcsAway(1);
+                        territory.sendNpcsAway(2);
+                    });
+                });
+                assertThat(standing).isEmpty();
+
+                WorldLoopExtension.runInPass(manager::takeUp);
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            });
+
+            assertThat(standing).containsExactlyInAnyOrder(GUARD_OF_THE_CASTLE, GUARD_OF_THE_FORT, GUARD_OF_THE_CASTLE);
+            assertThat(fallenOf(CASTLE_ID)).containsExactly(0);
+            assertThat(fallenOf(OTHER_CASTLE_ID)).isEmpty();
+        }
+
+        @Test
+        void startTerritoryWar_shouldBringAllNpcs_whateverHasFallenInTheWarBefore() {
+            playAWar(this::slayTheGuardOfTheFort);
+
+            withManagers(() -> WorldLoopExtension.runInPass(manager::startTerritoryWar));
+
+            assertThat(standing)
+                    .containsExactlyInAnyOrder(
+                            GUARD_OF_THE_FORT, GUARD_OF_THE_CASTLE, GUARD_OF_THE_FORT, GUARD_OF_THE_CASTLE);
+            assertThat(fallenOf(CASTLE_ID)).isEmpty();
+        }
+
         @Test
         void takeUp_shouldTellTheWorldOfTheEnd_whenTheServerMissedIt() {
             goDownInTheWarOf(now().minus(Duration.ofHours(3)));
@@ -1553,8 +1630,9 @@ class TerritoryWarManagerTest {
         private int countAfterTheFallOfOneOf(int territory) {
             return WorldLoopExtension.callInPass(() -> {
                 final Territory own = territoryWithPlacesForWards(CASTLE_ID);
+                territoryWithPlacesForWards(CASTLE_ID + 1);
                 openTheChannel();
-                manager.countFallen(killer, territory);
+                manager.countFallen(killer, mock(Npc.class), territory);
                 return own.getQuestDone()[0];
             });
         }

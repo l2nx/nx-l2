@@ -660,7 +660,9 @@ CREATE TABLE territory_states (
     npc_kill_count           integer NOT NULL DEFAULT 0 CHECK (npc_kill_count >= 0),
     captured_ward_count      integer NOT NULL DEFAULT 0 CHECK (captured_ward_count >= 0),
     -- In the last war: the gates of the castle stand open from then on and its guards are gone.
-    catapult_destroyed       boolean NOT NULL DEFAULT false
+    catapult_destroyed       boolean NOT NULL DEFAULT false,
+    -- Of the last war too: the places of the NPCs in the list of the territory, wards not counted, from 0.
+    fallen_npcs              integer[] NOT NULL DEFAULT '{}'
 );
 
 -- The last territory war and the next one. Who fought in the last one takes the badges for it until the next one begins.

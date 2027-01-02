@@ -340,9 +340,9 @@ public final class TerritoryWarQuests implements Script {
                         territory.suppliesSafe())
                 .kill(kill -> {
                     givePoints(kill.player(), territory.id(), WarPoint.NPC_KILL);
-                    wars.countFallen(kill.player(), territory.id());
+                    wars.countFallen(kill.player(), kill.npc(), territory.id());
                 });
-        on.npc(territory.guards()).kill(kill -> wars.countFallen(kill.player(), territory.id()));
+        on.npc(territory.guards()).kill(kill -> wars.countFallen(kill.player(), kill.npc(), territory.id()));
     }
 
     /** A war has thousands of fighters. */
@@ -399,7 +399,7 @@ public final class TerritoryWarQuests implements Script {
         if (victors.contains(kill.player())) {
             countCatapultForAMercenary(kill.player());
         }
-        wars.countFallen(kill.player(), territory.id());
+        wars.countFallen(kill.player(), kill.npc(), territory.id());
     }
 
     private void givePoints(Player killer, int beaten, WarPoint point) {

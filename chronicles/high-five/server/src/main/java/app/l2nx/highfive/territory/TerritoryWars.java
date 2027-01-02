@@ -86,9 +86,12 @@ public class TerritoryWars {
         manager.givePoint(player, point);
     }
 
-    /** An NPC of the territory has fallen: the badges of all fighters of another territory count what its players have slain. */
-    public void countFallen(Player killer, int territory) {
-        manager.countFallen(killer, territory);
+    /**
+     * An NPC of the territory has fallen and does not come back in this war: the badges of all fighters of another territory count what its
+     * players have slain.
+     */
+    public void countFallen(Player killer, Npc fallen, int territory) {
+        manager.countFallen(killer, fallen, territory);
     }
 
     /** The NPCs in the castle of the territory go, and its gates open, unless it has a siege of its own. */

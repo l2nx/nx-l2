@@ -101,6 +101,7 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.DependsOn;
@@ -579,8 +580,11 @@ public class TerritoryWarManager implements Siegable {
         territoryList.get(castleId).getQuestDone()[1]++;
     }
 
-    public void countFallen(Player killer, int territoryId) {
+    public void countFallen(Player killer, Npc fallen, int territoryId) {
         WorldPartition.assertOwner();
+        territoryList.get(territoryId - 80).spawnList.stream()
+                .filter(npc -> npc.getNpc() == fallen)
+                .forEach(npc -> npc.fallen = true);
         final int ofTheKiller = getRegisteredTerritoryId(killer);
         if ((ofTheKiller != 0) && (ofTheKiller != territoryId)) {
             territoryList.get(ofTheKiller - 80).getQuestDone()[0]++;
@@ -744,6 +748,7 @@ public class TerritoryWarManager implements Siegable {
                         .npcKillCount(territory.getQuestDone()[0])
                         .capturedWardCount(territory.getQuestDone()[1])
                         .catapultDestroyed(territory.catapultDestroyed)
+                        .fallenNpcs(territory.fallenNpcs())
                         .build()));
         return rows;
     }
@@ -783,6 +788,9 @@ public class TerritoryWarManager implements Siegable {
             territory.getQuestDone()[0] = state.npcKillCount();
             territory.getQuestDone()[1] = state.capturedWardCount();
             territory.catapultDestroyed = state.catapultDestroyed();
+            IntStream.range(0, territory.spawnList.size())
+                    .filter(state.fallenNpcs()::contains)
+                    .forEach(place -> territory.spawnList.get(place).fallen = true);
         }
 
         final Map<Integer, List<Integer>> storedWards = storedStates.stream()
@@ -905,6 +913,11 @@ public class TerritoryWarManager implements Siegable {
         SiegeSides.territoryWarBegun(this);
         tellFighters();
 
+        // Also where nobody owns the castle now: it may get its owner during this war.
+        if (goesOn == null) {
+            territoryList.values().forEach(Territory::forgetTheLastWar);
+        }
+
         for (Territory t : activeTerritoryList) {
             final Castle castle = castleOf(t);
             final Fort fort = fortOf(t);
@@ -928,12 +941,6 @@ public class TerritoryWarManager implements Siegable {
                 fort.getZone().setSiegeInstance(this);
                 fort.getZone().setActive(true);
                 fort.getZone().updateZoneStatusForCharactersInside();
-            }
-
-            if (goesOn == null) {
-                t.getQuestDone()[0] = 0; // killed npc
-                t.getQuestDone()[1] = 0; // captured wards
-                t.catapultDestroyed = false;
             }
         }
         territoryList.values().forEach(this::bringWards);
@@ -1400,6 +1407,9 @@ public class TerritoryWarManager implements Siegable {
 
         private Npc npc;
 
+        /** In the war that runs, or in the last one. It does not come again in that war. */
+        private boolean fallen;
+
         public TerritoryNPCSpawn(int castleId, Location loc, int npcId, int type, Npc npc) {
             this.castleId = castleId;
             location = loc;
@@ -1563,7 +1573,22 @@ public class TerritoryWarManager implements Siegable {
 
         void bringNpcs(int type) {
             WorldPartition.assertOwner();
-            turns.get(type).bring(npcsOf(type), this::bring);
+            turns.get(type)
+                    .bring(npcsOf(type).stream().filter(npc -> !npc.fallen).toList(), this::bring);
+        }
+
+        private void forgetTheLastWar() {
+            questDone[0] = 0; // killed npc
+            questDone[1] = 0; // captured wards
+            catapultDestroyed = false;
+            spawnList.forEach(npc -> npc.fallen = false);
+        }
+
+        private List<Integer> fallenNpcs() {
+            return IntStream.range(0, spawnList.size())
+                    .filter(place -> spawnList.get(place).fallen)
+                    .boxed()
+                    .toList();
         }
 
         void sendNpcsAway(int type) {

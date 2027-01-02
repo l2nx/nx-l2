@@ -124,8 +124,9 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
         JDBC.sql("DELETE FROM territory_registrations").update();
         JDBC.sql("DELETE FROM territory_states").update();
         JDBC.sql("""
-            INSERT INTO territory_states (territory_id, owned_ward_territory_ids, npc_kill_count, captured_ward_count)
-            VALUES (81, '{81}', 4, 2), (82, '{82}', 0, 0)\
+            INSERT INTO territory_states
+                (territory_id, owned_ward_territory_ids, npc_kill_count, captured_ward_count, fallen_npcs)
+            VALUES (81, '{81}', 4, 2, '{1}'), (82, '{82}', 0, 0, '{}')\
             """).update();
         JDBC.sql("""
             INSERT INTO territory_registrations (castle_id, registrant_id, registrant_type)
@@ -148,14 +149,14 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
         bridges.add(bridge);
     }
 
-    // Nine ward places, as every territory of the datapack has.
+    // Nine ward places, as every territory of the datapack has, and two guards of the fort.
     private static TerritoryTemplate territory(int castleId) {
         return TerritoryTemplate.builder()
                 .id(castleId + 80)
                 .castleId(castleId)
                 .fortId(100 + castleId)
-                .spawns(IntStream.range(0, 9)
-                        .mapToObj(i -> new TerritorySpawn(3, 0, new SpawnPoint(i, castleId, 0, 0)))
+                .spawns(IntStream.range(0, 11)
+                        .mapToObj(i -> new TerritorySpawn(i < 9 ? 3 : 1, 0, new SpawnPoint(i, castleId, 0, 0)))
                         .toList())
                 .build();
     }

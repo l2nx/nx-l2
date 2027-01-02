@@ -774,13 +774,15 @@ class TerritoryWarQuestsTest {
         void kill_ofACatapult_shouldOpenTheCastle_andRewardAllFighters(int territory, NpcStringId text) {
             final Player killer = fighter(territory == 81 ? 82 : 81);
 
-            play.kill(killer, NPCS[territory - 81][1]);
+            final Attackable catapult = play.npc(NPCS[territory - 81][1]);
+
+            play.kill(killer, catapult);
 
             final InOrder order = inOrder(manager);
             order.verify(manager).territoryCatapultDestroyed(territory - 80);
             order.verify(manager).givePoint(killer, WarPoint.CATAPULT_KILL);
             order.verify(manager).announceToParticipants(line(text), 135_000, 13_500);
-            order.verify(manager).countFallen(killer, territory);
+            order.verify(manager).countFallen(killer, catapult, territory);
             verify(manager, times(1)).givePoint(any(), any());
         }
 
@@ -790,15 +792,16 @@ class TerritoryWarQuestsTest {
             final Player killer = fighter(ENEMY);
             play.startQuest(killer, ELITE_MERCENARY, 1);
             when(manager.isTWInProgress()).thenReturn(false);
+            final Attackable catapult = play.npc(36499);
 
-            play.kill(killer, 36499);
+            play.kill(killer, catapult);
 
             verify(manager, never()).territoryCatapultDestroyed(anyInt());
             verify(manager).givePoint(killer, WarPoint.CATAPULT_KILL);
             verify(manager)
                     .announceToParticipants(
                             line(NpcStringId.THE_CATAPULT_OF_GLUDIO_HAS_BEEN_DESTROYED), 135_000, 13_500);
-            verify(manager).countFallen(killer, OWN);
+            verify(manager).countFallen(killer, catapult, OWN);
             assertThat(play.stepOf(killer, ELITE_MERCENARY)).isEqualTo(3);
         }
 
@@ -816,13 +819,14 @@ class TerritoryWarQuestsTest {
             final Player far = fighter(enemy);
             when(far.getX()).thenReturn(2_001);
             inAPartyWith(killer, near, far);
+            final Attackable fallen = play.npc(npcId);
 
-            play.kill(killer, npcId);
+            play.kill(killer, fallen);
 
             verify(manager).givePoint(killer, WarPoint.NPC_KILL);
             verify(manager).givePoint(near, WarPoint.NPC_KILL);
             verify(manager, times(2)).givePoint(any(), any());
-            verify(manager).countFallen(killer, territory);
+            verify(manager).countFallen(killer, fallen, territory);
             verify(manager, never()).territoryCatapultDestroyed(anyInt());
         }
 
@@ -834,9 +838,11 @@ class TerritoryWarQuestsTest {
         @ParameterizedTest(name = "{0} of {1}")
         @MethodSource("guards")
         void kill_ofAGuard_shouldOnlyBeCounted(int npcId, int territory) {
-            play.kill(player, npcId);
+            final Attackable guard = play.npc(npcId);
 
-            verify(manager).countFallen(player, territory);
+            play.kill(player, guard);
+
+            verify(manager).countFallen(player, guard, territory);
             verify(manager, never()).givePoint(any(), any());
         }
 
