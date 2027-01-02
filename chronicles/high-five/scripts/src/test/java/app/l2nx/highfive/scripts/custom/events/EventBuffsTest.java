@@ -18,29 +18,24 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
-import app.l2nx.highfive.scripts.custom.events.EventEntryTest.OpenEvent;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GameSettings.PLAYERS_PER_ADDRESS")
 class EventBuffsTest {
-    private static final String EVENTS = "app.l2nx.highfive.scripts.custom.events.EventEntryTest#events";
     private static final List<Integer> OF_A_FIGHTER = List.of(4_322, 4_323, 5_637, 4_324, 4_325, 4_326, 5_632);
     private static final List<Integer> OF_A_MAGE = List.of(4_322, 4_323, 5_637, 4_328, 4_329, 4_330, 4_331);
 
@@ -68,52 +63,47 @@ class EventBuffsTest {
         skillData.close();
     }
 
-    @ParameterizedTest
-    @MethodSource(EVENTS)
-    void buffHeal_shouldServeAFighterOfTheEvent(Class<? extends Event> type) {
+    @Test
+    void buffHeal_shouldServeAFighterOfTheEvent() {
         entersTheEvent();
 
-        assertThat(askTheManagerOf(type)).isNull();
+        assertThat(buffHeal()).isTrue();
 
         verifyServedWith(OF_A_FIGHTER);
     }
 
-    @ParameterizedTest
-    @MethodSource(EVENTS)
-    void buffHeal_shouldServeAMageOfTheEvent(Class<? extends Event> type) {
+    @Test
+    void buffHeal_shouldServeAMageOfTheEvent() {
         entersTheEvent();
         when(player.isMageClass()).thenReturn(true);
 
-        assertThat(askTheManagerOf(type)).isNull();
+        assertThat(buffHeal()).isTrue();
 
         verifyServedWith(OF_A_MAGE);
     }
 
-    @ParameterizedTest
-    @MethodSource(EVENTS)
-    void buffHeal_shouldServeAGameMaster_outsideTheEvent(Class<? extends Event> type) {
+    @Test
+    void buffHeal_shouldServeAGameMaster_outsideTheEvent() {
         when(player.isGM()).thenReturn(true);
 
-        assertThat(askTheManagerOf(type)).isNull();
+        assertThat(buffHeal()).isTrue();
 
         verifyServedWith(OF_A_FIGHTER);
     }
 
-    @ParameterizedTest
-    @MethodSource(EVENTS)
-    void buffHeal_shouldOnlyShowThePage_inCombat(Class<? extends Event> type) {
+    @Test
+    void buffHeal_shouldRefuseWhoIsInCombat() {
         entersTheEvent();
         when(player.isInCombat()).thenReturn(true);
 
-        assertThat(askTheManagerOf(type)).isEqualTo("manager-combat.html");
+        assertThat(buffHeal()).isFalse();
 
         verifyNotServed();
     }
 
-    @ParameterizedTest
-    @MethodSource(EVENTS)
-    void buffHeal_shouldGiveNothing_outsideTheEvent(Class<? extends Event> type) {
-        assertThat(askTheManagerOf(type)).isNull();
+    @Test
+    void buffHeal_shouldGiveNothing_outsideTheEvent() {
+        assertThat(buffHeal()).isTrue();
 
         verifyNotServed();
     }
@@ -122,10 +112,8 @@ class EventBuffsTest {
         WorldLoopExtension.runInPass(() -> EventPlayers.enter(player));
     }
 
-    private String askTheManagerOf(Class<? extends Event> type) {
-        try (OpenEvent open = new OpenEvent(type)) {
-            return open.receive("BuffHeal", manager, player);
-        }
+    private boolean buffHeal() {
+        return WorldLoopExtension.callInPass(() -> EventBuffs.buffHeal(manager, player));
     }
 
     private void verifyServedWith(List<Integer> expected) {

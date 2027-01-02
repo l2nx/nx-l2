@@ -29,27 +29,44 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.ItemManager;
+import lombok.Builder;
 
-/** The flag of a carrier. It is worn and never in the bag, so no save writes it and nobody keeps it when the server dies. */
+/**
+ * The flag of a carrier, who can use nothing of the bag meanwhile. It is worn and never in the bag, so no save writes it and nobody keeps
+ * it when the server dies.
+ */
 public final class FlagInHand {
     private static final ComponentKey<Carried> CARRIED = ComponentKey.of(Carried.class);
 
     private FlagInHand() {}
 
+    /** @param right what was in the hand before, {@code null} for nothing; as {@code left} */
+    @Builder(toBuilder = true)
+    private record Carried(Item flag, Item right, Item left) {}
+
     /** @return {@code false} when the player can hold no weapon now, as in formal wear */
     public static boolean take(Player carrier, int flagId) {
+        final Inventory worn = carrier.getInventory();
+        final Item right = inHand(carrier);
+        final Item left = worn.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         final Item flag = ItemManager.createItem(ItemProcessType.PICKUP, flagId, 1, carrier, null);
-        carrier.getInventory().equipItem(flag);
-        CARRIED.attach(carrier, new Carried(flag));
-        if (inHand(carrier) == flag) {
-            return true;
+        worn.equipItem(flag);
+        if (inHand(carrier) != flag) {
+            destroy(flag, carrier);
+            return false;
         }
-
-        giveBack(carrier);
-        return false;
+        CARRIED.attach(
+                carrier, Carried.builder().flag(flag).right(right).left(left).build());
+        carrier.getInventory().blockAllItems();
+        carrier.broadcastUserInfo();
+        return true;
     }
 
-    /** Also a flag that something has struck out of the hand. */
+    public static boolean isIn(Player player) {
+        return CARRIED.get(player) != null;
+    }
+
+    /** What was in the hands before is there again, as far as the player still has it. Also for a flag that something has struck out of the hand. */
     public static void giveBack(Player carrier) {
         final Carried carried = CARRIED.get(carrier);
         if (carried == null) {
@@ -60,12 +77,24 @@ public final class FlagInHand {
         if (inHand(carrier) == carried.flag()) {
             carrier.getInventory().unEquipItemInSlot(Inventory.PAPERDOLL_RHAND);
         }
-        ItemManager.destroyItem(ItemProcessType.DESTROY, carried.flag(), carrier, null);
+        destroy(carried.flag(), carrier);
+        carrier.getInventory().unblock();
+        wearAgain(carried.right(), carrier);
+        wearAgain(carried.left(), carrier);
+        carrier.broadcastUserInfo();
+    }
+
+    private static void wearAgain(Item item, Player carrier) {
+        if ((item != null) && (carrier.getInventory().getItemByObjectId(item.getObjectId()) == item)) {
+            carrier.getInventory().equipItem(item);
+        }
+    }
+
+    private static void destroy(Item flag, Player carrier) {
+        ItemManager.destroyItem(ItemProcessType.DESTROY, flag, carrier, null);
     }
 
     private static Item inHand(Player carrier) {
         return carrier.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
     }
-
-    private record Carried(Item flag) {}
 }
