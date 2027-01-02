@@ -17,8 +17,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -68,7 +66,7 @@ class Q10286_ReunionWithSirraTest {
     @ParameterizedTest(name = "level {0}, Sirra is met: {1}")
     @CsvSource({"81, true, 32020-04.htm", "82, false, 32020-04.htm", "82, true, 32020-01.htm"})
     void rafforty_shouldSendOnlyWhoHasMetSirra(int level, boolean met, String page) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(10285, MEETING)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(MEETING, 10285));
         when(player.getLevel()).thenReturn(level);
         if (met) {
             play.finishQuest(player, MEETING);

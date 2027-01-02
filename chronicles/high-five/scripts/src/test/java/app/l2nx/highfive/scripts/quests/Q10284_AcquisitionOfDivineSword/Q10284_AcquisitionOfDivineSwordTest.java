@@ -17,8 +17,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -66,7 +64,7 @@ class Q10284_AcquisitionOfDivineSwordTest {
     @ParameterizedTest(name = "level {0}, the request is done: {1}")
     @CsvSource({"81, true, 32020-04.html", "82, false, 32020-04.html", "82, true, 32020-01.htm"})
     void rafforty_shouldSendOnlyWhoHasDoneTheRequest(int level, boolean done, String page) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(10283, REQUEST)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(REQUEST, 10283));
         when(player.getLevel()).thenReturn(level);
         if (done) {
             play.finishQuest(player, REQUEST);

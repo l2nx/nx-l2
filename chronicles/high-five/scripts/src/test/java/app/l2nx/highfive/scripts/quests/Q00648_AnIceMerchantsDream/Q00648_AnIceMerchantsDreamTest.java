@@ -17,8 +17,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -58,12 +56,13 @@ class Q00648_AnIceMerchantsDreamTest {
 
     private final Bag bag = new Bag();
     private final RandomGenerator random = mock(RandomGenerator.class);
-    private final ScriptPlay play = new ScriptPlay(new Q00648_AnIceMerchantsDream(new Quests(), bag));
+    private final Quests quests = new Quests();
+    private final ScriptPlay play = new ScriptPlay(new Q00648_AnIceMerchantsDream(quests, bag));
     private final Player player = play.player();
 
     @BeforeEach
     void setUp() {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(115, TRUTH)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(TRUTH, 115));
         when(player.getLevel()).thenReturn(53);
     }
 

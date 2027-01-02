@@ -31,6 +31,7 @@ import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.reflection.Reflections;
@@ -66,6 +67,7 @@ class Q00693_DefeatingDragonkinRemnantsTest {
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Instance reflection = mock(Instance.class);
     private MockedStatic<InstanceManager> managers;
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
     private int people;
@@ -76,8 +78,7 @@ class Q00693_DefeatingDragonkinRemnantsTest {
         when(manager.getInstance(BATTLEFIELD)).thenReturn(reflection);
         managers = mockStatic(InstanceManager.class);
         managers.when(InstanceManager::getInstance).thenReturn(manager);
-        play = new ScriptPlay(
-                new Q00693_DefeatingDragonkinRemnants(new Reflections(), new Quests(), bag, new Parties()));
+        play = new ScriptPlay(new Q00693_DefeatingDragonkinRemnants(new Reflections(), quests, bag, new Parties()));
         player = person();
     }
 
@@ -346,12 +347,12 @@ class Q00693_DefeatingDragonkinRemnantsTest {
     }
 
     /** As the script of the battle does. */
-    private static void note(Player person, String name, int value) {
-        WorldLoopExtension.runInPass(() -> person.getQuestState(NAME).set(name, value));
+    private void note(Player person, String name, int value) {
+        WorldLoopExtension.runInPass(() -> quests.byName(person, NAME).set(QuestCounter.named(name), value));
     }
 
-    private static boolean isOnTheQuest(Player person) {
-        return WorldLoopExtension.callInPass(() -> person.getQuestState(NAME) != null);
+    private boolean isOnTheQuest(Player person) {
+        return WorldLoopExtension.callInPass(() -> quests.byName(person, NAME).everBegan());
     }
 
     /** The player belongs to it. */

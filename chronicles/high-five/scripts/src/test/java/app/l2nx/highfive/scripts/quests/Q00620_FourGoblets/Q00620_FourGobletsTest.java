@@ -44,9 +44,9 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartySettings;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.movement.Movements;
@@ -267,8 +267,7 @@ class Q00620_FourGobletsTest {
     /** What a quest names as its items is taken when it ends. */
     @Test
     void end_shouldTakeEveryItemOfTheQuest() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken).containsExactlyInAnyOrder(BOX, ALECTIA, TISHAS, MEKARA, MORIGUL, USED_PASS);
     }

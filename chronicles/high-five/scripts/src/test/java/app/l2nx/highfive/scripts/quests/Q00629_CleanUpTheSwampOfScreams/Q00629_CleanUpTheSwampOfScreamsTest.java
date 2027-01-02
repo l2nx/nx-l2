@@ -7,8 +7,8 @@ package app.l2nx.highfive.scripts.quests.Q00629_CleanUpTheSwampOfScreams;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import org.junit.jupiter.api.Test;
@@ -27,9 +27,8 @@ class Q00629_CleanUpTheSwampOfScreamsTest {
     @Test
     void items_shouldBeTheTalonsOnly() {
         try (ScriptPlay _ = new ScriptPlay(new Q00629_CleanUpTheSwampOfScreams(new Quests(), new Bag()))) {
-            final int[] items = WorldLoopExtension.callInPass(() -> ScriptManager.getInstance()
-                    .getScript("Q00629_CleanUpTheSwampOfScreams")
-                    .getRegisteredItemIds());
+            final int[] items =
+                    WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf("Q00629_CleanUpTheSwampOfScreams"));
 
             assertThat(items).containsExactly(TALON_OF_STAKATO);
         }

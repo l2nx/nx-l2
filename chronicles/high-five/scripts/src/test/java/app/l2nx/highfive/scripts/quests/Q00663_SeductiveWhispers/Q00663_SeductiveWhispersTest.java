@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.HashMap;
@@ -56,12 +56,13 @@ class Q00663_SeductiveWhispersTest {
     private static final int DRAWS = 1_000;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void playTheQuest() {
-        play = new ScriptPlay(new Q00663_SeductiveWhispers(new Quests(), bag));
+        play = new ScriptPlay(new Q00663_SeductiveWhispers(quests, bag));
         player = play.player();
         play.startQuest(player, NAME, COLLECT_AND_PLAY);
     }
@@ -253,11 +254,10 @@ class Q00663_SeductiveWhispersTest {
     }
 
     private void set(String counter, int value) {
-        WorldLoopExtension.runInPass(() -> QuestLog.stateOf(player, NAME).set(counter, value));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).set(QuestCounter.named(counter), value));
     }
 
     private int get(String counter) {
-        return WorldLoopExtension.callInPass(
-                () -> QuestLog.stateOf(player, NAME).getInt(counter));
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).get(QuestCounter.named(counter)));
     }
 }

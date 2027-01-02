@@ -15,7 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.List;
@@ -45,6 +45,7 @@ class Q00662_AGameOfCardsTest {
     private static final String NO_PAIR = "30845-19.html";
 
     private final Bag bag = spy(new Bag());
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
@@ -53,7 +54,7 @@ class Q00662_AGameOfCardsTest {
         doAnswer(call -> bag.with(call.getArgument(1), call.<Long>getArgument(2)))
                 .when(bag)
                 .reward(any(), anyInt(), anyLong());
-        play = new ScriptPlay(new Q00662_AGameOfCards(new Quests(), bag));
+        play = new ScriptPlay(new Q00662_AGameOfCards(quests, bag));
         player = play.player();
     }
 
@@ -109,7 +110,7 @@ class Q00662_AGameOfCardsTest {
         play.startQuest(player, NAME, PLAY_CARDS);
         WorldLoopExtension.runInPass(() -> {
             for (int card = 0; card < CARDS; card++) {
-                QuestLog.stateOf(player, NAME).set("card" + (card + 1), cards.get(card));
+                quests.byName(player, NAME).set(QuestCounter.named("card" + (card + 1)), cards.get(card));
             }
         });
 

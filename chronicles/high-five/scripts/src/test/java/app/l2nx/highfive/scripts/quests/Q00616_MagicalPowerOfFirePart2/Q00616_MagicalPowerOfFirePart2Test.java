@@ -11,8 +11,8 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.altar.AltarStage;
 import app.l2nx.highfive.scripts.quests.altar.SoulAltarCourse;
@@ -140,8 +140,7 @@ class Q00616_MagicalPowerOfFirePart2Test {
 
     @Test
     void end_shouldTakeEveryItemOfTheQuest() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken).containsExactlyInAnyOrder(TOTEM, HEART);
     }

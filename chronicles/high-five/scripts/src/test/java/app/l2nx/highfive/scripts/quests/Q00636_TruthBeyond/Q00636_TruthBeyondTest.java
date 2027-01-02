@@ -43,6 +43,7 @@ class Q00636_TruthBeyondTest {
     private static final int PAGAN_MARK = 8067;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private final ZoneType zone = mock(ZoneType.class);
     private MockedStatic<ZoneManager> zoneManager;
     private ScriptPlay play;
@@ -53,7 +54,7 @@ class Q00636_TruthBeyondTest {
         when(zones.getZoneById(30100)).thenReturn(zone);
         zoneManager = mockStatic(ZoneManager.class);
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
-        play = new ScriptPlay(new Q00636_TruthBeyond(new Quests(), bag));
+        play = new ScriptPlay(new Q00636_TruthBeyond(quests, bag));
     }
 
     @AfterEach
@@ -100,8 +101,9 @@ class Q00636_TruthBeyondTest {
 
         assertThat(play.pagesOf(player)).containsExactly("31329-mark.htm", "31329-mark.htm");
         assertThat(play.pagesOf(onTheWay)).containsExactly("31329-mark.htm");
-        assertThat(WorldLoopExtension.<Object>callInPass(() -> onTheWay.getQuestState(NAME)))
-                .isNull();
+        assertThat(WorldLoopExtension.<Boolean>callInPass(
+                        () -> quests.byName(onTheWay, NAME).everBegan()))
+                .isFalse();
     }
 
     @Test

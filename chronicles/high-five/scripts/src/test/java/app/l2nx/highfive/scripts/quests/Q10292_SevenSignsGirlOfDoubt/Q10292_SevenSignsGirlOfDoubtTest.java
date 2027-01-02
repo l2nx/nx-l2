@@ -221,7 +221,7 @@ class Q10292_SevenSignsGirlOfDoubtTest {
         assertThat(play.pagesOf(player)).startsWith("32784-15.html", "32784-16.html");
         verify(quests).rewardExperience(player, 10_000_000, 1_000_000);
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> player.getQuestState(NAME).isCompleted()))
+                        () -> quests.byName(player, NAME).isCompleted()))
                 .isTrue();
     }
 

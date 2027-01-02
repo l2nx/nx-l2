@@ -20,9 +20,9 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -67,6 +67,7 @@ class Q00615_MagicalPowerOfFirePart1Test {
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private final Spawns spawns = mock(Spawns.class);
     private final Speech speech = mock(Speech.class);
     private final Casting casting = mock(Casting.class);
@@ -83,7 +84,7 @@ class Q00615_MagicalPowerOfFirePart1Test {
             return eye;
         });
         play = new ScriptPlay(new Q00615_MagicalPowerOfFirePart1(
-                new StolenTotemCourse(new Quests(), bag, spawns, speech, casting, ScriptPlay.timers())));
+                new StolenTotemCourse(quests, bag, spawns, speech, casting, ScriptPlay.timers())));
         player = play.player();
         when(player.getLevel()).thenReturn(74);
     }
@@ -168,7 +169,7 @@ class Q00615_MagicalPowerOfFirePart1Test {
     void eye_shouldLeaveAfterTenSeconds_evenWhenTheQuestIsGivenUp() {
         play.startQuest(player, NAME, 2);
         strike(ENEMY);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.pass(Duration.ofMillis(9_999));
         verify(spawns, never()).despawn(any());
@@ -201,8 +202,7 @@ class Q00615_MagicalPowerOfFirePart1Test {
 
     @Test
     void end_shouldTakeTheStolenTotem() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken).containsExactly(STOLEN_TOTEM);
     }

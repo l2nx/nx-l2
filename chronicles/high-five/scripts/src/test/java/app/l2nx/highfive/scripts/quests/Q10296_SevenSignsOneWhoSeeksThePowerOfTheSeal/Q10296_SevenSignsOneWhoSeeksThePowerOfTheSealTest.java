@@ -16,8 +16,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.quest.Quests;
@@ -65,7 +63,7 @@ class Q10296_SevenSignsOneWhoSeeksThePowerOfTheSealTest {
         player = play.player();
         WorldLoopExtension.runInPass(() -> {
             PlayerClasses.setIndex(player, 0);
-            ScriptManager.getInstance().addNewQuest(new Quest(10295, TOMB_OF_SOLINA));
+            quests.defineAbandonable(TOMB_OF_SOLINA, 10295);
         });
     }
 

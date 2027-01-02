@@ -19,8 +19,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -73,7 +71,7 @@ class Q10285_MeetingSirraTest {
     @ParameterizedTest(name = "level {0}, the sword is found: {1}")
     @CsvSource({"81, true, 32020-04.htm", "82, false, 32020-04.htm", "82, true, 32020-01.htm"})
     void rafforty_shouldSendOnlyWhoHasFoundTheSword(int level, boolean found, String page) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(10284, SWORD)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(SWORD, 10284));
         when(player.getLevel()).thenReturn(level);
         if (found) {
             play.finishQuest(player, SWORD);

@@ -17,8 +17,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -48,7 +46,8 @@ class Q10287_StoryOfThoseLeftTest {
 
     private final Bag bag = spy(new Bag());
     private final Movements movements = mock(Movements.class);
-    private final ScriptPlay play = new ScriptPlay(new Q10287_StoryOfThoseLeft(new Quests(), bag, movements));
+    private final Quests quests = new Quests();
+    private final ScriptPlay play = new ScriptPlay(new Q10287_StoryOfThoseLeft(quests, bag, movements));
     private final Player player = play.player();
 
     @BeforeEach
@@ -66,7 +65,7 @@ class Q10287_StoryOfThoseLeftTest {
     @ParameterizedTest(name = "level {0}, the reunion is over: {1}")
     @CsvSource({"81, true, 32020-03.htm", "82, false, 32020-03.htm", "82, true, 32020-01.htm"})
     void rafforty_shouldSendOnlyWhoHasDoneTheReunion(int level, boolean over, String page) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(10286, REUNION)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(REUNION, 10286));
         when(player.getLevel()).thenReturn(level);
         if (over) {
             play.finishQuest(player, REUNION);

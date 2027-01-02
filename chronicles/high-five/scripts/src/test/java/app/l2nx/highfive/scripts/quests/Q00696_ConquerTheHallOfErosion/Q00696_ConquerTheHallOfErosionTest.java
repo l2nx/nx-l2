@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.Map;
@@ -33,12 +34,13 @@ class Q00696_ConquerTheHallOfErosionTest {
     private static final int MARK_2 = 13692;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void setUp() {
-        play = new ScriptPlay(new Q00696_ConquerTheHallOfErosion(new Quests(), bag));
+        play = new ScriptPlay(new Q00696_ConquerTheHallOfErosion(quests, bag));
         player = play.player();
         when(player.getLevel()).thenReturn(75);
     }
@@ -108,6 +110,6 @@ class Q00696_ConquerTheHallOfErosionTest {
     /** As HallOfErosionAttack writes it. */
     private void win() {
         play.startQuest(player, NAME, 1);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).set("cohemenes", "1"));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).set(QuestCounter.named("cohemenes"), 1));
     }
 }

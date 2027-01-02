@@ -21,8 +21,6 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -89,7 +87,7 @@ class Q10283_RequestOfIceMerchantTest {
     @ParameterizedTest(name = "level {0}, the truth is known: {1}")
     @CsvSource({"81, true, 32020-08.htm", "82, false, 32020-08.htm", "82, true, 32020-01.htm"})
     void rafforty_shouldTrustOnlyWhoKnowsTheTruth(int level, boolean knowsTheTruth, String page) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(115, TRUTH)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(TRUTH, 115));
         final Player player = play.player();
         when(player.getLevel()).thenReturn(level);
         if (knowsTheTruth) {

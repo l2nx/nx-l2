@@ -17,8 +17,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -145,7 +143,7 @@ class Q10270_BirthOfTheSeedTest {
 
     @Test
     void artius_shouldKnow_whoHasFinishedTheFragment() {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(10272, LIGHT_FRAGMENT)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(LIGHT_FRAGMENT, 10272));
         play.finishQuest(player, LIGHT_FRAGMENT);
         play.startQuest(player, NAME, 3);
 
@@ -157,7 +155,7 @@ class Q10270_BirthOfTheSeedTest {
     @ParameterizedTest(name = "step {0} of the fragment: {1}")
     @CsvSource({"3, 32559-07.html", "4, 32559-09.html", "8, 32559-09.html"})
     void artius_shouldKnow_whoHasMetLelrikiaBefore(int step, String page) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(10272, LIGHT_FRAGMENT)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(LIGHT_FRAGMENT, 10272));
         play.startQuest(player, LIGHT_FRAGMENT, step);
         play.startQuest(player, NAME, 3);
 
