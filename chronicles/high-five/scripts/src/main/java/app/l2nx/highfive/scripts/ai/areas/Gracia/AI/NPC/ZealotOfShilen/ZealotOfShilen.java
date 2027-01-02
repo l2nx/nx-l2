@@ -22,60 +22,59 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen;
 
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.combat.Death;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Zealot of Shilen AI.
+ * The guards of the air harbour fight the Zealots of Shilen for ever.
+ *
  * @author nonom, Mobius
  */
-public class ZealotOfShilen extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class ZealotOfShilen implements Script {
     private static final int ZEALOT = 18782;
     private static final int[] GUARDS = {32628, 32629};
+    private static final String IN_A_FIGHT = "32628-01.html";
+    private static final Duration BETWEEN_TWO_LOOKS_AROUND = Duration.ofSeconds(10);
 
-    public ZealotOfShilen() {
-        addSpawnId(ZEALOT);
-        addSpawnId(GUARDS);
-        addFirstTalkId(GUARDS);
-    }
+    private final Timers timers;
+    private final NpcAi ai;
+    private final Death death;
+    private final Neighbours neighbours;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (npc == null) {
-            return null;
+    public void register(ScriptRegistration on) {
+        List.of("32628.html", "32629.html", IN_A_FIGHT).forEach(on::requirePage);
+        on.npc(ZEALOT).spawn(zealot -> ai.letWander(zealot, false));
+        on.npc(GUARDS)
+                .spawn(this::takePost)
+                .firstTalk(talk -> talk.open(
+                        talk.npc().isAttackingNow() ? IN_A_FIGHT : talk.npc().getId() + ".html"));
+    }
+
+    private void takePost(Npc guard) {
+        death.prevent(guard);
+        ai.neverReturn(guard);
+        timers.with(guard).every(BETWEEN_TWO_LOOKS_AROUND, () -> lookAround(guard));
+    }
+
+    private void lookAround(Npc guard) {
+        if (guard.isAttackingNow() || guard.isDead()) {
+            return;
         }
-
-        if (!npc.isAttackingNow() && !npc.isAlikeDead()) {
-            final Monster nearby =
-                    World.getNearestVisibleObject(npc, Monster.class, m -> !m.isDead() && !m.isDecayed());
-            if (nearby != null) {
-                npc.setRunning();
-                npc.asAttackable().addDamageHate(nearby, 0, 999);
-                npc.getAI().setIntentionAttack(nearby);
-            }
-        }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return (npc.isAttackingNow()) ? "32628-01.html" : npc.getId() + ".html";
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        if (npc.getId() == ZEALOT) {
-            npc.setRandomWalking(false);
-        } else {
-            npc.setInvul(true);
-            npc.asAttackable().setCanReturnToSpawnPoint(false);
-            cancelQuestTimer("WATCHING", npc, null);
-            startQuestTimer("WATCHING", 10000, npc, null, true);
+        final Monster nearest =
+                neighbours.nearest(guard, Monster.class, monster -> !monster.isDead() && !monster.isDecayed());
+        if (nearest != null) {
+            ai.attack(guard, nearest);
         }
     }
 }
