@@ -9,8 +9,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -32,14 +30,15 @@ class JiniaTest {
     private static final String REUNION = "Q10286_ReunionWithSirra";
     private static final int COMPLETED = 99;
 
+    private final Quests quests = new Quests();
     private final Bag bag = new Bag();
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void setUp() {
-        play = new ScriptPlay(new Jinia(new Quests(), bag));
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(10286, REUNION)));
+        play = new ScriptPlay(new Jinia(quests, bag));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(REUNION, 10286));
         player = play.player();
     }
 

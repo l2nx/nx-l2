@@ -21,8 +21,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -62,6 +62,7 @@ class SagaCourseTest {
     private static final int HUNT_FOR_HALISHA = 15;
     private static final int HELP_THE_ALLY = 17;
 
+    private final Quests quests = new Quests();
     private final Bag bag = new Bag();
     private final Spawns spawns = mock(Spawns.class);
     private final Map<Integer, Attackable> spawned = new HashMap<>();
@@ -205,19 +206,12 @@ class SagaCourseTest {
     }
 
     private static int[] takenAtTheEnd(String quest) {
-        return WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(quest).getRegisteredItemIds());
+        return WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(quest));
     }
 
     private SagaCourse course() {
         return new SagaCourse(
-                new Quests(),
-                bag,
-                spawns,
-                mock(NpcAi.class),
-                mock(Casting.class),
-                mock(Speech.class),
-                ScriptPlay.timers());
+                quests, bag, spawns, mock(NpcAi.class), mock(Casting.class), mock(Speech.class), ScriptPlay.timers());
     }
 
     private Attackable callTheArchon(Player player) {
