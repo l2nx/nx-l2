@@ -25,14 +25,12 @@ import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ExperienceLossData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -85,14 +83,12 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("FakePlayersConfig")
 @ResourceLock("GameSettings.PVP")
 @ResourceLock("GameSettings.DEATH")
 @ResourceLock("GameSettings.CLAN")
 class DeathTest {
     private final ChangedSetting<DeathSettings> settings = ChangedSetting.of(GameSettings.DEATH, "costs-xp=false");
     private final ChangedSetting<PvpSettings> fights = ChangedSetting.of(GameSettings.PVP);
-    private final boolean fakeKarma = FakePlayersConfig.FAKE_PLAYER_KILL_KARMA;
 
     private final Player dead = WorldTestObjects.player(1);
     private final Player killer = WorldTestObjects.player(2);
@@ -107,7 +103,6 @@ class DeathTest {
 
     @BeforeEach
     void setUp() {
-        FakePlayersConfig.FAKE_PLAYER_KILL_KARMA = true;
         when(dead.getName()).thenReturn("Dead");
         when(killer.getName()).thenReturn("Killer");
         world = open(World.class);
@@ -129,7 +124,6 @@ class DeathTest {
         statics.forEach(MockedStatic::close);
         settings.close();
         fights.close();
-        FakePlayersConfig.FAKE_PLAYER_KILL_KARMA = fakeKarma;
     }
 
     private <T> MockedStatic<T> open(Class<T> type) {
@@ -174,19 +168,6 @@ class DeathTest {
             assertThat(karmaOfTheDrop).containsExactly(1_000);
             assertThat(karmaOfThePenalty).containsExactly(1_000);
         }
-
-        @ParameterizedTest(name = "the dead flagged {0}, with karma {1}: {2}")
-        @CsvSource({"0, 0, 200", "1, 0, 50", "0, 100, 50"})
-        void of_shouldGiveKarmaToAFakePlayer_onlyForAMurder(int flag, int karma, int after) {
-            final Npc fake = fakePlayer();
-            WorldLoopExtension.runInPass(() -> Karma.set(fake, 50));
-            WorldLoopExtension.runInPass(() -> PvpFlag.set(dead, flag));
-            WorldLoopExtension.runInPass(() -> Karma.set(dead, karma));
-
-            die(fake);
-
-            assertThat(karmaOf(fake)).isEqualTo(after);
-        }
     }
 
     @Nested
@@ -214,15 +195,6 @@ class DeathTest {
             die(servitor);
 
             world.verify(() -> World.broadcastToAllOnlinePlayers(text, false));
-        }
-
-        @Test
-        void of_shouldTellEverybodyOfAFakePlayer() {
-            fights.to("announcements.enabled=true", "announcements.as-system-message=false");
-
-            die(fakePlayer());
-
-            world.verify(() -> World.broadcastToAllOnlinePlayers("Fake has slaughtered Dead", false));
         }
 
         @ParameterizedTest(name = "killed by a game master: {0}")
@@ -608,12 +580,5 @@ class DeathTest {
 
             assertNoReputationMoved();
         }
-    }
-
-    private static Npc fakePlayer() {
-        final Npc fake = mock(Npc.class);
-        when(fake.isFakePlayer()).thenReturn(true);
-        when(fake.getName()).thenReturn("Fake");
-        return fake;
     }
 }

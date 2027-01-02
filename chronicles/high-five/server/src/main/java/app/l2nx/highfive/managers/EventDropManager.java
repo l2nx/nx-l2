@@ -64,7 +64,7 @@ public class EventDropManager {
             return;
         }
 
-        if ((attacker == null) || !attacker.isPlayable() || attackable.isFakePlayer()) {
+        if ((attacker == null) || !attacker.isPlayable()) {
             return;
         }
 

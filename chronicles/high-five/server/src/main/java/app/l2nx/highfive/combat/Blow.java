@@ -26,7 +26,6 @@ package app.l2nx.highfive.combat;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -47,9 +46,6 @@ record Blow(Creature attacker, Damageable target, int damage, boolean critical, 
         }
         if (attacker.isAlikeDead()) {
             attacker.getAI().notifyActionCancel();
-            return;
-        }
-        if (attacker.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC && target.isFakePlayer()) {
             return;
         }
         if (isTargetGone()) {

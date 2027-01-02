@@ -160,7 +160,6 @@ class HostilityTest {
         final T npc = real(type);
         final NpcTemplate template = mock(NpcTemplate.class, withSettings().stubOnly());
         doReturn(template).when(npc).getTemplate();
-        doReturn(false).when(npc).isFakePlayer();
         setField(npc, "objectId", 3);
         setField(npc, "vitals", new Vitals());
         setField(npc, "disposition", disposition);

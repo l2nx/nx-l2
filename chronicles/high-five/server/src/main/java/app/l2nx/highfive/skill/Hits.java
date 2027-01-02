@@ -26,7 +26,6 @@ package app.l2nx.highfive.skill;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -36,7 +35,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -272,10 +270,6 @@ public final class Hits {
                 }
             }
         }
-
-        if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
-            PvpFlag.raise(player);
-        }
     }
 
     static void showToNpcs(Creature caster, Skill skill, List<WorldObject> targets) {
@@ -336,17 +330,6 @@ public final class Hits {
         }
         if (target instanceof Damageable struck) {
             CreatureAI.tellOfAnAttack(struck, caster);
-        }
-
-        if (caster.isFakePlayer()) {
-            if (target.isPlayable() || target.isFakePlayer()) {
-                final Npc npc = caster.asNpc();
-                if (!npc.isScriptValue(1)) {
-                    npc.setScriptValue(1);
-                    npc.broadcastInfo();
-                    ScriptManager.getInstance().getScript("PvpFlaggingStopTask").notifyEvent("FLAG_CHECK", npc, null);
-                }
-            }
         }
     }
 }

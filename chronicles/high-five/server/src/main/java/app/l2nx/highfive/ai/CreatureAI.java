@@ -1041,7 +1041,7 @@ public class CreatureAI extends AbstractAI {
 
         clientNotifyDead();
 
-        if (!actor.isPlayable() && !actor.isFakePlayer()) {
+        if (!actor.isPlayable()) {
             actor.setWalking();
         }
 

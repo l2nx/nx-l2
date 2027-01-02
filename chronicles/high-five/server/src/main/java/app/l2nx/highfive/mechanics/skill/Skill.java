@@ -546,8 +546,7 @@ public class Skill {
     }
 
     public boolean checkCondition(Creature creature, WorldObject object, boolean itemOrWeapon) {
-        if (creature.isFakePlayer()
-                || (creature.isGM() && !GameSettings.ADMIN.get().skillConditions())) {
+        if (creature.isGM() && !GameSettings.ADMIN.get().skillConditions()) {
             return true;
         }
 

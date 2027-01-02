@@ -22,7 +22,6 @@ package app.l2nx.highfive.world.combat;
 
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -300,7 +299,7 @@ public final class Hostility {
         return switch (target.getDisposition()) {
             case DUMMY, MONSTER -> true;
             case ESCORT -> !attacker.isPlayer();
-            case GUARD -> attacker.isMonster() && !attacker.isFakePlayer();
+            case GUARD -> attacker.isMonster();
             case FRIENDLY -> (attacker instanceof Player player) && (Karma.of(player) > 0);
             case PEACEFUL -> (target instanceof Teleporter) && attacker.isMonster();
             case DEFENDER, FEATURE -> false;
@@ -308,20 +307,13 @@ public final class Hostility {
     }
 
     private static boolean attacksMonster(Creature attacker, Monster monster) {
-        if (monster.isFakePlayer()) {
-            return FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE
-                    || monster.isInCombat()
-                    || attacker.isMonster()
-                    || (monster.getScriptValue() > 0);
-        }
         final boolean isGuard =
                 (dispositionOf(attacker) == Disposition.GUARD) || (dispositionOf(attacker) == Disposition.ESCORT);
         if (GameSettings.MONSTER.get().aggression().huntedByGuards() && monster.isAggressive() && isGuard) {
             return true;
         }
-        // Monsters fight fake players and never each other.
         if (attacker.isMonster()) {
-            return attacker.isFakePlayer();
+            return false;
         }
         if (!attacker.isPlayable()
                 && !attacker.isAttackable()

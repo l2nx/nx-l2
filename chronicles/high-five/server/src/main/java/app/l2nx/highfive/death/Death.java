@@ -27,7 +27,6 @@ import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -65,7 +64,6 @@ import app.l2nx.highfive.vitality.Nevit;
  */
 public final class Death {
     private static final int COMBAT_FLAG = 9_819;
-    private static final int KARMA_OF_A_FAKE_MURDERER = 150;
     private static final int LEAST_LEVEL_WITH_REPUTATION = 5;
 
     private Death() {}
@@ -101,17 +99,12 @@ public final class Death {
 
     private static void honour(Creature killer, Player dead) {
         final Player player = killer.controller();
-        final boolean murder = PvpFlag.of(dead) == 0;
         final PvpSettings.Announcements announcements = GameSettings.PVP.get().announcements();
-        if (announcements.enabled() && (killer.isFakePlayer() || ((player != null) && !player.isGM()))) {
-            final String name = player == null ? killer.getName() : player.getName();
+        if (announcements.enabled() && (player != null) && !player.isGM()) {
+            final boolean murder = PvpFlag.of(dead) == 0;
             announce((murder ? announcements.murder() : announcements.victory())
-                    .replace("$killer", name)
+                    .replace("$killer", player.getName())
                     .replace("$target", dead.getName()));
-        }
-        if (killer.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_KILL_KARMA && murder && (Karma.of(dead) <= 0)) {
-            Karma.set(killer, Karma.of(killer) + KARMA_OF_A_FAKE_MURDERER);
-            killer.broadcastInfo();
         }
     }
 
