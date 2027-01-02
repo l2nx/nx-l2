@@ -24,775 +24,750 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop;
 
 import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.data.xml.DoorData;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Tully's Workshop.
+ * The ways through Tully's Workshop in the Steel Citadel, the rooms of its 6th and its 8th floor whose wardens call the servants of Darion,
+ * and the 7th floor, where his three challengers wait.
+ *
  * @author GKR
  */
-public class TullyWorkshop extends Script {
-    // NPCs
-    private static final int AGENT = 32372;
-    private static final int CUBE_68 = 32467;
+@RequiredArgsConstructor
+public final class TullyWorkshop implements Script {
     private static final int DORIAN = 32373;
+    private static final int AGENT = 32372;
+    private static final int CUBIC = 32467;
     private static final int DARION = 25603;
-    // private static final int BRIDGE_CONTROLLER = 32468;
-    private static final int[] SIN_WARDENS = {22423, 22431};
-    private static final int SERVANT_FIRST = 22405;
-    private static final int SERVANT_LAST = 22410;
+    private static final int[] WARDENS = {22423, 22431};
+    private static final int FIRST_SERVANT = 22405;
+    private static final int SERVANTS_OF_A_FLOOR = 3;
+    private static final int FLOORS_WITH_ROOMS = 2;
     private static final int TEMENIR = 25600;
     private static final int DRAXIUS = 25601;
     private static final int KIRETCENAH = 25602;
+    private static final List<Integer> CHALLENGERS = List.of(KIRETCENAH, TEMENIR, DRAXIUS);
+    private static final int OCULAR_SERVITOR = 25596;
+    /** Whoever strikes them from another level is brought to them. */
+    private static final int[] MONSTERS_THAT_FETCH = {22377, 22378, 22379, 22383};
 
-    // 7 for 6th floor and 10 for 8th floor
-    private static final int[] DEATH_COUNTS = {7, 10};
+    private static final int ANOTHER_LEVEL = 150;
 
-    // Them are teleporting players to themselves
-    // Master Zelos - 22377, Zelos' Minions - 22378, 22379, Tully's Toy - 22383
-    private static final int[] TELEPORTING_MONSTERS = {22377, 22378, 22379, 22383};
+    private static final Map<Integer, List<Integer>> DOORS_OF_A_GATEKEEPER = Map.ofEntries(
+            Map.entry(18445, List.of(19260001, 19260002)),
+            Map.entry(18446, List.of(19260003)),
+            Map.entry(18447, List.of(19260003, 19260004, 19260005)),
+            Map.entry(18448, List.of(19260006, 19260007)),
+            Map.entry(18449, List.of(19260007, 19260008)),
+            Map.entry(18450, List.of(19260010)),
+            Map.entry(18451, List.of(19260011, 19260012)),
+            Map.entry(18452, List.of(19260009, 19260011)),
+            Map.entry(18453, List.of(19260014, 19260023, 19260013)),
+            Map.entry(18454, List.of(19260015, 19260023)),
+            Map.entry(18455, List.of(19260016)),
+            Map.entry(18456, List.of(19260017, 19260018)),
+            Map.entry(18457, List.of(19260021, 19260020)),
+            Map.entry(18458, List.of(19260022)),
+            Map.entry(18459, List.of(19260018)),
+            Map.entry(18460, List.of(19260051)),
+            Map.entry(18461, List.of(19260052)));
+    private static final int GATEKEEPER_WHO_STANDS_TWICE = 18455;
+    private static final int PLACE_OF_THE_SECOND = -14610;
+    private static final List<Integer> DOORS_OF_THE_SECOND = List.of(19260019);
+    private static final Duration DOORS_STAY_OPEN = Duration.ofMinutes(2);
 
-    private static final Map<Integer, int[]> TULLY_DOORLIST = new HashMap<>();
-    private static final Map<Integer, Location[]> TELE_COORDS = new HashMap<>();
+    private static final Location BEHIND_DORIAN = new Location(-13400, 272827, -15300);
+    private static final int NEAR_DORIAN = 300;
+    private static final Map<Integer, Location> WAYS_UP = Map.of(
+            32753, new Location(-12700, 273340, -13600),
+            32754, new Location(-13246, 275740, -11936),
+            32755, new Location(-12798, 273458, -10496),
+            32756, new Location(-13500, 275912, -9032));
+    private static final Map<Integer, Location> WAYS_DOWN = Map.of(
+            32754, new Location(-12894, 273900, -15296),
+            32755, new Location(-12718, 273490, -13600),
+            32756, new Location(-13246, 275740, -11936));
+    private static final int NEAR_A_DEVICE = 4_000;
 
-    private int nextServantIdx = 0;
-    private int killedFollowersCount = 0;
-    private boolean allowServantSpawn = true;
-    private boolean allowAgentSpawn = true;
-    private boolean allowAgentSpawn_7th = true;
-    private boolean is7thFloorAttackBegan = false;
+    private static final Location SIXTH_FLOOR = new Location(-12176, 279696, -13596);
+    private static final Location SEVENTH_FLOOR = new Location(-12501, 281397, -11936);
+    private static final Location EIGHTH_FLOOR = new Location(-12176, 279696, -10492);
+    private static final Location ROOF = new Location(21935, 243923, 11088);
+    private static final Location CUBIC_OF_THE_SIXTH_FLOOR = new Location(-12752, 279696, -13596);
+    private static final Location CUBIC_OF_THE_EIGHTH_FLOOR = new Location(-12752, 279696, -10492);
+    private static final int AT_ITS_PLACE = 100;
+    private static final int NEAR_A_CUBIC = 3_000;
+    /** Whoever of the party is no farther than that is taken along. */
+    private static final int TAKEN_ALONG = 6_000;
 
-    private final List<Monster> spawnedFollowers = new ArrayList<>();
-    private final List<Monster> spawnedFollowerMinions = new ArrayList<>();
-    private Npc spawnedAgent = null;
+    private static final List<Room> ROOMS = List.of(
+            Room.builder()
+                    .floor(0)
+                    .number(0)
+                    .zone(200012)
+                    .servant(new Location(-13214, 278493, -13601))
+                    .agent(new Location(-13312, 279172, -13599))
+                    .build(),
+            Room.builder()
+                    .floor(0)
+                    .number(1)
+                    .zone(200013)
+                    .servant(new Location(-11727, 280711, -13601))
+                    .agent(new Location(-11696, 280208, -13599))
+                    .build(),
+            Room.builder()
+                    .floor(0)
+                    .number(2)
+                    .zone(200014)
+                    .servant(new Location(-13562, 280175, -13601))
+                    .agent(new Location(-13008, 280496, -13599))
+                    .build(),
+            Room.builder()
+                    .floor(0)
+                    .number(3)
+                    .zone(200015)
+                    .servant(new Location(-11514, 278592, -13601))
+                    .agent(new Location(-11984, 278880, -13599))
+                    .build(),
+            Room.builder()
+                    .floor(1)
+                    .number(0)
+                    .zone(200016)
+                    .servant(new Location(-13370, 278459, -10497))
+                    .agent(new Location(-13312, 279172, -10492))
+                    .build(),
+            Room.builder()
+                    .floor(1)
+                    .number(1)
+                    .zone(200017)
+                    .servant(new Location(-11984, 280894, -10497))
+                    .agent(new Location(-11696, 280208, -10492))
+                    .build(),
+            Room.builder()
+                    .floor(1)
+                    .number(2)
+                    .zone(200018)
+                    .servant(new Location(-14050, 280312, -10497))
+                    .agent(new Location(-13008, 280496, -10492))
+                    .build(),
+            Room.builder()
+                    .floor(1)
+                    .number(3)
+                    .zone(200019)
+                    .servant(new Location(-11559, 278725, -10495))
+                    .agent(new Location(-11984, 278880, -10492))
+                    .build());
+    private static final int ROOMS_OF_A_FLOOR = ROOMS.size() / FLOORS_WITH_ROOMS;
+    /** By the floor: so many wardens of a room have to fall before it calls a servant. */
+    private static final int[] WARDENS_FOR_A_SERVANT = {7, 10};
 
-    private final int[][] deathCount = new int[2][4];
+    private static final Duration SERVANT_WAITS = Duration.ofMinutes(3);
+    private static final Duration AGENT_WAITS = Duration.ofMinutes(3);
+    private static final int LIFE_DRAIN_OF_A_SERVANT = 5392;
+    private static final int LIFE_DRAIN_OF_TEMENIR = 5331;
 
-    // @formatter:off
-    // Format: npcId, x, y, z, heading
-    private static final int[][] SPAWNLIST_7TH_FLOOR = {
-        {25602, -12528, 279488, -11622, 16384},
-        {25600, -12736, 279681, -11622, 0},
-        {25601, -12324, 279681, -11622, 32768},
-        {25599, -12281, 281497, -11935, 49151},
-        {25599, -11903, 281488, -11934, 49151},
-        {25599, -11966, 277935, -11936, 16384},
-        {25599, -12334, 277935, -11936, 16384},
-        {25599, -12739, 277935, -11936, 16384},
-        {25599, -13063, 277934, -11936, 16384},
-        {25599, -13077, 281506, -11935, 49151},
-        {25599, -12738, 281503, -11935, 49151},
-        {25597, -11599, 281323, -11933, -23808},
-        {25597, -11381, 281114, -11934, -23808},
-        {25597, -11089, 280819, -11934, -23808},
-        {25597, -10818, 280556, -11934, -23808},
-        {25597, -10903, 278798, -11934, 25680},
-        {25597, -11134, 278558, -11934, 25680},
-        {25597, -11413, 278265, -11934, 25680},
-        {25597, -11588, 278072, -11935, 25680},
-        {25597, -13357, 278058, -11935, 9068},
-        {25597, -13617, 278289, -11935, 9068},
-        {25597, -13920, 278567, -11935, 9068},
-        {25597, -14131, 278778, -11936, 9068},
-        {25597, -14184, 280545, -11936, -7548},
-        {25597, -13946, 280792, -11936, -7548},
-        {25597, -13626, 281105, -11936, -7548},
-        {25597, -13386, 281360, -11935, -7548},
-        {25598, -10697, 280244, -11936, 32768},
-        {25598, -10702, 279926, -11936, 32768},
-        {25598, -10722, 279470, -11936, 32768},
-        {25598, -10731, 279126, -11936, 32768},
-        {25598, -14284, 279140, -11936, 0},
-        {25598, -14286, 279464, -11936, 0},
-        {25598, -14290, 279909, -11935, 0},
-        {25598, -14281, 280229, -11936, 0}
-    };
+    private static final Location PLACE_OF_THE_AGENT = new Location(-12527, 279714, -11622, 16384);
+    private static final SkillHolder BLESSING = new SkillHolder(5526, 1);
+    private static final int NEAR_THE_AGENT = 400;
+    private static final Duration UNTIL_THE_AGENT_GOES = Duration.ofMinutes(1);
+    private static final int TAKEN_BY_THE_AGENT = 300;
+    private static final int HATE_FOR_A_REFUSAL = 999;
+    private static final Duration FIGHT_LASTS = Duration.ofMinutes(20);
+    private static final Duration UNTIL_THE_CUBIC_COMES = Duration.ofMinutes(1);
+    private static final Duration CUBIC_STAYS = Duration.ofMinutes(10);
+    private static final int TAKEN_BY_THE_CUBIC = 500;
+    private static final Duration UNTIL_THE_FLOOR_FILLS = Duration.ofMinutes(2);
 
-    // Zone ID's for rooms
-    private static final int[][] SPAWN_ZONE_DEF = {
-        // 6th floor
-        {200012, 200013, 200014, 200015},
-        // 8th floor
-        {200016, 200017, 200018, 200019}
-    };
+    private static final List<Stand> MONSTERS_OF_THE_SEVENTH_FLOOR = List.of(
+            new Stand(KIRETCENAH, new Location(-12528, 279488, -11622, 16384)),
+            new Stand(TEMENIR, new Location(-12736, 279681, -11622, 0)),
+            new Stand(DRAXIUS, new Location(-12324, 279681, -11622, 32768)),
+            new Stand(25599, new Location(-12281, 281497, -11935, 49151)),
+            new Stand(25599, new Location(-11903, 281488, -11934, 49151)),
+            new Stand(25599, new Location(-11966, 277935, -11936, 16384)),
+            new Stand(25599, new Location(-12334, 277935, -11936, 16384)),
+            new Stand(25599, new Location(-12739, 277935, -11936, 16384)),
+            new Stand(25599, new Location(-13063, 277934, -11936, 16384)),
+            new Stand(25599, new Location(-13077, 281506, -11935, 49151)),
+            new Stand(25599, new Location(-12738, 281503, -11935, 49151)),
+            new Stand(25597, new Location(-11599, 281323, -11933, -23808)),
+            new Stand(25597, new Location(-11381, 281114, -11934, -23808)),
+            new Stand(25597, new Location(-11089, 280819, -11934, -23808)),
+            new Stand(25597, new Location(-10818, 280556, -11934, -23808)),
+            new Stand(25597, new Location(-10903, 278798, -11934, 25680)),
+            new Stand(25597, new Location(-11134, 278558, -11934, 25680)),
+            new Stand(25597, new Location(-11413, 278265, -11934, 25680)),
+            new Stand(25597, new Location(-11588, 278072, -11935, 25680)),
+            new Stand(25597, new Location(-13357, 278058, -11935, 9068)),
+            new Stand(25597, new Location(-13617, 278289, -11935, 9068)),
+            new Stand(25597, new Location(-13920, 278567, -11935, 9068)),
+            new Stand(25597, new Location(-14131, 278778, -11936, 9068)),
+            new Stand(25597, new Location(-14184, 280545, -11936, -7548)),
+            new Stand(25597, new Location(-13946, 280792, -11936, -7548)),
+            new Stand(25597, new Location(-13626, 281105, -11936, -7548)),
+            new Stand(25597, new Location(-13386, 281360, -11935, -7548)),
+            new Stand(25598, new Location(-10697, 280244, -11936, 32768)),
+            new Stand(25598, new Location(-10702, 279926, -11936, 32768)),
+            new Stand(25598, new Location(-10722, 279470, -11936, 32768)),
+            new Stand(25598, new Location(-10731, 279126, -11936, 32768)),
+            new Stand(25598, new Location(-14284, 279140, -11936, 0)),
+            new Stand(25598, new Location(-14286, 279464, -11936, 0)),
+            new Stand(25598, new Location(-14290, 279909, -11935, 0)),
+            new Stand(25598, new Location(-14281, 280229, -11936, 0)));
+    private static final Set<Integer> KINDS_OF_THE_SEVENTH_FLOOR =
+            MONSTERS_OF_THE_SEVENTH_FLOOR.stream().map(Stand::npcId).collect(Collectors.toUnmodifiableSet());
 
-    private static final int[][] AGENT_COORDINATES = {
-        // 6th floor room 1
-        {-13312, 279172, -13599, -20300},
-        // 6th floor room 2
-        {-11696, 280208, -13599, 13244},
-        // 6th floor room 3
-        {-13008, 280496, -13599, 27480},
-        // 6th floor room 4
-        {-11984, 278880, -13599, -4472},
-        // 8th floor room 1
-        {-13312, 279172, -10492, -20300},
-        // 8th floor room 2
-        {-11696, 280208, -10492, 13244},
-        // 8th floor room 3
-        {-13008, 280496, -10492, 27480},
-        // 8th floor room 4
-        {-11984, 278880, -10492, -4472}
-    };
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Death death;
+    private final Speech speech;
+    private final Neighbours neighbours;
+    private final Parties parties;
 
-    private static final int[][] SERVANT_COORDINATES = {
-        // 6th floor room 1
-        {-13214, 278493, -13601, 0},
-        // 6th floor room 2
-        {-11727, 280711, -13601, 0},
-        // 6th floor room 3
-        {-13562, 280175, -13601, 0},
-        // 6th floor room 4
-        {-11514, 278592, -13601, 0},
-        // 8th floor room 1
-        {-13370, 278459, -10497, 0},
-        // 8th floor room 2
-        {-11984, 280894, -10497, 0},
-        // 8th floor room 3
-        {-14050, 280312, -10497, 0},
-        // 8th floor room 4
-        {-11559, 278725, -10495, 0}
-    };
+    private final Life world = Lives.begin();
+    private final ScriptState<Rooms> rooms = ScriptState.of(Rooms.class, Rooms::new);
+    private final ScriptState<SeventhFloor> seventhFloors = ScriptState.of(SeventhFloor.class, SeventhFloor::new);
+    private final ScriptState<Gatekeeper> gatekeepers = ScriptState.of(Gatekeeper.class, Gatekeeper::new);
+    private final ScriptState<Servant> servants = ScriptState.of(Servant.class, Servant::new);
 
-    private static final int[][] CUBE_68_TELEPORTS = {
-        // to 6th floor
-        {-12176, 279696, -13596},
-        // to 8th floor
-        {-12176, 279696, -10492},
-        // to roof
-        {21935, 243923, 11088}
-    };
+    private record Stand(int npcId, Location place) {}
 
-    static {
-        TULLY_DOORLIST.put(18445, new int[] {19260001, 19260002});
-        TULLY_DOORLIST.put(18446, new int[] {19260003});
-        TULLY_DOORLIST.put(18447, new int[] {19260003, 19260004, 19260005});
-        TULLY_DOORLIST.put(18448, new int[] {19260006, 19260007});
-        TULLY_DOORLIST.put(18449, new int[] {19260007, 19260008});
-        TULLY_DOORLIST.put(18450, new int[] {19260010});
-        TULLY_DOORLIST.put(18451, new int[] {19260011, 19260012});
-        TULLY_DOORLIST.put(18452, new int[] {19260009, 19260011});
-        TULLY_DOORLIST.put(18453, new int[] {19260014, 19260023, 19260013});
-        TULLY_DOORLIST.put(18454, new int[] {19260015, 19260023});
-        TULLY_DOORLIST.put(18455, new int[] {19260016});
-        TULLY_DOORLIST.put(18456, new int[] {19260017, 19260018});
-        TULLY_DOORLIST.put(18457, new int[] {19260021, 19260020});
-        TULLY_DOORLIST.put(18458, new int[] {19260022});
-        TULLY_DOORLIST.put(18459, new int[] {19260018});
-        TULLY_DOORLIST.put(18460, new int[] {19260051});
-        TULLY_DOORLIST.put(18461, new int[] {19260052});
-        // 18455, second instance with x == -14610
-        TULLY_DOORLIST.put(99999, new int[] {19260019});
+    /**
+     * @param floor 0 for the 6th, 1 for the 8th
+     * @param number on its floor, from 0 on
+     * @param servant where a servant appears that the room has called
+     */
+    @Builder(toBuilder = true)
+    private record Room(int floor, int number, int zone, Location servant, Location agent) {}
 
-        TELE_COORDS.put(32753, new Location[] {new Location(-12700, 273340, -13600), new Location(0, 0, 0)});
-        TELE_COORDS.put(
-                32754, new Location[] {new Location(-13246, 275740, -11936), new Location(-12894, 273900, -15296)});
-        TELE_COORDS.put(
-                32755, new Location[] {new Location(-12798, 273458, -10496), new Location(-12718, 273490, -13600)});
-        TELE_COORDS.put(
-                32756, new Location[] {new Location(-13500, 275912, -9032), new Location(-13246, 275740, -11936)});
+    /** Both floors with rooms: they share the turn of the servants and have one servant or agent at a time. */
+    private static final class Rooms {
+        /** By floor and room. */
+        private final int[][] slainWardens = {drawWardens(0), drawWardens(1)};
+
+        private int turn;
+        private boolean servantMayCome = true;
+        private boolean agentIsThere;
     }
-    // @formatter:on
 
-    public TullyWorkshop() {
-        addStartNpc(DORIAN);
-        addTalkId(DORIAN);
+    private static final class SeventhFloor {
+        /** The handles of its monsters; some may be gone. */
+        private final List<Integer> monsters = new ArrayList<>();
 
-        for (int npcId : TULLY_DOORLIST.keySet()) {
-            if (npcId != 99999) {
-                addFirstTalkId(npcId);
-                addStartNpc(npcId);
-                addTalkId(npcId);
-            }
-        }
+        private int slainChallengers;
+        /** {@code null} until the fight begins. */
+        private TimerScope fight;
 
-        for (int npcId : TELE_COORDS.keySet()) {
-            addStartNpc(npcId);
-            addTalkId(npcId);
-        }
-
-        for (int monsterId : TELEPORTING_MONSTERS) {
-            addAttackId(monsterId);
-        }
-
-        for (int monsterId : SIN_WARDENS) {
-            addKillId(monsterId);
-        }
-
-        addStartNpc(AGENT);
-        addStartNpc(CUBE_68);
-        addTalkId(AGENT);
-        addTalkId(CUBE_68);
-        addFirstTalkId(AGENT);
-        addFirstTalkId(CUBE_68);
-        addKillId(TEMENIR);
-        addKillId(DRAXIUS);
-        addKillId(KIRETCENAH);
-        addFactionCallId(TEMENIR);
-        addFactionCallId(DRAXIUS);
-        addFactionCallId(KIRETCENAH);
-
-        addSpellFinishedId(AGENT);
-        addSpellFinishedId(TEMENIR);
-
-        for (int i = SERVANT_FIRST; i <= SERVANT_LAST; i++) {
-            addKillId(i);
-        }
-
-        for (int i = SERVANT_FIRST; i <= SERVANT_LAST; i++) {
-            addSpellFinishedId(i);
-        }
-
-        initDeathCounter(0);
-        initDeathCounter(1);
+        /** The handle of the one that waits there, 0 for none. It stays while the floor fills again. */
+        private int agent;
     }
 
-    @Override
-    public void onActivate() {
-        do7thFloorSpawn();
+    private static final class Gatekeeper {
+        private boolean doorsAreOpen;
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final PlayerClass playerClass = player.getPlayerClass();
-        final int npcId = npc.getId();
-        if (TULLY_DOORLIST.containsKey(npcId)) {
-            if (playerClass.equalsOrChildOf(PlayerClass.MAESTRO)) {
-                return "doorman-01c.htm";
-            }
-
-            return "doorman-01.htm";
-        } else if (npcId == AGENT) {
-            final Party party = player.getParty();
-            if ((party == null) || (party.getLeaderObjectId() != player.getObjectId())) {
-                return "32372-01a.htm";
-            }
-
-            final int[] roomData = getRoomData(npc);
-            if ((roomData[0] < 0) || (roomData[1] < 0)) {
-                return "32372-02.htm";
-            }
-
-            return "32372-01.htm";
-        } else if (npcId == CUBE_68) {
-            if (npc.isInsideRadius3D(-12752, 279696, -13596, 100)) {
-                return "32467-01.htm";
-            } else if (npc.isInsideRadius3D(-12752, 279696, -10492, 100)) {
-                return "32467-02.htm";
-            }
-
-            return "32467-03.htm";
-        }
-
-        return null;
+    private static final class Servant {
+        /** The one that has called it: its own place may lie outside of the zone. {@code null} for a servant nobody has called. */
+        private Room room;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        if (event.equalsIgnoreCase("cube_68_spawn")) {
-            final Npc spawnedNpc = addSpawn(CUBE_68, -12527, 279714, -11622, 16384, false, 0, false);
-            startQuestTimer("cube_68_despawn", 600000, spawnedNpc, null);
-        } else if (event.equalsIgnoreCase("end_7th_floor_attack")) {
-            do7thFloorDespawn();
-        } else if (event.equalsIgnoreCase("start_7th_floor_spawn")) {
-            do7thFloorSpawn();
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(this::fillTheSeventhFloor);
+        registerTheWays(on);
+
+        on.npc(WARDENS).kill(kill -> countTheWarden(kill.npc()));
+        on.npc(servantIds()).kill(this::servantSlain).castFinished(this::drain);
+        on.npc(AGENT)
+                .firstTalk(this::meetTheAgent)
+                .pages("32372-02a.htm", "32372-02b.htm", "32372-02c.htm")
+                .link("despawn_agent", click -> sendTheAgentAway(click.npc()))
+                .link("tele_to_7th_floor", this::leadToTheSeventhFloor)
+                .link("buff", this::bless)
+                .link("refuse", this::refuse)
+                .castFinished(this::blessed);
+        on.npc(CHALLENGERS.stream().mapToInt(Integer::intValue).toArray())
+                .calledForHelp(call -> defend(call.npc()))
+                .kill(kill -> countTheChallenger(kill.npc()));
+        on.npc(TEMENIR).castFinished(this::recover);
+    }
+
+    private void registerTheWays(ScriptRegistration on) {
+        on.npc(DORIAN).link("enter", this::leadIn);
+        on.npc(DOORS_OF_A_GATEKEEPER.keySet().stream()
+                        .mapToInt(Integer::intValue)
+                        .toArray())
+                .firstTalk(talk -> talk.open(
+                        talk.player().getPlayerClass().equalsOrChildOf(PlayerClass.MAESTRO)
+                                ? "doorman-01c.htm"
+                                : "doorman-01.htm"))
+                .link("open", click -> openTheDoors(click.npc()));
+        WAYS_UP.forEach((device, place) -> on.npc(device).link("up", click -> lift(click, place)));
+        WAYS_DOWN.forEach((device, place) -> on.npc(device).link("down", click -> lift(click, place)));
+        on.npc(CUBIC)
+                .firstTalk(this::showTheCubic)
+                .link("cube68_tp_0", click -> travel(click, SIXTH_FLOOR))
+                .link("cube68_tp_1", click -> travel(click, EIGHTH_FLOOR))
+                .link("cube68_tp_2", click -> travel(click, ROOF));
+        on.npc(MONSTERS_THAT_FETCH).attack(this::fetch);
+    }
+
+    private static int[] servantIds() {
+        return IntStream.range(FIRST_SERVANT, FIRST_SERVANT + (FLOORS_WITH_ROOMS * SERVANTS_OF_A_FLOOR))
+                .toArray();
+    }
+
+    private static boolean isNear(int reach, Player player, Npc npc) {
+        return LocationUtil.checkIfInRange(reach, player, npc, true);
+    }
+
+    private boolean leadsNoParty(Player player) {
+        return (player.getParty() == null) || !parties.leadsParty(player);
+    }
+
+    /** For a player who is in a party. */
+    private boolean refusesWhoDoesNotLead(Player player) {
+        if (parties.leadsParty(player)) {
+            return false;
         }
+        player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+        return true;
+    }
 
-        if (npc == null) {
-            return null;
+    private void takeAlong(Player leader, Npc npc, int reach, Location place) {
+        // All of them before the first one goes.
+        parties.partyOf(leader).stream()
+                .filter(member -> isNear(reach, member, npc))
+                .toList()
+                .forEach(member -> movements.teleportNear(member, place));
+    }
+
+    private void leadIn(Click click) {
+        final Player player = click.player();
+        if (leadsNoParty(player)) {
+            click.open("32373-02a.htm");
+        } else if (parties.partyOf(player).stream().allMatch(member -> isNear(NEAR_DORIAN, member, click.npc()))) {
+            takeAlong(player, click.npc(), NEAR_DORIAN, BEHIND_DORIAN);
+        } else {
+            click.open("32373-02.htm");
         }
+    }
 
-        int npcId = npc.getId();
-        if (event.equalsIgnoreCase("close") && TULLY_DOORLIST.containsKey(npcId)) {
-            // Second instance of 18455
-            if ((npcId == 18455) && (npc.getX() == -14610)) {
-                npcId = 99999;
-            }
-
-            final int[] doors = TULLY_DOORLIST.get(npcId);
-            for (int doorId : doors) {
-                Doors.close(DoorData.getInstance().getDoor(doorId));
-            }
-        }
-
-        if (event.equalsIgnoreCase("despawn_servant") && !npc.isDead()) {
-            if ((npc.getAI().getIntention() != Intention.ATTACK)
-                    && (npc.getAI().getIntention() != Intention.CAST)
-                    && (npc.getCurrentHp() == npc.getMaxHp())) {
-                allowServantSpawn = true;
-                npc.deleteMe();
-            } else {
-                startQuestTimer("despawn_servant", 180000, npc, null);
-            }
-        } else if (event.equalsIgnoreCase("despawn_agent")) {
-            allowServantSpawn = true;
-            allowAgentSpawn = true;
-            npc.deleteMe();
-        } else if (event.equalsIgnoreCase("despawn_agent_7")) {
-            World.forEachVisibleObjectInRange(npc, Player.class, 300, pl -> {
-                if (pl != null) {
-                    pl.teleToLocation(-12176, 279696, -10492, true);
-                }
+    private void openTheDoors(Npc npc) {
+        final List<Integer> doors = (npc.getId() == GATEKEEPER_WHO_STANDS_TWICE) && (npc.getX() == PLACE_OF_THE_SECOND)
+                ? DOORS_OF_THE_SECOND
+                : DOORS_OF_A_GATEKEEPER.get(npc.getId());
+        doors.forEach(door -> Doors.open(Doors.get(door)));
+        final Gatekeeper gatekeeper = gatekeepers.of(npc);
+        if (!gatekeeper.doorsAreOpen) {
+            gatekeeper.doorsAreOpen = true;
+            timers.with(npc).after(DOORS_STAY_OPEN, () -> {
+                gatekeeper.doorsAreOpen = false;
+                doors.forEach(door -> Doors.close(Doors.get(door)));
             });
-
-            allowAgentSpawn_7th = true;
-            spawnedAgent = null;
-            npc.deleteMe();
-        } else if (event.equalsIgnoreCase("cube_68_despawn")) {
-            World.forEachVisibleObjectInRange(npc, Player.class, 500, pl -> {
-                if (pl != null) {
-                    pl.teleToLocation(-12176, 279696, -10492, true);
-                }
-            });
-
-            startQuestTimer("start_7th_floor_spawn", 120000, null, null);
-            npc.deleteMe();
         }
+    }
 
-        if (player == null) {
-            return null;
-        }
-
-        if (event.equalsIgnoreCase("enter") && (npcId == DORIAN)) {
-            final Party party = player.getParty();
-            if ((party != null) && (party.getLeaderObjectId() == player.getObjectId())) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        if (!LocationUtil.checkIfInRange(300, partyMember, npc, true)) {
-                            return "32373-02.htm";
-                        }
-                    }
-                }
-
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        partyMember.teleToLocation(-13400, 272827, -15300, true);
-                    }
-                }
-
-                htmltext = null;
+    private void lift(Click click, Location place) {
+        final Player player = click.player();
+        if (player.getParty() == null) {
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+        } else if (!refusesWhoDoesNotLead(player)) {
+            if (isNear(NEAR_A_DEVICE, player, click.npc())) {
+                takeAlong(player, click.npc(), NEAR_A_DEVICE, place);
             } else {
-                htmltext = "32373-02a.htm";
-            }
-        } else if (event.equalsIgnoreCase("open") && TULLY_DOORLIST.containsKey(npcId)) {
-            // Second instance of 18455
-            if ((npcId == 18455) && (npc.getX() == -14610)) {
-                npcId = 99999;
-            }
-
-            final int[] doors = TULLY_DOORLIST.get(npcId);
-            for (int doorId : doors) {
-                Doors.open(DoorData.getInstance().getDoor(doorId));
-            }
-
-            startQuestTimer("close", 120000, npc, null);
-            htmltext = null;
-        } else if ((event.equalsIgnoreCase("up") || event.equalsIgnoreCase("down")) && TELE_COORDS.containsKey(npcId)) {
-            final int direction = event.equalsIgnoreCase("up") ? 0 : 1;
-            final Party party = player.getParty();
-            if (party == null) {
-                player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            } else if (party.getLeaderObjectId() != player.getObjectId()) {
-                player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            } else if (!LocationUtil.checkIfInRange(4000, player, npc, true)) {
                 player.tell(MessageKey.YOU_ARE_TOO_FAR_FROM_THE_NPC_FOR_THAT_TO_WORK);
+            }
+        }
+    }
+
+    private void showTheCubic(Talk talk) {
+        if (talk.npc().isInsideRadius3D(CUBIC_OF_THE_SIXTH_FLOOR, AT_ITS_PLACE)) {
+            talk.open("32467-01.htm");
+        } else if (talk.npc().isInsideRadius3D(CUBIC_OF_THE_EIGHTH_FLOOR, AT_ITS_PLACE)) {
+            talk.open("32467-02.htm");
+        } else {
+            talk.open("32467-03.htm");
+        }
+    }
+
+    private void travel(Click click, Location place) {
+        final Player player = click.player();
+        if (player.getParty() == null) {
+            movements.teleport(player, place);
+        } else if (!refusesWhoDoesNotLead(player)) {
+            if (isNear(NEAR_A_CUBIC, player, click.npc())) {
+                takeAlong(player, click.npc(), TAKEN_ALONG, place);
             } else {
-                final Location loc = TELE_COORDS.get(npcId)[direction];
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        if (LocationUtil.checkIfInRange(4000, partyMember, npc, true)) {
-                            partyMember.teleToLocation(loc, true);
-                        }
-                    }
-                }
+                click.open("32467-04.htm");
             }
+        }
+    }
 
-            htmltext = null;
-        } else if (npcId == AGENT) {
-            if (event.equalsIgnoreCase("tele_to_7th_floor") && !allowAgentSpawn) {
-                htmltext = null;
-                final Party party = player.getParty();
-                if (party == null) {
-                    player.teleToLocation(-12501, 281397, -11936);
-                    if (allowAgentSpawn_7th) {
-                        if (spawnedAgent != null) {
-                            spawnedAgent.deleteMe();
-                        }
+    private void fetch(Attack blow) {
+        final Npc monster = blow.npc();
+        if (Math.abs(monster.getZ() - blow.player().getZ()) > ANOTHER_LEVEL) {
+            ai.forgetHate(monster);
+            movements.teleport(blow.player(), new Location(monster.getX() + 50, monster.getY() - 50, monster.getZ()));
+        }
+    }
 
-                        spawnedAgent = addSpawn(AGENT, -12527, 279714, -11622, 16384, false, 0, false);
-                        allowAgentSpawn_7th = false;
-                    }
-                } else {
-                    if (party.getLeaderObjectId() != player.getObjectId()) {
-                        player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-                    } else {
-                        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                            party.collectMembers(members);
-                            for (Player partyMember : members) {
-                                if (LocationUtil.checkIfInRange(6000, partyMember, npc, true)) {
-                                    partyMember.teleToLocation(-12501, 281397, -11936, true);
-                                }
-                            }
-                        }
+    private static int[] drawWardens(int floor) {
+        final RandomGenerator random = ClockBridge.random();
+        return IntStream.range(0, ROOMS_OF_A_FLOOR)
+                .map(_ -> random.nextInt(WARDENS_FOR_A_SERVANT[floor]))
+                .toArray();
+    }
 
-                        if (allowAgentSpawn_7th) {
-                            if (spawnedAgent != null) {
-                                spawnedAgent.deleteMe();
-                            }
+    /** @return {@code null} for one that does not belong into a room */
+    private static Room roomOf(Npc npc) {
+        return ROOMS.stream()
+                .filter(room ->
+                        ZoneManager.getInstance().getZoneById(room.zone()).isInsideZone(npc.getSpawn()))
+                .findFirst()
+                .orElse(null);
+    }
 
-                            spawnedAgent = addSpawn(AGENT, -12527, 279714, -11622, 16384, false, 0, false);
-                            allowAgentSpawn_7th = false;
-                        }
-                    }
-                }
-            } else if (event.equalsIgnoreCase("buff") && !allowAgentSpawn_7th) {
-                htmltext = null;
-                final Party party = player.getParty();
-                if (party == null) {
-                    if (!LocationUtil.checkIfInRange(400, player, npc, true)) {
-                        htmltext = "32372-01b.htm";
-                    } else {
-                        npc.setTarget(player);
-                    }
-
-                    npc.doCast(SkillData.getInstance().getSkill(5526, 1));
-                } else {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player partyMember : members) {
-                            if (!LocationUtil.checkIfInRange(400, partyMember, npc, true)) {
-                                return "32372-01b.htm";
-                            }
-                        }
-                    }
-
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player partyMember : members) {
-                            npc.setTarget(partyMember);
-                            npc.doCast(SkillData.getInstance().getSkill(5526, 1));
-                        }
-                    }
-
-                    startQuestTimer("despawn_agent_7", 60000, npc, null);
-                }
-            } else if (event.equalsIgnoreCase("refuse") && !allowAgentSpawn_7th) {
-                allowAgentSpawn_7th = true;
-                spawnedAgent = null;
-                for (Monster monster : spawnedFollowers) {
-                    if ((monster != null) && !monster.isDead()) {
-                        if (!monster.hasMinions()) {
-                            MinionList.spawnMinion(monster, 25596);
-                            MinionList.spawnMinion(monster, 25596);
-                        }
-
-                        final Player target = player.getParty() == null
-                                ? player
-                                : player.getParty().getRandomPlayer();
-                        if ((target != null) && !target.isDead()) {
-                            monster.addDamageHate(target, 0, 999);
-                            monster.getAI().setIntentionAttack(target);
-                        }
-                    }
-                }
-
-                if (!is7thFloorAttackBegan) {
-                    is7thFloorAttackBegan = true;
-                    startQuestTimer("end_7th_floor_attack", 1200000, null, null);
-                }
-
-                npc.deleteMe();
+    private void countTheWarden(Npc warden) {
+        final Room room = roomOf(warden);
+        if (room == null) {
+            return;
+        }
+        final Rooms state = rooms.of(world);
+        final int[] slain = state.slainWardens[room.floor()];
+        slain[room.number()]++;
+        if (state.servantMayCome) {
+            final int fullest = fullest(slain);
+            if (slain[fullest] >= WARDENS_FOR_A_SERVANT[room.floor()]) {
+                callAServant(state, ROOMS.get((room.floor() * ROOMS_OF_A_FLOOR) + fullest));
             }
-        } else if ((npcId == CUBE_68) && event.startsWith("cube68_tp")) {
-            htmltext = null;
-            final int tpId = Integer.parseInt(event.substring(10));
-            final Party party = player.getParty();
-            if (party != null) {
-                if (!party.isLeader(player)) {
-                    player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-                } else if (!LocationUtil.checkIfInRange(3000, player, npc, true)) {
-                    htmltext = "32467-04.htm";
-                } else {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player partyMember : members) {
-                            if (LocationUtil.checkIfInRange(6000, partyMember, npc, true)) {
-                                partyMember.teleToLocation(
-                                        CUBE_68_TELEPORTS[tpId][0],
-                                        CUBE_68_TELEPORTS[tpId][1],
-                                        CUBE_68_TELEPORTS[tpId][2],
-                                        true);
-                            }
-                        }
-                    }
-                }
+        }
+    }
+
+    /** @return the first of equals */
+    private static int fullest(int[] slain) {
+        int fullest = 0;
+        for (int i = 1; i < slain.length; i++) {
+            if (slain[i] > slain[fullest]) {
+                fullest = i;
+            }
+        }
+        return fullest;
+    }
+
+    private void callAServant(Rooms state, Room room) {
+        state.servantMayCome = false;
+        final int servantId = FIRST_SERVANT + (room.floor() * SERVANTS_OF_A_FLOOR) + state.turn;
+        final Npc servant = spawns.spawn(servantId, room.servant());
+        servants.of(servant).room = room;
+        sendTheServantAwayLater(state, servant);
+    }
+
+    private void sendTheServantAwayLater(Rooms state, Npc servant) {
+        timers.with(servant).after(SERVANT_WAITS, () -> {
+            if (servant.isDead()) {
+                return;
+            }
+            final Intention intention = ai.intentionOf(servant);
+            if ((intention == Intention.ATTACK)
+                    || (intention == Intention.CAST)
+                    || (servant.getCurrentHp() != servant.getMaxHp())) {
+                sendTheServantAwayLater(state, servant);
             } else {
-                player.teleToLocation(
-                        CUBE_68_TELEPORTS[tpId][0], CUBE_68_TELEPORTS[tpId][1], CUBE_68_TELEPORTS[tpId][2]);
+                state.servantMayCome = true;
+                spawns.despawn(servant);
             }
-        }
-
-        return htmltext;
+        });
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        final int npcId = npc.getId();
-        if (Arrays.binarySearch(TELEPORTING_MONSTERS, npcId) >= 0) {
-            if (Math.abs(npc.getZ() - attacker.getZ()) > 150) {
-                npc.asMonster().stopHatingEverybody();
-                attacker.teleToLocation(npc.getX() + 50, npc.getY() - 50, npc.getZ());
-            }
-        } else if (((npcId == TEMENIR) || (npcId == KIRETCENAH)) && spawnedFollowers.contains(npc)) {
-            final Monster victim1 = spawnedFollowers.get(1); // TEMENIR
-            final Monster victim2 = spawnedFollowers.get(0); // KIRETCENAH
-            final Monster actor = spawnedFollowers.get(2); // DRAXIUS
-            if ((actor != null) && !actor.isDead()) {
-                final double transferringHp = actor.getMaxHp() * 0.0001;
-                if ((getRandom(10000) > 1500)
-                        && (victim1 != null)
-                        && !victim1.isDead()
-                        && ((actor.getCurrentHp() - transferringHp) > 1)) {
-                    Health.setHp(actor, actor.getCurrentHp() - transferringHp);
-                    Health.giveHp(victim1, transferringHp);
-                }
-
-                if ((getRandom(10000) > 3000)
-                        && (victim2 != null)
-                        && !victim2.isDead()
-                        && ((actor.getCurrentHp() - transferringHp) > 1)) {
-                    Health.setHp(actor, actor.getCurrentHp() - transferringHp);
-                    Health.giveHp(victim2, transferringHp);
-                }
-            }
-        }
-
-        if (((npcId == TEMENIR) || (npcId == DRAXIUS)) && spawnedFollowers.contains(npc)) {
-            final Monster victim = npcId == TEMENIR ? spawnedFollowers.get(1) : spawnedFollowers.get(2);
-            final Monster actor = spawnedFollowers.get(0);
-            if ((actor != null) && (victim != null) && !actor.isDead() && !victim.isDead() && (getRandom(1000) > 333)) {
-                actor.stopHatingEverybody();
-                actor.getAI().setIntentionActive();
-                actor.setTarget(victim);
-                actor.doCast(SkillData.getInstance().getSkill(4065, 11));
-                Health.giveHp(
-                        victim,
-                        victim.getMaxHp()
-                                * 0.03); // FIXME: not retail, it should be done after spell is finished, but it cannot
-                // be tracked now
-            }
-        }
-    }
-
-    @Override
-    public void onFactionCall(Npc npc, Npc caller, Player attacker, boolean isSummon) {
-        final int npcId = npc.getId();
-        if ((npcId == TEMENIR) || (npcId == DRAXIUS) || (npcId == KIRETCENAH)) {
-            if (!npc.asMonster().hasMinions()) {
-                MinionList.spawnMinion(npc.asMonster(), 25596);
-                MinionList.spawnMinion(npc.asMonster(), 25596);
-            }
-
-            if (!is7thFloorAttackBegan) {
-                is7thFloorAttackBegan = true;
-                startQuestTimer("end_7th_floor_attack", 1200000, null, null);
-                if (spawnedAgent != null) {
-                    spawnedAgent.deleteMe();
-                    spawnedAgent = null;
-                    allowAgentSpawn_7th = true;
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final int npcId = npc.getId();
-        if (Arrays.binarySearch(SIN_WARDENS, npcId) >= 0) {
-            final int[] roomData = getRoomData(npc);
-            if ((roomData[0] >= 0) && (roomData[1] >= 0)) {
-                deathCount[roomData[0]][roomData[1]]++;
-
-                if (allowServantSpawn) {
-                    int max = 0;
-                    final int floor = roomData[0];
-                    int room = -1;
-                    for (int i = 0; i < 4; i++) {
-                        if (deathCount[floor][i] > max) {
-                            max = deathCount[floor][i];
-                            room = i;
-                        }
-                    }
-
-                    if ((room >= 0) && (max >= DEATH_COUNTS[floor])) {
-                        final int servantId = SERVANT_FIRST + nextServantIdx + (floor == 1 ? 3 : 0);
-                        final int[] coords = coordinatesOf(SERVANT_COORDINATES, floor, room);
-                        final Npc spawnedNpc = addSpawn(servantId, coords[0], coords[1], coords[2], 0, false, 0, false);
-                        // The room that has called it: its own place may lie outside the zone of the room.
-                        spawnedNpc.getVariables().set("floor", floor);
-                        spawnedNpc.getVariables().set("room", room);
-                        allowServantSpawn = false;
-                        startQuestTimer("despawn_servant", 180000, spawnedNpc, null);
-                    }
-                }
-            }
-        } else if ((npcId >= SERVANT_FIRST) && (npcId <= SERVANT_LAST)) {
-            final int floor = npc.getVariables().getInt("floor", -1);
-            final int room = npc.getVariables().getInt("room", -1);
-            if ((floor >= 0) && (room >= 0) && allowAgentSpawn) {
-                allowServantSpawn = true;
-                if (nextServantIdx == 2) {
-                    nextServantIdx = 0;
-                    initDeathCounter(floor);
-                    if (RaidBossSpawnManager.getInstance().getRaidBossStatusId(DARION) == RaidBossStatus.ALIVE) {
-                        allowAgentSpawn = false;
-                        allowServantSpawn = false;
-                        final int[] coords = coordinatesOf(AGENT_COORDINATES, floor, room);
-                        final Npc spawnedNpc = addSpawn(AGENT, coords[0], coords[1], coords[2], 0, false, 0, false);
-                        startQuestTimer("despawn_agent", 180000, spawnedNpc, null);
-                    }
-                } else {
-                    for (int i = 0; i < 4; i++) {
-                        if (i == room) {
-                            deathCount[floor][i] = 0;
-                        } else {
-                            deathCount[floor][i] = (deathCount[floor][i] + 1) * getRandom(3);
-                        }
-                    }
-
-                    if (getRandom(1000) > 500) {
-                        nextServantIdx++;
-                    }
-                }
-            }
-
-            if (((npc.getId() - 22404) == 3) || ((npc.getId() - 22404) == 6)) {
-                npc.say(ChatType.NPC_SHOUT, NpcStringId.I_FAILED_PLEASE_FORGIVE_ME_DARION);
+    private void servantSlain(Kill kill) {
+        final Npc servant = kill.npc();
+        final Rooms state = rooms.of(world);
+        final Room room = servants.of(servant).room;
+        if ((room != null) && !state.agentIsThere) {
+            state.servantMayCome = true;
+            if (state.turn == (SERVANTS_OF_A_FLOOR - 1)) {
+                state.turn = 0;
+                state.slainWardens[room.floor()] = drawWardens(room.floor());
+                bringTheAgent(state, room);
             } else {
-                npc.say(ChatType.NPC_SHOUT, NpcStringId.S1_I_LL_BE_BACK_DON_T_GET_COMFORTABLE, killer.getName());
+                goOn(state, room);
             }
-        } else if (((npcId == TEMENIR) || (npcId == DRAXIUS) || (npcId == KIRETCENAH))
-                && spawnedFollowers.contains(npc)) {
-            killedFollowersCount++;
-            if (killedFollowersCount >= 3) {
-                do7thFloorDespawn();
+        }
+        if ((numberOf(servant) % SERVANTS_OF_A_FLOOR) == 0) {
+            speech.shout(servant, NpcStringId.I_FAILED_PLEASE_FORGIVE_ME_DARION);
+        } else {
+            speech.shout(
+                    servant,
+                    NpcStringId.S1_I_LL_BE_BACK_DON_T_GET_COMFORTABLE,
+                    kill.player().getName());
+        }
+    }
+
+    private static void goOn(Rooms state, Room room) {
+        final RandomGenerator random = ClockBridge.random();
+        final int[] slain = state.slainWardens[room.floor()];
+        for (int i = 0; i < slain.length; i++) {
+            slain[i] = i == room.number() ? 0 : (slain[i] + 1) * random.nextInt(3);
+        }
+        if (random.nextInt(1_000) > 500) {
+            state.turn++;
+        }
+    }
+
+    /** From 1 on, those of the 6th floor first. */
+    private static int numberOf(Npc servant) {
+        return (servant.getId() - FIRST_SERVANT) + 1;
+    }
+
+    private void drain(Cast cast) {
+        if (cast.skill().getId() != LIFE_DRAIN_OF_A_SERVANT) {
+            return;
+        }
+        final Npc servant = cast.npc();
+        final Player player = cast.target();
+        speech.say(servant, NpcStringId.S1_THANK_YOU_FOR_GIVING_ME_YOUR_LIFE, player.getName());
+        death.wound(player, (int) (player.getCurrentHp() / numberOf(servant)), null);
+        Health.setHp(servant, (servant.getCurrentHp() + 10) - numberOf(servant));
+    }
+
+    private void bringTheAgent(Rooms state, Room room) {
+        if (RaidBossSpawnManager.getInstance().getRaidBossStatusId(DARION) != RaidBossStatus.ALIVE) {
+            return;
+        }
+        state.agentIsThere = true;
+        state.servantMayCome = false;
+        final Npc agent = spawns.spawn(AGENT, room.agent());
+        timers.with(agent).after(AGENT_WAITS, () -> sendTheAgentAway(agent));
+    }
+
+    private void sendTheAgentAway(Npc agent) {
+        final Rooms state = rooms.of(world);
+        state.agentIsThere = false;
+        state.servantMayCome = true;
+        spawns.despawn(agent);
+    }
+
+    private void meetTheAgent(Talk talk) {
+        final Player player = talk.player();
+        if (leadsNoParty(player)) {
+            talk.open("32372-01a.htm");
+        } else {
+            talk.open(roomOf(talk.npc()) == null ? "32372-02.htm" : "32372-01.htm");
+        }
+    }
+
+    private void leadToTheSeventhFloor(Click click) {
+        final Player player = click.player();
+        if (!rooms.of(world).agentIsThere) {
+            return;
+        }
+        if (player.getParty() == null) {
+            movements.teleport(player, SEVENTH_FLOOR);
+        } else if (refusesWhoDoesNotLead(player)) {
+            return;
+        } else {
+            takeAlong(player, click.npc(), TAKEN_ALONG, SEVENTH_FLOOR);
+        }
+        final SeventhFloor floor = seventhFloors.of(world);
+        if (floor.agent == 0) {
+            floor.agent = spawns.spawn(AGENT, PLACE_OF_THE_AGENT).getObjectId();
+        }
+    }
+
+    private void fillTheSeventhFloor() {
+        final SeventhFloor floor = seventhFloors.of(world);
+        floor.slainChallengers = 0;
+        floor.fight = null;
+        final TimerScope turns = timers.with(world);
+        for (Stand stand : MONSTERS_OF_THE_SEVENTH_FLOOR) {
+            turns.inTurn(() -> floor.monsters.add(
+                    spawns.spawn(stand.npcId(), stand.place()).getObjectId()));
+        }
+    }
+
+    /** The handle may belong to something else once its monster is gone. */
+    private static void forEachStanding(SeventhFloor floor, Consumer<Npc> action) {
+        for (int handle : floor.monsters) {
+            if ((World.findObject(handle) instanceof Npc npc)
+                    && KINDS_OF_THE_SEVENTH_FLOOR.contains(npc.getId())
+                    && !npc.isDead()) {
+                action.accept(npc);
             }
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        final int npcId = npc.getId();
-        final int skillId = skill.getId();
-        if ((npcId == AGENT) && (skillId == 5526)) {
-            player.teleToLocation(21935, 243923, 11088, true); // to the roof
-        } else if ((npcId == TEMENIR) && (skillId == 5331)) {
-            if (!npc.isDead()) {
-                Health.giveHp(npc, npc.getMaxHp() * 0.005);
-            }
-        } else if ((npcId >= SERVANT_FIRST) && (npcId <= SERVANT_LAST) && (skillId == 5392)) {
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.S1_THANK_YOU_FOR_GIVING_ME_YOUR_LIFE, player.getName());
-            final int dmg = (int) (player.getCurrentHp() / (npc.getId() - 22404));
-            player.reduceCurrentHp(dmg, null, null);
-            Health.setHp(npc, (npc.getCurrentHp() + 10) - (npc.getId() - 22404));
+    private void bless(Click click) {
+        final Npc agent = click.npc();
+        final Player player = click.player();
+        if (agent.getObjectId() != seventhFloors.of(world).agent) {
+            return;
+        }
+        if (leadsNoParty(player)) {
+            click.open("32372-01a.htm");
+            return;
+        }
+        final List<Player> party = parties.partyOf(player);
+        if (!party.stream().allMatch(member -> isNear(NEAR_THE_AGENT, member, agent))) {
+            click.open("32372-01b.htm");
+            return;
+        }
+        party.forEach(member -> casting.cast(agent, member, BLESSING));
+        leaveAfterTheBlessing(agent);
+    }
+
+    private void leaveAfterTheBlessing(Npc agent) {
+        timers.with(agent).after(UNTIL_THE_AGENT_GOES, () -> {
+            sendToTheEighthFloor(agent, TAKEN_BY_THE_AGENT);
+            seventhFloors.of(world).agent = 0;
+            spawns.despawn(agent);
+        });
+    }
+
+    private void sendToTheEighthFloor(Npc npc, int reach) {
+        final Location place = npc.getLocation();
+        final List<Player> near = new ArrayList<>();
+        neighbours.forEach(npc, reach, Player.class, near::add);
+        Parting.sendAway(
+                near,
+                player -> player.isInsideRadius3D(place, reach),
+                player -> movements.teleportNear(player, EIGHTH_FLOOR));
+    }
+
+    private void blessed(Cast cast) {
+        if (cast.skill().getId() == BLESSING.getSkillId()) {
+            movements.teleportNear(cast.target(), ROOF);
         }
     }
 
-    /** @param coordinates a row for each room, those of the 6th floor first */
-    private static int[] coordinatesOf(int[][] coordinates, int floor, int room) {
-        return coordinates[(floor * SPAWN_ZONE_DEF[floor].length) + room];
-    }
-
-    private int[] getRoomData(Npc npc) {
-        final int[] ret = {-1, -1};
-        if (npc != null) {
-            final Spawn spawn = npc.getSpawn();
-            final int x = spawn.getX();
-            final int y = spawn.getY();
-            final int z = spawn.getZ();
-            for (ZoneType zone : ZoneManager.getInstance().getZones(x, y, z)) {
-                for (int i = 0; i < 2; i++) {
-                    for (int j = 0; j < 4; j++) {
-                        if (SPAWN_ZONE_DEF[i][j] == zone.getId()) {
-                            ret[0] = i; // 0 - 6th floor, 1 - 8th floor
-                            ret[1] = j; // room number: 0 == 1'st and so on
-                            return ret;
-                        }
-                    }
+    private void refuse(Click click) {
+        final Npc agent = click.npc();
+        final SeventhFloor floor = seventhFloors.of(world);
+        if (agent.getObjectId() != floor.agent) {
+            return;
+        }
+        final Player player = click.player();
+        forEachStanding(floor, npc -> {
+            if (CHALLENGERS.contains(npc.getId())) {
+                giveServitors(npc);
+                final Player victim =
+                        player.getParty() == null ? player : player.getParty().getRandomPlayer();
+                if (!victim.isDead()) {
+                    ai.attack(npc, victim, HATE_FOR_A_REFUSAL);
                 }
             }
-        }
-
-        return ret;
+        });
+        floor.agent = 0;
+        spawns.despawn(agent);
+        beginTheFight(floor);
     }
 
-    private void initDeathCounter(int floor) {
-        for (int i = 0; i < 4; i++) {
-            deathCount[floor][i] = getRandom(DEATH_COUNTS[floor]);
+    private void defend(Npc challenger) {
+        giveServitors(challenger);
+        final SeventhFloor floor = seventhFloors.of(world);
+        if (floor.fight != null) {
+            return;
+        }
+        beginTheFight(floor);
+        if (World.findObject(floor.agent) instanceof Npc agent && (agent.getId() == AGENT)) {
+            spawns.despawn(agent);
+        }
+        floor.agent = 0;
+    }
+
+    private void giveServitors(Npc challenger) {
+        if ((challenger instanceof Monster monster) && !monster.hasMinions()) {
+            spawns.spawnMinion(challenger, OCULAR_SERVITOR);
+            spawns.spawnMinion(challenger, OCULAR_SERVITOR);
         }
     }
 
-    private void do7thFloorSpawn() {
-        killedFollowersCount = 0;
-        is7thFloorAttackBegan = false;
-        for (int[] data : SPAWNLIST_7TH_FLOOR) {
-            final Monster monster = addSpawn(data[0], data[1], data[2], data[3], data[4], false, 0, false)
-                    .asMonster();
-            if ((data[0] == TEMENIR) || (data[0] == DRAXIUS) || (data[0] == KIRETCENAH)) {
-                spawnedFollowers.add(monster);
-            } else {
-                spawnedFollowerMinions.add(monster);
-            }
+    private void beginTheFight(SeventhFloor floor) {
+        if (floor.fight == null) {
+            floor.fight = timers.with(world);
+            floor.fight.after(FIGHT_LASTS, () -> endTheFight(floor));
         }
     }
 
-    private void do7thFloorDespawn() {
-        cancelQuestTimers("end_7th_floor_attack");
-        for (Monster monster : spawnedFollowers) {
-            if ((monster != null) && !monster.isDead()) {
-                monster.deleteMe();
-            }
+    private void countTheChallenger(Npc challenger) {
+        final SeventhFloor floor = seventhFloors.of(world);
+        if (floor.monsters.contains(challenger.getObjectId()) && (++floor.slainChallengers == CHALLENGERS.size())) {
+            endTheFight(floor);
         }
+    }
 
-        for (Monster monster : spawnedFollowerMinions) {
-            if ((monster != null) && !monster.isDead()) {
-                monster.deleteMe();
-            }
+    private void recover(Cast cast) {
+        final Npc temenir = cast.npc();
+        if ((cast.skill().getId() == LIFE_DRAIN_OF_TEMENIR) && !temenir.isDead()) {
+            Health.giveHp(temenir, temenir.getMaxHp() * 0.005);
         }
+    }
 
-        spawnedFollowers.clear();
-        spawnedFollowerMinions.clear();
-        startQuestTimer("cube_68_spawn", 60000, null, null);
+    private void endTheFight(SeventhFloor floor) {
+        if (floor.fight != null) {
+            floor.fight.cancelAll();
+        }
+        final TimerScope turns = timers.with(world);
+        forEachStanding(floor, npc -> turns.inTurn(() -> spawns.despawn(npc)));
+        floor.monsters.clear();
+        timers.with(world).after(UNTIL_THE_CUBIC_COMES, this::bringTheCubic);
+    }
+
+    private void bringTheCubic() {
+        final Npc cubic = spawns.spawn(CUBIC, PLACE_OF_THE_AGENT);
+        timers.with(cubic).after(CUBIC_STAYS, () -> {
+            sendToTheEighthFloor(cubic, TAKEN_BY_THE_CUBIC);
+            spawns.despawn(cubic);
+            timers.with(world).after(UNTIL_THE_FLOOR_FILLS, this::fillTheSeventhFloor);
+        });
     }
 }
