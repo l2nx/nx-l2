@@ -32,7 +32,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.script.ScriptState;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen.Maguen;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
