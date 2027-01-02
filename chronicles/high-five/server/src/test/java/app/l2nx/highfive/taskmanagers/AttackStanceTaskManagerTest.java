@@ -16,6 +16,7 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -107,8 +108,28 @@ class AttackStanceTaskManagerTest {
         }
     }
 
+    @Test
+    void getPlayers_shouldBeThoseInAFight(ManualGameClock clock) {
+        final AttackStanceTaskManager manager = WorldLoopExtension.callInPass(AttackStanceTaskManager::new);
+        final Player fighting = fighter(mock(Player.class));
+        final Player resting = fighter(mock(Player.class));
+        WorldLoopExtension.runInPass(() -> {
+            manager.addAttackStanceTask(creature());
+            manager.addAttackStanceTask(resting);
+        });
+        clock.advance(Duration.ofSeconds(10));
+        WorldLoopExtension.runInPass(() -> manager.addAttackStanceTask(fighting));
+        clock.advance(Duration.ofSeconds(6));
+        WorldLoopExtension.runInPass(manager::run);
+
+        assertThat(WorldLoopExtension.callInPass(manager::getPlayers)).containsExactly(fighting);
+    }
+
     private static Creature creature() {
-        final Creature creature = mock(Creature.class);
+        return fighter(mock(Creature.class));
+    }
+
+    private static <T extends Creature> T fighter(T creature) {
         final CreatureAI ai = mock(CreatureAI.class);
         when(creature.getAI()).thenReturn(ai);
         return creature;

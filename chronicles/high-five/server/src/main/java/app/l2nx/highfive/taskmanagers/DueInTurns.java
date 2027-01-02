@@ -12,6 +12,7 @@ import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -48,6 +49,12 @@ final class DueInTurns<T> {
     long timeOf(T entry) {
         WorldPartition.assertOwner();
         return times.getLong(entry);
+    }
+
+    /** Those that have a time now, also one that is due and waits for its turn. */
+    List<T> entries() {
+        WorldPartition.assertOwner();
+        return List.copyOf(times.keySet());
     }
 
     void run() {

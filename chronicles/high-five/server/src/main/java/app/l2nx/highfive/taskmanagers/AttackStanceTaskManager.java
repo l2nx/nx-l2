@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.Cubics;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -101,6 +102,15 @@ public class AttackStanceTaskManager implements Runnable {
         }
 
         return false;
+    }
+
+    /** The players in a fight now. */
+    public List<Player> getPlayers() {
+        WorldPartition.assertOwner();
+        return stances.entries().stream()
+                .filter(Player.class::isInstance)
+                .map(Player.class::cast)
+                .toList();
     }
 
     public static AttackStanceTaskManager getInstance() {
