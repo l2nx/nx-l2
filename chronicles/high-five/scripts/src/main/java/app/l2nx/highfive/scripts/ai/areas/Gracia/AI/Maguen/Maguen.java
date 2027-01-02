@@ -44,6 +44,7 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.SkillSeen;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
@@ -181,26 +182,26 @@ public final class Maguen implements Script {
     private void lookForThePlayer(Npc maguen, Player player, TimerScope steps) {
         if (maguen.calculateDistance3D(player) < NEAR_ITS_PLAYER) {
             steps.cancelAll();
-            steps.after(UNTIL_THE_FIRST_PLASMA, () -> showTheFirst(maguen, player, steps));
+            steps.after(UNTIL_THE_FIRST_PLASMA, () -> showTheFirst(maguen, steps));
         }
     }
 
-    private void showTheFirst(Npc maguen, Player player, TimerScope steps) {
+    private void showTheFirst(Npc maguen, TimerScope steps) {
         movements.stay(maguen);
         show(maguen);
-        steps.after(wait(5000, 300), () -> showTheSecond(maguen, player, steps));
+        steps.after(wait(5000, 300), () -> showTheSecond(maguen, steps));
     }
 
-    private void showTheSecond(Npc maguen, Player player, TimerScope steps) {
+    private void showTheSecond(Npc maguen, TimerScope steps) {
         scenes.changeLook(maguen, SHOWS_NOTHING);
         show(maguen);
-        steps.after(wait(4600, 600), () -> showTheThird(maguen, player, steps));
+        steps.after(wait(4600, 600), () -> showTheThird(maguen, steps));
     }
 
-    private void showTheThird(Npc maguen, Player player, TimerScope steps) {
+    private void showTheThird(Npc maguen, TimerScope steps) {
         scenes.changeLook(maguen, SHOWS_NOTHING);
         show(maguen);
-        steps.after(wait(4200, 900), () -> endTheShow(maguen, player));
+        steps.after(wait(4200, 900), () -> endTheShow(maguen));
     }
 
     private static Duration wait(int leastMillis, int moreMillis) {
@@ -219,26 +220,19 @@ public final class Maguen implements Script {
                 maguen, GestureShown.of(maguen, 1 + ClockBridge.random().nextInt(KINDS_OF_GESTURES)));
     }
 
-    private void endTheShow(Npc maguen, Player player) {
+    private void endTheShow(Npc maguen) {
         visits.of(maguen).shown = null;
         scenes.changeLook(maguen, SHOWS_NOTHING);
         gesture(maguen);
-        planTheEnd(maguen, player, UNTIL_THE_END_OF_THE_SHOW);
+        planTheEnd(maguen, UNTIL_THE_END_OF_THE_SHOW);
     }
 
     /** The first plan stands: the blessing ends as a skill too. */
-    private void planTheEnd(Npc maguen, Player player, Duration wait) {
+    private void planTheEnd(Npc maguen, Duration wait) {
         final TimerScope end = visits.of(maguen).end;
         if (!end.isRunning()) {
-            end.after(wait, () -> end(maguen, player));
+            end.after(wait, () -> death.kill(maguen, null));
         }
-    }
-
-    private void end(Npc maguen, Player player) {
-        if (visits.of(maguen).isForPractice) {
-            takeAll(player);
-        }
-        death.kill(maguen, null);
     }
 
     private void takeAll(Player player) {
@@ -262,14 +256,27 @@ public final class Maguen implements Script {
         }
 
         visit.steps.cancelAll();
+        if (visit.isForPractice) {
+            showTheCatch(maguen, player, visit.shown);
+            return;
+        }
         final int gathered = casting.levelOn(player, visit.shown.skillId);
         if (gathered < MOST_OF_A_PLASMA) {
             casting.cast(maguen, player, visit.shown.skill(gathered + 1));
         } else {
             takeAll(player);
+            planTheEnd(maguen, UNTIL_THE_END_AFTER_A_PLASMA);
         }
     }
 
+    /** As Nemo says, it is no real Maguen: the player sees the catch and gets no plasma. */
+    private void showTheCatch(Npc maguen, Player player, Plasma plasma) {
+        Replication.emit(maguen, SkillAnimationPlayed.of(maguen, player, plasma.skillId, 1, 0));
+        scenes.changeLook(maguen, SHOWS_NOTHING);
+        planTheEnd(maguen, UNTIL_THE_END_AFTER_A_PLASMA);
+    }
+
+    /** Two Maguens may give one plasma each at the same time, so there may be more than makes a blessing. */
     private void weigh(Cast cast) {
         final Npc maguen = cast.npc();
         final Player player = cast.target();
@@ -279,23 +286,27 @@ public final class Maguen implements Script {
         final int levels = gathered.stream()
                 .mapToInt(plasma -> casting.levelOn(player, plasma.skillId))
                 .sum();
-        if (levels != MOST_OF_A_PLASMA) {
-            planTheEnd(maguen, player, UNTIL_THE_END_AFTER_A_PLASMA);
-        } else if (gathered.size() == 1) {
-            final Plasma plasma = gathered.getFirst();
-            tell(player, plasma.enough);
-            take(player, plasma);
-            bless(maguen, player, plasma);
+        final Plasma full = gathered.stream()
+                .filter(plasma -> casting.levelOn(player, plasma.skillId) == MOST_OF_A_PLASMA)
+                .findFirst()
+                .orElse(null);
+        if (full != null) {
+            tell(player, full.enough);
+            take(player, full);
+            bless(maguen, player, full);
         } else if (gathered.size() == Plasma.ALL.size()) {
             tell(player, NpcStringId.THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_AND_ARE_HARMONIZED);
             takeAll(player);
             bless(maguen, player, Plasma.drawn());
         } else {
-            tell(
-                    player,
-                    NpcStringId
-                            .THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_BUT_THEY_ARE_RAMMING_INTO_EACH_OTHER_EXPLODING_AND_DYING);
-            takeAll(player);
+            if (levels >= MOST_OF_A_PLASMA) {
+                tell(
+                        player,
+                        NpcStringId
+                                .THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_BUT_THEY_ARE_RAMMING_INTO_EACH_OTHER_EXPLODING_AND_DYING);
+                takeAll(player);
+            }
+            planTheEnd(maguen, UNTIL_THE_END_AFTER_A_PLASMA);
         }
         scenes.changeLook(maguen, SHOWS_NOTHING);
     }
@@ -306,7 +317,7 @@ public final class Maguen implements Script {
         if (ClockBridge.random().nextInt(10_000) == 0) {
             items.give(player, ClockBridge.random().nextInt(20) == 0 ? ELITE_COLLAR : COLLAR, 1);
         }
-        planTheEnd(maguen, player, UNTIL_THE_END_AFTER_A_BLESSING);
+        planTheEnd(maguen, UNTIL_THE_END_AFTER_A_BLESSING);
     }
 
     private void giveTheCollector(Click click) {

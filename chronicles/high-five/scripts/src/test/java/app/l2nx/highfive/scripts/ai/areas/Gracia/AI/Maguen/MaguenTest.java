@@ -41,6 +41,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
@@ -403,7 +404,7 @@ class MaguenTest {
         }
 
         @Test
-        void machine_shouldGatherNothing_whenThreeAreThereAlready() {
+        void machine_shouldGatherNothing_andTheMaguenDie_whenThreeAreThereAlready() {
             showsAPlasma(0);
             has(3, 0, 0);
 
@@ -411,6 +412,8 @@ class MaguenTest {
 
             isCast(0);
             allPlasmasAreTaken(1);
+            play.pass(A_SECOND);
+            verify(death).kill(maguen, null);
         }
 
         @Test
@@ -433,6 +436,28 @@ class MaguenTest {
             use(player("Marcus", 2), MACHINE);
             use(player, 1);
 
+            isCast(0);
+            verify(casting, never()).end(any(), any());
+        }
+
+        /** Nemo: it is no real Maguen, so nothing is collected. */
+        @ParameterizedTest(name = "beside {0}, {1} and {2}")
+        @CsvSource({"0, 0, 0", "2, 0, 0", "0, 1, 1"})
+        void practice_shouldShowTheCatch_andLeaveThePlasmasOfThePlayerAsTheyAre(
+                int bistakon, int cokrakon, int reptilikon) {
+            when(dice.nextInt(3)).thenReturn(0);
+            show(practise());
+            has(bistakon, cokrakon, reptilikon);
+            clearInvocations(scenes);
+
+            use(player, MACHINE);
+
+            sights.verify(() -> Replication.emit(maguen, SkillAnimationPlayed.of(maguen, player, BISTAKON, 1, 0)));
+            verify(scenes).changeLook(maguen, NOTHING);
+            play.pass(A_SECOND.minus(A_MOMENT));
+            verifyNoInteractions(death);
+            play.pass(A_MOMENT);
+            verify(death).kill(maguen, null);
             isCast(0);
             verify(casting, never()).end(any(), any());
         }
@@ -498,9 +523,11 @@ class MaguenTest {
         @CsvSource({
             "3, 0, 0, 6367, 6343, ENOUGH_MAGUEN_PLASMA_BISTAKON_HAVE_GATHERED",
             "0, 3, 0, 6368, 6365, ENOUGH_MAGUEN_PLASMA_COKRAKON_HAVE_GATHERED",
-            "0, 0, 3, 6369, 6366, ENOUGH_MAGUEN_PLASMA_LEPTILIKON_HAVE_GATHERED"
+            "0, 0, 3, 6369, 6366, ENOUGH_MAGUEN_PLASMA_LEPTILIKON_HAVE_GATHERED",
+            "3, 1, 0, 6367, 6343, ENOUGH_MAGUEN_PLASMA_BISTAKON_HAVE_GATHERED",
+            "0, 1, 3, 6369, 6366, ENOUGH_MAGUEN_PLASMA_LEPTILIKON_HAVE_GATHERED"
         })
-        void threeOfAKind_shouldBecomeItsBlessing(
+        void threeOfAKind_shouldBecomeItsBlessing_besideOthersToo(
                 int bistakon, int cokrakon, int reptilikon, int plasma, int blessing, NpcStringId text) {
             final Npc maguen = weigh(bistakon, cokrakon, reptilikon);
 
@@ -524,9 +551,20 @@ class MaguenTest {
             diesAfter(maguen, Duration.ofSeconds(3));
         }
 
+        /** Two Maguens may give one each at the same time. */
         @ParameterizedTest(name = "{0}, {1} and {2}")
-        @CsvSource({"2, 1, 0", "0, 2, 1", "1, 0, 2"})
-        void threeOfTwoKinds_shouldBurst_andLeaveTheMaguen(int bistakon, int cokrakon, int reptilikon) {
+        @CsvSource({"2, 1, 1", "1, 2, 1", "1, 1, 2"})
+        void oneOfEach_shouldBecomeABlessing_withOneToSpare(int bistakon, int cokrakon, int reptilikon) {
+            final Npc maguen = weigh(bistakon, cokrakon, reptilikon);
+
+            verify(player).tell(line(NpcStringId.THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_AND_ARE_HARMONIZED));
+            allPlasmasAreTaken(1);
+            isBlessed(maguen, BLESSINGS.getFirst(), 1);
+        }
+
+        @ParameterizedTest(name = "{0}, {1} and {2}")
+        @CsvSource({"2, 1, 0", "0, 2, 1", "1, 0, 2", "2, 2, 0", "0, 2, 2"})
+        void threeAndMoreOfTwoKinds_shouldBurst_andTheMaguenDie(int bistakon, int cokrakon, int reptilikon) {
             final Npc maguen = weigh(bistakon, cokrakon, reptilikon);
 
             verify(player)
@@ -537,6 +575,7 @@ class MaguenTest {
             allPlasmasAreTaken(1);
             verify(casting, never()).cast(eq(maguen), any(), any());
             verifyNoInteractions(items);
+            diesAfter(maguen, A_SECOND);
         }
 
         @ParameterizedTest(name = "{0}, {1} and {2}")
@@ -590,19 +629,6 @@ class MaguenTest {
                 verify(items).give(player, itemId, 1);
                 verifyNoMoreInteractions(items);
             }
-        }
-
-        @ParameterizedTest(name = "for practice: {0}")
-        @CsvSource({"true, 1", "false, 0"})
-        void end_shouldTakeThePlasmas_ofWhoHasPractised(boolean practice, int taken) {
-            final Npc maguen = practice ? practise() : meetAWildOne();
-            has(1, 0, 0);
-            finish(maguen);
-
-            play.pass(A_SECOND);
-
-            allPlasmasAreTaken(taken);
-            verify(death).kill(maguen, null);
         }
     }
 
