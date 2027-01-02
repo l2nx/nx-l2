@@ -85,11 +85,11 @@ class EnergyDamageTest {
         "app.l2nx.highfive.entity.actor.instance.Monster, BOW, 1",
         "app.l2nx.highfive.entity.actor.Player, FIST, 1"
     })
-    void bonusOfBlowsAtMonsters_shouldCountOnlyAgainstThem_andForNoBow(
+    void bonusOfSkillsAtMonsters_shouldCountOnlyAgainstThem_andForNoBow(
             Class<? extends Creature> kind, WeaponType type, double expected) {
         when(weapon.getItemType()).thenReturn(type);
 
-        assertThat(timesAsMuch(kind, Stat.PVE_PHYSICAL_DMG, 2)).isCloseTo(expected, within(0.001));
+        assertThat(timesAsMuch(kind, Stat.PVE_PHYS_SKILL_DMG, 2)).isCloseTo(expected, within(0.001));
     }
 
     private double timesAsMuch(Class<? extends Creature> kind, Stat stat, double bonus) {

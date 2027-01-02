@@ -132,7 +132,7 @@ public class EnergyDamage extends DamageEffect {
             }
             damage = attacker.calcStat(Stat.PHYSICAL_SKILL_POWER, damage);
             if (effected.isAttackable() && !shoots) {
-                damage *= attacker.calcStat(Stat.PVE_PHYSICAL_DMG, 1.0);
+                damage *= attacker.calcStat(Stat.PVE_PHYS_SKILL_DMG, 1.0);
             }
 
             critical = (BaseStat.STR.calcBonus(attacker) * criticalChance)

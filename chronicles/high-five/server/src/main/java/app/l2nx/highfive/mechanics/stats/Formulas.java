@@ -78,6 +78,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Global calculations.
@@ -386,6 +387,7 @@ public class Formulas {
         }
 
         if (isPvE) {
+            pvpBonus = attacker.calcStat(Stat.PVE_PHYS_SKILL_DMG, 1, null, null);
             pvpBonus *= ClassBalanceSettings.factorOf(
                     GameSettings.CLASS_BALANCE.get().pve().blow().damage(),
                     attacker.controller().getPlayerClass());
@@ -452,6 +454,7 @@ public class Formulas {
         }
 
         if (isPvE) {
+            pvpBonus = attacker.calcStat(Stat.PVE_PHYS_SKILL_DMG, 1, null, null);
             pvpBonus *= ClassBalanceSettings.factorOf(
                     GameSettings.CLASS_BALANCE.get().pve().physicalSkill().damage(),
                     attacker.controller().getPlayerClass());
@@ -605,32 +608,13 @@ public class Formulas {
 
         damage *= calcAttributeBonus(attacker, target, skill);
         if (target.isAttackable()) {
-            final Weapon weapon = attacker.getActiveWeaponItem();
-            if ((weapon != null)
-                    && ((weapon.getItemType() == WeaponType.BOW) || (weapon.getItemType() == WeaponType.CROSSBOW))) {
-                if (skill != null) {
-                    damage *= attacker.calcStat(Stat.PVE_BOW_SKILL_DMG, 1, null, null);
-                } else {
-                    damage *= attacker.calcStat(Stat.PVE_BOW_DMG, 1, null, null);
-                }
-            } else {
-                damage *= attacker.calcStat(Stat.PVE_PHYSICAL_DMG, 1, null, null);
-
-                if (attacker.isPlayable()) {
-                    if (skill == null) {
-                        damage *= ClassBalanceSettings.factorOf(
-                                GameSettings.CLASS_BALANCE.get().pve().attack().damage(),
-                                attacker.controller().getPlayerClass());
-                    } else {
-                        damage *= ClassBalanceSettings.factorOf(
-                                GameSettings.CLASS_BALANCE
-                                        .get()
-                                        .pve()
-                                        .physicalSkill()
-                                        .damage(),
-                                attacker.controller().getPlayerClass());
-                    }
-                }
+            damage *= attacker.calcStat(bonusAgainstMonsters(attacker, skill), 1, null, null);
+            if (attacker.isPlayable()) {
+                final ClassBalanceSettings.Hits hits =
+                        GameSettings.CLASS_BALANCE.get().pve();
+                damage *= ClassBalanceSettings.factorOf(
+                        (skill == null ? hits.attack() : hits.physicalSkill()).damage(),
+                        attacker.controller().getPlayerClass());
             }
 
             damage *= penaltyOfDamage(
@@ -642,6 +626,16 @@ public class Formulas {
         }
 
         return damage;
+    }
+
+    private static Stat bonusAgainstMonsters(Creature attacker, @Nullable Skill skill) {
+        final Weapon weapon = attacker.getActiveWeaponItem();
+        final boolean shoots = (weapon != null)
+                && ((weapon.getItemType() == WeaponType.BOW) || (weapon.getItemType() == WeaponType.CROSSBOW));
+        if (skill == null) {
+            return shoots ? Stat.PVE_BOW_DMG : Stat.PVE_PHYSICAL_DMG;
+        }
+        return shoots ? Stat.PVE_BOW_SKILL_DMG : Stat.PVE_PHYS_SKILL_DMG;
     }
 
     public static double calcMagicDam(

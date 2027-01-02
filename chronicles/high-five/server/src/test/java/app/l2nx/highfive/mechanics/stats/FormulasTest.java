@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.actor.stat.NpcStat;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.item.Armor;
+import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
@@ -231,32 +232,88 @@ class FormulasTest {
         }
 
         private double damage(Creature attacker, String hit) {
+            return damage(attacker, victim, hit);
+        }
+
+        private static double damage(Creature attacker, Creature target, String hit) {
             final Skill skill = mock(Skill.class);
             when(skill.getPower(any(), any(), anyBoolean(), anyBoolean())).thenReturn(100.0);
+            when(skill.getPower(anyBoolean(), anyBoolean())).thenReturn(100.0);
+            when(skill.getTraitType()).thenReturn(TraitType.NONE);
             when(skill.isMagic()).thenReturn(hit.equals("spell"));
             return switch (hit) {
-                case "blow" -> Formulas.calcPhysDam(attacker, victim, null, (byte) 0, false, false);
-                case "skill" -> Formulas.calcPhysDam(attacker, victim, skill, (byte) 0, false, false);
-                default -> Formulas.calcMagicDam(attacker, victim, skill, (byte) 0, false, false, false);
+                case "blow" -> Formulas.calcPhysDam(attacker, target, null, (byte) 0, false, false);
+                case "skill" -> Formulas.calcPhysDam(attacker, target, skill, (byte) 0, false, false);
+                case "deadly blow" -> Formulas.calcBlowDamage(attacker, target, skill, (byte) 0, false);
+                case "backstab" -> Formulas.calcBackstabDamage(attacker, target, skill, (byte) 0, false);
+                default -> Formulas.calcMagicDam(attacker, target, skill, (byte) 0, false, false, false);
             };
         }
 
         @Test
         void backstab_shouldBeOneOfTheSkills_againstMonstersToo() {
-            final Attackable monster = creature(Attackable.class);
-            when(monster.isAttackable()).thenReturn(true);
-            when(monster.getPDef(any())).thenReturn(100.0);
+            final Attackable monster = monster();
             final Creature attacker = attacker(true);
-            final Skill backstab = mock(Skill.class);
-            when(backstab.getPower(anyBoolean(), anyBoolean())).thenReturn(100.0);
-            when(backstab.getTraitType()).thenReturn(TraitType.NONE);
-            final double usual = Formulas.calcBackstabDamage(attacker, monster, backstab, (byte) 0, false);
+            final double usual = damage(attacker, monster, "backstab");
 
             try (ChangedSetting<?> _ =
                     ChangedSetting.of(GameSettings.CLASS_BALANCE, "pve.physical-skill.damage.duelist=2")) {
-                assertThat(Formulas.calcBackstabDamage(attacker, monster, backstab, (byte) 0, false))
-                        .isCloseTo(2 * usual, within(0.001));
+                assertThat(damage(attacker, monster, "backstab")).isCloseTo(2 * usual, within(0.001));
             }
+        }
+
+        @ParameterizedTest(name = "a {1} with a {0}: {2}")
+        @CsvSource({
+            "SWORD, blow, pve.attack",
+            "SWORD, skill, pve.physical-skill",
+            "BOW, blow, pve.attack",
+            "BOW, skill, pve.physical-skill"
+        })
+        void damageAtAMonster_shouldFollowTheClass_withEveryWeapon(WeaponType type, String hit, String setting) {
+            final Attackable monster = monster();
+            final Creature attacker = armed(type);
+            final double usual = damage(attacker, monster, hit);
+
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.CLASS_BALANCE, setting + ".damage.duelist=2")) {
+                assertThat(damage(attacker, monster, hit)).isCloseTo(2 * usual, within(0.001));
+            }
+        }
+
+        @ParameterizedTest(name = "a {1} with a {0}: {3} times as much by {2}")
+        @CsvSource({
+            "SWORD, blow, PVE_PHYSICAL_DMG, 2",
+            "SWORD, skill, PVE_PHYSICAL_DMG, 1",
+            "SWORD, skill, PVE_PHYS_SKILL_DMG, 2",
+            "SWORD, blow, PVE_PHYS_SKILL_DMG, 1",
+            "DAGGER, deadly blow, PVE_PHYS_SKILL_DMG, 2",
+            "DAGGER, backstab, PVE_PHYS_SKILL_DMG, 2",
+            "BOW, skill, PVE_PHYS_SKILL_DMG, 1",
+            "BOW, skill, PVE_BOW_SKILL_DMG, 2"
+        })
+        void damageAtAMonster_shouldGrowByTheBonusOfItsKind(WeaponType type, String hit, Stat bonus, int times) {
+            final Attackable monster = monster();
+            final Creature attacker = armed(type);
+            final double usual = damage(attacker, monster, hit);
+
+            when(attacker.calcStat(eq(bonus), anyDouble(), any(), any()))
+                    .thenAnswer(call -> call.<Double>getArgument(1) * 2);
+
+            assertThat(damage(attacker, monster, hit)).isCloseTo(times * usual, within(0.001));
+        }
+
+        private static Creature armed(WeaponType type) {
+            final Creature attacker = attacker(true);
+            final Weapon weapon = mock(Weapon.class);
+            when(weapon.getItemType()).thenReturn(type);
+            when(attacker.getActiveWeaponItem()).thenReturn(weapon);
+            return attacker;
+        }
+
+        private static Attackable monster() {
+            final Attackable monster = creature(Attackable.class);
+            when(monster.isAttackable()).thenReturn(true);
+            when(monster.getPDef(any())).thenReturn(100.0);
+            return monster;
         }
 
         @ParameterizedTest(name = "a {1}, from a player: {0}, only by {2}")
