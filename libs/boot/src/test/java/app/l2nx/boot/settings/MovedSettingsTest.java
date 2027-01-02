@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -67,6 +68,17 @@ class MovedSettingsTest {
                 .singleElement()
                 .asList()
                 .containsExactlyElementsOf(expected.isEmpty() ? List.of() : List.of(expected));
+    }
+
+    @Test
+    void check_shouldNameTheFile_whenItsTextIsOfAnotherEncoding() throws IOException {
+        Files.write(
+                folder.resolve("Trial.ini"),
+                "# \u043F\u043E\u0440\u0442\nPort = 8888\n".getBytes(Charset.forName("windows-1251")));
+
+        final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
+
+        assertThat(actual.getFiles().values()).singleElement().asList().containsExactly("l2nx.trial.port: 8888");
     }
 
     @Test

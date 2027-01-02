@@ -6,6 +6,7 @@ package app.l2nx.boot.settings;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -111,7 +112,8 @@ public final class MovedSettings {
 
     private static Properties read(Path file) {
         final Properties old = new Properties();
-        try (Reader reader = Files.newBufferedReader(file)) {
+        // Of any encoding: the keys are ASCII, and a comment of the owner is not worth a refusal without the reason.
+        try (Reader reader = new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8)) {
             old.load(reader);
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read " + file, e);

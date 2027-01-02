@@ -31,7 +31,7 @@ All are off in the shipped files. "Later" is the second step (§7).
 **Players on a server with the shipped files:** nothing. Where the custom Community Board is on, its menu loses the button "Delevel", whose
 pages led to nothing.
 
-**Game masters:** the NPCs 500, 501, 502, 1002000 and 1003000 no longer exist, so `//spawn` does not find them. With the functions
+**Game masters:** the NPCs 500, 501, 502, 70001, 1002000 and 1003000 no longer exist, so `//spawn` does not find them. With the functions
 off, 1002000 and 1003000 only showed a page and the guards 501 and 502 fought like any guard. The faction manager 500 did not ask for the
 switch: who chose a side there was given a colour and a title and was sent to the place of the side.
 

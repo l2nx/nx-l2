@@ -14,13 +14,13 @@ public class MovedFileFailureAnalyzer extends AbstractFailureAnalyzer<MovedFileE
 
     @Override
     protected FailureAnalysis analyze(Throwable rootFailure, MovedFileException cause) {
-        final StringBuilder description = new StringBuilder("Settings have moved to config/application.yaml.");
+        final StringBuilder description = new StringBuilder("These files of settings are not read any more.");
         cause.getFiles()
                 .forEach((file, changes) ->
                         description.append(LINE).append(LINE).append(file).append(textOf(changes)));
         return new FailureAnalysis(
                 description.toString(),
-                "Write the values listed into config/application.yaml, then delete these files.",
+                "Write the values that have a new name into config/application.yaml; a function that is gone has none. Then delete these files.",
                 cause);
     }
 

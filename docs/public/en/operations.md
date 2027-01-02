@@ -286,7 +286,11 @@ each schema creates for itself.
 **Upgrading the servers.** Before 1.0 each server has one baseline schema that is edited in place, so moving between
 pre-1.0 versions means creating the database anew; the release notes say when. A Liquibase checksum error at start
 means exactly this. From 1.0 on, changes arrive as new migrations that run at start and only move forward: back up the
-database before you upgrade, a downgrade is not supported.
+database before you upgrade, a downgrade is not supported. Upgrade the login server and its game servers together: the
+link between them knows one release only.
+
+The change of a password in the game is gone. If `.changepassword` was switched on for your players, tell them before the
+upgrade: what they type after it is an ordinary line of the chat now.
 
 **Upgrading PostgreSQL or its ICU library.** A new ICU version can order collated values differently, and a unique
 index built under the old order may then be wrong. After such an upgrade, run for each schema, as a user that owns it:
@@ -697,7 +701,7 @@ cancels the whole reload: the old data stays, and the game master is told the fi
 the details.
 
 **A restart is needed** for everything else, above all items, skills, NPCs, spawns, zones, doors and scripts. Of the
-settings, a restart is needed for `DatapackRoot`, `config/ipconfig.xml`, `config/hexid.txt` and whatever the server uses
+settings, a restart is needed for `l2nx.game.datapack.folder`, `config/ipconfig.xml`, `config/hexid.txt` and whatever the server uses
 only as it starts, such as its port.
 
 **A mistake in an XML file stops the start**, under `data` and `config` alike, your own files in the `custom` folders
