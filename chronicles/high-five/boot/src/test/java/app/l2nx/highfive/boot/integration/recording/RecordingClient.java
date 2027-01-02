@@ -18,6 +18,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.quest.view.QuestLogShown;
+import app.l2nx.highfive.quest.view.QuestMarked;
 import app.l2nx.network.channel.outbound.OutboundQueue;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
@@ -27,11 +29,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
-/** A client without a network: it keeps the pages, messages and sounds it gets and drops everything else. */
+/** A client without a network: it keeps the pages, messages, sounds and what it is told of the quest log, and drops everything else. */
 final class RecordingClient extends GameClient {
     private final List<HtmlDialogShown> pages = new ArrayList<>();
     private final SortedMap<String, Integer> messages = new TreeMap<>();
+    private final List<String> questLog = new ArrayList<>();
     private final ClientPort port = new ClientPort() {
         @Override
         public void emit(ViewEvent event) {
@@ -40,6 +44,8 @@ final class RecordingClient extends GameClient {
                 case MessageShown message -> messages.merge(message.key() + " " + message.params(), 1, Integer::sum);
                 case SoundPlayed sound -> messages.merge("sound " + sound.file(), 1, Integer::sum);
                 case NpcSpoke speech -> messages.merge("says " + textOf(speech.line()), 1, Integer::sum);
+                case QuestLogShown log -> questLog.add(textOf(log));
+                case QuestMarked mark -> questLog.add("quest mark " + mark.questId() + " step " + mark.step());
                 default -> {}
             }
         }
@@ -61,6 +67,13 @@ final class RecordingClient extends GameClient {
             case NpcLine.Text text -> text.text();
             case NpcLine.Localized localized -> localized.string().name() + " " + localized.parameters();
         };
+    }
+
+    private static String textOf(QuestLogShown log) {
+        return "quest log "
+                + log.quests().stream()
+                        .map(quest -> quest.questId() + " step " + quest.step() + " mask " + quest.stepsDoneMask())
+                        .collect(Collectors.joining(", ", "[", "]"));
     }
 
     static GameConnection withoutNetwork() {
@@ -92,6 +105,13 @@ final class RecordingClient extends GameClient {
     SortedMap<String, Integer> takeMessages() {
         final SortedMap<String, Integer> told = new TreeMap<>(messages);
         messages.clear();
+        return told;
+    }
+
+    /** The lists and marks of the quest log in the order they came. */
+    List<String> takeQuestLog() {
+        final List<String> told = List.copyOf(questLog);
+        questLog.clear();
         return told;
     }
 }

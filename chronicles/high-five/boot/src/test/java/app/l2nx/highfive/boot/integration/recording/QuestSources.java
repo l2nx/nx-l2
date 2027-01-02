@@ -31,6 +31,7 @@ import lombok.Builder;
 /**
  * What the source of a quest names. A value the script only computes is not found.
  *
+ * @param steps every step there can be, when the script hands one on or computes it
  * @param others the quests it asks about
  * @param events the links and timers of an old script; a rewritten one registers its links
  * @param party {@code null} when it never looks at a party
@@ -78,6 +79,8 @@ record QuestSources(
     // Of a rewritten script: constants, several in one call.
     private static final Pattern REGISTERED_STEPS =
             Pattern.compile("\\b(?:atStep|isAtStep|advanceTo)\\(\\s*([^()]+)\\)");
+    // More do not fit the quest list of the client.
+    private static final int LAST_STEP = 31;
     private static final List<Pattern> MEMO_STATES = List.of(
             Pattern.compile("\\b(?:setMemoState|isMemoState)\\(\\s*(\\d+)\\s*\\)"),
             Pattern.compile("\\bgetMemoState\\(\\)\\s*[=!<>]=?\\s*(\\d+)"));
@@ -174,13 +177,13 @@ record QuestSources(
     private static Stream<String> textsOf(Quest quest, Path sources) {
         if (isRewritten(quest)) {
             final Path quests = sources.resolve(QUESTS);
-            final Path own = quests.resolve(quest.getName()).resolve(quest.getName() + ".java");
+            final List<String> own = textsIn(quests.resolve(quest.getName()));
             return Stream.concat(
-                            Stream.of(own),
-                            matches(SHARED_PART, text(own))
-                                    .distinct()
-                                    .map(part -> quests.resolve(part.replace('.', '/') + ".java")))
-                    .map(QuestSources::text);
+                    own.stream(),
+                    own.stream()
+                            .flatMap(text -> matches(SHARED_PART, text))
+                            .distinct()
+                            .map(part -> text(quests.resolve(part.replace('.', '/') + ".java"))));
         }
         return Stream.<Class<?>>iterate(quest.getClass(), type -> type != Quest.class, Class::getSuperclass)
                 .map(type -> sources.resolve(type.getName().replace('.', '/') + ".java"))
@@ -189,10 +192,9 @@ record QuestSources(
     }
 
     private void add(String source) {
-        // More than 31 steps do not fit the quest list of the client.
         Stream.of(numbers(STEPS, source), casesOf(SWITCH_OF_STEPS, source), registeredSteps(source))
                 .flatMap(steps -> steps)
-                .filter(step -> (step > 0) && (step < 32))
+                .filter(step -> (step > 0) && (step <= LAST_STEP))
                 .forEach(steps::add);
         Stream.concat(numbers(MEMO_STATES, source), casesOf(SWITCH_OF_MEMO_STATES, source))
                 .forEach(memoStates::add);
@@ -250,11 +252,10 @@ record QuestSources(
                 .map(String::trim)
                 .flatMap(step -> {
                     final List<Integer> numbers = numbersOf(step, source).toList();
-                    // The plan would leave out the step, and nobody would see it.
-                    if (numbers.isEmpty()) {
-                        throw new IllegalStateException("the step " + step + " is no constant of the script");
-                    }
-                    return numbers.stream();
+                    // One that is handed on or computed: the plan would leave it out, and nobody would see it.
+                    return numbers.isEmpty()
+                            ? IntStream.rangeClosed(1, LAST_STEP).boxed()
+                            : numbers.stream();
                 });
     }
 
@@ -332,6 +333,18 @@ record QuestSources(
 
     private static Stream<String> matches(Pattern pattern, String source) {
         return pattern.matcher(source).results().map(match -> match.group(1));
+    }
+
+    /** A quest may keep a part of its script beside it. */
+    private static List<String> textsIn(Path folder) {
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.filter(file -> file.toString().endsWith(".java"))
+                    .sorted()
+                    .map(QuestSources::text)
+                    .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static String text(Path file) {

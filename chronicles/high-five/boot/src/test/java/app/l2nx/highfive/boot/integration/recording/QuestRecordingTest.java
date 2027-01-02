@@ -11,6 +11,7 @@ import app.l2nx.boot.integration.BootSmokeTest;
 import app.l2nx.highfive.boot.integration.recording.QuestRecorder.QuestRecord;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Scripts;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
@@ -41,7 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * A tool, not a check: {@code ./gradlew :chronicles:high-five:boot:recordQuests} writes the quest answers to
  * {@code build/quest-records}. {@code -Pquest.names=<regex>} picks quests, {@code -Pquest.plans=<folder>} replays
- * the cases of an older run.
+ * the cases of an older run. {@code quests.txt} lists every quest of the server, whichever were picked.
  */
 @Tag("quest-record")
 @SpringBootTest(
@@ -55,6 +56,7 @@ import tools.jackson.databind.json.JsonMapper;
 class QuestRecordingTest extends BootSmokeTest {
     private static final Path RECORDS = Path.of(System.getProperty("quest.records", "quest-records"));
     private static final String SUMMARY = "summary.txt";
+    private static final String QUEST_LIST = "quests.txt";
     private static final String PLAN = ".json";
     private static final String QUESTS = System.getProperty("quest.names", ".*");
     // The plans of an older run, to play the same cases again.
@@ -71,6 +73,9 @@ class QuestRecordingTest extends BootSmokeTest {
     Scripts scripts;
 
     @Autowired
+    Quests registry;
+
+    @Autowired
     MeterRegistry meters;
 
     @Test
@@ -85,9 +90,14 @@ class QuestRecordingTest extends BootSmokeTest {
         long cases = 0;
         long events = 0;
         long eventsNotReached = 0;
-        final List<Quest> quests = onWorldLoop(recorder::start).stream()
-                .filter(quest -> quest.getName().matches(QUESTS))
-                .toList();
+        final List<Quest> known = onWorldLoop(recorder::start);
+        Files.write(
+                RECORDS.resolve(QUEST_LIST),
+                onWorldLoop(() -> known.stream()
+                        .map(quest -> QuestRecorder.describe(quest, registry))
+                        .toList()));
+        final List<Quest> quests =
+                known.stream().filter(quest -> quest.getName().matches(QUESTS)).toList();
         for (Quest quest : quests) {
             final String name = quest.getName();
             final QuestPlan plan;

@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -21,6 +22,7 @@ import java.util.Objects;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.Builder;
 
@@ -118,16 +120,23 @@ record QuestPlan(
                 .build();
     }
 
-    /** What a rewritten script reacts to at the NPCs, besides the talks. */
+    /** What a rewritten script reacts to at the NPCs, besides the talks, and the items it answers. */
     private static List<AbstractEventListener> listenersOf(String script) {
-        return NpcData.getInstance().getTemplates(_ -> true).stream()
-                .flatMap(template -> PLAYED.stream().flatMap(type -> template.getListeners(type).stream()))
+        final ItemData items = ItemData.getInstance();
+        return Stream.concat(
+                        NpcData.getInstance().getTemplates(_ -> true).stream()
+                                .flatMap(template ->
+                                        PLAYED.stream().flatMap(type -> template.getListeners(type).stream())),
+                        IntStream.range(0, items.getArraySize())
+                                .mapToObj(items::getTemplate)
+                                .filter(Objects::nonNull)
+                                .flatMap(item -> item.getListeners(EventType.ON_ITEM_TALK).stream()))
                 .filter(listener -> (listener.getOwner() instanceof Script owner)
                         && owner.name().equals(script))
                 .toList();
     }
 
-    private static SortedSet<Integer> npcIds(List<AbstractEventListener> listeners, EventType type) {
+    static SortedSet<Integer> npcIds(List<AbstractEventListener> listeners, EventType type) {
         return listeners.stream()
                 .filter(listener -> listener.getType() == type)
                 .map(listener -> listener.getContainer() instanceof NpcTemplate template ? template.getId() : null)

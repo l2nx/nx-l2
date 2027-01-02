@@ -137,6 +137,7 @@ final class QuestCharacter {
             state.setState(point.state());
         }
         client.takePages();
+        client.takeQuestLog();
     }
 
     /** Led by the player, without a point of reputation, and in no table of clans. */

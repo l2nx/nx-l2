@@ -31,6 +31,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.Containers;
+import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
@@ -40,11 +41,13 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestOfTheLog;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -56,6 +59,8 @@ import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.LastSkill;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -63,6 +68,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -155,6 +161,24 @@ final class QuestRecorder {
         questNames.addAll(scripts.getScripts().keySet());
         quests.forEach(quest -> questNames.add(quest.getName()));
         return quests;
+    }
+
+    /** What the server knows of a quest before anybody has begun it. */
+    static String describe(Quest quest, Quests quests) {
+        final int[] items = quest.getRegisteredItemIds();
+        final Collection<?> daily = (Collection<?>) ReflectionTestUtils.getField(quests, "daily");
+        return String.join(
+                " | ",
+                quest.getId() + " " + quest.getName(),
+                "title " + quest.getNpcStringId(),
+                daily.contains(quest.getName()) ? "daily" : "not daily",
+                quest instanceof QuestOfTheLog ? "not abandonable" : "abandonable",
+                "items "
+                        + (items == null
+                                ? List.of()
+                                : Arrays.stream(items).sorted().boxed().toList()),
+                "begins at " + QuestPlan.npcIds(quest.getListeners(), EventType.ON_NPC_QUEST_START),
+                "talks at " + QuestPlan.npcIds(quest.getListeners(), EventType.ON_NPC_TALK));
     }
 
     QuestPlan plan(Quest quest) {
@@ -483,6 +507,7 @@ final class QuestRecorder {
         final Player player = character.getPlayer();
         character.getClient().takePages();
         character.getClient().takeMessages();
+        character.getClient().takeQuestLog();
         final SortedMap<Integer, Long> items = character.items();
         final long exp = player.getExp();
         final long sp = player.getSp();
@@ -496,10 +521,12 @@ final class QuestRecorder {
         final String progressBefore = progressOf(character.point(quest));
         Casts.forgetTheLastSkill(npc);
         final List<HtmlDialogShown> shown = new ArrayList<>();
+        final List<String> questLog = new ArrayList<>();
         String exception = null;
         try {
             run(quest, last.move(), player, npc);
             shown.addAll(character.getClient().takePages());
+            questLog.addAll(character.getClient().takeQuestLog());
             if ((last.move().kind() == Kind.KILL) && start.startsWith("reached")) {
                 hunt(recording, last.move(), character, npc);
             }
@@ -511,9 +538,11 @@ final class QuestRecorder {
         final boolean drew = random.drew;
 
         shown.addAll(character.getClient().takePages());
+        questLog.addAll(character.getClient().takeQuestLog());
         final List<String> parts = new ArrayList<>();
         shown.forEach(page -> parts.add("page " + recording.pages().nameOf(page)));
         character.getClient().takeMessages().forEach((message, times) -> parts.add("told " + message + " x" + times));
+        parts.addAll(questLog);
         addItems(parts, items, character.items());
         addChange(parts, "exp", player.getExp() - exp);
         addChange(parts, "sp", player.getSp() - sp);
@@ -715,8 +744,10 @@ final class QuestRecorder {
         }
     }
 
+    /** Without the number of the line: it moves with every change of the file, and the answer is the same. */
     private static String textOf(Throwable thrown) {
-        final String text = thrown.getClass().getName() + " at " + thrown.getStackTrace()[0];
+        final StackTraceElement place = thrown.getStackTrace()[0];
+        final String text = thrown.getClass().getName() + " at " + place.getClassName() + "." + place.getMethodName();
         final Throwable cause = thrown.getCause();
         return cause == null ? text : text + ", caused by " + cause.getMessage() + ": " + textOf(cause);
     }
@@ -746,7 +777,7 @@ final class QuestRecorder {
     }
 
     /** What cases put into the world. Most put nothing, which the count tells without a walk through the world. */
-    private List<WorldObject> arrived(Set<Integer> world) {
+    private List<WorldObject> arrived(IntSet world) {
         if (World.getVisibleObjectsCount() == world.size()) {
             return List.of();
         }
@@ -755,10 +786,11 @@ final class QuestRecorder {
                 .toList();
     }
 
-    private static Set<Integer> handlesOfTheWorld() {
+    // Without boxes: most of the time of a quest that spawns goes into asking it.
+    private static IntSet handlesOfTheWorld() {
         return World.getVisibleObjects().stream()
-                .map(WorldObject::getObjectId)
-                .collect(Collectors.toCollection(HashSet::new));
+                .mapToInt(WorldObject::getObjectId)
+                .collect(IntOpenHashSet::new, IntSet::add, IntSet::addAll);
     }
 
     private static SortedMap<Integer, Integer> npcsOf(List<WorldObject> objects) {
@@ -886,6 +918,7 @@ final class QuestRecorder {
             this.member = member;
             member.getClient().takePages();
             member.getClient().takeMessages();
+            member.getClient().takeQuestLog();
             items = member.items();
             exp = member.getPlayer().getExp();
             sp = member.getPlayer().getSp();
@@ -897,6 +930,7 @@ final class QuestRecorder {
             final List<String> gained = new ArrayList<>();
             member.getClient().takePages().forEach(page -> gained.add("page " + pages.nameOf(page)));
             member.getClient().takeMessages().forEach((message, times) -> gained.add("told " + message + " x" + times));
+            gained.addAll(member.getClient().takeQuestLog());
             addItems(gained, items, member.items());
             addChange(gained, "exp", member.getPlayer().getExp() - exp);
             addChange(gained, "sp", member.getPlayer().getSp() - sp);
@@ -931,7 +965,7 @@ final class QuestRecorder {
     private record Recording(
             Quest quest,
             QuestPages pages,
-            Set<Integer> world,
+            IntSet world,
             SortedSet<String> lines,
             Set<String> followed,
             SortedSet<String> notes,

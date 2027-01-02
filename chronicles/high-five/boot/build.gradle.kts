@@ -123,7 +123,7 @@ tasks.register<Test>("recordQuests") {
     classpath = sourceSets.test.get().runtimeClasspath + questRecordFixtures
     useJUnitPlatform { includeTags(questRecordTag) }
     systemProperty("quest.sources", layout.projectDirectory.dir("../scripts/src/main/java").asFile.absolutePath)
-    // The record names the line of an exception; without this the JVM leaves the trace out of one thrown often.
+    // The record names the place of an exception; without this the JVM leaves the trace out of one thrown often.
     jvmArgs("-XX:-OmitStackTraceInFastThrow")
     listOf("quest.names", "quest.plans").forEach { key ->
         providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
