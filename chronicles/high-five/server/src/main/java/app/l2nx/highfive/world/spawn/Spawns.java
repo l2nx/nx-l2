@@ -25,7 +25,6 @@ package app.l2nx.highfive.world.spawn;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -102,12 +101,6 @@ public class Spawns {
         if (npc == null) {
             throw new IllegalStateException(
                     "The NPC " + npcId + " cannot appear at " + place + " in the reflection " + reflection);
-        }
-
-        // The random spawns of monsters move it; a script means the place it names.
-        if (RandomSpawnsConfig.ENABLE_RANDOM_MONSTER_SPAWNS && !near && npc.isMonster()) {
-            npc.getSpawn().setXYZ(x, y, place.getZ());
-            npc.setXYZ(x, y, place.getZ());
         }
 
         // Without it the players around may not see the NPC.

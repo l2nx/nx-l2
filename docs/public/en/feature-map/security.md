@@ -194,19 +194,18 @@ Sub-features: walker-bot protection config.
 | Chronicle | Present | Builds (evidence)                                 | Difference |
 | --------- | ------- | ------------------------------------------------- | ---------- |
 | Interlude | differs | mobius-il (custom), l2jfrozen (`AntiBot`), hellas | —          |
-| High Five | differs | nx-l2 (custom), eternity, sunrise, lineage2ts     | baseline   |
+| High Five | differs | eternity, sunrise, lineage2ts                     | baseline   |
 | Essence   | differs | mobius-ess (custom)                               | —          |
 
 `differs` = Mobius custom, off by default (`L2WalkerProtection = False`).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/WalkerBotProtectionConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/WalkerBotProtection.ini`
 - `mobius-il:dist/game/config/Custom/WalkerBotProtection.ini`
 
 Packets: none dedicated.
 
-Notes: Mobius ships only the walker-protection switch; richer anti-bot mods exist as separate files in L2jFrozen (`AntiBot.properties`), Eternity and Sunrise.
+Notes: Mobius ships only the walker-protection switch; richer anti-bot mods exist as separate files in L2jFrozen (`AntiBot.properties`), Eternity and Sunrise. nx-l2 dropped the switch.
 
 ### security.packet-guard — Protocol protection
 

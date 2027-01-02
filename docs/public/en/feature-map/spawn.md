@@ -142,12 +142,12 @@ Sub-features: per-NPC random point list · config toggle.
 | Chronicle | Present | Builds (evidence)                                                                                                             | Difference                                       |
 | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | Interlude | differs | mobius-il (custom backport); aCis (`RandomSpawnMaker`, other mechanism); not in L2jFrozen                                     | Mobius config vs aCis spawn maker                |
-| High Five | yes     | nx-l2 (`RandomSpawns.ini`, script `ai/others/RandomSpawn`), l2j-server (`RandomSpawn`), eternity (`ai/modifiers/RandomSpawn`) | baseline                                         |
+| High Five | yes     | nx-l2 (script `ai/others/RandomSpawn`), l2j-server (`RandomSpawn`), eternity (`ai/modifiers/RandomSpawn`)                     | baseline                                         |
 | Essence   | yes     | mobius-ess (`RandomSpawnsConfig`)                                                                                             | config only (no script; logic read from `Spawn`) |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/RandomSpawnsConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/spawns/Spawn.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/RandomSpawn/RandomSpawn.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/RandomSpawns.ini`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/RandomSpawn/RandomSpawn.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/RandomSpawnsConfig.java`, `mobius-il:dist/game/config/Custom/RandomSpawns.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/RandomSpawnsConfig.java`, `mobius-ess:dist/game/config/Custom/RandomSpawns.ini`
 
@@ -159,7 +159,7 @@ Packets
 | High Five | —               | `NpcInfo` `0C`  |
 | Essence   | —               | `NpcInfo` `0C`  |
 
-Notes: forum builds implement the same idea as scripts.
+Notes: forum builds implement the same idea as scripts. nx-l2 dropped the config toggle, the script stays.
 
 ### spawn.champions — Champion monsters
 

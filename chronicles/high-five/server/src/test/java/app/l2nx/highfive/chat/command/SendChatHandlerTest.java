@@ -188,17 +188,16 @@ class SendChatHandlerTest {
         @Test
         void handle_shouldRunADotCommandWithItsTextAsTyped_evenWhenThePlayerIsChatBanned() {
             when(player.isChatBanned()).thenReturn(true);
-            final IVoicedCommandHandler changePassword = mock(IVoicedCommandHandler.class);
+            final IVoicedCommandHandler lang = mock(IVoicedCommandHandler.class);
             final VoicedCommandHandler commands = mock(VoicedCommandHandler.class);
-            when(commands.getHandler("changepassword")).thenReturn(changePassword);
+            when(commands.getHandler("lang")).thenReturn(lang);
 
             try (MockedStatic<VoicedCommandHandler> registry = mockStatic(VoicedCommandHandler.class)) {
                 registry.when(VoicedCommandHandler::getInstance).thenReturn(commands);
-                WorldLoopExtension.runInPass(
-                        () -> handler.handle(player, line(ChatType.GENERAL, ".changepassword old  new")));
+                WorldLoopExtension.runInPass(() -> handler.handle(player, line(ChatType.GENERAL, ".lang ru  en")));
             }
 
-            verify(changePassword).onCommand("changepassword", player, "old  new");
+            verify(lang).onCommand("lang", player, "ru  en");
             verifyNoInteractions(channels);
         }
 

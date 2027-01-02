@@ -40,7 +40,6 @@ import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.AccountSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.StartingTitleConfig;
 import app.l2nx.highfive.data.xml.InitialEquipmentData;
 import app.l2nx.highfive.data.xml.InitialShortcutData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
@@ -228,8 +227,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
             newChar.setXYZInvisible(createLoc.getX(), createLoc.getY(), createLoc.getZ());
         }
 
-        newChar.setTitle(
-                StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE ? StartingTitleConfig.CUSTOM_STARTING_TITLE : null);
+        newChar.setTitle(null);
 
         if (beginning.level() > 1) {
             newChar.getStat().addLevel((byte) (beginning.level() - 1));

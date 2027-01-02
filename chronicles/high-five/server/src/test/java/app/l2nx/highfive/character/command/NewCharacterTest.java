@@ -33,7 +33,6 @@ import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.StartingTitleConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.InitialEquipmentData;
 import app.l2nx.highfive.data.xml.InitialShortcutData;
@@ -160,7 +159,6 @@ class NewCharacterTest {
         statics.forEach(MockedStatic::close);
         items.close();
         maxAdena.close();
-        StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE = false;
     }
 
     @Nested
@@ -207,8 +205,6 @@ class NewCharacterTest {
         @Test
         void handle_shouldFollowTheSettingsOfTheServer() {
             firstPlace = new CharacterCreationSettings.Place(true, 1, 2, 3);
-            StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE = true;
-            StartingTitleConfig.CUSTOM_STARTING_TITLE = "Recruit";
             firstAdena = 0;
             firstLevel = 20;
             firstSp = 7;
@@ -216,7 +212,6 @@ class NewCharacterTest {
             create();
 
             verify(created).setXYZInvisible(1, 2, 3);
-            verify(created).setTitle("Recruit");
             verify(stat).addLevel((byte) 19);
             verify(stat).addSp(7);
             assertThat(count(Inventory.ADENA_ID)).isZero();

@@ -33,7 +33,6 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.chat.WordFilter;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
@@ -65,43 +64,6 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
     // Cap for GMs, who skip the client limits; each line is copied once per receiver.
     private static final int MAX_GM_TEXT = 2048;
     private static final char ITEM_LINK = 8;
-
-    private static final Set<String> WALKER_COMMANDS = Set.of(
-            "USESKILL",
-            "USEITEM",
-            "BUYITEM",
-            "SELLITEM",
-            "SAVEITEM",
-            "LOADITEM",
-            "MSG",
-            "DELAY",
-            "LABEL",
-            "JMP",
-            "CALL",
-            "RETURN",
-            "MOVETO",
-            "NPCSEL",
-            "NPCDLG",
-            "DLGSEL",
-            "CHARSTATUS",
-            "POSOUTRANGE",
-            "POSINRANGE",
-            "GOHOME",
-            "SAY",
-            "EXIT",
-            "PAUSE",
-            "STRINDLG",
-            "STRNOTINDLG",
-            "CHANGEWAITTYPE",
-            "FORCEATTACK",
-            "ISMEMBER",
-            "REQUESTJOINPARTY",
-            "REQUESTOUTPARTY",
-            "QUITPARTY",
-            "MEMBERSTATUS",
-            "CHARBUFFS",
-            "ITEMCOUNT",
-            "FOLLOWTELEPORT");
 
     private static final Set<ChatType> LIMITED_BY_THEIR_CHANNEL =
             EnumSet.of(ChatType.GENERAL, ChatType.SHOUT, ChatType.TRADE, ChatType.HERO_VOICE);
@@ -143,13 +105,8 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             return;
         }
 
-        // Before the chat log and the ban: it is no talk, and may hold a password.
+        // Before the chat log and the ban: it is no talk.
         if ((chatType == ChatType.GENERAL) && isDotCommand(player, text)) {
-            return;
-        }
-
-        if (WalkerBotProtectionConfig.L2WALKER_PROTECTION && (chatType == ChatType.WHISPER) && isWalkerCommand(text)) {
-            RefusalLog.write(player, ImpossibleRequest.COMMAND_OF_A_WALKER, "a client emulator");
             return;
         }
 
@@ -213,15 +170,6 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
 
         handler.onCommand(command.name(), player, command.rest());
         return true;
-    }
-
-    private static boolean isWalkerCommand(String text) {
-        for (String command : WALKER_COMMANDS) {
-            if (text.startsWith(command)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Publishes every item the text links; a link to an item the player does not own refuses the whole line. */

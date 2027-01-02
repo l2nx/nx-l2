@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.NpcPersonalAIData;
 import app.l2nx.highfive.entity.Location;
@@ -40,7 +39,6 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.interfaces.IPositionable;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -49,7 +47,6 @@ import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.lang.reflect.Constructor;
-import java.util.random.RandomGenerator;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -227,33 +224,6 @@ public class Spawn extends Location {
         }
 
         final WaterZone water = ZoneManager.getInstance().getZone(newlocx, newlocy, newlocz, WaterZone.class);
-
-        // Not for a territory spawn: the offset could leave the territory.
-        if (RandomSpawnsConfig.ENABLE_RANDOM_MONSTER_SPAWNS
-                && (spawnTerritory == null)
-                && npc.isMonster()
-                && !npc.isQuestMonster()
-                && !WalkingManager.getInstance().isTargeted(npc)
-                && (getInstanceId() == 0)
-                && !getTemplate().isUndying()
-                && !npc.isRaid()
-                && !npc.isRaidMinion()
-                && !npc.isFlying()
-                && (water == null)
-                && !RandomSpawnsConfig.MOBS_LIST_NOT_RANDOM.contains(npc.getId())) {
-            final RandomGenerator random = ClockBridge.random();
-            final int minRange = RandomSpawnsConfig.MOB_MIN_SPAWN_RANGE;
-            final int maxRange = RandomSpawnsConfig.MOB_MAX_SPAWN_RANGE;
-            final int randX = newlocx + (minRange < maxRange ? random.nextInt(minRange, maxRange + 1) : minRange);
-            final int randY = newlocy + (minRange < maxRange ? random.nextInt(minRange, maxRange + 1) : minRange);
-            if (Geo.canMove(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId())
-                    && Geo.canSee(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId())) {
-                newlocx = randX;
-                newlocy = randY;
-                super.setXYZ(newlocx, newlocy, newlocz);
-            }
-        }
-
         if (npc.isMonster() && !npc.isFlying() && (water == null)) {
             final int geoZ = Geo.height(newlocx, newlocy, newlocz);
             if (LocationUtil.calculateDistance(newlocx, newlocy, newlocz, newlocx, newlocy, geoZ, true, true) < 300) {
