@@ -190,8 +190,7 @@ public class NpcData implements IXmlReader {
                                     }
                                     break;
                                 }
-                                case "race":
-                                case "sex": {
+                                case "race": {
                                     set.set(
                                             npcNode.getNodeName(),
                                             npcNode.getTextContent().toUpperCase(Locale.ROOT));

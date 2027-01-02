@@ -27,7 +27,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -78,7 +77,7 @@ final class TargetChoice {
      * {@link Playable}.
      */
     static List<Class<? extends Creature>> soughtTargets(Attackable npc) {
-        if (npc.isFakePlayer() || npc.isChaos() || (npc instanceof Guard) || isFactionGuard(npc)) {
+        if (npc.isChaos() || (npc instanceof Guard) || isFactionGuard(npc)) {
             return EVERYONE;
         }
 
@@ -101,23 +100,6 @@ final class TargetChoice {
                 }
             });
         }
-    }
-
-    void lookAroundAsFakePlayer() {
-        final Creature nearest = World.getNearestVisibleObjectInRange(
-                npc,
-                Creature.class,
-                npc.getAggroRange(),
-                near -> (near != npc) && !near.isDead() && isPreyOfFakePlayers(near) && (npc.getHating(near) == 0));
-        if (nearest != null) {
-            npc.addDamageHate(nearest, 0, 1);
-        }
-    }
-
-    private static boolean isPreyOfFakePlayers(Creature creature) {
-        return (FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC && creature.isFakePlayer())
-                || (FakePlayersConfig.FAKE_PLAYER_AGGRO_MONSTERS && creature.isMonster() && !creature.isFakePlayer())
-                || (FakePlayersConfig.FAKE_PLAYER_AGGRO_PLAYERS && creature.isPlayer());
     }
 
     /** A raid gets the more impatient with its enemy the less life it has. Asked once a turn. */
@@ -259,9 +241,6 @@ final class TargetChoice {
         if (((npc instanceof FestivalMonster) && (target instanceof Player player) && !player.isFestivalParticipant())
                 || !isAggressiveTowards(target)) {
             return false;
-        }
-        if (target.isFakePlayer()) {
-            return !npc.isFakePlayer() || FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC;
         }
         return !target.isPlayable() || isAllowedByScripts(target);
     }

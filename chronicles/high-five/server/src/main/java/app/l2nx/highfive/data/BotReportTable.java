@@ -34,8 +34,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -161,7 +159,7 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
             if (existing != null) {
                 existing.addReporter(reporter, date);
             } else {
-                final ReportedCharData rcd = new ReportedCharData(true);
+                final ReportedCharData rcd = new ReportedCharData();
                 rcd.addReporter(reporter, date);
                 reports.put(botId, rcd);
             }
@@ -186,9 +184,6 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
         WorldPartition.assertOwner();
         final List<BotReport> rows = new ArrayList<>();
         for (Entry<Integer, ReportedCharData> bot : reports.entrySet()) {
-            if (!bot.getValue().stored) {
-                continue;
-            }
             for (Entry<Integer, Long> reporter : bot.getValue().reporters.entrySet()) {
                 rows.add(BotReport.builder()
                         .botId(bot.getKey())
@@ -239,17 +234,7 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
      */
     public boolean reportBot(Player reporter) {
         WorldPartition.assertOwner();
-        final WorldObject target = reporter.getTarget();
-        if (target == null) {
-            return false;
-        }
-
-        final Creature bot = target.asCreature();
-        if ((bot == null)
-                || (!bot.isPlayer() && !bot.isFakePlayer())
-                || (bot.isFakePlayer()
-                        && !bot.asNpc().getTemplate().getFakePlayerInfo().isTalkable())
-                || (target.getObjectId() == reporter.getObjectId())) {
+        if (!(reporter.getTarget() instanceof Player bot) || (bot.getObjectId() == reporter.getObjectId())) {
             return false;
         }
 
@@ -258,7 +243,7 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
             return false;
         }
 
-        if ((bot instanceof Player player) && OlympiadMatches.isInArena(player)) {
+        if (OlympiadMatches.isInArena(bot)) {
             reporter.tell(
                     MessageKey
                             .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_YOU_CANNOT_MAKE_A_REPORT_WHILE_LOCATED_INSIDE_A_PEACE_ZONE_OR_A_BATTLEFIELD_WHILE_YOU_ARE_AN_OPPOSING_CLAN_MEMBER_DURING_A_CLAN_WAR_OR_WHILE_PARTICIPATING_IN_THE_OLYMPIAD);
@@ -272,8 +257,7 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
             return false;
         }
 
-        if ((bot instanceof Player botPlayer)
-                && (botPlayer.getExp() == botPlayer.getStat().getStartingExp())) {
+        if (bot.getExp() == bot.getStat().getStartingExp()) {
             reporter.tell(MessageKey.YOU_CANNOT_REPORT_A_CHARACTER_WHO_HAS_NOT_ACQUIRED_ANY_EXP_AFTER_CONNECTING);
             return false;
         }
@@ -330,7 +314,7 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
 
         final long curTime = ClockBridge.wallMillis();
         if (rcd == null) {
-            rcd = new ReportedCharData(bot.isPlayer());
+            rcd = new ReportedCharData();
             reports.put(bot.getObjectId(), rcd);
         }
 
@@ -354,9 +338,7 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
         sm.number(rcdRep.getPointsLeft());
         reporter.tell(sm.build());
 
-        if (bot instanceof Player player) {
-            handleReport(player, rcd);
-        }
+        handleReport(bot, rcd);
 
         return true;
     }
@@ -506,15 +488,7 @@ public class BotReportTable implements CharacterRowHolder, IXmlReader {
      * Represents the info about a reported character
      */
     private class ReportedCharData {
-        Map<Integer, Long> reporters;
-
-        // A fake player is no character: its reports live in memory only.
-        final boolean stored;
-
-        ReportedCharData(boolean stored) {
-            reporters = new HashMap<>();
-            this.stored = stored;
-        }
+        final Map<Integer, Long> reporters = new HashMap<>();
 
         int getReportCount() {
             return reporters.size();

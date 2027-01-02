@@ -68,7 +68,6 @@ import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.SceneProtection;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -978,9 +977,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         super.doAttack(target);
         FakeDeaths.endSparing(this);
-        if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
-            PvpFlag.raise(this);
-        }
     }
 
     @Override

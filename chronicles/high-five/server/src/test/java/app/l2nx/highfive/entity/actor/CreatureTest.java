@@ -38,7 +38,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature.MoveData;
 import app.l2nx.highfive.entity.actor.stat.NpcStat;
-import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.geo.Geo;
@@ -215,65 +214,6 @@ class CreatureTest {
             });
 
             assertThat(actual).containsExactly(true, false);
-        }
-    }
-
-    @Nested
-    class FakePlayerDrops {
-        @Test
-        void getLastFakePlayerDrop_shouldAnswerTheLatestDrop() {
-            final GroundItem first = mock(GroundItem.class);
-            final GroundItem expected = mock(GroundItem.class);
-            final AtomicReference<GroundItem> actual = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.addFakePlayerDrop(first);
-                attackable.addFakePlayerDrop(expected);
-                actual.set(attackable.getLastFakePlayerDrop());
-            });
-
-            assertThat(actual.get()).isSameAs(expected);
-        }
-
-        @Test
-        void getLastFakePlayerDrop_shouldAnswerNull_whenThereAreNoDrops() {
-            final AtomicReference<GroundItem> actual = new AtomicReference<>(mock(GroundItem.class));
-
-            WorldLoopExtension.runInPass(() -> actual.set(new TestAttackable().getLastFakePlayerDrop()));
-
-            assertThat(actual.get()).isNull();
-        }
-
-        @Test
-        void removeLastFakePlayerDrop_shouldRemoveTheLatestDrop() {
-            final GroundItem expected = mock(GroundItem.class);
-            final GroundItem second = mock(GroundItem.class);
-            final AtomicReference<GroundItem> actual = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.addFakePlayerDrop(expected);
-                attackable.addFakePlayerDrop(second);
-                attackable.removeLastFakePlayerDrop();
-                actual.set(attackable.getLastFakePlayerDrop());
-            });
-
-            assertThat(actual.get()).isSameAs(expected);
-        }
-
-        @Test
-        void clearFakePlayerDrops_shouldEmptyTheDrops() {
-            final AtomicReference<GroundItem> actual = new AtomicReference<>(mock(GroundItem.class));
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.addFakePlayerDrop(mock(GroundItem.class));
-                attackable.clearFakePlayerDrops();
-                actual.set(attackable.getLastFakePlayerDrop());
-            });
-
-            assertThat(actual.get()).isNull();
         }
     }
 

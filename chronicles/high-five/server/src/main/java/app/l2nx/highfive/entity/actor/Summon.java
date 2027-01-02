@@ -35,7 +35,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.Location;
@@ -81,7 +80,6 @@ import app.l2nx.highfive.party.view.PartySummonChanged;
 import app.l2nx.highfive.party.view.PartySummonLeft;
 import app.l2nx.highfive.party.view.PartySummonShown;
 import app.l2nx.highfive.pet.PetInventory;
-import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
@@ -876,9 +874,6 @@ public abstract class Summon extends Playable {
         if ((owner != null) && (target != null)) {
             setTarget(target);
             getAI().setIntentionAttack(target);
-            if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
-                PvpFlag.raise(owner);
-            }
         }
     }
 

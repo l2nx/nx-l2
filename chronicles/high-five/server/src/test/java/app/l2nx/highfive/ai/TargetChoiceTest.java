@@ -29,14 +29,11 @@ class TargetChoiceTest {
             when(aggressive.isAggressive()).thenReturn(true);
             final Attackable chaos = mock(Monster.class);
             when(chaos.isChaos()).thenReturn(true);
-            final Attackable fakePlayer = mock(Monster.class);
-            when(fakePlayer.isFakePlayer()).thenReturn(true);
             return Stream.of(
                     Arguments.argumentSet("passive monster", mock(Monster.class), List.of()),
                     Arguments.argumentSet("aggressive monster", aggressive, List.of(Playable.class, Decoy.class)),
                     Arguments.argumentSet("guard", mock(Guard.class), List.of(Creature.class)),
-                    Arguments.argumentSet("chaos monster", chaos, List.of(Creature.class)),
-                    Arguments.argumentSet("fake player", fakePlayer, List.of(Creature.class)));
+                    Arguments.argumentSet("chaos monster", chaos, List.of(Creature.class)));
         }
 
         @ParameterizedTest

@@ -6,7 +6,6 @@ package app.l2nx.highfive.integration.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -21,8 +20,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.data.BotReportsAggregate;
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
@@ -108,9 +105,7 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
         final Player player = mock(Player.class);
         final int handle = registry.handleOf(characterId);
         when(player.getObjectId()).thenReturn(handle);
-        when(player.asCreature()).thenReturn(player);
         when(player.controller()).thenReturn(player);
-        when(player.isPlayer()).thenReturn(true);
         when(player.getExp()).thenReturn(100L);
         when(player.getStat()).thenReturn(mock(PlayerStat.class));
         when(player.getName()).thenReturn("c" + handle);
@@ -131,7 +126,7 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
         WorldLoopExtension.runInPass(table::load);
     }
 
-    private void report(Player reporter, WorldObject target) {
+    private void report(Player reporter, Player target) {
         when(reporter.getTarget()).thenReturn(target);
         WorldLoopExtension.runInPass(() -> table.reportBot(reporter));
     }
@@ -184,21 +179,6 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
 
             assertStoredAsMemoryHolds();
             assertThat(repository.findAll()).hasSize(1);
-        }
-
-        @Test
-        void save_shouldWriteNothing_whenAFakePlayerIsReported() {
-            final Npc fake = mock(Npc.class, RETURNS_DEEP_STUBS);
-            when(fake.asCreature()).thenReturn(fake);
-            when(fake.isFakePlayer()).thenReturn(true);
-            when(fake.asNpc().getTemplate().getFakePlayerInfo().isTalkable()).thenReturn(true);
-            when(fake.getObjectId()).thenReturn(0x7ffe_4001);
-            when(fake.getClan()).thenReturn(null);
-            when(fake.getName()).thenReturn("Fake");
-
-            report(third, fake);
-
-            assertThat(unsaved()).isFalse();
         }
 
         @ParameterizedTest(name = "{0}")

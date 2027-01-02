@@ -43,17 +43,12 @@ import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.GroundItem;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.VisualEffects;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
@@ -96,36 +91,6 @@ public class AttackableAI extends CreatureAI {
         home = new Home(attackable);
         attackTimeout = Integer.MAX_VALUE;
         rollGlobalAggro();
-    }
-
-    /** It looks for the nearest enemy, or for what its last one has dropped. */
-    private void seekAsFakePlayer(Attackable npc) {
-        final GroundItem dropped = npc.getLastFakePlayerDrop();
-        if (dropped == null) {
-            targetChoice.lookAroundAsFakePlayer();
-            return;
-        }
-        if (npc.isInCombat()) {
-            return;
-        }
-
-        if (!dropped.isSpawned()) {
-            npc.removeLastFakePlayerDrop();
-        } else if (npc.calculateDistance2D(dropped) > 50) {
-            moveTo(dropped);
-        } else {
-            npc.removeLastFakePlayerDrop();
-            final Item taken = dropped.pickUp(npc);
-            if (taken.getTemplate().hasExImmediateEffect()) {
-                for (SkillHolder skill : taken.getTemplate().getSkills()) {
-                    npc.doSimultaneousCast(skill.getSkill());
-                }
-                npc.broadcastInfo();
-            }
-            // A fake player has no bag: what it takes is gone.
-            ItemManager.destroyItem(ItemProcessType.NONE, taken, null, npc);
-        }
-        npc.setRunning();
     }
 
     public void startAITask() {
@@ -335,11 +300,7 @@ public class AttackableAI extends CreatureAI {
         // Add all autoAttackable Creature in Attackable Aggro Range to its _aggroList with 0 damage and 1 hate.
         // An Attackable isn't aggressive during 10s after its spawn because globalAggro is set to -10.
         if (globalAggro >= 0) {
-            if (npc.isFakePlayer() && npc.isAggressive()) {
-                seekAsFakePlayer(npc);
-            } else {
-                targetChoice.lookAround();
-            }
+            targetChoice.lookAround();
 
             // Chose a target from its aggroList.
             final Creature hated = npc.isConfused() ? attackedCreature() : npc.getMostHated();
@@ -515,9 +476,7 @@ public class AttackableAI extends CreatureAI {
             npc.clearAggroList();
             npc.clearAttackByList();
 
-            if (!actor.isFakePlayer()) {
-                npc.setWalking();
-            }
+            npc.setWalking();
 
             // Monster teleport to spawn.
             if (npc.isMonster()

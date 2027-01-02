@@ -31,7 +31,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -52,7 +51,6 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.loot.Loot;
@@ -69,14 +67,12 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
@@ -145,9 +141,6 @@ public class Attackable extends Npc {
     private boolean mustGiveExpSp;
 
     private long spawnTime = ClockBridge.gameMillis();
-
-    /** What the enemies of a fake player have left for it; {@code null} for everybody else. */
-    private List<GroundItem> fakePlayerDrops;
 
     protected int onKillDelay = 2500;
 
@@ -394,7 +387,7 @@ public class Attackable extends Npc {
 
     public boolean getMustRewardExpSP() {
         WorldPartition.assertOwner();
-        return mustGiveExpSp && !isFakePlayer();
+        return mustGiveExpSp;
     }
 
     @Override
@@ -849,10 +842,6 @@ public class Attackable extends Npc {
             return;
         }
 
-        if (isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC && attacker.isFakePlayer()) {
-            return;
-        }
-
         final AggroInfo ai = entryOf(attacker);
         ai.addDamage(damage);
 
@@ -980,9 +969,7 @@ public class Attackable extends Npc {
                 ((AttackableAI) getAI()).setGlobalAggro(-25);
                 stopHatingEverybody();
                 getAI().setIntentionActive();
-                if (!isFakePlayer()) {
-                    setWalking();
-                }
+                setWalking();
             }
             return;
         }
@@ -997,9 +984,7 @@ public class Attackable extends Npc {
             ((AttackableAI) getAI()).setGlobalAggro(-25);
             stopHatingEverybody();
             getAI().setIntentionActive();
-            if (!isFakePlayer()) {
-                setWalking();
-            }
+            setWalking();
         }
     }
 
@@ -1141,30 +1126,6 @@ public class Attackable extends Npc {
                 && !((attacker instanceof Player player) && (player.isInvul() || ArrivalProtection.SPAWN.isOn(player)));
     }
 
-    public void addFakePlayerDrop(GroundItem drop) {
-        WorldPartition.assertOwner();
-        if (fakePlayerDrops == null) {
-            fakePlayerDrops = new ArrayList<>();
-        }
-        fakePlayerDrops.add(drop);
-    }
-
-    /** @return {@code null} for none */
-    public GroundItem getLastFakePlayerDrop() {
-        WorldPartition.assertOwner();
-        return (fakePlayerDrops == null) || fakePlayerDrops.isEmpty() ? null : fakePlayerDrops.getLast();
-    }
-
-    public void removeLastFakePlayerDrop() {
-        WorldPartition.assertOwner();
-        fakePlayerDrops.removeLast();
-    }
-
-    public void clearFakePlayerDrops() {
-        WorldPartition.assertOwner();
-        fakePlayerDrops = null;
-    }
-
     public void doItemDrop(Creature mainDamageDealer) {
         WorldPartition.assertOwner();
         doItemDrop(getTemplate(), mainDamageDealer);
@@ -1180,38 +1141,6 @@ public class Attackable extends Npc {
         final LootSettings.Auto auto = GameSettings.LOOT.get().auto();
 
         if (player == null) {
-            // Only a fake player may drop without a player owner.
-            if (mainDamageDealer.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_CAN_DROP_ITEMS) {
-                final Collection<ItemHolder> deathItems =
-                        npcTemplate.calculateDrops(DropType.DROP, this, mainDamageDealer);
-                if (deathItems != null) {
-                    for (ItemHolder drop : deathItems) {
-                        final ItemTemplate item = ItemData.getInstance().getTemplate(drop.getId());
-
-                        if (auto.items().contains(item.getId())
-                                || isFlying()
-                                || (!item.hasExImmediateEffect()
-                                        && ((!raid && auto.monsters()) || (raid && auto.raids())))) {
-                            // Do nothing.
-                        } else if (auto.herbs() && item.hasExImmediateEffect()) {
-                            for (SkillHolder skillHolder : item.getSkills()) {
-                                doSimultaneousCast(skillHolder.getSkill());
-                            }
-
-                            mainDamageDealer.broadcastInfo();
-                        } else {
-                            final GroundItem droppedItem = dropItem(mainDamageDealer, drop);
-                            if (FakePlayersConfig.FAKE_PLAYER_CAN_PICKUP
-                                    && (droppedItem != null)
-                                    && (mainDamageDealer instanceof Attackable fakePlayer)) {
-                                fakePlayer.addFakePlayerDrop(droppedItem);
-                            }
-                        }
-                    }
-
-                    deathItems.clear();
-                }
-            }
             return;
         }
 
@@ -1423,14 +1352,7 @@ public class Attackable extends Npc {
 
         harvestItem = null;
 
-        if (isFakePlayer()) {
-            clearFakePlayerDrops();
-            Karma.set(this, 0);
-            setScriptValue(0);
-            setRunning();
-        } else {
-            setWalking();
-        }
+        setWalking();
 
         seeded = false;
         seed = null;

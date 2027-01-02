@@ -15,8 +15,10 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -86,6 +88,11 @@ class BotReportTableTest {
     @Nested
     class Refusals {
         @Test
+        void reportBot_shouldCountNothing_forAnNpc() {
+            assertThat(report(player(3, "10.0.0.7"), mock(Monster.class))).isFalse();
+        }
+
+        @Test
         void reportBot_shouldSaySo_whenTheReporterHasReportedTheSameOne() {
             final Player reporter = player(3, "10.0.0.7");
             report(reporter, bot);
@@ -116,7 +123,7 @@ class BotReportTableTest {
         }
     }
 
-    private boolean report(Player reporter, Player target) {
+    private boolean report(Player reporter, WorldObject target) {
         when(reporter.getTarget()).thenReturn(target);
         return WorldLoopExtension.callInPass(() -> table.reportBot(reporter));
     }
@@ -125,7 +132,6 @@ class BotReportTableTest {
         final Player player = WorldTestObjects.player(handle);
         final PlayerStat stat = mock(PlayerStat.class);
         final GameClient client = client(ip);
-        when(player.asCreature()).thenReturn(player);
         when(player.getExp()).thenReturn(100L);
         when(player.getStat()).thenReturn(stat);
         when(player.getName()).thenReturn("player" + handle);

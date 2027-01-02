@@ -105,13 +105,6 @@ public class Guard extends Attackable {
             player.getAI().setIntentionAttack(this);
         }
 
-        if (isFakePlayer() && isInCombat()) {
-            interact = false;
-
-            // TODO: Fix normal targeting
-            player.getAI().setIntentionAttack(this);
-        }
-
         if (getObjectId() != player.getTargetId()) {
             player.setTarget(this);
         } else if (interact) {

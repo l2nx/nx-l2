@@ -24,6 +24,5 @@ package app.l2nx.highfive.entity.actor.enums.player;
 
 public enum Sex {
     MALE,
-    FEMALE,
-    ETC;
+    FEMALE
 }

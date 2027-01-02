@@ -27,19 +27,16 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -362,17 +359,6 @@ public final class Attacks {
 
     /** What the rules of PvP make of the attack, for the attacker and for the master of a summon. */
     private static void flag(Creature attacker, Damageable target) {
-        if (attacker.isFakePlayer()
-                && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE
-                && (target.isPlayable() || target.isFakePlayer())) {
-            final Npc npc = attacker.asNpc();
-            if (!npc.isScriptValue(1)) {
-                npc.setScriptValue(1);
-                npc.broadcastInfo();
-                ScriptManager.getInstance().getScript("PvpFlaggingStopTask").notifyEvent("FLAG_CHECK", npc, null);
-            }
-        }
-
         final Player player = attacker.controller();
         if ((player == null) || player.isInsideZone(ZoneId.PVP) || (player == target)) {
             return;

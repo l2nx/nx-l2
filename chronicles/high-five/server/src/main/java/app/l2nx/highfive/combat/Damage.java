@@ -209,11 +209,6 @@ public final class Damage {
         return (player != null) && player.isGM() && !player.getAccessLevel().canGiveDamage();
     }
 
-    /** CP stand only between players. */
-    private static boolean isOfAPlayer(Creature attacker) {
-        return attacker.isPlayable() || attacker.isFakePlayer();
-    }
-
     private static int toughnessOf(Attackable attackable) {
         return GameSettings.CHAMPION.get().enabled() && attackable.isChampion()
                 ? GameSettings.CHAMPION.get().strength().hp()
@@ -322,7 +317,8 @@ public final class Damage {
                 left -= ofTheCompanion;
                 told = (int) left;
             }
-            if (!manner.pastCp && isOfAPlayer(attacker)) {
+            // CP stand only between players.
+            if (!manner.pastCp && attacker.isPlayable()) {
                 left = pastTheCp(player, left);
             }
             if (!manner.overTime) {
@@ -433,7 +429,7 @@ public final class Damage {
             return 0;
         }
         final int sharing = party == null ? 1 : othersNear(companion);
-        if (isOfAPlayer(attacker) && (companion.getCurrentCp() > 0)) {
+        if (attacker.isPlayable() && (companion.getCurrentCp() > 0)) {
             final double cp = companion.getCurrentCp();
             if (cp > share) {
                 Health.giveCp(companion, -share);

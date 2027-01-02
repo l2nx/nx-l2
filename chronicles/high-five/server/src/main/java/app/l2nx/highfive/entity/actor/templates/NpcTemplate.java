@@ -26,7 +26,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
-import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -36,10 +35,8 @@ import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.enums.npc.DropType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.holders.npc.DropGroupHolder;
 import app.l2nx.highfive.entity.actor.holders.npc.DropHolder;
-import app.l2nx.highfive.entity.actor.holders.npc.FakePlayerHolder;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
@@ -60,12 +57,10 @@ import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author NosBit, Nobius
  */
-@Slf4j
 public class NpcTemplate extends CreatureTemplate {
 
     @Getter
@@ -95,9 +90,6 @@ public class NpcTemplate extends CreatureTemplate {
     @Getter
     @Setter
     private StatSet parameters;
-
-    @Getter
-    private Sex sex;
 
     @Getter
     private int rHandId;
@@ -138,12 +130,6 @@ public class NpcTemplate extends CreatureTemplate {
 
     @Getter
     private boolean flying;
-
-    @Getter
-    private boolean fakePlayer;
-
-    @Getter
-    private FakePlayerHolder fakePlayerInfo;
 
     private boolean canMove;
 
@@ -241,7 +227,6 @@ public class NpcTemplate extends CreatureTemplate {
         title = set.getString("title", "");
         usingServerSideTitle = set.getBoolean("usingServerSideTitle", false);
         setRace(set.getEnum("race", Race.class, Race.NONE));
-        sex = set.getEnum("sex", Sex.class, Sex.ETC);
         rHandId = set.getInt("rhandId", 0);
         lHandId = set.getInt("lhandId", 0);
         weaponEnchant = set.getInt("weaponEnchant", 0);
@@ -257,16 +242,6 @@ public class NpcTemplate extends CreatureTemplate {
         randomWalk = set.getBoolean("randomWalk", !type.equals("Guard"));
         randomAnimationEnabled = set.getBoolean("randomAnimation", true);
         flying = set.getBoolean("flying", false);
-        fakePlayer = set.getBoolean("fakePlayer", false);
-        if (fakePlayer) {
-            fakePlayerInfo = new FakePlayerHolder(set);
-
-            // Check if a character with the same name already exists.
-            if (CharInfoTable.getInstance().getIdByName(name) > 0) {
-                log.info("Fake player id [{}] conflict. A real player with name [{}] already exists.", id, name);
-            }
-        }
-
         canMove = (set.getDouble("baseWalkSpd", 1d) <= 0.1) || set.getBoolean("canMove", true);
         canBeSown = set.getBoolean("canBeSown", false);
         lethalable = set.getBoolean("lethalable", true);

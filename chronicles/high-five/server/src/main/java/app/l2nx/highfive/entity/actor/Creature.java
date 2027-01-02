@@ -2207,7 +2207,7 @@ public abstract non-sealed class Creature extends Damageable {
 
     public boolean isInsidePeaceZone(WorldObject attacker, WorldObject target) {
         WorldPartition.assertOwner();
-        if ((target == null) || !((target.isPlayable() || target.isFakePlayer()) && attacker.isPlayable())) {
+        if ((target == null) || !(target.isPlayable() && attacker.isPlayable())) {
             return false;
         }
 
