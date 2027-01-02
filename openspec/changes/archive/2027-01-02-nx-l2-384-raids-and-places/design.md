@@ -321,8 +321,8 @@ works. Each has a folder of its own in `AI/Zones`. The 23 pages of `TullyDetonat
 | Darion (25603) appears | nothing hurts it (`death.prevent`) | 20250008 and 20250009 close; after 1 s 20250777 and 20250778 open; after 4 s 20250004 to 20250007 close |
 | his kill is told; the server starts | it can be hurt (`death.allow`) | 20250004 and 20250005 open; after 2 s 20250006 and 20250007 open; after 3 s 20250778 closes; after 6 s 20250777 closes; after 11 s 20250008 and 20250009 open |
 
-- **At the start** of the scripts no raid boss is in the world yet, so the doors always begin as after his death, and his appearance moves them a moment later. Neither row ends the other.
-  Both as today.
+- **At the start** of the scripts no raid boss is in the world yet, so the doors always begin as after his death, and his appearance moves them a moment later. Each row ends
+  what the other has still to do: with Darion there the roof stays shut until his death.
 - **The pillar** stands at (21008, 244000, 11087) and comes back 20 minutes after it is gone. It becomes a row of `data/spawns/Hellbound/Hellbound.xml` with `respawnDelay="1200"`. When it
   appears while Darion is alive (`RaidBossSpawnManager.getRaidBossStatusId`), nothing hurts it.
 - **Its kill** brings the Old Dwarven Ghost (32370) 30 units beside it, x +30 and y -30, for 15 minutes.

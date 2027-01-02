@@ -164,21 +164,26 @@ class SteelCitadelRoofTest {
     }
 
     @Test
-    void doors_shouldGoOnWithBoth_whenDarionAppearsSecondsAfterTheStart() {
+    void roof_shouldOnlyShut_whenDarionAppearsWhileItOpens() {
         play.start();
         play.pass(Duration.ofSeconds(1));
         moves.clear();
 
         play.spawn(play.npc(DARION));
 
-        assertThat(movesBySecond())
-                .isEqualTo(Map.of(
-                        0, List.of("close 20250008", "close 20250009"),
-                        1, List.of("open 20250006", "open 20250007", "open 20250777", "open 20250778"),
-                        2, List.of("close 20250778"),
-                        4, List.of("close 20250004", "close 20250005", "close 20250006", "close 20250007"),
-                        5, List.of("close 20250777"),
-                        10, List.of("open 20250008", "open 20250009")));
+        assertThat(movesBySecond()).isEqualTo(SHUT);
+    }
+
+    @Test
+    void roof_shouldOnlyOpen_whenDarionIsKilledWhileItShuts() {
+        final Attackable darion = play.npc(DARION);
+        play.spawn(darion);
+        play.pass(Duration.ofSeconds(2));
+        moves.clear();
+
+        play.kill(play.player(), darion);
+
+        assertThat(movesBySecond()).isEqualTo(OPENED);
     }
 
     @ParameterizedTest

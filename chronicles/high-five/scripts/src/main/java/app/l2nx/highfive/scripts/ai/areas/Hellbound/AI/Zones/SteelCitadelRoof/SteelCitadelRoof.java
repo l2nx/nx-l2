@@ -32,6 +32,7 @@ import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.world.combat.Death;
@@ -66,6 +67,8 @@ public final class SteelCitadelRoof implements Script {
     private final Death death;
 
     private final Life world = Lives.begin();
+    /** What they have still to do. Shutting ends an opening, and the other way round. */
+    private final ScriptState<TimerScope> doors = ScriptState.of(TimerScope.class, this::noTimers);
 
     @Override
     public void register(ScriptRegistration on) {
@@ -81,6 +84,17 @@ public final class SteelCitadelRoof implements Script {
                     openTheRoof();
                 });
         on.npc(PILLAR).spawn(this::pillarAppeared).kill(kill -> releaseTheGhost(kill.npc()));
+    }
+
+    private TimerScope noTimers() {
+        return timers.with(world);
+    }
+
+    /** What the other one has still to do ends. */
+    private TimerScope moveTheDoors() {
+        final TimerScope steps = doors.of(world);
+        steps.cancelAll();
+        return steps;
     }
 
     /** It is away for a while once it has been broken. */
@@ -104,22 +118,22 @@ public final class SteelCitadelRoof implements Script {
     }
 
     private void shutTheRoof() {
+        final TimerScope steps = moveTheDoors();
         close(DOORS_OF_THE_WAY_OUT);
-        final TimerScope doors = timers.with(world);
-        doors.after(Duration.ofSeconds(1), () -> open(FIRST_BARRIER, SECOND_BARRIER));
-        doors.after(Duration.ofSeconds(4), () -> {
+        steps.after(Duration.ofSeconds(1), () -> open(FIRST_BARRIER, SECOND_BARRIER));
+        steps.after(Duration.ofSeconds(4), () -> {
             close(INNER_DOORS);
             close(OUTER_DOORS);
         });
     }
 
     private void openTheRoof() {
+        final TimerScope steps = moveTheDoors();
         open(INNER_DOORS);
-        final TimerScope doors = timers.with(world);
-        doors.after(Duration.ofSeconds(2), () -> open(OUTER_DOORS));
-        doors.after(Duration.ofSeconds(3), () -> close(SECOND_BARRIER));
-        doors.after(Duration.ofSeconds(6), () -> close(FIRST_BARRIER));
-        doors.after(Duration.ofSeconds(11), () -> open(DOORS_OF_THE_WAY_OUT));
+        steps.after(Duration.ofSeconds(2), () -> open(OUTER_DOORS));
+        steps.after(Duration.ofSeconds(3), () -> close(SECOND_BARRIER));
+        steps.after(Duration.ofSeconds(6), () -> close(FIRST_BARRIER));
+        steps.after(Duration.ofSeconds(11), () -> open(DOORS_OF_THE_WAY_OUT));
     }
 
     private static void open(int... doors) {
