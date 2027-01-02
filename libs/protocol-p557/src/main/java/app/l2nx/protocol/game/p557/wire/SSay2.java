@@ -8,6 +8,7 @@ import app.l2nx.protocol.codec.Wire;
 import app.l2nx.protocol.game.p557.OptionalText;
 import io.netty.buffer.ByteBuf;
 import java.util.Objects;
+import java.util.Set;
 import lombok.Builder;
 
 /**
@@ -19,6 +20,8 @@ public record SSay2(int speakerId, int channel, String speaker, String text, Whi
     private static final int NO_STRING = -1;
     // Castle, rank and other marks of the speaker, none of them sent. A client that reads fewer ignores the rest.
     private static final int TAIL = 11;
+    /** These two have a mark more. */
+    private static final Set<Integer> CLAN_CHANNELS = Set.of(4, 9);
 
     public SSay2 {
         OptionalText.requireNotEmpty(speaker, "speaker");
@@ -55,6 +58,6 @@ public record SSay2(int speakerId, int channel, String speaker, String text, Whi
                 out.writeByte(whisper.level());
             }
         }
-        out.writeZero(TAIL);
+        out.writeZero(CLAN_CHANNELS.contains(channel) ? TAIL + 1 : TAIL);
     }
 }

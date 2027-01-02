@@ -14,12 +14,14 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record AbnormalIcon(int skillId, int level, int subLevel, int secondsLeft) {
+    /** The client numbers the abnormal types, and the game does not know the numbers. 0 would be one of them. */
+    private static final int NO_ABNORMAL_TYPE = -1;
+
     void write(ByteBuf out) {
         out.writeIntLE(skillId);
         out.writeShortLE(level);
         out.writeShortLE(subLevel);
-        // The number of the abnormal type, which the server does not know.
-        out.writeIntLE(0);
+        out.writeIntLE(NO_ABNORMAL_TYPE);
         // The largest short says that the real number follows.
         if (secondsLeft < Short.MAX_VALUE) {
             out.writeShortLE(secondsLeft);

@@ -37,22 +37,14 @@ import org.springframework.stereotype.Component;
 
 @Component
 final class MovementMappers implements P557Table {
+    /** What a real client gets for a skill: the game has no number of its own. */
+    private static final int GESTURE_SPEED = 333;
+
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(MovementStarted.class, MovementMappers::started),
-                shared(
-                        Flown.class,
-                        event -> SFlyToLocation.builder()
-                                .objectId(event.handle())
-                                .x(event.x())
-                                .y(event.y())
-                                .z(event.z())
-                                .fromX(event.fromX())
-                                .fromY(event.fromY())
-                                .fromZ(event.fromZ())
-                                .type(event.way().ordinal())
-                                .build()),
+                shared(Flown.class, MovementMappers::flown),
                 shared(
                         MovementStopped.class,
                         event -> SStopMove.builder()
@@ -101,6 +93,20 @@ final class MovementMappers implements P557Table {
                                 .build()),
                 shared(TurnEnded.class, event -> new SStopRotation(event.handle(), event.heading(), event.speed())),
                 shared(Turned.class, event -> new SExRotation(event.handle(), event.heading())));
+    }
+
+    private static SFlyToLocation flown(Flown event) {
+        return SFlyToLocation.builder()
+                .objectId(event.handle())
+                .x(event.x())
+                .y(event.y())
+                .z(event.z())
+                .fromX(event.fromX())
+                .fromY(event.fromY())
+                .fromZ(event.fromZ())
+                .type(event.way().ordinal())
+                .gestureSpeed(GESTURE_SPEED)
+                .build();
     }
 
     private static Object started(MovementStarted event) {

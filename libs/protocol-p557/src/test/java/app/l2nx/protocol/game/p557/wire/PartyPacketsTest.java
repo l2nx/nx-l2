@@ -32,17 +32,17 @@ class PartyPacketsTest {
                                 + "06000000" + "55" + "5800" + "07000000"),
                 arguments(
                         new SPartySpelledInfo(2, 9, List.of(new AbnormalIcon(3, 37, 1_002, 30))),
-                        "f4" + "02000000" + "09000000" + "01000000" + "03000000" + "2500" + "ea03" + "00000000"
+                        "f4" + "02000000" + "09000000" + "01000000" + "03000000" + "2500" + "ea03" + "ffffffff"
                                 + "1e00"),
                 // An hour is still a short, half a day is not.
                 arguments(
                         new SAbnormalStatusUpdate(
                                 List.of(new AbnormalIcon(4, 1, 0, -1), new AbnormalIcon(5, 1, 0, 43_200))),
-                        "85" + "0200" + "04000000" + "0100" + "0000" + "00000000" + "ffff" + "05000000" + "0100"
-                                + "0000" + "00000000" + "ff7f" + "c0a80000"),
+                        "85" + "0200" + "04000000" + "0100" + "0000" + "ffffffff" + "ffff" + "05000000" + "0100"
+                                + "0000" + "ffffffff" + "ff7f" + "c0a80000"),
                 arguments(
                         new SExOlympiadSpelledInfo(9, List.of(new AbnormalIcon(4, 1, 0, 15))),
-                        "fe" + "7c00" + "09000000" + "01000000" + "04000000" + "0100" + "0000" + "00000000" + "0f00"),
+                        "fe" + "7c00" + "09000000" + "01000000" + "04000000" + "0100" + "0000" + "ffffffff" + "0f00"),
                 arguments(
                         new SShortBuffStatusUpdate(new AbnormalIcon(2_037, 1, 0, 15)),
                         "fa" + "f5070000" + "0100" + "0000" + "0f000000"),

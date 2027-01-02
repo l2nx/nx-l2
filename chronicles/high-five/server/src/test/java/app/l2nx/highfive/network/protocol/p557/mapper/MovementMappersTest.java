@@ -7,8 +7,10 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.movement.Destination;
 import app.l2nx.highfive.movement.Posture;
+import app.l2nx.highfive.movement.view.Flown;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
@@ -29,10 +31,13 @@ import app.l2nx.protocol.game.p557.wire.SChairSit;
 import app.l2nx.protocol.game.p557.wire.SChangeMoveType;
 import app.l2nx.protocol.game.p557.wire.SChangeWaitType;
 import app.l2nx.protocol.game.p557.wire.SExRotation;
+import app.l2nx.protocol.game.p557.wire.SFlyToLocation;
 import app.l2nx.protocol.game.p557.wire.SMoveToPawn;
 import app.l2nx.protocol.game.p557.wire.SStartRotation;
 import app.l2nx.protocol.game.p557.wire.SStopRotation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class MovementMappersTest {
     private static final int HANDLE = 0x10000001;
@@ -88,6 +93,13 @@ class MovementMappersTest {
                         .targetY(-8)
                         .targetZ(9)
                         .build());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"THROW_UP, 0", "THROW_HORIZONTAL, 1", "DUMMY, 2", "CHARGE, 3"})
+    void flown_shouldHaveTheSpeedOfItsGesture(FlyType way, int type) {
+        assertThat(packet(new Flown(HANDLE, 7, -8, 9, 1, -2, 3, way)))
+                .isEqualTo(new SFlyToLocation(HANDLE, 7, -8, 9, 1, -2, 3, type, 0, 0, 333));
     }
 
     @Test

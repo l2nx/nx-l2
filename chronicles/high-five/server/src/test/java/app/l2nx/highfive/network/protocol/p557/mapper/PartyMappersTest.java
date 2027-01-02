@@ -76,8 +76,8 @@ class PartyMappersTest {
                 arguments(new PartyMemberLeft(0x11, "A"), "51" + "11000000" + "41000000"),
                 arguments(
                         PartyEvents.EFFECTS,
-                        "f4" + "020000001100000002000000" + "b4040000" + "1e00ea03" + "00000000" + "b004"
-                                + "050000000100000000000000ffff"),
+                        "f4" + "020000001100000002000000" + "b4040000" + "1e00ea03" + "ffffffff" + "b004"
+                                + "0500000001000000ffffffffffff"),
                 arguments(
                         new PartySummonShown(PartyEvents.SUMMON),
                         "fe1800" + "210000006d710f0002" + "11000000" + "1f000000200000002100000022000000"),

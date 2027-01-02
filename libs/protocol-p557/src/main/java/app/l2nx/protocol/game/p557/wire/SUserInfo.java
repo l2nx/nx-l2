@@ -273,7 +273,7 @@ public record SUserInfo(
         // Magic evasion.
         out.writeZero(4);
         out.writeIntLE(combatStats.magicDefence());
-        // Magic accuracy.
+        // Magic accuracy, which the game has not.
         out.writeZero(4);
         out.writeIntLE(combatStats.magicCriticalRate());
         // What the weapon adds to both attacks.

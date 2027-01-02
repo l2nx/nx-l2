@@ -223,8 +223,10 @@ class GoldenPacketsTest {
                         "SSkillCoolTime",
                         new SSkillCoolTime(List.of(new SSkillCoolTime.Entry(3, 37, 300, 61))),
                         SSkillCoolTime::read),
-                unconfirmed(
-                        "SFlyToLocation", new SFlyToLocation(0x10000002, 1, -2, 3, 4, 5, -6, 3), SFlyToLocation::read),
+                golden(
+                        "SFlyToLocation",
+                        new SFlyToLocation(0x10000002, 1, -2, 3, 4, 5, -6, 3, 900, 100, 333),
+                        SFlyToLocation::read),
                 golden(
                         "SSpawnItem",
                         SSpawnItem.builder()
@@ -273,6 +275,15 @@ class GoldenPacketsTest {
                                 .channel(10)
                                 .speaker("Announcements")
                                 .text("Welcome")
+                                .build(),
+                        null),
+                golden(
+                        "SSay2OfAClan",
+                        SSay2.builder()
+                                .speakerId(0x10000001)
+                                .channel(4)
+                                .speaker("Alice")
+                                .text("hi")
                                 .build(),
                         null),
                 unconfirmed(
