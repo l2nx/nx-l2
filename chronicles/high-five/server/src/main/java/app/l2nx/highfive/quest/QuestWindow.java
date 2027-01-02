@@ -119,10 +119,6 @@ class QuestWindow {
         final QuestState state = QuestLog.stateOf(player, quest.getName());
         final boolean started = (state != null) && state.isStarted();
         final boolean completed = (state != null) && state.isCompleted();
-        if (quest.isCustomQuest()) {
-            return quest.getPath() + (started ? " (In Progress)" : completed ? " (Done)" : "");
-        }
-
         final String text = quest.getNpcStringId() + (started ? "02" : completed ? "03" : "01");
         return "<fstring>" + text + "</fstring>";
     }

@@ -319,9 +319,9 @@ public class QuestState {
         // Send a packet to the client to inform it of the quest progress (step change).
         QuestLog.show(player);
 
-        final Quest q = getQuest();
-        if (!q.isCustomQuest() && (cond > 0)) {
-            player.tell(QuestMarked.builder().questId(q.getId()).step(cond).build());
+        if (cond > 0) {
+            player.tell(
+                    QuestMarked.builder().questId(getQuest().getId()).step(cond).build());
         }
     }
 
@@ -479,10 +479,10 @@ public class QuestState {
 
     /**
      * Set condition to 1, state to STARTED and play the "ItemSound.quest_accept".<br>
-     * Works only if state is CREATED and the quest is not a custom quest.
+     * Works only if state is CREATED.
      */
     public void startQuest() {
-        if (isCreated() && !getQuest().isCustomQuest()) {
+        if (isCreated()) {
             set(COND_VAR, "1");
             setState(State.STARTED);
             player.tell(new SoundPlayed("ItemSound.quest_accept"));

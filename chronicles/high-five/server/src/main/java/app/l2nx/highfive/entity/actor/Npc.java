@@ -43,7 +43,6 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.NpcPersonalAIData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -92,8 +91,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcTeleport;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
-import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -197,9 +194,6 @@ public class Npc extends Creature {
 
     /** {@code null} for one whose script does not ask whom it sees. */
     private ObjectOpenHashSet<Creature> seenCreatures;
-
-    private final List<QuestTimer> questTimers = new ArrayList<>();
-    private final List<TimerHolder<?>> timerHolders = new ArrayList<>();
 
     public Npc(NpcTemplate template) {
         super(template);
@@ -1176,8 +1170,6 @@ public class Npc extends Creature {
             summoner.asNpc().removeSummonedNpc(getObjectId());
         }
 
-        stopQuestTimers();
-        stopTimerHolders();
         Lives.end(this);
 
         scriptValue = 0;
@@ -1633,48 +1625,6 @@ public class Npc extends Creature {
     public int getMinShopDistance() {
         WorldPartition.assertOwner();
         return GameSettings.PRIVATE_STORE_DISTANCE.get().fromNpc();
-    }
-
-    public void addQuestTimer(QuestTimer questTimer) {
-        WorldPartition.assertOwner();
-        questTimers.add(questTimer);
-    }
-
-    public void removeQuestTimer(QuestTimer questTimer) {
-        WorldPartition.assertOwner();
-        questTimers.remove(questTimer);
-    }
-
-    public void stopQuestTimers() {
-        WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<QuestTimer> timers = ScratchBuffers.snapshot(questTimers)) {
-            for (QuestTimer timer : timers) {
-                timer.cancelTask();
-            }
-        }
-
-        questTimers.clear();
-    }
-
-    public void addTimerHolder(TimerHolder<?> timer) {
-        WorldPartition.assertOwner();
-        timerHolders.add(timer);
-    }
-
-    public void removeTimerHolder(TimerHolder<?> timer) {
-        WorldPartition.assertOwner();
-        timerHolders.remove(timer);
-    }
-
-    public void stopTimerHolders() {
-        WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<TimerHolder<?>> timers = ScratchBuffers.snapshot(timerHolders)) {
-            for (TimerHolder<?> timer : timers) {
-                timer.cancelTimer();
-            }
-        }
-
-        timerHolders.clear();
     }
 
     @Override

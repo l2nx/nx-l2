@@ -28,8 +28,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
-import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.penalty.GradePenalty;
 import app.l2nx.highfive.penalty.LoadPenalty;
@@ -191,23 +189,6 @@ class PlayerTest {
                 load.verify(() -> LoadPenalty.refresh(player));
                 grade.verify(() -> GradePenalty.refresh(player));
             }
-        }
-    }
-
-    @Nested
-    class StopAllTasks {
-        @Test
-        void stopAllTasks_shouldRemoveTheTimerFromItsScript_whenThePlayerLeaves() {
-            install("timerHolders", new ArrayList<TimerHolder<?>>());
-
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                final TimerExecutor<String> timers = new TimerExecutor<>(_ -> {}, _ -> {});
-                timers.addTimer("REWARD", 60_000, null, player);
-                player.stopAllTasks();
-                return timers.hasTimer("REWARD", null, player);
-            });
-
-            assertThat(actual).isFalse();
         }
     }
 

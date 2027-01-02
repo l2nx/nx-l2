@@ -168,9 +168,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.mechanics.script.PlayerTimers;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -545,8 +543,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         return inventoryDisabled;
     }
-
-    private final List<TimerHolder<?>> timerHolders = new ArrayList<>();
 
     /** A new character in memory only: {@link #characterRow()} is inserted before it is used. */
     public static Player create(PlayerTemplate template, UUID accountId, String name, PlayerAppearance app) {
@@ -2759,27 +2755,6 @@ public class Player extends Playable {
 
         BreakAdvice.end(this);
 
-        PlayerTimers.stopAll(this);
-
         SkillList.forget(this);
-
-        // A cancelled timer may unregister itself, so the walk runs over a copy.
-        try (Snapshot<TimerHolder<?>> timers = ScratchBuffers.snapshot(timerHolders)) {
-            for (TimerHolder<?> timer : timers) {
-                timer.cancelTimer();
-            }
-        }
-
-        timerHolders.clear();
-    }
-
-    public void addTimerHolder(TimerHolder<?> timer) {
-        WorldPartition.assertOwner();
-        timerHolders.add(timer);
-    }
-
-    public void removeTimerHolder(TimerHolder<?> timer) {
-        WorldPartition.assertOwner();
-        timerHolders.remove(timer);
     }
 }

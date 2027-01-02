@@ -120,7 +120,6 @@ public class Quests implements QuestsDone {
 
     /** What the old code sees of the quest: its number, its name and its items. It answers nothing. */
     private static Quest add(Quest quest) {
-        quest.register();
         ScriptManager.getInstance().addNewQuest(quest);
         return quest;
     }

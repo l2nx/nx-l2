@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -25,9 +24,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
-import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
-import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -95,64 +91,6 @@ class NpcTest {
             });
 
             assertThat(actual).containsExactly(0, 2, 1, 0);
-        }
-    }
-
-    @Nested
-    class StopTimers {
-        @Test
-        void stopQuestTimers_shouldCancelEveryTimer_whenACancelRemovesItsTimer() {
-            final List<QuestTimer> expected = List.of(mock(QuestTimer.class), mock(QuestTimer.class));
-
-            WorldLoopExtension.runInPass(() -> {
-                final Npc npc = new Npc(TestAttackable.template());
-                for (QuestTimer timer : expected) {
-                    doAnswer(invocation -> {
-                                npc.removeQuestTimer(timer);
-                                return null;
-                            })
-                            .when(timer)
-                            .cancelTask();
-                    npc.addQuestTimer(timer);
-                }
-                npc.stopQuestTimers();
-            });
-
-            expected.forEach(timer -> verify(timer).cancelTask());
-        }
-
-        @Test
-        void stopTimerHolders_shouldCancelEveryTimer_whenACancelRemovesItsTimer() {
-            final List<TimerHolder<?>> expected = List.of(mock(TimerHolder.class), mock(TimerHolder.class));
-
-            WorldLoopExtension.runInPass(() -> {
-                final Npc npc = new Npc(TestAttackable.template());
-                for (TimerHolder<?> timer : expected) {
-                    doAnswer(invocation -> {
-                                npc.removeTimerHolder(timer);
-                                return null;
-                            })
-                            .when(timer)
-                            .cancelTimer();
-                    npc.addTimerHolder(timer);
-                }
-                npc.stopTimerHolders();
-            });
-
-            expected.forEach(timer -> verify(timer).cancelTimer());
-        }
-
-        @Test
-        void stopTimerHolders_shouldRemoveTheTimerFromItsScript_whenTheNpcIsDeleted() {
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                final Npc npc = new Npc(TestAttackable.template());
-                final TimerExecutor<String> timers = new TimerExecutor<>(_ -> {}, _ -> {});
-                timers.addTimer("CHECK_HOME", 60_000, npc, null);
-                npc.stopTimerHolders();
-                return timers.hasTimer("CHECK_HOME", npc, null);
-            });
-
-            assertThat(actual).isFalse();
         }
     }
 

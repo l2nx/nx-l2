@@ -112,11 +112,9 @@ public enum EventType {
     ON_NPC_MOVE_FINISHED(OnNpcMoveFinished.class, void.class),
     ON_NPC_MOVE_NODE_ARRIVED(OnNpcMoveNodeArrived.class, void.class),
     ON_NPC_MOVE_ROUTE_FINISHED(OnNpcMoveRouteFinished.class, void.class),
-    ON_NPC_QUEST_START(null, void.class),
     ON_NPC_SKILL_FINISHED(OnNpcSkillFinished.class, void.class),
     ON_NPC_SKILL_SEE(OnNpcSkillSee.class, void.class),
     ON_NPC_SPAWN(OnNpcSpawn.class, void.class),
-    ON_NPC_TALK(null, void.class),
     ON_NPC_TELEPORT(OnNpcTeleport.class, void.class),
     ON_NPC_MANOR_BYPASS(OnNpcManorBypass.class, void.class),
 

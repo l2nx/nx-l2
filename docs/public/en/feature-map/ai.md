@@ -27,7 +27,6 @@ Entry points
 - `mobius-ess:java/org/l2jmobius/gameserver/ai/AttackableAI.java`, `mobius-ess:java/org/l2jmobius/gameserver/ai/CreatureAI.java`, `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/AttackableThinkTaskManager.java`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/ai` (`acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/ai/{Desire,DesireQueue,Intention}.java`, `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/ai/type/`)
 - `l2jfrozen:**/L2AttackableAI.java` (found by file name)
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/attackable/OnKillNotifyTask.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/attackable/OnKillNotifyTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/attackable/OnKillNotifyTask.java`
 
@@ -39,7 +38,7 @@ Packets
 | High Five | `AttackRequest` `01`                                                   | `MoveToLocation` `2F`, `StopMove` `47`, `MyTargetSelected` `B9`, `TargetSelected` `23`, `ExStopMoveAirship` `FE:66`, `ExStopMoveInAirship` `FE:6E`, `ExStopMoveInShuttle` `FE:CF` for vehicles |
 | Essence   | `AttackRequest` `01`, `StopMoveToward` `33`, `RequestStopMove` `D0:EE` | `StopMove` `47`, `TargetSelected` `23`                                                                                                                                                         |
 
-Notes: AI is server-internal; packets are movement and targeting side effects. `OnKillNotifyTask` delivers the delayed kill notification from a dying monster to the quest and AI listeners.
+Notes: AI is server-internal; packets are movement and targeting side effects. In the Mobius builds `OnKillNotifyTask` delivers the delayed kill notification from a dying monster to the quest and AI listeners.
 
 Known fixes: `mobius@e44fbf02` (2017-09-15, crash-npe) — Fixed possible L2AttackableAI thinkAttack NPE; `l2j-server@d21a7b25` (2011-01-10, missing-check) — Two fixes in L2AttackableAI. If mob is not mage/healer than it should not use constantly atk skill if target is running.
 

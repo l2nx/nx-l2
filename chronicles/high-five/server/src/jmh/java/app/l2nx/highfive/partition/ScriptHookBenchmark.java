@@ -10,13 +10,9 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -41,7 +37,7 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 
-/** One hit on an NPC that some scripts listen to, the most frequent event of a script, by the API of the scripts. */
+/** One hit on an NPC that some scripts listen to, the most frequent event of a script. */
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
 @Warmup(iterations = 3, time = 1)
@@ -51,9 +47,6 @@ import org.openjdk.jmh.annotations.Warmup;
 public class ScriptHookBenchmark {
     private static final int NPC = 1;
 
-    @Param({"QUEST", "SCRIPT"})
-    private Api api;
-
     @Param({"1", "4"})
     private int scripts;
 
@@ -61,11 +54,6 @@ public class ScriptHookBenchmark {
     private NpcTemplate template;
     private OnAttackableAttack hit;
     private long damage;
-
-    public enum Api {
-        QUEST,
-        SCRIPT
-    }
 
     @Setup
     public void setUp() throws ReflectiveOperationException {
@@ -80,10 +68,7 @@ public class ScriptHookBenchmark {
         npcs.setAccessible(true);
         npcs.set(new NpcData(), Map.of(NPC, template));
         for (int i = 0; i < scripts; i++) {
-            switch (api) {
-                case QUEST -> new CountingQuest(i + 1).register();
-                case SCRIPT -> ScriptPlay.register(new CountingScript("Script" + i));
-            }
+            ScriptPlay.register(new CountingScript("Script" + i));
         }
         hit = OnAttackableAttack.builder().damage(1).build();
     }
@@ -97,18 +82,6 @@ public class ScriptHookBenchmark {
     public long hit() {
         EventDispatcher.getInstance().notifyEvent(hit, template);
         return damage;
-    }
-
-    private final class CountingQuest extends Quest {
-        CountingQuest(int number) {
-            super(number, "Q" + number);
-            addAttackId(NPC);
-        }
-
-        @Override
-        public void onAttack(Npc npc, Player attacker, int points, boolean isSummon, Skill skill) {
-            damage += points;
-        }
     }
 
     @RequiredArgsConstructor
