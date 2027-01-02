@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -44,6 +45,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,6 +63,7 @@ class SeerUgorosTest {
     private static final int MIDDLE_GRADE_SCALE = 15_498;
     private static final String HANDLE_WITH_CARE = "Q00288_HandleWithCare";
     private static final String TAKE_YOUR_BEST_SHOT = "Q00423_TakeYourBestShot";
+    private static final Location HIS_PLACE = new Location(96_804, 85_604, -3_720, 34_360);
     private static final Location INSIDE = new Location(95_984, 85_692, -3_720);
     private static final Location OUTSIDE = new Location(94_763, 83_562, -3_425);
     private static final NpcStringId FAMISHED =
@@ -104,9 +107,13 @@ class SeerUgorosTest {
         next = player(2);
         weed = play.npc(ABYSS_WEED);
         when(neighbours.of(any(), anyInt(), eq(ABYSS_WEED))).thenReturn(List.of(weed));
-        when(spawns.spawn(eq(SEER), any())).thenAnswer(_ -> appear(SEER, seers));
+        when(spawns.spawn(eq(SEER), any())).thenAnswer(_ -> {
+            final Attackable seer = appear(SEER, seers);
+            when(seer.isInsideRadius2D(eq(HIS_PLACE), anyInt())).thenReturn(true);
+            return seer;
+        });
         when(spawns.spawn(eq(BATRACOS), any())).thenAnswer(_ -> appear(BATRACOS, gatekeepers));
-        when(spawns.find(SEER)).thenAnswer(_ -> seers.isEmpty() ? null : seers.getLast());
+        when(spawns.findAll(SEER)).thenAnswer(_ -> List.copyOf(seers));
         when(weed.getObjectId()).thenReturn(ABYSS_WEED);
         world.when(() -> World.findObject(ABYSS_WEED)).thenReturn(weed);
         doAnswer(call -> {
@@ -200,6 +207,51 @@ class SeerUgorosTest {
         verify(movements, never()).teleport(eq(next), any());
         assertThat(play.pagesOf(next)).containsExactly("32740-busy.html");
         assertThat(bag.content()).isEqualTo(Map.of(PASS, 1L));
+    }
+
+    /** A game master has put up a second one, and the world names that one first. */
+    private Attackable anotherElsewhere() {
+        final Attackable another = play.npc(SEER);
+        when(spawns.findAll(SEER))
+                .thenAnswer(
+                        _ -> Stream.concat(Stream.of(another), seers.stream()).toList());
+        return another;
+    }
+
+    @Test
+    void guest_shouldComeToTheSeerOfTheRoom_whenThereAreTwo() {
+        anotherElsewhere();
+
+        final Attackable seer = receive();
+
+        verify(ai).attack(same(seer), same(guest), anyInt());
+    }
+
+    @Test
+    void weed_shouldBeKeptFromWhoGoesForIt_whenThereAreTwo() {
+        final Attackable seer = receive();
+        waitUntilHeGoesForTheWeed();
+        anotherElsewhere();
+
+        play.attack(guest, weed, false);
+
+        verify(speech)
+                .say(
+                        seer,
+                        NpcStringId.NO_HOW_DARE_YOU_STOP_ME_FROM_USING_THE_ABYSS_WEED_DO_YOU_KNOW_WHAT_YOU_HAVE_DONE);
+    }
+
+    @Test
+    void guest_shouldStay_whenTheSeerElsewhereDies() {
+        receive();
+        final Attackable another = anotherElsewhere();
+
+        when(another.isDead()).thenReturn(true);
+        play.die(another);
+
+        assertThat(gatekeepers).isEmpty();
+        play.pass(Duration.ofMinutes(2));
+        assertThat(seers).hasSize(1);
     }
 
     @Test

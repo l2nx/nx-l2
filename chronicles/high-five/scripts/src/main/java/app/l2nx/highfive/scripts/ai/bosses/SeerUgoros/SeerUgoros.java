@@ -172,8 +172,8 @@ public final class SeerUgoros implements Script {
 
     private void askForAnAudience(Click click) {
         final Player player = click.player();
-        final Npc seer = spawns.find(SEER);
-        if ((seer == null) || seer.isDead() || (receptions.of(seer).guest != 0)) {
+        final Npc seer = seerOfTheRoom();
+        if ((seer == null) || (receptions.of(seer).guest != 0)) {
             click.open("32740-busy.html");
         } else if (items.take(player, PASS, 1)) {
             receive(seer, player);
@@ -182,6 +182,14 @@ public final class SeerUgoros implements Script {
         } else {
             click.open("32740-03.html");
         }
+    }
+
+    /** @return the living one, {@code null} for none; a game master may have put up others elsewhere */
+    private Npc seerOfTheRoom() {
+        return spawns.findAll(SEER).stream()
+                .filter(seer -> !seer.isDead() && seer.isInsideRadius2D(HIS_PLACE, ROOM))
+                .findFirst()
+                .orElse(null);
     }
 
     private void receive(Npc seer, Player guest) {
@@ -314,10 +322,12 @@ public final class SeerUgoros implements Script {
         }
     }
 
-    /** @return the living seer, {@code null} when he is not after this one */
+    /** @return the living seer, {@code null} when none is after this one */
     private Npc whoGoesFor(Npc weed) {
-        final Npc seer = spawns.find(SEER);
-        return (seer != null) && !seer.isDead() && (receptions.of(seer).weed == weed.getObjectId()) ? seer : null;
+        return spawns.findAll(SEER).stream()
+                .filter(seer -> !seer.isDead() && (receptions.of(seer).weed == weed.getObjectId()))
+                .findFirst()
+                .orElse(null);
     }
 
     private void died(Npc seer) {
@@ -326,6 +336,10 @@ public final class SeerUgoros implements Script {
             reception.thoughts.cancelAll();
         }
         speech.shout(seer, NpcStringId.AH_HOW_COULD_I_LOSE_OH_BLACK_ABYSS_RECEIVE_ME);
+        if (seerOfTheRoom() != null) {
+            // It was another one, whom a game master had put up.
+            return;
+        }
 
         final Npc batracos = spawns.spawn(BATRACOS, PLACE_OF_BATRACOS);
         final TimerScope farewell = timers.with(batracos);
