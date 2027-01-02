@@ -51,7 +51,6 @@ import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Siegable;
@@ -85,7 +84,6 @@ import app.l2nx.highfive.territory.TerritoryWarEnded;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.territory.WarPoint;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
-import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -125,8 +123,6 @@ public class TerritoryWarManager implements Siegable {
 
     public static final Map<Integer, Integer> TERRITORY_ITEM_IDS =
             Map.of(81, 13757, 82, 13758, 83, 13759, 84, 13760, 85, 13761, 86, 13762, 87, 13763, 88, 13764, 89, 13765);
-
-    private static final String qn = "TerritoryWarSuperClass";
 
     // For the coming war or the one that runs.
     private TerritoryRegistrations registered = new TerritoryRegistrations();
@@ -596,56 +592,6 @@ public class TerritoryWarManager implements Siegable {
         return lastWar == null ? Instant.EPOCH : lastWar;
     }
 
-    public void giveTWQuestPoint(Player player) {
-        WorldPartition.assertOwner();
-        WarPointsOfPlayers.add(player, lastWar(), getRegisteredTerritoryId(player), WarPoint.QUEST);
-    }
-
-    public void giveTWPoint(Player killer, int victimSide, int type) {
-        WorldPartition.assertOwner();
-        if (victimSide == 0) {
-            return;
-        }
-
-        if ((killer.getParty() != null) && (type < 5)) {
-            try (Snapshot<Player> members = ScratchBuffers.empty()) {
-                killer.getParty().collectMembers(members);
-                for (Player pl : members) {
-                    final int territoryId = getRegisteredTerritoryId(pl);
-                    if ((territoryId == victimSide)
-                            || (territoryId == 0)
-                            || !LocationUtil.checkIfInRange(2000, killer, pl, false)) {
-                        continue;
-                    }
-
-                    addPoint(pl, territoryId, type);
-                }
-            }
-        } else {
-            final int territoryId = getRegisteredTerritoryId(killer);
-            if ((territoryId == victimSide) || (territoryId == 0)) {
-                return;
-            }
-
-            addPoint(killer, territoryId, type);
-        }
-    }
-
-    private void addPoint(Player player, int territoryId, int type) {
-        WarPointsOfPlayers.add(
-                player,
-                lastWar(),
-                territoryId,
-                switch (type) {
-                    case 1 -> WarPoint.PLAYER_KILL;
-                    case 3 -> WarPoint.NPC_KILL;
-                    case 4 -> WarPoint.CATAPULT_KILL;
-                    case 5 -> WarPoint.WARD;
-                    case 6 -> WarPoint.MINUTE_IN_THE_GAME;
-                    default -> throw new IllegalArgumentException("No point of the type " + type);
-                });
-    }
-
     /** @return {@code {territory, badges}}; territory 0 means there is nothing to reward */
     public int[] calcReward(Player player) {
         WorldPartition.assertOwner();
@@ -1084,6 +1030,7 @@ public class TerritoryWarManager implements Siegable {
         } else {
             setNextTWDate();
         }
+        log.info("Territory war: its date is {}.", twStart.toInstant());
     }
 
     private boolean isUnderWay(long begin) {
@@ -1232,10 +1179,6 @@ public class TerritoryWarManager implements Siegable {
     }
 
     private void tellFighters() {
-        final Quest twQuest = ScriptManager.getInstance().getScript(qn);
-        if (twQuest != null) {
-            twQuest.setOnEnterWorld(twInProgress);
-        }
         DomainEvents.publish(twInProgress ? new TerritoryWarBegan() : new TerritoryWarEnded());
         final List<Player> fighters = new ArrayList<>();
         forEachParticipant(fighters::add);
@@ -1248,7 +1191,7 @@ public class TerritoryWarManager implements Siegable {
             if (twInProgress) {
                 for (Player player : World.getPlayers()) {
                     if (getRegisteredTerritoryId(player) > 0) {
-                        giveTWPoint(player, 1000, 6);
+                        givePoint(player, WarPoint.MINUTE_IN_THE_GAME);
                     }
                 }
             } else {

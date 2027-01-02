@@ -37,6 +37,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.CombatFlags;
+import app.l2nx.highfive.territory.WarPoint;
 
 @SingleWriter
 public class TerritoryWard {
@@ -127,12 +128,13 @@ public class TerritoryWard {
 
     public boolean activate(Player player, Item item) {
         WorldPartition.assertOwner();
+        final int ownTerritoryId = TerritoryWarManager.getInstance().getRegisteredTerritoryId(player);
         if (player.isMounted()) {
             player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
             Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
             spawnMe();
             return false;
-        } else if (TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) == 0) {
+        } else if (ownTerritoryId == 0) {
             player.tell(ServerText.CANNOT_PICK_UP_TERRITORY_WARD);
             Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
             spawnMe();
@@ -161,7 +163,9 @@ public class TerritoryWard {
         this.player.broadcastUserInfo();
         CombatFlags.take(this.player);
         this.player.tell(MessageKey.YOU_VE_ACQUIRED_THE_WARD_MOVE_QUICKLY_TO_YOUR_FORCES_OUTPOST);
-        TerritoryWarManager.getInstance().giveTWPoint(player, territoryId, 5);
+        if (ownTerritoryId != territoryId) {
+            TerritoryWarManager.getInstance().givePoint(player, WarPoint.WARD);
+        }
         return true;
     }
 

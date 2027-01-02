@@ -44,8 +44,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.managers.TerritoryWarManager.TerritoryNPCSpawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -71,6 +73,7 @@ import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.territory.TerritoryWarBegan;
 import app.l2nx.highfive.territory.TerritoryWarEnded;
@@ -479,9 +482,7 @@ class TerritoryWarManagerTest {
 
         @Test
         void takeUp_shouldCloseTheChannelTenMinutesAfterTheEnd_whenTheWarIsOverByNow() {
-            try (MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
-                    MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
-                scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            try (MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
                 castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
                 startAfterAMissedWar(Duration.ofDays(1));
 
@@ -498,9 +499,7 @@ class TerritoryWarManagerTest {
         void takeUp_shouldLeaveTheChannelOfTheNextWarOpen_whenItOpensWithinTheseTenMinutes() {
             final Player next = fighter(2, mock(Clan.class));
 
-            try (MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
-                    MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
-                scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            try (MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
                 castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
                 startAfterAMissedWar(Duration.ofMinutes(17));
                 WorldLoopExtension.runInPass(() -> manager.registerClan(CASTLE_ID, next.getClan()));
@@ -621,11 +620,9 @@ class TerritoryWarManagerTest {
             when(forts.getFortById(anyInt())).thenReturn(mock(Fort.class, RETURNS_DEEP_STUBS));
 
             try (MockedStatic<CastleManager> castleManager = mockStatic(CastleManager.class);
-                    MockedStatic<FortManager> fortManager = mockStatic(FortManager.class);
-                    MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+                    MockedStatic<FortManager> fortManager = mockStatic(FortManager.class)) {
                 castleManager.when(CastleManager::getInstance).thenReturn(castles);
                 fortManager.when(FortManager::getInstance).thenReturn(forts);
-                scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
                 WorldLoopExtension.runInPass(() -> {
                     manager.setHQForClan(clan, headquarters);
                     manager.endTerritoryWar();
@@ -766,11 +763,9 @@ class TerritoryWarManagerTest {
 
         private void withManagers(Runnable body) {
             try (MockedStatic<CastleManager> castleManager = mockStatic(CastleManager.class);
-                    MockedStatic<FortManager> fortManager = mockStatic(FortManager.class);
-                    MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+                    MockedStatic<FortManager> fortManager = mockStatic(FortManager.class)) {
                 castleManager.when(CastleManager::getInstance).thenReturn(castles);
                 fortManager.when(FortManager::getInstance).thenReturn(forts);
-                scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
                 body.run();
             }
         }
@@ -1522,6 +1517,32 @@ class TerritoryWarManagerTest {
     }
 
     @Nested
+    class AWardIsTaken {
+        @ParameterizedTest(name = "of the territory {0} after the own: {1}")
+        @CsvSource({"0, 0", "1, 1"})
+        void activate_shouldGiveAPoint_forAWardOfAnotherTerritory(int away, int points) {
+            final Player carrier = fighter(1, mock(Clan.class));
+            when(carrier.getInventory()).thenReturn(mock(PlayerInventory.class));
+            final int wardId = 80 + CASTLE_ID + away;
+            final TerritoryWard ward =
+                    new TerritoryWard(wardId, 0, 0, 0, 0, wardId + 13_479, CASTLE_ID + away, mock(Npc.class));
+            ReflectionTestUtils.setField(manager, "lastWar", now());
+
+            try (MockedStatic<CombatFlags> _ = mockStatic(CombatFlags.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    WarPoints.KEY.attach(carrier, WarPoints.NONE);
+                    manager.registerClan(CASTLE_ID, carrier.getClan());
+                    openTheChannel();
+
+                    assertThat(ward.activate(carrier, mock(Item.class))).isTrue();
+
+                    assertThat(WarPoints.KEY.require(carrier).wards()).isEqualTo(points);
+                });
+            }
+        }
+    }
+
+    @Nested
     class CountFallen {
         private static final int OWN = 80 + CASTLE_ID;
 
@@ -1793,9 +1814,7 @@ class TerritoryWarManagerTest {
         void getRegisteredTerritoryId_shouldStayUntilTheChannelCloses_whenOthersRegisterForTheNextWar() {
             final Clan next = mock(Clan.class);
 
-            try (MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
-                    MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
-                scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            try (MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
                 castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
                 WorldLoopExtension.runInPass(() -> {
                     register();

@@ -5,24 +5,27 @@
 package app.l2nx.highfive.scripts.quests.TerritoryWarScripts;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.PlayerPlay;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.territory.TerritoryWars;
+import app.l2nx.highfive.world.combat.CreatureDied;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +35,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -47,56 +49,45 @@ class WarQuestStepsTest {
     private static final int CATAPULT = 36500;
 
     private final Bag bag = new Bag();
-    private final Quests quests = new Quests();
+    private final Quests quests = spy(new Quests());
     private final TerritoryWarManager manager = mock(TerritoryWarManager.class);
-    private final ScriptPlay play = new ScriptPlay(new Q00176_StepsForHonor(quests, bag, new TerritoryWars(manager)));
+    private final TerritoryWars wars = new TerritoryWars(manager);
+    private final TerritoryWarQuests script = new TerritoryWarQuests(wars, quests);
+    private final ScriptPlay play = new ScriptPlay(script);
     private final Player player = play.player();
-    private final Player enemy = mock(Player.class);
-    private final QuestState ofTheEnemy = mock(QuestState.class);
-    // A mock, as its constructor registers with the server-wide ScriptManager.
-    private final TerritoryWarSuperClass war = mock(TerritoryWarSuperClass.class, CALLS_REAL_METHODS);
-    private MockedStatic<TerritoryWarManager> wars;
+    private final Player enemy = play.player();
 
     @BeforeEach
     void beginTheWar() {
-        wars = mockStatic(TerritoryWarManager.class);
-        wars.when(TerritoryWarManager::getInstance).thenReturn(manager);
-        when(manager.getRegisteredTerritoryId(player)).thenReturn(OWN_TERRITORY);
-        when(manager.getRegisteredTerritoryId(enemy)).thenReturn(ENEMY_TERRITORY);
-        when(player.asPlayer()).thenReturn(player);
-        when(enemy.isPlayer()).thenReturn(true);
-        when(enemy.getLevel()).thenReturn(61);
-        when(ofTheEnemy.getPlayer()).thenReturn(enemy);
+        // It takes the script's ear for the entry of players away, which all tests of the JVM share.
+        new PlayerPlay(play, script);
+        doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         WorldLoopExtension.runInPass(() -> {
             ScriptPlay.register(new Q00147_PathtoBecominganEliteMercenary(quests, bag));
             ScriptPlay.register(new Q00148_PathtoBecominganExaltedMercenary(quests, bag));
+            ScriptPlay.register(new Q00176_StepsForHonor(quests, bag, wars));
         });
-        doReturn(734).when(war).getId();
-        war.CATAPULT_ID = CATAPULT;
-        war.TERRITORY_ID = ENEMY_TERRITORY;
-        war.npcString = new NpcStringId[] {NpcStringId.YOU_HAVE_DEFEATED_S2_OF_S1_KNIGHTS};
-        final QuestState ofTheWar = mock(QuestState.class);
-        when(ofTheWar.isStarted()).thenReturn(true);
-        when(ofTheWar.getInt("max")).thenReturn(100);
-        doReturn(ofTheWar).when(war).getQuestState(player, true);
+        when(manager.isTWInProgress()).thenReturn(true);
+        when(manager.getRegisteredTerritoryId(player)).thenReturn(OWN_TERRITORY);
+        when(manager.getRegisteredTerritoryId(enemy)).thenReturn(ENEMY_TERRITORY);
+        when(player.controller()).thenReturn(player);
+        when(enemy.getLevel()).thenReturn(61);
+        when(enemy.getPlayerClass()).thenReturn(PlayerClass.PALADIN);
     }
 
     @AfterEach
     void close() {
-        wars.close();
         play.close();
     }
 
     private void slay(int enemies) {
-        WorldLoopExtension.runInPass(() -> {
-            for (int i = 0; i < enemies; i++) {
-                war.onDeath(player, enemy, ofTheEnemy);
-            }
-        });
+        for (int i = 0; i < enemies; i++) {
+            play.happens(new CreatureDied(enemy, player));
+        }
     }
 
     private void destroyCatapult() {
-        WorldLoopExtension.runInPass(() -> war.onKill(play.npc(CATAPULT), player, false));
+        play.kill(player, CATAPULT);
     }
 
     private void isAtStep(String quest, int step) {
@@ -155,5 +146,16 @@ class WarQuestStepsTest {
         slay(1);
 
         isAtStep(HONOR, step + 1);
+    }
+
+    @Test
+    void stepsForHonor_shouldCountAnew_afterEachTask() {
+        play.startQuest(player, HONOR, 1);
+
+        slay(9);
+
+        isAtStep(HONOR, 2);
+        WorldLoopExtension.runInPass(
+                () -> assertThat(player.getQuestState(HONOR).getInt("kills")).isZero());
     }
 }

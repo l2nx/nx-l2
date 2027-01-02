@@ -336,6 +336,7 @@ public class WorldLoader {
         TargetHandler.getInstance().requireEveryType();
 
         ScriptManager.getInstance().loadAllScripts(scripts::load);
+        TerritoryWarManager.getInstance().takeUp();
         scripts.start();
         hellboundIsland.load();
 
