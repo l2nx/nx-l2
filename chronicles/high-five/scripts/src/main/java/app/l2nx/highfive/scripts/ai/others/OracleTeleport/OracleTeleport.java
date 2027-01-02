@@ -237,7 +237,7 @@ public final class OracleTeleport implements Script {
         if (player.getLevel() < MIN_LEVEL) {
             forget(player);
             open.accept("1.htm");
-        } else if (QuestLog.startedBy(player).size() > MOST_QUESTS_AT_A_GATE_KEEPER) {
+        } else if (QuestLog.countStarted(player) > MOST_QUESTS_AT_A_GATE_KEEPER) {
             forget(player);
             open.accept("1a.htm");
         } else if (!items.has(player, DIMENSIONAL_FRAGMENT)) {
@@ -271,7 +271,7 @@ public final class OracleTeleport implements Script {
     private boolean mayUseAZiggurat(Player player, Consumer<String> open) {
         if (player.getLevel() < MIN_LEVEL) {
             open.accept("ziggurat_lowlevel.htm");
-        } else if (QuestLog.startedBy(player).size() > MOST_QUESTS_AT_A_ZIGGURAT) {
+        } else if (QuestLog.countStarted(player) > MOST_QUESTS_AT_A_ZIGGURAT) {
             player.tell(MessageKey.YOU_HAVE_TOO_MANY_ONGOING_QUESTS);
         } else if (!items.has(player, DIMENSIONAL_FRAGMENT)) {
             open.accept("ziggurat_nofrag.htm");

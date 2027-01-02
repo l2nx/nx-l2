@@ -20,7 +20,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import java.util.Map;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -177,7 +177,7 @@ class Q10295_SevenSignsSolinasTombTest {
         verify(quests).rewardExperience(player, 125_000_000, 12_500_000);
     }
 
-    private void tell(Consumer<Player> news) {
-        WorldLoopExtension.runInPass(() -> news.accept(player));
+    private void tell(BiConsumer<Quests, Player> news) {
+        WorldLoopExtension.runInPass(() -> news.accept(quests, player));
     }
 }

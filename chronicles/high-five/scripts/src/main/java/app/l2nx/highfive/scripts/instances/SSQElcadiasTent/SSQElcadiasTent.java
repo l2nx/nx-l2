@@ -76,6 +76,6 @@ public final class SSQElcadiasTent implements Script {
                 || (doubt.isCompleted() && book.mayBegin())
                 || book.isStarted()
                 || (book.isCompleted() && monastery.mayBegin())
-                || Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.isExpectedInTheTent(player);
+                || Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.isExpectedInTheTent(quests, player);
     }
 }

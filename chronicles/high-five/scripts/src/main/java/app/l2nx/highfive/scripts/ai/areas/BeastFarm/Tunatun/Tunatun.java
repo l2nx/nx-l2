@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.ai.areas.BeastFarm.Tunatun;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -38,6 +39,7 @@ public final class Tunatun implements Script {
     private static final int BEAST_HANDLERS_WHIP = 15473;
     private static final int MIN_LEVEL = 82;
 
+    private final Quests quests;
     private final Items items;
 
     @Override
@@ -53,7 +55,7 @@ public final class Tunatun implements Script {
         if (items.has(player, BEAST_HANDLERS_WHIP)) {
             click.open("31537-01.html");
         } else if ((player.getLevel() < MIN_LEVEL)
-                && (player.getQuestState(Q00020_BringUpWithLove.class.getSimpleName()) == null)) {
+                && !quests.of(player, Q00020_BringUpWithLove.class).everBegan()) {
             click.open("31537-02.html");
         } else {
             items.give(player, BEAST_HANDLERS_WHIP, 1);

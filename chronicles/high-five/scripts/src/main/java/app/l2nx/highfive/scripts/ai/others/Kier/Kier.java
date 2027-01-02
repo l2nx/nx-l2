@@ -24,24 +24,29 @@
 package app.l2nx.highfive.scripts.ai.others.Kier;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.scripts.quests.Q00115_TheOtherSideOfTruth.Q00115_TheOtherSideOfTruth;
 import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_RequestOfIceMerchant;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Kier greets a player by how far they are in the story of the other side of truth and of the ice merchant.
  *
  * @author Adry_85
  */
+@RequiredArgsConstructor
 public final class Kier implements Script {
     private static final int KIER = 32022;
 
     // Steps of Q10283
     private static final int SEARCH_FOR_THE_SWORD = 2;
     private static final int SUDDEN_ENCOUNTER = 3;
+
+    private final Quests quests;
 
     @Override
     public void register(ScriptRegistration on) {
@@ -52,15 +57,14 @@ public final class Kier implements Script {
         talk.open(pageFor(talk.player()));
     }
 
-    private static String pageFor(Player player) {
-        final QuestState merchant = player.getQuestState(Q10283_RequestOfIceMerchant.class.getSimpleName());
-        if ((merchant != null) && (merchant.isCond(SEARCH_FOR_THE_SWORD) || merchant.isCond(SUDDEN_ENCOUNTER))) {
+    private String pageFor(Player player) {
+        final QuestProgress merchant = quests.of(player, Q10283_RequestOfIceMerchant.class);
+        if (merchant.isAtStep(SEARCH_FOR_THE_SWORD, SUDDEN_ENCOUNTER)) {
             return "32022-03.html";
         }
-        if ((merchant != null) && merchant.isCompleted()) {
+        if (merchant.isCompleted()) {
             return "32022-04.html";
         }
-        final QuestState truth = player.getQuestState(Q00115_TheOtherSideOfTruth.class.getSimpleName());
-        return (truth == null) || truth.isCompleted() ? "32022-02.html" : "32022-01.html";
+        return quests.of(player, Q00115_TheOtherSideOfTruth.class).isStarted() ? "32022-01.html" : "32022-02.html";
     }
 }

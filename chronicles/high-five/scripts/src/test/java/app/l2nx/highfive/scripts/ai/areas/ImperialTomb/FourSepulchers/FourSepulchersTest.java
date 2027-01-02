@@ -10,7 +10,6 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -38,7 +37,6 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.BusyMassWork;
@@ -320,8 +318,7 @@ class FourSepulchersTest {
         when(progress.isStarted()).thenReturn(started);
         when(progress.isCompleted()).thenReturn(completed);
         when(quests.of(player, Q00620_FourGoblets.class)).thenReturn(progress);
-        final QuestState state = started || completed ? mock(QuestState.class) : null;
-        doReturn(state).when(player).getQuestState("Q00620_FourGoblets");
+        when(progress.everBegan()).thenReturn(started || completed);
     }
 
     /** Four players with what an entry asks for; the first one leads. */

@@ -545,9 +545,8 @@ public final class Q00236_SeedsOfChaos implements Script {
     }
 
     /** For the script of Nornil's Garden, which has no instance of this one. */
-    public static boolean isExpectedInTheGarden(Player player) {
-        return new Quests()
-                .of(player, Q00236_SeedsOfChaos.class)
+    public static boolean isExpectedInTheGarden(Quests quests, Player player) {
+        return quests.of(player, Q00236_SeedsOfChaos.class)
                 .isAtStep(
                         GO_TO_THE_GARDEN,
                         MEET_RODENPICULA,
@@ -558,8 +557,8 @@ public final class Q00236_SeedsOfChaos implements Script {
     }
 
     /** As {@link #isExpectedInTheGarden}; who comes back to the garden goes on where they left off. */
-    public static void enterTheGarden(Player player) {
-        final QuestProgress progress = new Quests().of(player, Q00236_SeedsOfChaos.class);
+    public static void enterTheGarden(Quests quests, Player player) {
+        final QuestProgress progress = quests.of(player, Q00236_SeedsOfChaos.class);
         if (progress.isAtStep(GO_TO_THE_GARDEN)) {
             progress.advanceTo(MEET_RODENPICULA);
         }

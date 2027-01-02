@@ -86,27 +86,27 @@ public final class Q10295_SevenSignsSolinasTomb implements Script {
     private record Relic(int item, int altar, int device) {}
 
     /** For the script of the monastery, which counts the dead guardians and has no instance of this one. */
-    public static void breakTheSeal(Player player) {
-        final QuestProgress progress = progressOf(player);
+    public static void breakTheSeal(Quests quests, Player player) {
+        final QuestProgress progress = progressOf(quests, player);
         if (isAtTheSeal(progress)) {
             progress.set(SEAL_BROKEN, 1);
         }
     }
 
     /** As {@link #breakTheSeal}, for the guardians of the tomb. */
-    public static void openTheTomb(Player player) {
-        final QuestProgress progress = progressOf(player);
+    public static void openTheTomb(Quests quests, Player player) {
+        final QuestProgress progress = progressOf(quests, player);
         if (isAtTheTomb(progress)) {
             progress.set(TOMB_OPENED, 1);
         }
     }
 
-    public static boolean isAtTheSeal(Player player) {
-        return isAtTheSeal(progressOf(player));
+    public static boolean isAtTheSeal(Quests quests, Player player) {
+        return isAtTheSeal(progressOf(quests, player));
     }
 
-    private static QuestProgress progressOf(Player player) {
-        return new Quests().of(player, Q10295_SevenSignsSolinasTomb.class);
+    private static QuestProgress progressOf(Quests quests, Player player) {
+        return quests.of(player, Q10295_SevenSignsSolinasTomb.class);
     }
 
     private static boolean isAtTheSeal(QuestProgress progress) {

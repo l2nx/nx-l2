@@ -71,7 +71,7 @@ public final class NornilsGardenQuest implements Script {
 
     private void enter(Click click) {
         final Player player = click.player();
-        if (!Q00236_SeedsOfChaos.isExpectedInTheGarden(player)) {
+        if (!Q00236_SeedsOfChaos.isExpectedInTheGarden(quests, player)) {
             click.open(COME_BACK_LATER);
             return;
         }
@@ -85,7 +85,7 @@ public final class NornilsGardenQuest implements Script {
         }
 
         garden.of(player).origin = origin;
-        Q00236_SeedsOfChaos.enterTheGarden(player);
+        Q00236_SeedsOfChaos.enterTheGarden(quests, player);
         click.open("32190-02.html");
     }
 

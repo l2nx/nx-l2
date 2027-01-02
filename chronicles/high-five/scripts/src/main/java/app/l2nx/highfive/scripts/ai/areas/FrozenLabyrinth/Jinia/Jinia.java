@@ -21,7 +21,8 @@ package app.l2nx.highfive.scripts.ai.areas.FrozenLabyrinth.Jinia;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -40,6 +41,7 @@ public final class Jinia implements Script {
     private static final int BLACK_FROZEN_CORE = 15470;
     private static final int MIN_LEVEL = 82;
 
+    private final Quests quests;
     private final Items items;
 
     @Override
@@ -56,19 +58,19 @@ public final class Jinia implements Script {
                 .link("check", this::giveACore);
     }
 
-    private static String pageFor(Player player) {
-        final QuestState reunion = reunionOf(player);
-        if ((reunion == null) || (player.getLevel() < MIN_LEVEL)) {
+    private String pageFor(Player player) {
+        if (player.getLevel() < MIN_LEVEL) {
             return "32781-02.html";
         }
-        if (reunion.isCond(5) || reunion.isCond(6)) {
+        final QuestProgress reunion = reunionOf(player);
+        if (reunion.isAtStep(5, 6)) {
             return "32781-09.html";
         }
-        return reunion.isCond(7) ? "32781-01.html" : "32781-02.html";
+        return reunion.isAtStep(7) ? "32781-01.html" : "32781-02.html";
     }
 
-    private static QuestState reunionOf(Player player) {
-        return player.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
+    private QuestProgress reunionOf(Player player) {
+        return quests.of(player, Q10286_ReunionWithSirra.class);
     }
 
     private void giveACore(Click click) {
@@ -77,8 +79,7 @@ public final class Jinia implements Script {
             click.open("32781-03.html");
             return;
         }
-        final QuestState reunion = reunionOf(player);
-        items.give(player, (reunion != null) && reunion.isCompleted() ? FROZEN_CORE : BLACK_FROZEN_CORE, 1);
+        items.give(player, reunionOf(player).isCompleted() ? FROZEN_CORE : BLACK_FROZEN_CORE, 1);
         click.open("32781-04.html");
     }
 }

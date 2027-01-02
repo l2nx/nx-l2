@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -41,7 +40,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.ZoneOffset;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.random.RandomGenerator;
@@ -542,7 +540,7 @@ class OracleTeleportTest {
 
     private void be(int level, int quests, boolean fragment) {
         when(player.getLevel()).thenReturn(level);
-        questLog.when(() -> QuestLog.startedBy(player)).thenReturn(Collections.nCopies(quests, mock(Quest.class)));
+        questLog.when(() -> QuestLog.countStarted(player)).thenReturn(quests);
         when(items.has(player, DIMENSIONAL_FRAGMENT)).thenReturn(fragment);
     }
 

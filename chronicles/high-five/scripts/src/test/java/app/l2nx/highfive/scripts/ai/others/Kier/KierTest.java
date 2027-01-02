@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -38,7 +39,7 @@ class KierTest {
         "99, 99, 32022-04.html"
     })
     void kier_shouldSpeakOfTheQuestUnderWay(Integer truth, Integer merchant, String page) {
-        try (ScriptPlay play = new ScriptPlay(new Kier())) {
+        try (ScriptPlay play = new ScriptPlay(new Kier(new Quests()))) {
             WorldLoopExtension.runInPass(() -> {
                 ScriptManager.getInstance().addNewQuest(new Quest(115, TRUTH));
                 ScriptManager.getInstance().addNewQuest(new Quest(10283, MERCHANT));

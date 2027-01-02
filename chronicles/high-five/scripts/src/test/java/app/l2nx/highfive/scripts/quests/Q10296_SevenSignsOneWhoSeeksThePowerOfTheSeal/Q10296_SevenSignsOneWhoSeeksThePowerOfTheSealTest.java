@@ -175,11 +175,11 @@ class Q10296_SevenSignsOneWhoSeeksThePowerOfTheSealTest {
     }
 
     private void defeatEtis() {
-        WorldLoopExtension.runInPass(() -> Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(player));
+        WorldLoopExtension.runInPass(() -> Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(quests, player));
     }
 
     private boolean isExpectedInTheTent() {
         return WorldLoopExtension.<Boolean>callInPass(
-                () -> Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.isExpectedInTheTent(player));
+                () -> Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.isExpectedInTheTent(quests, player));
     }
 }

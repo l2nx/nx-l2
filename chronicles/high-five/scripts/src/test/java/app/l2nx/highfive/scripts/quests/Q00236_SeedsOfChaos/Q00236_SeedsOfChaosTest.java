@@ -59,6 +59,7 @@ class Q00236_SeedsOfChaosTest {
     private static final int CRYSTAL = 9745;
     private static final int SCROLL = 729;
 
+    private final Quests quests = new Quests();
     private final Bag bag = new Bag();
     private final Spawns spawns = mock(Spawns.class);
     private final Speech speech = mock(Speech.class);
@@ -137,7 +138,7 @@ class Q00236_SeedsOfChaosTest {
 
     @BeforeEach
     void setUp() {
-        play = new ScriptPlay(new Q00236_SeedsOfChaos(new Quests(), bag, spawns, speech, ScriptPlay.timers()));
+        play = new ScriptPlay(new Q00236_SeedsOfChaos(quests, bag, spawns, speech, ScriptPlay.timers()));
         when(spawns.spawn(anyInt(), any())).thenAnswer(call -> {
             spawned.add(play.npc(call.getArgument(0)));
             return spawned.getLast();
@@ -321,8 +322,9 @@ class Q00236_SeedsOfChaosTest {
     void garden_shouldLetIn_andNeverSetAPlayerBack(int step, boolean expected, int stepAfterwards) {
         final Player player = player(step);
 
-        final boolean letIn = WorldLoopExtension.callInPass(() -> Q00236_SeedsOfChaos.isExpectedInTheGarden(player));
-        WorldLoopExtension.runInPass(() -> Q00236_SeedsOfChaos.enterTheGarden(player));
+        final boolean letIn =
+                WorldLoopExtension.callInPass(() -> Q00236_SeedsOfChaos.isExpectedInTheGarden(quests, player));
+        WorldLoopExtension.runInPass(() -> Q00236_SeedsOfChaos.enterTheGarden(quests, player));
 
         assertThat(letIn).isEqualTo(expected);
         assertThat(play.stepOf(player, NAME)).isEqualTo(stepAfterwards);

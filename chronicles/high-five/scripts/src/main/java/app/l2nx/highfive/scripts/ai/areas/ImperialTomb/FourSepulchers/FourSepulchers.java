@@ -344,11 +344,12 @@ public final class FourSepulchers implements Script {
 
     private void enter(Click click, Tomb tomb) {
         final Player leader = click.player();
-        if (leader.getQuestState(Q00620_FourGoblets.class.getSimpleName()) == null) {
+        final QuestProgress goblets = quests.of(leader, Q00620_FourGoblets.class);
+        if (!goblets.everBegan()) {
             click.openNothingHere();
             return;
         }
-        if (!isAtTheQuest(leader)) {
+        if (!goblets.isStarted()) {
             return;
         }
         final String refusal = refusalOf(leader, tomb);

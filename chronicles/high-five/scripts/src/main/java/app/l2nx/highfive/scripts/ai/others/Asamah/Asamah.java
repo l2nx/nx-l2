@@ -23,19 +23,23 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Asamah;
 
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.scripts.quests.Q00111_ElrokianHuntersProof.Q00111_ElrokianHuntersProof;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Asamah greets who has proven to be an Elrokian hunter otherwise than the others.
  *
  * @author Adry_85
  */
+@RequiredArgsConstructor
 public final class Asamah implements Script {
     private static final int ASAMAH = 32115;
+
+    private final Quests quests;
 
     @Override
     public void register(ScriptRegistration on) {
@@ -43,7 +47,8 @@ public final class Asamah implements Script {
     }
 
     private void welcome(Talk talk) {
-        final QuestState proof = talk.player().getQuestState(Q00111_ElrokianHuntersProof.class.getSimpleName());
-        talk.open((proof != null) && proof.isCompleted() ? "32115-01.htm" : "32115-02.htm");
+        final boolean proven =
+                quests.of(talk.player(), Q00111_ElrokianHuntersProof.class).isCompleted();
+        talk.open(proven ? "32115-01.htm" : "32115-02.htm");
     }
 }

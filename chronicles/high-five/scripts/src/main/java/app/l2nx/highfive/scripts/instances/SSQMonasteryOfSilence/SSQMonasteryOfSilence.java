@@ -330,7 +330,7 @@ public final class SSQMonasteryOfSilence implements Script {
         if (quests.of(player, Q10294_SevenSignsToTheMonasteryOfSilence.class).isStarted()) {
             sayOneOf(OF_THE_BOOKS, elcadia);
         }
-        if (Q10295_SevenSignsSolinasTomb.isAtTheSeal(player)) {
+        if (Q10295_SevenSignsSolinasTomb.isAtTheSeal(quests, player)) {
             sayOneOf(OF_THE_BARRIER, elcadia);
         }
     }
@@ -372,7 +372,7 @@ public final class SSQMonasteryOfSilence implements Script {
         run.deadGuardiansOfTheSeal++;
         if (run.deadGuardiansOfTheSeal == GUARDIANS_OF_EACH_KIND) {
             show(kill.player(), Movie.SSQ2_SOLINA_TOMB_CLOSING);
-            Q10295_SevenSignsSolinasTomb.breakTheSeal(kill.player());
+            Q10295_SevenSignsSolinasTomb.breakTheSeal(quests, kill.player());
         }
     }
 
@@ -399,7 +399,7 @@ public final class SSQMonasteryOfSilence implements Script {
         run.deadGuardiansOfTheTomb++;
         if (run.deadGuardiansOfTheTomb == GUARDIANS_OF_EACH_KIND) {
             monastery.openDoor(kill.npc(), DOOR_OF_THE_TOMB);
-            Q10295_SevenSignsSolinasTomb.openTheTomb(kill.player());
+            Q10295_SevenSignsSolinasTomb.openTheTomb(quests, kill.player());
         }
     }
 
@@ -440,7 +440,7 @@ public final class SSQMonasteryOfSilence implements Script {
             timers.with(elcadia, player)
                     .after(MOVIE_AFTER_ETIS, () -> movements.teleport(elcadia, placeOf(player), reflection));
         });
-        Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(player);
+        Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(quests, player);
     }
 
     private void show(Player player, Movie movie) {

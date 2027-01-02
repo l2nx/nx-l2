@@ -68,20 +68,20 @@ public final class Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal implements Scri
     private final Items items;
 
     /** For the script of the monastery, which has no instance of this one. */
-    public static void defeatEtis(Player player) {
-        final QuestProgress progress = progressOf(player);
+    public static void defeatEtis(Quests quests, Player player) {
+        final QuestProgress progress = progressOf(quests, player);
         if (progress.isAtStep(DEFEAT_THE_INTRUDER)) {
             progress.set(ETIS_DEFEATED, 1);
         }
     }
 
     /** For the script of the tent: also who has left the monastery without a word to Elcadia. */
-    public static boolean isExpectedInTheTent(Player player) {
-        return isExpectedInTheTent(progressOf(player));
+    public static boolean isExpectedInTheTent(Quests quests, Player player) {
+        return isExpectedInTheTent(progressOf(quests, player));
     }
 
-    private static QuestProgress progressOf(Player player) {
-        return new Quests().of(player, Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.class);
+    private static QuestProgress progressOf(Quests quests, Player player) {
+        return quests.of(player, Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.class);
     }
 
     private static boolean isExpectedInTheTent(QuestProgress progress) {

@@ -280,7 +280,9 @@ class SSQMonasteryOfSilenceTest {
 
     @Test
     void elcadia_shouldSpeakOfTheBarrier_toWhoIsAtTheSeal() {
-        tombQuest.when(() -> Q10295_SevenSignsSolinasTomb.isAtTheSeal(player)).thenReturn(true);
+        tombQuest
+                .when(() -> Q10295_SevenSignsSolinasTomb.isAtTheSeal(quests, player))
+                .thenReturn(true);
 
         hearAllLines(
                 NpcStringId.THE_GUARDIAN_OF_THE_SEAL_DOESN_T_SEEM_TO_GET_INJURED_AT_ALL_UNTIL_THE_BARRIER_IS_DESTROYED,
@@ -424,13 +426,13 @@ class SSQMonasteryOfSilenceTest {
             play.kill(player, inside(GUARDIAN_OF_SOLINA + i));
         }
         verifyNoInteractions(film);
-        tombQuest.verify(() -> Q10295_SevenSignsSolinasTomb.breakTheSeal(any()), never());
+        tombQuest.verify(() -> Q10295_SevenSignsSolinasTomb.breakTheSeal(any(), any()), never());
 
         play.kill(player, inside(GUARDIAN_OF_SOLINA + 3));
         play.kill(player, inside(GUARDIAN_OF_SOLINA));
 
         verify(film).movie(Movie.SSQ2_SOLINA_TOMB_CLOSING);
-        tombQuest.verify(() -> Q10295_SevenSignsSolinasTomb.breakTheSeal(player));
+        tombQuest.verify(() -> Q10295_SevenSignsSolinasTomb.breakTheSeal(quests, player));
     }
 
     @Test
@@ -491,13 +493,13 @@ class SSQMonasteryOfSilenceTest {
             play.kill(player, inside(GUARDIAN_OF_THE_TOMB + i));
         }
         doors.verifyNoInteractions();
-        tombQuest.verify(() -> Q10295_SevenSignsSolinasTomb.openTheTomb(any()), never());
+        tombQuest.verify(() -> Q10295_SevenSignsSolinasTomb.openTheTomb(any(), any()), never());
 
         play.kill(player, inside(GUARDIAN_OF_THE_TOMB + 3));
         play.kill(player, inside(GUARDIAN_OF_THE_TOMB));
 
         assertOpened(DOOR_OF_THE_TOMB);
-        tombQuest.verify(() -> Q10295_SevenSignsSolinasTomb.openTheTomb(player));
+        tombQuest.verify(() -> Q10295_SevenSignsSolinasTomb.openTheTomb(quests, player));
     }
 
     @Test
@@ -598,7 +600,7 @@ class SSQMonasteryOfSilenceTest {
 
         verify(film).movie(Movie.SSQ2_BOSS_CLOSING);
         verify(movements).teleport(elcadia, ELCADIA_WAITS, MONASTERY);
-        etisQuest.verify(() -> Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(player));
+        etisQuest.verify(() -> Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(quests, player));
         play.pass(Duration.ofMillis(62_999));
         verify(movements, never()).teleport(elcadia, PLACE_OF_THE_PLAYER, MONASTERY);
         play.pass(Duration.ofMillis(1));
