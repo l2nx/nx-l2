@@ -62,6 +62,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.Teleporter;
+import app.l2nx.highfive.entity.actor.instance.TerritoryStructure;
 import app.l2nx.highfive.entity.actor.instance.TerritoryWard;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -527,12 +528,23 @@ class HostilityTest {
             doReturn(castle).when(ward).getCastle();
             when(castle.getResidenceId()).thenReturn(CASTLE_ID);
             when(castle.getZone()).thenReturn(mock(SiegeZone.class));
-            when(war.getRegisteredTerritoryId(attacker)).thenReturn(82);
 
             WorldLoopExtension.runInPass(() -> {
                 assertThat(Hostility.attacksOnClick(attacker, ward)).isFalse();
-                when(war.isTWInProgress()).thenReturn(true);
+                when(war.isEnemyField(attacker, CASTLE_ID)).thenReturn(true);
                 assertThat(Hostility.attacksOnClick(attacker, ward)).isTrue();
+            });
+        }
+
+        @Test
+        void structure_shouldBeAttackedByWhoFightsOverItOnly() {
+            final TerritoryStructure catapult = npc(TerritoryStructure.class, Disposition.MONSTER);
+            doReturn(false).when(catapult).isFoughtOverBy(attacker);
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(Hostility.attacksOnClick(attacker, catapult)).isFalse();
+                doReturn(true).when(catapult).isFoughtOverBy(attacker);
+                assertThat(Hostility.attacksOnClick(attacker, catapult)).isTrue();
             });
         }
     }

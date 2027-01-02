@@ -1750,6 +1750,37 @@ class TerritoryWarManagerTest {
     }
 
     @Nested
+    class IsEnemyField {
+        private static final int OTHER_CASTLE_ID = CASTLE_ID + 1;
+        private static final int FORT_ID = 104;
+
+        private final Player member = fighter(1, mock(Clan.class));
+
+        @ParameterizedTest(name = "a war: {0}, registered: {1}, at {2}")
+        @CsvSource({
+            "true, true, " + OTHER_CASTLE_ID + ", true",
+            "true, true, " + CASTLE_ID + ", false",
+            "true, true, " + FORT_ID + ", false",
+            "true, false, " + OTHER_CASTLE_ID + ", false",
+            "false, true, " + OTHER_CASTLE_ID + ", false"
+        })
+        void isEnemyField_shouldBeThatOfAnotherTerritory_forWhoFightsInAWar(
+                boolean isWar, boolean registered, int residenceId, boolean expected) {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                territoryWithPlacesForWards(CASTLE_ID).fortId = FORT_ID;
+                if (registered) {
+                    manager.registerClan(CASTLE_ID, member.getClan());
+                }
+                openTheChannel();
+                manager.twInProgress = isWar;
+                return manager.isEnemyField(member, residenceId);
+            });
+
+            assertThat(actual).isEqualTo(expected);
+        }
+    }
+
+    @Nested
     class GetRegisteredTerritoryId {
         private final Clan clan = mock(Clan.class);
         private final Player member = fighter(1, clan);

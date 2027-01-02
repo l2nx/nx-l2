@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.actor.instance.Teleporter;
+import app.l2nx.highfive.entity.actor.instance.TerritoryStructure;
 import app.l2nx.highfive.entity.actor.instance.TerritoryWard;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
@@ -286,6 +287,7 @@ public final class Hostility {
             case Block _ -> !(attacker instanceof Player player) || BlockChecker.isPlaying(player);
             case FestivalMonster _ -> !(attacker instanceof FestivalMonster);
             case TamedBeast _ -> false;
+            case TerritoryStructure structure -> structure.isFoughtOverBy(attacker);
             case Monster monster -> attacksMonster(attacker, monster);
             case FortCommander commander -> attacksCommander(attacker, commander);
             case Defender defender -> attacksDefender(attacker, defender);
@@ -345,16 +347,10 @@ public final class Hostility {
     }
 
     private static boolean attacksWard(Creature attacker, TerritoryWard ward) {
-        if (ward.isInvul()
-                || (ward.getCastle() == null)
-                || !TerritoryWarManager.getInstance().isTWInProgress()) {
-            return false;
-        }
-        final Player controller = attacker.controller();
-        return (controller != null)
-                && (TerritoryWarManager.getInstance().getRegisteredTerritoryId(controller) != 0)
-                && !TerritoryWarManager.getInstance()
-                        .isAllyField(controller, ward.getCastle().getResidenceId());
+        return !ward.isInvul()
+                && (ward.getCastle() != null)
+                && TerritoryWarManager.getInstance()
+                        .isEnemyField(attacker.controller(), ward.getCastle().getResidenceId());
     }
 
     private static boolean isInSiegeZone(Player player, Player other) {

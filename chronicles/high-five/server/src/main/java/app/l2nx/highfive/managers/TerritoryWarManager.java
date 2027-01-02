@@ -209,6 +209,12 @@ public class TerritoryWarManager implements Siegable {
         return (castleId == fieldId) || ((fieldId > 100) && (territory != null) && (territory.getFortId() == fieldId));
     }
 
+    /** Whether a war is on and the player fights for another territory than that of the castle or the fort. */
+    public boolean isEnemyField(Player player, int residenceId) {
+        WorldPartition.assertOwner();
+        return twInProgress && (getRegisteredTerritoryId(player) != 0) && !isAllyField(player, residenceId);
+    }
+
     public boolean checkIsRegistered(int castleId, Clan clan) {
         WorldPartition.assertOwner();
         if (clan == null) {

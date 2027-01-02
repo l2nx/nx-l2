@@ -259,7 +259,7 @@ to one feature goes to a component of that slice.
 | `FeedableBeast`, `TamedBeast` | `Npc`; a tamed beast has a master and a component with food, home and lifetime |
 | `Guard`, `QuestGuard`, `FriendlyMob` | `Npc` and a rule |
 | `Defender`, `FortCommander` | `Npc`, a component that names its residence, a rule and the siege AI |
-| `Artefact`, `SiegeFlag`, `Tower`, `ControlTower`, `FlameTower`, `TerritoryWard`, `UCTower` | `Npc`, a component of the slice (siege, clan, team, trap zones) and a damage rule |
+| `Artefact`, `SiegeFlag`, `Tower`, `ControlTower`, `FlameTower`, `TerritoryStructure`, `TerritoryWard`, `UCTower` | `Npc`, a component of the slice (siege, clan, team, trap zones) and a damage rule |
 | `TerrainObject`, `FlyTerrainObject` | `Npc`, template flags |
 | `Folk`, `Trainer`, `Adventurer`, `Merchant`, `Fisherman`, `PetManager`, `Teleporter`, `Warehouse` | `Npc` and a role; the price list of a merchant is template data |
 | `VillageMaster`, `VillageMasterDElf`, `VillageMasterDwarf`, `VillageMasterFighter`, `VillageMasterKamael`, `VillageMasterMystic`, `VillageMasterOrc`, `VillageMasterPriest` | `Npc` and one role with the race and class rule as data |

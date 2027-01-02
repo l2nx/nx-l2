@@ -2178,6 +2178,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
         private static final List<String> THREE_HUNDRED =
                 IntStream.range(0, 300).mapToObj(number -> "fighter" + number).toList();
 
+        private static final String ONE_OF_DION = THREE_HUNDRED.get(1);
         private static final Duration LENGTH_OF_A_WAR = Duration.ofHours(2);
         private static final Duration UNTIL_ALL_SEE_EACH_OTHER = Duration.ofSeconds(10);
         private static final List<String> COURSE_OF_THE_WAR = List.of(
@@ -2200,6 +2201,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     ofGludio.join(fight.player("gludio", PlayerClass.WARLORD, 80, 0));
                     ofDion.join(fight.player("dion", PlayerClass.WARSMITH, 80, 50));
+                    fight.player("stranger", PlayerClass.WARLORD, 80, 100);
                 });
                 fight.record();
                 fight.act(() -> war().planWar(ClockBridge.wallMillis()
@@ -2221,6 +2223,18 @@ abstract class SiegeScenes extends HighFiveServerTest {
                         () -> isOn(fight, "gludio", QUEST_OF_GLUDIO)
                                 && !isOn(fight, "gludio", QUEST_OF_DION)
                                 && isOn(fight, "dion", QUEST_OF_DION));
+
+                fight.act(() -> {
+                    strikeTheCatapult(fight, "gludio", 1);
+                    strikeTheCatapult(fight, "stranger", 1);
+                });
+                fight.require(
+                        "only an enemy hurts a catapult",
+                        () -> catapult().getCurrentHp() == catapult().getMaxHp());
+                fight.act(() -> strikeTheCatapult(fight, "dion", 1));
+                fight.require(
+                        "the enemy does",
+                        () -> catapult().getCurrentHp() < catapult().getMaxHp());
 
                 fight.act(() -> fight.<Player>creature("dion").doDie(fight.<Player>creature("gludio")));
                 fight.play(Duration.ofSeconds(5));
@@ -2278,7 +2292,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
                                 THREE_HUNDRED,
                                 "the first blow at the catapult",
                                 Duration.ofSeconds(5),
-                                () -> strikeTheCatapult(fight, 1));
+                                () -> strikeTheCatapult(fight, ONE_OF_DION, 1));
                         fight.require(
                                 "its defenders are called",
                                 () -> areOn(fight, WarOfTheTerritories::isOfGludio, _ -> TO_PROTECT_THE_CATAPULT));
@@ -2288,7 +2302,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
                                 "the catapult falls",
                                 Duration.ofSeconds(10),
                                 () -> strikeTheCatapult(
-                                        fight, World.getNpc(CATAPULT_OF_GLUDIO).getMaxHp()));
+                                        fight, ONE_OF_DION, catapult().getMaxHp()));
                         fight.require(
                                 "its castle is open",
                                 () -> castle(GLUDIO).getDoors().stream().allMatch(Door::isOpen));
@@ -2376,9 +2390,12 @@ abstract class SiegeScenes extends HighFiveServerTest {
             return number % 2 == 0;
         }
 
-        /** By one who fights for Dion. */
-        private static void strikeTheCatapult(RecordedFight fight, double damage) {
-            World.getNpc(CATAPULT_OF_GLUDIO).reduceCurrentHp(damage, fight.creature(THREE_HUNDRED.get(1)), null);
+        private static void strikeTheCatapult(RecordedFight fight, String name, double damage) {
+            catapult().reduceCurrentHp(damage, fight.creature(name), null);
+        }
+
+        private static Npc catapult() {
+            return World.getNpc(CATAPULT_OF_GLUDIO);
         }
 
         private static boolean isTold(RecordedFight fight, MessageKey key) {

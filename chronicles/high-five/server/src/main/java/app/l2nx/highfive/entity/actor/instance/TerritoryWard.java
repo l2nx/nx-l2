@@ -75,10 +75,7 @@ public class TerritoryWard extends Attackable implements DamageRule {
     @Override
     public boolean canBeHurtBy(Creature attacker, boolean overTime, Skill skill) {
         WorldPartition.assertOwner();
-        if (overTime
-                || (skill != null)
-                || (attacker == null)
-                || !TerritoryWarManager.getInstance().isTWInProgress()) {
+        if (overTime || (skill != null) || (attacker == null)) {
             return false;
         }
 
@@ -87,24 +84,10 @@ public class TerritoryWard extends Attackable implements DamageRule {
             return false;
         }
 
-        if (CombatFlags.isHeldBy(actingPlayer)) {
-            return false;
-        }
-
-        if (TerritoryWarManager.getInstance().getRegisteredTerritoryId(actingPlayer) == 0) {
-            return false;
-        }
-
-        if (getCastle() == null) {
-            return false;
-        }
-
-        if (TerritoryWarManager.getInstance()
-                .isAllyField(actingPlayer, getCastle().getResidenceId())) {
-            return false;
-        }
-
-        return true;
+        return !CombatFlags.isHeldBy(actingPlayer)
+                && (getCastle() != null)
+                && TerritoryWarManager.getInstance()
+                        .isEnemyField(actingPlayer, getCastle().getResidenceId());
     }
 
     @Override

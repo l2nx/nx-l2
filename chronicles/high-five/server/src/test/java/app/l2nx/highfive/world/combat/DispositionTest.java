@@ -58,6 +58,7 @@ class DispositionTest {
             Map.entry("FortCommander", Disposition.DEFENDER),
             Map.entry("ControlTower", Disposition.FEATURE),
             Map.entry("FlameTower", Disposition.FEATURE),
+            Map.entry("TerritoryStructure", Disposition.MONSTER),
             Map.entry("TerritoryWard", Disposition.FEATURE));
 
     @Test

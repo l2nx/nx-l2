@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/npcs.xsd">
-	<npc id="36500" level="80" type="Monster" name="Territory Catapult" title="Dion">
+	<npc id="36500" level="80" type="TerritoryStructure" name="Territory Catapult" title="Dion">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -37,7 +37,7 @@
 			<height normal="59" />
 		</collision>
 	</npc>
-	<npc id="36501" level="80" type="Monster" name="Territory Catapult" title="Giran">
+	<npc id="36501" level="80" type="TerritoryStructure" name="Territory Catapult" title="Giran">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -74,7 +74,7 @@
 			<height normal="59" />
 		</collision>
 	</npc>
-	<npc id="36502" level="80" type="Monster" name="Territory Catapult" title="Oren">
+	<npc id="36502" level="80" type="TerritoryStructure" name="Territory Catapult" title="Oren">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -111,7 +111,7 @@
 			<height normal="59" />
 		</collision>
 	</npc>
-	<npc id="36503" level="80" type="Monster" name="Territory Catapult" title="Aden">
+	<npc id="36503" level="80" type="TerritoryStructure" name="Territory Catapult" title="Aden">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -148,7 +148,7 @@
 			<height normal="59" />
 		</collision>
 	</npc>
-	<npc id="36504" level="80" type="Monster" name="Territory Catapult" title="Innadril">
+	<npc id="36504" level="80" type="TerritoryStructure" name="Territory Catapult" title="Innadril">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -185,7 +185,7 @@
 			<height normal="59" />
 		</collision>
 	</npc>
-	<npc id="36505" level="80" type="Monster" name="Territory Catapult" title="Goddard">
+	<npc id="36505" level="80" type="TerritoryStructure" name="Territory Catapult" title="Goddard">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -222,7 +222,7 @@
 			<height normal="59" />
 		</collision>
 	</npc>
-	<npc id="36506" level="80" type="Monster" name="Territory Catapult" title="Rune">
+	<npc id="36506" level="80" type="TerritoryStructure" name="Territory Catapult" title="Rune">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -259,7 +259,7 @@
 			<height normal="59" />
 		</collision>
 	</npc>
-	<npc id="36507" level="80" type="Monster" name="Territory Catapult" title="Schuttgart">
+	<npc id="36507" level="80" type="TerritoryStructure" name="Territory Catapult" title="Schuttgart">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4197,7 +4197,7 @@
 			<height normal="70" />
 		</collision>
 	</npc>
-	<npc id="36591" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36591" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4236,7 +4236,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="36592" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36592" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4275,7 +4275,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="36593" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36593" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4314,7 +4314,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="36594" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36594" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4353,7 +4353,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="36595" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36595" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4392,7 +4392,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="36596" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36596" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4431,7 +4431,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="36597" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36597" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4470,7 +4470,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="36598" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36598" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
@@ -4509,7 +4509,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="36599" level="80" type="Monster" name="Supplies Safe">
+	<npc id="36599" level="80" type="TerritoryStructure" name="Supplies Safe">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>

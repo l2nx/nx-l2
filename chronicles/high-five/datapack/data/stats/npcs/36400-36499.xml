@@ -4206,7 +4206,7 @@
 			<height normal="22.5" />
 		</collision>
 	</npc>
-	<npc id="36499" level="80" type="Monster" name="Territory Catapult" title="Gludio">
+	<npc id="36499" level="80" type="TerritoryStructure" name="Territory Catapult" title="Gludio">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
