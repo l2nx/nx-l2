@@ -48,6 +48,7 @@ import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.movement.TeleportStarted;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Clock;
 import java.time.Duration;
@@ -245,6 +246,18 @@ class RaceTest {
 
             verify(casting).endTransformation(racer);
             assertThat(play.pagesOf(racer)).endsWith("900103-quit.htm", "900103-0.htm");
+        }
+
+        /** Only at the start they have to be there. */
+        @Test
+        void whoIsCarriedOffBeforeTheStart_shouldStayOnTheList() {
+            signUp(racer);
+
+            play.happens(new TeleportStarted(racer));
+            play.firstTalk(racer, npc(START));
+
+            assertThat(play.pagesOf(racer)).endsWith("900103-1.htm");
+            verify(casting, never()).endTransformation(any());
         }
 
         @Test
@@ -495,6 +508,20 @@ class RaceTest {
             assertBroughtBack(loser);
             assertThat(world.values()).containsExactlyInAnyOrder(racer, loser);
             assertThat(cancel()).isFalse();
+        }
+
+        /** A racer runs the way. */
+        @Test
+        void whoIsCarriedOff_shouldBeOutOfTheRace() {
+            play.happens(new TeleportStarted(racer));
+
+            verify(racer).tell(said(ScriptText.RACE_LEFT_THE_WAY));
+            verify(casting).endTransformation(racer);
+            play.firstTalk(racer, npc(FINISH));
+            assertThat(play.pagesOf(racer)).endsWith("900104-0.htm");
+            cancel();
+            verify(movements, never()).teleportNear(eq(racer), any());
+            assertBroughtBack(loser);
         }
 
         @Test

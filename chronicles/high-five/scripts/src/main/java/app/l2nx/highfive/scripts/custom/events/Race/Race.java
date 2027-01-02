@@ -51,6 +51,7 @@ import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.movement.TeleportStarted;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -131,6 +132,8 @@ public final class Race implements Script, StartableEvent {
     private static final class Entry {
         /** The number of the race, 0 for none. */
         private int race;
+        /** Sent off, and not yet back at the start. */
+        private boolean onTheWay;
     }
 
     @RequiredArgsConstructor
@@ -163,6 +166,7 @@ public final class Race implements Script, StartableEvent {
         on.npc(FINISH)
                 .firstTalk(talk -> talk.open(isOnTheList(talk.player()) ? "900104-1.htm" : "900104-0.htm"))
                 .link("finish", this::arrive);
+        on.happened(TeleportStarted.class, this::carriedOff);
     }
 
     private Course noRace() {
@@ -232,6 +236,7 @@ public final class Race implements Script, StartableEvent {
             tell(player, finish.line);
             transform(player);
             finish.mark(player);
+            entries.of(player).onTheWay = true;
         } else {
             tell(player, ScriptText.RACE_TOO_FAR);
             leaveTheList(player);
@@ -271,8 +276,22 @@ public final class Race implements Script, StartableEvent {
         click.open("900103-quit.htm");
     }
 
+    /** A racer runs the way: who is taken elsewhere is out of the race. */
+    private void carriedOff(TeleportStarted teleport) {
+        if ((teleport.creature() instanceof Player player) && entries.of(player).onTheWay) {
+            casting.endTransformation(player);
+            leaveTheList(player);
+            // The race may have ended while they still wait to be brought back.
+            if (course().underway) {
+                tell(player, ScriptText.RACE_LEFT_THE_WAY);
+            }
+        }
+    }
+
     private void leaveTheList(Player player) {
-        entries.of(player).race = 0;
+        final Entry entry = entries.of(player);
+        entry.race = 0;
+        entry.onTheWay = false;
         course().list.remove(player.getObjectId());
     }
 
@@ -338,6 +357,7 @@ public final class Race implements Script, StartableEvent {
     private void bringBack(int handle) {
         final Player player = World.getPlayer(handle);
         if (player != null) {
+            entries.of(player).onTheWay = false;
             casting.endTransformation(player);
             movements.teleportNear(player, inTheReflectionOf(player, PLACE_OF_START));
         }
