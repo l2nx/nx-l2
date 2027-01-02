@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.identity.CharacterRowHolder;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.DailyTimer;
 import app.l2nx.highfive.raidboss.repository.CharacterRaidPoint;
 import app.l2nx.highfive.raidboss.repository.CharacterRaidPointRepository;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
@@ -44,7 +45,6 @@ import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.LocalTime;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Comparator;
@@ -54,7 +54,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
@@ -86,15 +85,7 @@ public class RaidBossPointsManager implements CharacterRowHolder {
         WorldPartition.assertOwner();
         init();
 
-        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
-        final ZonedDateTime todayResetTime = now.with(LocalTime.of(0, 10));
-        final ZonedDateTime nextResetTime = todayResetTime.isBefore(now) ? todayResetTime.plusDays(1) : todayResetTime;
-        WorldPartition.loop()
-                .scheduleAtFixedRate(
-                        this::resetRaidPoints,
-                        nextResetTime.toInstant().toEpochMilli() - ClockBridge.wallMillis(),
-                        86400000,
-                        TimeUnit.MILLISECONDS);
+        DailyTimer.start(LocalTime.of(0, 10), this::resetRaidPoints);
     }
 
     /** Reads the points once; the rows read are the first saved-rows of the aggregate. */

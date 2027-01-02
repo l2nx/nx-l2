@@ -58,7 +58,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -270,6 +272,19 @@ class DailyResetManagerTest extends RepositoryTest {
             assertThat(received()).as("received once the startup pass ended").isEqualTo(5);
             assertThat(executor).isEmpty();
             assertThat(resetInFlight()).isFalse();
+        }
+
+        @Test
+        void load_shouldResetNothing_whenTheResetOfTheDayRanExactlyAtItsHour() {
+            WorldLoopExtension.runInPass(() -> {
+                final ZonedDateTime hour =
+                        ZonedDateTime.now(ClockBridge.wallClock()).with(LocalTime.of(6, 30));
+                periods.set(PeriodKind.DAILY_RESET, new Period(hour.toInstant().toEpochMilli(), 0));
+                manager.load();
+            });
+
+            assertThat(reuseStored()).isTrue();
+            assertThat(received()).isEqualTo(25);
         }
 
         @Test

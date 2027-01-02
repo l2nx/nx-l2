@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.DailyTimer;
 import app.l2nx.highfive.period.Period;
 import app.l2nx.highfive.period.PeriodKind;
 import app.l2nx.highfive.period.ServerPeriods;
@@ -59,11 +60,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.time.DateFormatUtils;
 import org.springframework.stereotype.Component;
 
 /**
@@ -74,6 +73,8 @@ import org.springframework.stereotype.Component;
 @SingleWriter
 public class DailyResetManager {
     private static DailyResetManager instance;
+
+    private static final LocalTime RESET_TIME = LocalTime.of(6, 30);
 
     private static final int[] RESET_SKILLS = {
         2510, // Wondrous Cubic
@@ -106,30 +107,16 @@ public class DailyResetManager {
     public void load() {
         WorldPartition.assertOwner();
         final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
-        final ZonedDateTime todayResetTime = now.with(LocalTime.of(6, 30));
-        final long nextResetTime = (todayResetTime.isBefore(now) ? todayResetTime.plusDays(1) : todayResetTime)
-                .toInstant()
-                .toEpochMilli();
-        final long currentTime = ClockBridge.wallMillis();
-
-        final Calendar calendar = ClockBridge.calendar();
-        calendar.set(Calendar.HOUR_OF_DAY, 6);
-        calendar.set(Calendar.MINUTE, 30);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-        final long currentResetTime = calendar.getTimeInMillis();
-
-        if ((currentTime < currentResetTime)
-                || (periods.of(PeriodKind.DAILY_RESET).beginsAt() > currentResetTime)) {
-            log.info("Next schedule at {}.", DateFormatUtils.format(nextResetTime, "dd/MM/yyyy HH:mm:ss"));
-        } else {
+        final ZonedDateTime today = now.with(RESET_TIME);
+        if (!now.isBefore(today)
+                && (periods.of(PeriodKind.DAILY_RESET).beginsAt()
+                        < today.toInstant().toEpochMilli())) {
             log.info("Daily task will run now.");
             // Offline traders and players restored after the startup pass must read their rows reset.
             resetAtStartup();
         }
 
-        final long startDelay = Math.max(0, nextResetTime - currentTime);
-        WorldPartition.loop().scheduleAtFixedRate(this::onReset, startDelay, 86400000, TimeUnit.MILLISECONDS);
+        DailyTimer.start(RESET_TIME, this::onReset);
     }
 
     /** The offline rows are reset in the startup pass, on the loop. */
