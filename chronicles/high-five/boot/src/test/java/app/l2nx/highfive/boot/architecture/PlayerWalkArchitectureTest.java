@@ -79,10 +79,7 @@ class PlayerWalkArchitectureTest {
                     "scripts.handlers.chat.commands.admin.AdminPcCafePoints",
                     "scripts.handlers.chat.commands.admin.AdminServerInfo"),
             Reason.OPTION,
-            Set.of(
-                    "entity.actor.PlayerWorldEntry",
-                    "scripts.custom.FactionSystem.FactionSystem",
-                    "scripts.handlers.bypass.npc.FindPvP"));
+            Set.of("entity.actor.PlayerWorldEntry"));
 
     @ArchTest
     static void walksOverAllPlayers_shouldNotSpread(JavaClasses classes) {

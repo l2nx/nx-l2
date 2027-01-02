@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class ServerTextArchitectureTest {
     /** Texts for GMs outside their commands, and three places whose words come from the datapack or a quest; it may only fall. */
-    private static final int ENGLISH_TEXTS = 43;
+    private static final int ENGLISH_TEXTS = 17;
 
     private static final String TEXT = String.class.getName();
 
@@ -97,7 +97,6 @@ class ServerTextArchitectureTest {
                     "entity.WorldObject",
                     "managers.WalkingManager",
                     "mechanics.script.LongTimeEvent",
-                    "scripts.custom.FactionSystem.FactionSystem",
                     "scripts.conquerablehalls.RainbowGames"),
             Reason.NO_WORDS,
             Set.of(

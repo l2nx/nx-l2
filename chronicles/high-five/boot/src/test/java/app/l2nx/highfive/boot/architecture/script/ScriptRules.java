@@ -221,7 +221,6 @@ final class ScriptRules {
             "HeavyMedal",
             "MasterOfEnchanting",
             "MithrilMine",
-            "NoblessMaster",
             "RainbowSpringsChateau",
             "SavingSanta",
             "SeerUgoros",

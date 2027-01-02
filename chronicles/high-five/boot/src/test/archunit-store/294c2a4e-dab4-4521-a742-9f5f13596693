@@ -1,8 +1,3 @@
-Class <app.l2nx.highfive.scripts.custom.BankingAutoConvert> is assignable to app.l2nx.highfive.mechanics.script.Quest in (BankingAutoConvert.java:0)
-Class <app.l2nx.highfive.scripts.custom.DelevelManager.DelevelManager> is assignable to app.l2nx.highfive.mechanics.script.Quest in (DelevelManager.java:0)
-Class <app.l2nx.highfive.scripts.custom.FactionSystem.FactionSystem> is assignable to app.l2nx.highfive.mechanics.script.Quest in (FactionSystem.java:0)
-Class <app.l2nx.highfive.scripts.custom.FakePlayers.PvpFlaggingStopTask> is assignable to app.l2nx.highfive.mechanics.script.Quest in (PvpFlaggingStopTask.java:0)
-Class <app.l2nx.highfive.scripts.custom.NoblessMaster.NoblessMaster> is assignable to app.l2nx.highfive.mechanics.script.Quest in (NoblessMaster.java:0)
 Class <app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF> is assignable to app.l2nx.highfive.mechanics.script.Quest in (CtF.java:0)
 Class <app.l2nx.highfive.scripts.custom.events.Deathmatch.Deathmatch> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Deathmatch.java:0)
 Class <app.l2nx.highfive.scripts.custom.events.Elpies.Elpies> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Elpies.java:0)
