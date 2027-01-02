@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -17,9 +18,13 @@ import lombok.RequiredArgsConstructor;
 /** The pages in the folder of one script. */
 @RequiredArgsConstructor
 final class ScriptPages {
+    /** In place of the handle of an NPC. */
+    static final int NO_NPC = 0;
+
     private static final String QUEST_PAGE = ".htm";
     private static final Pattern PLACE = Pattern.compile("%(\\w+)%");
 
+    /** Relative to the folder of all scripts. */
     private final String folder;
 
     /** 0 for a script without a quest. */
@@ -37,12 +42,17 @@ final class ScriptPages {
         return HtmCache.getInstance().getHtm(null, path(page)) != null;
     }
 
+    /** Of the folder itself, without those of a folder inside it. */
+    Set<String> all() {
+        return HtmCache.getInstance().pagesIn("data/scripts/" + folder);
+    }
+
     /** @param values by the name of their place, without the percent signs; shown as text, whatever they hold */
     void open(Player player, Npc npc, String page, Map<String, String> values) {
         open(player, npc.getObjectId(), page, values);
     }
 
-    /** @param npcHandle who shows the page, 0 for nobody */
+    /** @param npcHandle who shows the page, {@link #NO_NPC} for nobody */
     void open(Player player, int npcHandle, String page, Map<String, String> values) {
         open(player, npcHandle, page, values, Map.of());
     }

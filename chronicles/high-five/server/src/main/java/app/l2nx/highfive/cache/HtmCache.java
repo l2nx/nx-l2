@@ -32,6 +32,8 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reload;
 import java.io.File;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -130,6 +132,16 @@ public class HtmCache {
     public boolean contains(String path) {
         WorldPartition.assertOwner();
         return pages.shown().containsKey(path);
+    }
+
+    /** The names of the pages in this folder, not of those in a folder inside it. Goes through all pages, so for the start only. */
+    public Set<String> pagesIn(String folder) {
+        WorldPartition.assertOwner();
+        final int nameFrom = folder.length() + 1;
+        return pages.shown().keySet().stream()
+                .filter(path -> path.startsWith(folder + "/") && (path.lastIndexOf('/') < nameFrom))
+                .map(path -> path.substring(nameFrom))
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     public static HtmCache getInstance() {

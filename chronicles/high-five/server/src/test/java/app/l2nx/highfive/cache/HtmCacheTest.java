@@ -16,6 +16,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -97,6 +98,20 @@ class HtmCacheTest {
                 () -> pages.only(file.resolveSibling("30003.htm").toFile()));
 
         assertThatThrownBy(missing::read).hasMessageContaining("30003.htm");
+    }
+
+    @Test
+    void pagesIn_shouldNameThePagesOfTheFolder_andNoneOfAnother() throws IOException {
+        final Path guide = Files.createDirectories(file.resolveSibling("guide/map"));
+        for (String page : List.of("guide/one.htm", "guide/two.html", "guide/map/three.htm", "guides.htm")) {
+            Files.writeString(file.resolveSibling(page), "<html></html>");
+        }
+        Files.writeString(guide.resolveSibling("readme.txt"), "No page");
+
+        final HtmCache pages = WorldLoopExtension.callInPass(HtmCache::new);
+
+        assertThat(WorldLoopExtension.callInPass(() -> pages.pagesIn("data/html/default/guide")))
+                .containsExactlyInAnyOrder("one.htm", "two.html");
     }
 
     @Test

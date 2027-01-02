@@ -54,6 +54,11 @@ public final class Click {
         pages.open(player, npc.getObjectId(), page, values, markup);
     }
 
+    /** Another player gets the page, wherever they are; its links belong to no NPC. */
+    public void openFor(Player other, String page, Map<String, String> values) {
+        pages.open(other, ScriptPages.NO_NPC, page, values);
+    }
+
     /** As {@link #open(String, Map, Map)}, in the window of the community board; its links belong to the NPC. */
     public void openOnBoard(String page, Map<String, String> values, Map<String, String> markup) {
         pages.openOnBoard(player, npc, page, values, markup);

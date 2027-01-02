@@ -5,9 +5,12 @@
 package app.l2nx.highfive.script;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.communityboard.view.BoardShown;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -16,6 +19,7 @@ import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.ArrayList;
@@ -29,6 +33,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.ArgumentCaptor;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -45,7 +50,7 @@ class ScriptLinksTest {
 
     @BeforeEach
     void setUp() {
-        play = new ScriptPlay(script);
+        play = new ScriptPlay(script, "history.htm", "history-1.htm");
         links = new PlayerPlay(script);
         player = play.player();
         steward = play.npc(STEWARD);
@@ -74,6 +79,33 @@ class ScriptLinksTest {
     }
 
     @Test
+    void allPages_shouldOpenEachByTheLinkOfItsName() {
+        links.click(player, steward, "history-1.htm", null);
+        links.click(player, steward, "history.htm", null);
+        links.click(player, steward, "history-2.htm", null);
+
+        assertThat(play.pagesOf(player)).containsExactly("history-1.htm", "history.htm");
+    }
+
+    @Test
+    void openFor_shouldShowAnotherPlayerAPageOfNoNpc() {
+        final Player guest = play.player();
+        script.guest = guest;
+        when(player.getName()).thenReturn("Host");
+        play.write("invitation.html", "%host% invites you");
+
+        links.click(player, steward, "invite", null);
+        links.click(player, "invite");
+
+        assertThat(play.pagesOf(player)).isEmpty();
+        final ArgumentCaptor<HtmlDialog> shown = ArgumentCaptor.captor();
+        verify(guest, times(2)).showHtml(shown.capture());
+        assertThat(shown.getAllValues())
+                .extracting(HtmlDialog::getHtml, HtmlDialog::getNpcHandle)
+                .containsOnly(tuple("<html><body>Host invites you</body></html>", 0));
+    }
+
+    @Test
     void link_shouldDoNothing_onThePageOfAnNpc() {
         links.click(player, steward, "choose", null);
 
@@ -94,7 +126,8 @@ class ScriptLinksTest {
         WorldLoopExtension.runInPass(() -> {
             scripts.register(script, "", new ArrayList<>());
 
-            assertThat(scripts.eventsOf("Hall")).containsExactlyInAnyOrder("deposit", "board", "choose");
+            assertThat(scripts.eventsOf("Hall"))
+                    .containsExactlyInAnyOrder("deposit", "board", "choose", "invite", "history.htm", "history-1.htm");
         });
     }
 
@@ -132,8 +165,24 @@ class ScriptLinksTest {
     }
 
     private final class Hall implements Script {
+        private Player guest;
+
         @Override
         public void register(ScriptRegistration on) {
+            on.npc(STEWARD).allPages();
+            on.npc(STEWARD)
+                    .link(
+                            "invite",
+                            click -> click.openFor(
+                                    guest,
+                                    "invitation.html",
+                                    Map.of("host", click.player().getName())));
+            on.link(
+                    "invite",
+                    click -> click.openFor(
+                            guest,
+                            "invitation.html",
+                            Map.of("host", click.player().getName())));
             on.npc(STEWARD).link("deposit", click -> typed.add(click.input()));
             on.npc(STEWARD)
                     .link(

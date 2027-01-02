@@ -87,6 +87,11 @@ public final class NpcHooks {
         return this;
     }
 
+    /** As {@link #pages(String...)}, for every page in the folder of the script: for one whose many pages link to one another. */
+    public NpcHooks allPages() {
+        return pages(on.allPages().toArray(String[]::new));
+    }
+
     public NpcHooks manorMenu(Consumer<ManorRequest> handler) {
         return listen(
                 "manor menu",

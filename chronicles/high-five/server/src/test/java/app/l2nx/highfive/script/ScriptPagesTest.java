@@ -16,6 +16,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -51,6 +52,17 @@ class ScriptPagesTest {
         assertThat(shown("%row% %forged%", markup))
                 .isEqualTo("<html><body><a action=\"bypass Script Hall take\">%clan2%</a>"
                         + " &lt;a action='bypass Script Hall give'&gt;</body></html>");
+    }
+
+    @Test
+    void all_shouldBeThePagesOfTheFolderOfTheScript() {
+        final HtmCache cache = mock(HtmCache.class);
+        when(cache.pagesIn("data/scripts/hall")).thenReturn(Set.of("page.htm", "other.htm"));
+        try (MockedStatic<HtmCache> caches = mockStatic(HtmCache.class)) {
+            caches.when(HtmCache::getInstance).thenReturn(cache);
+
+            assertThat(new ScriptPages("hall").all()).containsExactlyInAnyOrder("page.htm", "other.htm");
+        }
     }
 
     private static String shown(String written, Map<String, String> markup) {

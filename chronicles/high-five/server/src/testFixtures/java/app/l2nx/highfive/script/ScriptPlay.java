@@ -64,6 +64,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -91,9 +92,12 @@ public final class ScriptPlay implements AutoCloseable {
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final List<Object> mocks = new ArrayList<>();
     private final Map<String, String> texts = new HashMap<>();
+    private final Set<String> folder;
 
-    public ScriptPlay(Script script) {
+    /** @param folder the pages a script finds that asks for all of its folder */
+    public ScriptPlay(Script script, String... folder) {
         this.script = script;
+        this.folder = Set.of(folder);
         stubTheDatapack();
         try {
             final List<String> mistakes = new ArrayList<>();
@@ -127,6 +131,7 @@ public final class ScriptPlay implements AutoCloseable {
             final String path = call.getArgument(1);
             return texts.getOrDefault(path.substring(path.lastIndexOf('/') + 1), path);
         });
+        when(pages.pagesIn(anyString())).thenReturn(folder);
         final MockedStatic<HtmCache> cache = mockStatic(HtmCache.class);
         cache.when(HtmCache::getInstance).thenReturn(pages);
         statics.add(cache);

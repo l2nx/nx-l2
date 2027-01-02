@@ -12,8 +12,6 @@ import lombok.RequiredArgsConstructor;
 /** A player followed a link of the script on a page of no NPC; the pages it opens belong to none either. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class PageClick {
-    private static final int NO_NPC = 0;
-
     private final Player player;
     private final ScriptPages pages;
 
@@ -32,6 +30,11 @@ public final class PageClick {
 
     /** As {@link Click#open(String, Map, Map)}. */
     public void open(String page, Map<String, String> values, Map<String, String> markup) {
-        pages.open(player, NO_NPC, page, values, markup);
+        pages.open(player, ScriptPages.NO_NPC, page, values, markup);
+    }
+
+    /** As {@link Click#openFor}. */
+    public void openFor(Player other, String page, Map<String, String> values) {
+        pages.open(other, ScriptPages.NO_NPC, page, values);
     }
 }

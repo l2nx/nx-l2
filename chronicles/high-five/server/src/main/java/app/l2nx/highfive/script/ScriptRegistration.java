@@ -284,6 +284,10 @@ public final class ScriptRegistration {
         }
     }
 
+    Set<String> allPages() {
+        return pages.all();
+    }
+
     /**
      * Begins a registration of several calls; one that never gets its last call is a mistake.
      *
