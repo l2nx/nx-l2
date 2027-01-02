@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -116,10 +115,6 @@ public class NpcClick implements IActionClickHandler {
                     }
 
                     TalkPause.begin(player);
-
-                    if (npc.isFakePlayer() && Geo.canSee(player, npc)) {
-                        player.getAI().setIntentionFollow(npc);
-                    }
                 }
             }
         }

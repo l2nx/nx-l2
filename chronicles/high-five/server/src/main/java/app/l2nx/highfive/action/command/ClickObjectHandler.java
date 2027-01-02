@@ -64,6 +64,6 @@ class ClickObjectHandler implements ContextCommandHandler<Player, ClickObject> {
     }
 
     private static boolean showsItsData(Player player, WorldObject object) {
-        return player.isGM() || (object.isNpc() && GameSettings.NPC.get().statsForPlayers() && !object.isFakePlayer());
+        return player.isGM() || (object.isNpc() && GameSettings.NPC.get().statsForPlayers());
     }
 }

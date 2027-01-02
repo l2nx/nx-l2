@@ -37,7 +37,6 @@ import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.DynamicExpRateData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -52,8 +51,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.actor.holders.npc.FakePlayerHolder;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Doorman;
 import app.l2nx.highfive.entity.actor.instance.Fisherman;
@@ -106,25 +103,21 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Karma;
-import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.replication.view.NpcStateChanged;
-import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
-import app.l2nx.highfive.trade.view.StoreSignShown;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -174,8 +167,6 @@ public class Npc extends Creature {
     private final boolean talkable = getTemplate().isTalkable();
 
     private final boolean questMonster = getTemplate().isQuestMonster();
-
-    private final boolean fakePlayer = getTemplate().isFakePlayer();
 
     private int leftHandItem; // Normally this shouldn't change from the template, but there exist exceptions.
 
@@ -346,12 +337,6 @@ public class Npc extends Creature {
         return questMonster;
     }
 
-    @Override
-    public boolean isFakePlayer() {
-        WorldPartition.assertOwner();
-        return fakePlayer;
-    }
-
     public int getLeftHandItem() {
         WorldPartition.assertOwner();
         return leftHandItem;
@@ -478,7 +463,7 @@ public class Npc extends Creature {
 
     public boolean isRandomAnimationEnabled() {
         WorldPartition.assertOwner();
-        return !fakePlayer && randomAnimationEnabled;
+        return randomAnimationEnabled;
     }
 
     public void setRandomWalking(boolean enabled) {
@@ -1071,52 +1056,6 @@ public class Npc extends Creature {
 
         final Weapon weapon = (killer != null) ? killer.getActiveWeaponItem() : null;
         killingBlowWeapon = (weapon != null) ? weapon.getId() : 0;
-        if (fakePlayer && (killer != null) && killer.isPlayable()) {
-            final Player player = killer.controller();
-            if (isScriptValue(0) && (Karma.of(this) == 0)) {
-                if (FakePlayersConfig.FAKE_PLAYER_KILL_KARMA && Kills.canBeMurder(player, this)) {
-                    Karma.addForAMurder(player, false);
-                    Kills.setMurders(player, Kills.murders(player) + 1);
-                    player.broadcastUserInfo();
-                    player.checkItemRestriction();
-
-                    if (GameSettings.PVP.get().announcements().enabled() && !player.isGM()) {
-                        final String msg = GameSettings.PVP
-                                .get()
-                                .announcements()
-                                .murder()
-                                .replace("$killer", player.getName())
-                                .replace("$target", getName());
-                        if (GameSettings.PVP.get().announcements().asSystemMessage()) {
-                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_3);
-                            sm.text(msg);
-                            World.broadcastToAllOnlinePlayers(sm.build());
-                        } else {
-                            World.broadcastToAllOnlinePlayers(msg, false);
-                        }
-                    }
-                }
-            } else if (FakePlayersConfig.FAKE_PLAYER_KILL_PVP) {
-                Kills.setWon(player, Kills.won(player) + 1);
-                player.broadcastUserInfo();
-
-                if (GameSettings.PVP.get().announcements().enabled() && !player.isGM()) {
-                    final String msg = GameSettings.PVP
-                            .get()
-                            .announcements()
-                            .victory()
-                            .replace("$killer", player.getName())
-                            .replace("$target", getName());
-                    if (GameSettings.PVP.get().announcements().asSystemMessage()) {
-                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_3);
-                        sm.text(msg);
-                        World.broadcastToAllOnlinePlayers(sm.build());
-                    } else {
-                        World.broadcastToAllOnlinePlayers(msg, false);
-                    }
-                }
-            }
-        }
 
         DecayTaskManager.getInstance().add(this);
         return true;
@@ -1319,47 +1258,20 @@ public class Npc extends Creature {
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
         if (isVisibleFor(player)) {
-            if (fakePlayer) {
-                showTo(List.of(player));
-            } else {
-                player.tell(NpcShown.of(this, Hostility.attacksOnClick(player, this)));
-            }
+            player.tell(NpcShown.of(this, Hostility.attacksOnClick(player, this)));
         }
     }
 
     @Override
     public void showTo(Collection<Player> viewers) {
         WorldPartition.assertOwner();
-        if (!fakePlayer) {
-            Replication.tellByClick(this, viewers, attackable -> NpcShown.of(this, attackable));
-            return;
-        }
-
-        Replication.tell(viewers, PlayerShown.of(this));
-
-        final FakePlayerHolder fakePlayerInfo = getTemplate().getFakePlayerInfo();
-        final int storeType = fakePlayerInfo.getPrivateStoreType();
-        if (storeType > 0) {
-            final String message = fakePlayerInfo.getPrivateStoreMessage();
-            if (!message.isEmpty()) {
-                final PrivateStoreType kind = PrivateStoreType.findById(storeType);
-                switch (kind) {
-                    case SELL, PACKAGE_SELL, BUY, MANUFACTURE ->
-                        Replication.tell(viewers, new StoreSignShown(getObjectId(), kind, message));
-                    case null, default -> {}
-                }
-            }
-        }
+        Replication.tellByClick(this, viewers, attackable -> NpcShown.of(this, attackable));
     }
 
     /** The viewers are up to two groups, those whose click attacks it and the others, each with a frame of its own. */
     @Override
     public void broadcastInfo() {
         WorldPartition.assertOwner();
-        if (fakePlayer) {
-            Audience.emit(PlayerShown.of(this), this::forEachViewerPort);
-            return;
-        }
         final List<Player> attackers = new ArrayList<>();
         final List<Player> others = new ArrayList<>();
         forEachViewer(viewer -> (Hostility.attacksOnClick(viewer, this) ? attackers : others).add(viewer));
@@ -1500,17 +1412,7 @@ public class Npc extends Creature {
     @Override
     public void rechargeShots(boolean physical, boolean magic) {
         WorldPartition.assertOwner();
-        if (fakePlayer && FakePlayersConfig.FAKE_PLAYER_USE_SHOTS) {
-            if (physical) {
-                Replication.emit(this, SkillAnimationPlayed.of(this, 2154, 1));
-                setChargedShot(ShotType.SOULSHOTS, true);
-            }
-
-            if (magic) {
-                Replication.emit(this, SkillAnimationPlayed.of(this, 2159, 1));
-                setChargedShot(ShotType.SPIRITSHOTS, true);
-            }
-        } else if ((soulshotamount > 0) || (spiritshotamount > 0)) {
+        if ((soulshotamount > 0) || (spiritshotamount > 0)) {
             if (physical) {
                 if ((soulshotamount == 0) || (ClockBridge.random().nextInt(100) > getSoulShotChance())) {
                     return;

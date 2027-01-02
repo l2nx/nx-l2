@@ -47,10 +47,7 @@ public class NpcShiftClick implements IActionShiftHandler {
             html.setFile(player, "data/html/admin/npcinfo.htm");
 
             html.replace("%objid%", String.valueOf(target.getObjectId()));
-            html.replace(
-                    "%class%",
-                    (target.isFakePlayer() ? "Fake Player - " : "")
-                            + target.getClass().getSimpleName());
+            html.replace("%class%", target.getClass().getSimpleName());
             html.replace("%race%", target.asNpc().getTemplate().getRace().toString());
             html.replace("%id%", String.valueOf(target.asNpc().getTemplate().getId()));
             html.replace("%lvl%", String.valueOf(target.asNpc().getTemplate().getLevel()));
@@ -198,7 +195,7 @@ public class NpcShiftClick implements IActionShiftHandler {
 
             player.showHtml(html);
         } else if (GameSettings.NPC.get().statsForPlayers()) {
-            if (!target.isNpc() || target.isFakePlayer()) {
+            if (!target.isNpc()) {
                 return false;
             }
 

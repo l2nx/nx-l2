@@ -58,8 +58,8 @@ flowchart LR
 - **What it is, who drives it and how it looks are three things.**
   - A `Player` may have no session (an offline store, a character playing by itself): client and AI call the same
     systems, and no game rule asks whether there is a session.
-  - `looks` holds the form shown. A fake player is an NPC with the figure of a character; a mapper chooses the packet by
-    the form, never by the kind.
+  - `looks` holds the form shown. A decoy has the figure of its owner; a mapper chooses the packet by the form, never by
+    the kind.
 - **NPC roles.** What an NPC offers in a talk is a stateless handler, a bean chosen by the template's `type`. The
   datapack does not change.
 - **Place** is a space with coordinates in it, changed in one step (`World.enter`, `move`, `leave`), so nothing sees an
