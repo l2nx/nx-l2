@@ -50,6 +50,7 @@ class LostOnLongErrandsTest {
     private static final int KILLS = 9;
 
     private static final Bag bag = spy(new Bag());
+    private static final Quests quests = new Quests();
 
     @BeforeEach
     void emptyTheBag() {
@@ -59,15 +60,15 @@ class LostOnLongErrandsTest {
     }
 
     private static Script elrokianHuntersProof() {
-        return new Q00111_ElrokianHuntersProof(new Quests(), bag);
+        return new Q00111_ElrokianHuntersProof(quests, bag);
     }
 
     private static Script oceanOfDistantStars() {
-        return new Q00117_TheOceanOfDistantStars(new Quests(), bag);
+        return new Q00117_TheOceanOfDistantStars(quests, bag);
     }
 
     private static Script mimirsElixir() {
-        return new Q00235_MimirsElixir(new Quests(), bag, mock(Casting.class));
+        return new Q00235_MimirsElixir(quests, bag, mock(Casting.class));
     }
 
     private static List<Arguments> giver_shouldGiveTheItemAgain_butOnlyOne() {

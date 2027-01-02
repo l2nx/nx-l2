@@ -50,6 +50,7 @@ class ClanOathCourseTest {
     private static final int FAR_AWAY = 100_000;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private final Clan clan = mock(Clan.class);
     private final ClanMember academic = mock(ClanMember.class);
     private MockedStatic<World> world;
@@ -64,11 +65,11 @@ class ClanOathCourseTest {
     }
 
     private Script lead() {
-        return new Q00118_ToLeadAndBeLed(new ClanOathCourse(new Quests(), bag));
+        return new Q00118_ToLeadAndBeLed(new ClanOathCourse(quests, bag));
     }
 
     private Script follow() {
-        return new Q00123_TheLeaderAndTheFollower(new ClanOathCourse(new Quests(), bag));
+        return new Q00123_TheLeaderAndTheFollower(new ClanOathCourse(quests, bag));
     }
 
     @AfterEach
@@ -233,7 +234,7 @@ class ClanOathCourseTest {
         when(apprentice.getX()).thenReturn(FAR_AWAY);
         play.startQuest(sponsor, LEAD, step);
         WorldLoopExtension.runInPass(
-                () -> new Quests().of(sponsor, Q00118_ToLeadAndBeLed.class).set(QuestCounter.named("chosenArmor"), 1));
+                () -> quests.of(sponsor, Q00118_ToLeadAndBeLed.class).set(QuestCounter.named("chosenArmor"), 1));
         bag.with(LEG, 8);
 
         play.talk(sponsor, PINTER);

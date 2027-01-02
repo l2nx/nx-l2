@@ -32,8 +32,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.Movies;
@@ -112,6 +110,7 @@ class SSQDisciplesNecropolisPastTest {
     private final Death death = mock(Death.class);
     private final Scenes scenes = mock(Scenes.class);
     private final Scene film = mock(Scene.class);
+    private final Quests quests = new Quests();
     private final Map<Integer, Door> doorsById = new HashMap<>();
 
     private int roll = 99;
@@ -132,10 +131,10 @@ class SSQDisciplesNecropolisPastTest {
         doors = mockStatic(Doors.class);
         stage = new DungeonStage();
         play = stage.play(new SSQDisciplesNecropolisPast(
-                new Reflections(), new Quests(), bag, ScriptPlay.timers(), movements, speech, casting, death, scenes));
+                new Reflections(), quests, bag, ScriptPlay.timers(), movements, speech, casting, death, scenes));
         player = stage.player("Leona");
         when(scenes.forPlayer(player)).thenReturn(film);
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(196, QUEST)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(QUEST, 196));
     }
 
     @AfterEach

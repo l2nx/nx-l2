@@ -25,6 +25,7 @@ import app.l2nx.highfive.gracia.GraciaSeedsFixture;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -80,6 +81,7 @@ class SeedDefenceCourseTest {
     private boolean atRewardRate;
 
     private final Bag bag = spy(new Bag());
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
@@ -97,7 +99,7 @@ class SeedDefenceCourseTest {
                 .when(bag)
                 .reward(any(), anyInt(), anyLong());
         GraciaSeedsFixture.infinityIsAt(stage);
-        play = new ScriptPlay(script.apply(new SeedDefenceCourse(new Quests(), bag, new SeedOfInfinity())));
+        play = new ScriptPlay(script.apply(new SeedDefenceCourse(quests, bag, new SeedOfInfinity())));
         player = play.player();
         when(player.getLevel()).thenReturn(75);
     }
@@ -147,7 +149,7 @@ class SeedDefenceCourseTest {
     void defence_shouldBePaidOnce_alsoAtALaterStage(boolean lucky) {
         play.startQuest(player, name, 1);
         // As the script of the hall writes it.
-        WorldLoopExtension.runInPass(() -> player.getQuestState(name).set("defenceDone", 1));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, name).set(QuestCounter.named("defenceDone"), 1));
         GraciaSeedsFixture.infinityIsAt(1);
 
         drawing(lucky, () -> {
@@ -164,7 +166,7 @@ class SeedDefenceCourseTest {
     @Test
     void defence_shouldBeOpenAgain_afterItWasPaid() {
         play.startQuest(player, name, 1);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(name).set("defenceDone", 1));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, name).set(QuestCounter.named("defenceDone"), 1));
         drawing(false, () -> play.talk(player, TEPIOS));
 
         play.click(player, TEPIOS, "32603-03.html");

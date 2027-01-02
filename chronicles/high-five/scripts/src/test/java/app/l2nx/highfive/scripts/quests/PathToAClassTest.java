@@ -41,24 +41,25 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ResourceLock(WorldLoopExtension.LOCK)
 class PathToAClassTest {
     private static final Bag bag = new Bag();
+    private static final Quests quests = new Quests();
 
     private static List<Arguments> master_shouldSendOnWithTheMark_whoHasFinished() {
         return List.of(
-                Arguments.of(new Q00402_PathOfTheHumanKnight(new Quests(), bag), 30417, 1161, "30417-04.htm"),
-                Arguments.of(new Q00404_PathOfTheHumanWizard(new Quests(), bag), 30391, 1292, "30391-03.htm"),
-                Arguments.of(new Q00405_PathOfTheCleric(new Quests(), bag), 30022, 1201, "30022-04.htm"),
-                Arguments.of(new Q00406_PathOfTheElvenKnight(new Quests(), bag), 30327, 1204, "30327-04.htm"),
-                Arguments.of(new Q00408_PathOfTheElvenWizard(new Quests(), bag), 30414, 1230, "30414-05.htm"),
+                Arguments.of(new Q00402_PathOfTheHumanKnight(quests, bag), 30417, 1161, "30417-04.htm"),
+                Arguments.of(new Q00404_PathOfTheHumanWizard(quests, bag), 30391, 1292, "30391-03.htm"),
+                Arguments.of(new Q00405_PathOfTheCleric(quests, bag), 30022, 1201, "30022-04.htm"),
+                Arguments.of(new Q00406_PathOfTheElvenKnight(quests, bag), 30327, 1204, "30327-04.htm"),
+                Arguments.of(new Q00408_PathOfTheElvenWizard(quests, bag), 30414, 1230, "30414-05.htm"),
                 Arguments.of(
                         new Q00409_PathOfTheElvenOracle(
-                                new Quests(), bag, mock(Spawns.class), mock(NpcAi.class), mock(Speech.class)),
+                                quests, bag, mock(Spawns.class), mock(NpcAi.class), mock(Speech.class)),
                         30293,
                         1235,
                         "30293-04.htm"),
-                Arguments.of(new Q00410_PathOfThePalusKnight(new Quests(), bag), 30329, 1244, "30329-04.htm"),
-                Arguments.of(new Q00411_PathOfTheAssassin(new Quests(), bag), 30416, 1252, "30416-04.htm"),
-                Arguments.of(new Q00412_PathOfTheDarkWizard(new Quests(), bag), 30421, 1261, "30421-04.htm"),
-                Arguments.of(new Q00413_PathOfTheShillienOracle(new Quests(), bag), 30330, 1270, "30330-04.htm"));
+                Arguments.of(new Q00410_PathOfThePalusKnight(quests, bag), 30329, 1244, "30329-04.htm"),
+                Arguments.of(new Q00411_PathOfTheAssassin(quests, bag), 30416, 1252, "30416-04.htm"),
+                Arguments.of(new Q00412_PathOfTheDarkWizard(quests, bag), 30421, 1261, "30421-04.htm"),
+                Arguments.of(new Q00413_PathOfTheShillienOracle(quests, bag), 30330, 1270, "30330-04.htm"));
     }
 
     @ParameterizedTest(name = "{0}")

@@ -54,6 +54,8 @@ class JiniaHideoutTest {
     /** Of the quests, which are made before the tests. */
     private static final Spawns SPAWNS = mock(Spawns.class);
 
+    private static final Quests quests = new Quests();
+
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Instance instance = mock(Instance.class);
     private final InstanceWorld hideout = new InstanceWorld();
@@ -125,28 +127,28 @@ class JiniaHideoutTest {
         final Movements movements = mock(Movements.class);
         return Stream.of(
                 End.builder()
-                        .quest(new Q10284_AcquisitionOfDivineSword(new Quests(), new Bag(), movements))
+                        .quest(new Q10284_AcquisitionOfDivineSword(quests, new Bag(), movements))
                         .step(2)
                         .links(List.of("32760-02c.html", "32760-03c.html", "32760-04c.html", "32760-07.html"))
                         .page("32760-07.html")
                         .next(3)
                         .build(),
                 End.builder()
-                        .quest(new Q10285_MeetingSirra(new Quests(), new Bag(), movements, SPAWNS))
+                        .quest(new Q10285_MeetingSirra(quests, new Bag(), movements, SPAWNS))
                         .step(6)
                         .links(List.of("32760-12.html"))
                         .page("32760-12.html")
                         .next(7)
                         .build(),
                 End.builder()
-                        .quest(new Q10286_ReunionWithSirra(new Quests(), new Bag(), movements, SPAWNS))
+                        .quest(new Q10286_ReunionWithSirra(quests, new Bag(), movements, SPAWNS))
                         .step(4)
                         .links(List.of("32760-07.html"))
                         .page("32760-07.html")
                         .next(5)
                         .build(),
                 End.builder()
-                        .quest(new Q10287_StoryOfThoseLeft(new Quests(), new Bag(), movements))
+                        .quest(new Q10287_StoryOfThoseLeft(quests, new Bag(), movements))
                         .step(4)
                         .links(List.of())
                         .page("32760-05.html")
@@ -212,13 +214,13 @@ class JiniaHideoutTest {
     static Stream<CallForSirra> callsForSirra() {
         final Movements movements = mock(Movements.class);
         final CallForSirra meeting = CallForSirra.builder()
-                .quest(new Q10285_MeetingSirra(new Quests(), new Bag(), movements, SPAWNS))
+                .quest(new Q10285_MeetingSirra(quests, new Bag(), movements, SPAWNS))
                 .step(4)
                 .link("32760-06.html")
                 .greeting("32760-07.html")
                 .build();
         final CallForSirra reunion = CallForSirra.builder()
-                .quest(new Q10286_ReunionWithSirra(new Quests(), new Bag(), movements, SPAWNS))
+                .quest(new Q10286_ReunionWithSirra(quests, new Bag(), movements, SPAWNS))
                 .step(2)
                 .link("32760-05.html")
                 .greeting("32760-05.html")

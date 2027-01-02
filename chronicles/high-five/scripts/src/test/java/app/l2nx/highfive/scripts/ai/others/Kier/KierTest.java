@@ -7,8 +7,6 @@ package app.l2nx.highfive.scripts.ai.others.Kier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -27,6 +25,8 @@ class KierTest {
     private static final String MERCHANT = "Q10283_RequestOfIceMerchant";
     private static final int COMPLETED = 99;
 
+    private final Quests quests = new Quests();
+
     /** Empty is a quest that has not begun, 99 one that is completed. */
     @ParameterizedTest(name = "The Other Side of Truth at {0}, Request of Ice Merchant at {1}")
     @CsvSource({
@@ -39,10 +39,10 @@ class KierTest {
         "99, 99, 32022-04.html"
     })
     void kier_shouldSpeakOfTheQuestUnderWay(Integer truth, Integer merchant, String page) {
-        try (ScriptPlay play = new ScriptPlay(new Kier(new Quests()))) {
+        try (ScriptPlay play = new ScriptPlay(new Kier(quests))) {
             WorldLoopExtension.runInPass(() -> {
-                ScriptManager.getInstance().addNewQuest(new Quest(115, TRUTH));
-                ScriptManager.getInstance().addNewQuest(new Quest(10283, MERCHANT));
+                quests.defineAbandonable(TRUTH, 115);
+                quests.defineAbandonable(MERCHANT, 10283);
             });
             final Player player = play.player();
             bring(play, player, TRUTH, truth);

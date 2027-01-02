@@ -55,20 +55,21 @@ class LostTrophiesTest {
     private static final int KILLS = 9;
 
     private static final Bag bag = spy(new Bag());
+    private static final Quests quests = new Quests();
 
     private static List<Arguments> kill_shouldGiveTheTrophy_alsoAfterTheHunt() {
         return List.of(
-                Arguments.of(new Q00042_HelpTheUncle(new PetTicketCourse(new Quests(), bag)), 3, 20068, 7548),
-                Arguments.of(new Q00152_ShardsOfGolem(new Quests(), bag), 3, 20016, 1010),
-                Arguments.of(new Q00035_FindGlitteringJewelry(new Quests(), bag), 3, 20135, 7162),
-                Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 3, 20013, 966),
-                Arguments.of(new Q00618_IntoTheFlame(new Quests(), bag), 3, 21274, 7265),
-                Arguments.of(new Q00032_AnObviousLie(new Quests(), bag), 4, 20135, 7166),
-                Arguments.of(new Q00034_InSearchOfCloth(new Quests(), bag), 5, 20560, 7528),
-                Arguments.of(new Q00038_DragonFangs(new Quests(), bag), 2, 21100, 7173),
-                Arguments.of(new Q00038_DragonFangs(new Quests(), bag), 7, 21101, 7175),
-                Arguments.of(new Q00299_GatherIngredientsForPie(new Quests(), bag), 2, 20934, 7138),
-                Arguments.of(new Q00627_HeartInSearchOfPower(new Quests(), bag), 2, 21520, 7171));
+                Arguments.of(new Q00042_HelpTheUncle(new PetTicketCourse(quests, bag)), 3, 20068, 7548),
+                Arguments.of(new Q00152_ShardsOfGolem(quests, bag), 3, 20016, 1010),
+                Arguments.of(new Q00035_FindGlitteringJewelry(quests, bag), 3, 20135, 7162),
+                Arguments.of(new Q00102_SeaOfSporesFever(quests, bag), 3, 20013, 966),
+                Arguments.of(new Q00618_IntoTheFlame(quests, bag), 3, 21274, 7265),
+                Arguments.of(new Q00032_AnObviousLie(quests, bag), 4, 20135, 7166),
+                Arguments.of(new Q00034_InSearchOfCloth(quests, bag), 5, 20560, 7528),
+                Arguments.of(new Q00038_DragonFangs(quests, bag), 2, 21100, 7173),
+                Arguments.of(new Q00038_DragonFangs(quests, bag), 7, 21101, 7175),
+                Arguments.of(new Q00299_GatherIngredientsForPie(quests, bag), 2, 20934, 7138),
+                Arguments.of(new Q00627_HeartInSearchOfPower(quests, bag), 2, 21520, 7171));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -87,10 +88,10 @@ class LostTrophiesTest {
 
     private static List<Arguments> kill_shouldGoToWhoNeedsTheTrophy_notToWhoHasThemAll() {
         return List.of(
-                Arguments.of(new Q00035_FindGlitteringJewelry(new Quests(), bag), 2, 3, 20135, 7162),
-                Arguments.of(new Q00298_LizardmensConspiracy(new Quests(), bag), 2, 2, 20922, 7183),
-                Arguments.of(new Q00461_RumbleInTheBase(new Quests(), bag), 1, 1, 22780, 16382),
-                Arguments.of(new Q00618_IntoTheFlame(new Quests(), bag), 2, 3, 21274, 7265));
+                Arguments.of(new Q00035_FindGlitteringJewelry(quests, bag), 2, 3, 20135, 7162),
+                Arguments.of(new Q00298_LizardmensConspiracy(quests, bag), 2, 2, 20922, 7183),
+                Arguments.of(new Q00461_RumbleInTheBase(quests, bag), 1, 1, 22780, 16382),
+                Arguments.of(new Q00618_IntoTheFlame(quests, bag), 2, 3, 21274, 7265));
     }
 
     /** The killer has them all, and waits or still hunts for another kind: nothing is drawn for them. */
@@ -122,7 +123,7 @@ class LostTrophiesTest {
 
     @Test
     void praga_shouldGiveAnotherReport_toWhoHasLostTheirs() {
-        try (ScriptPlay play = new ScriptPlay(new Q00298_LizardmensConspiracy(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00298_LizardmensConspiracy(quests, bag))) {
             final Player player = play.player();
             play.startQuest(player, "Q00298_LizardmensConspiracy", 1);
 

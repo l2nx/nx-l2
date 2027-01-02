@@ -28,10 +28,9 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Script;
@@ -261,10 +260,7 @@ public final class LordPlay implements AutoCloseable {
 
     /** Unlike {@link #lordStandsAt}, keeps the quest state and with it the chosen confidant. */
     public void lordStandsAtWithTheConfidant(int step) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance()
-                .getScript(quest)
-                .getQuestState(lord, false)
-                .setCond(step));
+        WorldLoopExtension.runInPass(() -> quests.byName(lord, quest).advanceQuietlyTo(step));
     }
 
     public int step() {
@@ -286,14 +282,13 @@ public final class LordPlay implements AutoCloseable {
     }
 
     public List<Integer> itemsOfTheQuest() {
-        final int[] items = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(quest).getRegisteredItemIds());
-        return items == null ? List.of() : Arrays.stream(items).boxed().toList();
+        final int[] items = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(quest));
+        return Arrays.stream(items).boxed().toList();
     }
 
     /** A quest that is asked about, without its script. */
     public void knowQuest(int id, String name) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(id, name)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(name, id));
     }
 
     public void kill(Player killer, int npcId, int times) {

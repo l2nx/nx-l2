@@ -34,9 +34,7 @@ import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AntiFeedManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.GameClient;
@@ -46,6 +44,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.quest.view.QuestLogShown;
 import app.l2nx.highfive.script.PlayerPlay;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
@@ -162,8 +161,9 @@ class TerritoryWarQuestsTest {
     }
 
     private static List<String> questsOf(Player fighter) {
-        return WorldLoopExtension.callInPass(
-                () -> QuestLog.startedBy(fighter).stream().map(Quest::getName).toList());
+        return WorldLoopExtension.callInPass(() -> QuestLog.startedBy(fighter).stream()
+                .map(quest -> quest.getName())
+                .toList());
     }
 
     private void fall(Creature fallen, Creature killer) {
@@ -212,10 +212,11 @@ class TerritoryWarQuestsTest {
         "Q00738_DestroyKeyTargets, 738"
     })
     void quest_shouldKeepTheNameItIsStoredBy_andItsNumberInTheLog(String name, int number) {
-        final Quest quest =
-                WorldLoopExtension.callInPass(() -> ScriptManager.getInstance().getScript(name));
+        play.startQuest(player, name, 1);
 
-        assertThat(quest.getId()).isEqualTo(number);
+        assertThat(WorldLoopExtension.callInPass(() -> QuestLog.entriesOf(player)))
+                .extracting(QuestLogShown.Entry::questId)
+                .containsExactly(number);
     }
 
     @Nested

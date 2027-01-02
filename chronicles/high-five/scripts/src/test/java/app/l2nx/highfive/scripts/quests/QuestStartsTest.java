@@ -11,11 +11,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
-import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.Script;
@@ -60,6 +57,7 @@ class QuestStartsTest {
     private static final int VIRGIL = 31742;
     private static final int CARADINE = 31740;
 
+    private static final Quests quests = new Quests();
     private final Bag bag = new Bag();
 
     /**
@@ -77,7 +75,6 @@ class QuestStartsTest {
     }
 
     static List<Start> starts() {
-        final Quests quests = new Quests();
         final Bag bag = new Bag();
         final Spawns spawns = mock(Spawns.class);
         final Casting casting = mock(Casting.class);
@@ -249,8 +246,7 @@ class QuestStartsTest {
 
     @Test
     void caradine_shouldRefuseTheYes_ofABaseClass() {
-        try (ScriptPlay play =
-                playAfter(SECOND_PRECIOUS_SOUL, new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag))) {
+        try (ScriptPlay play = playAfter(SECOND_PRECIOUS_SOUL, new Q00246_PossessorOfAPreciousSoul3(quests, bag))) {
             final Player player = baseClass(play);
             when(player.getLevel()).thenReturn(65);
             play.finishQuest(player, SECOND_PRECIOUS_SOUL);
@@ -268,7 +264,7 @@ class QuestStartsTest {
 
     private static Script secondPreciousSoul(Bag bag) {
         return new Q00242_PossessorOfAPreciousSoul2(
-                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Death.class), mock(Casting.class));
+                quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(Death.class), mock(Casting.class));
     }
 
     /** For the quests that ask for a subclass; the others do not mind. */
@@ -291,15 +287,12 @@ class QuestStartsTest {
         final ScriptPlay play = new ScriptPlay(script);
         if (questBefore != null) {
             final int id = Integer.parseInt(questBefore.substring(1, questBefore.indexOf('_')));
-            WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(id, questBefore)));
+            WorldLoopExtension.runInPass(() -> quests.defineAbandonable(questBefore, id));
         }
         return play;
     }
 
     private static boolean isStarted(Player player, String quest) {
-        return WorldLoopExtension.<Boolean>callInPass(() -> {
-            final var state = QuestLog.stateOf(player, quest);
-            return (state != null) && state.isStarted();
-        });
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, quest).isStarted());
     }
 }

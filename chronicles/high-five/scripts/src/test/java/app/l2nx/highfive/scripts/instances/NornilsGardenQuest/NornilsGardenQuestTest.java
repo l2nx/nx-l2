@@ -16,8 +16,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.ReflectionScope;
@@ -52,6 +50,7 @@ class NornilsGardenQuestTest {
     @RegisterExtension
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
 
+    private final Quests quests = new Quests();
     private DungeonStage stage;
     private ScriptPlay play;
     private Player player;
@@ -59,10 +58,10 @@ class NornilsGardenQuestTest {
     @BeforeEach
     void setUp() {
         stage = new DungeonStage();
-        play = stage.play(new NornilsGardenQuest(new Reflections(), new Quests()));
+        play = stage.play(new NornilsGardenQuest(new Reflections(), quests));
         player = stage.player("Leona");
         when(player.getLocation()).thenReturn(BEFORE_MAO);
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(236, SEEDS_OF_CHAOS)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(SEEDS_OF_CHAOS, 236));
     }
 
     @AfterEach

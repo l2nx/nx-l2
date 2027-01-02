@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.PlayerPlay;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -167,6 +168,7 @@ class WarQuestStepsTest {
 
         isAtStep(HONOR, 2);
         WorldLoopExtension.runInPass(
-                () -> assertThat(player.getQuestState(HONOR).getInt("kills")).isZero());
+                () -> assertThat(quests.byName(player, HONOR).get(QuestCounter.named("kills")))
+                        .isZero());
     }
 }

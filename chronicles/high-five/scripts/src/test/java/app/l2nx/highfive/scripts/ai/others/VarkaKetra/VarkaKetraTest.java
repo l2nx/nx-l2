@@ -18,8 +18,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.Parties;
@@ -65,6 +63,7 @@ class VarkaKetraTest {
             Stream.concat(KETRA_QUESTS.stream(), VARKA_QUESTS.stream()).toList();
 
     private final Parties parties = mock(Parties.class);
+    private final Quests quests = new Quests();
 
     @ParameterizedTest(name = "monster {0}, mark {1}")
     @CsvSource({
@@ -173,9 +172,9 @@ class VarkaKetraTest {
 
     private ScriptPlay play(Items items) {
         when(parties.partyOf(any())).thenAnswer(call -> List.of(call.<Player>getArgument(0)));
-        final ScriptPlay play = new ScriptPlay(new VarkaKetra(items, parties, new Quests()));
-        WorldLoopExtension.runInPass(() -> ALL_QUESTS.forEach(
-                quest -> ScriptManager.getInstance().addNewQuest(new Quest(605 + ALL_QUESTS.indexOf(quest), quest))));
+        final ScriptPlay play = new ScriptPlay(new VarkaKetra(items, parties, quests));
+        WorldLoopExtension.runInPass(
+                () -> ALL_QUESTS.forEach(quest -> quests.defineAbandonable(quest, 605 + ALL_QUESTS.indexOf(quest))));
         return play;
     }
 

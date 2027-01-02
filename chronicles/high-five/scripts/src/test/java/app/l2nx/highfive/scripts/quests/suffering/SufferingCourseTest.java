@@ -26,10 +26,12 @@ import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
+import app.l2nx.highfive.quest.repository.QuestTable;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.script.Script;
@@ -87,6 +89,7 @@ class SufferingCourseTest {
     @Parameter(3)
     private boolean givesTheMark;
 
+    private final Quests quests = new Quests();
     private final Bags bags = new Bags();
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Instance hall = mock(Instance.class);
@@ -155,7 +158,7 @@ class SufferingCourseTest {
             return null;
         });
 
-        course = new SufferingCourse(new Quests(), bags, new Parties(), new Reflections(), new SeedOfInfinity());
+        course = new SufferingCourse(quests, bags, new Parties(), new Reflections(), new SeedOfInfinity());
         play = new ScriptPlay(script.apply(course));
         tepios = tepiosInTheHall();
         leader = player();
@@ -228,7 +231,7 @@ class SufferingCourseTest {
     }
 
     private boolean isOnTheQuest(Player player) {
-        return WorldLoopExtension.callInPass(() -> player.getQuestState(name) != null);
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, name).everBegan());
     }
 
     @ParameterizedTest(name = "level {0}")
@@ -349,8 +352,14 @@ class SufferingCourseTest {
         if (is.equals("has left the hall")) {
             when(other.getInstanceId()).thenReturn(0);
         } else if (is.equals("has not begun the quest")) {
-            WorldLoopExtension.runInPass(
-                    () -> ScriptManager.getInstance().getScript(name).newQuestState(other));
+            final CharacterQuestVariable notYetStarted = CharacterQuestVariable.builder()
+                    .id(CharacterQuestVariable.Key.builder()
+                            .questName(name)
+                            .name(QuestTable.STATE)
+                            .build())
+                    .content("Start")
+                    .build();
+            WorldLoopExtension.runInPass(() -> QuestPlay.openLog(other, List.of(notYetStarted)));
         }
 
         assertThat(talk(leader)).isEqualTo(REWARDED);

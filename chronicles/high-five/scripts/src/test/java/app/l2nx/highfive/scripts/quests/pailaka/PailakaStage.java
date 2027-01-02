@@ -23,8 +23,8 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.ReflectionSettings;
 import app.l2nx.highfive.reflection.Reflections;
@@ -104,9 +104,8 @@ public final class PailakaStage implements AutoCloseable {
         play.startQuest(player, quest, step);
     }
 
-    /** As an old script does it. */
     public void advanceTo(int step) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(quest).setCond(step, true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, quest).advanceTo(step));
     }
 
     public int step() {
@@ -114,17 +113,16 @@ public final class PailakaStage implements AutoCloseable {
     }
 
     public boolean isCompleted() {
-        return WorldLoopExtension.callInPass(() -> player.getQuestState(quest).isCompleted());
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, quest).isCompleted());
     }
 
     public void giveUp() {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(quest).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, quest).drop());
     }
 
     /** What the end of the quest takes from the player, whatever way it ends. */
     public int[] itemsOfTheQuest() {
-        return WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(quest).getRegisteredItemIds());
+        return WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(quest));
     }
 
     public void talk(int npcId) {

@@ -28,8 +28,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
@@ -98,7 +96,7 @@ class SeerUgorosTest {
                 ScriptPlay.timers(), spawns, movements, ai, casting, death, speech, neighbours, bag, quests));
         WorldLoopExtension.runInPass(() -> {
             ScriptPlay.register(new Q00288_HandleWithCare(quests, bag));
-            ScriptManager.getInstance().addNewQuest(new Quest(423, TAKE_YOUR_BEST_SHOT, 423));
+            quests.defineAbandonable(TAKE_YOUR_BEST_SHOT, 423);
         });
         world = mockStatic(World.class);
         health = mockStatic(Health.class);

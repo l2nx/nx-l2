@@ -18,8 +18,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.Reflections;
@@ -60,6 +58,7 @@ class JiniaGuildHideoutTest {
     private static final Pattern LINK = Pattern.compile("bypass -h Script (JiniaGuildHideout[^\"]*)\"");
 
     private final InstanceManager manager = mock(InstanceManager.class);
+    private final Quests quests = new Quests();
     private MockedStatic<InstanceManager> instances;
     private ScriptPlay play;
     private Player player;
@@ -73,10 +72,10 @@ class JiniaGuildHideoutTest {
         instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
 
-        play = new ScriptPlay(new JiniaGuildHideout(new Reflections(), new Quests()));
+        play = new ScriptPlay(new JiniaGuildHideout(new Reflections(), quests));
         player = play.player();
-        WorldLoopExtension.runInPass(() -> IntStream.range(0, QUESTS.size())
-                .forEach(i -> ScriptManager.getInstance().addNewQuest(new Quest(FIRST_ID + i, QUESTS.get(i)))));
+        WorldLoopExtension.runInPass(() ->
+                IntStream.range(0, QUESTS.size()).forEach(i -> quests.defineAbandonable(QUESTS.get(i), FIRST_ID + i)));
     }
 
     @AfterEach

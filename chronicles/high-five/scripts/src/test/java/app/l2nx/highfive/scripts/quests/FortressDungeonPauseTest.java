@@ -52,6 +52,7 @@ class FortressDungeonPauseTest {
     @RegisterExtension
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
 
+    private final Quests quests = new Quests();
     private DungeonStage stage;
     private ScriptPlay play;
 
@@ -129,7 +130,7 @@ class FortressDungeonPauseTest {
         if (dungeons == Dungeons.AWL_UNDER_FOOT) {
             return new Q00511_AwlUnderFoot(
                     new Reflections(),
-                    new Quests(),
+                    quests,
                     new Bag(),
                     parties,
                     stage.spawns(),
@@ -146,7 +147,7 @@ class FortressDungeonPauseTest {
                 mock(Neighbours.class));
         return new Q00726_LightWithinTheDarkness(
                 new Reflections(),
-                new Quests(),
+                quests,
                 new Bag(),
                 parties,
                 stage.spawns(),

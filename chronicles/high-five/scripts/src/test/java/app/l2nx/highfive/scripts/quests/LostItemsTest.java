@@ -120,6 +120,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ResourceLock(WorldLoopExtension.LOCK)
 class LostItemsTest {
     private static final Bag bag = new Bag();
+    private static final Quests quests = new Quests();
 
     @BeforeEach
     void emptyTheBag() {
@@ -130,42 +131,39 @@ class LostItemsTest {
 
     private static List<Arguments> giver_shouldGiveTheItemAgain_butOnlyOne() {
         final Script tragedy = new Q00022_TragedyInVonHellmannForest(
-                new Quests(), bag, mock(Spawns.class), mock(NpcAi.class), mock(Speech.class), ScriptPlay.timers());
+                quests, bag, mock(Spawns.class), mock(NpcAi.class), mock(Speech.class), ScriptPlay.timers());
         final Script lidiasHeart =
-                new Q00023_LidiasHeart(new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
-        final Script inhabitants = new Q00024_InhabitantsOfTheForestOfTheDead(new Quests(), bag, mock(Speech.class));
+                new Q00023_LidiasHeart(quests, bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
+        final Script inhabitants = new Q00024_InhabitantsOfTheForestOfTheDead(quests, bag, mock(Speech.class));
         final Script hiding = new Q00025_HidingBehindTheTruth(
-                new Quests(), bag, mock(Spawns.class), mock(NpcAi.class), mock(Speech.class), ScriptPlay.timers());
-        final Script temple = new Q00138_TempleChampionPart2(new Quests(), bag);
+                quests, bag, mock(Spawns.class), mock(NpcAi.class), mock(Speech.class), ScriptPlay.timers());
+        final Script temple = new Q00138_TempleChampionPart2(quests, bag);
         final Script doubt = new Q00192_SevenSignsSeriesOfDoubt(
-                new Quests(), bag, mock(Scenes.class), mock(Movements.class), ScriptPlay.timers());
+                quests, bag, mock(Scenes.class), mock(Movements.class), ScriptPlay.timers());
         final Script dyingMessage =
-                new Q00193_SevenSignsDyingMessage(new Quests(), bag, mock(Scenes.class), mock(EvilThoughtsFight.class));
-        final Script secretRitual = new Q00195_SevenSignsSecretRitualOfThePriests(
-                new Quests(), bag, mock(Casting.class), mock(Movements.class));
-        final Script sacredBook =
-                new Q00197_SevenSignsTheSacredBookOfSeal(new Quests(), bag, mock(EvilThoughtsFight.class));
+                new Q00193_SevenSignsDyingMessage(quests, bag, mock(Scenes.class), mock(EvilThoughtsFight.class));
+        final Script secretRitual =
+                new Q00195_SevenSignsSecretRitualOfThePriests(quests, bag, mock(Casting.class), mock(Movements.class));
+        final Script sacredBook = new Q00197_SevenSignsTheSacredBookOfSeal(quests, bag, mock(EvilThoughtsFight.class));
         final Script fatesWhisper =
-                new Q00234_FatesWhisper(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
-        final Script challenger =
-                new Q00211_TrialOfTheChallenger(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
-        final Script duty = new Q00212_TrialOfDuty(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
-        final Script trust = new Q00217_TestimonyOfTrust(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
-        final Script fate = new Q00219_TestimonyOfFate(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
-        final Script champion = new Q00223_TestOfTheChampion(
-                new Quests(), bag, ScriptPlay.timers(), mock(Spawns.class), mock(NpcAi.class));
-        final Script sagittarius =
-                new Q00224_TestOfSagittarius(new Quests(), bag, ScriptPlay.timers(), mock(Spawns.class));
+                new Q00234_FatesWhisper(quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script challenger = new Q00211_TrialOfTheChallenger(quests, bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script duty = new Q00212_TrialOfDuty(quests, bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script trust = new Q00217_TestimonyOfTrust(quests, bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script fate = new Q00219_TestimonyOfFate(quests, bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script champion =
+                new Q00223_TestOfTheChampion(quests, bag, ScriptPlay.timers(), mock(Spawns.class), mock(NpcAi.class));
+        final Script sagittarius = new Q00224_TestOfSagittarius(quests, bag, ScriptPlay.timers(), mock(Spawns.class));
         final Script glory = new Q00220_TestimonyOfGlory(
-                new Quests(), bag, mock(Spawns.class), mock(NpcAi.class), ScriptPlay.timers(), mock(Speech.class));
-        final Script searcher = new Q00225_TestOfTheSearcher(
-                new Quests(), bag, mock(Spawns.class), mock(NpcAi.class), ScriptPlay.timers());
-        final Script healer = new Q00226_TestOfTheHealer(
-                new Quests(), bag, mock(Spawns.class), mock(NpcAi.class), ScriptPlay.timers());
+                quests, bag, mock(Spawns.class), mock(NpcAi.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script searcher =
+                new Q00225_TestOfTheSearcher(quests, bag, mock(Spawns.class), mock(NpcAi.class), ScriptPlay.timers());
+        final Script healer =
+                new Q00226_TestOfTheHealer(quests, bag, mock(Spawns.class), mock(NpcAi.class), ScriptPlay.timers());
         final Script goodWork = new Q00060_GoodWorksReward(
-                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class), mock(Speech.class));
+                quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class), mock(Speech.class));
         final Script reformer = new Q00227_TestOfTheReformer(
-                new Quests(),
+                quests,
                 bag,
                 mock(Spawns.class),
                 ScriptPlay.timers(),
@@ -173,41 +171,40 @@ class LostItemsTest {
                 mock(Movements.class),
                 mock(Speech.class),
                 new Parties());
-        final Script witchcraft = new Q00229_TestOfWitchcraft(
-                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
-        final Script lord = new Q00232_TestOfTheLord(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script witchcraft =
+                new Q00229_TestOfWitchcraft(quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script lord = new Q00232_TestOfTheLord(quests, bag, mock(Spawns.class), ScriptPlay.timers());
         final Script oldManager = new Q00114_ResurrectionOfAnOldManager(
-                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class), mock(Speech.class));
-        final Script research = new Q00120_PavelsLastResearch(new Quests(), bag, mock(Casting.class));
-        final Script firstEvil = new Q00125_TheNameOfEvil1(new Quests(), bag);
-        final Script secondEvil = new Q00126_TheNameOfEvil2(new Quests(), bag);
-        final Script secretMission = new Q10288_SecretMission(new Quests(), bag, mock(Movements.class));
-        final Script letters = new Q00001_LettersOfLove(new Quests(), bag);
+                quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class), mock(Speech.class));
+        final Script research = new Q00120_PavelsLastResearch(quests, bag, mock(Casting.class));
+        final Script firstEvil = new Q00125_TheNameOfEvil1(quests, bag);
+        final Script secondEvil = new Q00126_TheNameOfEvil2(quests, bag);
+        final Script secretMission = new Q10288_SecretMission(quests, bag, mock(Movements.class));
+        final Script letters = new Q00001_LettersOfLove(quests, bag);
         final OfferingCourse offerings =
-                new OfferingCourse(new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
+                new OfferingCourse(quests, bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
         final Script daimon = new Q00604_DaimonTheWhiteEyedPart2(offerings);
         final Script bumbalump = new Q00625_TheFinestIngredientsPart2(offerings);
         final SoulAltarCourse souls = new SoulAltarCourse(
-                new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers(), ScriptPlay.dates());
-        final Script arrogantSearch = new Q00348_AnArrogantSearch(
-                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+                quests, bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers(), ScriptPlay.dates());
+        final Script arrogantSearch =
+                new Q00348_AnArrogantSearch(quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
         final Script audience = new Q00337_AudienceWithTheLandDragon(
-                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class));
-        final Script littleWing = new Q00420_LittleWing(new Quests(), bag, mock(Speech.class));
-        final Script wishingPotion = new Q00334_TheWishingPotion(
-                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
-        final Script songOfTheHunter = new Q00335_TheSongOfTheHunter(
-                new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
-        final Script berserker = new Q00064_CertifiedBerserker(
-                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
-        final Script solidarity = new Q00101_SwordOfSolidarity(new Quests(), bag);
-        final Script craftsman = new Q00103_SpiritOfCraftsman(new Quests(), bag);
-        final Script truth = new Q00106_ForgottenTruth(new Quests(), bag);
-        final Script diamond = new Q00108_JumbleTumbleDiamondFuss(new Quests(), bag);
-        final Script scout = new Q00407_PathOfTheElvenScout(new Quests(), bag);
-        final Script monk = new Q00415_PathOfTheOrcMonk(new Quests(), bag);
-        final Script scavenger =
-                new Q00417_PathOfTheScavenger(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
+                quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class));
+        final Script littleWing = new Q00420_LittleWing(quests, bag, mock(Speech.class));
+        final Script wishingPotion =
+                new Q00334_TheWishingPotion(quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script songOfTheHunter =
+                new Q00335_TheSongOfTheHunter(quests, bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
+        final Script berserker =
+                new Q00064_CertifiedBerserker(quests, bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script solidarity = new Q00101_SwordOfSolidarity(quests, bag);
+        final Script craftsman = new Q00103_SpiritOfCraftsman(quests, bag);
+        final Script truth = new Q00106_ForgottenTruth(quests, bag);
+        final Script diamond = new Q00108_JumbleTumbleDiamondFuss(quests, bag);
+        final Script scout = new Q00407_PathOfTheElvenScout(quests, bag);
+        final Script monk = new Q00415_PathOfTheOrcMonk(quests, bag);
+        final Script scavenger = new Q00417_PathOfTheScavenger(quests, bag, mock(Spawns.class), ScriptPlay.timers());
         return List.of(
                 Arguments.of(letters, 1, 30048, 687),
                 Arguments.of(letters, 2, 30006, 688),
@@ -236,29 +233,29 @@ class LostItemsTest {
                 Arguments.of(monk, 10, 30501, 1606),
                 Arguments.of(scavenger, 9, 30556, 1657),
                 Arguments.of(scavenger, 10, 30316, 1644),
-                Arguments.of(new Q00006_StepIntoTheFuture(new TravelerPassCourse(new Quests(), bag)), 2, 30033, 7571),
-                Arguments.of(new Q00007_ATripBegins(new TravelerPassCourse(new Quests(), bag)), 2, 30148, 7572),
-                Arguments.of(new Q00008_AnAdventureBegins(new TravelerPassCourse(new Quests(), bag)), 2, 30355, 7573),
-                Arguments.of(new Q00010_IntoTheWorld(new Quests(), bag), 2, 30520, 7574),
-                Arguments.of(new Q00031_SecretBuriedInTheSwamp(new Quests(), bag), 2, 31665, 7252),
-                Arguments.of(new Q00032_AnObviousLie(new Quests(), bag), 2, 30094, 7165),
-                Arguments.of(new Q00034_InSearchOfCloth(new Quests(), bag), 6, 30165, 7161),
-                Arguments.of(new Q00037_MakeFormalWear(new Quests(), bag), 3, 31521, 7160),
-                Arguments.of(new Q00037_MakeFormalWear(new Quests(), bag), 5, 31521, 7159),
-                Arguments.of(new Q00038_DragonFangs(new Quests(), bag), 3, 30386, 7174),
-                Arguments.of(new Q00038_DragonFangs(new Quests(), bag), 4, 30034, 7176),
-                Arguments.of(new Q00038_DragonFangs(new Quests(), bag), 5, 30344, 7177),
-                Arguments.of(new Q00040_ASpecialOrder(new Quests(), bag), 4, 31572, 12764),
-                Arguments.of(new Q00040_ASpecialOrder(new Quests(), bag), 7, 30511, 12765),
-                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(new Quests(), bag)), 1, 30097, 7563),
-                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(new Quests(), bag)), 2, 30094, 7568),
-                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(new Quests(), bag)), 3, 30097, 7564),
-                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(new Quests(), bag)), 4, 30090, 7567),
-                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(new Quests(), bag)), 5, 30097, 7565),
-                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(new Quests(), bag)), 6, 30116, 7566),
-                Arguments.of(new Q00124_MeetingTheElroki(new Quests(), bag), 6, 32118, 8778),
-                Arguments.of(new Q00131_BirdInACage(new Quests(), bag, mock(Movements.class)), 2, 32264, 9783),
-                Arguments.of(new Q00131_BirdInACage(new Quests(), bag, mock(Movements.class)), 3, 32264, 9783),
+                Arguments.of(new Q00006_StepIntoTheFuture(new TravelerPassCourse(quests, bag)), 2, 30033, 7571),
+                Arguments.of(new Q00007_ATripBegins(new TravelerPassCourse(quests, bag)), 2, 30148, 7572),
+                Arguments.of(new Q00008_AnAdventureBegins(new TravelerPassCourse(quests, bag)), 2, 30355, 7573),
+                Arguments.of(new Q00010_IntoTheWorld(quests, bag), 2, 30520, 7574),
+                Arguments.of(new Q00031_SecretBuriedInTheSwamp(quests, bag), 2, 31665, 7252),
+                Arguments.of(new Q00032_AnObviousLie(quests, bag), 2, 30094, 7165),
+                Arguments.of(new Q00034_InSearchOfCloth(quests, bag), 6, 30165, 7161),
+                Arguments.of(new Q00037_MakeFormalWear(quests, bag), 3, 31521, 7160),
+                Arguments.of(new Q00037_MakeFormalWear(quests, bag), 5, 31521, 7159),
+                Arguments.of(new Q00038_DragonFangs(quests, bag), 3, 30386, 7174),
+                Arguments.of(new Q00038_DragonFangs(quests, bag), 4, 30034, 7176),
+                Arguments.of(new Q00038_DragonFangs(quests, bag), 5, 30344, 7177),
+                Arguments.of(new Q00040_ASpecialOrder(quests, bag), 4, 31572, 12764),
+                Arguments.of(new Q00040_ASpecialOrder(quests, bag), 7, 30511, 12765),
+                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(quests, bag)), 1, 30097, 7563),
+                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(quests, bag)), 2, 30094, 7568),
+                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(quests, bag)), 3, 30097, 7564),
+                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(quests, bag)), 4, 30090, 7567),
+                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(quests, bag)), 5, 30097, 7565),
+                Arguments.of(new Q00045_ToTalkingIsland(new HomesickCourse(quests, bag)), 6, 30116, 7566),
+                Arguments.of(new Q00124_MeetingTheElroki(quests, bag), 6, 32118, 8778),
+                Arguments.of(new Q00131_BirdInACage(quests, bag, mock(Movements.class)), 2, 32264, 9783),
+                Arguments.of(new Q00131_BirdInACage(quests, bag, mock(Movements.class)), 3, 32264, 9783),
                 Arguments.of(tragedy, 3, 31328, 7141),
                 Arguments.of(tragedy, 9, 31328, 7143),
                 Arguments.of(tragedy, 13, 31527, 7146),
@@ -441,13 +438,13 @@ class LostItemsTest {
                 Arguments.of(secondEvil, 19, 32122, 8783),
                 Arguments.of(secretMission, 1, 31350, 15529),
                 Arguments.of(secretMission, 2, 31350, 15529),
-                Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
-                Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
-                Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
-                Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 1, 32596, 15538),
-                Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 2, 32596, 15539),
-                Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 9, 32596, 15539),
-                Arguments.of(new Q00620_FourGoblets(new Quests(), bag, mock(Movements.class)), 2, 31453, 7262),
+                Arguments.of(new Q00246_PossessorOfAPreciousSoul3(quests, bag), 6, 31741, 7594),
+                Arguments.of(new Q00153_DeliverGoods(quests, bag), 1, 30041, 1013),
+                Arguments.of(new Q00102_SeaOfSporesFever(quests, bag), 5, 30156, 1134),
+                Arguments.of(new Q00464_Oath(quests, bag, mock(Drops.class)), 1, 32596, 15538),
+                Arguments.of(new Q00464_Oath(quests, bag, mock(Drops.class)), 2, 32596, 15539),
+                Arguments.of(new Q00464_Oath(quests, bag, mock(Drops.class)), 9, 32596, 15539),
+                Arguments.of(new Q00620_FourGoblets(quests, bag, mock(Movements.class)), 2, 31453, 7262),
                 Arguments.of(daimon, 1, 31683, 7193),
                 Arguments.of(bumbalump, 1, 31521, 7209),
                 Arguments.of(new Q00610_MagicalPowerOfWaterPart2(souls), 1, 31372, 7238),
@@ -457,11 +454,11 @@ class LostItemsTest {
                 Arguments.of(arrogantSearch, 5, 30864, 4290),
                 Arguments.of(arrogantSearch, 24, 30864, 4294),
                 Arguments.of(arrogantSearch, 25, 30864, 4294),
-                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 4, 30232, 3815),
-                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 8, 30232, 3815),
-                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 9, 30232, 3814),
-                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 10, 30232, 3814),
-                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 11, 30232, 3813),
+                Arguments.of(new Q00336_CoinsOfMagic(quests, bag), 4, 30232, 3815),
+                Arguments.of(new Q00336_CoinsOfMagic(quests, bag), 8, 30232, 3815),
+                Arguments.of(new Q00336_CoinsOfMagic(quests, bag), 9, 30232, 3814),
+                Arguments.of(new Q00336_CoinsOfMagic(quests, bag), 10, 30232, 3814),
+                Arguments.of(new Q00336_CoinsOfMagic(quests, bag), 11, 30232, 3813),
                 Arguments.of(audience, 1, 30753, 3852),
                 Arguments.of(audience, 2, 30753, 3852),
                 Arguments.of(audience, 3, 30753, 3890),
@@ -486,10 +483,10 @@ class LostItemsTest {
                 Arguments.of(littleWing, 7, 30750, 3827),
                 Arguments.of(littleWing, 7, 30751, 3829),
                 Arguments.of(littleWing, 7, 30752, 3831),
-                Arguments.of(new Q00422_RepentYourSins(new Quests(), bag), 15, 30300, 4330),
+                Arguments.of(new Q00422_RepentYourSins(quests, bag), 15, 30300, 4330),
                 Arguments.of(
                         new Q00171_ActsOfEvil(
-                                new Quests(),
+                                quests,
                                 bag,
                                 mock(Spawns.class),
                                 ScriptPlay.timers(),
@@ -500,7 +497,7 @@ class LostItemsTest {
                         4240),
                 Arguments.of(
                         new Q00171_ActsOfEvil(
-                                new Quests(),
+                                quests,
                                 bag,
                                 mock(Spawns.class),
                                 ScriptPlay.timers(),
@@ -511,7 +508,7 @@ class LostItemsTest {
                         4247),
                 Arguments.of(
                         new Q00171_ActsOfEvil(
-                                new Quests(),
+                                quests,
                                 bag,
                                 mock(Spawns.class),
                                 ScriptPlay.timers(),
@@ -521,42 +518,42 @@ class LostItemsTest {
                         30437,
                         4248),
                 Arguments.of(
-                        new Q00134_TempleMissionary(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers()),
+                        new Q00134_TempleMissionary(quests, bag, mock(Spawns.class), ScriptPlay.timers()),
                         5,
                         31418,
                         10338),
-                Arguments.of(new Q00135_TempleExecutor(new Quests(), bag), 5, 30291, 10333),
-                Arguments.of(new Q00136_MoreThanMeetsTheEye(new Quests(), bag), 5, 30701, 9786),
-                Arguments.of(new Q00136_MoreThanMeetsTheEye(new Quests(), bag), 6, 30832, 9788),
-                Arguments.of(new Q00136_MoreThanMeetsTheEye(new Quests(), bag), 9, 30464, 9790),
-                Arguments.of(new Q00345_MethodToRaiseTheDead(new Quests(), bag), 3, 30912, 4281),
-                Arguments.of(new Q00151_CureForFever(new Quests(), bag), 3, 30032, 704),
-                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 1, 30130, 1088),
-                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 2, 30130, 1088),
-                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 2, 30135, 1089),
-                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 2, 30139, 1090),
-                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 2, 30143, 1091),
-                Arguments.of(new Q00174_SupplyCheck(new Quests(), bag), 2, 32170, 9792),
-                Arguments.of(new Q00174_SupplyCheck(new Quests(), bag), 4, 32167, 9793),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 1, 30460, 3141),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 2, 30154, 3143),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 3, 30371, 3145),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 6, 30300, 3150),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 7, 30371, 3146),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 8, 30419, 3152),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 11, 30375, 3154),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 12, 30419, 3155),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 14, 30371, 3147),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 18, 30371, 3158),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 20, 30371, 3160),
-                Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 21, 30154, 3142),
-                Arguments.of(new Q00299_GatherIngredientsForPie(new Quests(), bag), 4, 30063, 7137),
-                Arguments.of(new Q00299_GatherIngredientsForPie(new Quests(), bag), 6, 30466, 7136),
-                Arguments.of(new Q00362_BardsMandolin(new Quests(), bag), 3, 30958, 4316),
-                Arguments.of(new Q00362_BardsMandolin(new Quests(), bag), 4, 30958, 4316),
-                Arguments.of(new Q00362_BardsMandolin(new Quests(), bag), 4, 30957, 4317),
-                Arguments.of(new Q00627_HeartInSearchOfPower(new Quests(), bag), 3, 31518, 7170),
-                Arguments.of(new Q00627_HeartInSearchOfPower(new Quests(), bag), 4, 31519, 7172));
+                Arguments.of(new Q00135_TempleExecutor(quests, bag), 5, 30291, 10333),
+                Arguments.of(new Q00136_MoreThanMeetsTheEye(quests, bag), 5, 30701, 9786),
+                Arguments.of(new Q00136_MoreThanMeetsTheEye(quests, bag), 6, 30832, 9788),
+                Arguments.of(new Q00136_MoreThanMeetsTheEye(quests, bag), 9, 30464, 9790),
+                Arguments.of(new Q00345_MethodToRaiseTheDead(quests, bag), 3, 30912, 4281),
+                Arguments.of(new Q00151_CureForFever(quests, bag), 3, 30032, 704),
+                Arguments.of(new Q00166_MassOfDarkness(quests, bag), 1, 30130, 1088),
+                Arguments.of(new Q00166_MassOfDarkness(quests, bag), 2, 30130, 1088),
+                Arguments.of(new Q00166_MassOfDarkness(quests, bag), 2, 30135, 1089),
+                Arguments.of(new Q00166_MassOfDarkness(quests, bag), 2, 30139, 1090),
+                Arguments.of(new Q00166_MassOfDarkness(quests, bag), 2, 30143, 1091),
+                Arguments.of(new Q00174_SupplyCheck(quests, bag), 2, 32170, 9792),
+                Arguments.of(new Q00174_SupplyCheck(quests, bag), 4, 32167, 9793),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 1, 30460, 3141),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 2, 30154, 3143),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 3, 30371, 3145),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 6, 30300, 3150),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 7, 30371, 3146),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 8, 30419, 3152),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 11, 30375, 3154),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 12, 30419, 3155),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 14, 30371, 3147),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 18, 30371, 3158),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 20, 30371, 3160),
+                Arguments.of(new Q00218_TestimonyOfLife(quests, bag), 21, 30154, 3142),
+                Arguments.of(new Q00299_GatherIngredientsForPie(quests, bag), 4, 30063, 7137),
+                Arguments.of(new Q00299_GatherIngredientsForPie(quests, bag), 6, 30466, 7136),
+                Arguments.of(new Q00362_BardsMandolin(quests, bag), 3, 30958, 4316),
+                Arguments.of(new Q00362_BardsMandolin(quests, bag), 4, 30958, 4316),
+                Arguments.of(new Q00362_BardsMandolin(quests, bag), 4, 30957, 4317),
+                Arguments.of(new Q00627_HeartInSearchOfPower(quests, bag), 3, 31518, 7170),
+                Arguments.of(new Q00627_HeartInSearchOfPower(quests, bag), 4, 31519, 7172));
     }
 
     @ParameterizedTest(name = "{0}, step {1}: the item {3}")
@@ -579,7 +576,7 @@ class LostItemsTest {
         final int arnold = 30041;
         final int silvia = 30003;
         final int cloth = 1014;
-        try (ScriptPlay play = new ScriptPlay(new Q00153_DeliverGoods(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00153_DeliverGoods(quests, bag))) {
             final Player player = play.player();
             play.startQuest(player, "Q00153_DeliverGoods", 1);
             play.talk(player, arnold);
@@ -597,7 +594,7 @@ class LostItemsTest {
         final int grail = 3158;
         final int spear = 3026;
         bag.with(grail, 1);
-        try (ScriptPlay play = new ScriptPlay(new Q00218_TestimonyOfLife(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00218_TestimonyOfLife(quests, bag))) {
             final Player player = play.player();
             play.startQuest(player, "Q00218_TestimonyOfLife", 18);
 

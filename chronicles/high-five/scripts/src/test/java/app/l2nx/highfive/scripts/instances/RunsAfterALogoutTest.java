@@ -49,6 +49,7 @@ class RunsAfterALogoutTest {
     private static final int JINIA = 32_760;
     private static final int SIRRA = 32_762;
     private static final Spawns SPAWNS = mock(Spawns.class);
+    private static final Quests quests = new Quests();
 
     private final InstanceManager manager = mock(InstanceManager.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
@@ -77,8 +78,8 @@ class RunsAfterALogoutTest {
     }
 
     static Stream<Arguments> talksAfterSirraHasCome() {
-        final Script meeting = new Q10285_MeetingSirra(new Quests(), new Bag(), mock(Movements.class), SPAWNS);
-        final Script reunion = new Q10286_ReunionWithSirra(new Quests(), new Bag(), mock(Movements.class), SPAWNS);
+        final Script meeting = new Q10285_MeetingSirra(quests, new Bag(), mock(Movements.class), SPAWNS);
+        final Script reunion = new Q10286_ReunionWithSirra(quests, new Bag(), mock(Movements.class), SPAWNS);
         return Stream.of(
                 arguments(meeting.name(), meeting, 5, "32760-07.html", true),
                 arguments(meeting.name(), meeting, 5, "32760-07.html", false),

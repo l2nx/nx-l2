@@ -14,8 +14,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.Reflections;
@@ -51,6 +49,7 @@ class SSQElcadiasTentTest {
     @RegisterExtension
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
 
+    private final Quests quests = new Quests();
     private DungeonStage stage;
     private ScriptPlay play;
     private Player player;
@@ -59,12 +58,12 @@ class SSQElcadiasTentTest {
     @BeforeEach
     void setUp() {
         stage = new DungeonStage();
-        play = stage.play(new SSQElcadiasTent(new Reflections(), new Quests()));
+        play = stage.play(new SSQElcadiasTent(new Reflections(), quests));
         player = stage.player("Leona");
         guard = play.npc(GRUFF_LOOKING_MAN);
         WorldLoopExtension.runInPass(() -> {
             for (int i = 0; i < QUESTS.size(); i++) {
-                ScriptManager.getInstance().addNewQuest(new Quest(FIRST_ID + i, QUESTS.get(i)));
+                quests.defineAbandonable(QUESTS.get(i), FIRST_ID + i);
             }
         });
     }
