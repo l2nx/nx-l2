@@ -215,7 +215,7 @@ class WatermelonNinjaTest {
         }
 
         @ParameterizedTest(name = "a roll of {0} brings one that stays {1} s")
-        @CsvSource({"4, 30", "9, 180", "29, 180"})
+        @CsvSource({"4, 90", "9, 180", "29, 180"})
         void melon_shouldVanish(int roll, int seconds) {
             pour(play.npc(SEED), roll);
 

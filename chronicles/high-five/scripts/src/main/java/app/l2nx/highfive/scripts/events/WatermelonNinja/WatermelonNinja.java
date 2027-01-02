@@ -81,7 +81,7 @@ public final class WatermelonNinja implements Script {
     private static final int LINE_PERCENT = 80;
     private static final int HP_OF_A_BLOW = 30;
 
-    private static final Duration OF_A_LARGE_ONE = Duration.ofSeconds(30);
+    private static final Duration OF_A_LARGE_ONE = Duration.ofSeconds(90);
     private static final Duration OF_A_SMALL_ONE = Duration.ofMinutes(3);
 
     private static final List<NpcStringId> INITIAL_SPAWN_TEXT = List.of(
