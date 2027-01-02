@@ -23,11 +23,14 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.event.EventStarts;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.script.Quest;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 public class AdminEvents implements IAdminCommandHandler {
@@ -65,6 +68,10 @@ public class AdminEvents implements IAdminCommandHandler {
 
         if (command.contains("_menu")) {
             showMenu(activeChar);
+        }
+
+        if (EventStarts.current().names().contains(eventName)) {
+            return command(command, eventName, eventBypass.isEmpty() ? null : eventBypass, activeChar);
         }
 
         if (command.startsWith("admin_event_start")) {
@@ -120,19 +127,50 @@ public class AdminEvents implements IAdminCommandHandler {
         return false;
     }
 
+    /** For an event of a converted script. */
+    private static boolean command(String command, String eventName, String order, Player gameMaster) {
+        final EventStarts starts = EventStarts.current();
+        if (command.startsWith("admin_event_start")) {
+            final String refusal = starts.begin(eventName);
+            if (refusal == null) {
+                gameMaster.sendSysMessage("Event " + eventName + " started.");
+            } else {
+                gameMaster.sendSysMessage(refusal);
+                gameMaster.sendSysMessage("There is problem starting " + eventName + " event.");
+            }
+            return true;
+        }
+        if (command.startsWith("admin_event_stop")) {
+            gameMaster.sendSysMessage(
+                    starts.cancel(eventName)
+                            ? "Event " + eventName + " stopped."
+                            : "There is problem with stoping " + eventName + " event.");
+            return true;
+        }
+        if (command.startsWith("admin_event_bypass")) {
+            starts.obey(eventName, gameMaster, order);
+        }
+        return false;
+    }
+
     private void showMenu(Player activeChar) {
         final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/gm_events.htm");
-        final StringBuilder cList = new StringBuilder(500);
+        final List<String> names = new ArrayList<>(EventStarts.current().names());
         for (Quest event : ScriptManager.getInstance().getScripts().values()) {
             if (event instanceof Event) {
-                cList.append("<tr><td><font color=\"LEVEL\">" + event.getName()
-                        + ":</font></td><br><td><button value=\"Start\" action=\"bypass -h admin_event_start_menu "
-                        + event.getName()
-                        + "\" width=80 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td><button value=\"Stop\" action=\"bypass -h admin_event_stop_menu "
-                        + event.getName()
-                        + "\" width=80 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
+                names.add(event.getName());
             }
+        }
+
+        final StringBuilder cList = new StringBuilder(500);
+        for (String name : names) {
+            cList.append("<tr><td><font color=\"LEVEL\">" + name
+                    + ":</font></td><br><td><button value=\"Start\" action=\"bypass -h admin_event_start_menu "
+                    + name
+                    + "\" width=80 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td><button value=\"Stop\" action=\"bypass -h admin_event_stop_menu "
+                    + name
+                    + "\" width=80 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
         }
 
         html.replace("%LIST%", cList.toString());
