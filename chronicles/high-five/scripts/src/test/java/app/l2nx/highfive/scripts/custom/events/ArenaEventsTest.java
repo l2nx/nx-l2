@@ -1264,14 +1264,17 @@ public class ArenaEventsTest {
                 verify(coliseum.movements, atLeast(1)).release(player);
                 verify(coliseum.death, atLeast(1)).unprotect(player);
             });
-            assertThat(coliseum.closing.values()).containsExactly(alone ? MINUTE : SECOND);
-            assertThat(coliseum.ejected).isEqualTo(alone ? players : List.of());
+            assertThat(coliseum.closing.values()).containsExactly(MINUTE);
+            assertThat(coliseum.ejected).isEqualTo(players);
         }
 
-        @Test
-        void wayHome_shouldTakeThePlayersOneByOne_whenTheyAreManyAtOnce() {
-            final List<Player> players = fight(ALONE, 4);
-            pass(ALONE.fight());
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("app.l2nx.highfive.scripts.custom.events.ArenaEventsTest#bothKinds")
+        void wayHome_shouldTakeThePlayersOneByOne_eachHeldAndProtectedUntilThen(ArenaRules rules) {
+            final List<Player> players = fight(rules, 4);
+            final Summon summon = coliseum.summonOf(players.getLast());
+            pass(rules.fight());
+            clearInvocations(coliseum.movements, coliseum.death);
             pass(Duration.ofMillis(6_999));
             // By this clock the time of every pass is spent at once.
             final long[] now = new long[1];
@@ -1280,9 +1283,22 @@ public class ArenaEventsTest {
             try {
                 pass(Duration.ofMillis(1));
                 assertThat(coliseum.ejected).hasSizeLessThan(4);
+                players.stream()
+                        .filter(player -> !coliseum.ejected.contains(player))
+                        .forEach(player -> {
+                            verify(coliseum.movements, never()).release(player);
+                            verify(coliseum.death, never()).unprotect(player);
+                        });
+                verify(coliseum.death, never()).unprotect(summon);
 
                 IntStream.range(0, 10).forEach(_ -> pass(Duration.ofMillis(100)));
                 assertThat(coliseum.ejected).isEqualTo(players);
+                players.forEach(player -> {
+                    verify(coliseum.movements).release(player);
+                    verify(coliseum.death).unprotect(player);
+                });
+                verify(coliseum.movements).release(summon);
+                verify(coliseum.death).unprotect(summon);
             } finally {
                 WorldLoopExtension.runInPass(() -> MassWork.swap(before));
             }
@@ -1375,7 +1391,7 @@ public class ArenaEventsTest {
             });
             assertThat(coliseum.told(one)).hasSize(1).allMatch(MatchScoresShown.class::isInstance);
             assertThat(coliseum.closing.values()).containsExactly(MINUTE);
-            assertThat(coliseum.ejected).isEmpty();
+            assertThat(coliseum.ejected).isEqualTo(players);
             assertEverybodyIsFree(players, ALONE);
         }
 
@@ -1389,7 +1405,13 @@ public class ArenaEventsTest {
             assertThat(heard).endsWith("over");
             assertThat(coliseum.told(one)).startsWith(noClock(one)).hasSize(2);
             assertThat(one.getParty()).isNotNull();
-            assertThat(coliseum.closing.values()).containsExactly(SECOND);
+            players.forEach(player -> {
+                final InOrder order = inOrder(coliseum.death);
+                order.verify(coliseum.death).protect(player);
+                order.verify(coliseum.death).unprotect(player);
+            });
+            assertThat(coliseum.closing.values()).containsExactly(MINUTE);
+            assertThat(coliseum.ejected).isEqualTo(players);
             assertEverybodyIsFree(players, WITH_SIDES);
         }
 

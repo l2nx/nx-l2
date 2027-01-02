@@ -106,7 +106,7 @@ public final class ArenaMatch {
     private static final Duration AFTER_A_TEAM_GIVES_UP = Duration.ofSeconds(10);
     private static final Duration UNTIL_THE_LAST_SCORES = Duration.ofMillis(3500);
     private static final Duration UNTIL_THE_WAY_HOME = Duration.ofSeconds(7);
-    private static final Duration ONE_SECOND = Duration.ofSeconds(1);
+    private static final Duration UNTIL_THE_ARENA_CLOSES = Duration.ofMinutes(1);
 
     private static final SkillHolder GHOST_WALKING = new SkillHolder(100000, 1);
     private static final int GESTURE_OF_VICTORY = 3;
@@ -137,7 +137,6 @@ public final class ArenaMatch {
     private int pointsOfBlue;
     private int pointsOfRed;
     private boolean givenUp;
-    private boolean held;
 
     private enum Phase {
         SIGN_UP,
@@ -382,7 +381,7 @@ public final class ArenaMatch {
             entrants.keySet()
                     .forEach(player -> showTheClock(player, (int) rules.fight().toSeconds(), 10));
         } else {
-            releaseEverybody();
+            entrants.keySet().forEach(this::release);
         }
         tell(onScreen(rules.beginning(), 5).effect(true).build());
         game.begun(this);
@@ -403,30 +402,25 @@ public final class ArenaMatch {
     }
 
     private void holdEverybody() {
-        held = true;
-        forEachWithTheirSummon(playable -> {
-            movements.hold(playable);
-            death.protect(playable);
+        entrants.keySet()
+                .forEach(player -> withTheirSummon(player, playable -> {
+                    movements.hold(playable);
+                    death.protect(playable);
+                }));
+    }
+
+    private void release(Player player) {
+        withTheirSummon(player, playable -> {
+            movements.release(playable);
+            death.unprotect(playable);
         });
     }
 
-    private void releaseEverybody() {
-        if (held) {
-            held = false;
-            forEachWithTheirSummon(playable -> {
-                movements.release(playable);
-                death.unprotect(playable);
-            });
-        }
-    }
-
-    private void forEachWithTheirSummon(Consumer<Playable> action) {
-        for (Player player : entrants.keySet()) {
-            action.accept(player);
-            final Summon summon = player.getSummon();
-            if (summon != null) {
-                action.accept(summon);
-            }
+    private static void withTheirSummon(Player player, Consumer<Playable> action) {
+        action.accept(player);
+        final Summon summon = player.getSummon();
+        if (summon != null) {
+            action.accept(summon);
         }
     }
 
@@ -481,9 +475,7 @@ public final class ArenaMatch {
 
     private void putOut(Player player) {
         game.leaving(this, player, true);
-        forget(player);
-        EventPlayers.leave(player);
-        Teams.set(player, Team.NONE);
+        letGo(player);
         arena.ejectPlayer(player);
         player.tell(ScriptText.EVENT_KICKED_INACTIVE);
         clearTheScreen(player);
@@ -554,7 +546,7 @@ public final class ArenaMatch {
     private void endTheFight() {
         phase = Phase.OVER;
         course.after(UNTIL_THE_LAST_SCORES, this::showTheLastScores);
-        course.after(UNTIL_THE_WAY_HOME, this::sendEverybodyHome);
+        course.after(UNTIL_THE_WAY_HOME, this::goHome);
         entrants.values().forEach(entrant -> {
             entrant.idle.cancelAll();
             entrant.rising.cancelAll();
@@ -631,30 +623,29 @@ public final class ArenaMatch {
         }
     }
 
-    private void sendEverybodyHome() {
-        final List<Player> home = List.copyOf(entrants.keySet());
-        letEverybodyGo();
-        home.forEach(Player::leaveParty);
-        closeTheArena();
-        if (!rules.hasSides()) {
-            // No pieces of the course: it ends here.
-            home.forEach(player -> MassWork.run(MassWork.Kind.CROWD, player, () -> arena.ejectPlayer(player)));
-        }
+    private void goHome() {
+        entrants.keySet().forEach(Player::leaveParty);
+        sendEverybodyHome();
         end();
     }
 
-    private void letEverybodyGo() {
-        releaseEverybody();
+    /** Out one by one: whoever still waits for their turn stays held and protected until then. */
+    private void sendEverybodyHome() {
         for (Player player : List.copyOf(entrants.keySet())) {
-            forget(player);
-            EventPlayers.leave(player);
-            Teams.set(player, Team.NONE);
+            letGo(player);
+            // No pieces of the course: it ends here.
+            MassWork.run(MassWork.Kind.CROWD, player, () -> {
+                release(player);
+                arena.ejectPlayer(player);
+            });
         }
+        arena.closeIn(UNTIL_THE_ARENA_CLOSES);
     }
 
-    /** Whoever is still inside is put out with it. */
-    private void closeTheArena() {
-        arena.closeIn(rules.hasSides() ? ONE_SECOND : Duration.ofMinutes(1));
+    private void letGo(Player player) {
+        forget(player);
+        EventPlayers.leave(player);
+        Teams.set(player, Team.NONE);
     }
 
     void cancel() {
@@ -662,9 +653,11 @@ public final class ArenaMatch {
         if (isInTheArena()) {
             game.over(this);
             entrants.keySet().forEach(this::clearTheScreen);
-            closeTheArena();
+            holdEverybody();
+            sendEverybodyHome();
+        } else {
+            List.copyOf(entrants.keySet()).forEach(this::letGo);
         }
-        letEverybodyGo();
         announce(ScriptText.EVENT_CANCELED);
         end();
     }

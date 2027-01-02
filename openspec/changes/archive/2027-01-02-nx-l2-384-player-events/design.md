@@ -100,7 +100,7 @@ Its reflection is an `InstanceWorld` and no `ReflectionScope`: the scope asks fo
 | Clock on the screen | no | yes | yes |
 | Line at the base of the enemy | - | 10 s | 7 s |
 | Prize | 1,000,000 adena for the best | 100,000 for each of the winners in the arena | as `TvT` |
-| At the end | all are put out, one by one; the reflection closes with the last of them, after a minute at the latest | the reflection is told to close after a second, which puts them out after some ten (§12) | as `TvT` |
+| At the end | all are put out, one by one; the reflection closes with the last of them, after a minute at the latest | as `Deathmatch` | as `Deathmatch` |
 
 Both team games have the peace zones 200141 (blue) and 200142 (red) as their bases, the doors 24190002 and 24190003 before them, and one manager in each: at (147450, 46913, -3400), heading 49000, and
 (151545, 46528, -3400), heading 16000. The manager outside stands at (83425, 148585, -3406), heading 32938, in Giran.
@@ -136,7 +136,7 @@ play offline or leave the game by the menu, and a party takes in nobody from out
 | the fight begins | the doors of the bases open, or the held are released. The line of the table, 5 s. With a clock: 20 minutes, counted down |
 | the fight is over | the doors close. Nobody is idle any more and no death waits. Everybody is held and protected with their summon, the dead get up where they lie. The result, below |
 | 3.5 s later | the board with `OVER`; the clock goes |
-| 7 s later | everybody: off the event, no colour, out of their party, released. The reflection closes as the table says; its exit is in Giran (83425, 148585, -3406) |
+| 7 s later | everybody: off the event, no colour, out of their party, and out of the arena one by one, each held and protected until then. The reflection closes as the table says; its exit is in Giran (83425, 148585, -3406) |
 
 The wait and the fight are counted from the moment the sign-up is over, as today: 24 players are in their places within a fraction of a second.
 
@@ -174,7 +174,7 @@ Each of the winners who is in the arena gets the prize, a firework and the gestu
 
 **The manager in a base:** `manager-buffheal.html` for who is in the match, nothing for anybody else. `BuffHeal` in combat opens `manager-combat.html`, else it gives the seven buffs for a fighter or a mage and fills HP, MP and CP (`EventBuffs`, as it is).
 
-**A game master ends it** (`cancel`): the manager goes, everybody is off the event, without a colour and released; the clock and the board go; the reflection closes after the time of the table; everybody online reads `EVENT_CANCELED`.
+**A game master ends it** (`cancel`): the manager goes, everybody is off the event, without a colour, and out of the arena one by one, held and protected until then; the clock and the board go; the reflection closes as the table says; everybody online reads `EVENT_CANCELED`.
 
 ### Who is in a special case
 
@@ -254,7 +254,7 @@ A `Pack` holds those that run. A kill counts for the end only once all hundred h
 
 ## 8. Rabbits
 
-- **It begins:** Snowden (900101) at (-59227, -56939, -2039), heading 64106, and 76 chests (900102), one by one, each at a random x from -60653 to -58772, y -55830, z -2030. A chest is hidden (`scenes.hide`), does nothing (`ai.pause`) and stays where it is
+- **It begins:** Snowden (900101) at (-59227, -56939, -2039), heading 64106, and 76 chests (900102), one by one, each at a random x from -60653 to -58772 and y from -58146 to -55830, z -2030, but not in the house beside Snowden (x -59920 to -59536, y -57072 to -56720), which nobody can enter. A chest is hidden (`scenes.hide`), does nothing (`ai.pause`) and stays where it is
   (`movements.immobilize`). Everybody reads `RABBITS_CHESTS` with 10 minutes.
 - **Snowden:** `900101.htm`, `900101-1.htm` by its link. `transform`: a shape or a stance of the player ends, and the Rabbit (2428) is laid on them (`casting.strike`). The event remembers who was turned.
 - **A chest:** a click opens `900102.htm`.
@@ -340,7 +340,7 @@ Each has a case in the tests (§13).
 - **Who leaves the game during a match** comes back in Giran, not in the arena.
 - **Each game of the arena counts the players of an address for itself.**
 - **Only the kill of somebody else counts.**
-- **The players of a Deathmatch go home one by one,** in portions of a pass.
+- **The players go home one by one,** in portions of a pass.
 - **A party whose only member goes leaves its command channel,** so a team of 8 parts like any other.
 - **Only who is on the list takes the shape and finishes the race.** The list closes with the start.
 - **A racer runs the way:** who is carried off by a teleport is out of the race, and reads so.
@@ -371,12 +371,11 @@ Small differences:
 
 The conversion keeps them, and each gets an issue of its own:
 
-- The chests of the rabbits stand in one row, at y -55830: the two ends of the range are the wrong way round. They are 76, where the script names 75.
+- The chests of the rabbits are 76, where the script names 75.
 - The event of the rabbits does not end with the last chest, and nobody reads that none is left.
 - The Revita-Pop (20034) among the prizes of the race is never drawn.
 - The shapes of the race last for 520 (6201), 460 (6202) and 215 seconds (6203), the race for 600.
 - In a Deathmatch everybody who has got up more than 2 minutes and 20 seconds before the end is put out as idle, however much they fight.
-- After a team game the players stand in the arena for some ten seconds more, without teams and free to fight.
 - Only red reads the report of a kill in Capture the Flag.
 - After a cancelled team game the parties of the teams go on, and who is put out as idle stays in the party of their team until its members leave it.
 
