@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.SystemGameClock;
@@ -294,6 +295,20 @@ class RabbitsTest {
 
             verify(drops).drop(chest, player, item, most);
             assertThat(world).doesNotContainValue(chest);
+        }
+
+        @Test
+        void chest_shouldOpenOnce() {
+            final Attackable chest = chest();
+            final Player second = player(2);
+            roll = 99;
+
+            play.cast(player, chest, skill(TORNADO));
+            when(chest.isDecayed()).thenReturn(true);
+            play.cast(second, chest, skill(TORNADO));
+
+            verify(drops).drop(chest, player, 1540, 15);
+            verifyNoMoreInteractions(drops);
         }
 
         @Test

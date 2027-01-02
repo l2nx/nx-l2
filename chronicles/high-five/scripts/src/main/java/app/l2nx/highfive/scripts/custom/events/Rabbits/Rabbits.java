@@ -168,6 +168,10 @@ public final class Rabbits implements Script, StartableEvent {
 
     private void skillSeen(SkillSeen seen) {
         final Npc chest = seen.npc();
+        // Several may have cast at it in one pass.
+        if (chest.isDecayed()) {
+            return;
+        }
         final int skill = seen.skill().getId();
         if (chest.isInvisible()) {
             if ((skill == MAGIC_EYE)
