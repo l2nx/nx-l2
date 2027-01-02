@@ -23,6 +23,9 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.SiegeManager;
@@ -160,6 +163,7 @@ class ClanGrowthTest {
     @CsvSource({"3, false, false", "4, true, false", "5, true, true"})
     void changeLevel_shouldBringTheSiegeSkillsToTheLeader_beforeTheClanGathersReputation(
             int level, boolean skills, boolean reputation) {
+        when(clan.getLevel()).thenReturn(level - 1);
         when(clan.getLeaderPlayer()).thenReturn(leader);
         final SiegeManager sieges = mock(SiegeManager.class);
         doAnswer(_ -> when(sieges.hasSiegeSkills(clan)).thenReturn(skills))
@@ -174,6 +178,25 @@ class ClanGrowthTest {
         verify(sieges, times(skills ? 1 : 0)).addSiegeSkills(leader);
         verify(sieges, times(skills ? 0 : 1)).removeSiegeSkills(leader);
         verify(leader, times(reputation ? 1 : 0))
+                .tell(MessageKey.NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
+    }
+
+    @Test
+    void changeLevel_shouldNotSayThatTheLevelHasIncreased_whenItIsLowered() {
+        when(clan.getLeaderPlayer()).thenReturn(leader);
+
+        try (MockedStatic<SiegeManager> siegeManager = mockStatic(SiegeManager.class)) {
+            siegeManager.when(SiegeManager::getInstance).thenReturn(mock(SiegeManager.class));
+            WorldLoopExtension.runInPass(() -> ClanGrowth.changeLevel(clan, 6));
+        }
+
+        verify(clan).setLevel(6);
+        verify(clan)
+                .broadcastToOnlineMembers(ServerTextShown.builder(ServerText.CLAN_LEVEL_LOWERED)
+                        .number(6)
+                        .build());
+        verify(clan, never()).broadcastToOnlineMembers(MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED));
+        verify(leader, never())
                 .tell(MessageKey.NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
     }
 

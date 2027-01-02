@@ -31,7 +31,9 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.SiegeManager;
 import java.util.List;
@@ -107,6 +109,10 @@ public final class ClanGrowth {
     /** Without a price, also downwards. */
     public static void changeLevel(Clan clan, int level) {
         WorldPartition.assertOwner();
+        if (level == clan.getLevel()) {
+            return;
+        }
+        final boolean raised = level > clan.getLevel();
         clan.setLevel(level);
         WorldPartition.writeBehind().join(clan.getPersistentId());
         clan.setRank(ClanTable.getInstance().getClanRank(clan));
@@ -119,14 +125,19 @@ public final class ClanGrowth {
             } else {
                 sieges.removeSiegeSkills(leader);
             }
-            if (level > 4) {
+            if (raised && (level > 4)) {
                 leader.tell(
                         MessageKey.NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
             }
         }
 
         ClanSkillGrants.refresh(clan);
-        clan.broadcastToOnlineMembers(MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED));
+        clan.broadcastToOnlineMembers(
+                raised
+                        ? MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED)
+                        : ServerTextShown.builder(ServerText.CLAN_LEVEL_LOWERED)
+                                .number(level)
+                                .build());
         ClanWindows.tellChanged(clan);
     }
 }
