@@ -1014,6 +1014,29 @@ class IceQueensCastleBattleTest {
             health.verify(() -> Health.setMp(mate, 0));
         }
 
+        /** On her way she begins no cast. */
+        @Test
+        void blizzard_shouldNeitherBeToldNorCount_whenSheDoesNotCastIt() {
+            comeTo(Battle.HARD, Stage.THRONE);
+            final Attackable onTheThrone = stage.last(ON_THE_THRONE);
+            life(onTheThrone, 700);
+            when(onTheThrone.isMoving()).thenReturn(true);
+            course.clear();
+
+            passUntil(163.5);
+            pass(Duration.ofSeconds(7));
+            assertThat(whatHappened())
+                    .contains("hall roused")
+                    .noneMatch(what -> what.startsWith("line ") || what.startsWith("casts "));
+            health.verifyNoInteractions();
+
+            when(onTheThrone.isMoving()).thenReturn(false);
+            for (int blizzard = 0; blizzard < 2; blizzard++) {
+                pass(Duration.ofSeconds(40));
+            }
+            assertThat(casts()).startsWith("6697");
+        }
+
         @Test
         void blizzard_shouldBeSkipped_whileNothingHurtsHer_andTheHallBeRousedAllTheSame() {
             comeTo(Battle.EASY, Stage.HERSELF);

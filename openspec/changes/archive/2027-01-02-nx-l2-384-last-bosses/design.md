@@ -280,7 +280,7 @@ and Kegor appear animated, the monsters of the hall do not. "Slain" and "his kil
 - **The protection** is a timer of each player, so it also ends for who has left the run meanwhile. One who is invulnerable for another reason stays so.
 - **Who watches a film** is protected in these two, which come in the middle of an act.
 
-**The blizzard.** She casts unless nothing can hurt her at that moment; the next one is planned either way. The ordinary one shows `STRONG_MAGIC_POWER_CAN_BE_FELT_FROM_SOMEWHERE`. Hard: when her health is below 80, 60, 40 or 20 %, for the first,
+**The blizzard.** She casts unless nothing can hurt her at that moment, or she is on her way and the cast does not begin; the next one is planned either way. A line is shown and a strong one counted only with a cast. The ordinary one shows `STRONG_MAGIC_POWER_CAN_BE_FELT_FROM_SOMEWHERE`. Hard: when her health is below 80, 60, 40 or 20 %, for the first,
 second, third and fourth strong one of the run, the strong one takes its place, with `MAGIC_POWER_SO_STRONG_THAT_IT_COULD_MAKE_YOU_LOSE_YOUR_MIND_CAN_BE_FELT_FROM_SOMEWHERE`, and 7 s later everybody inside has no MP (a timer of the run). With each, also one that
 she does not cast, every living monster of the hall that is not in combat attacks somebody.
 

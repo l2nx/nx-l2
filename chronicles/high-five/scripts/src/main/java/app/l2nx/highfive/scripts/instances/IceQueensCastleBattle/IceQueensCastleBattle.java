@@ -358,12 +358,15 @@ public final class IceQueensCastleBattle implements Script {
         hall.rouse(inside);
     }
 
+    /** On her way she begins no cast: then nobody hears of it, and the next one is as strong as this would have been. */
     private void castTheBlizzard(Npc freya, Run run) {
         final double nextStrongOne = 0.8 - (0.2 * run.strongBlizzards);
         if ((run.strongBlizzards < run.mode.strongBlizzards)
                 && (freya.getCurrentHp() < (freya.getMaxHp() * nextStrongOne))) {
+            if (!casting.cast(freya, STRONG_BLIZZARD)) {
+                return;
+            }
             run.strongBlizzards++;
-            casting.cast(freya, STRONG_BLIZZARD);
             // Also when the act is over by then.
             runs.timers(freya)
                     .after(
@@ -372,8 +375,7 @@ public final class IceQueensCastleBattle implements Script {
             runs.show(
                     freya,
                     NpcStringId.MAGIC_POWER_SO_STRONG_THAT_IT_COULD_MAKE_YOU_LOSE_YOUR_MIND_CAN_BE_FELT_FROM_SOMEWHERE);
-        } else {
-            casting.cast(freya, run.mode.blizzard);
+        } else if (casting.cast(freya, run.mode.blizzard)) {
             runs.show(freya, NpcStringId.STRONG_MAGIC_POWER_CAN_BE_FELT_FROM_SOMEWHERE);
         }
     }
