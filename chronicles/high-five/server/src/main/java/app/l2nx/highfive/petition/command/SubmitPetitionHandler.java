@@ -49,7 +49,7 @@ class SubmitPetitionHandler implements ContextCommandHandler<Player, SubmitPetit
             return;
         }
         final PetitionManager petitions = PetitionManager.getInstance();
-        final int today = petitions.getPlayerTotalPetitionCount(player) + 1;
+        final int today = petitions.getPetitionCountToday(player) + 1;
         final PetitionSettings settings = GameSettings.PETITION.get();
         if (!GmListTable.getInstance().isGmOnline(false)) {
             player.tell(
@@ -66,7 +66,7 @@ class SubmitPetitionHandler implements ContextCommandHandler<Player, SubmitPetit
             player.tell(MessageShown.builder(
                             MessageKey
                                     .WE_HAVE_RECEIVED_S1_PETITIONS_FROM_YOU_TODAY_AND_THAT_IS_THE_MAXIMUM_THAT_YOU_CAN_SUBMIT_IN_ONE_DAY_YOU_CANNOT_SUBMIT_ANY_MORE_PETITIONS)
-                    .number(today)
+                    .number(today - 1)
                     .build());
         } else if (command.text().length() > MAX_LENGTH) {
             player.tell(MessageKey.PETITIONS_CANNOT_EXCEED_255_CHARACTERS);

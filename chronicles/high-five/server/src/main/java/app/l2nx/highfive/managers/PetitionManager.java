@@ -41,7 +41,9 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.Predicate;
@@ -159,26 +161,14 @@ public class PetitionManager {
         return pendingPetitions.size();
     }
 
-    public int getPlayerTotalPetitionCount(Player player) {
+    public int getPetitionCountToday(Player player) {
         WorldPartition.assertOwner();
-        if (player == null) {
-            return 0;
-        }
-
-        int petitionCount = 0;
-        for (Petition currPetition : pendingPetitions.values()) {
-            if (isPetitioner(currPetition, player)) {
-                petitionCount++;
-            }
-        }
-
-        for (Petition currPetition : completedPetitions.values()) {
-            if (isPetitioner(currPetition, player)) {
-                petitionCount++;
-            }
-        }
-
-        return petitionCount;
+        final Clock wall = ClockBridge.wallClock();
+        final long midnight =
+                LocalDate.now(wall).atStartOfDay(wall.getZone()).toInstant().toEpochMilli();
+        return (int) Stream.concat(pendingPetitions.values().stream(), completedPetitions.values().stream())
+                .filter(petition -> isPetitioner(petition, player) && (petition.getSubmitTime() >= midnight))
+                .count();
     }
 
     public boolean isPetitionInProcess() {

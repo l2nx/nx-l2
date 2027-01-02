@@ -53,7 +53,7 @@ class CancelPetitionHandler implements ContextCommandHandler<Player, CancelPetit
             player.tell(MessageKey.YOU_HAVE_NOT_SUBMITTED_A_PETITION);
         } else {
             petitions.cancelActivePetition(player);
-            final int left = GameSettings.PETITION.get().perDay() - petitions.getPlayerTotalPetitionCount(player);
+            final int left = GameSettings.PETITION.get().perDay() - petitions.getPetitionCountToday(player);
             player.tell(
                     MessageShown.builder(MessageKey.THE_PETITION_WAS_CANCELED_YOU_MAY_SUBMIT_S1_MORE_PETITION_S_TODAY)
                             .text(String.valueOf(left))

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -96,11 +97,22 @@ class PetitionManagerTest {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
                 final int petitionId = manager.submitPetition(petitioner, "Stuck in a wall", 1);
                 final boolean completed = manager.completePetition(petitionId);
-                return List.of(
-                        completed, manager.getPendingPetitionCount(), manager.getPlayerTotalPetitionCount(petitioner));
+                return List.of(completed, manager.getPendingPetitionCount(), manager.getPetitionCountToday(petitioner));
             });
 
             assertThat(actual).containsExactly(true, 0, 1);
+        }
+
+        @Test
+        void petitionsOfADay_shouldCountAnewTheNextDay(ManualGameClock clock) {
+            final Player petitioner = Consultation.player(268_435_456, "Petitioner");
+            WorldLoopExtension.runInPass(
+                    () -> manager.completePetition(manager.submitPetition(petitioner, "Stuck in a wall", 1)));
+
+            clock.advance(Duration.ofDays(1));
+
+            assertThat(WorldLoopExtension.<Integer>callInPass(() -> manager.getPetitionCountToday(petitioner)))
+                    .isZero();
         }
     }
 

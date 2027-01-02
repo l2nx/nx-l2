@@ -35,6 +35,7 @@ import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.petition.PetitionFeedbackManager;
 import app.l2nx.highfive.petition.PetitionRatings;
@@ -105,10 +106,16 @@ class PetitionHandlersTest {
 
         @Test
         void handle_shouldRefuseMoreThanADayAllows() {
-            when(petitions.getPlayerTotalPetitionCount(player)).thenReturn(5);
+            when(petitions.getPetitionCountToday(player)).thenReturn(5);
 
             submit("Hi", 1);
 
+            verify(player)
+                    .tell(MessageShown.builder(
+                                    MessageKey
+                                            .WE_HAVE_RECEIVED_S1_PETITIONS_FROM_YOU_TODAY_AND_THAT_IS_THE_MAXIMUM_THAT_YOU_CAN_SUBMIT_IN_ONE_DAY_YOU_CANNOT_SUBMIT_ANY_MORE_PETITIONS)
+                            .number(5)
+                            .build());
             verify(petitions, never()).submitPetition(any(), any(), anyInt());
         }
 
