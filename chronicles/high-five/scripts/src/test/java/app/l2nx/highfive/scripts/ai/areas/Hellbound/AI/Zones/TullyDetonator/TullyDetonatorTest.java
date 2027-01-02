@@ -397,11 +397,33 @@ class TullyDetonatorTest {
 
     @Nested
     class Contraptions {
+        /** Somebody touches it with success. */
+        private void wake(Npc contraption) {
+            rolls.add(0);
+            play.click(player(PlayerClass.DUELIST), contraption, "touch_device");
+        }
+
+        @Test
+        void contraption_shouldGiveItsMedal_onlyOnceItWorks() {
+            slayTully();
+            final Npc contraption = all(CONTRAPTION).get(1);
+
+            play.click(player, contraption, "take_reward");
+            assertThat(medals.of(player)).isEmpty();
+            assertThat(play.pagesOf(player)).containsExactly("32371-04.htm");
+            assertThat(standing).containsKey(contraption);
+
+            wake(contraption);
+            play.click(player, contraption, "take_reward");
+            assertThat(medals.of(player)).containsExactly(FIRST_MEDAL + 1);
+        }
+
         @ParameterizedTest(name = "the contraption {0}")
         @ValueSource(ints = {0, 1, 2, 3, 4})
         void medal_shouldBeThatOfItsPlace(int number) {
             slayTully();
             final Npc contraption = all(CONTRAPTION).get(number);
+            wake(contraption);
 
             play.click(player, contraption, "take_reward");
 
@@ -414,6 +436,7 @@ class TullyDetonatorTest {
         void firstContraption_shouldGiveItsMedalOnce() {
             slayTully();
             final Npc first = all(CONTRAPTION).getFirst();
+            wake(first);
             play.click(player, first, "take_reward");
             final Player other = player(PlayerClass.DUELIST);
 
@@ -427,8 +450,10 @@ class TullyDetonatorTest {
         void contraption_shouldGiveNothing_toWhoHoldsAnyMedal() {
             slayTully();
             medals.give(player, FIRST_MEDAL + 4, 1);
+            final Npc contraption = all(CONTRAPTION).get(1);
+            wake(contraption);
 
-            play.click(player, all(CONTRAPTION).get(1), "take_reward");
+            play.click(player, contraption, "take_reward");
 
             assertThat(medals.of(player)).hasSize(1);
             assertThat(play.pagesOf(player)).containsExactly("32371-05.htm");
@@ -437,7 +462,10 @@ class TullyDetonatorTest {
         /** Of somebody else, who brought it. */
         @Test
         void contraption_shouldGiveNothing_whenTullyHasNotLeftIt() {
-            play.click(player, npc(CONTRAPTION, HIS_ROOM), "take_reward");
+            final Npc contraption = npc(CONTRAPTION, HIS_ROOM);
+            wake(contraption);
+
+            play.click(player, contraption, "take_reward");
 
             assertThat(medals.of(player)).isEmpty();
             assertThat(play.pagesOf(player)).isEmpty();

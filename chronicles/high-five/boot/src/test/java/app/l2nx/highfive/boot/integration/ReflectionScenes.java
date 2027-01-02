@@ -4037,6 +4037,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.act(() -> {
                         final List<Npc> contraptions = seen(fight, CONTRAPTION);
                         for (int i = 0; i < NAMES.size(); i++) {
+                            wake(contraptions.get(i));
                             click("TullyDetonator", "take_reward", contraptions.get(i), fight.creature(NAMES.get(i)));
                         }
                     });
@@ -4064,6 +4065,13 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.act(() -> NAMES.forEach(name -> forget(fight.creature(name))));
                 }
             }));
+        }
+
+        /** As a touch with luck does, whatever the dice of the scene say. */
+        private void wake(Npc contraption) {
+            final ScriptState<?> states =
+                    (ScriptState<?>) ReflectionTestUtils.getField(newScript("TullyDetonator"), "contraptions");
+            ReflectionTestUtils.setField(states.of(contraption), "works", true);
         }
 
         private static void moveTo(Player player, Location place) {

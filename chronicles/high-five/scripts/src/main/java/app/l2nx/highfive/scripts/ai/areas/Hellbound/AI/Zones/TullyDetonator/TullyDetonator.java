@@ -342,7 +342,9 @@ public final class TullyDetonator implements Script {
 
     private void takeTheMedal(Click click) {
         final Contraption contraption = contraptions.of(click.npc());
-        if (holdsAMedal(click.player()) || contraption.medalIsGone) {
+        if (!contraption.works) {
+            click.open("32371-04.htm");
+        } else if (holdsAMedal(click.player()) || contraption.medalIsGone) {
             click.open("32371-05.htm");
         } else if (contraption.medal != null) {
             items.give(click.player(), contraption.medal, 1);
