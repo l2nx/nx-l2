@@ -52,4 +52,4 @@ Every converted script: the outcomes are read from the old class before it is re
       `SINGLE_WRITER_TYPES` are set to the numbers found
 - [x] 8.4 `docs/runbooks/script-conversion.md`, the table "Old and new": `getInstanceEndTime` is `dungeon.timeLeft(..)`, `Instance.eject` is `dungeon.eject(..)`, `npc.setTitle` is `scenes.changeTitle(..)`, `World.getNearestVisibleObject` is
       `neighbours.nearest(..)`
-- [ ] 8.5 The server starts with the six scripts and without `GraciaLoader` (`boot:test`)
+- [x] 8.5 The server starts with the six scripts and without `GraciaLoader` (`boot:test`)

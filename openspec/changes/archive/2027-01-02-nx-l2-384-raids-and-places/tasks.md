@@ -45,7 +45,7 @@ Every converted script: the outcomes are read from the old class before it is re
 - [x] 7.2 The architecture tests of `chronicles/high-five/boot`: the six old scripts leave the frozen lists in `archunit-store`; `MOST_VIOLATIONS` goes down by as many lines,
       `STATIC_LOOKUPS` and `SINGLE_WRITER_TYPES` are set to the numbers found. In `ServerTextArchitectureTest` the line without words is that of `chat.Speech`, no longer that of
       `PrimevalIsle`
-- [ ] 7.3 The server starts with the eight scripts (`boot:test`); the stored status of Venom is read under its old name, his castle and that of the Dungeon Gatekeeper is Rune
+- [x] 7.3 The server starts with the eight scripts (`boot:test`); the stored status of Venom is read under its old name, his castle and that of the Dungeon Gatekeeper is Rune
 - [x] 7.4 `docs/runbooks/script-conversion.md`: the new methods and facts of design §2 in the table "Old and new"
 
 ## 8. By the pages and the data, each in a commit of its own (design §9)
