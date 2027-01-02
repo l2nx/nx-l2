@@ -50,6 +50,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -65,7 +66,6 @@ import java.util.stream.Stream;
 import javax.management.JMException;
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
-import jdk.jfr.Recording;
 import jdk.jfr.consumer.RecordedClass;
 import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordingFile;
@@ -98,12 +98,19 @@ class HighFiveApplicationTest extends HighFiveServerTest {
     class FirstEntry {
         private static final Duration HEAVY = Duration.ofMillis(20);
 
+        /** Of an entry and an exit in each protocol. Counted: 102, and 168 without the warm-up of the login. */
+        private static final int MOST_LAMBDAS = 130;
+
         @Autowired
         UnconnectedClients clients;
 
+        /**
+         * The JVM makes the class of a lambda when its line first runs, 0.15 ms each on a fast machine, and that is most of what a first
+         * entry costs over the next ones. Their number is the same on every machine, unlike the time.
+         */
         @Test
-        void enter_shouldSpendNoHeavyTimeInClassInitializers_onAClientOfAnyProtocol(@TempDir Path directory)
-                throws IOException {
+        void enter_shouldSpendNoHeavyTimeInClassInitializers_onAClientOfAnyProtocol(
+                @TempDir Path directory, TestReporter reporter) throws IOException {
             final List<Player> players = onLoop(() ->
                     clients.ofEachProtocol().stream().map(FirstEntry::playerOf).toList());
             final InitializerWatch entry = new InitializerWatch(directory.resolve("entry.log"));
@@ -111,12 +118,14 @@ class HighFiveApplicationTest extends HighFiveServerTest {
             // empty and the entry does not fill it.
             System.gc();
             final Entry entered;
+            final Instant began = Instant.now();
             entry.begin();
             try {
                 entered = onLoop(() -> enter(players));
             } finally {
                 entry.end();
             }
+            final Instant ended = Instant.now();
             // Only now: the time of the entry must not hold that of the proof.
             final InitializerWatch proof = new InitializerWatch(directory.resolve("proof.log"));
             proof.begin();
@@ -141,6 +150,17 @@ class HighFiveApplicationTest extends HighFiveServerTest {
                             "the first players waited for class initializers: %s%nThe loop was without a processor for %s.",
                             entry.report(), entered.withoutProcessor())
                     .isLessThan(HEAVY);
+
+            final List<String> lambdas = ClassesInPlay.loadedByTheLoop(directory.resolve("lambdas.jfr")).stream()
+                    .filter(event -> !event.getStartTime().isBefore(began)
+                            && !event.getStartTime().isAfter(ended))
+                    .filter(ClassesInPlay::isLambda)
+                    .map(event -> ClassesInPlay.nameOf(event) + ClassesInPlay.stackOf(event))
+                    .toList();
+            reporter.publishEntry("lambdas made by the first entry", String.valueOf(lambdas.size()));
+            assertThat(lambdas)
+                    .as("lambdas the first players waited for, which the warm-up of the login does not make")
+                    .hasSizeBetween(1, MOST_LAMBDAS);
         }
 
         /**
@@ -618,37 +638,43 @@ class HighFiveApplicationTest extends HighFiveServerTest {
         @Test
         void loop_shouldLoadNoClass_onceTheServerHasStarted(@TempDir Path directory, TestReporter reporter)
                 throws IOException {
-            final Path file = directory.resolve("loaded.jfr");
-            try (Recording watch = LifecycleOrder.LOADED) {
-                watch.dump(file);
-            }
-
-            // The file also holds the events of the other recordings of this JVM.
-            final List<RecordedEvent> events = RecordingFile.readAllEvents(file).stream()
-                    .filter(event -> event.getEventType().getName().equals("jdk.ClassLoad"))
-                    .toList();
+            final List<RecordedEvent> events = loadedByTheLoop(directory.resolve("loaded.jfr"));
+            LifecycleOrder.LOADED.close();
             assertThat(events).as("the watch has seen nothing").isNotEmpty();
 
             final Map<Boolean, Map<String, String>> loaded = events.stream()
-                    // A thread of the JVM itself has no name in Java.
-                    .filter(event -> "l2nx-loop-world"
-                            .equals(event.getThread("eventThread").getJavaName()))
                     .filter(event -> !isForTheTests(event))
                     .collect(Collectors.partitioningBy(
-                            // A lambda has an address in its name: the JVM makes it in memory.
-                            event -> nameOf(event).contains(".0x"),
+                            ClassesInPlay::isLambda,
                             Collectors.toMap(ClassesInPlay::nameOf, ClassesInPlay::stackOf, (first, again) -> first)));
             reporter.publishEntry(
                     "lambdas made by the loop", String.valueOf(loaded.get(true).size()));
             assertThat(loaded.get(false)).isEmpty();
         }
 
-        private static String nameOf(RecordedEvent event) {
+        /** All since the server has started. */
+        static List<RecordedEvent> loadedByTheLoop(Path file) throws IOException {
+            LifecycleOrder.LOADED.dump(file);
+            // The file also holds the events of the other recordings of this JVM.
+            return RecordingFile.readAllEvents(file).stream()
+                    .filter(event -> event.getEventType().getName().equals("jdk.ClassLoad"))
+                    // A thread of the JVM itself has no name in Java.
+                    .filter(event -> "l2nx-loop-world"
+                            .equals(event.getThread("eventThread").getJavaName()))
+                    .toList();
+        }
+
+        /** It has an address in its name: the JVM makes it in memory. */
+        static boolean isLambda(RecordedEvent event) {
+            return nameOf(event).contains(".0x");
+        }
+
+        static String nameOf(RecordedEvent event) {
             return event.getClass("loadedClass").getName();
         }
 
         /** Who has asked for the class: without it another run would be needed to find that out. */
-        private static String stackOf(RecordedEvent event) {
+        static String stackOf(RecordedEvent event) {
             return Stream.ofNullable(event.getStackTrace())
                     .flatMap(trace -> trace.getFrames().stream())
                     .map(frame -> "%n    at %s.%s:%d"
