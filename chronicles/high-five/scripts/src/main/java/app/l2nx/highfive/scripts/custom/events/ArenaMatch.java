@@ -103,6 +103,10 @@ public final class ArenaMatch {
     private static final Duration UNTIL_THE_DEAD_GET_UP = Duration.ofSeconds(10);
     private static final Duration IDLE_UNTIL_THE_WARNING = Duration.ofMinutes(1);
     private static final Duration IDLE_UNTIL_THE_END = Duration.ofMinutes(2);
+    /** The fight somebody has died in counts as one for 15 seconds more. */
+    private static final Duration UNTIL_THE_FIRST_LOOK = Duration.ofSeconds(20);
+
+    private static final Duration BETWEEN_TWO_LOOKS = Duration.ofSeconds(5);
     private static final Duration AFTER_A_TEAM_GIVES_UP = Duration.ofSeconds(10);
     private static final Duration UNTIL_THE_LAST_SCORES = Duration.ofMillis(3500);
     private static final Duration UNTIL_THE_WAY_HOME = Duration.ofSeconds(7);
@@ -457,6 +461,15 @@ public final class ArenaMatch {
         final TimerScope idle = entrants.get(player).idle;
         idle.cancelAll();
         final Duration more = rules.hasSides() && (phase == Phase.FIGHT) ? Duration.ZERO : rules.gathering();
+        if (!rules.hasSides()) {
+            // No base tells when they go.
+            final Location place = player.getLocation();
+            idle.every(UNTIL_THE_FIRST_LOOK, BETWEEN_TWO_LOOKS, () -> {
+                if (player.isInCombat() || (player.calculateDistance2D(place) > BESIDE_A_PLACE)) {
+                    idle.cancelAll();
+                }
+            });
+        }
         idle.after(IDLE_UNTIL_THE_WARNING.plus(more), () -> {
             if (isInside(player)) {
                 player.tell(onScreen(ScriptText.EVENT_YOU_ARE_INACTIVE, 10).build());
@@ -475,6 +488,7 @@ public final class ArenaMatch {
 
     private void putOut(Player player) {
         game.leaving(this, player, true);
+        player.leaveParty();
         letGo(player);
         arena.ejectPlayer(player);
         player.tell(ScriptText.EVENT_KICKED_INACTIVE);
@@ -624,13 +638,13 @@ public final class ArenaMatch {
     }
 
     private void goHome() {
-        entrants.keySet().forEach(Player::leaveParty);
         sendEverybodyHome();
         end();
     }
 
     /** Out one by one: whoever still waits for their turn stays held and protected until then. */
     private void sendEverybodyHome() {
+        entrants.keySet().forEach(Player::leaveParty);
         for (Player player : List.copyOf(entrants.keySet())) {
             letGo(player);
             // No pieces of the course: it ends here.

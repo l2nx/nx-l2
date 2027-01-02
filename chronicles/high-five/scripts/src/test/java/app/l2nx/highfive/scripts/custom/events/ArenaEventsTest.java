@@ -862,8 +862,8 @@ public class ArenaEventsTest {
                                     .fade(true)
                                     .effect(true)
                                     .build());
-            // They stay in the party of their team.
-            assertThat(idle.getParty()).isNotNull();
+            assertThat(idle.getParty()).isNull();
+            assertThat(other.getParty()).isNotNull();
         }
 
         @Test
@@ -892,6 +892,28 @@ public class ArenaEventsTest {
             assertWarnedAndPutOut(Duration.ofSeconds(80), Duration.ofSeconds(140));
 
             assertThat(coliseum.told(idle)).hasSize(2).startsWith(ScriptText.EVENT_KICKED_INACTIVE);
+        }
+
+        @ParameterizedTest(name = "fights: {0}")
+        @ValueSource(booleans = {true, false})
+        void firstStepOrBlow_shouldEndIt_withoutSides(boolean fights) {
+            choose(fight(ALONE, 4));
+            coliseum.die(idle, null);
+            coliseum.clicksAWayBack(idle);
+            pass(Duration.ofSeconds(50));
+
+            if (fights) {
+                when(idle.isInCombat()).thenReturn(true);
+                pass(Duration.ofSeconds(15));
+                when(idle.isInCombat()).thenReturn(false);
+            } else {
+                when(idle.calculateDistance2D(any())).thenReturn(51.0);
+            }
+            coliseum.forgetWhatWasTold();
+            pass(MINUTE.multipliedBy(2).minusSeconds(20));
+
+            assertThat(coliseum.ejected).isEmpty();
+            assertThat(coliseum.told(idle)).doesNotContain(Coliseum.onScreen(ScriptText.EVENT_YOU_ARE_INACTIVE, 10));
         }
 
         @Test
@@ -1396,7 +1418,7 @@ public class ArenaEventsTest {
         }
 
         @Test
-        void cancel_shouldEndAFight_andLeaveThePartiesAlone() {
+        void cancel_shouldEndAFight_andThePartiesOfTheTeams() {
             final List<Player> players = fight(WITH_SIDES, 4);
             final Player one = players.getFirst();
 
@@ -1404,7 +1426,7 @@ public class ArenaEventsTest {
 
             assertThat(heard).endsWith("over");
             assertThat(coliseum.told(one)).startsWith(noClock(one)).hasSize(2);
-            assertThat(one.getParty()).isNotNull();
+            assertThat(players).extracting(Player::getParty).containsOnlyNulls();
             players.forEach(player -> {
                 final InOrder order = inOrder(coliseum.death);
                 order.verify(coliseum.death).protect(player);

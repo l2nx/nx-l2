@@ -152,9 +152,9 @@ The wait and the fight are counted from the moment the sign-up is over, as today
 | Counted from | The warning (`EVENT_YOU_ARE_INACTIVE`, 10 s) | Put out | Ends with |
 | --- | --- | --- | --- |
 | team game: coming into the own base, getting up | 1 min, during the wait 2 | 2 min, during the wait 3 | leaving a base |
-| `Deathmatch`: getting up | 1 min 20 s | 2 min 20 s | nothing but the next time they get up |
+| `Deathmatch`: getting up | 1 min 20 s | 2 min 20 s | a fight, or a step of more than 50 from the place, asked every 5 s from the 20th on: the fight they have died in still counts until then |
 
-Who is put out goes to the exit, reads `EVENT_KICKED_INACTIVE`, is off the list and the event, and the clock and the board leave their screen. They stay in the party of their team, as today (§12). The others read `EVENT_INACTIVE_PLAYER_OUT`, 7 s, unless the team is empty now.
+Who is put out goes to the exit, reads `EVENT_KICKED_INACTIVE`, is off the list and the event, and the clock and the board leave their screen. They leave the party of their team. The others read `EVENT_INACTIVE_PLAYER_OUT`, 7 s, unless the team is empty now.
 
 **The bases** of a team game are peace zones. A player or a summon of the other side who comes in goes back to the place of their own side, and the player reads `EVENT_ENEMY_HEADQUARTERS`. Only who is of this match, inside its reflection, is
 looked at.
@@ -223,7 +223,7 @@ puts both back; `isIn(Player)` says who carries one.
 | who carries a flag comes into the base of the enemy, or their summon does | the flag goes home. The enemies read `CTF_ENEMY_BRINGS_FLAG` after 1 s, for 4 s, and `CTF_FLAG_BACK` after 4 s, for 3 s |
 | who carries a flag dies (`died`) | the flag goes home. Killed by one of the match: `CTF_CARRIER_KILLED` with both names, 7 s, for everybody. Else `CTF_FLAG_BACK`, 7 s, for the side that has its flag again |
 | who carries a flag leaves the game (`leaving`) | the flag goes home, `CTF_CARRIER_LEFT`, 7 s, for everybody. Without a line for who is put out as idle |
-| red kills a blue one | red reads `CTF_KILL_REPORT`, a whisper in the name of the killer |
+| one is killed by the other side | the side of the killer reads `CTF_KILL_REPORT`, a whisper in the name of the killer |
 | the fight is over, or a game master ends it (`over`) | the flags are out of the hands, both headquarters vanish |
 
 **A flag goes home:** it is destroyed, the bag opens, what the player had in both hands is there again as far as it is still in the bag, and the headquarters stands at its place again. The flag was worn and never in the bag, so no save
@@ -268,7 +268,7 @@ A `Pack` holds those that run. A kill counts for the end only once all hundred h
 - **The drop,** out of 100: 19 for 1540, 20 for 1538, 20 for 3936, 15 for 6387, 10 for 22025, 5 each for 6622, 20034 and 20004, with the counts of §7, and 1 for nothing.
 - **After 10 minutes** `EVENT_TIME_UP`, and it is over. **Over,** also by a game master: all NPCs vanish, in turns, who was turned and is still a Rabbit (shape 105) is themselves again, in turns, and everybody reads `EVENT_OVER`.
 
-**Not taken over:** the end with the last chest. The old class counts Snowden with the chests, so none is ever the last. Its text `RABBITS_NO_CHESTS` stays for the repair (§12).
+- **The last chest is gone,** opened or struck down, and none has still to come: `RABBITS_NO_CHESTS`, and it is over.
 
 ## 9. Race
 
@@ -283,7 +283,7 @@ A `Pack` holds those that run. A kill counts for the end only once all hundred h
 | `RACE_FINISH_AT_FORT` | (7644, 150898, -2890) |
 
 - **Each of the list,** one by one: within 500 of Start, on the ground, they read the line of the finish in the battlefield chat, get the shape and the mark on the radar. Farther away they read `RACE_TOO_FAR` and are off the list.
-- **The shape:** another shape or stance ends, who sits gets up, what makes faster ends (`AbnormalType.SPEED_UP`, the skills 268 and 298), and the skill of the shape is laid on the player, 6201 unless a game master has chosen another.
+- **The shape:** another shape or stance ends, who sits gets up, what makes faster ends (`AbnormalType.SPEED_UP`, the skills 268 and 298), and the skill of the shape is laid on the player for the ten minutes of the longest race, whatever its own time is: 6201 unless a game master has chosen another.
 - **On the way:** a racer runs it. Who is carried off by a teleport, whatever has caused it, is out of the race: the shape ends, off the list, `RACE_LEFT_THE_WAY`. Before the start nobody is asked where they are.
 - **After 10 more minutes** `RACE_NOBODY_WINS`, and it is over.
 - **Over,** also by a game master: each who is still on the way, one by one, is themselves again and goes beside the place of Start (`teleportNear`, with the reflection of the player in the place). Who fights then stays there. Before the start nobody is moved. The NPCs vanish, everybody reads `EVENT_OVER`.
@@ -306,7 +306,7 @@ last finish, or to the start before the first race. Then `admin_menu.htm` opens.
 **Who signs up and leaves the game** before the start is off the list, and may sign up again. The list holds handles, and that somebody is on it lies on the player (`ScriptState`), which ends with their stay in the game.
 
 **Who leaves the game on the way** and comes back while the race runs goes on with it. The race keeps the handles of those it has sent off, until they quit, are carried off or are brought back; who is away when it ends is out of it. The time of the shape stands still while they are away.
-Who comes back without it takes it again at Start, as any racer whose shape has run out.
+Who comes back without it takes it again at Start.
 
 **Not taken over:** the quest state of who talks to an NPC, and `900104.htm`, the page of a Finish outside of a race: it stands there only during one. The page goes.
 
@@ -372,12 +372,7 @@ Small differences:
 The conversion keeps them, and each gets an issue of its own:
 
 - The chests of the rabbits are 76, where the script names 75.
-- The event of the rabbits does not end with the last chest, and nobody reads that none is left.
 - The Revita-Pop (20034) among the prizes of the race is never drawn.
-- The shapes of the race last for 520 (6201), 460 (6202) and 215 seconds (6203), the race for 600.
-- In a Deathmatch everybody who has got up more than 2 minutes and 20 seconds before the end is put out as idle, however much they fight.
-- Only red reads the report of a kill in Capture the Flag.
-- After a cancelled team game the parties of the teams go on, and who is put out as idle stays in the party of their team until its members leave it.
 
 ## 13. How the old behaviour is kept
 
