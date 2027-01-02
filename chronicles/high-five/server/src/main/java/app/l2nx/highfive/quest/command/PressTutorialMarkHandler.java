@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTutorialMark;
-import app.l2nx.highfive.quest.Tutorials;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +41,6 @@ class PressTutorialMarkHandler implements ContextCommandHandler<Player, PressTut
 
     @Override
     public void handle(Player player, PressTutorialMark command) {
-        Tutorials.tell(player, "QM:" + command.number());
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PRESS_TUTORIAL_MARK, player)) {
             EventDispatcher.getInstance()
                     .notifyEventAsync(new OnPlayerPressTutorialMark(player, command.number()), player);

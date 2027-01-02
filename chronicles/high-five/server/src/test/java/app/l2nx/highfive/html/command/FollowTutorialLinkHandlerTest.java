@@ -4,10 +4,8 @@
  */
 package app.l2nx.highfive.html.command;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,7 +14,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.TutorialLinkFollowed;
-import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.DomainEvents;
@@ -46,8 +43,7 @@ class FollowTutorialLinkHandlerTest {
     private final Player player = mock(Player.class);
     private final FloodProtectors flood = mock(FloodProtectors.class);
     private final ClientPort port = mock(ClientPort.class);
-    private final UntypedLinks untyped = mock(UntypedLinks.class);
-    private final FollowTutorialLinkHandler handler = new FollowTutorialLinkHandler(untyped);
+    private final FollowTutorialLinkHandler handler = new FollowTutorialLinkHandler();
     private final MockedStatic<DomainEvents> facts = mockStatic(DomainEvents.class);
 
     @BeforeEach
@@ -71,7 +67,6 @@ class FollowTutorialLinkHandlerTest {
 
         follow(link);
 
-        verify(untyped).followTutorial(player, link);
         facts.verify(() -> DomainEvents.publish(new TutorialLinkFollowed(player, link)));
     }
 
@@ -82,7 +77,6 @@ class FollowTutorialLinkHandlerTest {
 
         follow(link);
 
-        verify(untyped, never()).followTutorial(any(), any());
         facts.verifyNoInteractions();
     }
 
@@ -94,16 +88,17 @@ class FollowTutorialLinkHandlerTest {
 
         follow(link);
 
-        verify(untyped, never()).followTutorial(any(), any());
         facts.verifyNoInteractions();
     }
 
     @Test
-    void handle_shouldOnlyCloseTheWindow_whenItsButtonIsClicked() {
+    void handle_shouldCloseTheWindowWithItsLinks_whenItsButtonIsClicked() {
+        show(HtmlDialog.tutorial(PAGE));
+
         follow("link close");
+        follow(LINK);
 
         verify(port).emit(TutorialClosed.INSTANCE);
-        verify(untyped, never()).followTutorial(any(), any());
         facts.verifyNoInteractions();
     }
 
