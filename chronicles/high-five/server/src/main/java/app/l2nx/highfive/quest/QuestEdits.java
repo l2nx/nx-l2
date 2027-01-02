@@ -5,8 +5,6 @@
 package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.quest.view.QuestMarked;
@@ -20,7 +18,7 @@ public final class QuestEdits {
 
     /** @return {@code null} when no quest has the number */
     public static String nameOf(int questId) {
-        final Quest quest = ScriptManager.getInstance().getQuest(questId);
+        final Quest quest = Quests.current().find(questId);
         return quest == null ? null : quest.getName();
     }
 
@@ -102,7 +100,7 @@ public final class QuestEdits {
     }
 
     private static QuestState anew(Player player, int questId) {
-        return ScriptManager.getInstance().getQuest(questId).newQuestState(player);
+        return new QuestState(Quests.current().find(questId), player, State.CREATED);
     }
 
     private static void show(Player player, QuestState changed) {

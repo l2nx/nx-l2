@@ -5,7 +5,6 @@
 package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
@@ -19,7 +18,6 @@ import lombok.RequiredArgsConstructor;
 public final class QuestProgress {
     private final Quest quest;
     private final Player player;
-    private final boolean daily;
 
     public boolean isStarted() {
         final QuestState state = state();
@@ -84,7 +82,7 @@ public final class QuestProgress {
 
     /** Only when the player {@link #mayBegin}. */
     public void start() {
-        final QuestState state = quest.getQuestState(player, true);
+        final QuestState state = QuestLog.stateOrNew(player, quest);
         if (state.isCompleted()) {
             state.setState(State.CREATED);
         }
@@ -102,7 +100,7 @@ public final class QuestProgress {
     }
 
     private void startAtTheFirstStep(boolean stored) {
-        final QuestState state = quest.getQuestState(player, true);
+        final QuestState state = QuestLog.stateOrNew(player, quest);
         if (!state.isStarted()) {
             state.setState(State.STARTED, stored);
             state.setCond(1);
@@ -121,12 +119,12 @@ public final class QuestProgress {
 
     /** Takes the quest items away and marks the quest completed: for good, or a {@link QuestStart#daily} one until 6:30. */
     public void finish() {
-        state().exitQuest(daily ? QuestType.DAILY : QuestType.ONE_TIME, true);
+        state().exitQuest(quest.isDaily() ? QuestType.DAILY : QuestType.ONE_TIME, true);
     }
 
     /** As {@link #finish}, without the sound of a finished quest. */
     public void finishQuietly() {
-        state().exitQuest(daily ? QuestType.DAILY : QuestType.ONE_TIME, false);
+        state().exitQuest(quest.isDaily() ? QuestType.DAILY : QuestType.ONE_TIME, false);
     }
 
     /** Takes the quest items away and forgets the quest: the player may begin it again at once. */

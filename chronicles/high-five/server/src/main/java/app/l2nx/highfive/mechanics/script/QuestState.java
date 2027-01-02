@@ -24,8 +24,9 @@ package app.l2nx.highfive.mechanics.script;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.Quest;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.view.QuestMarked;
 import java.util.Calendar;
@@ -44,6 +45,7 @@ import lombok.extern.slf4j.Slf4j;
 public class QuestState {
 
     // Constants
+    private static final Items ITEMS = new Items();
     private static final byte NO_SAVED_STATE = -1;
     private static final String COND_VAR = "cond";
     private static final String RESTART_VAR = "restartTime";
@@ -52,9 +54,8 @@ public class QuestState {
     private static final int RESET_HOUR = 6;
     private static final int RESET_MINUTES = 30;
 
-    /** The name of the quest of this QuestState */
     @Getter
-    private final String questName;
+    private final Quest quest;
 
     /** The "owner" of this QuestState object */
     @Getter
@@ -80,7 +81,7 @@ public class QuestState {
      * @param state the initial state of the quest
      */
     public QuestState(Quest quest, Player player, byte state) {
-        questName = quest.getName();
+        this.quest = quest;
         this.player = player;
         this.state = state;
         QuestLog.add(player, this);
@@ -99,11 +100,8 @@ public class QuestState {
         return vars == null ? Map.of() : Collections.unmodifiableMap(vars);
     }
 
-    /**
-     * @return the {@link Quest} object of this QuestState
-     */
-    public Quest getQuest() {
-        return ScriptManager.getInstance().getScript(questName);
+    public String getQuestName() {
+        return quest.getName();
     }
 
     /**
@@ -233,7 +231,7 @@ public class QuestState {
                 log.warn(
                         "{}, {} cond [{}] is not an integer.  Value stored, but no packet was sent: {}",
                         player.getName(),
-                        questName,
+                        quest.getName(),
                         newValue,
                         e.getMessage(),
                         e);
@@ -320,8 +318,7 @@ public class QuestState {
         QuestLog.show(player);
 
         if (cond > 0) {
-            player.tell(
-                    QuestMarked.builder().questId(getQuest().getId()).step(cond).build());
+            player.tell(QuestMarked.builder().questId(quest.getId()).step(cond).build());
         }
     }
 
@@ -385,7 +382,7 @@ public class QuestState {
         } catch (NumberFormatException nfe) {
             log.info(
                     "Quest {}, method getInt({}), tried to parse a non-integer value ({}). Char Id: {}",
-                    questName,
+                    quest.getName(),
                     variable,
                     varStr,
                     player.getObjectId(),
@@ -544,10 +541,10 @@ public class QuestState {
         }
 
         // Clean registered quest items.
-        getQuest().removeRegisteredQuestItems(player);
+        ITEMS.takeAll(player, quest.getItems());
 
         if (repeatable) {
-            QuestLog.remove(player, questName);
+            QuestLog.remove(player, quest.getName());
             QuestLog.show(player);
         } else {
             setState(State.COMPLETED);

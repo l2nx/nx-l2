@@ -11,7 +11,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.quest.Quest;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.Scripts;
@@ -93,9 +93,7 @@ record QuestPlan(
                 .others(sources.others())
                 .items(Stream.concat(
                                 sources.items().stream(),
-                                Stream.ofNullable(quest.getRegisteredItemIds())
-                                        .flatMapToInt(Arrays::stream)
-                                        .boxed())
+                                Arrays.stream(quest.getItems()).boxed())
                         .collect(Collectors.toCollection(TreeSet::new)))
                 .talks(Quests.current().npcsOf(quest))
                 .firstTalks(npcIds(listeners, EventType.ON_NPC_FIRST_TALK))

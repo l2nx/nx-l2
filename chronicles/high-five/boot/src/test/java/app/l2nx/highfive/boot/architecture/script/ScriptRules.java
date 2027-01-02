@@ -20,7 +20,6 @@ import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.reflection.ReflectionScope;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Script;
@@ -51,7 +50,7 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** What a script of the new API may do; a class nested in a script counts with it. */
+/** What a script may do; a class nested in a script counts with it. */
 final class ScriptRules {
     private static final String NETWORK = "app.l2nx.highfive.network..";
     /** To tell a player something changes nothing of the game. */
@@ -119,10 +118,10 @@ final class ScriptRules {
     /**
      * What is remembered of a fight, a run or a called NPC lives in the instance, on the NPC ({@code ScriptState},
      * {@code CalledNpc}) or on the player, and ends with them. In a field of the script it outlives them, and one for all
-     * instances it disturbs the other groups. Also for the scripts of the old API.
+     * instances it disturbs the other groups.
      */
     static final ArchRule SCRIPTS_KEEP_NO_CHANGING_STATE = fields().that()
-            .areDeclaredInClassesThat(DescribedPredicate.describe("are scripts", ScriptRules::isOldOrNewScript))
+            .areDeclaredInClassesThat(DescribedPredicate.describe("are scripts", ScriptRules::isScript))
             .should(keepWhatTheConstructorGave())
             .because("a field of a script lives until the server restarts");
 
@@ -133,15 +132,6 @@ final class ScriptRules {
             .should(keepWhatTheConstructorGave())
             .because("what a field of a script holds lives until the server restarts")
             .allowEmptyShould(true);
-
-    /** The scripts of the old API are frozen by name: a converted one leaves the list. */
-    static final ArchRule NO_NEW_SCRIPT_OF_THE_OLD_API = noClasses()
-            .that()
-            .resideInAPackage("app.l2nx.highfive.scripts..")
-            .should()
-            .beAssignableTo(Quest.class)
-            .as(
-                    "scripts implement the interface Script, those of the old API are converted and not joined by new ones");
 
     static final ArchRule STATIC_FIELDS_ARE_CONSTANTS = fields().that()
             .areDeclaredInClassesThat(BELONG_TO_A_SCRIPT)
@@ -240,9 +230,8 @@ final class ScriptRules {
 
     private static boolean callsOnItems(JavaClass type, Set<String> names) {
         return type.getMethodCallsFromSelf().stream()
-                .anyMatch(call -> names.contains(call.getName())
-                        && (call.getTargetOwner().isAssignableTo(Items.class)
-                                || call.getTargetOwner().isAssignableTo(Quest.class)));
+                .anyMatch(call ->
+                        names.contains(call.getName()) && call.getTargetOwner().isAssignableTo(Items.class));
     }
 
     private static final Set<String> ROLLS = Set.of("getRandom", "getRandomEntry", "nextInt");
@@ -303,14 +292,10 @@ final class ScriptRules {
                 || type.getPackage().getClasses().stream().anyMatch(ScriptRules::isScript);
     }
 
-    private static boolean isOldOrNewScript(JavaClass type) {
-        return isScript(type) || type.isAssignableTo(Quest.class);
-    }
-
     /** A {@code ScriptState} and a {@code ReflectionScope} hold one object for each life, not one for the script. */
     private static boolean isHeldByItsScript(JavaClass type) {
         return type.getEnclosingClass()
-                .filter(ScriptRules::isOldOrNewScript)
+                .filter(ScriptRules::isScript)
                 .filter(script -> script.getFields().stream()
                         .filter(field -> !field.getRawType().isEquivalentTo(ScriptState.class)
                                 && !field.getRawType().isEquivalentTo(ReflectionScope.class))

@@ -27,9 +27,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestOfTheLog;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
@@ -43,7 +40,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,14 +50,17 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class QuestLog implements PlayerLifecycle {
-    private static final int LAST_QUEST_NUMBER = 19_999;
-
     private final QuestTable table;
 
     /** @return {@code null} for a quest the character never started */
     public static QuestState stateOf(Player player, String quest) {
         final QuestStates states = QuestStates.KEY.get(player);
         return states == null ? null : states.getByQuest().get(quest);
+    }
+
+    static QuestState stateOrNew(Player player, Quest quest) {
+        final QuestState state = stateOf(player, quest.getName());
+        return state == null ? new QuestState(quest, player, State.CREATED) : state;
     }
 
     public static boolean has(Player player, String quest) {
@@ -77,13 +76,11 @@ public class QuestLog implements PlayerLifecycle {
         return startedBy(player).size();
     }
 
-    /** What the quest window of the client lists: started quests, without the scripts that are none. */
+    /** What the quest window of the client lists: started quests. */
     public static List<Quest> startedBy(Player player) {
         return QuestStates.KEY.require(player).getByQuest().values().stream()
                 .filter(QuestState::isStarted)
                 .map(QuestState::getQuest)
-                .filter(Objects::nonNull)
-                .filter(QuestLog::isQuest)
                 .toList();
     }
 
@@ -95,10 +92,9 @@ public class QuestLog implements PlayerLifecycle {
     public static List<QuestLogShown.Entry> entriesOf(Player player) {
         final List<QuestLogShown.Entry> quests = new ArrayList<>();
         for (QuestState state : QuestStates.KEY.require(player).getByQuest().values()) {
-            final Quest quest = state.isStarted() ? state.getQuest() : null;
-            if (quest != null && isQuest(quest)) {
+            if (state.isStarted()) {
                 quests.add(QuestLogShown.Entry.builder()
-                        .questId(quest.getId())
+                        .questId(state.getQuest().getId())
                         .step(state.getCond())
                         .stepsDoneMask(state.getStepsDoneMask())
                         .build());
@@ -109,14 +105,14 @@ public class QuestLog implements PlayerLifecycle {
 
     /** Only a started quest of the client's log is given up. Of a quest that only its script ends the client is told that it goes on. */
     public static void abandon(Player player, int questId) {
-        final Quest quest = ScriptManager.getInstance().getQuest(questId);
-        final QuestState state = (quest == null) || !isQuest(quest) ? null : stateOf(player, quest.getName());
+        final Quest quest = Quests.current().find(questId);
+        final QuestState state = quest == null ? null : stateOf(player, quest.getName());
         if ((state == null) || !state.isStarted()) {
             RefusalLog.write(player, ImpossibleRequest.ABANDON_QUEST, "the quest " + questId);
             return;
         }
 
-        if (!(quest instanceof QuestOfTheLog)) {
+        if (quest.isAbandonable()) {
             state.exitQuest(true);
         }
         show(player);
@@ -168,12 +164,13 @@ public class QuestLog implements PlayerLifecycle {
 
     /** Makes the states from the rows that were read. The character enters the world, once. */
     public static void open(Player player) {
+        final Quests quests = Quests.current();
         final QuestStates states = QuestStates.KEY.require(player);
         final List<CharacterQuestVariable> stored = states.getRowsWithoutState();
         final List<CharacterQuestVariable> unknown = new ArrayList<>();
         final Set<String> dropped = new HashSet<>();
         stored.stream().filter(QuestLog::isState).forEach(row -> {
-            final Quest quest = ScriptManager.getInstance().getScript(row.id().questName());
+            final Quest quest = quests.find(row.id().questName());
             if (quest != null) {
                 new QuestState(quest, player, State.getStateId(row.content())).markSaved();
             } else if (GameSettings.QUEST.get().forgetsUnknown()) {
@@ -183,9 +180,9 @@ public class QuestLog implements PlayerLifecycle {
             }
         });
         stored.stream().filter(row -> !isState(row)).forEach(row -> {
-            final Quest quest = ScriptManager.getInstance().getScript(row.id().questName());
+            final Quest quest = quests.find(row.id().questName());
             if (quest != null) {
-                quest.getQuestState(player, true).setInternal(row.id().name(), row.content());
+                stateOrNew(player, quest).setInternal(row.id().name(), row.content());
             } else if (!dropped.contains(row.id().questName())) {
                 unknown.add(row);
             }
@@ -195,11 +192,6 @@ public class QuestLog implements PlayerLifecycle {
         }
         states.setRowsWithoutState(List.copyOf(unknown));
         states.setOpen(true);
-    }
-
-    /** The other scripts have a number outside this range. */
-    static boolean isQuest(Quest quest) {
-        return (quest.getId() > 0) && (quest.getId() <= LAST_QUEST_NUMBER);
     }
 
     private static boolean isState(CharacterQuestVariable row) {

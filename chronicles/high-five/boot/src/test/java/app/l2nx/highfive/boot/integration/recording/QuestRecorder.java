@@ -36,10 +36,9 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestOfTheLog;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.quest.Quest;
 import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.QuestStage;
 import app.l2nx.highfive.quest.Quests;
@@ -83,7 +82,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Plays a quest as players do, one line per answer. Cases begin at points a player reaches ("reached") and
@@ -146,18 +144,13 @@ final class QuestRecorder {
 
     /** What the server knows of a quest before anybody has begun it. */
     static String describe(Quest quest, Quests quests) {
-        final int[] items = quest.getRegisteredItemIds();
-        final Collection<?> daily = (Collection<?>) ReflectionTestUtils.getField(quests, "daily");
         return String.join(
                 " | ",
                 quest.getId() + " " + quest.getName(),
                 "title " + quest.getNpcStringId(),
-                daily.contains(quest.getName()) ? "daily" : "not daily",
-                quest instanceof QuestOfTheLog ? "not abandonable" : "abandonable",
-                "items "
-                        + (items == null
-                                ? List.of()
-                                : Arrays.stream(items).sorted().boxed().toList()),
+                quest.isDaily() ? "daily" : "not daily",
+                quest.isAbandonable() ? "abandonable" : "not abandonable",
+                "items " + Arrays.stream(quest.getItems()).sorted().boxed().toList(),
                 "begins at " + quests.startNpcsOf(quest),
                 "talks at " + quests.npcsOf(quest));
     }

@@ -8,7 +8,7 @@ import app.l2nx.highfive.boot.integration.recording.Circumstances.Residence;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.quest.Quest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;

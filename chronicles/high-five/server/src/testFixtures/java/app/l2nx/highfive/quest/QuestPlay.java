@@ -8,8 +8,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.quest.model.QuestStates;
@@ -36,14 +34,14 @@ public final class QuestPlay {
 
     /** As if the player had come to this step. What they had of the quest before is gone. */
     public static void startAt(Player player, String quest, int step) {
-        final QuestState state = find(quest).newQuestState(player);
+        final QuestState state = new QuestState(Quests.current().require(quest), player, State.CREATED);
         state.setState(State.STARTED);
         state.setCond(step);
     }
 
     /** As if the player had completed it for good, long ago. */
     public static void complete(Player player, String quest) {
-        find(quest).newQuestState(player).setState(State.COMPLETED);
+        new QuestState(Quests.current().require(quest), player, State.CREATED).setState(State.COMPLETED);
     }
 
     /** 0 for a quest that is completed; only of one the player has. */
@@ -58,19 +56,14 @@ public final class QuestPlay {
 
     /** What the end of the quest takes from the player. */
     public static int[] itemsOf(String quest) {
-        return Objects.requireNonNullElse(find(quest).getRegisteredItemIds(), new int[0]);
+        return Quests.current().require(quest).getItems();
     }
 
     /** All the server knows, by number. */
     public static List<Quest> quests() {
         return IntStream.rangeClosed(1, LAST_NUMBER)
-                .mapToObj(ScriptManager.getInstance()::getQuest)
+                .mapToObj(Quests.current()::find)
                 .filter(Objects::nonNull)
                 .toList();
-    }
-
-    private static Quest find(String quest) {
-        return Objects.requireNonNull(
-                ScriptManager.getInstance().getScript(quest), () -> "no script has defined the quest " + quest);
     }
 }

@@ -29,8 +29,6 @@ package app.l2nx.highfive.quest;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -74,8 +72,8 @@ class QuestWindow {
     }
 
     void talk(Player player, Npc npc, String scriptName) {
-        final Quest quest = ScriptManager.getInstance().getScript(scriptName);
-        if ((quest != null) && QuestLog.isQuest(quest) && !mayTalk(player, npc, quest)) {
+        final Quest quest = quests.find(scriptName);
+        if ((quest != null) && !mayTalk(player, npc, quest)) {
             return;
         }
 

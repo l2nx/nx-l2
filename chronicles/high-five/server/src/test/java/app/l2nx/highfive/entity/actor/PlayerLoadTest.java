@@ -97,7 +97,6 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -230,7 +229,6 @@ class PlayerLoadTest {
             PunishmentManager.class,
             SkillTreeData.class,
             TerritoryWarManager.class,
-            ScriptManager.class,
             SevenSignsFestival.class,
             PetDataTable.class);
     private static final long EFFECTS_SAVED_AT = 9_000_000_000L;

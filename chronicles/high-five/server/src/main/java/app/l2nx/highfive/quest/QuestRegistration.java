@@ -8,7 +8,6 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
 import java.util.Arrays;
@@ -25,10 +24,11 @@ public final class QuestRegistration {
     private final Quest quest;
     private final Quests quests;
     private final Map<Integer, QuestTalks> talks = new HashMap<>();
+    private boolean itemsAreNamed;
 
     /** The items that leave the player with the end of the quest, all at once. */
     public QuestRegistration items(int... itemIds) {
-        if (quest.getRegisteredItemIds() != null) {
+        if (itemsAreNamed) {
             on.mistake("the items of the quest " + quest.getName() + " are named twice");
         }
         for (int itemId : itemIds) {
@@ -36,7 +36,8 @@ public final class QuestRegistration {
                 on.mistake("no item " + itemId);
             }
         }
-        quest.registerQuestItems(itemIds);
+        quest.setItems(itemIds);
+        itemsAreNamed = true;
         return this;
     }
 
@@ -112,11 +113,11 @@ public final class QuestRegistration {
     }
 
     QuestProgress progressOf(Player player) {
-        return quests.progressOf(player, quest);
+        return new QuestProgress(quest, player);
     }
 
     void repeatDaily() {
-        quests.repeatDaily(quest);
+        quest.setDaily(true);
     }
 
     private QuestTalks talksAt(int npcId) {

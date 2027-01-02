@@ -21,61 +21,39 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.mechanics.script;
+package app.l2nx.highfive.quest;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.item.Items;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
 /** What the log of the client and the list of an NPC know of a quest, and the items that leave the player with its end. */
-public class Quest {
-    private static final Items ITEMS = new Items();
-
-    @Getter
+@Getter
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+public final class Quest {
+    /** The number the client knows. */
     private final int id;
 
-    @Getter
+    /** What links and stored rows call it. */
     private final String name;
 
+    /** The quest whose title the client shows, see {@link #getNpcStringId}. */
+    @Getter(AccessLevel.NONE)
     private final int titledAs;
 
-    /** {@code null} for a quest without items. */
-    @Getter
-    private int[] registeredItemIds;
+    /** Whether the player may give it up; else its script alone begins and ends it. */
+    private final boolean abandonable;
 
-    public Quest(int questId, String name) {
-        this(questId, name, questId);
-    }
+    /** Whether it may be done again after 6:30. */
+    @Setter(AccessLevel.PACKAGE)
+    private boolean daily;
 
-    /** @param titledAs the quest whose title the client shows instead, see {@link #getNpcStringId} */
-    public Quest(int questId, String name, int titledAs) {
-        id = questId;
-        this.name = name;
-        this.titledAs = titledAs;
-    }
+    @Setter(AccessLevel.PACKAGE)
+    private int[] items = {};
 
     /** The number of the title in the texts of the client. */
     public int getNpcStringId() {
         return titledAs > 10000 ? titledAs - 5000 : titledAs;
-    }
-
-    public QuestState newQuestState(Player player) {
-        return new QuestState(this, player, State.CREATED);
-    }
-
-    /** @return {@code null} when the player has none and {@code initIfNone} is {@code false} */
-    public QuestState getQuestState(Player player, boolean initIfNone) {
-        final QuestState state = player.getQuestState(name);
-        return (state == null) && initIfNone ? newQuestState(player) : state;
-    }
-
-    public void registerQuestItems(int... itemIds) {
-        registeredItemIds = itemIds;
-    }
-
-    public void removeRegisteredQuestItems(Player player) {
-        if (registeredItemIds != null) {
-            ITEMS.takeAll(player, registeredItemIds);
-        }
     }
 }

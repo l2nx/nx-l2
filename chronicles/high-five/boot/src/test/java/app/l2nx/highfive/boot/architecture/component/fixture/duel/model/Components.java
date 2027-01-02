@@ -7,10 +7,10 @@ package app.l2nx.highfive.boot.architecture.component.fixture.duel.model;
 import app.l2nx.highfive.boot.architecture.component.fixture.duel.system.Owner;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.Script;
 import java.util.concurrent.TimeUnit;
 import org.springframework.data.repository.CrudRepository;
 
@@ -49,7 +49,7 @@ public final class Components {
     public static final class KnowsScript {
         static final ComponentKey<KnowsScript> KEY = ComponentKey.of(KnowsScript.class);
 
-        Quest script;
+        Script script;
     }
 
     public static final class StartsTimer {

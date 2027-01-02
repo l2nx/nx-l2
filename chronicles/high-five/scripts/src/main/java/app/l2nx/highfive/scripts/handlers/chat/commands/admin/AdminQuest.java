@@ -27,14 +27,12 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.quest.Quest;
 import app.l2nx.highfive.quest.Quests;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class AdminQuest implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {"admin_show_quests", "admin_quest_info"};
@@ -78,7 +76,7 @@ public class AdminQuest implements IAdminCommandHandler {
     }
 
     private static boolean showQuest(String name, Player activeChar) {
-        final Quest quest = ScriptManager.getInstance().getScript(name);
+        final Quest quest = Quests.current().find(name);
         if (quest == null) {
             activeChar.sendSysMessage("Couldn't find quest or script with name " + name + " !");
             return false;
@@ -91,10 +89,7 @@ public class AdminQuest implements IAdminCommandHandler {
         if (!npcs.isEmpty()) {
             rows.append(row("NPCs", firstOf(npcs, MOST_NPCS)));
         }
-        final List<Integer> items = Stream.ofNullable(quest.getRegisteredItemIds())
-                .flatMapToInt(Arrays::stream)
-                .boxed()
-                .toList();
+        final List<Integer> items = Arrays.stream(quest.getItems()).boxed().toList();
         if (!items.isEmpty()) {
             rows.append(row("Items", firstOf(items, MOST_ITEMS)));
         }

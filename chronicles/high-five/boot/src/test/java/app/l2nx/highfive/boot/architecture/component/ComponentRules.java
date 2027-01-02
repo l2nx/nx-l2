@@ -10,8 +10,8 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.boot.architecture.layout.SliceLayoutRules;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.BackgroundTasks;
+import app.l2nx.highfive.script.Script;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -65,7 +65,7 @@ final class ComponentRules {
 
     private static boolean isGameKnowledge(JavaClass type) {
         return type.isAssignableTo(WorldObject.class)
-                || type.isAssignableTo(Quest.class)
+                || type.isAssignableTo(Script.class)
                 || type.isAssignableTo(Loop.class)
                 || type.isMetaAnnotatedWith(Component.class)
                 || type.isAssignableTo(BackgroundTasks.class)
