@@ -65,8 +65,11 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -77,6 +80,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -408,6 +412,37 @@ class RestartPointsTest {
             });
 
             verify(player, never()).teleToLocation(any(Location.class), anyBoolean());
+        }
+
+        @ParameterizedTest
+        @EnumSource(RestartPoint.class)
+        void choose_shouldLetTheEventRaiseThePlayer_whicheverPointItIs(RestartPoint point) {
+            final List<String> raised = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> {
+                EventPlayers.enter(player);
+                EventPlayers.raiseBy(player, () -> raised.add("raised"));
+            });
+
+            offerAndChoose(point);
+            assertThat(raised).hasSize(1);
+            verify(player, never()).teleToLocation(any(Location.class), anyBoolean());
+
+            WorldLoopExtension.runInPass(() -> {
+                EventPlayers.leave(player);
+                EventPlayers.enter(player);
+            });
+            offerAndChoose(RestartPoint.TOWN);
+            assertThat(raised).as("the next event raises nobody").hasSize(1);
+            verify(player).teleToLocation(TOWN, true);
+        }
+
+        @Test
+        void choose_shouldBringThePlayerToTown_whenItsEventRaisesNobody() {
+            WorldLoopExtension.runInPass(() -> EventPlayers.enter(player));
+
+            offerAndChoose(RestartPoint.TOWN);
+
+            verify(player).teleToLocation(TOWN, true);
         }
 
         @Test

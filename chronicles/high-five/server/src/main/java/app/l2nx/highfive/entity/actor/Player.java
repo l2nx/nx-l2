@@ -65,7 +65,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
-import app.l2nx.highfive.combat.SceneProtection;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
@@ -1242,7 +1241,7 @@ public class Player extends Playable {
     @Override
     public boolean isInvul() {
         WorldPartition.assertOwner();
-        return super.isInvul() || ArrivalProtection.TELEPORT.isOn(this) || SceneProtection.isOn(this);
+        return super.isInvul() || ArrivalProtection.TELEPORT.isOn(this);
     }
 
     @Override

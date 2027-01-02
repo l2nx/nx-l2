@@ -142,7 +142,7 @@ public final class RestartPoints {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
-        if (EventPlayers.isOn(player) && isRevivedByItsEvent(player)) {
+        if (EventPlayers.isOn(player) && (EventPlayers.raise(player) || isRevivedByItsEvent(player))) {
             return;
         }
 

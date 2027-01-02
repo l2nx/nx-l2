@@ -4,11 +4,14 @@
  */
 package app.l2nx.highfive.world.movement;
 
+import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
@@ -42,8 +45,8 @@ public class Movements {
     }
 
     /** @param spread how far from the place at most, along each axis */
-    public void teleportNear(Player player, Location place, int spread) {
-        player.teleToLocation(place, spread);
+    public void teleportNear(Playable playable, Location place, int spread) {
+        playable.teleToLocation(place, spread);
     }
 
     /**
@@ -151,20 +154,25 @@ public class Movements {
         npc.setImmobilized(false);
     }
 
-    /** For a scene: until {@link #release} the player neither moves nor fights, wherever they are taken meanwhile. */
-    public void hold(Player player) {
-        player.abortAttack();
-        player.abortCast();
-        Cooldowns.turnSkillsOff(player);
-        player.setTarget(null);
-        player.stopMove(null);
-        player.setImmobilized(true);
-        player.getAI().setIntentionIdle();
+    /** For a scene: until {@link #release} the player, or the summon, neither moves nor fights, wherever they are taken meanwhile. */
+    public void hold(Playable playable) {
+        playable.abortAttack();
+        playable.abortCast();
+        Cooldowns.turnSkillsOff(playable);
+        playable.setTarget(null);
+        playable.stopMove(null);
+        playable.setImmobilized(true);
+        playable.getAI().setIntentionIdle();
     }
 
-    public void release(Player player) {
-        Cooldowns.turnSkillsOn(player);
-        player.setImmobilized(false);
+    /** A summon that has followed its owner before goes on doing so. */
+    public void release(Playable playable) {
+        Cooldowns.turnSkillsOn(playable);
+        playable.setImmobilized(false);
+        if ((playable instanceof Summon summon) && summon.getFollowStatus()) {
+            // Idle, its mind has forgotten that.
+            ((SummonAI) summon.getAI()).setStartFollowController(true);
+        }
     }
 
     public void walk(Npc npc) {

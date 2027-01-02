@@ -6,8 +6,11 @@ package app.l2nx.highfive.world.movement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -17,16 +20,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.skill.Cooldowns;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -44,6 +50,7 @@ import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({WorldLoopExtension.class, MockitoExtension.class})
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -142,6 +149,35 @@ class MovementsTest {
         waiting.forEach(Runnable::run);
 
         verify(zone, times(2)).letNobodyBack();
+    }
+
+    @ParameterizedTest(name = "it has followed its owner before: {0}")
+    @ValueSource(booleans = {true, false})
+    void release_shouldLetASummonDoWhatItDidBeforeItWasHeld(boolean follows) {
+        final Player owner = mock(Player.class);
+        final SummonAI mind = mock(SummonAI.class);
+        final Summon summon = mock(Summon.class);
+        ReflectionTestUtils.setField(summon, "owner", owner);
+        when(summon.getAI()).thenReturn(mind);
+        when(summon.getFollowStatus()).thenCallRealMethod();
+        doCallRealMethod().when(summon).setFollowStatus(anyBoolean());
+        doCallRealMethod().when(summon).setImmobilized(anyBoolean());
+
+        WorldLoopExtension.runInPass(() -> {
+            summon.setFollowStatus(follows);
+            clearInvocations(mind);
+            movements.hold(summon);
+            assertThat(Cooldowns.areSkillsOff(summon)).isTrue();
+            verify(mind, never()).setIntentionFollow(any());
+
+            movements.release(summon);
+
+            assertThat(Cooldowns.areSkillsOff(summon)).isFalse();
+        });
+        verify(summon).abortAttack();
+        verify(summon).abortCast();
+        verify(mind, times(follows ? 1 : 0)).setIntentionFollow(owner);
+        verify(mind, times(follows ? 1 : 0)).setStartFollowController(true);
     }
 
     @Test

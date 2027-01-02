@@ -9,7 +9,7 @@ import app.l2nx.highfive.combat.SceneProtection;
 import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Monsters;
@@ -55,13 +55,13 @@ public class Death {
         npc.setInvul(false);
     }
 
-    /** For a scene: nothing hurts the player until {@link #unprotect} or until they leave the game. */
-    public void protect(Player player) {
-        SceneProtection.begin(player);
+    /** For a scene: nothing hurts the player, or the summon, until {@link #unprotect} or until they leave the game. */
+    public void protect(Playable playable) {
+        SceneProtection.begin(playable);
     }
 
-    public void unprotect(Player player) {
-        SceneProtection.end(player);
+    public void unprotect(Playable playable) {
+        SceneProtection.end(playable);
     }
 
     /** Blows wound the NPC, and others may heal it, but none kills it; under {@link #prevent} no blow does anything. */

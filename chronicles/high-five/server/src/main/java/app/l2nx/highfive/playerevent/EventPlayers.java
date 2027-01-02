@@ -30,12 +30,15 @@ import app.l2nx.highfive.entity.actor.Player;
 /** Who has registered for an event of whatever kind, and who is on it. */
 public final class EventPlayers {
     private static final ComponentKey<Part> PART = ComponentKey.of(Part.class);
+    private static final ComponentKey<Raising> RAISING = ComponentKey.of(Raising.class);
     private static final Part NONE = new Part(false, false, false);
 
     private EventPlayers() {}
 
     /** @param solo everybody against everybody, there are no teams */
     private record Part(boolean registered, boolean on, boolean solo) {}
+
+    private record Raising(Runnable raise) {}
 
     public static void register(Player player) {
         final Part part = of(player);
@@ -57,6 +60,22 @@ public final class EventPlayers {
 
     public static void leave(Player player) {
         PART.detach(player);
+        RAISING.detach(player);
+    }
+
+    /** @param raise gets the player up when they pick a way back themselves, until {@link #leave} */
+    public static void raiseBy(Player player, Runnable raise) {
+        RAISING.attach(player, new Raising(raise));
+    }
+
+    /** @return {@code false} when the event does not raise its dead */
+    public static boolean raise(Player dead) {
+        final Raising raising = RAISING.get(dead);
+        if (raising == null) {
+            return false;
+        }
+        raising.raise().run();
+        return true;
     }
 
     /** Also while the player is on the event. */

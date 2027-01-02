@@ -21,6 +21,7 @@ import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -48,6 +50,37 @@ class DeathTest {
             assertThat(SceneProtection.isOn(player)).isFalse();
         });
         verify(player, never()).setInvul(anyBoolean());
+    }
+
+    @Test
+    void protection_shouldReachTheSummonToo() {
+        final Summon summon = mock(Summon.class);
+        ReflectionTestUtils.setField(summon, "owner", player);
+        when(summon.isInvul()).thenCallRealMethod();
+
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(summon.isInvul()).isFalse();
+            death.protect(summon);
+            assertThat(summon.isInvul()).isTrue();
+
+            death.unprotect(summon);
+
+            assertThat(summon.isInvul()).isFalse();
+        });
+    }
+
+    @Test
+    void unprotect_shouldLeaveAGameMasterInvulnerable() {
+        final Player gameMaster = mock(Player.class);
+        ReflectionTestUtils.setField(gameMaster, "invul", true);
+        when(gameMaster.isInvul()).thenCallRealMethod();
+
+        WorldLoopExtension.runInPass(() -> {
+            death.protect(gameMaster);
+            death.unprotect(gameMaster);
+
+            assertThat(gameMaster.isInvul()).isTrue();
+        });
     }
 
     @Test

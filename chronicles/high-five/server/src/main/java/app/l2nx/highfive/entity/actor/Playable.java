@@ -28,6 +28,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.combat.Resurrections;
+import app.l2nx.highfive.combat.SceneProtection;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.PlayableStat;
@@ -177,6 +178,12 @@ public abstract class Playable extends Creature {
         getAI().notifyActionDeath();
         updateEffectIcons();
         return true;
+    }
+
+    @Override
+    public boolean isInvul() {
+        WorldPartition.assertOwner();
+        return super.isInvul() || SceneProtection.isOn(this);
     }
 
     public boolean isNoblesseBlessedAffected() {
