@@ -121,6 +121,8 @@ public final class PrimevalIsle implements Script {
     private static final Duration UNTIL_THE_AMBUSH = Duration.ofSeconds(6);
     private static final Duration UNTIL_THE_NEXT_LOOK = Duration.ofMinutes(30);
     private static final Duration LINE_STAYS = Duration.ofSeconds(6);
+    /** While it casts its haste, for three seconds at most. */
+    private static final Duration UNTIL_IT_LOOKS_AGAIN = Duration.ofSeconds(1);
 
     private final Timers timers;
     private final Spawns spawns;
@@ -184,10 +186,22 @@ public final class PrimevalIsle implements Script {
     }
 
     private void monsterSees(Sight sight) {
-        if (!(sight.seen() instanceof Player player)) {
+        if (sight.seen() instanceof Player player) {
+            meet(sight.npc(), player);
+        }
+    }
+
+    private void meet(Npc monster, Player player) {
+        // Another skill would take the place of the haste that is being cast, and casting it cannot flee. It is told of
+        // each player once.
+        if (casting.isCasting(monster, hasteOf(monster))) {
+            timers.with(monster, player).after(UNTIL_IT_LOOKS_AGAIN, () -> {
+                if (!monster.isDead()) {
+                    meet(monster, player);
+                }
+            });
             return;
         }
-        final Npc monster = sight.npc();
         final Dinosaur dinosaur = dinosaurs.of(monster);
         if (isFrightened(monster, dinosaur)) {
             dinosaur.fled = true;
@@ -206,6 +220,10 @@ public final class PrimevalIsle implements Script {
         }
     }
 
+    private static SkillHolder hasteOf(Npc monster) {
+        return monster.getTemplate().getParameters().getObject("SelfRangeBuff1", SkillHolder.class);
+    }
+
     private static boolean isFrightened(Npc monster, Dinosaur dinosaur) {
         return switch (monster.getId()) {
             case DEINONYCHUS -> ClockBridge.random().nextInt(100) < 30;
@@ -220,6 +238,16 @@ public final class PrimevalIsle implements Script {
         }
     }
 
+    /** @return whether the cast has begun */
+    private boolean castOnTheSpot(Npc npc, SkillHolder skill) {
+        if (!casting.canCast(npc, skill)) {
+            return false;
+        }
+        // On its way it begins no cast.
+        movements.halt(npc);
+        return casting.cast(npc, skill);
+    }
+
     private void monsterStruck(Attack hit) {
         final Npc monster = hit.npc();
         final Dinosaur dinosaur = dinosaurs.of(monster);
@@ -230,19 +258,22 @@ public final class PrimevalIsle implements Script {
     }
 
     private void strengthen(Npc monster, Dinosaur dinosaur) {
-        final StatSet data = monster.getTemplate().getParameters();
         final Creature enemy = ai.enemyOf(monster);
         ai.forgetHate(monster);
-        final SkillHolder haste = data.getObject("SelfRangeBuff1", SkillHolder.class);
+        final SkillHolder haste = hasteOf(monster);
         // Muted it fights on without: canCast would let it turn away with every blow.
         if (!monster.isSkillDisabled(haste.getSkill())) {
             dinosaur.strengthened = true;
-            casting.cast(monster, haste);
+            final boolean begun = castOnTheSpot(monster, haste);
             movements.run(monster);
+            if (begun) {
+                return;
+            }
         }
         if (enemy == null) {
             return;
         }
+        final StatSet data = monster.getTemplate().getParameters();
         if (comesTrue(data.getInt("ProbPhysicalSpecial1", 0) * dinosaur.factorOfChances)) {
             castWhenReady(monster, enemy, data.getObject("PhysicalSpecial1", SkillHolder.class));
         }
@@ -342,12 +373,7 @@ public final class PrimevalIsle implements Script {
         }
         final SkillHolder rage = hp <= 30 ? STRONGER_BERSERK : BERSERK;
         final int level = levelOfBerserkOn(tyrannosaur);
-        if ((level >= rage.getSkillLevel()) || !casting.canCast(tyrannosaur, rage)) {
-            return false;
-        }
-        // On its way it begins no cast.
-        movements.halt(tyrannosaur);
-        if (!casting.cast(tyrannosaur, rage)) {
+        if ((level >= rage.getSkillLevel()) || !castOnTheSpot(tyrannosaur, rage)) {
             return false;
         }
         if (level > 0) {

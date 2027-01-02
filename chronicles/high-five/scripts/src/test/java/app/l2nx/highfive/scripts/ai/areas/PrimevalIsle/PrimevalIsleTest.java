@@ -291,36 +291,73 @@ class PrimevalIsleTest {
             play.see(monster(VELOCIRAPTOR, 1), npc(PREY));
             play.see(monster(VELOCIRAPTOR, 0), player);
 
-            verifyNoInteractions(casting, movements);
+            assertThat(cast).isEmpty();
+            verifyNoInteractions(movements);
         }
 
-        @ParameterizedTest(name = "{0} % HP, rolls {1}: {2}")
-        @CsvSource({
-            "31, '', ''",
-            "30, '20 40', '5079 5081 5082'",
-            "30, '21 40', '5079 5082'",
-            "30, '20 41', '5079 5081'",
-            "30, '21 41', '5079'"
-        })
-        void monster_shouldStrengthenItself_whenItIsBadlyWounded(double hp, String dice, String skills) {
+        /** The dice are bare: it rolls for no other skill. */
+        @ParameterizedTest(name = "{0} % HP: {1}")
+        @CsvSource({"31, ''", "30, '5079'"})
+        void monster_shouldStrengthenItself_andDoNothingElse_whenItIsBadlyWounded(double hp, String skills) {
             final Attackable monster = monster(VELOCIRAPTOR, 1);
             wound(monster, hp);
-            roll(dice);
 
             play.attack(player, monster, false);
 
             assertThat(castNumbers()).isEqualTo(numbers(skills));
-            final int strengthened = skills.isEmpty() ? 0 : 1;
-            verifyItForgotTheHateAlone(monster, strengthened);
-            verify(movements, times(strengthened)).run(monster);
-            verify(casting, times(cast.size() - strengthened)).cast(eq(monster), eq(enemy), any());
+            verifyItForgotTheHateAlone(monster, cast.size());
+            verify(movements, times(cast.size())).run(monster);
+        }
+
+        @ParameterizedTest(name = "rolls {0}: {1}")
+        @CsvSource({"'20 40', '5081 5082'", "'21 40', '5082'", "'20 41', '5081'", "'21 41', ''"})
+        void monster_shouldUseItsSkillsAtWhomItHated_whileItsHasteIsNotReady(String dice, String skills) {
+            final Attackable monster = monster(VELOCIRAPTOR, 1);
+            wound(monster, 30);
+            when(monster.isSkillDisabled(HASTE.getSkill())).thenReturn(true);
+            roll(dice);
+
+            play.attack(player, monster, false);
+
+            assertThat(rolls).isEmpty();
+            assertThat(castNumbers()).isEqualTo(numbers(skills));
+            verify(casting, times(cast.size())).cast(eq(monster), eq(enemy), any());
+        }
+
+        /** The dice are bare: one that casts neither rolls for a skill nor flees. */
+        @ParameterizedTest(name = "the kind {0}")
+        @ValueSource(ints = {VELOCIRAPTOR, ORNITHOMIMUS, DEINONYCHUS})
+        void monster_shouldFinishItsHaste_whateverComesMeanwhile(int npcId) {
+            final Attackable monster = monster(npcId, 1);
+            wound(monster, 30);
+            play.attack(player, monster, false);
+            when(casting.isCasting(monster, HASTE)).thenReturn(true);
+
+            play.attack(player, monster, false);
+            play.see(monster, player);
+
+            assertThat(cast).containsExactly(HASTE);
+            verifyItForgotTheHateAlone(monster, 1);
+            verify(movements, never()).fleeFrom(any(), any(), anyInt());
+        }
+
+        @Test
+        void ornithomimus_shouldRunAway_onceItsHasteIsThrough() {
+            final Attackable ornithomimus = monster(ORNITHOMIMUS, 0);
+            when(casting.isCasting(ornithomimus, HASTE)).thenReturn(true, false);
+            WorldLoopExtension.runInPass(() -> Lives.begin(player));
+
+            play.see(ornithomimus, player);
+            verify(movements, never()).fleeFrom(any(), any(), anyInt());
+            play.pass(Duration.ofSeconds(1));
+
+            verify(movements).fleeFrom(eq(ornithomimus), any(), eq(3_000));
         }
 
         @Test
         void monster_shouldStrengthenItselfOnce_inEachOfItsLives() {
             final Attackable monster = monster(VELOCIRAPTOR, 1);
             wound(monster, 30);
-            when(ai.enemyOf(monster)).thenReturn(null);
 
             play.attack(player, monster, false);
             play.attack(player, monster, false);
@@ -336,7 +373,7 @@ class PrimevalIsleTest {
             final Attackable monster = monster(VELOCIRAPTOR, 1);
             wound(monster, 30);
             when(monster.isSkillDisabled(HASTE.getSkill())).thenReturn(true);
-            roll("99 99 99 99");
+            roll("99 99");
 
             play.attack(player, monster, false);
             assertThat(cast).isEmpty();
@@ -360,6 +397,21 @@ class PrimevalIsleTest {
 
             assertThat(rolls).isEmpty();
             verifyItForgotTheHateAlone(monster, 1);
+            verify(movements, never()).halt(any());
+        }
+
+        /** No monster begins a skill on its way. */
+        @Test
+        void monster_shouldStop_beforeItStrengthensItself() {
+            final Attackable monster = monster(VELOCIRAPTOR, 1);
+            wound(monster, 30);
+
+            play.attack(player, monster, false);
+
+            final InOrder order = inOrder(movements, casting);
+            order.verify(movements).halt(monster);
+            order.verify(casting).cast(monster, HASTE);
+            order.verify(movements).run(monster);
         }
     }
 
