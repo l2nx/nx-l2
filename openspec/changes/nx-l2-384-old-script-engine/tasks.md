@@ -12,42 +12,42 @@ A slip of a quest or of a command that is found on the way is kept and filed as 
 
 ## 0. The proof comes first
 
-- [ ] 0.1 The recorder writes down `QuestLogShown` and `QuestMarked` in the order they come, for the player and for the second one of a party, and `quests.txt` with one line for each quest of the server (design §10). Played twice on the same tree, the folders are equal
+- [x] 0.1 The recorder writes down `QuestLogShown` and `QuestMarked` in the order they come, for the player and for the second one of a party, and `quests.txt` with one line for each quest of the server (design §10). Played twice on the same tree, the folders are equal
 
 ## 1. What lives gets its own place, on today's engine
 
 Independent of each other but for the brackets.
 
-- [ ] 1.1 `LongTimeEvent` and `EventPeriod` become `event.WorldEvent` and `event.EventPeriod`, without a superclass, with `Spawns` for their NPCs; `ScriptScenes` and `ServerTextArchitectureTest` name the new class, `event.md` and `drop.md` of the feature map too (design §5)
-- [ ] 1.2 `QuestSound` goes: who plays a sound names the file of the client in `SoundPlayed`, the same file as before (design §2.1)
-- [ ] 1.3 `QuestLog.isCompleted`, `drop` and `countStarted`, with their cases in `QuestLogTest`; `QuestProgress.isInTheLog`, and its `start` is public. The two village masters, `SkillLearning` and `Subclasses` ask the log (design §4)
-- [ ] 1.4 `Tunatun`, `Jinia`, `Kier`, `Asamah`, `FourSepulchers` and `OracleTeleport` ask `Quests` and `QuestLog`; `Q00236`, `Q10295` and `Q10296` take the `Quests` of the script that asks them. `Tunatun`, `Jinia` and `Asamah` get a test first, against today's questions: never begun, started at each step they name, completed (1.3)
-- [ ] 1.5 `RiftEntered` and `RiftLeft`, and `Q00635_IntoTheDimensionalRift` that listens to them, with a test of its own: a fresh player, one who is on the quest already, one who leaves (design §6) (1.3)
-- [ ] 1.6 `FishFights` and `KrateiArena` spawn by `Spawns`; a case for the monster of the sea, which turns to the player, and one for the watchers at the start of a match and at their change, which are two kinds (design §5)
-- [ ] 1.7 `QuestStage` and `QuestEdits`, and `AdminShowQuests` goes through them. `QuestEditsTest` pins each order of design §3.1 by the rows and by what the client is told; what it expects is taken from the command as it is before the change
-- [ ] 1.8 `Quests` knows the quests of each NPC and has `current()`; `QuestRegistration`, `QuestWindow` and `AdminQuest` use that; `Talk.showNothingHere`. `QuestWindowTest` registers real quests, `AdminQuestTest` is new (design §4, §9) (1.3)
+- [x] 1.1 `LongTimeEvent` and `EventPeriod` become `event.WorldEvent` and `event.EventPeriod`, without a superclass, with `Spawns` for their NPCs; `ScriptScenes` and `ServerTextArchitectureTest` name the new class, `event.md` and `drop.md` of the feature map too (design §5)
+- [x] 1.2 `QuestSound` goes: who plays a sound names the file of the client in `SoundPlayed`, the same file as before (design §2.1)
+- [x] 1.3 `QuestLog.isCompleted`, `drop` and `countStarted`, with their cases in `QuestLogTest`; `QuestProgress.isInTheLog`, and its `start` is public. The two village masters, `SkillLearning` and `Subclasses` ask the log (design §4)
+- [x] 1.4 `Tunatun`, `Jinia`, `Kier`, `Asamah`, `FourSepulchers` and `OracleTeleport` ask `Quests` and `QuestLog`; `Q00236`, `Q10295` and `Q10296` take the `Quests` of the script that asks them. `Tunatun`, `Jinia` and `Asamah` get a test first, against today's questions: never begun, started at each step they name, completed (1.3)
+- [x] 1.5 `RiftEntered` and `RiftLeft`, and `Q00635_IntoTheDimensionalRift` that listens to them, with a test of its own: a fresh player, one who is on the quest already, one who leaves (design §6) (1.3)
+- [x] 1.6 `FishFights` and `KrateiArena` spawn by `Spawns`; a case for the monster of the sea, which turns to the player, and one for the watchers at the start of a match and at their change, which are two kinds (design §5)
+- [x] 1.7 `QuestStage` and `QuestEdits`, and `AdminShowQuests` goes through them. `QuestEditsTest` pins each order of design §3.1 by the rows and by what the client is told; what it expects is taken from the command as it is before the change
+- [x] 1.8 `Quests` knows the quests of each NPC and has `current()`; `QuestRegistration`, `QuestWindow` and `AdminQuest` use that; `Talk.showNothingHere`. `QuestWindowTest` registers real quests, `AdminQuestTest` is new (design §4, §9) (1.3)
 
 ## 2. The tests stop naming the engine, still on today's engine
 
 No expectation changes. Where a test cannot say what it means without an old class, `QuestPlay` gets the method.
 
-- [ ] 2.1 `QuestPlay` in the test fixtures: a quest at a step, completed, its step, its items, a value, and a quest without a script; `ScriptPlay` goes through it. `QuestLogTest`, `QuestProgressTest`, `QuestTalkTest`, `CharacterLoopJdbcTest` and the benchmark `CharacterFixture` name quests by `Quests`, and get the cases of design §12 about rows and about what the client is told.
+- [x] 2.1 `QuestPlay` in the test fixtures: a quest at a step, completed, its step, its items, a value, and a quest without a script; `ScriptPlay` goes through it. `QuestLogTest`, `QuestProgressTest`, `QuestTalkTest`, `CharacterLoopJdbcTest` and the benchmark `CharacterFixture` name quests by `Quests`, and get the cases of design §12 about rows and about what the client is told.
       `QuestPartyTest` becomes `quest.PartyDrawTest` on `PartyDraw`, the case of `QuestStateTest` about the step after the end moves to `QuestProgressTest` (1.3, 1.8)
-- [ ] 2.2 The tests of scripts, the helpers and courses: `LordPlay`, `PailakaStage`, the dungeons, those that play several quests. One `Quests` in a field for each test. `QuestFields` and the test helper `QuestProgress`, which nobody uses, go (2.1, 1.4)
-- [ ] 2.3 The same for the quests 1 to 299 (2.1, 1.2)
-- [ ] 2.4 The same for the quests 300 to 599 (2.1)
-- [ ] 2.5 The same for the quests from 600 on (2.1, 1.4)
-- [ ] 2.6 `ReflectionScenes` takes `Quests` and `Spawns` from the context; the branches for a Seer Ugoros of the old engine go
-- [ ] 2.7 The same for `PlayerScenes`, `GraciaScenes`, `CombatScenes`, `WorldScenes` and `HighFiveApplicationTest`; the scene `timerOfAQuest_shouldEnd_whenItsPlayerLeaves` goes, `TimersTest` has it for the timers there are
-- [ ] 2.8 The same for `RaidScenes`, `SiegeScenes` and `ScriptScenes`; `everyZoneThatAScriptWaitsFor_shouldBeInTheDatapack` goes, since an unknown zone is a mistake of the script and stops the start (1.1)
-- [ ] 2.9 The recorder knows one kind of script: no old timers, no old talk, no events read from the source, no number of an NPC; the quests and their NPCs come from `Quests`. The form of plans and lines stays (design §10) (0.1, 1.7, 1.8, 2.1)
+- [x] 2.2 The tests of scripts, the helpers and courses: `LordPlay`, `PailakaStage`, the dungeons, those that play several quests. One `Quests` in a field for each test. `QuestFields` and the test helper `QuestProgress`, which nobody uses, go (2.1, 1.4)
+- [x] 2.3 The same for the quests 1 to 299 (2.1, 1.2)
+- [x] 2.4 The same for the quests 300 to 599 (2.1)
+- [x] 2.5 The same for the quests from 600 on (2.1, 1.4)
+- [x] 2.6 `ReflectionScenes` takes `Quests` and `Spawns` from the context; the branches for a Seer Ugoros of the old engine go
+- [x] 2.7 The same for `PlayerScenes`, `GraciaScenes`, `CombatScenes`, `WorldScenes` and `HighFiveApplicationTest`; the scene `timerOfAQuest_shouldEnd_whenItsPlayerLeaves` goes, `TimersTest` has it for the timers there are
+- [x] 2.8 The same for `RaidScenes`, `SiegeScenes` and `ScriptScenes`; `everyZoneThatAScriptWaitsFor_shouldBeInTheDatapack` goes, since an unknown zone is a mistake of the script and stops the start (1.1)
+- [x] 2.9 The recorder knows one kind of script: no old timers, no old talk, no events read from the source, no number of an NPC; the quests and their NPCs come from `Quests`. The form of plans and lines stays (design §10) (0.1, 1.7, 1.8, 2.1)
 
 ## 3. The engine goes
 
 One after the other.
 
-- [ ] 3.1 The route to the old scripts: `OldScriptEvents`, `LastScriptNpc`, `WorldFacts.current`, and what calls them in `FollowScriptLinkHandler`, `PlayerWorldEntry`, `NpcClick`, `Guard` and `QuestWindow` (1.2, 1.8, 2.9)
-- [ ] 3.2 One load: `WorldLoader` calls `ScriptLoader.load()`; the staging with its 14 guards, `refuseTimers` and `acceptTimers` of the loop, the scan for a `main`, the `main` of `AdminVitality`, the old `Script`, `log-quests` and `log-scripts` with their lines in `settings.md` and `moved-settings.txt` (design §7, §9) (2.8, 2.9, 3.1)
+- [x] 3.1 The route to the old scripts: `OldScriptEvents`, `LastScriptNpc`, `WorldFacts.current`, and what calls them in `FollowScriptLinkHandler`, `PlayerWorldEntry`, `NpcClick`, `Guard` and `QuestWindow` (1.2, 1.8, 2.9)
+- [x] 3.2 One load: `WorldLoader` calls `ScriptLoader.load()`; the staging with its 14 guards, `refuseTimers` and `acceptTimers` of the loop, the scan for a `main`, the `main` of `AdminVitality`, the old `Script`, `log-quests` and `log-scripts` with their lines in `settings.md` and `moved-settings.txt` (design §7, §9) (2.8, 2.9, 3.1)
 - [ ] 3.3 The old `Quest` is down to the quest: number, name, title, items and its state. Its timers, listeners, annotations, `OnKillNotifyTask`, the lists in `Npc` and `Player`, the two marks of `EventType`, the old half of `ScriptHookBenchmark`; `quest.md` and `ai.md` of the feature map (1.1, 1.2, 1.6, 1.8, 2.1 to 2.9, 3.2)
 - [ ] 3.4 `quest.Quest`, and `Quests` keeps them: the old `Quest`, `QuestOfTheLog` and `ScriptManager` are gone. The old `QuestState` holds the quest instead of its name. `ScriptRules`, `ScriptArchitectureTest` and `ComponentRules` ask for `script.Script`; `quest.md` of the feature map (design §3, §4) (1.4, 1.5, 1.7, 3.3)
 - [ ] 3.5 `quest.model.QuestState`, and the work of the old one in `QuestProgress`; `mechanics/script` is gone, and so is `Player.getQuestState`; `quest.md` and `server.md` of the feature map (design §3, §12) (3.4)
