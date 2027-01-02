@@ -94,17 +94,17 @@ The body of each is moved, not written anew: the order in which the client is to
 
 `AdminShowQuests` (`//charquestmenu`, `//setcharquest`) changes what scripts may not: any value by its name, a stage without the quest itself. It gets **`quest.QuestEdits`**, static methods for commands that are no beans, so that `QuestProgress` does not have to offer these to scripts:
 
-| Method | Order | Does, as today |
+| Method | Order | Does |
 | --- | --- | --- |
 | `nameOf(questId)` | every order with a number | the name, `null` for none |
 | `begin(player, questId)` | `state CREATE` | a new state, started, at step 1 |
-| `open(player, questId)` | `state CC` | a new state that is neither started nor completed |
-| `end(player, quest, forgets)` | `state COMPLETED 1` and `0` | as a script would end it, without a sound; nothing for a quest that is not started |
+| `complete(player, questId)` | `state CC` | a new state, completed: the quest items go, without a sound; a daily one may begin again from 6:30 |
+| `end(player, quest, forgets)` | `state COMPLETED 1`, and `0` or no last word | as a script would end it, without a sound: with `1` it may begin again at once, else it stays completed, a daily one until 6:30; nothing for a quest that is not started |
 | `delete(player, quest)` | `state DELETE` | ends it and takes it out of the log |
-| `write(player, quest, name, value)`, `erase(player, quest, name)` | a value, `delete` | as `QuestProgress.write`; `erase` tells nobody but the log |
+| `write(player, quest, name, value)`, `erase(player, quest, name)` | a value, `delete` | as `QuestProgress.write`, but nothing under the name `<state>`: the stage has the orders above; `erase` tells nobody but the log |
 | `stageOf(player, quest)`, `valueOf(player, quest, name)` | the page and the log of deeds | |
 
-All but `end` tell the client the log and the mark of the step afterwards, as `showLog` does. The button "Create & Complete" (`CC`) does not complete anything today; that is kept here and is a bug of its own.
+All but `end` tell the client the log and the mark of the step afterwards, as `showLog` does. The button "Create & Complete" is `CC`.
 
 An order for a quest the player does not have ends in an exception today. `QuestEdits` does nothing then, and the page opens.
 
@@ -152,8 +152,9 @@ An order for a quest the player does not have ends in an exception today. `Quest
 
 - `RiftEntered`: `if (progress.mayBegin()) progress.start()`, with the sound of a quest that is taken. `start` becomes public for it.
 - `RiftLeft`: at step 1 `progress.finishRepeatable()`.
+- The entry into the game: a started one is dropped without a sound. Nobody enters the game inside the rift, so this is for who was in it when the server stopped.
 
-The facts are published where the quest was changed: before the teleport of each player into the first room, and after the teleport into the waiting room. A `WorldFact` reaches the scripts within the call, so the client hears of the quest and of the teleport in the same order.
+The facts are published where the quest was changed: before the teleport of each player into the first room, and after the teleport into the waiting room. Who leaves early, by a scroll, to a village or out of the party, while the others go on, is told of at that moment, once. A `WorldFact` reaches the scripts within the call, so the client hears of the quest and of the teleport in the same order.
 
 > 🤖 Machine decision, 2027-01-02: the quest listens to the rift, instead of the rift asking `Quests` for the number 635. It is how the territory war and the tutorial do it. Not validated by a human.
 
@@ -192,7 +193,7 @@ An item whose link names a script and an event did nothing without a listener, a
 
 **Players:** nothing. One difference can only be made by a changed client: a link that opens the talk of a quest that exists in the log alone (territory war) is answered by the page of an NPC that has nothing, instead of by nothing. No page offers such a link, and a link nobody offered is refused before that.
 
-**Game masters:** `//show_quests` shows the same quests of an NPC. `//quest_info` shows number, name, NPCs and items. "Descr", "Path", "Events" and "Timers" go: since the conversion they showed the same for every quest. `//setcharquest`: §3.1. A quest that an order has left neither started nor completed (`CC`, or a step written into one that is not started) counts for `Kier` and `Jinia` as not begun, where `Kier` greeted the player as one who is on it.
+**Game masters:** `//show_quests` shows the same quests of an NPC. `//quest_info` shows number, name, NPCs and items. "Descr", "Path", "Events" and "Timers" go: since the conversion they showed the same for every quest. `//setcharquest`: §3.1. A quest that an order has left neither started nor completed (a step written into one that is not started) counts for `Kier` and `Jinia` as not begun, where `Kier` greeted the player as one who is on it.
 
 **The owner of a server:** `l2nx.development.log-quests` and `log-scripts` have done nothing since the last script was converted. They go, and a file that still sets one stops the start with its name, as every unknown setting does. The two lines of `moved-settings.txt` for the old `Development.ini` say "no setting any more". Scripts of one's own that extend the old `Quest` no longer compile. Whoever leaves out quests in `config/Scripts.xml` and keeps the scripts that ask for them: `Kier`, `Jinia`, `Asamah`, `Tunatun` and the entrance of the Four Sepulchers then fail with a line in the log, as the 28 scripts that ask `Quests` do already, and no longer take the quest for one never begun.
 
