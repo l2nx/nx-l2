@@ -26,13 +26,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.event.EventStarts;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Event;
-import app.l2nx.highfive.mechanics.script.Quest;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.StringTokenizer;
+import java.util.stream.Collectors;
+import org.apache.commons.lang3.ArrayUtils;
 
+/** Begins and ends the events of {@link EventStarts}, by their names or the buttons of a menu. */
 public class AdminEvents implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {
         "admin_event_menu",
@@ -42,6 +39,10 @@ public class AdminEvents implements IAdminCommandHandler {
         "admin_event_stop_menu",
         "admin_event_bypass"
     };
+    private static final String ROW = """
+            <tr><td><font color="LEVEL">%1$s:</font></td><br>\
+            <td><button value="Start" action="bypass -h admin_event_start_menu %1$s" width=80 height=21 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df"></td>\
+            <td><button value="Stop" action="bypass -h admin_event_stop_menu %1$s" width=80 height=21 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df"></td></tr>""";
 
     @Override
     public String[] getCommandList() {
@@ -50,130 +51,58 @@ public class AdminEvents implements IAdminCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
-        if (activeChar == null) {
-            return false;
-        }
-
-        String eventName = "";
-        String eventBypass = "";
-        final StringTokenizer st = new StringTokenizer(command, " ");
-        st.nextToken();
-        if (st.hasMoreTokens()) {
-            eventName = st.nextToken();
-        }
-
-        if (st.hasMoreTokens()) {
-            eventBypass = st.nextToken();
-        }
-
-        if (command.contains("_menu")) {
+        final String[] words = command.split(" +");
+        if (words[0].endsWith("_menu")) {
             showMenu(activeChar);
         }
 
-        if (EventStarts.current().names().contains(eventName)) {
-            return command(command, eventName, eventBypass.isEmpty() ? null : eventBypass, activeChar);
-        }
-
-        if (command.startsWith("admin_event_start")) {
-            try {
-                if (eventName != null) {
-                    final Event event = (Event) ScriptManager.getInstance().getScript(eventName);
-                    if (event != null) {
-                        if (event.eventStart(activeChar)) {
-                            activeChar.sendSysMessage("Event " + eventName + " started.");
-                            return true;
-                        }
-
-                        activeChar.sendSysMessage("There is problem starting " + eventName + " event.");
-                        return true;
-                    }
-                }
-            } catch (Exception e) {
-                activeChar.sendSysMessage("Usage: //event_start <eventname>");
-                return false;
+        final String event = ArrayUtils.get(words, 1);
+        return switch (words[0]) {
+            case "admin_event_start", "admin_event_start_menu" -> start(event, activeChar);
+            case "admin_event_stop", "admin_event_stop_menu" -> stop(event, activeChar);
+            case "admin_event_bypass" -> {
+                EventStarts.current().obey(event, activeChar, ArrayUtils.get(words, 2));
+                yield false;
             }
-        } else if (command.startsWith("admin_event_stop")) {
-            try {
-                if (eventName != null) {
-                    final Event event = (Event) ScriptManager.getInstance().getScript(eventName);
-                    if (event != null) {
-                        if (event.eventStop()) {
-                            activeChar.sendSysMessage("Event " + eventName + " stopped.");
-                            return true;
-                        }
-
-                        activeChar.sendSysMessage("There is problem with stoping " + eventName + " event.");
-                        return true;
-                    }
-                }
-            } catch (Exception e) {
-                activeChar.sendSysMessage("Usage: //event_start <eventname>");
-                return false;
-            }
-        } else if (command.startsWith("admin_event_bypass")) {
-            try {
-                if (eventName != null) {
-                    final Event event = (Event) ScriptManager.getInstance().getScript(eventName);
-                    if (event != null) {
-                        event.eventBypass(activeChar, eventBypass);
-                    }
-                }
-            } catch (Exception e) {
-                activeChar.sendSysMessage("Usage: //event_bypass <eventname> <bypass>");
-                return false;
-            }
-        }
-
-        return false;
+            default -> false;
+        };
     }
 
-    /** For an event of a converted script. */
-    private static boolean command(String command, String eventName, String order, Player gameMaster) {
-        final EventStarts starts = EventStarts.current();
-        if (command.startsWith("admin_event_start")) {
-            final String refusal = starts.begin(eventName);
-            if (refusal == null) {
-                gameMaster.sendSysMessage("Event " + eventName + " started.");
-            } else {
-                gameMaster.sendSysMessage(refusal);
-                gameMaster.sendSysMessage("There is problem starting " + eventName + " event.");
-            }
-            return true;
+    private static boolean start(String event, Player gameMaster) {
+        if (event == null) {
+            gameMaster.sendSysMessage("Usage: //event_start <eventname>");
+            return false;
         }
-        if (command.startsWith("admin_event_stop")) {
-            gameMaster.sendSysMessage(
-                    starts.cancel(eventName)
-                            ? "Event " + eventName + " stopped."
-                            : "There is problem with stoping " + eventName + " event.");
-            return true;
+
+        final String refusal = EventStarts.current().begin(event);
+        if (refusal == null) {
+            gameMaster.sendSysMessage("Event " + event + " started.");
+        } else {
+            gameMaster.sendSysMessage(refusal);
+            gameMaster.sendSysMessage("There is problem starting " + event + " event.");
         }
-        if (command.startsWith("admin_event_bypass")) {
-            starts.obey(eventName, gameMaster, order);
+        return true;
+    }
+
+    private static boolean stop(String event, Player gameMaster) {
+        if (event == null) {
+            gameMaster.sendSysMessage("Usage: //event_stop <eventname>");
+            return false;
         }
-        return false;
+
+        gameMaster.sendSysMessage(
+                EventStarts.current().cancel(event)
+                        ? "Event " + event + " stopped."
+                        : "There is problem with stoping " + event + " event.");
+        return true;
     }
 
     private void showMenu(Player activeChar) {
         final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/gm_events.htm");
-        final List<String> names = new ArrayList<>(EventStarts.current().names());
-        for (Quest event : ScriptManager.getInstance().getScripts().values()) {
-            if (event instanceof Event) {
-                names.add(event.getName());
-            }
-        }
-
-        final StringBuilder cList = new StringBuilder(500);
-        for (String name : names) {
-            cList.append("<tr><td><font color=\"LEVEL\">" + name
-                    + ":</font></td><br><td><button value=\"Start\" action=\"bypass -h admin_event_start_menu "
-                    + name
-                    + "\" width=80 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td><button value=\"Stop\" action=\"bypass -h admin_event_stop_menu "
-                    + name
-                    + "\" width=80 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
-        }
-
-        html.replace("%LIST%", cList.toString());
+        html.replace(
+                "%LIST%",
+                EventStarts.current().names().stream().map(ROW::formatted).collect(Collectors.joining()));
         activeChar.showHtml(html);
     }
 }

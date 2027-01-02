@@ -41,10 +41,7 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
-import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Siegable;
@@ -142,7 +139,7 @@ public final class RestartPoints {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
-        if (EventPlayers.isOn(player) && (EventPlayers.raise(player) || isRevivedByItsEvent(player))) {
+        if (EventPlayers.raise(player)) {
             return;
         }
 
@@ -199,16 +196,6 @@ public final class RestartPoints {
     // Whom the server moves right now chooses after its arrival.
     private static boolean waits(Player player) {
         return player.isDead() && !player.isTeleporting();
-    }
-
-    private static boolean isRevivedByItsEvent(Player player) {
-        for (AbstractEventListener listener : player.getListeners(EventType.ON_CREATURE_DEATH)) {
-            if (listener.getOwner() instanceof Event event) {
-                event.notifyEvent("ResurrectPlayer", null, player);
-                return true;
-            }
-        }
-        return false;
     }
 
     private static Set<RestartPoint> openTo(Creature dead) {
