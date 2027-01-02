@@ -26,417 +26,263 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Minigame;
 
-import app.l2nx.highfive.chat.ChatType;
+import static app.l2nx.highfive.item.Items.item;
+
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.SpawnTable;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
-import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.combat.Disposition;
-import java.util.ArrayList;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.List;
-import lombok.Getter;
-import lombok.Setter;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Monastery Minigame AI.
+ * Sumiel in the Monastery of Silence: nine furnaces light up in some order, and who lights them in the same order gets a treasure chest. He
+ * stands in two rooms.
+ *
  * @author nonom
  */
-public class Minigame extends Script {
+@RequiredArgsConstructor
+public final class Minigame implements Script {
     private static final int SUMIEL = 32758;
-    private static final int BURNER = 18913;
-    private static final int TREASURE_BOX = 18911;
+    private static final int FURNACE = 18913;
+    private static final int TREASURE_CHEST = 18911;
+
+    /** From Sumiel to each furnace of his room; the other room is much farther away. */
+    private static final int ROOM = 1000;
 
     private static final int UNLIT_TORCHLIGHT = 15540;
     private static final int TORCHLIGHT = 15485;
+    private static final int TORCH_LIGHT = 9059;
 
-    private static final int SKILL_TORCH_LIGHT = 9059;
-    private static final SkillHolder TRIGGER_MIRAGE = new SkillHolder(5144, 1);
+    private static final Location OUTSIDE_THE_DOOR = new Location(113187, -85388, -3424);
+    private static final Location GREYMORE = new Location(118833, -80589, -2688);
 
-    private static final Location TELEPORT1 = new Location(113187, -85388, -3424, 0);
-    private static final Location TELEPORT2 = new Location(118833, -80589, -2688, 0);
+    private static final int LENGTH_OF_THE_ORDER = 9;
+    private static final int ATTEMPTS = 3;
 
-    private static final int TIMER_INTERVAL = 3;
-    private static final int MAX_ATTEMPTS = 3;
+    private static final int LIT = 1;
+    private static final int OUT = 2;
 
-    private final List<MinigameRoom> rooms = new ArrayList<>(2);
+    private static final Duration UNTIL_ALL_LIGHT_UP = Duration.ofSeconds(1);
+    private static final Duration UNTIL_THE_ORDER = Duration.ofSeconds(5);
+    private static final Duration BETWEEN_TWO = Duration.ofSeconds(3);
+    private static final Duration A_LIGHT = Duration.ofSeconds(2);
+    private static final Duration FIRST_WARNING = Duration.ofSeconds(120);
+    private static final Duration SECOND_WARNING = Duration.ofSeconds(180);
+    private static final Duration TIME_TO_PLAY = Duration.ofSeconds(190);
+    private static final Duration UNTIL_THE_NEXT_GAME = Duration.ofSeconds(4);
+    private static final Duration OF_A_CHEST = Duration.ofMinutes(3);
 
-    private Minigame() {
-        addStartNpc(SUMIEL);
-        addFirstTalkId(SUMIEL);
-        addTalkId(SUMIEL);
-        addSpawnId(SUMIEL, TREASURE_BOX);
-    }
+    private static final ScriptState<Room> ROOMS = ScriptState.of(Room.class, Room::new);
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final MinigameRoom room = getRoomByManager(npc);
-        switch (event) {
-            case "restart": {
-                if ((npc.getTarget() != null) && (npc.getTarget() != player)) {
-                    return "32758-04.html";
-                }
+    private final Items items;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Neighbours neighbours;
+    private final Scenes scenes;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
-                if (!takeItems(player, UNLIT_TORCHLIGHT, 1)) {
-                    return "32758-05.html";
-                }
+    /** On Sumiel. */
+    private static final class Room {
+        /** The one before, when nobody plays; {@code null} when nobody has played yet. */
+        private Game game;
 
-                giveItems(player, TORCHLIGHT, 1);
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_FURNACE_WILL_GO_OUT_WATCH_AND_SEE);
-                // A whole game begins, also while the one before is still going on.
-                cancelTimersOf(room);
-                room.clean();
-                room.getManager().setTarget(player);
-                room.setParticipant(player);
-                room.setStarted(true);
-                for (int i = 0; i < 9; i++) {
-                    room.getOrder()[i] = getRandom(9);
-                }
-
-                startQuestTimer("hurry_up", 120000, npc, null);
-                startQuestTimer("expire", 190000, npc, null);
-                startQuestTimer("start", 1000, npc, null);
-                return null;
-            }
-            case "off": {
-                if (npc.getId() == BURNER) {
-                    npc.setDisplayEffect(2);
-                    npc.setWalking();
-                } else {
-                    for (Npc burner : room.getBurners()) {
-                        burner.setDisplayEffect(2);
-                        burner.setWalking();
-                    }
-                }
-                break;
-            }
-            case "teleport1": {
-                player.teleToLocation(TELEPORT1, 0);
-                break;
-            }
-            case "teleport2": {
-                player.teleToLocation(TELEPORT2, 0);
-                break;
-            }
-            case "start": {
-                room.burnThemAll();
-                startQuestTimer("off", 2000, npc, null); // It should be null to stop burnthemAll 2s after
-                startQuestTimer("timer", 4000, npc, null);
-                break;
-            }
-            case "timer": {
-                if (room.getCurrentPot() < 9) {
-                    final Npc b = room.getBurners()[room.getOrder()[room.getCurrentPot()]];
-                    b.setDisplayEffect(1);
-                    b.setWalking();
-                    startQuestTimer("off", 2000, b, null); // Stopping burning each pot 2s after
-                    startQuestTimer("timer", TIMER_INTERVAL * 1000, npc, null);
-                    room.setCurrentPot(room.getCurrentPot() + 1);
-                } else {
-                    room.getManager().say(ChatType.NPC_GENERAL, NpcStringId.NOW_LIGHT_THE_FURNACE_S_FIRE);
-                    room.burnThemAll();
-                    startQuestTimer("off", 2000, npc, null);
-                    final ConsumerEventListener listener = new ConsumerEventListener(
-                            room.getParticipant(),
-                            EventType.ON_CREATURE_SKILL_USE,
-                            (OnCreatureSkillUse listenerEvent) -> onSkillUse(listenerEvent),
-                            room);
-                    room.setListener(listener);
-                    room.setCurrentPot(0);
-                }
-                break;
-            }
-            case "hurry_up": {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.THERE_S_ABOUT_1_MINUTE_LEFT);
-                startQuestTimer("hurry_up2", 60000, npc, null);
-                break;
-            }
-            case "hurry_up2": {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.THERE_S_JUST_10_SECONDS_LEFT);
-                startQuestTimer("expire", 10000, npc, null);
-                break;
-            }
-            case "expire": {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.TIME_IS_UP_AND_YOU_HAVE_FAILED_ANY_MORE_WILL_BE_DIFFICULT);
-                // The room is free for the next one, also when the player has left it long ago.
-                cancelQuestTimer("hurry_up", npc, null);
-                cancelQuestTimer("hurry_up2", npc, null);
-                room.clean();
-                break;
-            }
-            case "end": {
-                cancelQuestTimer("expire", npc, null);
-                cancelQuestTimer("hurry_up", npc, null);
-                cancelQuestTimer("hurry_up2", npc, null);
-                room.clean();
-                break;
-            }
-            case "afterthat": {
-                npc.deleteMe();
-                break;
-            }
+        private boolean isPlayed() {
+            return (game != null) && !game.over;
         }
+    }
 
-        return event;
+    /** Who plays it is the target of Sumiel. */
+    @RequiredArgsConstructor
+    private static final class Game {
+        private final List<Integer> furnaceHandles;
+        private final List<Integer> order;
+        private final TimerScope course;
+        /** Each puts a furnace out, also after the end of the game. */
+        private final TimerScope lights;
+
+        /** How many of the order have been shown, or lit in this attempt. */
+        private int done;
+
+        private int attempt = 1;
+        private boolean listening;
+        private boolean over;
     }
 
     @Override
-    public String onFirstTalk(Npc npc, Player talker) {
-        String htmltext = null;
-        final MinigameRoom room = getRoomByManager(npc);
-        final boolean miniGameStarted = room.getStarted();
-        if (npc.getTarget() == null) {
-            htmltext = miniGameStarted ? "32758-08.html" : "32758.html";
-        } else if (npc.getTarget() == talker) {
-            htmltext = switch (room.getAttemptNumber()) {
-                case 2 -> "32758-02.html";
-                case 3 -> "32758-03.html";
-                default -> "32758-07.html";
-            };
+    public void register(ScriptRegistration on) {
+        on.npc(SUMIEL)
+                .firstTalk(Minigame::greet)
+                .pages("32758-06.html")
+                .link("restart", this::begin)
+                .link("teleport1", click -> movements.teleport(click.player(), OUTSIDE_THE_DOOR))
+                .link("teleport2", click -> movements.teleport(click.player(), GREYMORE));
+        // Else the torch could not be aimed at it.
+        on.npc(FURNACE)
+                .spawn(furnace -> ai.takeSide(furnace, Disposition.DUMMY))
+                .skillSeen(this::hearOfATorch);
+        on.npc(TREASURE_CHEST).spawn(this::leaveForAWhile);
+    }
+
+    private void leaveForAWhile(Npc chest) {
+        ai.pause(chest);
+        timers.with(chest).after(OF_A_CHEST, () -> spawns.despawn(chest));
+    }
+
+    private static void greet(Talk talk) {
+        final Room room = ROOMS.of(talk.npc());
+        final WorldObject who = talk.npc().getTarget();
+        if (who == null) {
+            talk.open(room.isPlayed() ? "32758-08.html" : "32758.html");
+        } else if (who != talk.player()) {
+            talk.open("32758-04.html");
         } else {
-            htmltext = "32758-04.html";
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        switch (npc.getId()) {
-            case SUMIEL: {
-                rooms.add(initRoom(npc));
-                break;
-            }
-            case TREASURE_BOX: {
-                npc.disableCoreAI(true);
-                cancelQuestTimer("afterthat", npc, null);
-                startQuestTimer("afterthat", 180000, npc, null);
-                break;
-            }
+            talk.open(
+                    switch (room.game.attempt) {
+                        case 1 -> "32758-07.html";
+                        case 2 -> "32758-02.html";
+                        default -> "32758-03.html";
+                    });
         }
     }
 
-    public void onSkillUse(OnCreatureSkillUse event) {
-        final MinigameRoom room = getRoomByParticipant(event.caster().asPlayer());
-        if (room.getStarted() && (event.skill().getId() == SKILL_TORCH_LIGHT)) {
-            for (WorldObject obj : event.targets()) {
-                if ((obj != null) && obj.isNpc()) {
-                    final Npc npc = obj.asNpc();
-                    if (npc.getId() == BURNER) {
-                        npc.doCast(TRIGGER_MIRAGE.getSkill());
-                        final int pos = room.getBurnerPos(npc);
-                        if (pos == room.getOrder()[room.getCurrentPot()]) {
-                            if (room.getCurrentPot() < 8) {
-                                npc.setDisplayEffect(1);
-                                npc.setWalking();
-                                startQuestTimer("off", 2000, npc, null);
-                                room.setCurrentPot(room.getCurrentPot() + 1);
-                            } else {
-                                addSpawn(TREASURE_BOX, room.getParticipant().getLocation(), true, 0);
-                                room.getManager().say(ChatType.NPC_GENERAL, NpcStringId.OH_YOU_VE_SUCCEEDED);
-                                room.setCurrentPot(0);
-                                room.burnThemAll();
-                                startQuestTimer("off", 2000, room.getManager(), null);
-                                startQuestTimer("end", 4000, room.getManager(), null);
-                            }
-                        } else if (room.getAttemptNumber() == MAX_ATTEMPTS) {
-                            room.getManager()
-                                    .say(
-                                            ChatType.NPC_GENERAL,
-                                            NpcStringId.AH_I_VE_FAILED_GOING_FURTHER_WILL_BE_DIFFICULT);
-                            room.burnThemAll();
-                            startQuestTimer("off", 2000, room.getManager(), null);
-                            room.getParticipant()
-                                    .removeListenerIf(
-                                            EventType.ON_CREATURE_SKILL_USE, listener -> listener.getOwner() == room);
-                            startQuestTimer("end", 4000, room.getManager(), null);
-                        } else if (room.getAttemptNumber() < MAX_ATTEMPTS) {
-                            room.getManager()
-                                    .say(
-                                            ChatType.NPC_GENERAL,
-                                            NpcStringId.AH_IS_THIS_FAILURE_BUT_IT_LOOKS_LIKE_I_CAN_KEEP_GOING);
-                            room.burnThemAll();
-                            startQuestTimer("off", 2000, room.getManager(), null);
-                            room.setAttemptNumber(room.getAttemptNumber() + 1);
-                            room.setCurrentPot(0);
-                        }
-                        break;
-                    }
-                }
+    private void begin(Click click) {
+        final Npc sumiel = click.npc();
+        final Player player = click.player();
+        if ((sumiel.getTarget() != null) && (sumiel.getTarget() != player)) {
+            click.open("32758-04.html");
+            return;
+        }
+
+        switch (items.exchange(player, item(UNLIT_TORCHLIGHT, 1), item(TORCHLIGHT, 1))) {
+            case DONE -> begin(sumiel, player);
+            case NOT_ENOUGH -> click.open("32758-05.html");
+            case REFUSED -> {
+                // The player has read why.
             }
         }
     }
 
-    private void cancelTimersOf(MinigameRoom room) {
-        for (String timer : List.of("start", "timer", "off", "end", "hurry_up", "hurry_up2", "expire")) {
-            cancelQuestTimer(timer, room.getManager(), null);
+    private void begin(Npc sumiel, Player player) {
+        final Room room = ROOMS.of(sumiel);
+        if (room.game != null) {
+            room.game.course.cancelAll();
+            room.game.lights.cancelAll();
         }
-        for (Npc burner : room.getBurners()) {
-            cancelQuestTimer("off", burner, null);
+        speech.say(sumiel, NpcStringId.THE_FURNACE_WILL_GO_OUT_WATCH_AND_SEE);
+        ai.aimAt(sumiel, player);
+
+        final List<Integer> furnaces = neighbours.of(sumiel, ROOM, FURNACE).stream()
+                .map(Npc::getObjectId)
+                .toList();
+        final List<Integer> order = Stream.generate(
+                        () -> furnaces.get(ClockBridge.random().nextInt(furnaces.size())))
+                .limit(LENGTH_OF_THE_ORDER)
+                .toList();
+        final Game game = new Game(furnaces, order, timers.with(sumiel), timers.with(sumiel));
+        room.game = game;
+
+        game.course.after(UNTIL_ALL_LIGHT_UP, () -> lightAll(game));
+        game.course.after(UNTIL_THE_ORDER, () -> showTheNext(sumiel, game));
+        game.course.after(FIRST_WARNING, () -> speech.say(sumiel, NpcStringId.THERE_S_ABOUT_1_MINUTE_LEFT));
+        game.course.after(SECOND_WARNING, () -> speech.say(sumiel, NpcStringId.THERE_S_JUST_10_SECONDS_LEFT));
+        game.course.after(TIME_TO_PLAY, () -> {
+            speech.say(sumiel, NpcStringId.TIME_IS_UP_AND_YOU_HAVE_FAILED_ANY_MORE_WILL_BE_DIFFICULT);
+            end(sumiel, game);
+        });
+    }
+
+    private void showTheNext(Npc sumiel, Game game) {
+        if (game.done < game.order.size()) {
+            light(game, game.order.get(game.done));
+            game.done++;
+            game.course.after(BETWEEN_TWO, () -> showTheNext(sumiel, game));
+        } else {
+            speech.say(sumiel, NpcStringId.NOW_LIGHT_THE_FURNACE_S_FIRE);
+            lightAll(game);
+            game.done = 0;
+            game.listening = true;
         }
     }
 
-    /**
-     * Create and initialize a MinigameRoom<br>
-     * It's loading the nearby pots around the game instructor NPC.<br>
-     * TODO: Load the pot_number value from npc ai_params.
-     * @param manager the NPC instructor
-     * @return MinigameRoom
-     */
-    private MinigameRoom initRoom(Npc manager) {
-        final Npc[] burners = new Npc[9];
-        Npc lastSpawn;
-        int potNumber = 0;
-        for (Spawn spawn : SpawnTable.getInstance().getSpawns(BURNER)) {
-            lastSpawn = spawn.getLastSpawn();
-            if ((potNumber <= 8) && LocationUtil.checkIfInRange(1000, manager, lastSpawn, false)) {
-                lastSpawn.setDisposition(Disposition.DUMMY);
-                burners[potNumber++] = lastSpawn;
-            }
-        }
-
-        return new MinigameRoom(burners, manager);
+    private void lightAll(Game game) {
+        game.furnaceHandles.forEach(handle -> light(game, handle));
     }
 
-    /**
-     * Retrieve a MinigameRoom by game instructor
-     * @param manager the NPC instructor
-     * @return MinigameRoom
-     */
-    private MinigameRoom getRoomByManager(Npc manager) {
-        for (MinigameRoom room : rooms) {
-            if (room.getManager() == manager) {
-                return room;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Retrieve a MinigameRoom by participant
-     * @param participant the Player participating
-     * @return MinigameRoom
-     */
-    private MinigameRoom getRoomByParticipant(Player participant) {
-        for (MinigameRoom room : rooms) {
-            if (room.getParticipant() == participant) {
-                return room;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * An object that holds the participant, manager, burning order<br>
-     * and game status for each secret room into Monastery of Silence.
-     */
-    private class MinigameRoom {
-        @Getter
-        private final Npc[] burners;
-
-        @Getter
-        private final Npc manager;
-
-        @Getter
-        @Setter
-        private Player participant;
-
-        @Setter
-        private boolean started;
-
-        @Getter
-        @Setter
-        private int attemptNumber;
-
-        @Getter
-        @Setter
-        private int currentPot;
-
-        @Getter
-        private final int[] order;
-
-        private ConsumerEventListener listener;
-
-        public MinigameRoom(Npc[] burners, Npc manager) {
-            this.burners = burners;
-            this.manager = manager;
-            participant = null;
-            started = false;
-            attemptNumber = 1;
-            currentPot = 0;
-            order = new int[9];
-        }
-
-        /**
-         * Retrieve the burner position into the array
-         * @param npc the Npc burner
-         * @return the array index
-         */
-        public int getBurnerPos(Npc npc) {
-            for (int i = 0; i < 9; i++) {
-                if (npc.equals(burners[i])) {
-                    return i;
-                }
-            }
-
-            return 0;
-        }
-
-        /**
-         * Burn all the pots into the room
-         */
-        public void burnThemAll() {
-            for (Npc burner : burners) {
-                burner.setDisplayEffect(1);
-                burner.setWalking();
-            }
-        }
-
-        /**
-         * Retrieves the MinigameRoom status
-         * @return {@code true} if the game is started, {@code false} otherwise
-         */
-        public boolean getStarted() {
-            return started;
-        }
-
-        /**
-         * Set a listener for player inside room
-         * @param listener
-         */
-        public void setListener(ConsumerEventListener listener) {
-            this.listener = listener;
-            participant.addListener(listener);
-        }
-
-        /**
-         * Clean the room values
-         */
-        public void clean() {
-            if (listener != null) {
-                participant.removeListener(listener);
-                listener = null;
-            }
-
-            manager.setTarget(null);
-            setParticipant(null);
-            setStarted(false);
-            setAttemptNumber(1);
-            setCurrentPot(0);
+    private void light(Game game, int furnaceHandle) {
+        if (World.findObject(furnaceHandle) instanceof Npc furnace) {
+            scenes.changeLook(furnace, LIT);
+            game.lights.after(A_LIGHT, () -> scenes.changeLook(furnace, OUT));
         }
     }
 
-    public static void main(String[] args) {
-        new Minigame();
+    /** Each furnace around hears of every skill. */
+    private void hearOfATorch(SkillSeen seen) {
+        if ((seen.skill().getId() != TORCH_LIGHT) || !seen.targets().contains(seen.npc())) {
+            return;
+        }
+        for (Npc sumiel : neighbours.of(seen.npc(), ROOM, SUMIEL)) {
+            final Game game = ROOMS.of(sumiel).game;
+            if ((game != null) && game.listening && (sumiel.getTarget() == seen.caster())) {
+                answer(sumiel, game, seen);
+            }
+        }
+    }
+
+    private void answer(Npc sumiel, Game game, SkillSeen torch) {
+        final int furnace = torch.npc().getObjectId();
+        if (game.order.get(game.done) == furnace) {
+            game.done++;
+            if (game.done < game.order.size()) {
+                light(game, furnace);
+                return;
+            }
+            spawns.spawnNear(TREASURE_CHEST, torch.caster().getLocation());
+            speech.say(sumiel, NpcStringId.OH_YOU_VE_SUCCEEDED);
+            endSoon(sumiel, game);
+        } else if (game.attempt < ATTEMPTS) {
+            speech.say(sumiel, NpcStringId.AH_IS_THIS_FAILURE_BUT_IT_LOOKS_LIKE_I_CAN_KEEP_GOING);
+            game.attempt++;
+            game.done = 0;
+        } else {
+            speech.say(sumiel, NpcStringId.AH_I_VE_FAILED_GOING_FURTHER_WILL_BE_DIFFICULT);
+            endSoon(sumiel, game);
+        }
+        lightAll(game);
+    }
+
+    private void endSoon(Npc sumiel, Game game) {
+        game.listening = false;
+        game.course.after(UNTIL_THE_NEXT_GAME, () -> end(sumiel, game));
+    }
+
+    private void end(Npc sumiel, Game game) {
+        game.course.cancelAll();
+        game.listening = false;
+        game.over = true;
+        ai.aimAt(sumiel, null);
     }
 }
