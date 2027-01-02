@@ -60,12 +60,10 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTutorialMark;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSit;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSkillLearn;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemPickup;
 import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
@@ -125,7 +123,6 @@ public enum EventType {
     // Inventory events
     ON_PLAYER_EXP_EARNED(OnPlayerExpEarned.class, void.class),
     ON_PLAYER_ITEM_ADD(OnPlayerItemAdd.class, void.class),
-    ON_PLAYER_ITEM_PICKUP(OnPlayerItemPickup.class, void.class),
 
     // Other player events
     ON_PLAYER_LEVEL_CHANGED(OnPlayerLevelChanged.class, void.class),
@@ -134,7 +131,6 @@ public enum EventType {
     ON_PLAYER_PRESS_TUTORIAL_MARK(OnPlayerPressTutorialMark.class, void.class),
     ON_PLAYER_PROFESSION_CHANGE(OnPlayerProfessionChange.class, void.class),
     ON_PLAYER_PROFESSION_CANCEL(OnPlayerProfessionCancel.class, void.class),
-    ON_PLAYER_SIT(OnPlayerSit.class, void.class),
     ON_PLAYER_SKILL_LEARN(OnPlayerSkillLearn.class, void.class),
     ON_PLAYER_SUMMON_SPAWN(OnPlayerSummonSpawn.class, void.class),
     ON_PLAYER_SUMMON_TALK(OnPlayerSummonTalk.class, void.class),

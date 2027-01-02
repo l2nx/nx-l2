@@ -22,9 +22,6 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSit;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.PlayerSatDown;
 import app.l2nx.highfive.movement.Posture;
@@ -60,9 +57,6 @@ public final class Postures {
         }
 
         player.breakAttack();
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SIT, player)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerSit(player), player);
-        }
         DomainEvents.publish(new PlayerSatDown(player));
         Seats.take(player);
         SitAnimation.begin(player, true);

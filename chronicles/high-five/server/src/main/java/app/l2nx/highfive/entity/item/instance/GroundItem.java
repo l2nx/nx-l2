@@ -46,9 +46,6 @@ import app.l2nx.highfive.loot.ItemPickedUp;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemPickup;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -249,19 +246,9 @@ public final class GroundItem extends WorldObject {
         }
 
         if (picker instanceof Player player) {
-            tellScripts(player);
             DomainEvents.publish(new ItemPickedUp(player, item.getId()));
         }
         return item;
-    }
-
-    private void tellScripts(Player player) {
-        final EventDispatcher events = EventDispatcher.getInstance();
-        if (events.hasListener(EventType.ON_PLAYER_ITEM_PICKUP, item.getTemplate())) {
-            events.notifyEventAsync(new OnPlayerItemPickup(player, item), item.getTemplate());
-        } else if (events.hasListener(EventType.ON_PLAYER_ITEM_PICKUP, player)) {
-            events.notifyEventAsync(new OnPlayerItemPickup(player, item), player);
-        }
     }
 
     // What vanishes is destroyed: its holder's save deletes the row, or, with no holder, a linked save of the row
