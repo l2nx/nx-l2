@@ -62,6 +62,8 @@ public sealed interface DialogAction {
   - **The NPC may refuse any typed action** (`Npc.answers`): the player is casting, dead, sitting or in a store, the NPC is busy, or a teleporter does not
     serve a transformed player. A handler that needs an NPC (`needsNpc`) is not called on a page of none.
   - **The right to an admin command is checked at the click** too: it may be gone since the page was shown.
+  - **A click in the tutorial window** is a command of its own, `FollowTutorialLink`, looked up in that window alone. It reaches no handler by
+    type: the scripts hear of it as the fact `TutorialLinkFollowed`.
   - The hero lists, the arena switch, the manor window, the captcha and the tabs of the community board are commands the
     client builds itself. They pass without a lookup, parsed into a `ClientCommand`, also when a page holds one;
     one with a missing or wrong value does nothing.

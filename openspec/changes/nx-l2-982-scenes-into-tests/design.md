@@ -477,7 +477,6 @@ Every live scene behind these points has only held points, or its other points a
 | Test | What holds the points |
 | --- | --- |
 | `NewbieGuideTest` | `firstTalk_shouldGiveShotsAndScrollsOnce` |
-| `QuestLogTest` | `abandon_shouldKeepTheTutorial` |
 | `CharacterScriptValueTableTest` | `values_shouldComeBackAsTheyWereSaved_eachUnderItsScript` |
 
 #### A connection that is cut in a fight (task 9.19): 2 points

@@ -44,7 +44,6 @@ import app.l2nx.highfive.scripts.quests.Q10280_MutatedKaneusSchuttgart.Q10280_Mu
 import app.l2nx.highfive.scripts.quests.Q10281_MutatedKaneusRune.Q10281_MutatedKaneusRune;
 import app.l2nx.highfive.scripts.quests.Q10292_SevenSignsGirlOfDoubt.Q10292_SevenSignsGirlOfDoubt;
 import java.util.List;
-import java.util.function.BiPredicate;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
@@ -60,13 +59,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Builder(toBuilder = true)
 record LevelHint(
-        int level,
-        int number,
-        BiPredicate<Player, Quests> audience,
-        @Nullable String voice,
-        int mark,
-        boolean toTheTeacher,
-        int next) {
+        int level, int number, Audience audience, @Nullable String voice, int mark, boolean toTheTeacher, int next) {
     private static final int SECOND_TRANSFER_OF_A_KAMAEL = 39;
 
     static final List<LevelHint> ALL = List.of(
@@ -189,9 +182,15 @@ record LevelHint(
                     .build(),
             builder()
                     .number(32_768)
-                    .audience(stillWithout(Q00234_FatesWhisper.class).negate())
+                    .audience((player, quests) ->
+                            quests.of(player, Q00234_FatesWhisper.class).isCompleted())
                     .mark(29)
                     .build());
+
+    @FunctionalInterface
+    interface Audience {
+        boolean includes(Player player, Quests quests);
+    }
 
     /**
      * A quest that waits for the character at one level: until it is completed the letter comes with the level, and while it is started a mark
@@ -274,11 +273,11 @@ record LevelHint(
                 .orElse(0);
     }
 
-    private static BiPredicate<Player, Quests> everybody() {
+    private static Audience everybody() {
         return (_, _) -> true;
     }
 
-    private static BiPredicate<Player, Quests> stillWithout(Class<?> quest) {
+    private static Audience stillWithout(Class<?> quest) {
         return (player, quests) -> !quests.of(player, quest).isCompleted();
     }
 

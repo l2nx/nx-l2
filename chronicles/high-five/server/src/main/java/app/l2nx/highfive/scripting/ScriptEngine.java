@@ -80,7 +80,7 @@ public class ScriptEngine implements IXmlReader {
     }
 
     /**
-     * @param name a script name ({@code quests.QuestMasterHandler})
+     * @param name a script name ({@code handlers.MasterHandler})
      */
     public void executeScript(String name) throws Exception {
         final Class<?> scriptClass;

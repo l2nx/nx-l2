@@ -161,8 +161,8 @@ Nobody is brought into a reflection that has closed.
   while that API still calls the old method inside. There is no layer of its own for scripts.
   - The services so far, each in the module that will own the rule: `Items` (give, take, exchange, collect the trophies of a hunt),
     `Spawns`, `Movements`, `NpcAi` (attack, cast when free, pause), `Casting` (at once), `Death`, `Speech`, `Quests`, `Reflections`,
-    `Events`, `Parties`, `GrandBosses`, and in the module `script` itself `Timers`, `Messages` and `Scenes`. A service gets a method
-    with the first script that needs it. `Items` makes the fraction of the rate of quest items a chance of one more: cut off, a rate below 1
+    `Events`, `Parties`, `GrandBosses`, and in the module `script` itself `Timers`, `Messages`, `Scenes` and
+    `SwingWatch` (the swings at one player, while a script waits for them). A service gets a method with the first script that needs it. `Items` makes the fraction of the rate of quest items a chance of one more: cut off, a rate below 1
     left none of a single trophy, and hardly a quest with a hunt could be finished. In the audit log an item change of a script is still a change of the type `QUEST`, as before;
     it names the script once `item` owns the change.
   - An ArchUnit rule over the classes that implement `Script` covers every type that holds game state (world objects,
@@ -240,7 +240,8 @@ Nobody is brought into a reflection that has closed.
   `WorldFact`: a `DomainEvent` of a slice that scripts live by. One method serves all of them, so a new fact adds nothing to the
   registration. It runs in the pass the fact happens in, for one script after another in the order of D12, and one that fails does not stop
   the others. Whoever moves hundreds of NPCs for a fact brings and sends them away in turns.
-  A fact may name the players it is about: `OlympiadMatchFought` tells of each match once, with who has won, lost and tied.
+  A fact may name the players it is about: `OlympiadMatchFought` tells of each match once, with who has won, lost and tied. It may also
+  be about one player alone, as a click in the tutorial window (`TutorialLinkFollowed`) is.
 
 ## 4. Before and after
 

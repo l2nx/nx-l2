@@ -18,6 +18,7 @@ import app.l2nx.highfive.boot.integration.recording.RelationScenes;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.ConfigReload;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessRight;
@@ -25,9 +26,11 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SpawnData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
@@ -39,6 +42,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.event.EventStarts;
 import app.l2nx.highfive.handler.ActionClickHandler;
@@ -62,6 +66,7 @@ import app.l2nx.highfive.network.UnconnectedClients;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -74,6 +79,8 @@ import app.l2nx.highfive.script.model.ScriptValueName;
 import app.l2nx.highfive.script.model.ScriptValues;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shop.BuyListData;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.io.IOException;
 import java.lang.classfile.ClassFile;
@@ -84,6 +91,7 @@ import java.lang.classfile.instruction.ConstantInstruction;
 import java.lang.classfile.instruction.InvokeInstruction;
 import java.lang.constant.ClassDesc;
 import java.lang.reflect.AccessFlag;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -91,9 +99,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -481,6 +491,240 @@ abstract class ScriptScenes extends HighFiveServerTest {
         }
     }
 
+    /** The way of a Human Mystic in the School of Wizardry, where the helper and the master stand side by side and the Gremlins around them. */
+    @Nested
+    @Order(3)
+    class FirstStepsOfANewcomer {
+        private static final Location IN_THE_SCHOOL = new Location(-90_700, 248_200, -3_560);
+        private static final Location BESIDE_THE_HELPER = new Location(-90_980, 248_060, -3_560);
+        private static final int HELPER = 30_019;
+        private static final int GALLINT = 30_017;
+        private static final int GREMLIN = 18_342;
+        private static final int BLUE_GEMSTONE = 6_353;
+        private static final int RECOMMENDATION = 1_068;
+        private static final int SPIRITSHOT = 5_790;
+        private static final int WIND_STRIKE = 1_177;
+        private static final Duration HALF_A_MINUTE = Duration.ofSeconds(30);
+
+        private static final String MOUSE = "01000000";
+        private static final String SIT_OR_STAND = "56 00000000 00000000 00";
+        private static final String MOVED = "01000000";
+        private static final String VIEW_TURNED = "02000000";
+        private static final String VIEW_SET_BACK = "08000000";
+
+        private static final Pattern MARK = Pattern.compile(" novice gets a7([0-9a-f]{2})000000");
+        private static final Pattern VOICE = Pattern.compile(
+                " novice gets 9e[0-9a-f]{8}" + hex("tutorial_voice_") + "((?:[3-6][0-9a-f]00){3,4})0000");
+
+        @Test
+        void newcomer_shouldComeFromTheFirstPageToThePayment_hearingEverythingOnce() {
+            final List<String> told = onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                enter(fight);
+                lookAround(fight);
+                beSentToTheGremlins(fight);
+                beWounded(fight);
+                slayTheGremlin(fight);
+                rest(fight);
+                pickTheGemstoneUp(fight);
+                beRecommended(fight);
+                comeBack(fight);
+                bePaid(fight);
+
+                fight.act(() -> assertThat(QuestLog.namesOf(novice(fight))).isEmpty());
+            }));
+
+            assertThat(all(MARK, told)).map(mark -> Integer.parseInt(mark, 16)).containsExactly(10, 3, 5, 12);
+            assertThat(all(VOICE, told))
+                    .map(voice -> voice.replaceAll("(..)00", "$1"))
+                    .map(voice -> new String(HexFormat.of().parseHex(voice), StandardCharsets.US_ASCII))
+                    .containsExactly(
+                            "001b", "003", "004", "005", "007", "009b", "017", "011", "018", "013", "027", "010b",
+                            "027");
+        }
+
+        private static void enter(RecordedFight fight) {
+            fight.act(() -> {
+                final Player novice = fight.player("novice", PlayerClass.MAGE, 1, 0);
+                Skills.add(novice, SkillSource.LEARNED, SkillData.getInstance().getSkill(WIND_STRIKE, 1));
+                stand(novice, IN_THE_SCHOOL);
+                fight.name("helper", World.getNpc(HELPER));
+                fight.name("gallint", World.getNpc(GALLINT));
+            });
+            fight.record();
+            fight.act(() -> novice(fight).onPlayerEnter());
+            fight.play(Duration.ofSeconds(6));
+            fight.require(
+                    "the first page",
+                    () -> fight.read("novice", "you are taking your first step to becoming a Human Mystic"));
+        }
+
+        /** What the client reports of itself: it has moved, its view was turned and set back. */
+        private static void lookAround(RecordedFight fight) {
+            fight.send("novice", "85" + text("tutorial_close_2"));
+            fight.require("the lesson of moving", () -> fight.read("novice", "[Movement ]"));
+
+            fight.send("novice", "0f" + place(BESIDE_THE_HELPER) + place(IN_THE_SCHOOL) + MOUSE);
+            report(fight, MOVED);
+            fight.require("the lesson of looking around", () -> fight.read("novice", "[Changing Point-Of-View]"));
+            report(fight, VIEW_TURNED);
+            fight.require("the lesson of looking ahead", () -> fight.read("novice", "[Initializing Point-Of-View]"));
+            report(fight, VIEW_SET_BACK);
+            fight.require("the way to the helper", () -> fight.read("novice", "[Conversation with a Newbie Helper]"));
+            fight.playUntil(() -> !novice(fight).isMoving());
+            fight.require("the newcomer is there", () -> novice(fight).isInsideRadius2D(BESIDE_THE_HELPER, 20));
+        }
+
+        private static void beSentToTheGremlins(RecordedFight fight) {
+            clickAt(fight, "helper", "Are you ready for a mission?");
+            fight.play(HALF_A_MINUTE);
+        }
+
+        private static void beWounded(RecordedFight fight) {
+            fight.act(() -> {
+                final Player novice = novice(fight);
+                final Monster gremlin = World.getNpcs(GREMLIN).stream()
+                        .map(Monster.class::cast)
+                        .min(Comparator.comparingDouble(novice::calculateDistance3D))
+                        .orElseThrow();
+                // So little that the next blow brings the lesson.
+                Health.setHp(novice, novice.getMaxHp() * 0.3);
+                novice.setTarget(gremlin);
+                gremlin.addDamageHate(novice, 0, 100);
+                gremlin.getAI().setIntentionAttack(novice);
+            });
+            fight.playUntil(() -> fight.read("novice", "tutorial_voice_017"));
+        }
+
+        /** Until it lands: a blow of the Gremlin may break the cast off. */
+        private static void slayTheGremlin(RecordedFight fight) {
+            final Creature[] gremlin = new Creature[1];
+            fight.act(() -> gremlin[0] = (Creature) novice(fight).getTarget());
+            final boolean[] slain = new boolean[1];
+            for (int cast = 0; (cast < 10) && !slain[0]; cast++) {
+                fight.act(() -> Health.fillHpMp(novice(fight)));
+                fight.send("novice", "39 %08x 00000000 00".formatted(Integer.reverseBytes(WIND_STRIKE)));
+                fight.play(Duration.ofSeconds(6));
+                fight.act(() -> slain[0] = gremlin[0].isDead());
+            }
+            fight.require("it is slain", () -> slain[0]);
+        }
+
+        private static void rest(RecordedFight fight) {
+            fight.send("novice", SIT_OR_STAND);
+            fight.play(Duration.ofSeconds(3));
+            fight.require("the advice to rest", () -> fight.read("novice", "Recovering HP & MP"));
+            fight.send("novice", SIT_OR_STAND);
+            fight.play(Duration.ofSeconds(3));
+        }
+
+        private static void pickTheGemstoneUp(RecordedFight fight) {
+            press(fight, 3);
+            fight.require("the lesson of picking up", () -> fight.read("novice", "[Picking Up Items]"));
+            final int[] gemstone = new int[1];
+            fight.act(() -> gemstone[0] = World.getVisibleObjects().stream()
+                    .filter(GroundItem.class::isInstance)
+                    .filter(item -> item.getId() == BLUE_GEMSTONE)
+                    .findFirst()
+                    .orElseThrow()
+                    .getObjectId());
+            fight.send("novice", "1f %08x".formatted(Integer.reverseBytes(gemstone[0])) + place(0, 0, 0) + "00");
+            fight.playUntil(() -> count(fight, BLUE_GEMSTONE) == 1);
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private static void beRecommended(RecordedFight fight) {
+            clickAt(fight, "helper", "You got a blue gem!");
+            fight.require("the recommendation", () -> count(fight, RECOMMENDATION) == 1);
+            fight.require("for the gemstone", () -> count(fight, BLUE_GEMSTONE) == 0);
+            fight.require("with shots", () -> count(fight, SPIRITSHOT) == 100);
+            fight.play(HALF_A_MINUTE);
+        }
+
+        /** Only what is stored goes with the character. */
+        private static void comeBack(RecordedFight fight) {
+            fight.act(() -> {
+                fight.reenter("novice", left -> {
+                    final ScriptValues stored = ScriptValues.KEY.get(left);
+                    final Supplier<Player> load = StatScenario.saved(left);
+                    return () -> {
+                        final Player loaded = load.get();
+                        ScriptValues.KEY.attach(loaded, stored);
+                        return loaded;
+                    };
+                });
+                stand(novice(fight), IN_THE_SCHOOL);
+                novice(fight).onPlayerEnter();
+            });
+            fight.play(Duration.ofSeconds(1));
+            press(fight, 12);
+            fight.require("the lesson of the map", () -> fight.read("novice", "[View Map]"));
+        }
+
+        private static void bePaid(RecordedFight fight) {
+            clickAt(fight, "gallint", "Have you brought a letter of Recommendation");
+            final long[] before = new long[1];
+            fight.act(() -> before[0] = novice(fight).getStat().getSp());
+            fight.send("novice", "23" + text("Script Q00255_Tutorial 31"));
+            fight.play(Duration.ofSeconds(1));
+            fight.require("the thanks", () -> fight.read("novice", "You have learned the basic operations"));
+            fight.require("for the recommendation", () -> count(fight, RECOMMENDATION) == 0);
+            fight.require("more shots", () -> count(fight, SPIRITSHOT) == 300);
+            fight.require("and SP", () -> novice(fight).getStat().getSp() > before[0]);
+            // He reminds of nothing, a minute later either.
+            fight.play(Duration.ofSeconds(61));
+        }
+
+        /** The first click chooses the NPC, the second one goes there and talks. */
+        private static void clickAt(RecordedFight fight, String npc, String answer) {
+            for (int i = 0; i < 2; i++) {
+                fight.send("novice", "1f <" + npc + ">" + place(0, 0, 0) + "00");
+                fight.play(Duration.ofSeconds(1));
+            }
+            fight.playUntil(() -> fight.read("novice", answer));
+        }
+
+        private static void report(RecordedFight fight, String event) {
+            fight.send("novice", "88" + event);
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private static void press(RecordedFight fight, int mark) {
+            fight.send("novice", "87 %08x".formatted(Integer.reverseBytes(mark)));
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private static Player novice(RecordedFight fight) {
+            return fight.creature("novice");
+        }
+
+        private static long count(RecordedFight fight, int item) {
+            return novice(fight).getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static String place(Location at) {
+            return place(at.getX(), at.getY(), at.getZ());
+        }
+
+        private static String place(int x, int y, int z) {
+            return "%08x%08x%08x".formatted(Integer.reverseBytes(x), Integer.reverseBytes(y), Integer.reverseBytes(z));
+        }
+
+        private static String text(String words) {
+            return hex(words) + "0000";
+        }
+
+        private static String hex(String words) {
+            return HexFormat.of().formatHex(words.getBytes(StandardCharsets.UTF_16LE));
+        }
+
+        private static List<String> all(Pattern packet, List<String> lines) {
+            return lines.stream()
+                    .flatMap(line -> packet.matcher(line).results())
+                    .map(found -> found.group(1))
+                    .toList();
+        }
+    }
+
     /** A castle has changed hands, and the server went down before every former owner had lost its circlet. */
     @Nested
     @Order(3)
@@ -647,7 +891,6 @@ abstract class ScriptScenes extends HighFiveServerTest {
             onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
                     final Player novice = fight.player("novice", PlayerClass.FIGHTER, 2, 0);
-                    ScriptManager.getInstance().getScript("Q00255_Tutorial").newQuestState(novice);
                     stand(novice, World.getNpc(GUIDE_OF_TALKING_ISLAND).getLocation());
                 });
                 fight.record();

@@ -634,7 +634,7 @@ public final class Q00255_Tutorial implements Script {
         final List<LevelHint> hints =
                 LevelHint.ALL.stream().filter(hint -> hint.number() == number).toList();
         for (LevelHint hint : hints) {
-            if (hint.audience().test(player, quests)) {
+            if (hint.audience().includes(player, quests)) {
                 give(player, hint);
             }
         }
@@ -660,7 +660,7 @@ public final class Q00255_Tutorial implements Script {
         final Player player = talk.player();
         final int step = stepOf(player);
         if (step <= SENT_TO_THE_GREMLINS) {
-            if (village.helps().test(player)) {
+            if (village.helps().include(player)) {
                 sendToTheGremlins(talk, village);
             } else {
                 talk.open(Village.NONE_OF_OURS);

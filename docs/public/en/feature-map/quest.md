@@ -122,7 +122,7 @@ Notes: Mobius Main (SamuraiCrow) has the same packet set; no HF/IL equivalent ex
 
 ID: `quest.tutorial` · Shared: **partial**
 
-New-character tutorial: tutorial quest (255) drives HTML dialog windows, client-event hooks (sit, attack, pick-up, level) and question marks; a bypass `TutorialClose` closes it. High Five splits it into per-race tutorial quests (201-209) after Q255; Interlude has Q255 plus `Q999_T0Tutorial`; Essence keeps only the packet/bypass layer and a client-side hint id packet (no Q255 script).
+New-character tutorial: tutorial quest (255) drives HTML dialog windows, client-event hooks (sit, attack, pick-up, level) and question marks; in the Mobius builds a bypass `TutorialClose` closes it. In nx-l2 it is a script that hears of clicks and client events as facts, and no quest of the log. High Five splits it into per-race tutorial quests (201-209) after Q255; Interlude has Q255 plus `Q999_T0Tutorial`; Essence keeps only the packet/bypass layer and a client-side hint id packet (no Q255 script).
 Sub-features: tutorial quest · client events · question mark · link / pass-command handlers · close.
 
 | Chronicle | Present | Builds (evidence)            | Difference                                               |
@@ -133,7 +133,7 @@ Sub-features: tutorial quest · client events · question mark · link / pass-co
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Q00255_Tutorial/Q00255_Tutorial.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/TutorialClose.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Q00255_Tutorial/Q00255_Tutorial.java`
 - `mobius-il:dist/game/data/scripts/quests/Q00255_Tutorial`, `mobius-il:dist/game/data/scripts/quests/Q00999_T0Tutorial/Q00999_T0Tutorial.java`, `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/{ExCaptureOrc.java,ExShowSlideshowKamael.java}`
 - `mobius-ess:dist/game/data/scripts/handlers/bypass/npc/TutorialClose.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExSearchOrc.java`
 
@@ -145,6 +145,6 @@ Packets
 | High Five | `REQUEST_TUTORIAL_LINK_HTML` `85`, `REQUEST_TUTORIAL_PASS_CMD_TO_SERVER` `86`, `REQUEST_TUTORIAL_QUESTION_MARK` `87`, `REQUEST_TUTORIAL_CLIENT_EVENT` `88`, `REQUEST_EX_SET_TUTORIAL` `D0:1D` | `TUTORIAL_SHOW_HTML` `A6`, `TUTORIAL_SHOW_QUESTION_MARK` `A7`, `TUTORIAL_ENABLE_CLIENT_EVENT` `A8`, `TUTORIAL_CLOSE_HTML` `A9`, `EX_TUTORIAL_LIST` `FE:6B`, `EX_SEARCH_ORC` `FE:45`                                |
 | Essence   | `REQUEST_TUTORIAL_LINK_HTML` `85`, `REQUEST_TUTORIAL_PASS_CMD_TO_SERVER` `86`, `REQUEST_TUTORIAL_QUESTION_MARK` `87`, `REQUEST_TUTORIAL_CLIENT_EVENT` `88`                                    | `TUTORIAL_SHOW_HTML` `A6`, `TUTORIAL_SHOW_QUESTION_MARK` `A7`, `TUTORIAL_ENABLE_CLIENT_EVENT` `A8`, `TUTORIAL_CLOSE_HTML` `A9`, `EX_TUTORIAL_LIST` `FE:6C`, `EX_TUTORIAL_SHOW_ID` `FE:01E6`, `EX_ORC_MOVE` `FE:46` |
 
-Notes: Q255 listens to `OnPlayerSit`, `OnCreatureAttacked`, `OnPlayerItemPickup`, `OnPlayerLevelChanged` events on the listener bus.
+Notes: in the Mobius builds Q255 listens to `OnPlayerSit`, `OnCreatureAttacked`, `OnPlayerItemPickup`, `OnPlayerLevelChanged` events on the listener bus. In nx-l2 the script hears the facts `TutorialLinkFollowed`, `TutorialEventReported`, `PlayerSatDown` and `ItemPickedUp`, a change of the level through `PlayerHooks` and the swings at a newcomer through `SwingWatch`.
 
 Known fixes: `mobius@318e0f6685` (2025-04-15, crash-npe) — Fixed tutorial packet event NPE. Contributed by sant11h.; `l2j-server-dp@1d538d4b03` (2017-05-07, missing-check) — Allow AlternateClassMaster to work without AllowClassMasters

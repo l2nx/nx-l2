@@ -38,7 +38,7 @@ import lombok.Builder;
 
 /**
  * Finds the compiled scripts under a root package: top-level classes with {@code public static void main(String[])}
- * or implementing {@link Script}. Names are relative to the package ({@code quests.QuestMasterHandler}).
+ * or implementing {@link Script}. Names are relative to the package ({@code handlers.MasterHandler}).
  */
 public class ScriptCatalog {
     private final String rootPackage;

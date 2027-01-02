@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import java.util.List;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
@@ -53,7 +52,7 @@ import org.jspecify.annotations.Nullable;
 record Village(
         int helper,
         Location place,
-        Predicate<Player> helps,
+        Newcomers helps,
         PageByKind sent,
         PageByKind sentAgain,
         PageByKind recommended,
@@ -243,6 +242,11 @@ record Village(
             .build();
 
     static final List<Village> ALL = List.of(HUMAN_FIGHTERS, HUMAN_MAGES, ELVES, DARK_ELVES, ORCS, DWARVES, KAMAEL);
+
+    @FunctionalInterface
+    interface Newcomers {
+        boolean include(Player player);
+    }
 
     /** One page for a fighter and one for a mage. */
     @Builder(toBuilder = true)

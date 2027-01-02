@@ -52,7 +52,7 @@ In the commands `Q00010_.*` stands for the name of your quest.
    become named constants.
 4. **Write the new class** over the old file, same name, same package. What replaces what: [Old and new](#old-and-new).
 
-   Remove it from `QuestMasterHandler`, and its `main`. It leaves the frozen list of old scripts (`archunit-store`); a new script never
+   Remove its `main`. It leaves the frozen list of old scripts (`archunit-store`); a new script never
    joins it.
 
    The file keeps its header. A new file for what several scripts share takes the license and the copyright line of those scripts, GPLv3
@@ -235,11 +235,14 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a loop over `World.getPlayers()` that asks each for `isInCombat()` | `fighters.visitPlayers(player -> ..)`: those in a fight, each as a piece of `MassWork` |
 | a listener for `ON_NPC_MANOR_BYPASS` | `on.npc(..).manorMenu(request -> ..)` |
 | `$input` in a link, the rest of the event split at spaces | `click.input()`: what the player typed, never a part of the link |
-| a link on a page of no NPC: the community board, a tutorial window | `on.link("event", click -> ..)`; on a page of an NPC it is refused |
+| a link on a page of no NPC, as one of the community board | `on.link("event", click -> ..)`; on a page of an NPC it is refused |
+| `TL:`, `TC:` and `CE:` in `onEvent`: a link of the tutorial window, and what the client reports for it | `on.happened(TutorialLinkFollowed.class, click -> ..)`: `click.link()` as the page writes it; `on.happened(TutorialEventReported.class, report -> ..)`: the client names the number, asked for or not |
 | a folder of hundreds of pages that link to one another, `htmltext = event` for any name | `on.npc(..).allPages()`: each page of the folder opens by a link of its name |
 | a page sent to another player than the one who has clicked | `click.openFor(other, page, values)`: as one of no NPC, so its links are registered by `on.link(..)` |
 | tags written into a page by `replace` | `click.open(page, values, markup)`: values are shown as text, markup as it is; `click.openOnBoard(..)` for the board |
-| a listener for the login, the level, the class, a question mark or a received item of any player | `on.players().entered(..)`, `.levelChanged(..)`, `.classTransferred(..)`, `.markPressed(number, ..)`, `.itemReceived(..)` |
+| a listener for the login, the level, the class, a question mark or a received item of any player | `on.players().entered(..)`, `.levelChanged((player, level) -> ..)`, `.classTransferred(..)`, `.markPressed(number, ..)`, `.itemReceived(..)` |
+| `OnPlayerSit`, `OnPlayerItemPickup` | `on.happened(PlayerSatDown.class, ..)`, `on.happened(ItemPickedUp.class, pickup -> ..)`, for every player: compare `itemId()` |
+| a listener for `ON_CREATURE_ATTACKED` on one player | `swings.begin(this, player, code)` of `SwingWatch`, only while the script waits for it; `swings.end(this, player)` |
 | a list of the NPCs of a room and a count of the dead | `Pack`: `add(npcs)`, `fell(npc)` is `true` for the last one, `standing()` are the handles of those who still stand |
 | `addTrap`, `addTrapActionId` | `spawns.layTrap(npcId, place, reflection)`, `on.npc(..).disarmed(..)`; a group of a template cannot bring a trap |
 | a search for `GroundItem` around the NPC, `deleteMe()` on it | `drops.nearest(npc, radius, item)`, `drops.takeAway(item)` |
