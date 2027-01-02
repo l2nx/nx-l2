@@ -19,254 +19,219 @@
  */
 package app.l2nx.highfive.scripts.custom.events.Rabbits;
 
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ServerLineShown;
-import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.transform.Transformations;
-import app.l2nx.highfive.mechanics.script.Event;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.event.EventStarts;
+import app.l2nx.highfive.event.StartableEvent;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.partition.InTurns;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shape.Shapes;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Rabbits event.<br>
- * Chests are hidden at Fantasy Isle and players must use the Rabbit transformation's skills to find and open them.
+ * Chests are hidden on Fantasy Isle for ten minutes. Whoever has been turned into a rabbit can find and open them.
  * @author Gnacik, Zoey76
  */
-@Slf4j
-public class Rabbits extends Event {
-    // NPCs
-    private static final int NPC_MANAGER = 900101;
+@RequiredArgsConstructor
+public final class Rabbits implements Script, StartableEvent {
+    private static final int SNOWDEN = 900101;
     private static final int CHEST = 900102;
+    private static final int CHESTS = 76;
+    private static final Duration TIME = Duration.ofMinutes(10);
 
-    // Skills
-    private static final SkillHolder RABBIT_MAGIC_EYE = new SkillHolder(629, 1);
-    private static final SkillHolder RABBIT_TORNADO = new SkillHolder(630, 1);
-    private static final SkillHolder RABBIT_TRANSFORMATION = new SkillHolder(2428, 1);
+    private static final Location PLACE_OF_SNOWDEN = new Location(-59227, -56939, -2039, 64106);
+    private static final int WEST = -60653;
+    private static final int EAST = -58772;
+    private static final int ROW_OF_CHESTS = -55830;
+    private static final int GROUND = -2030;
+
+    private static final int MAGIC_EYE = 629;
+    private static final int TORNADO = 630;
+    private static final SkillHolder TO_A_RABBIT = new SkillHolder(2428, 1);
     private static final SkillHolder RAID_CURSE = new SkillHolder(4515, 1);
+    private static final int SHAPE_OF_A_RABBIT = 105;
 
-    // Misc
-    private static final int EVENT_TIME = 10;
-    private static final int TOTAL_CHEST_COUNT = 75;
-    private static final int TRANSFORMATION_ID = 105;
-    private final Set<Npc> npcs = new LinkedHashSet<>(TOTAL_CHEST_COUNT + 1);
-    private final InTurns turns = new InTurns();
-    private final List<Player> players = new ArrayList<>();
-    private boolean active = false;
-
-    /**
-     * Drop data:<br>
-     * Higher the chance harder the item.<br>
-     * ItemId, chance in percent, min amount, max amount
-     */
+    // Item, the roll of 100 that has to be passed for it, least and most of it; nothing for a roll of 0.
     // @formatter:off
-    private static final int[][] DROPLIST = {
+    private static final int[][] LOOT = {
         {1540, 80, 10, 15}, // Quick Healing Potion
         {1538, 60, 5, 10}, // Blessed Scroll of Escape
-        {3936, 40, 5, 10}, // Blessed Scroll of Ressurection
-        {6387, 25, 5, 10}, // Blessed Scroll of Ressurection Pets
+        {3936, 40, 5, 10}, // Blessed Scroll of Resurrection
+        {6387, 25, 5, 10}, // Blessed Scroll of Resurrection for Pets
         {22025, 15, 5, 10}, // Powerful Healing Potion
         {6622, 10, 1, 1}, // Giant's Codex
-        {20034, 5, 1, 1}, // Revita Pop
-        {20004, 1, 1, 1}, // Energy Ginseng
+        {20034, 5, 1, 1}, // Revita-Pop
         {20004, 0, 1, 1} // Energy Ginseng
     };
     // @formatter:on
 
-    private Rabbits() {
-        addFirstTalkId(NPC_MANAGER, CHEST);
-        addTalkId(NPC_MANAGER);
-        addStartNpc(NPC_MANAGER);
-        addSkillSeeId(CHEST);
-        addAttackId(CHEST);
+    private final Casting casting;
+    private final Drops drops;
+    private final EventStarts starts;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Scenes scenes;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final Life world = Lives.begin();
+    private final ScriptState<Search> searches = ScriptState.of(Search.class, this::noSearch);
+
+    /** All by their handles. */
+    @RequiredArgsConstructor
+    private static final class Search {
+        private final TimerScope course;
+        private final List<Integer> npcs = new ArrayList<>();
+        private final Set<Integer> rabbits = new LinkedHashSet<>();
     }
 
     @Override
-    public void onActivate() {
-        loadSchedules("data/scripts/custom/events/Rabbits/config.xml");
+    public void register(ScriptRegistration on) {
+        if (!starts.define(on, this)) {
+            return;
+        }
+        on.npc(SNOWDEN).firstTalk("900101.htm").pages("900101-1.htm").link("transform", this::turnIntoARabbit);
+        on.npc(CHEST).firstTalk("900102.htm").skillSeen(this::skillSeen).attack(this::struck);
+    }
+
+    private Search noSearch() {
+        return new Search(timers.with(world));
+    }
+
+    private Search search() {
+        return searches.of(world);
     }
 
     @Override
-    public void onTimerEvent(String event, StatSet params, Npc npc, Player player) {
-        if (event.startsWith(SCHEDULE_TIMER)) {
-            eventStart(null);
-            scheduleStart(event, params);
-        }
+    public boolean isRunning() {
+        return search().course.isRunning();
     }
 
     @Override
-    public boolean eventStart(Player eventMaker) {
-        // Don't start event if it is active.
-        if (active) {
-            refuse(eventMaker, "Event " + getName() + " is already started!");
-            return false;
+    public void begin() {
+        final Search search = search();
+        search.npcs.add(spawns.spawn(SNOWDEN, PLACE_OF_SNOWDEN).getObjectId());
+        for (int i = 0; i < CHESTS; i++) {
+            search.course.inTurn(() -> search.npcs.add(hideAChest().getObjectId()));
         }
-
-        // Check starting conditions
-        if (!GameSettings.DATAPACK.get().custom().npcs()) {
-            log.info("{}: Event can't be started, because custom NPCs are disabled!", getName());
-            refuse(eventMaker, "Event " + getName() + " can't be started because custom NPCs are disabled!");
-            return false;
-        }
-
-        // Set Event active
-        active = true;
-
-        // Spawn Manager
-        recordSpawn(npcs, NPC_MANAGER, -59227, -56939, -2039, 64106, false, 0);
-
-        // Spawn Chests
-        turns.bring(
-                Collections.nCopies(TOTAL_CHEST_COUNT + 1, CHEST),
-                chest -> recordSpawn(
-                        npcs,
-                        chest,
-                        getRandom(-60653, -58772),
-                        getRandom(-55830, -58146),
-                        -2030,
-                        0,
-                        false,
-                        EVENT_TIME * 60000));
-
-        // Announce event start
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.RABBITS_CHESTS)
-                .number(EVENT_TIME)
+        speech.announce(ServerLineShown.announcing(ScriptText.RABBITS_CHESTS)
+                .number((int) TIME.toMinutes())
                 .build());
-
-        // Schedule event end
-        startQuestTimer("END_RABBITS_EVENT", EVENT_TIME * 60000, null, eventMaker);
-        return true;
+        search.course.after(TIME, this::timeIsUp);
     }
 
-    @Override
-    public boolean eventStop() {
-        // Don't stop inactive event.
-        if (!active) {
-            return false;
+    private Npc hideAChest() {
+        final int x = ClockBridge.random().nextInt(WEST, EAST + 1);
+        final Npc chest = spawns.spawn(CHEST, new Location(x, ROW_OF_CHESTS, GROUND));
+        movements.immobilize(chest);
+        ai.pause(chest);
+        scenes.hide(chest);
+        return chest;
+    }
+
+    private void turnIntoARabbit(Click click) {
+        final Player player = click.player();
+        if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
+            casting.endTransformation(player);
         }
-
-        // Set inactive
-        active = false;
-
-        // Cancel timer
-        cancelQuestTimers("END_RABBITS_EVENT");
-
-        // Despawn NPCs
-        turns.sendAway(npcs, Npc::deleteMe);
-        npcs.clear();
-
-        for (Player player : players) {
-            if (Shapes.idOf(player) == TRANSFORMATION_ID) {
-                Transformations.end(player);
-            }
-        }
-
-        players.clear();
-
-        // Announce event end
-        announce(ScriptText.EVENT_OVER, ScriptText.NAME_OF_RABBITS);
-        return true;
+        casting.strike(click.npc(), player, TO_A_RABBIT);
+        search().rabbits.add(player.getObjectId());
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "900101-1.htm": {
-                htmltext = "900101-1.htm";
-                break;
+    private void skillSeen(SkillSeen seen) {
+        final Npc chest = seen.npc();
+        final int skill = seen.skill().getId();
+        if (chest.isInvisible()) {
+            if ((skill == MAGIC_EYE)
+                    && chest.isInsideRadius2D(seen.caster(), seen.skill().getAffectRange())) {
+                scenes.show(chest);
             }
-            case "transform": {
-                if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
-                    Transformations.end(player);
-                }
-
-                RABBIT_TRANSFORMATION.getSkill().applyEffects(npc, player);
-                players.add(player);
-                break;
-            }
-            case "END_RABBITS_EVENT": {
-                announce(ScriptText.EVENT_TIME_UP, ScriptText.NAME_OF_RABBITS);
-                eventStop();
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".htm";
-    }
-
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (skill.getId() == RABBIT_TORNADO.getSkillId()) {
-            if (!npc.isInvisible() && targets.contains(npc)) {
-                dropItem(npc, caster, DROPLIST);
-                npc.deleteMe();
-                npcs.remove(npc);
-
-                if (npcs.isEmpty()) {
-                    World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.RABBITS_NO_CHESTS));
-                    eventStop();
-                }
-            }
-        } else if ((skill.getId() == RABBIT_MAGIC_EYE.getSkillId())
-                && npc.isInvisible()
-                && npc.isInsideRadius2D(caster, skill.getAffectRange())) {
-            npc.setInvisible(false);
+        } else if ((skill == TORNADO) && seen.targets().contains(chest)) {
+            drop(chest, seen.caster());
+            spawns.despawn(chest);
         }
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        if (active && ((skill == null) || (skill.getId() != RABBIT_TORNADO.getSkillId()))) {
-            RAID_CURSE.getSkill().applyEffects(npc, attacker);
+    private void struck(Attack attack) {
+        final boolean byTheTornado = (attack.skill() != null) && (attack.skill().getId() == TORNADO);
+        if (isRunning() && !byTheTornado) {
+            casting.strike(attack.npc(), attack.player(), RAID_CURSE);
         }
     }
 
-    private void dropItem(Npc npc, Player player, int[][] droplist) {
-        final int chance = getRandom(100);
-        for (int[] drop : droplist) {
-            if (chance > drop[1]) {
-                npc.dropItem(player, drop[0], getRandom(drop[2], drop[3]));
+    private void drop(Npc chest, Player finder) {
+        final RandomGenerator random = ClockBridge.random();
+        final int roll = random.nextInt(100);
+        for (int[] drop : LOOT) {
+            if (roll > drop[1]) {
+                drops.drop(chest, finder, drop[0], random.nextInt(drop[2], drop[3] + 1));
                 return;
             }
         }
     }
 
-    private void recordSpawn(
-            Set<Npc> npcs, int npcId, int x, int y, int z, int heading, boolean randomOffSet, long despawnDelay) {
-        final Npc npc = addSpawn(npcId, x, y, z, heading, randomOffSet, despawnDelay);
-        if (npc.getId() == CHEST) {
-            npc.setImmobilized(true);
-            npc.disableCoreAI(true);
-            npc.setInvisible(true);
-        }
-
-        npcs.add(npc);
+    private void timeIsUp() {
+        announce(ScriptText.EVENT_TIME_UP);
+        cancel();
     }
 
     @Override
-    public boolean eventBypass(Player player, String bypass) {
-        return false;
+    public void cancel() {
+        final Search search = search();
+        search.course.cancelAll();
+        final TimerScope leaving = timers.with(world);
+        search.npcs.forEach(handle -> leaving.inTurn(() -> takeAway(handle)));
+        search.npcs.clear();
+        search.rabbits.forEach(handle -> leaving.inTurn(() -> turnBack(handle)));
+        search.rabbits.clear();
+        announce(ScriptText.EVENT_OVER);
     }
 
-    public static void main(String[] args) {
-        new Rabbits();
+    /** The handle may belong to somebody else once its NPC is gone. */
+    private void takeAway(int handle) {
+        if ((World.findObject(handle) instanceof Npc npc) && ((npc.getId() == SNOWDEN) || (npc.getId() == CHEST))) {
+            spawns.despawn(npc);
+        }
+    }
+
+    private void turnBack(int handle) {
+        final Player player = World.getPlayer(handle);
+        if ((player != null) && (Shapes.idOf(player) == SHAPE_OF_A_RABBIT)) {
+            casting.endTransformation(player);
+        }
+    }
+
+    private void announce(ScriptText line) {
+        speech.announce(ServerLineShown.announcing(line)
+                .text(ScriptText.NAME_OF_RABBITS)
+                .build());
     }
 }

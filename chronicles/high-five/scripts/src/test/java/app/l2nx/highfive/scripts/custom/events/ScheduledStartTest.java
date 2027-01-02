@@ -19,7 +19,6 @@ import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.schedule.RecurrenceSchedule;
-import app.l2nx.highfive.scripts.custom.events.Rabbits.Rabbits;
 import app.l2nx.highfive.scripts.custom.events.Race.Race;
 import app.l2nx.highfive.util.StatSet;
 import org.junit.jupiter.api.AfterEach;
@@ -44,7 +43,7 @@ class ScheduledStartTest {
 
     /** Nobody is there to be told, and an event that failed at it never came again. */
     @ParameterizedTest
-    @ValueSource(classes = {Rabbits.class, Race.class})
+    @ValueSource(classes = {Race.class})
     void onTimerEvent_shouldPlanTheNextStart_whenThisOneIsRefused(Class<? extends Event> type) {
         customNpcs.to("custom.npcs=false");
         final Event event = mock(type, CALLS_REAL_METHODS);
