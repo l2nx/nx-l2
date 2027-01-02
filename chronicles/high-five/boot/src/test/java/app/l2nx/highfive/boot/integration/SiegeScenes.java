@@ -67,7 +67,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.StoredSiegableHall;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -88,7 +87,6 @@ import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.quest.QuestProgress;
-import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.script.CharacterValue;
@@ -2407,7 +2405,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
         }
 
         private QuestProgress progress(RecordedFight fight, String name, String quest) {
-            return context.getBean(Quests.class).byName(fight.creature(name), quest);
+            return quests().byName(fight.creature(name), quest);
         }
 
         private boolean isOn(RecordedFight fight, String name, String quest) {
@@ -2668,10 +2666,10 @@ abstract class SiegeScenes extends HighFiveServerTest {
         }
 
         /** @param step 0 for a quest that is over */
-        private static void requireStep(RecordedFight fight, int step) {
+        private void requireStep(RecordedFight fight, int step) {
             fight.require("the lord is at step " + step, () -> {
-                final QuestState state = fight.<Player>creature("lord").getQuestState(QUEST);
-                return ((state != null) && state.isStarted() ? state.getCond() : 0) == step;
+                final QuestProgress quest = quests().byName(fight.creature("lord"), QUEST);
+                return step == 0 ? !quest.isStarted() : quest.isAtStep(step);
             });
         }
 

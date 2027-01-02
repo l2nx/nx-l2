@@ -47,10 +47,8 @@ import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBossData;
@@ -307,7 +305,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     stored.getStatSet(id).set("respawn_time", 0);
                     stored.setStatus(id, alive);
                     final Location place = new Location(116_033, 17_447, 10_107);
-                    Quest.addSpawn(id, place).doDie(Quest.addSpawn(ARCHANGEL, place));
+                    spawns().spawn(id, place).doDie(spawns().spawn(ARCHANGEL, place));
                 }
                 return ids;
             });
@@ -349,9 +347,8 @@ abstract class RaidScenes extends HighFiveServerTest {
                 InstanceManager.getInstance().addWorld(run);
                 run.addAllowed(whoLeft);
                 final Location place = new Location(116_033, 17_447, 10_107);
-                final Npc boss = Quest.addSpawn(
-                        bossId, place.getX(), place.getY(), place.getZ(), 0, false, 0, false, run.getInstanceId());
-                return boss.doDie(Quest.addSpawn(ARCHANGEL, place));
+                final Npc boss = spawns().spawn(bossId, place, run.getInstanceId());
+                return boss.doDie(spawns().spawn(ARCHANGEL, place));
             });
 
             await().atMost(Duration.ofSeconds(30))
@@ -419,9 +416,9 @@ abstract class RaidScenes extends HighFiveServerTest {
                 final Location place = new Location(116_033, 17_447, 10_107);
                 try (StatScenario scenario = new StatScenario("player", CombatScenes.StatCalculation.WARRIOR, 60, 0)) {
                     context.getBean(Scripts.class)
-                            .click("Baium", "WAKE_UP", scenario.owner, Quest.addSpawn(STONE_OF_BAIUM, place));
+                            .click("Baium", "WAKE_UP", scenario.owner, spawns().spawn(STONE_OF_BAIUM, place));
                 }
-                return GrandBossManager.getInstance().getBoss(BAIUM).doDie(Quest.addSpawn(ARCHANGEL, place));
+                return GrandBossManager.getInstance().getBoss(BAIUM).doDie(spawns().spawn(ARCHANGEL, place));
             });
 
             await().atMost(AT_ONCE)
@@ -463,7 +460,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     for (int time = 0; time < 2; time++) {
                         fight.act(() -> {
                             npcs(FURNACE).forEach(furnace -> furnace.setDisplayEffect(0));
-                            Quest.addSpawn(ANAIS, BETWEEN_THE_FURNACES, false, 0);
+                            spawns().spawn(ANAIS, BETWEEN_THE_FURNACES);
                         });
                         fight.play(Duration.ofSeconds(1));
                         for (int quarter = 0; quarter < 4; quarter++) {
@@ -810,7 +807,7 @@ abstract class RaidScenes extends HighFiveServerTest {
 
         private void enter(RecordedFight fight) {
             fight.act(() -> {
-                final Npc cube = Quest.addSpawn(CUBE, hero(fight));
+                final Npc cube = spawns().spawn(CUBE, hero(fight).getLocation());
                 context.getBean(Scripts.class).talk("Beleth", hero(fight), cube);
                 hero(fight).onTeleported();
                 cube.deleteMe();
@@ -1031,7 +1028,7 @@ abstract class RaidScenes extends HighFiveServerTest {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final Attackable[] boss = new Attackable[1];
                 fight.act(() -> {
-                    boss[0] = Quest.addSpawn(BLACKDAGGER_WING, PLACE).asAttackable();
+                    boss[0] = spawns().spawn(BLACKDAGGER_WING, PLACE).asAttackable();
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.setInvul(true);
                     hero.teleToLocation(PLACE, 0, 0);
@@ -1376,7 +1373,7 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.act(() -> fight.give(hero(fight), GAZKH, 1));
                     awaitTheFirst(fight);
                     fight.act(() -> {
-                        final Npc stranger = Quest.addSpawn(TYRANNOSAURUS, ON_THE_ISLAND, false, 0);
+                        final Npc stranger = spawns().spawn(TYRANNOSAURUS, ON_THE_ISLAND);
                         stranger.reduceCurrentHp(stranger.getMaxHp() + 1, hero(fight), null);
                     });
                     fight.play(Duration.ofMinutes(5));
@@ -1822,18 +1819,14 @@ abstract class RaidScenes extends HighFiveServerTest {
             }));
         }
 
-        private static Player onTheQuest(RecordedFight fight, String name, int x) {
+        private Player onTheQuest(RecordedFight fight, String name, int x) {
             final Player player = fight.player(name, PlayerClass.WARRIOR, x);
             final Clan clan = new Clan(player.getObjectId(), EntityIds.next(), "Knights");
             clan.setFortId(SHANTY_FORTRESS);
             clan.setLeader(new ClanMember(clan, player));
             player.setClan(clan);
-            quest().newQuestState(player).startQuest();
+            quests().byName(player, "Q00511_AwlUnderFoot").startUnasked();
             return player;
-        }
-
-        private static Quest quest() {
-            return ScriptManager.getInstance().getScript("Q00511_AwlUnderFoot");
         }
 
         private static Fort fortress() {

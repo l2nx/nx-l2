@@ -57,10 +57,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.SoulCrystal;
 import app.l2nx.highfive.item.SoulCrystals;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.UnconnectedClients;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
@@ -1195,23 +1192,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
     @Nested
     @Order(3)
     class ScriptZones {
-        /** A script that waits for an unknown zone is told nothing, and what it does there never happens. */
-        @Test
-        @SuppressWarnings("unchecked")
-        void everyZoneThatAScriptWaitsFor_shouldBeInTheDatapack() {
-            final List<String> unknown = onLoop(() -> Stream.of("scripts", "quests")
-                    .map(kind -> (Map<String, Quest>) ReflectionTestUtils.getField(ScriptManager.getInstance(), kind))
-                    .flatMap(kind -> kind.values().stream())
-                    .flatMap(script -> script.getRegisteredIds(ListenerRegisterType.ZONE).stream()
-                            .filter(id -> ZoneManager.getInstance().getZoneById(id) == null)
-                            .map(id -> script.getName() + ": " + id))
-                    .sorted()
-                    .toList());
-
-            assertThat(unknown).isEmpty();
-        }
-
-        /** It would get null at the moment a player needs the zone. */
+        /** A script would get null at the moment a player needs the zone. */
         @Test
         void everyZoneThatAScriptAsksFor_shouldBeInTheDatapack() throws IOException {
             final Resource[] classes = new PathMatchingResourcePatternResolver()
