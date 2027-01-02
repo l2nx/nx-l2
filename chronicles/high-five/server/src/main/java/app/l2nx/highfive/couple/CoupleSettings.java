@@ -14,7 +14,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * Two players become engaged by {@code .engage}, marry at the wedding priest in Goddard and part by {@code .divorce}.
+ * Two players become engaged by {@code .engage}, marry at Andromeda, the wedding priest, and part by {@code .divorce}. Andromeda stands nowhere at
+ * first: whoever runs the server places the NPC 50007 with a file in {@code data/spawns}, or nobody can marry.
  *
  * @param enabled whether they can
  * @param price of a wedding in Adena, for each of the two

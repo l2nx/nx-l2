@@ -703,7 +703,7 @@ Sells days of premium.
 
 Read at the start.
 
-Two players become engaged by `.engage`, marry at the wedding priest in Goddard and part by `.divorce`.
+Two players become engaged by `.engage`, marry at Andromeda, the wedding priest, and part by `.divorce`. Andromeda stands nowhere at first: whoever runs the server places the NPC 50007 with a file in `data/spawns`, or nobody can marry.
 
 | Setting               | Default     | Meaning                                                                              |
 | --------------------- | ----------- | ------------------------------------------------------------------------------------ |
