@@ -266,7 +266,7 @@ public class BabyPet extends Pet {
                 if ((isImprovedBaby && (hpPercent < 0.3)) || (!isImprovedBaby && (hpPercent < 0.15))) {
                     skill = majorHeal.getSkill();
                     if (!baby.isSkillDisabled(skill)
-                            && (ClockBridge.random().nextInt(100) <= 75)
+                            && (ClockBridge.random().nextInt(100) < 75)
                             && baby.hasMpFor(skill)) {
                         castSkill(skill);
                         return;
@@ -275,7 +275,7 @@ public class BabyPet extends Pet {
                         && ((isImprovedBaby && (hpPercent < 0.7)) || (!isImprovedBaby && (hpPercent < 0.8)))) {
                     skill = minorHeal.getSkill();
                     if (!baby.isSkillDisabled(skill)
-                            && (ClockBridge.random().nextInt(100) <= 25)
+                            && (ClockBridge.random().nextInt(100) < 25)
                             && baby.hasMpFor(skill)) {
                         castSkill(skill);
                         return;
@@ -322,7 +322,7 @@ public class BabyPet extends Pet {
             if ((recharge != null)
                     && owner.isInCombat()
                     && ((owner.getCurrentMp() / owner.getMaxMp()) < 0.6)
-                    && (ClockBridge.random().nextInt(100) <= 60)) {
+                    && (ClockBridge.random().nextInt(100) < 60)) {
                 skill = recharge.getSkill();
                 if (!baby.isSkillDisabled(skill) && baby.hasMpFor(skill)) {
                     castSkill(skill);

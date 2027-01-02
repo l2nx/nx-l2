@@ -18,12 +18,14 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
+import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -73,6 +75,16 @@ class MonsterFightTest {
                         "away from its spawn",
                         s -> s.enemyAt(50).spawnedAt(5_000),
                         "stop hitting, forget everybody, go to 5000,0,0"),
+
+                // Somebody in its place. The first number is the chance, the others are where it goes.
+                scene(
+                        "circles around the enemy in 3 turns of 100",
+                        s -> s.enemyAt(50).crowded().draws(2, 0, 0),
+                        "walk to 30,-20,30"),
+                scene(
+                        "stays in the crowd in the others",
+                        s -> s.enemyAt(50).crowded().draws(3),
+                        "attack enemy"),
 
                 // An archer.
                 scene("a bow reaches 870", s -> s.is(AIType.ARCHER).enemyAt(870), "attack enemy"),
@@ -192,14 +204,14 @@ class MonsterFightTest {
                         s -> s.enemyAt(50)
                                 .leaderAt(500, 50)
                                 .has(AISkillScope.HEAL, s.skill("heal", 600))
-                                .draws(99, 51),
+                                .draws(99, 50),
                         "stop, cast heal on leader"),
                 scene(
                         "walks to its wounded leader",
                         s -> s.enemyAt(50)
                                 .leaderAt(900, 50)
                                 .has(AISkillScope.HEAL, s.skill("heal", 600))
-                                .draws(99, 51),
+                                .draws(99, 50),
                         "walk to leader up to 620"),
                 scene(
                         "heals of its clan only the dead",
@@ -226,6 +238,13 @@ class MonsterFightTest {
                         "heals its party in every turn",
                         s -> s.enemyAt(50).has(AISkillScope.HEAL, s.partySkill("circle")),
                         "stop, cast circle on enemy"),
+                scene(
+                        "leaves its leader alone in the turns beyond the life the leader has lost",
+                        s -> s.enemyAt(50)
+                                .leaderAt(500, 50)
+                                .has(AISkillScope.HEAL, s.skill("heal", 600))
+                                .draws(99, 49),
+                        "attack enemy"),
 
                 // Raising the dead.
                 scene(
@@ -360,25 +379,37 @@ class MonsterFightTest {
                 scene("one it would fight anyway", s -> s.enemyAt(700).ordered(), walk));
     }
 
-    static Stream<Arguments> raids() {
-        return Stream.of(
-                scene(
-                        "a raid turns to another attacker the less life it has",
-                        s -> s.enemyAt(50).life(40).otherAttackerAt(60).draws(99, 60, 0),
-                        "turn to other"),
-                scene(
-                        "a raid stays with its enemy",
-                        s -> s.enemyAt(50).life(40).otherAttackerAt(60).draws(99, 61),
-                        "attack enemy"));
+    /** With 40 percent of its life left; the second number of the dice is the one it turns by. */
+    @ParameterizedTest(name = "{0}, minions {1}, a roll of {2}: {3}")
+    @CsvSource({
+        "RAID_BOSS, false, 59, turn to other",
+        "RAID_BOSS, false, 60, attack enemy",
+        "RAID_BOSS, true, 19, turn to other",
+        "RAID_BOSS, true, 20, attack enemy",
+        "GRAND_BOSS, true, 9, turn to other",
+        "GRAND_BOSS, true, 10, attack enemy",
+        "MINION, false, 19, turn to other",
+        "MINION, false, 20, attack enemy"
+    })
+    void thinkAttack_shouldTurnARaidToAnotherAttacker_byItsChance(
+            Raid kind, boolean minions, int roll, String expected) {
+        final Monster raid = mock(kind.type);
+        when(raid.isRaid()).thenReturn(kind != Raid.MINION);
+        when(raid.isRaidMinion()).thenReturn(kind == Raid.MINION);
+        when(raid.hasMinions()).thenReturn(minions);
+
+        assertThat(ordersOf(
+                        raid, s -> s.enemyAt(50).life(40).otherAttackerAt(60).draws(99, roll, 0), false))
+                .isEqualTo(expected);
     }
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("raids")
-    void thinkAttack_shouldTurnARaidInItsChaos(String name, Consumer<FightScene> setting, String expected) {
-        final RaidBoss raid = mock(RaidBoss.class);
-        when(raid.isRaid()).thenReturn(true);
+    @RequiredArgsConstructor
+    private enum Raid {
+        RAID_BOSS(RaidBoss.class),
+        GRAND_BOSS(GrandBoss.class),
+        MINION(Monster.class);
 
-        assertThat(ordersOf(raid, setting, false)).isEqualTo(expected);
+        private final Class<? extends Monster> type;
     }
 
     @ParameterizedTest(name = "in an instance: {0}")
@@ -429,7 +460,8 @@ class MonsterFightTest {
         setting.accept(scene);
         try (ChangedSetting<?> _ = ChangedSetting.of(
                         GameSettings.MONSTER, "leash.enabled=true", "leash.range=1500", "leash.restores-life=false");
-                ChangedSetting<?> _ = ChangedSetting.of(GameSettings.RAID_BOSS, "patience.raid-boss=0")) {
+                ChangedSetting<?> _ = ChangedSetting.of(
+                        GameSettings.RAID_BOSS, "patience.raid-boss=0", "patience.grand-boss=0", "patience.minion=0")) {
             return String.join(", ", scene.play(turn));
         }
     }

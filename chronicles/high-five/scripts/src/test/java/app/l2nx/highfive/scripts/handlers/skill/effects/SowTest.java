@@ -101,7 +101,7 @@ class SowTest {
 
             @Override
             public int nextInt(int bound) {
-                return roll;
+                return bound == 100 ? roll : 0;
             }
         };
     }

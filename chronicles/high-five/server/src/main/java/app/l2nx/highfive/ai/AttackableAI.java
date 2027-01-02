@@ -514,7 +514,7 @@ public class AttackableAI extends CreatureAI {
         // decrease chance for now.
         final int collision = template.getCollisionRadius();
         final int combinedCollision = collision + mostHate.getTemplate().getCollisionRadius();
-        if (!npc.isMovementDisabled() && (ClockBridge.random().nextInt(100) <= 3)) {
+        if (!npc.isMovementDisabled() && (ClockBridge.random().nextInt(100) < 3)) {
             final Creature currentTarget = mostHate;
             if (World.getFirstVisibleObject(
                             npc,

@@ -357,9 +357,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         }
 
         renewPatience();
-        if (!guard.isMuted()
-                && (ClockBridge.random().nextInt(100) <= CLOSE_CAST_PERCENT)
-                && cast(enemy, distance, -1)) {
+        if (!guard.isMuted() && (ClockBridge.random().nextInt(100) < CLOSE_CAST_PERCENT) && cast(enemy, distance, -1)) {
             return;
         }
         if (!selfAnalysis.healer) {

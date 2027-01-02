@@ -167,7 +167,7 @@ class FishFightsTest {
         @ValueSource(booleans = {false, true})
         void act_shouldCatchTheFish_whenItHasNoHealthLeft(boolean known) {
             final FishingMonster monster = mock(FishingMonster.class);
-            when(monster.getProbability()).thenReturn(-1);
+            when(monster.getProbability()).thenReturn(0);
             final FishingMonstersData monsters = mock(FishingMonstersData.class);
             when(monsters.getFishingMonster(anyInt())).thenReturn(known ? monster : null);
             final FishingChampionshipManager championship = mock(FishingChampionshipManager.class);

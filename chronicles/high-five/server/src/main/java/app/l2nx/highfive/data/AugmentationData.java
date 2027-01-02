@@ -366,17 +366,17 @@ public class AugmentationData implements IXmlReader {
         // The chances used here are most likely custom,
         // what's known is: you can't have yellow with skill(or baseStatModifier)
         // noGrade stone can not have glow, mid only with skill, high has a chance(custom), top allways glow
-        int resultColor = ClockBridge.random().nextInt(101);
+        int resultColor = ClockBridge.random().nextInt(100);
         if ((stat34 == 0) && !generateSkill) {
-            if (resultColor <= ((15 * lifeStoneGrade.ordinal()) + 40)) {
+            if (resultColor < ((15 * lifeStoneGrade.ordinal()) + 40)) {
                 resultColor = 1;
             } else {
                 resultColor = 0;
             }
         } else {
-            if ((resultColor <= ((10 * lifeStoneGrade.ordinal()) + 5)) || (stat34 != 0)) {
+            if ((resultColor < ((10 * lifeStoneGrade.ordinal()) + 5)) || (stat34 != 0)) {
                 resultColor = 3;
-            } else if (resultColor <= ((10 * lifeStoneGrade.ordinal()) + 10)) {
+            } else if (resultColor < ((10 * lifeStoneGrade.ordinal()) + 10)) {
                 resultColor = 1;
             } else {
                 resultColor = 2;

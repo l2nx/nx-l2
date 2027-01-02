@@ -67,12 +67,12 @@ class SiegeGuardFightTest {
                         s -> s.is(AIType.MAGE).enemyAt(700).knows(s.skill("bolt", 600)),
                         "walk to enemy up to 550"),
                 scene(
-                        "a skill of short range in 6 turns of 100",
-                        s -> s.enemyAt(50).knows(s.skill("smash", 60)).draws(5),
+                        "a skill of short range in 5 turns of 100",
+                        s -> s.enemyAt(50).knows(s.skill("smash", 60)).draws(4),
                         "stop, cast smash on enemy"),
                 scene(
                         "no skill of short range in the others",
-                        s -> s.enemyAt(50).knows(s.skill("smash", 60)).draws(6),
+                        s -> s.enemyAt(50).knows(s.skill("smash", 60)).draws(5),
                         ATTACK),
                 scene(
                         "an enemy out of sight, as near as it is",

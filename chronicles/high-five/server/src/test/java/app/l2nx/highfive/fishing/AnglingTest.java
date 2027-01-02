@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -165,6 +166,28 @@ class AnglingTest {
             }
 
             assertThat(actual).isEqualTo(HS_FISH);
+        }
+
+        /** Half of the fish have the level of the angler, 35 percent are one level below, 15 one above. */
+        @ParameterizedTest(name = "a roll of {0}: level {1}")
+        @CsvSource({"49, 10", "50, 9", "84, 9", "85, 11"})
+        void cast_shouldPickTheLevelByItsChance(int roll, int level) {
+            final Fish fish = mock(Fish.class);
+            when(fish.getFishGroup()).thenReturn(SWIFT);
+            when(fish.getBiteCheckTenths()).thenReturn(5);
+            final FishData data = mock(FishData.class);
+            when(data.getFish(anyInt())).thenReturn(List.of(fish));
+            final RandomGenerator random = mock(RandomGenerator.class);
+            when(random.nextInt(100)).thenReturn(roll);
+
+            try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class);
+                    MockedStatic<FishData> bridge = mockStatic(FishData.class)) {
+                clock.when(ClockBridge::random).thenReturn(random);
+                bridge.when(FishData::getInstance).thenReturn(data);
+                cast(lure(false, Map.of(SWIFT, 1)), 10, false, false);
+            }
+
+            verify(data, atLeastOnce()).getFish(level);
         }
 
         @Test

@@ -32,6 +32,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -81,6 +82,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -269,6 +271,22 @@ class CastleManorManagerTest {
                             "treasury refunded, moving true",
                             "period paid, moving true");
             assertThat(periodStartedAt).isEqualTo(NEXT_CHANGE);
+        }
+
+        /** Nine tenths of one crop are no whole one. */
+        @ParameterizedTest(name = "a roll of {0}: {1} crops")
+        @CsvSource({"89, 1", "90, 0"})
+        void changeMode_shouldDeliverASingleCrop_inNinetyOfAHundredCases(int roll, int delivered) {
+            restart(PROCURED.toBuilder().amount(9).build());
+            final RandomGenerator dice = mock(RandomGenerator.class);
+            when(dice.nextInt(100)).thenReturn(roll);
+
+            try (FixedClockBinding _ =
+                    FixedClockBinding.bind(new ManualGameClock(NEXT_CHANGE, ZoneOffset.UTC), () -> dice)) {
+                WorldLoopExtension.runInPass(manor::changeMode);
+            }
+
+            verify(warehouse, times(delivered)).addItem(ItemProcessType.REWARD, MATURE_ID, 1, null, null);
         }
 
         @Test

@@ -125,6 +125,6 @@ public class Harvesting extends AbstractEffect {
             basicSuccess = 1;
         }
 
-        return ClockBridge.random().nextInt(99) < basicSuccess;
+        return ClockBridge.random().nextInt(100) < basicSuccess;
     }
 }

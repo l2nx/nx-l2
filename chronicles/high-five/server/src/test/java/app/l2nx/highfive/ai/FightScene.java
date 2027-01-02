@@ -81,6 +81,7 @@ final class FightScene {
     private int mana = 100;
     private boolean seen = true;
     private boolean untouchable;
+    private boolean crowded;
     private boolean skillChance = true;
     private final List<Skill> own = new ArrayList<>();
     private int home;
@@ -120,6 +121,12 @@ final class FightScene {
     /** The rules forbid to hit it, as a guard may not hit a player without karma who has shot at it. */
     FightScene untouchable() {
         untouchable = true;
+        return this;
+    }
+
+    /** Another monster stands on the same spot. */
+    FightScene crowded() {
+        crowded = true;
         return this;
     }
 
@@ -403,6 +410,8 @@ final class FightScene {
                 MockedStatic<Hostility> hostility = mockStatic(Hostility.class)) {
             world.when(() -> World.getFirstVisibleObjectInRange(any(), any(), anyInt(), any()))
                     .thenAnswer(call -> firstOf(call.getArgument(1), call.getArgument(2), call.getArgument(3)));
+            world.when(() -> World.getFirstVisibleObject(any(), any(), any()))
+                    .thenAnswer(_ -> crowded ? mock(Monster.class) : null);
             world.when(() -> World.forEachVisibleObjectInRange(any(), any(), anyInt(), any()))
                     .thenAnswer(call -> {
                         if (enemy.getX() <= call.<Integer>getArgument(2)) {

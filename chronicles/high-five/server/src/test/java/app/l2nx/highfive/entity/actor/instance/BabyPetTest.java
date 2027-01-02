@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -37,6 +38,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
+import java.util.random.RandomGenerator;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -48,6 +50,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.platform.commons.support.ReflectionSupport;
 import org.mockito.MockedStatic;
@@ -175,6 +178,21 @@ class BabyPetTest {
 
             verify(pet).useMagic(skill, false, false);
             verify(pet).tell(any(MessageShown.class));
+        }
+
+        @ParameterizedTest(name = "{0}, a roll of {1}: {2} times")
+        @CsvSource({"MUCH_HP, 74, 1", "MUCH_HP, 75, 0", "SOME_HP, 24, 1", "SOME_HP, 25, 0", "MP, 59, 1", "MP, 60, 0"})
+        void run_shouldHealAndRecharge_byTheChance(Need need, int roll, int casts) {
+            need.show(owner, pet, skill);
+            final RandomGenerator dice = mock(RandomGenerator.class);
+            when(dice.nextInt(100)).thenReturn(roll);
+
+            try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+                clock.when(ClockBridge::random).thenReturn(dice);
+                turns(1);
+            }
+
+            verify(pet, times(casts)).useMagic(skill, false, false);
         }
 
         @Test

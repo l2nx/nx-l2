@@ -127,7 +127,7 @@ final class SkillChoice {
         }
 
         final Creature leader = npc.isMinion() ? npc.getLeader() : null;
-        if ((leader != null) && !leader.isDead() && (roll(100) > lifePercent(leader))) {
+        if ((leader != null) && !leader.isDead() && (roll(100) >= lifePercent(leader))) {
             final Order order = helpLeader(heals, leader);
             if (order != null) {
                 return order;

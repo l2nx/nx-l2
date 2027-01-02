@@ -6,9 +6,11 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.groups.Party;
@@ -20,12 +22,15 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Map;
+import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -60,6 +65,22 @@ class HarvestingTest {
             WorldLoopExtension.runInPass(() -> new Harvesting(new StatSet(Map.of("name", "Harvesting")), new StatSet())
                     .onStart(player, monster, mock(Skill.class)));
         }
+    }
+
+    /** Each level of difference beyond the fifth takes 5 percent. */
+    @ParameterizedTest(name = "{0} levels above the monster, a roll of {1}: harvests {2}")
+    @CsvSource({"7, 89, true", "7, 90, false", "40, 0, true", "40, 1, false"})
+    void onStart_shouldHarvestByItsChance(int level, int roll, boolean harvests) {
+        when(player.getLevel()).thenReturn(level);
+        final RandomGenerator dice = mock(RandomGenerator.class);
+        when(dice.nextInt(100)).thenReturn(roll);
+
+        try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+            clock.when(ClockBridge::random).thenReturn(dice);
+            harvest(1);
+        }
+
+        verify(player, times(harvests ? 0 : 1)).tell(MessageKey.THE_HARVEST_HAS_FAILED);
     }
 
     @Test

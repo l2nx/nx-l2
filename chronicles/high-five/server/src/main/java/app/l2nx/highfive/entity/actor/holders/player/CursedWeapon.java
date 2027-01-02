@@ -530,7 +530,7 @@ public class CursedWeapon {
 
     public void dropIt(Creature killer) {
         WorldPartition.assertOwner();
-        if (ClockBridge.random().nextInt(100) <= disapearChance) {
+        if (ClockBridge.random().nextInt(100) < disapearChance) {
             endOfLife();
         } else {
             WorldPartition.writeBehind().move(() -> fall(killer));

@@ -430,7 +430,7 @@ public class CastleManorManager implements IXmlReader {
             if (crop.getStartAmount() > 0) {
                 if (crop.getStartAmount() != crop.getAmount()) {
                     long harvestedAmount = (long) ((crop.getStartAmount() - crop.getAmount()) * 0.9);
-                    if ((harvestedAmount < 1) && (ClockBridge.random().nextInt(99) < 90)) {
+                    if ((harvestedAmount < 1) && (ClockBridge.random().nextInt(100) < 90)) {
                         harvestedAmount = 1;
                     }
 

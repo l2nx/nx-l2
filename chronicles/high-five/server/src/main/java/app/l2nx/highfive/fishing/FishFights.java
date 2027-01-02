@@ -184,7 +184,7 @@ public final class FishFights {
     private static void win(Player player, FishFight fight) {
         // No monster of the sea is meant for the lowest levels.
         final FishingMonster monster = FishingMonstersData.getInstance().getFishingMonster(player.getLevel());
-        if ((monster != null) && (ClockBridge.random().nextInt(100) <= monster.getProbability())) {
+        if ((monster != null) && (ClockBridge.random().nextInt(100) < monster.getProbability())) {
             Angling.tell(player, MessageKey.FISHED_UP_A_MONSTER);
             final Npc spawned = SPAWNS.spawn(monster.getFishingMonsterId(), player.getLocation());
             spawned.setTarget(player);

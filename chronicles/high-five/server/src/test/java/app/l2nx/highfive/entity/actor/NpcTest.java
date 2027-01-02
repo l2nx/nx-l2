@@ -15,9 +15,12 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.managers.IdManager;
@@ -26,13 +29,17 @@ import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.taskmanagers.RespawnTaskManager;
+import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -44,6 +51,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -114,6 +122,34 @@ class NpcTest {
                 walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
                 WorldLoopExtension.runInPass(npc::onDecay);
             }
+        }
+    }
+
+    @Nested
+    class RechargeShots {
+        @ParameterizedTest(name = "{0}, a roll of {1}: {2}")
+        @CsvSource({"SOULSHOTS, 29, true", "SOULSHOTS, 30, false", "SPIRITSHOTS, 29, true", "SPIRITSHOTS, 30, false"})
+        void rechargeShots_shouldChargeByTheChanceOfTheData(ShotType shot, int roll, boolean expected) {
+            final NpcTemplate template = new NpcTemplate(new StatSet(Map.of(
+                    "id", TestAttackable.NPC_ID, "baseHpMax", 1_000, "soulShotChance", 30, "spiritShotChance", 30)));
+            template.setSkills(Map.of());
+            template.setParameters(new StatSet());
+            final RandomGenerator dice = mock(RandomGenerator.class);
+            when(dice.nextInt(100)).thenReturn(roll);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final Npc npc = new Npc(template);
+                ReflectionTestUtils.setField(npc, "soulshotamount", 1);
+                ReflectionTestUtils.setField(npc, "spiritshotamount", 1);
+                try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class);
+                        MockedStatic<Replication> _ = mockStatic(Replication.class)) {
+                    clock.when(ClockBridge::random).thenReturn(dice);
+                    npc.rechargeShots(shot == ShotType.SOULSHOTS, shot == ShotType.SPIRITSHOTS);
+                }
+                return npc.isChargedShot(shot);
+            });
+
+            assertThat(actual).isEqualTo(expected);
         }
     }
 

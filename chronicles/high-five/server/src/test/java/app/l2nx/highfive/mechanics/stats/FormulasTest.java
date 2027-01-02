@@ -21,6 +21,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.data.xml.HitConditionBonusData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -71,6 +72,28 @@ class FormulasTest {
 
             assertThat(Formulas.calcAttributeBonus(attacker, target, null)).isEqualTo(1);
             verify(attacker).getAttackElement();
+        }
+    }
+
+    @Nested
+    class CalcHitMiss {
+        /** Of equals 800 blows of a thousand hit. */
+        @ParameterizedTest(name = "a roll of {0}: misses {1}")
+        @CsvSource({"799, false", "800, true"})
+        void calcHitMiss_shouldHitByTheChance(int roll, boolean misses) {
+            final HitConditionBonusData bonuses = mock(HitConditionBonusData.class);
+            when(bonuses.getConditionBonus(any(), any())).thenReturn(1.0);
+            final RandomGenerator dice = mock(RandomGenerator.class);
+            when(dice.nextInt(1000)).thenReturn(roll);
+
+            try (MockedStatic<HitConditionBonusData> data = mockStatic(HitConditionBonusData.class);
+                    MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+                data.when(HitConditionBonusData::getInstance).thenReturn(bonuses);
+                clock.when(ClockBridge::random).thenReturn(dice);
+
+                assertThat(Formulas.calcHitMiss(mock(Creature.class), mock(Creature.class)))
+                        .isEqualTo(misses);
+            }
         }
     }
 

@@ -1381,7 +1381,7 @@ public class Npc extends Creature {
         WorldPartition.assertOwner();
         if ((soulshotamount > 0) || (spiritshotamount > 0)) {
             if (physical) {
-                if ((soulshotamount == 0) || (ClockBridge.random().nextInt(100) > getSoulShotChance())) {
+                if ((soulshotamount == 0) || (ClockBridge.random().nextInt(100) >= getSoulShotChance())) {
                     return;
                 }
 
@@ -1391,7 +1391,7 @@ public class Npc extends Creature {
             }
 
             if (magic) {
-                if ((spiritshotamount == 0) || (ClockBridge.random().nextInt(100) > getSpiritShotChance())) {
+                if ((spiritshotamount == 0) || (ClockBridge.random().nextInt(100) >= getSpiritShotChance())) {
                     return;
                 }
 

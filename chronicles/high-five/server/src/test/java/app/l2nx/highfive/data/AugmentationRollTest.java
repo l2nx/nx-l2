@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.augmentation.LifeStone;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.item.AugmentationSettings;
 import app.l2nx.highfive.mechanics.options.Options;
 import java.io.File;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -96,6 +98,30 @@ class AugmentationRollTest {
 
         settings.to("weapons-by-table=false", "own.base-stat=100", "own.skill.%s-grade=100".formatted(grade));
         assertThat(secondOptions(false, stone)).isNotEmpty().noneMatch(AugmentationRollTest::isBaseStat);
+    }
+
+    /** The color shows in the options: another one begins with the roll that the chance no longer covers. */
+    @ParameterizedTest(name = "with a skill in {0} percent, the color changes at {1}")
+    @CsvSource({"0, 40", "100, 5", "100, 10"})
+    void generateRandomAugmentation_shouldTakeTheColorByItsChance_withoutTheTable(int skillPercent, int border) {
+        settings.to("weapons-by-table=false", "own.base-stat=0", "own.skill.no-grade=" + skillPercent);
+
+        assertThat(secondOptionAt(border)).isNotEqualTo(secondOptionAt(border - 1));
+    }
+
+    /** Every other number drawn is the lowest. */
+    private static int secondOptionAt(int roll) {
+        final RandomGenerator dice = mock(RandomGenerator.class);
+        when(dice.nextInt(100)).thenReturn(roll);
+        when(dice.nextInt(anyInt(), anyInt())).thenAnswer(call -> call.getArgument(0));
+        final Item weapon = mock(Item.class);
+        try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+            clock.when(ClockBridge::random).thenReturn(dice);
+            return new AugmentationData()
+                            .generateRandomAugmentation(LifeStone.of(8_723), BodyPart.R_HAND, 8_723, weapon)
+                            .getAugmentationId()
+                    >>> 16;
+        }
     }
 
     private static boolean isBaseStat(int option) {

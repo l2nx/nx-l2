@@ -117,6 +117,6 @@ public class Sow extends AbstractEffect {
         }
 
         // chance can't be less than 1%
-        return ClockBridge.random().nextInt(99) < Math.max(basicSuccess, 1);
+        return ClockBridge.random().nextInt(100) < Math.max(basicSuccess, 1);
     }
 }

@@ -8,15 +8,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TransformData;
@@ -40,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -147,6 +152,30 @@ class CursedWeaponTest {
             transform(weapon -> weapon.setPlayer(mock(Player.class)));
 
             verify(forms, never()).transformPlayer(anyInt(), any());
+        }
+    }
+
+    @Nested
+    class DropIt {
+        @ParameterizedTest(name = "a chance of {0}, a roll of {1}: vanishes {2}")
+        @CsvSource({"50, 49, true", "50, 50, false", "0, 0, false"})
+        void dropIt_shouldLetTheWeaponVanish_byItsChance(int chance, int roll, boolean vanishes) {
+            final CursedWeapon weapon = spy(weapon());
+            final WriteBehind writeBehind = mock(WriteBehind.class);
+            final RandomGenerator dice = mock(RandomGenerator.class);
+            when(dice.nextInt(100)).thenReturn(roll);
+
+            try (MockedStatic<WorldPartition> world = mockStatic(WorldPartition.class);
+                    MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+                world.when(WorldPartition::writeBehind).thenReturn(writeBehind);
+                clock.when(ClockBridge::random).thenReturn(dice);
+                doNothing().when(weapon).endOfLife();
+                weapon.setDisapearChance(chance);
+                weapon.dropIt(mock(Player.class));
+            }
+
+            verify(weapon, times(vanishes ? 1 : 0)).endOfLife();
+            verify(writeBehind, times(vanishes ? 0 : 1)).move(any(Runnable.class));
         }
     }
 

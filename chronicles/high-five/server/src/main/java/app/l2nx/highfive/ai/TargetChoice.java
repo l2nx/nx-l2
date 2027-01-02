@@ -103,12 +103,12 @@ final class TargetChoice {
         final double life = npc.getCurrentHp() / npc.getMaxHp();
         final RaidBossSettings.Patience turns = GameSettings.RAID_BOSS.get().patience();
         if ((npc instanceof RaidBoss) && (patience > turns.raidBoss())) {
-            return roll(100) <= (100 - (life * (npc.asMonster().hasMinions() ? 200 : 100)));
+            return roll(100) < (100 - (life * (npc.asMonster().hasMinions() ? 200 : 100)));
         }
         if ((npc instanceof GrandBoss) && (patience > turns.grandBoss())) {
-            return roll(100) <= Math.max(10, 100 - (life * 300));
+            return roll(100) < Math.max(10, 100 - (life * 300));
         }
-        return (patience > turns.minion()) && (roll(100) <= (100 - (life * 200)));
+        return (patience > turns.minion()) && (roll(100) < (100 - (life * 200)));
     }
 
     void calmDown() {

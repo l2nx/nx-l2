@@ -85,9 +85,8 @@ class DispelTest {
                     .collectDebuffs(any());
         }
 
-        /** Here a roll equal to the chance still counts. */
         @ParameterizedTest(name = "a roll of {0} at a chance of 30: {1}")
-        @CsvSource({"30, 1", "31, 0"})
+        @CsvSource({"29, 1", "30, 0"})
         void onStart_shouldRollForEachCurse(int roll, int ended) {
             rolling(roll, () -> cureOf(3).onStart(caster, target, null));
 

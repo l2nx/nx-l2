@@ -95,7 +95,7 @@ class ExtractableItemsTest {
 
     /** A chance of 25 percent is 25,000 of 100,000. */
     @ParameterizedTest(name = "a roll of {0}: {1}")
-    @CsvSource({"24999, 1", "25001, 0"})
+    @CsvSource({"24999, 1", "25000, 0"})
     void thing_shouldComeOut_byItsChance(int roll, long given) {
         when(random.nextInt(100_000)).thenReturn(roll);
 

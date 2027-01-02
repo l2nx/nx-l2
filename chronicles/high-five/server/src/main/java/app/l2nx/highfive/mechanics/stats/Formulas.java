@@ -910,7 +910,7 @@ public class Formulas {
         chance = Math.max(chance, 200);
         chance = Math.min(chance, 980);
 
-        return chance < ClockBridge.random().nextInt(1000);
+        return chance <= ClockBridge.random().nextInt(1000);
     }
 
     public static byte calcShldUse(Creature attacker, Damageable target, Skill skill, boolean sendSysMsg) {
@@ -1435,7 +1435,7 @@ public class Formulas {
                         final BuffInfo info = debuffs.get(i);
                         if (info.getSkill().isDebuff()
                                 && info.getSkill().canBeDispeled()
-                                && (ClockBridge.random().nextInt(100) <= rate)) {
+                                && (ClockBridge.random().nextInt(100) < rate)) {
                             canceled.add(info);
                             if (canceled.size() >= max) {
                                 break;

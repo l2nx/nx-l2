@@ -87,7 +87,7 @@ public class ExtractableItems implements IItemHandler {
                     break;
                 }
 
-                if (random.nextInt(100000) > product.getChance()) {
+                if (random.nextInt(100000) >= product.getChance()) {
                     continue;
                 }
 

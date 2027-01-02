@@ -234,16 +234,16 @@ public class Angling implements PlayerLifecycle {
         return potion != null ? (int) potion.getSkill().getPower() : player.getSkillLevel(FISHING_EXPERTISE);
     }
 
-    // 51 of 100 fish have the level of the angler, 35 are one level below, 14 one above.
+    // 50 of 100 fish have the level of the angler, 35 are one level below, 15 one above.
     private static int rollFishLevel(int fishingLevel) {
         if (fishingLevel <= 0) {
             return 1;
         }
         final int roll = ClockBridge.random().nextInt(100);
-        if (roll <= 50) {
+        if (roll < 50) {
             return fishingLevel;
         }
-        return roll <= 85 ? Math.max(1, fishingLevel - 1) : Math.min(MAX_FISH_LEVEL, fishingLevel + 1);
+        return roll < 85 ? Math.max(1, fishingLevel - 1) : Math.min(MAX_FISH_LEVEL, fishingLevel + 1);
     }
 
     /** The player is fishing: from the cast until the line is reeled in. */
