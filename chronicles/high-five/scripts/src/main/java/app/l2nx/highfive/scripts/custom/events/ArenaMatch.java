@@ -432,7 +432,7 @@ public final class ArenaMatch {
     /** @param by whoever or whatever has caused the death, {@code null} for nobody */
     void died(Player dead, Creature by) {
         final Player striker = by == null ? null : by.controller();
-        final Player killer = entrants.containsKey(striker) ? striker : null;
+        final Player killer = (striker != dead) && entrants.containsKey(striker) ? striker : null;
         if ((killer != null) && (!rules.hasSides() || (sideOf(killer) != sideOf(dead)))) {
             entrants.get(killer).kills++;
             tell(scores(MatchPhase.GOES_ON));

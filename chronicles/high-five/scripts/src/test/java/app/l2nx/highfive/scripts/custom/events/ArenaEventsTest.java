@@ -740,6 +740,20 @@ public class ArenaEventsTest {
         }
 
         @Test
+        void deathByTheOwnHand_shouldCountForNobody() {
+            final List<Player> players = fight(ALONE, 4);
+            final Player dead = players.getLast();
+            heard.clear();
+
+            coliseum.die(dead, dead);
+            pass(ALONE.fight());
+
+            assertThat(heard).startsWith("died P4 by null");
+            coliseum.assertNotPaid(dead);
+            coliseum.assertPaid(players.getFirst(), ALONE.prize());
+        }
+
+        @Test
         void dead_shouldGetUpAtTheOwnPlace_asAGhost() {
             final List<Player> players = fight(WITH_SIDES, 4);
             final Player dead = red(players).getFirst();
