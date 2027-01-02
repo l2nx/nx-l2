@@ -24,14 +24,12 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -87,22 +85,10 @@ public class Guard extends Attackable {
     }
 
     @Override
-    public void onAction(Player player, boolean interactValue) {
+    public void onAction(Player player, boolean interact) {
         WorldPartition.assertOwner();
         if (!canTarget(player)) {
             return;
-        }
-
-        boolean interact = interactValue;
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                && FactionSystemConfig.FACTION_GUARDS_ENABLED
-                && ((FactionSides.isGood(player) && getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
-                        || (FactionSides.isEvil(player)
-                                && getTemplate().isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)))) {
-            interact = false;
-
-            // TODO: Fix normal targeting
-            player.getAI().setIntentionAttack(this);
         }
 
         if (getObjectId() != player.getTargetId()) {

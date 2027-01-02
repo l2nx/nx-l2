@@ -19,7 +19,6 @@ import org.springframework.data.relational.core.mapping.Table;
  * @param level the level of the base class; a subclass keeps its own in {@link CharacterSubclass}
  * @param exp the experience of the base class
  * @param sp the skill points of the base class
- * @param faction {@code null} outside a faction
  * @param powerGrade 1 to 9, {@code null} outside a clan
  * @param academyJoinLevel {@code null} unless the character joined a clan academy
  * @param effectsSavedAtGameMs game time of the save that wrote the effects of the class in play, {@code null} when
@@ -64,7 +63,6 @@ public record CharacterEntity(
         @Column("online_time_s") long onlineTimeSeconds,
         boolean noble,
         boolean inSevenSignsDungeon,
-        Faction faction,
         String language,
         int vitalityPoints,
         boolean expGainOff,

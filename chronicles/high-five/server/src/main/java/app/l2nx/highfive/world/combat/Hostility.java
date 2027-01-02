@@ -21,7 +21,6 @@
 package app.l2nx.highfive.world.combat;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -50,7 +49,6 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
@@ -399,20 +397,6 @@ public final class Hostility {
         return (tower.getCastle() != null)
                 && (tower.getCastle().getResidenceId() > 0)
                 && tower.getCastle().getSiege().isInProgress();
-    }
-
-    /** A guard of one faction against a player of the other. */
-    public static boolean isOfOtherFaction(Creature guard, Creature other) {
-        if (!FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                || !FactionSystemConfig.FACTION_GUARDS_ENABLED
-                || !other.isPlayable()) {
-            return false;
-        }
-        final Player player = other.controller();
-        return (FactionSides.isGood(player)
-                        && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
-                || (FactionSides.isEvil(player)
-                        && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME));
     }
 
     private static Disposition dispositionOf(Creature creature) {

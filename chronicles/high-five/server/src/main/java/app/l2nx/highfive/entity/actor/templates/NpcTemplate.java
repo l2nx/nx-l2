@@ -336,36 +336,6 @@ public class NpcTemplate extends CreatureTemplate {
     }
 
     /**
-     * @param clanName clan name to check if it belongs to this NPC template clans.
-     * @param clanNames clan names to check if they belong to this NPC template clans.
-     * @return {@code true} if at least one of the clan names belong to this NPC template clans, {@code false} otherwise.
-     */
-    public boolean isClan(String clanName, String... clanNames) {
-        if (clans == null) {
-            return false;
-        }
-
-        int clanId = NpcData.getInstance().getGenericClanId();
-        if (clans.contains(clanId)) {
-            return true;
-        }
-
-        clanId = NpcData.getInstance().getClanId(clanName);
-        if (clans.contains(clanId)) {
-            return true;
-        }
-
-        for (String name : clanNames) {
-            clanId = NpcData.getInstance().getClanId(name);
-            if (clans.contains(clanId)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * @param clans A set of clan names to check if they belong to this NPC template clans.
      * @return {@code true} if at least one of the clan names belong to this NPC template clans, {@code false} otherwise.
      */

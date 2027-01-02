@@ -104,7 +104,6 @@ characters | CHECK ((death_penalty_level >= 0)) | server
 characters | CHECK ((exp >= 0)) | server
 characters | CHECK ((exp_before_death >= 0)) | server
 characters | CHECK ((face >= 0)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist
-characters | CHECK ((faction = ANY (ARRAY['GOOD'::text, 'EVIL'::text]))) | enum app.l2nx.highfive.repository.character.model.Faction
 characters | CHECK ((fame >= 0)) | server
 characters | CHECK ((hair_color >= 0)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist
 characters | CHECK ((hair_style >= 0)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist

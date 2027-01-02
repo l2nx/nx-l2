@@ -124,7 +124,6 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.type.BossZone;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.freight.FreightReceivers;
 import app.l2nx.highfive.friend.FriendLists;
@@ -1397,7 +1396,6 @@ public class Player extends Playable {
                 .onlineTimeSeconds(PlayTimes.secondsOf(this, savedAt))
                 .noble(Ranks.isNoble(this))
                 .inSevenSignsDungeon(SevenSignsDungeon.holds(this))
-                .faction(FactionSides.of(this))
                 .language(textOrNull(lang))
                 .vitalityPoints(Vitality.pointsOf(this))
                 .expGainOff(ExperienceSwitch.isOff(this))
@@ -1481,10 +1479,6 @@ public class Player extends Playable {
         Kills.setMurders(player, character.pkKills());
         PlayTimes.startWith(player, character.onlineTimeSeconds(), character.lastAccessAt());
         RankChanges.setNoble(player, character.noble());
-
-        if (character.faction() != null) {
-            FactionSides.join(player, character.faction());
-        }
 
         player.setClanJoinExpiryTime(epochMillisOrZero(character.clanJoinPenaltyEndsAt()));
         if (player.getClanJoinExpiryTime() < ClockBridge.wallMillis()) {

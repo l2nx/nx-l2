@@ -61,7 +61,7 @@ public class CharacterRepository {
         id, account_id, name, title, title_color, race, sex, face, hair_style, hair_color, class_id, base_class_id,
         character_level, exp, exp_before_death, sp, max_hp, current_hp, current_cp, max_mp, current_mp,
         x, y, z, heading, karma, fame, pvp_kills, pk_kills, access_level, online_status, online_time_s, noble,
-        in_seven_signs_dungeon, faction, language, vitality_points, exp_gain_off, death_penalty_level,
+        in_seven_signs_dungeon, language, vitality_points, exp_gain_off, death_penalty_level,
         bookmark_slots, pc_cafe_points, clan_id, pledge_type, power_grade, academy_join_level, apprentice_id,
         sponsor_id, wants_peace, clan_join_penalty_ends_at, clan_create_penalty_ends_at, delete_at, created_at,
         last_access_at\
@@ -72,7 +72,7 @@ public class CharacterRepository {
             :id, :accountId, :name, :title, :titleColor, :race, :sex, :face, :hairStyle, :hairColor, :classId,
             :baseClassId, :level, :exp, :expBeforeDeath, :sp, :maxHp, :currentHp, :currentCp, :maxMp,
             :currentMp, :x, :y, :z, :heading, :karma, :fame, :pvpKills, :pkKills, :accessLevel, :onlineStatus,
-            :onlineTime, :noble, :inSevenSignsDungeon, :faction, :language, :vitalityPoints,
+            :onlineTime, :noble, :inSevenSignsDungeon, :language, :vitalityPoints,
             :expGainOff, :deathPenaltyLevel, :bookmarkSlots, :pcCafePoints, :clanId, :pledgeType, :powerGrade,
             :academyJoinLevel, :apprenticeId, :sponsorId, :wantsPeace, :clanJoinPenaltyEndsAt,
             :clanCreatePenaltyEndsAt, :deleteAt, :createdAt, :lastAccessAt)\
@@ -196,7 +196,6 @@ public class CharacterRepository {
                 .param("onlineTime", row.onlineTimeSeconds())
                 .param("noble", row.noble())
                 .param("inSevenSignsDungeon", row.inSevenSignsDungeon())
-                .param("faction", row.faction() == null ? null : row.faction().name())
                 .param("language", row.language())
                 .param("vitalityPoints", row.vitalityPoints())
                 .param("expGainOff", row.expGainOff())

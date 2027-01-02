@@ -96,7 +96,6 @@ import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
@@ -158,7 +157,6 @@ import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.shop.Shops;
@@ -317,13 +315,6 @@ abstract class PlayerScenes extends HighFiveServerTest {
             }));
         }
 
-        private static Faction storedFaction(RecordedFight fight) {
-            final Faction[] faction = new Faction[1];
-            fight.act(() ->
-                    faction[0] = fight.<Player>creature("hero").characterRow().faction());
-            return faction[0];
-        }
-
         private static boolean mayLeave(RecordedFight fight) {
             final boolean[] may = new boolean[1];
             fight.act(() -> may[0] = fight.<Player>creature("hero").canLogout());
@@ -357,20 +348,6 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     assertThat(hero.getCurrentMp()).isBetween(199.0, 230.0);
                     assertThat(hero.getCurrentCp()).isBetween(99.0, 150.0);
                 });
-            });
-        }
-
-        @Test
-        void faction_shouldBeStoredAndComeBack() {
-            played(fight -> {
-                assertThat(storedFaction(fight)).isNull();
-
-                fight.act(() -> FactionSides.join(fight.creature("hero"), Faction.GOOD));
-                assertThat(storedFaction(fight)).isEqualTo(Faction.GOOD);
-
-                fight.act(() -> FactionSides.join(fight.creature("hero"), Faction.EVIL));
-                fight.act(() -> fight.reenter("hero", StatScenario::saved));
-                assertThat(storedFaction(fight)).isEqualTo(Faction.EVIL);
             });
         }
 

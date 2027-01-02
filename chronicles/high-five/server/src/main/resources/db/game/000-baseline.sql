@@ -98,7 +98,6 @@ CREATE TABLE characters (
     online_time_s               bigint NOT NULL DEFAULT 0 CHECK (online_time_s >= 0),
     noble                       boolean NOT NULL DEFAULT false,
     in_seven_signs_dungeon      boolean NOT NULL DEFAULT false,
-    faction                     text CHECK (faction IN ('GOOD', 'EVIL')),
     -- Which languages there are is a setting of the server; this is only their form.
     language                    text CHECK (language ~ '^[a-z]{2}$'),
     vitality_points             integer NOT NULL DEFAULT 0 CHECK (vitality_points >= 0),

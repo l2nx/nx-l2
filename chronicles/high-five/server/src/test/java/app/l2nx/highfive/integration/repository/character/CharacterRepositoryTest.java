@@ -20,7 +20,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
-import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -47,7 +46,6 @@ class CharacterRepositoryTest extends RepositoryTest {
             final CharacterEntity row = newRow(EntityIds.next(), EntityIds.next()).toBuilder()
                     .title("Lord")
                     .language("en")
-                    .faction(Faction.EVIL)
                     .clanId(clanId)
                     .sponsorId(sponsorId)
                     .powerGrade(3)
@@ -67,7 +65,6 @@ class CharacterRepositoryTest extends RepositoryTest {
 
             assertThat(character(row.id()))
                     .containsEntry("title", null)
-                    .containsEntry("faction", null)
                     .containsEntry("language", null)
                     .containsEntry("clan_id", null)
                     .containsEntry("power_grade", null)

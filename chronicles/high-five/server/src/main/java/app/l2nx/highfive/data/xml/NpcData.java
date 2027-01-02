@@ -69,7 +69,6 @@ public class NpcData implements IXmlReader {
     private static NpcData instance;
 
     private Map<Integer, NpcTemplate> npcs;
-    private Map<String, Integer> clans = Map.of();
     private int genericClanId = -1;
     private Map<Integer, NpcTemplate> loadingNpcs;
     private Map<String, Integer> loadingClans;
@@ -98,8 +97,7 @@ public class NpcData implements IXmlReader {
         }
 
         npcs = Collections.unmodifiableMap(loadingNpcs);
-        clans = Map.copyOf(loadingClans);
-        genericClanId = clans.getOrDefault("ALL", -1);
+        genericClanId = loadingClans.getOrDefault("ALL", -1);
         masterMonsterIDs = Set.copyOf(loadingMasterMonsterIds);
         loadingNpcs = null;
         ids = null;
@@ -726,16 +724,6 @@ public class NpcData implements IXmlReader {
         }
 
         return id;
-    }
-
-    /**
-     * Gets the clan id
-     * @param clanName the clan name to get its id
-     * @return the clan id for the given clan name if it exists, -1 otherwise
-     */
-    public int getClanId(String clanName) {
-        final Integer id = clans.get(clanName);
-        return id != null ? id : -1;
     }
 
     public int getGenericClanId() {

@@ -366,7 +366,7 @@ public class MapRegionData implements IXmlReader {
 
     /**
      * Determines the teleportation location based on creature type, status and teleport destination.<br>
-     * Handles castle, fortress, clan hall teleports, siege flags, karma spawns and faction bases.
+     * Handles castle, fortress, clan hall teleports, siege flags and karma spawns.
      * @param creature
      * @param teleportWhere
      * @return the teleport destination location.

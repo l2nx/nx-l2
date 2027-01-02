@@ -62,7 +62,6 @@ public final class SliceLayoutRules {
             "death",
             "duel",
             "pvp",
-            "faction",
             "fame",
             "autoshot",
             "penalty",

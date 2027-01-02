@@ -150,7 +150,7 @@ tuned by load runs.
   the bosses that had the flag play no different without it.
 - **Only a monster that attacks on sight searches,** and only among the players, summons and decoys of the regions
   around it, a set each region keeps ([#342](https://github.com/l2nx/nx-l2/issues/342)); any search for players uses
-  that set. Those who attack npcs too (guards, faction guards, `isChaos` monsters, fake players) search everything.
+  that set. Those who attack npcs too (guards, `isChaos` monsters) search everything.
 - **Siege guards keep a timer each** until the AI is redesigned, offset by the guard's id: a hit on a door wakes the
   garrison in one pass, but it does not go on thinking in one.
 - **Not a system:** work with its own rhythm per creature (regeneration, effect ticks, attacks) is a deadline of that

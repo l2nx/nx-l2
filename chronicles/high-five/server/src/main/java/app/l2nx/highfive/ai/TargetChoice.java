@@ -26,7 +26,6 @@ package app.l2nx.highfive.ai;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -73,22 +72,14 @@ final class TargetChoice {
     private int turnsStood;
 
     /**
-     * Guards and faction guards search everyone: what a player owns (traps, effect points) is an npc, not a
-     * {@link Playable}.
+     * Guards search everyone: what a player owns (traps, effect points) is an npc, not a {@link Playable}.
      */
     static List<Class<? extends Creature>> soughtTargets(Attackable npc) {
-        if (npc.isChaos() || (npc instanceof Guard) || isFactionGuard(npc)) {
+        if (npc.isChaos() || (npc instanceof Guard)) {
             return EVERYONE;
         }
 
         return npc.isAggressive() ? PLAYERS : List.of();
-    }
-
-    private static boolean isFactionGuard(Attackable npc) {
-        return FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                && FactionSystemConfig.FACTION_GUARDS_ENABLED
-                && npc.getTemplate()
-                        .isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME, FactionSystemConfig.FACTION_EVIL_TEAM_NAME);
     }
 
     /** Whoever it attacks on sight goes on its list, with no hate yet. */
@@ -277,9 +268,6 @@ final class TargetChoice {
         if (player != null) {
             if (!player.getAccessLevel().canTakeAggro() || FakeDeaths.isSpared(player)) {
                 return false;
-            }
-            if (Hostility.isOfOtherFaction(npc, player)) {
-                return true;
             }
             if (isInAnotherRiftRoom(player)) {
                 return false;
