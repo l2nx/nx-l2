@@ -193,7 +193,7 @@ public final class Hostility {
             return (siege != null) && siege.checkIsAttacker(target.getClan());
         }
         if ((dispositionOf(attacker) == Disposition.GUARD) || (dispositionOf(attacker) == Disposition.ESCORT)) {
-            return isOfOtherFaction(attacker, target) || (Karma.of(target) > 0);
+            return Karma.of(target) > 0;
         }
         return isFlaggedOrKiller(target);
     }
@@ -227,9 +227,6 @@ public final class Hostility {
             return false;
         }
         if (inPvpZone) {
-            return true;
-        }
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && FactionSides.areOpposed(target, controller)) {
             return true;
         }
         return isFlaggedOrKiller(target);
@@ -303,7 +300,7 @@ public final class Hostility {
         return switch (target.getDisposition()) {
             case DUMMY, MONSTER -> true;
             case ESCORT -> !attacker.isPlayer();
-            case GUARD -> (attacker.isMonster() && !attacker.isFakePlayer()) || isOfOtherFaction(target, attacker);
+            case GUARD -> attacker.isMonster() && !attacker.isFakePlayer();
             case FRIENDLY -> (attacker instanceof Player player) && (Karma.of(player) > 0);
             case PEACEFUL -> (target instanceof Teleporter) && attacker.isMonster();
             case DEFENDER, FEATURE -> false;

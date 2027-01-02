@@ -253,12 +253,11 @@ Sub-features: faction choice NPCs · faction towns · colors · cross-faction Pv
 | Chronicle | Present | Builds (evidence)   | Difference |
 | --------- | ------- | ------------------- | ---------- |
 | Interlude | yes     | mobius-il (custom)  | baseline   |
-| High Five | yes     | nx-l2 (custom)      | same       |
+| High Five | yes     | mobius-hf (custom)  | same       |
 | Essence   | yes     | mobius-ess (custom) | same       |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/FactionSystem/FactionSystem.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/FactionSystemConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/FactionSystem.ini`, `nx-l2:chronicles/high-five/datapack/data/stats/npcs/custom/gve_factions.xml`
 - `mobius-il:dist/game/data/scripts/custom/FactionSystem/FactionSystem.java`
 - `mobius-ess:dist/game/data/scripts/custom/FactionSystem/FactionSystem.java`
 
@@ -270,7 +269,7 @@ Packets
 | High Five | —               | —               |
 | Essence   | —               | —               |
 
-Notes: Mobius custom; no other family root has it.
+Notes: Mobius custom; no other family root has it. nx-l2 dropped it.
 Known fixes: `mobius@2b9c7936` (2019-02-28, other) — Unhardcoded faction guards, fixed aggro and various improvements.
 
 ### pvp.find-pvp — Find PvP

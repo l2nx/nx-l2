@@ -42,7 +42,6 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
@@ -71,7 +70,6 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -89,7 +87,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
-import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.casting.CastRules;
 import java.util.EnumSet;
@@ -135,10 +132,6 @@ class HostilityTest {
     private final TerritoryWarManager war = mock(TerritoryWarManager.class);
     private final MockedStatic<TerritoryWarManager> warManager = mockStatic(TerritoryWarManager.class);
     private final MockedStatic<CastleManager> castleManager = mockStatic(CastleManager.class);
-    private final boolean factions = FactionSystemConfig.FACTION_SYSTEM_ENABLED;
-    private final boolean factionGuards = FactionSystemConfig.FACTION_GUARDS_ENABLED;
-    private final String evilTeam = FactionSystemConfig.FACTION_EVIL_TEAM_NAME;
-    private final String goodTeam = FactionSystemConfig.FACTION_GOOD_TEAM_NAME;
     private final ChangedSetting<MonsterSettings> configured =
             ChangedSetting.of(GameSettings.MONSTER, "aggression.hunted-by-guards=true");
 
@@ -166,7 +159,6 @@ class HostilityTest {
     private <T extends Creature> T npc(Class<T> type, Disposition disposition) {
         final T npc = real(type);
         final NpcTemplate template = mock(NpcTemplate.class, withSettings().stubOnly());
-        when(template.isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME)).thenReturn(true);
         doReturn(template).when(npc).getTemplate();
         doReturn(false).when(npc).isFakePlayer();
         setField(npc, "objectId", 3);
@@ -177,10 +169,6 @@ class HostilityTest {
 
     @BeforeEach
     void setUp() {
-        FactionSystemConfig.FACTION_SYSTEM_ENABLED = true;
-        FactionSystemConfig.FACTION_GUARDS_ENABLED = true;
-        FactionSystemConfig.FACTION_EVIL_TEAM_NAME = "evil";
-        FactionSystemConfig.FACTION_GOOD_TEAM_NAME = "good";
         warManager.when(TerritoryWarManager::getInstance).thenReturn(war);
         when(siege.getCastle()).thenReturn(castle);
         final CastleManager castles = mock(CastleManager.class);
@@ -201,10 +189,6 @@ class HostilityTest {
             SiegeSides.territoryWarEnded();
         });
         castleManager.close();
-        FactionSystemConfig.FACTION_SYSTEM_ENABLED = factions;
-        FactionSystemConfig.FACTION_GUARDS_ENABLED = factionGuards;
-        FactionSystemConfig.FACTION_EVIL_TEAM_NAME = evilTeam;
-        FactionSystemConfig.FACTION_GOOD_TEAM_NAME = goodTeam;
         configured.close();
     }
 
@@ -310,11 +294,7 @@ class HostilityTest {
         CASTLE_FELL(t -> {
             when(t.castle.isFirstMidVictory()).thenReturn(true);
             when(t.castle.getOwner()).thenReturn(mock(Clan.class));
-        }),
-        TWO_FACTIONS(t -> WorldLoopExtension.runInPass(() -> {
-            FactionSides.join(t.attacker, Faction.GOOD);
-            FactionSides.join(t.target, Faction.EVIL);
-        }));
+        });
 
         private final Consumer<HostilityTest> set;
 
@@ -406,8 +386,7 @@ class HostilityTest {
                         Fact.TWO_CLANS,
                         Fact.ONE_TERRITORY,
                         Fact.CLAN_WAR),
-                rule("members of two territories", true, Fact.TWO_CLANS, Fact.TWO_TERRITORIES),
-                rule("the other faction", true, Fact.TWO_FACTIONS));
+                rule("members of two territories", true, Fact.TWO_CLANS, Fact.TWO_TERRITORIES));
     }
 
     private static Arguments rule(String name, boolean attacks, Fact... facts) {

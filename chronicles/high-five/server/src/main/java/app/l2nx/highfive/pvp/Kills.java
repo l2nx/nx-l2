@@ -24,7 +24,6 @@
 package app.l2nx.highfive.pvp;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -33,7 +32,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -113,9 +111,7 @@ public final class Kills {
                 win(killer, dead);
             }
         } else if (PvpFlag.of(victim) == 0) {
-            if (!FactionSystemConfig.FACTION_SYSTEM_ENABLED || FactionSides.areOnOneSide(killer, victim)) {
-                murder(killer, dead);
-            }
+            murder(killer, dead);
             killer.checkItemRestriction();
         }
     }

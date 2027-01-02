@@ -25,14 +25,12 @@ package app.l2nx.highfive.pvp;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.replication.RelationUpdates;
 import java.time.Duration;
 import java.util.HashSet;
@@ -100,9 +98,6 @@ public final class PvpFlag {
     public static void raiseAgainst(Player player, Creature target) {
         final Player enemy = target.controller();
         if ((enemy == null) || (player == enemy)) {
-            return;
-        }
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && target.isPlayer() && FactionSides.areOpposed(player, enemy)) {
             return;
         }
         if (Duels.areInOneDuel(player, enemy)

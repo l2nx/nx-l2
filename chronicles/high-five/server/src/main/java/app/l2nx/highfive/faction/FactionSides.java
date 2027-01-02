@@ -53,17 +53,4 @@ public final class FactionSides {
     public static boolean isEvil(Player player) {
         return of(player) == Faction.EVIL;
     }
-
-    /** Never two who have taken no side. */
-    public static boolean areOnOneSide(Player one, Player other) {
-        final Faction side = of(one);
-        return (side != null) && (side == of(other));
-    }
-
-    /** Who has taken no side opposes nobody. */
-    public static boolean areOpposed(Player one, Player other) {
-        final Faction side = of(one);
-        final Faction otherSide = of(other);
-        return (side != null) && (otherSide != null) && (side != otherSide);
-    }
 }
