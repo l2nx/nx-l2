@@ -26,800 +26,511 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.Valakas;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
-import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
-import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.Id;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.mount.Mounts;
-import app.l2nx.highfive.raidboss.GrandBossManager;
+import app.l2nx.highfive.raidboss.BossStatus;
+import app.l2nx.highfive.raidboss.GrandBosses;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.rank.Ranks;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Valakas grand boss AI handler.<br>
- * Controls Fire Dragon spawn, lair access, cinematics and combat AI.
- * <ul>
- * <li>Restores persisted Valakas state and schedules respawn.</li>
- * <li>Manages lair zone, entry window, inactivity reset and player ejection.</li>
- * <li>Implements HP-based regeneration, Lava Skin and skill rotation logic.</li>
- * </ul>
- * @author BazookaRpm
+ * The fire dragon in the Forge of the Gods, and the way to him.
+ *
+ * @author BazookaRpm, Plim, Skache
  */
-@Slf4j
-public class Valakas extends Script {
-
-    // NPCs.
+@RequiredArgsConstructor
+public final class Valakas implements Script {
     private static final int VALAKAS = 29028;
+    private static final int KLEIN = 31540;
+    private static final int HEART_OF_VOLCANO = 31385;
     private static final int TELEPORT_CUBE = 31759;
 
-    // Skills.
-    private static final int SKILL_REGEN_ID = 4691;
-    private static final SkillHolder SKILL_LAVA_SKIN = new SkillHolder(4680, 1);
-    private static final SkillHolder SKILL_ANTI_STRIDER = new SkillHolder(4258, 1);
+    private static final int FLOATING_STONE = 7267;
+    private static final int MAX_PLAYERS = 200;
+    private static final int SECONDS_TO_ARRIVE = 30;
+    /** 1 for one visit of the lair. */
+    private static final CharacterValue MAY_ENTER = CharacterValue.named("Valakas", "mayEnter");
 
-    private static final SkillHolder[] SKILL_TABLE_REGULAR = {
-        new SkillHolder(4681, 1), // Valakas Trample.
-        new SkillHolder(4682, 1), // Valakas Trample.
-        new SkillHolder(4683, 1), // Valakas Dragon Breath.
-        new SkillHolder(4689, 1), // Valakas Fear (level 1 used only).
-    };
+    private static final int LAIR = 12010;
+    private static final int GROUND = 13010;
+    private static final Location HALL_OF_FLAMES = new Location(183813, -115157, -3303);
+    private static final Location ENTRANCE = new Location(204328, -111874, 70);
+    private static final Location OUTSIDE = new Location(150037, -57720, -2976);
+    private static final Location THROWN_OUT = new Location(150037, -57255, -2976);
+    private static final Location FAR_PLACE = new Location(-105200, -253104, -15264);
+    private static final Location HIDING_PLACE = new Location(220963, -104895, -1620);
+    private static final Location MIDDLE = new Location(212852, -114842, -1632);
+    private static final List<Location> CUBES = List.of(
+            new Location(214880, -116144, -1644),
+            new Location(213696, -116592, -1644),
+            new Location(212112, -116688, -1644),
+            new Location(211184, -115472, -1664),
+            new Location(210336, -114592, -1644),
+            new Location(211360, -113904, -1644),
+            new Location(213152, -112352, -1644),
+            new Location(214032, -113232, -1644),
+            new Location(214752, -114592, -1644),
+            new Location(209824, -115568, -1421),
+            new Location(210528, -112192, -1403),
+            new Location(213120, -111136, -1408),
+            new Location(215184, -111504, -1392),
+            new Location(215456, -117328, -1392),
+            new Location(213200, -118160, -1424));
 
-    private static final SkillHolder[] SKILL_TABLE_LOW_HP = {
-        new SkillHolder(4681, 1), // Valakas Trample.
-        new SkillHolder(4682, 1), // Valakas Trample.
-        new SkillHolder(4683, 1), // Valakas Dragon Breath.
-        new SkillHolder(4689, 1), // Valakas Fear (level 1 used only).
-        new SkillHolder(4690, 1), // Valakas Meteor Storm.
-    };
+    private static final SkillHolder HINDER_STRIDER = new SkillHolder(4258, 1);
+    private static final SkillHolder LAVA_SKIN = new SkillHolder(4680, 1);
+    private static final SkillHolder TRAMPLE = new SkillHolder(4681, 1);
+    private static final SkillHolder SECOND_TRAMPLE = new SkillHolder(4682, 1);
+    private static final SkillHolder BREATH = new SkillHolder(4683, 1);
+    private static final SkillHolder FAR_BREATH = new SkillHolder(4684, 1);
+    private static final SkillHolder TAIL_STOMP = new SkillHolder(4685, 1);
+    private static final SkillHolder SECOND_TAIL_STOMP = new SkillHolder(4686, 1);
+    private static final SkillHolder STUN = new SkillHolder(4688, 1);
+    private static final SkillHolder FEAR = new SkillHolder(4689, 1);
+    private static final SkillHolder METEOR_STORM = new SkillHolder(4690, 1);
 
-    private static final SkillHolder[] SKILL_TABLE_AOE = {
-        new SkillHolder(4683, 1), // Valakas Dragon Breath.
-        new SkillHolder(4684, 1), // Valakas Dragon Breath.
-        new SkillHolder(4685, 1), // Valakas Tail Stomp.
-        new SkillHolder(4686, 1), // Valakas Tail Stomp.
-        new SkillHolder(4688, 1), // Valakas Stun.
-        new SkillHolder(4689, 1), // Valakas Fear (level 1 used only).
-        new SkillHolder(4690, 1), // Valakas Meteor Storm.
-    };
+    private static final List<SkillHolder> SKILLS = List.of(TRAMPLE, SECOND_TRAMPLE, BREATH, FEAR);
+    private static final List<SkillHolder> SKILLS_WHEN_WOUNDED =
+            List.of(TRAMPLE, SECOND_TRAMPLE, BREATH, FEAR, METEOR_STORM);
+    private static final List<SkillHolder> SKILLS_FOR_A_CROWD =
+            List.of(BREATH, FAR_BREATH, TAIL_STOMP, SECOND_TAIL_STOMP, STUN, FEAR, METEOR_STORM);
+    private static final int CROWD = 20;
+    private static final int AROUND_HIM = 1_200;
+    private static final int LEAST_REACH = 600;
+    private static final int WALK = 1_400;
+    /** As far as an NPC sees. */
+    private static final int IN_VIEW = Integer.MAX_VALUE;
 
-    // Status.
-    private static final byte STATUS_DORMANT = 0; // Spawned, no one inside, entry open.
-    private static final byte STATUS_WAITING = 1; // Player entered, entry open, cinematic pending.
-    private static final byte STATUS_FIGHTING = 2; // In combat, entry locked.
-    private static final byte STATUS_DEAD = 3; // Dead, entry locked.
+    private static final int RECOVERY = 4691;
+    private static final List<Recovery> RECOVERIES = List.of(
+            new Recovery(0.25, 4),
+            new Recovery(0.5, 3),
+            new Recovery(0.75, 2),
+            new Recovery(Double.POSITIVE_INFINITY, 1));
 
-    // Zones.
-    private static final int ZONE_ID_LAIR = 12010;
-    private static final int ZONE_ID_GROUND = 13010;
+    private static final Duration UNTIL_THE_MUSIC = Duration.ofMillis(100);
+    private static final Duration UNTIL_THE_FIGHT = Duration.ofSeconds(26);
+    private static final Duration UNTIL_THE_CUBES = Duration.ofMillis(16_500);
+    private static final Duration CHECK_PERIOD = Duration.ofMinutes(1);
+    private static final Duration SKILL_PERIOD = Duration.ofSeconds(2);
+    private static final Duration PATIENCE = Duration.ofMinutes(15);
+    private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(15);
 
-    // Locations.
-    private static final Location[] TELEPORT_CUBE_LOCATIONS = {
-        new Location(214880, -116144, -1644),
-        new Location(213696, -116592, -1644),
-        new Location(212112, -116688, -1644),
-        new Location(211184, -115472, -1664),
-        new Location(210336, -114592, -1644),
-        new Location(211360, -113904, -1644),
-        new Location(213152, -112352, -1644),
-        new Location(214032, -113232, -1644),
-        new Location(214752, -114592, -1644),
-        new Location(209824, -115568, -1421),
-        new Location(210528, -112192, -1403),
-        new Location(213120, -111136, -1408),
-        new Location(215184, -111504, -1392),
-        new Location(215456, -117328, -1392),
-        new Location(213200, -118160, -1424)
-    };
+    private final GrandBosses bosses;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Death death;
+    private final Neighbours neighbours;
+    private final Items items;
 
-    private static final Location LOC_VALAKAS_HIDE = new Location(220963, -104895, -1620);
-    private static final Location LOC_EJECT_ATTACKER = new Location(150037, -57255, -2976);
-    private static final Location LOC_VALAKAS_LAIR = new Location(212852, -114842, -1632);
-    private static final Location LOC_VALAKAS_REGEN = new Location(-105200, -253104, -15264);
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    // Events.
-    private static final String EVT_START = "VALAKAS_START_ENCOUNTER";
-    private static final String EVT_REGEN_TICK = "VALAKAS_REGEN_TICK";
-    private static final String EVT_SKILL_TICK = "VALAKAS_SKILL_TICK";
-    private static final String EVT_BROADCAST_SPAWN = "VALAKAS_BROADCAST_SPAWN";
-    private static final String EVT_UNLOCK = "VALAKAS_UNLOCK";
-    private static final String EVT_REMOVE_PLAYERS = "VALAKAS_REMOVE_PLAYERS";
-    private static final String EVT_SPAWN_STEP_1 = "VALAKAS_SPAWN_1";
-    private static final String EVT_SPAWN_STEP_2 = "VALAKAS_SPAWN_2";
-    private static final String EVT_SPAWN_STEP_3 = "VALAKAS_SPAWN_3";
-    private static final String EVT_SPAWN_STEP_4 = "VALAKAS_SPAWN_4";
-    private static final String EVT_SPAWN_STEP_5 = "VALAKAS_SPAWN_5";
-    private static final String EVT_SPAWN_STEP_6 = "VALAKAS_SPAWN_6";
-    private static final String EVT_SPAWN_STEP_7 = "VALAKAS_SPAWN_7";
-    private static final String EVT_SPAWN_STEP_8 = "VALAKAS_SPAWN_8";
-    private static final String EVT_SPAWN_STEP_9 = "VALAKAS_SPAWN_9";
-    private static final String EVT_SPAWN_STEP_10 = "VALAKAS_SPAWN_10";
-    private static final String EVT_DIE_STEP_1 = "VALAKAS_DIE_1";
-    private static final String EVT_DIE_STEP_2 = "VALAKAS_DIE_2";
-    private static final String EVT_DIE_STEP_3 = "VALAKAS_DIE_3";
-    private static final String EVT_DIE_STEP_4 = "VALAKAS_DIE_4";
-    private static final String EVT_DIE_STEP_5 = "VALAKAS_DIE_5";
-    private static final String EVT_DIE_STEP_6 = "VALAKAS_DIE_6";
-    private static final String EVT_DIE_STEP_7 = "VALAKAS_DIE_7";
-    private static final String EVT_DIE_STEP_8 = "VALAKAS_DIE_8";
+    /** @param below the part of his health under which it comes */
+    private record Recovery(double below, int level) {}
 
-    // Timings.
-    private static final long INACTIVITY_TIMEOUT = 900000L; // 15 minutes.
-    private static final long REGEN_TICK_DELAY = 60000L;
-    private static final long SKILL_TICK_DELAY = 2000L;
-    private static final long TELEPORT_CUBE_LIFETIME = 900000L;
-    private static final long BROADCAST_SPAWN_DELAY = 100L;
-    private static final long SPAWN_STEP_1_DELAY = 1700L;
-    private static final long SPAWN_STEP_2_DELAY = 3200L;
-    private static final long SPAWN_STEP_3_DELAY = 6500L;
-    private static final long SPAWN_STEP_4_DELAY = 9400L;
-    private static final long SPAWN_STEP_5_DELAY = 12100L;
-    private static final long SPAWN_STEP_6_DELAY = 12430L;
-    private static final long SPAWN_STEP_7_DELAY = 15430L;
-    private static final long SPAWN_STEP_8_DELAY = 16830L;
-    private static final long SPAWN_STEP_9_DELAY = 23530L;
-    private static final long SPAWN_STEP_10_DELAY = 26000L;
-    private static final long DIE_STEP_1_DELAY = 300L;
-    private static final long DIE_STEP_2_DELAY = 600L;
-    private static final long DIE_STEP_3_DELAY = 3800L;
-    private static final long DIE_STEP_4_DELAY = 8200L;
-    private static final long DIE_STEP_5_DELAY = 8700L;
-    private static final long DIE_STEP_6_DELAY = 13300L;
-    private static final long DIE_STEP_7_DELAY = 14000L;
-    private static final long DIE_STEP_8_DELAY = 16500L;
+    /** What is remembered on him. */
+    private static final class Fight {
+        /** {@code null} until somebody has come for him. */
+        private TimerScope timers;
 
-    // Runtime state.
-    private GrandBoss valakas;
-    private Playable currentTarget;
-    private long lastAttackTime;
-
-    private static NoRestartZone groundZone() {
-        return ZoneManager.getInstance().getZoneById(ZONE_ID_GROUND, NoRestartZone.class);
-    }
-
-    private static BossZone lairZone() {
-        return ZoneManager.getInstance().getZoneById(ZONE_ID_LAIR, BossZone.class);
-    }
-
-    private Valakas() {
-        addAttackId(VALAKAS);
-        addSpawnId(VALAKAS);
-        addSpellFinishedId(VALAKAS);
+        private long lastBlow = ClockBridge.gameMillis();
+        /** The handle of whom he is after, 0 for nobody. */
+        private int enemy;
     }
 
     @Override
-    public void onActivate() {
-        final GrandBossManager bossManager = GrandBossManager.getInstance();
-        final StatSet info = bossManager.getStatSet(VALAKAS);
-        final int status = bossManager.getStatus(VALAKAS);
+    public void register(ScriptRegistration on) {
+        on.npc(KLEIN).talk(this::tellOfTheLair).link("ENTER", this::enterTheHall);
+        on.npc(HEART_OF_VOLCANO).link("ENTER_LAIR", this::enterTheLair);
+        on.npc(31384).link("OPEN_DOOR_1", _ -> Doors.open(Doors.get(24210004)));
+        on.npc(31686).link("OPEN_DOOR_2", _ -> Doors.open(Doors.get(24210005)));
+        on.npc(31687).link("OPEN_DOOR_3", _ -> Doors.open(Doors.get(24210006)));
+        on.npc(TELEPORT_CUBE).link("EXIT", click -> movements.teleport(click.player(), somewhereFrom(OUTSIDE, 500)));
+        on.npc(VALAKAS)
+                .spawn(this::prepare)
+                .attack(this::struck)
+                .castFinished(this::castFinished)
+                .died(this::died);
+        on.whenLoaded(this::restore);
+    }
 
+    private void tellOfTheLair(Talk talk) {
+        final int players = lair().getPlayerCount();
+        if (players < 50) {
+            talk.open("31540-01.htm");
+        } else if (players < 100) {
+            talk.open("31540-02.htm");
+        } else if (players < 150) {
+            talk.open("31540-03.htm");
+        } else if (players < MAX_PLAYERS) {
+            talk.open("31540-04.htm");
+        } else {
+            talk.open("31540-05.htm");
+        }
+    }
+
+    private void enterTheHall(Click click) {
+        final Player player = click.player();
+        // One stone is for one visit of the lair.
+        if ((MAY_ENTER.of(player) == 1) || items.take(player, FLOATING_STONE, 1)) {
+            movements.teleport(player, HALL_OF_FLAMES);
+            MAY_ENTER.set(player, 1);
+        } else {
+            click.open("31540-06.htm");
+        }
+    }
+
+    private void enterTheLair(Click click) {
+        final Player player = click.player();
+        final BossStatus status = bosses.status(VALAKAS);
+        if (status == BossStatus.IN_FIGHT) {
+            click.open("31385-02.htm");
+        } else if ((status == BossStatus.DEAD) || (MAY_ENTER.of(player) == 0)) {
+            click.open("31385-04.htm");
+        } else if (lair().getPlayerCount() >= MAX_PLAYERS) {
+            click.open("31385-03.htm");
+        } else {
+            MAY_ENTER.set(player, 0);
+            lair().allowPlayerEntry(player, SECONDS_TO_ARRIVE);
+            movements.teleport(player, somewhereFrom(ENTRANCE, 600));
+            if (status == BossStatus.ALIVE) {
+                bosses.setStatus(VALAKAS, BossStatus.WAITING);
+                waitForTheRaid(bosses.find(VALAKAS));
+            }
+        }
+    }
+
+    private void restore() {
+        final BossStatus status = bosses.status(VALAKAS);
         // Only a raid that waits or fights may come back after the restart.
-        if ((status == STATUS_DEAD) || (status == STATUS_DORMANT)) {
-            lairZone().oustAllPlayers();
+        if ((status == BossStatus.ALIVE) || (status == BossStatus.DEAD)) {
+            lair().oustAllPlayers();
         }
-
-        if (status == STATUS_DEAD) {
-            final long respawnTime = info.getLong("respawn_time");
-            final long remaining = respawnTime - ClockBridge.wallMillis();
-            if (remaining > 0) {
-                startQuestTimer(EVT_UNLOCK, remaining, null, null);
-            } else {
-                spawnDormantValakas();
+        switch (status) {
+            case ALIVE -> hide(whereHeWas());
+            case WAITING -> {
+                final Npc valakas = whereHeWas();
+                hide(valakas);
+                waitForTheRaid(valakas);
             }
+            case IN_FIGHT -> {
+                final Npc valakas = whereHeWas();
+                fights.of(valakas).timers = timers.with(valakas);
+                watchTheFight(valakas);
+            }
+            case DEAD -> bosses.returnAt(VALAKAS, bosses.storedReturn(VALAKAS), this::comeBack);
+        }
+    }
+
+    private Npc whereHeWas() {
+        final Npc valakas = bosses.restore(VALAKAS, bosses.storedPlace(VALAKAS));
+        movements.run(valakas);
+        return valakas;
+    }
+
+    private void comeBack() {
+        final Npc valakas = bosses.spawn(VALAKAS, FAR_PLACE);
+        movements.run(valakas);
+        hide(valakas);
+        bosses.setStatus(VALAKAS, BossStatus.ALIVE);
+    }
+
+    private void hide(Npc valakas) {
+        movements.teleport(valakas, HIDING_PLACE);
+        death.prevent(valakas);
+        movements.stay(valakas);
+    }
+
+    private void prepare(Npc valakas) {
+        ai.neverReturn(valakas);
+        ai.letWander(valakas, false);
+    }
+
+    private void waitForTheRaid(Npc valakas) {
+        final TimerScope time = timers.with(valakas);
+        fights.of(valakas).timers = time;
+        time.after(GameSettings.RAID_BOSS.get().valakas().gathering(), () -> begin(valakas));
+    }
+
+    private void begin(Npc valakas) {
+        final Fight fight = fights.of(valakas);
+        fight.lastBlow = ClockBridge.gameMillis();
+        movements.teleport(valakas, MIDDLE);
+        fight.timers.after(UNTIL_THE_MUSIC, () -> {
+            show(new MusicPlayed("BS03_A"));
+            show(GestureShown.of(valakas, 3));
+        });
+        ValakasFilm.COMING.forEach(
+                picture -> fight.timers.after(Duration.ofMillis(picture.atMillis()), () -> show(picture.of(valakas))));
+        fight.timers.after(UNTIL_THE_FIGHT, () -> {
+            bosses.setStatus(VALAKAS, BossStatus.IN_FIGHT);
+            death.allow(valakas);
+            watchTheFight(valakas);
+            greetTheHero();
+        });
+    }
+
+    private void greetTheHero() {
+        if (!GameSettings.RAID_BOSS.get().valakas().greetsHeroes()) {
+            return;
+        }
+        lair().getPlayersInside().stream()
+                .filter(Ranks::isHero)
+                .findFirst()
+                .ifPresent(hero -> show(ScreenLineShown.of(
+                        NpcStringId.S1_YOU_CANNOT_HOPE_TO_DEFEAT_ME_WITH_YOUR_MEAGER_STRENGTH,
+                        Duration.ofSeconds(4),
+                        hero.getName())));
+    }
+
+    private void watchTheFight(Npc valakas) {
+        final TimerScope time = fights.of(valakas).timers;
+        time.every(CHECK_PERIOD, () -> checkActivity(valakas));
+        time.every(SKILL_PERIOD, () -> act(valakas));
+    }
+
+    private void checkActivity(Npc valakas) {
+        if ((ClockBridge.gameMillis() - fights.of(valakas).lastBlow) > PATIENCE.toMillis()) {
+            giveUp(valakas);
         } else {
-            final int locX = info.getInt("loc_x");
-            final int locY = info.getInt("loc_y");
-            final int locZ = info.getInt("loc_z");
-            final int heading = info.getInt("heading");
-            final double currentHp = info.getDouble("currentHP");
-            final double currentMp = info.getDouble("currentMP");
-
-            valakas = (GrandBoss) addSpawn(VALAKAS, locX, locY, locZ, heading, false, 0);
-            bossManager.addBoss(valakas);
-            Health.setHp(valakas, currentHp);
-            Health.setMp(valakas, currentMp);
-            valakas.setRunning();
-
-            if (status == STATUS_FIGHTING) {
-                lastAttackTime = ClockBridge.gameMillis();
-                startQuestTimer(EVT_REGEN_TICK, REGEN_TICK_DELAY, valakas, null, true);
-                startQuestTimer(EVT_SKILL_TICK, SKILL_TICK_DELAY, valakas, null, true);
-            } else {
-                valakas.teleToLocation(LOC_VALAKAS_HIDE);
-                valakas.setInvul(true);
-                valakas.getAI().setIntentionIdle();
-
-                if (status == STATUS_WAITING) {
-                    final long waitMillis =
-                            GameSettings.RAID_BOSS.get().valakas().gathering().toMillis();
-                    startQuestTimer(EVT_START, waitMillis, valakas, null);
-                }
-            }
+            recover(valakas);
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event == null) {
-            return super.onEvent(null, npc, player);
-        }
+    private void giveUp(Npc valakas) {
+        fights.of(valakas).timers.cancelAll();
+        movements.stay(valakas);
+        movements.teleport(valakas, FAR_PLACE);
+        ai.giveUp(valakas);
+        death.prevent(valakas);
+        bosses.setStatus(VALAKAS, BossStatus.ALIVE);
+        Health.fillHpMp(valakas);
+        lair().oustAllPlayers();
+    }
 
-        if (npc != null) {
-            switch (event) {
-                case EVT_START: {
-                    handleEncounterStart(npc);
-                    break;
-                }
-                case EVT_REGEN_TICK: {
-                    handleRegenTick(npc);
-                    break;
-                }
-                case EVT_SKILL_TICK: {
-                    handleSkillTick(npc);
-                    break;
-                }
-                case EVT_BROADCAST_SPAWN: {
-                    broadcastSpawnIntro(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_1: {
-                    handleSpawnStep1(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_2: {
-                    handleSpawnStep2(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_3: {
-                    handleSpawnStep3(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_4: {
-                    handleSpawnStep4(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_5: {
-                    handleSpawnStep5(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_6: {
-                    handleSpawnStep6(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_7: {
-                    handleSpawnStep7(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_8: {
-                    handleSpawnStep8(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_9: {
-                    handleSpawnStep9(npc);
-                    break;
-                }
-                case EVT_SPAWN_STEP_10: {
-                    handleSpawnStep10(npc);
-                    break;
-                }
-                case EVT_DIE_STEP_1: {
-                    handleDieStep1(npc);
-                    break;
-                }
-                case EVT_DIE_STEP_2: {
-                    handleDieStep2(npc);
-                    break;
-                }
-                case EVT_DIE_STEP_3: {
-                    handleDieStep3(npc);
-                    break;
-                }
-                case EVT_DIE_STEP_4: {
-                    handleDieStep4(npc);
-                    break;
-                }
-                case EVT_DIE_STEP_5: {
-                    handleDieStep5(npc);
-                    break;
-                }
-                case EVT_DIE_STEP_6: {
-                    handleDieStep6(npc);
-                    break;
-                }
-                case EVT_DIE_STEP_7: {
-                    handleDieStep7(npc);
-                    break;
-                }
-                case EVT_DIE_STEP_8: {
-                    handleDieStep8(npc);
-                    break;
-                }
-                default: {
-                    break;
-                }
-            }
+    private void recover(Npc valakas) {
+        final double health = healthOf(valakas);
+        final int level = casting.levelOn(valakas, RECOVERY);
+        RECOVERIES.stream()
+                .filter(recovery -> (health < recovery.below()) && (recovery.level() != level))
+                .findFirst()
+                .ifPresent(recovery -> casting.cast(valakas, valakas, new SkillHolder(RECOVERY, recovery.level())));
+    }
+
+    private static double healthOf(Npc valakas) {
+        return valakas.getCurrentHp() / valakas.getMaxHp();
+    }
+
+    private void act(Npc valakas) {
+        if (valakas.isCastingNow()) {
+            return;
+        }
+        final Playable enemy = enemyOf(valakas);
+        if (enemy == null) {
+            walkAbout(valakas);
+            return;
+        }
+        final SkillHolder skill = drawSkill(valakas);
+        final int reach = Math.max(LEAST_REACH, skill.getSkill().getCastRange());
+        if (LocationUtil.checkIfInRange(reach, valakas, enemy, true)) {
+            movements.stay(valakas);
+            casting.cast(valakas, enemy, skill);
         } else {
-            switch (event) {
-                case EVT_UNLOCK: {
-                    spawnDormantValakas();
-                    break;
-                }
-                case EVT_REMOVE_PLAYERS: {
-                    oustPlayersFromLair();
-                    break;
-                }
-                default: {
-                    break;
-                }
+            movements.follow(valakas, enemy);
+        }
+    }
+
+    /** @return whom he was after already or has drawn now; {@code null} when he sees nobody */
+    private Playable enemyOf(Npc valakas) {
+        final Fight fight = fights.of(valakas);
+        if ((World.findObject(fight.enemy) instanceof Playable enemy)
+                && !enemy.isDead()
+                && valakas.isInSurroundingRegion(enemy)
+                && (random().nextInt(10) != 0)) {
+            return enemy;
+        }
+
+        final List<Playable> seen = new ArrayList<>();
+        neighbours.forEach(valakas, IN_VIEW, Playable.class, playable -> {
+            if (!playable.isDead() && !playable.isInvisible() && !playable.isPet()) {
+                seen.add(playable);
             }
-        }
-
-        return super.onEvent(event, npc, player);
+        });
+        final Playable drawn = seen.isEmpty() ? null : oneOf(seen);
+        fight.enemy = drawn == null ? 0 : drawn.getObjectId();
+        return drawn;
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        if (npc == null) {
+    private void walkAbout(Npc valakas) {
+        if (random().nextInt(10) != 0) {
             return;
         }
-
-        npc.asAttackable().setCanReturnToSpawnPoint(false);
-        npc.setRandomWalking(false);
+        final int x = valakas.getX() + random().nextInt(-WALK, WALK + 1);
+        final int y = valakas.getY() + random().nextInt(-WALK, WALK + 1);
+        final Location end = movements.reachable(valakas, x, y);
+        if ((end.getX() == x) && (end.getY() == y)) {
+            movements.moveTo(valakas, new Location(x, y, valakas.getZ()));
+        }
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if ((npc == null) || (attacker == null)) {
+    private SkillHolder drawSkill(Npc valakas) {
+        final int percent = (int) (healthOf(valakas) * 100);
+        if ((percent < 75) && (random().nextInt(150) == 0) && !valakas.isAffectedBySkill(LAVA_SKIN.getSkillId())) {
+            return LAVA_SKIN;
+        }
+        if (playersAround(valakas) >= CROWD) {
+            return oneOf(SKILLS_FOR_A_CROWD);
+        }
+        return oneOf(percent > 50 ? SKILLS : SKILLS_WHEN_WOUNDED);
+    }
+
+    private int playersAround(Npc valakas) {
+        final List<Player> around = new ArrayList<>();
+        neighbours.forEach(valakas, AROUND_HIM, Player.class, around::add);
+        return around.size();
+    }
+
+    private void struck(Attack blow) {
+        final Npc valakas = blow.npc();
+        final Player player = blow.player();
+        if (!lair().isInsideZone(player)) {
+            death.kill(player, player);
             return;
         }
-
-        if ((lairZone() != null) && !lairZone().isInsideZone(attacker)) {
-            attacker.doDie(attacker);
-            return;
-        }
-
         // Of the last blow the script hears after the death, and whoever struck it stays.
-        if (npc.isInvul() || npc.isDead()) {
+        if (valakas.isInvul() || valakas.isDead()) {
+            return;
+        }
+        if (bosses.status(VALAKAS) != BossStatus.IN_FIGHT) {
+            movements.teleport(player, THROWN_OUT);
             return;
         }
 
-        if (GrandBossManager.getInstance().getStatus(VALAKAS) != STATUS_FIGHTING) {
-            attacker.teleToLocation(LOC_EJECT_ATTACKER);
-            return;
+        if ((Mounts.typeOf(player) == MountType.STRIDER) && !player.isAffectedBySkill(HINDER_STRIDER.getSkillId())) {
+            casting.cast(valakas, player, HINDER_STRIDER);
         }
+        fights.of(valakas).lastBlow = ClockBridge.gameMillis();
+    }
 
-        if ((Mounts.typeOf(attacker) == MountType.STRIDER)
-                && !attacker.isAffectedBySkill(SKILL_ANTI_STRIDER.getSkillId())) {
-            npc.setTarget(attacker);
-            npc.doCast(SKILL_ANTI_STRIDER.getSkill());
+    private void castFinished(Cast cast) {
+        if (!ground().isCharacterInZone(cast.npc())) {
+            movements.teleport(cast.npc(), MIDDLE);
         }
-
-        lastAttackTime = ClockBridge.gameMillis();
     }
 
     /** Whoever killed him. */
-    @RegisterEvent(EventType.ON_CREATURE_DEATH)
-    @RegisterType(ListenerRegisterType.NPC)
-    @Id(VALAKAS)
-    public void onDeathOfValakas(OnCreatureDeath event) {
-        final Npc npc = (Npc) event.target();
-        cancelQuestTimer(EVT_REGEN_TICK, npc, null);
-        cancelQuestTimer(EVT_SKILL_TICK, npc, null);
-
-        if (lairZone() != null) {
-            lairZone().tell(new MusicPlayed("B03_D"));
-            lairZone().tell(CameraMoved.of(npc, 1200, 20, -10, 0, 13000));
+    private void died(Npc valakas) {
+        // A raid has its own: another one can only be called by a game master.
+        if ((bosses.status(VALAKAS) != BossStatus.ALIVE) && (valakas != bosses.find(VALAKAS))) {
+            return;
         }
 
-        startQuestTimer(EVT_DIE_STEP_1, DIE_STEP_1_DELAY, npc, null);
-        startQuestTimer(EVT_DIE_STEP_2, DIE_STEP_2_DELAY, npc, null);
-        startQuestTimer(EVT_DIE_STEP_3, DIE_STEP_3_DELAY, npc, null);
-        startQuestTimer(EVT_DIE_STEP_4, DIE_STEP_4_DELAY, npc, null);
-        startQuestTimer(EVT_DIE_STEP_5, DIE_STEP_5_DELAY, npc, null);
-        startQuestTimer(EVT_DIE_STEP_6, DIE_STEP_6_DELAY, npc, null);
-        startQuestTimer(EVT_DIE_STEP_7, DIE_STEP_7_DELAY, npc, null);
-        startQuestTimer(EVT_DIE_STEP_8, DIE_STEP_8_DELAY, npc, null);
+        final TimerScope fight = fights.of(valakas).timers;
+        if (fight != null) {
+            fight.cancelAll();
+        }
+        bosses.died(VALAKAS, nextReturn(), this::comeBack);
+
+        show(new MusicPlayed("B03_D"));
+        show(CameraMoved.of(valakas, 1_200, 20, -10, 0, 13_000));
+        final TimerScope scene = timers.with(valakas);
+        ValakasFilm.END.forEach(picture -> scene.after(
+                Duration.ofMillis(picture.atMillis()),
+                () -> show(picture.of(valakas).angled(1, 0))));
+        final TimerScope afterHim = timers.with(Lives.begin());
+        afterHim.after(UNTIL_THE_CUBES, () -> leadOut(afterHim));
+    }
+
+    private static Instant nextReturn() {
         final RaidBossSettings.Valakas valakas = GameSettings.RAID_BOSS.get().valakas();
-
-        final long baseIntervalMillis = valakas.respawn().toMillis();
-        final long randomRangeMillis = valakas.respawnSpread().toMillis();
-        final long respawnDelay = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-        GrandBossManager.getInstance()
-                .recordDeath(VALAKAS, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnDelay));
-        startQuestTimer(EVT_UNLOCK, respawnDelay, null, null);
+        final long spread = valakas.respawnSpread().toMillis();
+        return Instant.ofEpochMilli(ClockBridge.wallMillis())
+                .plus(valakas.respawn())
+                .plusMillis(random().nextLong(-spread, spread + 1));
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if (npc == null) {
-            return;
-        }
-
-        startQuestTimer(EVT_SKILL_TICK, 1000L, npc, null);
-
-        if ((groundZone() != null) && !groundZone().isCharacterInZone(npc) && (valakas != null)) {
-            valakas.teleToLocation(LOC_VALAKAS_LAIR);
-        }
-    }
-
-    /**
-     * Spawns dormant Valakas and initializes boss status to DORMANT.
-     */
-    private void spawnDormantValakas() {
-        valakas = (GrandBoss) addSpawn(VALAKAS, LOC_VALAKAS_REGEN, false, 0);
-        valakas.teleToLocation(LOC_VALAKAS_HIDE);
-        valakas.setInvul(true);
-        valakas.setRunning();
-        valakas.getAI().setIntentionIdle();
-
-        final GrandBossManager bossManager = GrandBossManager.getInstance();
-        bossManager.addBoss(valakas);
-        bossManager.setStatus(VALAKAS, STATUS_DORMANT);
-    }
-
-    /**
-     * Starts encounter: moves Valakas into lair, runs intro cinematic and schedules AI tasks.
-     * @param npc Valakas instance.
-     */
-    private void handleEncounterStart(Npc npc) {
-        lastAttackTime = ClockBridge.gameMillis();
-        npc.teleToLocation(LOC_VALAKAS_LAIR);
-
-        startQuestTimer(EVT_BROADCAST_SPAWN, BROADCAST_SPAWN_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_1, SPAWN_STEP_1_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_2, SPAWN_STEP_2_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_3, SPAWN_STEP_3_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_4, SPAWN_STEP_4_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_5, SPAWN_STEP_5_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_6, SPAWN_STEP_6_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_7, SPAWN_STEP_7_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_8, SPAWN_STEP_8_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_9, SPAWN_STEP_9_DELAY, npc, null);
-        startQuestTimer(EVT_SPAWN_STEP_10, SPAWN_STEP_10_DELAY, npc, null);
-    }
-
-    /**
-     * Regeneration task and inactivity handling.
-     * @param npc Valakas instance.
-     */
-    private void handleRegenTick(Npc npc) {
-        final GrandBossManager bossManager = GrandBossManager.getInstance();
-        if ((bossManager.getStatus(VALAKAS) == STATUS_FIGHTING)
-                && ((lastAttackTime + INACTIVITY_TIMEOUT) < ClockBridge.gameMillis())) {
-            npc.getAI().setIntentionIdle();
-            npc.teleToLocation(LOC_VALAKAS_REGEN);
-            npc.asAttackable().clearAggroList();
-            npc.setInvul(true);
-            bossManager.setStatus(VALAKAS, STATUS_DORMANT);
-            Health.fillHpMp(npc);
-
-            if (lairZone() != null) {
-                lairZone().oustAllPlayers();
-            }
-
-            cancelQuestTimer(EVT_REGEN_TICK, npc, null);
-            cancelQuestTimer(EVT_SKILL_TICK, npc, null);
-            return;
-        }
-
-        final BuffInfo effectInfo = npc.getEffectList().getBuffInfoBySkillId(SKILL_REGEN_ID);
-        final int currentRegenLevel =
-                (effectInfo != null) ? effectInfo.getSkill().getLevel() : 0;
-
-        final double maxHp = npc.getMaxHp();
-        final double currentHp = npc.getCurrentHp();
-
-        if ((currentHp < (maxHp / 4.0)) && (currentRegenLevel != 4)) {
-            npc.setTarget(npc);
-            npc.doCast(SkillData.getInstance().getSkill(SKILL_REGEN_ID, 4));
-        } else if ((currentHp < ((maxHp * 2.0) / 4.0)) && (currentRegenLevel != 3)) {
-            npc.setTarget(npc);
-            npc.doCast(SkillData.getInstance().getSkill(SKILL_REGEN_ID, 3));
-        } else if ((currentHp < ((maxHp * 3.0) / 4.0)) && (currentRegenLevel != 2)) {
-            npc.setTarget(npc);
-            npc.doCast(SkillData.getInstance().getSkill(SKILL_REGEN_ID, 2));
-        } else if (currentRegenLevel != 1) {
-            npc.setTarget(npc);
-            npc.doCast(SkillData.getInstance().getSkill(SKILL_REGEN_ID, 1));
-        }
-    }
-
-    /**
-     * Schedules skill AI evaluation.
-     * @param npc Valakas instance.
-     */
-    private void handleSkillTick(Npc npc) {
-        callSkillAI(npc);
-    }
-
-    /**
-     * Plays spawn sound and social action for all players inside the lair.
-     * @param npc Valakas instance.
-     */
-    private void broadcastSpawnIntro(Npc npc) {
-        if (lairZone() == null) {
-            return;
-        }
-
-        lairZone().tell(new MusicPlayed("BS03_A"));
-        lairZone().tell(GestureShown.of(npc, 3));
-    }
-
-    private void handleSpawnStep1(Npc npc) {
-        broadcastCamera(CameraMoved.of(npc, 1800, 180, -1, 1500, 10000).inWidescreen());
-    }
-
-    private void handleSpawnStep2(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 1300, 180, -5, 3000, 10000).turning(0, -5).inWidescreen());
-    }
-
-    private void handleSpawnStep3(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 500, 180, -8, 600, 10000).turning(0, 60).inWidescreen());
-    }
-
-    private void handleSpawnStep4(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 800, 180, -8, 2700, 10000).turning(0, 30).inWidescreen());
-    }
-
-    private void handleSpawnStep5(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 200, 250, 70, 0, 10000).turning(30, 80).inWidescreen());
-    }
-
-    private void handleSpawnStep6(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 1100, 250, 70, 2500, 10000).turning(30, 80).inWidescreen());
-    }
-
-    private void handleSpawnStep7(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 700, 150, 30, 0, 10000).turning(-10, 60).inWidescreen());
-    }
-
-    private void handleSpawnStep8(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 1200, 150, 20, 2900, 10000).turning(-10, 30).inWidescreen());
-    }
-
-    private void handleSpawnStep9(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 750, 170, -10, 3400, 4000).turning(10, -15).inWidescreen());
-    }
-
-    private void handleSpawnStep10(Npc npc) {
-        GrandBossManager.getInstance().setStatus(VALAKAS, STATUS_FIGHTING);
-        npc.setInvul(false);
-
-        startQuestTimer(EVT_REGEN_TICK, REGEN_TICK_DELAY, npc, null, true);
-        startQuestTimer(EVT_SKILL_TICK, SKILL_TICK_DELAY, npc, null, true);
-
-        if ((lairZone() != null) && GameSettings.RAID_BOSS.get().valakas().greetsHeroes()) {
-            for (Player player : lairZone().getPlayersInside()) {
-                if (Ranks.isHero(player)) {
-                    lairZone()
-                            .tell(ScreenLineShown.of(
-                                    NpcStringId.S1_YOU_CANNOT_HOPE_TO_DEFEAT_ME_WITH_YOUR_MEAGER_STRENGTH,
-                                    Duration.ofSeconds(4),
-                                    player.getName()));
-                    break;
-                }
-            }
-        }
-    }
-
-    private void handleDieStep1(Npc npc) {
-        broadcastCamera(
-                CameraMoved.of(npc, 2000, 130, -1, 0, 10000).inWidescreen().angled(1, 0));
-    }
-
-    private void handleDieStep2(Npc npc) {
-        broadcastCamera(CameraMoved.of(npc, 1100, 210, -5, 3000, 10000)
-                .turning(-13, 0)
-                .inWidescreen()
-                .angled(1, 0));
-    }
-
-    private void handleDieStep3(Npc npc) {
-        broadcastCamera(CameraMoved.of(npc, 1300, 200, -8, 3000, 10000)
-                .turning(0, 15)
-                .inWidescreen()
-                .angled(1, 0));
-    }
-
-    private void handleDieStep4(Npc npc) {
-        broadcastCamera(CameraMoved.of(npc, 1000, 190, 0, 500, 10000)
-                .turning(0, 10)
-                .inWidescreen()
-                .angled(1, 0));
-    }
-
-    private void handleDieStep5(Npc npc) {
-        broadcastCamera(CameraMoved.of(npc, 1700, 120, 0, 2500, 10000)
-                .turning(12, 40)
-                .inWidescreen()
-                .angled(1, 0));
-    }
-
-    private void handleDieStep6(Npc npc) {
-        broadcastCamera(CameraMoved.of(npc, 1700, 20, 0, 700, 10000)
-                .turning(10, 10)
-                .inWidescreen()
-                .angled(1, 0));
-    }
-
-    private void handleDieStep7(Npc npc) {
-        broadcastCamera(CameraMoved.of(npc, 1700, 10, 0, 1000, 10000)
-                .turning(20, 70)
-                .inWidescreen()
-                .angled(1, 0));
-    }
-
-    private void handleDieStep8(Npc npc) {
-        broadcastCamera(CameraMoved.of(npc, 1700, 10, 0, 300, 250)
-                .turning(20, -20)
-                .inWidescreen()
-                .angled(1, 0));
-
-        for (Location location : TELEPORT_CUBE_LOCATIONS) {
-            addSpawn(TELEPORT_CUBE, location, false, TELEPORT_CUBE_LIFETIME);
-        }
-
-        startQuestTimer(EVT_REMOVE_PLAYERS, TELEPORT_CUBE_LIFETIME, null, null);
-    }
-
-    private void broadcastCamera(CameraMoved shot) {
-        if (lairZone() != null) {
-            lairZone().tell(shot);
-        }
-    }
-
-    /**
-     * Ejects all players from lair and returns them to town.
-     */
-    private void oustPlayersFromLair() {
-        if (lairZone() != null) {
-            lairZone().oustAllPlayers();
-        }
-    }
-
-    /**
-     * Core AI: selects targets, chooses skill and handles movement / casting decisions.
-     * @param npc Valakas instance.
-     */
-    private void callSkillAI(Npc npc) {
-        if ((npc == null) || npc.isInvul() || npc.isCastingNow()) {
-            return;
-        }
-
-        if ((currentTarget == null)
-                || currentTarget.isDead()
-                || !npc.isInSurroundingRegion(currentTarget)
-                || (getRandom(10) == 0)) {
-            currentTarget = getRandomTarget(npc);
-        }
-
-        if (currentTarget == null) {
-            if (getRandom(10) == 0) {
-                final int currentX = npc.getX();
-                final int currentY = npc.getY();
-                final int currentZ = npc.getZ();
-                final int nextX = currentX + getRandom(-1400, 1400);
-                final int nextY = currentY + getRandom(-1400, 1400);
-
-                if (Geo.canMove(currentX, currentY, currentZ, nextX, nextY, currentZ, npc.getInstanceId())) {
-                    npc.getAI().setIntentionMoveTo(new Location(nextX, nextY, currentZ));
-                }
-            }
-            return;
-        }
-
-        final SkillHolder chosenHolder = getRandomSkill(npc);
-        final Skill chosenSkill = (chosenHolder != null) ? chosenHolder.getSkill() : null;
-        if (chosenSkill == null) {
-            return;
-        }
-
-        final int baseRange = chosenSkill.getCastRange();
-        final int effectiveRange = (baseRange < 600) ? 600 : baseRange;
-        if (LocationUtil.checkIfInRange(effectiveRange, npc, currentTarget, true)) {
-            npc.getAI().setIntentionIdle();
-            npc.setTarget(currentTarget);
-            npc.doCast(chosenSkill);
-        } else {
-            npc.getAI().setIntentionFollow(currentTarget);
-        }
-    }
-
-    /**
-     * Selects a random skill based on HP and nearby players.
-     * @param npc Valakas instance.
-     * @return skill holder or {@code null}.
-     */
-    private SkillHolder getRandomSkill(Npc npc) {
-        if (npc == null) {
-            return null;
-        }
-
-        final double hpRatio = npc.getCurrentHp() / npc.getMaxHp();
-        final int hpPercent = (int) (hpRatio * 100);
-
-        if ((hpPercent < 75) && (getRandom(150) == 0) && !npc.isAffectedBySkill(SKILL_LAVA_SKIN.getSkillId())) {
-            return SKILL_LAVA_SKIN;
-        }
-
-        final int nearbyPlayers =
-                World.getVisibleObjectsInRange(npc, Player.class, 1200).size();
-        if (nearbyPlayers >= 20) {
-            return getRandomEntry(SKILL_TABLE_AOE);
-        }
-
-        if (hpPercent > 50) {
-            return getRandomEntry(SKILL_TABLE_REGULAR);
-        }
-
-        return getRandomEntry(SKILL_TABLE_LOW_HP);
-    }
-
-    /**
-     * Selects a random valid playable target in Valakas surroundings.
-     * @param npc Valakas instance.
-     * @return target or {@code null}.
-     */
-    private Playable getRandomTarget(Npc npc) {
-        if (npc == null) {
-            return null;
-        }
-
-        final List<Playable> candidates = new ArrayList<>();
-        World.forEachVisibleObject(npc, Playable.class, playable -> {
-            if ((playable != null)
-                    && !playable.isDead()
-                    && !playable.isInvisible()
-                    && !playable.isPet()
-                    && playable.isPlayable()) {
-                candidates.add(playable);
+    private void leadOut(TimerScope afterHim) {
+        CUBES.forEach(place -> afterHim.inTurn(() -> {
+            final Npc cube = spawns.spawn(TELEPORT_CUBE, place);
+            timers.with(cube).after(TIME_TO_LEAVE, () -> spawns.despawn(cube));
+        }));
+        afterHim.after(TIME_TO_LEAVE, () -> {
+            // Who is inside after his return belongs to the next raid.
+            if (bosses.status(VALAKAS) == BossStatus.DEAD) {
+                lair().oustAllPlayers();
             }
         });
-
-        return getRandomEntry(candidates);
     }
 
-    public static void main(String[] args) {
-        new Valakas();
+    private static void show(ViewEvent event) {
+        lair().tell(event);
+    }
+
+    private static Location somewhereFrom(Location corner, int spread) {
+        return new Location(
+                corner.getX() + random().nextInt(spread), corner.getY() + random().nextInt(spread), corner.getZ());
+    }
+
+    private static <T> T oneOf(List<T> all) {
+        return all.get(random().nextInt(all.size()));
+    }
+
+    private static BossZone lair() {
+        return ZoneManager.getInstance().getZoneById(LAIR, BossZone.class);
+    }
+
+    private static NoRestartZone ground() {
+        return ZoneManager.getInstance().getZoneById(GROUND, NoRestartZone.class);
+    }
+
+    private static RandomGenerator random() {
+        return ClockBridge.random();
     }
 }

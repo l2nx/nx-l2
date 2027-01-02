@@ -41,6 +41,7 @@ public final class StagedBosses {
     public StagedBosses(Supplier<ScriptPlay> play) {
         when(service.status(anyInt())).thenAnswer(_ -> status);
         doAnswer(call -> status = call.getArgument(1)).when(service).setStatus(anyInt(), any());
+        when(service.find(anyInt())).thenAnswer(_ -> came.isEmpty() ? null : came.getLast());
         when(service.storedReturn(anyInt())).thenAnswer(_ -> comesBack);
         when(service.spawn(anyInt(), any()))
                 .thenAnswer(call -> bring(play.get(), call.getArgument(0), call.getArgument(1)));

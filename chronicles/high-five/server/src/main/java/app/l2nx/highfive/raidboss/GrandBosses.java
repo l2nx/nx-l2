@@ -49,6 +49,11 @@ public class GrandBosses {
         return boss;
     }
 
+    /** The one that is stored, also when a game master has put up another; {@code null} before the first has come. */
+    public Npc find(int bossId) {
+        return stored.getBoss(bossId);
+    }
+
     /** The boss as the last save knew it, but at this place. */
     public Npc restore(int bossId, Location place) {
         final Npc boss = spawn(bossId, place);
