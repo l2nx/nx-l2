@@ -80,7 +80,6 @@ class AdminSpawnTest {
     private static final int GREMLIN = 20_001;
     private static final int GREY_WOLF = 20_002;
     private static final int RAID_BOSS = 25_001;
-    private static final int FAKE_PLAYER = 80_001;
     private static final int INSTANCE = 300_001;
     private static final int GAME_MASTER = 7;
     private static final int HEADING = 100;
@@ -476,8 +475,6 @@ class AdminSpawnTest {
         when(grandBoss.isType("GrandBoss")).thenReturn(true);
         final NpcTemplate lookalike = template(3, "Lookalike");
         when(lookalike.getDisplayId()).thenReturn(1);
-        final NpcTemplate fakePlayer = template(4, "Bot");
-        when(fakePlayer.isFakePlayer()).thenReturn(true);
 
         command(command);
 
@@ -687,12 +684,9 @@ class AdminSpawnTest {
                 "admin_spawnat 20001 1 2 z",
                 "admin_spawnat 20001 1 2 3 h",
                 "admin_spawnat Gremlin 1 2 3",
-                "admin_spawnat 5 1 2 3",
                 "admin_spawn",
                 "admin_spawn_monster",
                 "admin_spawn_once",
-                "admin_spawn 5",
-                "admin_spawn Nobody",
                 "admin_spawn 99999999999",
                 "admin_spawn 20001 x",
                 "admin_spawn 20001 1 x"
@@ -705,14 +699,11 @@ class AdminSpawnTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"admin_spawnat 80001 1 2 3", "admin_spawn 80001"})
-    void spawn_shouldRefuseAFakePlayer_whenTheyAreOff(String command) {
-        final NpcTemplate fakePlayer = template(FAKE_PLAYER, "Bot");
-        when(fakePlayer.isFakePlayer()).thenReturn(true);
-
+    @ValueSource(strings = {"admin_spawnat 5 1 2 3", "admin_spawn 5", "admin_spawn Nobody"})
+    void spawn_shouldSayThatThereIsNoTarget_whenThereIsNoSuchNpc(String command) {
         command(command);
 
-        verify(player).tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
+        assertOnlyAnswer(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
         assertNothingSpawned();
     }
 

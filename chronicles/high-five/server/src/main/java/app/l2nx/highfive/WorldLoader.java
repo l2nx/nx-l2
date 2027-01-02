@@ -35,7 +35,6 @@ import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.ServerConfig;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.data.BotReportTable;
@@ -62,7 +61,6 @@ import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ExperienceLossData;
-import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.data.xml.FishData;
 import app.l2nx.highfive.data.xml.FishingMonstersData;
@@ -294,9 +292,6 @@ public class WorldLoader {
         SkillLearnData.getInstance();
         NpcData.getInstance().load();
         LevelUpCrystalData.getInstance();
-        if (FakePlayersConfig.FAKE_PLAYERS_ENABLED) {
-            FakePlayerData.getInstance().report();
-        }
         WalkingManager.getInstance();
         StaticObjectData.getInstance();
         ItemAuctionManager.getInstance().load();

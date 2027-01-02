@@ -27,7 +27,6 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.SpawnGroupTable;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -100,18 +99,11 @@ public class SpawnData implements IXmlReader {
     private boolean checkTemplate(int npcId) {
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(npcId);
         if (npcTemplate == null) {
-            if (NpcData.isFakePlayerLeftOut(npcId)) {
-                return false;
-            }
             throw new IllegalArgumentException("there is no NPC " + npcId);
         }
 
         if (npcTemplate.isType("SiegeGuard") || npcTemplate.isType("RaidBoss")) {
             // Do not spawn.
-            return false;
-        }
-
-        if (!FakePlayersConfig.FAKE_PLAYERS_ENABLED && npcTemplate.isFakePlayer()) {
             return false;
         }
 

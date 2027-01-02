@@ -27,7 +27,6 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.SpawnGroupTable;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -240,8 +239,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                     || (template.getId() != template.getDisplayId())
                     || template.isType("GrandBoss")
                     // The death of a second one would count for the boss in the world.
-                    || RaidBossSpawnManager.getInstance().isDefined(i)
-                    || template.isFakePlayer()) {
+                    || RaidBossSpawnManager.getInstance().isDefined(i)) {
                 continue;
             }
 
@@ -591,7 +589,7 @@ public class AdminSpawn implements IAdminCommandHandler {
             target = activeChar;
         }
 
-        if (!FakePlayersConfig.FAKE_PLAYERS_ENABLED && template.isFakePlayer()) {
+        if (template == null) {
             activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
             return;
         }
@@ -637,7 +635,7 @@ public class AdminSpawn implements IAdminCommandHandler {
         }
 
         final NpcTemplate template1 = NpcData.getInstance().getTemplate(id);
-        if (!FakePlayersConfig.FAKE_PLAYERS_ENABLED && template1.isFakePlayer()) {
+        if (template1 == null) {
             activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
             return;
         }

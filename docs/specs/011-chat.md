@@ -55,8 +55,8 @@ Differences from the packets that were replaced, kept on purpose:
 - The new beast of the Beast Farm is heard; its line was sent after the old one had lost its viewers.
 - The starter of the custom race speaks as the NPC it is, not under the name "Start".
 - `//targetsay` works on players and NPCs, no longer on summons and doors.
-- The chat of fake players is gone (canned answers of an NPC that looks like a player, off by default). A whisper to one
-  is refused as by a player who refuses messages.
+- The chat of fake players is gone (canned answers of an NPC that looks like a player, off by default), and so are the
+  fake players.
 
 ## 4. Out of scope
 

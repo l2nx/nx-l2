@@ -27,8 +27,6 @@ import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
@@ -51,7 +49,7 @@ public class Whispers {
         }
 
         final Player receiver = World.getPlayer(target);
-        final ChatRefusal refusal = refusalOf(speaker, target, receiver);
+        final ChatRefusal refusal = refusalOf(speaker, receiver);
         if (refusal != null) {
             refusal.tell(speaker);
             return;
@@ -65,15 +63,7 @@ public class Whispers {
         chat.deliver(speaker, message.echoTo(receiver.getName()));
     }
 
-    private static ChatRefusal refusalOf(Player speaker, String target, Player receiver) {
-        if (FakePlayersConfig.FAKE_PLAYERS_ENABLED
-                && (FakePlayerData.getInstance().getProperName(target) != null)) {
-            return ChatRefusal.of(
-                    FakePlayerData.getInstance().isTalkable(target)
-                            ? MessageKey.MESSAGE_REFUSAL_MODE
-                            : MessageKey.PLAYER_NOT_ONLINE);
-        }
-
+    private static ChatRefusal refusalOf(Player speaker, Player receiver) {
         if ((receiver == null) || Silence.refuses(receiver, speaker)) {
             return ChatRefusal.of(MessageKey.PLAYER_NOT_ONLINE);
         }

@@ -33,7 +33,6 @@ import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.InitialEquipmentData;
 import app.l2nx.highfive.data.xml.InitialShortcutData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
@@ -130,8 +129,6 @@ class NewCharacterTest {
         when(created.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
         answerTheInsert(Optional.empty());
 
-        final FakePlayerData noFakePlayers = mock(FakePlayerData.class);
-        open(FakePlayerData.class).when(FakePlayerData::getInstance).thenReturn(noFakePlayers);
         final PlayerTemplateData templates = mock(PlayerTemplateData.class);
         when(templates.getTemplate(anyInt())).thenReturn(template);
         open(PlayerTemplateData.class).when(PlayerTemplateData::getInstance).thenReturn(templates);

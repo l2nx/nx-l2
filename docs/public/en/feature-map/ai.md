@@ -175,12 +175,11 @@ Sub-features: generation by class · equipment and enchant · wave spawn/despawn
 | Chronicle | Present | Builds (evidence)                                          | Difference                                                         |
 | --------- | ------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
 | Interlude | differs | mobius-il (custom backport); not found in aCis / L2jFrozen | Mobius custom only; the Interlude family roots have no such system |
-| High Five | yes     | nx-l2, eternity (`phantoms`), premium                      | baseline: `FakePlayers` custom (config + XML data)                 |
+| High Five | yes     | mobius-hf, eternity (`phantoms`), premium                  | baseline: `FakePlayers` custom (config + XML data)                 |
 | Essence   | yes     | mobius-ess, l2emu-ess (`fakeplayers` scripts)              | same Mobius custom; data files same layout                         |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/FakePlayerData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/npc/FakePlayerHolder.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/replication/view/PlayerShown.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/FakePlayers/`, `nx-l2:chronicles/high-five/datapack/config/Custom/FakePlayers.ini`, `nx-l2:chronicles/high-five/datapack/data/spawns/Others/FakePlayers.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/FakePlayerData.java`, `mobius-il:dist/game/config/Custom/FakePlayers.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/FakePlayerData.java`, `mobius-ess:dist/game/config/Custom/FakePlayers.ini`
 
@@ -193,3 +192,4 @@ Packets
 | Essence   | — (looks like a player to the client) | player-like info packet: class `FakePlayerInfo`, sent as `ExCharInfo` `FE:0255` |
 
 Notes: forum HF builds (L2jEternity, L2JPremium) implement phantom parties with class AI; that is a separate, richer design.
+nx-l2 dropped its fake players.

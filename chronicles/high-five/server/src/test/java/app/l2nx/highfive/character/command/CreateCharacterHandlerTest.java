@@ -27,7 +27,6 @@ import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.PlayerLifecycles;
@@ -89,10 +88,6 @@ class CreateCharacterHandlerTest {
         when(templates.getTemplate(anyInt())).thenReturn(template);
         final PlayerLifecycles lifecycles = new PlayerLifecycles(List.of(slice));
 
-        final MockedStatic<FakePlayerData> fakePlayers = mockStatic(FakePlayerData.class);
-        statics.add(fakePlayers);
-        final FakePlayerData noFakePlayers = mock(FakePlayerData.class);
-        fakePlayers.when(FakePlayerData::getInstance).thenReturn(noFakePlayers);
         final MockedStatic<PlayerTemplateData> templateData = mockStatic(PlayerTemplateData.class);
         statics.add(templateData);
         templateData.when(PlayerTemplateData::getInstance).thenReturn(templates);
