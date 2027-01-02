@@ -13,16 +13,13 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ReloadableSettings;
 import app.l2nx.highfive.config.ConfigLoader.Settings;
-import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
@@ -32,7 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.core.env.MapPropertySource;
@@ -62,16 +58,6 @@ class ConfigReloadTest {
     }
 
     @Test
-    void swap_shouldTakeTheFilesOfTheDatapack_andTheNewValue() throws Exception {
-        final ConfigFiles files = reload.read();
-        file(files, "Custom/Rebirth.ini").setProperty("RebirthItemAmount", "750");
-
-        reload.swap(files);
-
-        assertThat(RebirthConfig.REBIRTH_ITEM_AMOUNT).isEqualTo(750);
-    }
-
-    @Test
     void swap_shouldLeaveWhatOnlyARestartChanges() throws Exception {
         ServerConfig.HEX_ID = new byte[] {1, 2};
         final ConfigFiles files = reload.read();
@@ -80,35 +66,6 @@ class ConfigReloadTest {
 
         assertThat(ServerConfig.HEX_ID).containsExactly(1, 2);
         assertThat(ServerConfig.GAME_SERVER_HOSTS).isSameAs(hosts());
-    }
-
-    @ParameterizedTest(name = "{1} = {2} in {0}")
-    @CsvSource({"Custom/Rebirth.ini, RebirthMin, fast", "Custom/Rebirth.ini, RebirthSkillDeleteWhitelist, '7816,none'"})
-    void swap_shouldNameTheSettingAndPutEverythingBack_whenAValueIsBad(String name, String key, String value)
-            throws Exception {
-        reload.swap(reload.read());
-        final Map<String, String> expected = contents();
-        final ConfigFiles files = reload.read();
-        file(files, "Custom/Rebirth.ini").setProperty("RebirthAllow", "true");
-        file(files, name).setProperty(key, value);
-
-        assertThatThrownBy(() -> reload.swap(files))
-                .hasMessageContaining(key)
-                .hasMessageContaining(new File(name).getName());
-
-        assertThat(contents()).isEqualTo(expected);
-    }
-
-    @Test
-    void swap_shouldNameTheFileAndPutEverythingBack_whenAFileIsGone() throws Exception {
-        reload.swap(reload.read());
-        final Map<String, String> expected = contents();
-        final ConfigFiles files = reload.read();
-        files.settings().remove(ConfigReader.key(new File("config/Custom/Rebirth.ini")));
-
-        assertThatThrownBy(() -> reload.swap(files)).hasMessageContaining("Rebirth.ini");
-
-        assertThat(contents()).isEqualTo(expected);
     }
 
     @ParameterizedTest
@@ -140,10 +97,6 @@ class ConfigReloadTest {
                 .findFirst()
                 .orElseThrow()
                 .getValue();
-    }
-
-    private static Properties file(ConfigFiles files, String name) {
-        return files.settings().get(ConfigReader.key(Path.of("config", name).toFile()));
     }
 
     /** By value and with what is final too: a list emptied in place would look the same by its reference. */

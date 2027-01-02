@@ -80,7 +80,6 @@ class ServerTextArchitectureTest {
                     "chat.AnnouncementsTable",
                     "death.Death",
                     "entity.actor.PlayerWorldEntry",
-                    "managers.RebirthManager",
                     "chat.AutoAnnouncement",
                     "scripts.handlers.chat.commands.admin.AdminAnnouncements",
                     "scripts.handlers.chat.commands.admin.AdminTargetSay",

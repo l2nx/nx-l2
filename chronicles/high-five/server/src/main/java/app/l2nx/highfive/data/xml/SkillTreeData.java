@@ -98,13 +98,10 @@ public class SkillTreeData implements IXmlReader {
     @Getter
     private Map<Integer, SkillLearn> fishingSkillTree = Map.of();
 
-    @Getter
     private Map<Integer, SkillLearn> pledgeSkillTree = Map.of();
 
-    @Getter
     private Map<Integer, SkillLearn> subClassSkillTree = Map.of();
 
-    @Getter
     private Map<Integer, SkillLearn> subPledgeSkillTree = Map.of();
 
     @Getter

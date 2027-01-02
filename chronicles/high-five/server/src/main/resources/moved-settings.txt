@@ -1275,3 +1275,4 @@ Custom/WalkerBotProtection.ini | L2WalkerProtection | (no setting any more, the 
 Custom/FreeMounts.ini | EnableFreeStrider | (no setting any more, the function of EnableFreeStrider is gone) | False
 Custom/FreeMounts.ini | EnableFreeWyvern | (no setting any more, the function of EnableFreeWyvern is gone) | False
 Custom/MerchantZeroSellPrice.ini | MerchantZeroSellPrice | (no setting any more, the function of MerchantZeroSellPrice is gone) | False
+Custom/Rebirth.ini | RebirthAllow | (no setting any more, the function of RebirthAllow is gone) | False

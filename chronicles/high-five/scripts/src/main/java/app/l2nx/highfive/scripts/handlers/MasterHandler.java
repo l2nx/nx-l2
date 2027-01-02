@@ -70,7 +70,6 @@ import app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadObservation;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.PlayerHelp;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.QuestList;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.Rebirth;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.RentPet;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Rift;
@@ -419,7 +418,6 @@ public class MasterHandler {
             TutorialClose.class,
             VoiceCommand.class,
             Wear.class,
-            Rebirth.class,
             GameSettings.BUFF_SALE.get().enabled() ? SellBuffLink.class : null,
         },
         {

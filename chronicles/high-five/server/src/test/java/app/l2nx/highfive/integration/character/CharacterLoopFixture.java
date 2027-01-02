@@ -67,7 +67,6 @@ import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -263,7 +262,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 List.of());
         new Friendships(data.repository(CharacterRelationRepository.class), characterRows, queries);
         new Blocks(List.of());
-        new RebirthManager();
         new PremiumManager(
                 data.repository(AccountPremiumRepository.class),
                 data.repository(CharacterPremiumRepository.class),

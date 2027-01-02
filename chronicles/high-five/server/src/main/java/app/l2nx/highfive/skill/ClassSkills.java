@@ -24,12 +24,10 @@
 package app.l2nx.highfive.skill;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -65,10 +63,6 @@ public final class ClassSkills {
 
         if (settings.lostWithTheLevel() && !player.isGM()) {
             lower(player);
-        }
-
-        if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
-            RebirthManager.getInstance().grantRebirthSkills(player);
         }
 
         player.checkItemRestriction();

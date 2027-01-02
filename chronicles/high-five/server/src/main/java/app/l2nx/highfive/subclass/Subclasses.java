@@ -29,7 +29,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -38,7 +37,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
-import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -248,7 +246,7 @@ public final class Subclasses {
     }
 
     /** What depends on the class in play beside the learned skills. */
-    public static void regiveTemporarySkills(Player player) {
+    private static void regiveTemporarySkills(Player player) {
         if (Ranks.isHero(player)) {
             RankChanges.setHero(player, true);
         }
@@ -256,10 +254,6 @@ public final class Subclasses {
         if (player.getClan() != null) {
             // The change of a class ends what is held back below zero reputation too.
             ClanSkillGrants.give(player);
-        }
-
-        if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
-            RebirthManager.getInstance().grantRebirthSkills(player);
         }
 
         player.getInventory().wearAnew();

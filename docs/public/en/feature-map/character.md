@@ -440,12 +440,11 @@ Sub-features: level reset · reward per rebirth · rebirth limit · NPC bypass.
 | Chronicle | Present | Builds (evidence)                                                               | Difference |
 | --------- | ------- | ------------------------------------------------------------------------------- | ---------- |
 | Interlude | yes     | mobius-il (custom), mobius-c6, l2jfrozen; forks L2jFrozen Shyla, l2jorion-exvo1 | custom     |
-| High Five | yes     | nx-l2 (custom); fork facabek l2h5java25 (own `RebirthSystem`)                   | custom     |
+| High Five | yes     | fork facabek l2h5java25 (own `RebirthSystem`)                                   | custom     |
 | Essence   | yes     | mobius-ess (custom)                                                             | custom     |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/RebirthManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/RebirthConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/Rebirth.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/RebirthManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/RebirthManager.java`
 
@@ -458,7 +457,7 @@ Packets
 | Essence   | NPC html (`RequestBypassToServer` `23`) | `UserInfo` `32` |
 
 Notes: Mobius `RebirthManager` differs a lot between trees (1009 / 1123 / 1059 lines, ~700 changed lines each) — the
-idea is shared, the code is not. Not a retail mechanic.
+idea is shared, the code is not. Not a retail mechanic. nx-l2 dropped it.
 
 ### character.rename-recolor — Rename, sex change, name and title colour
 

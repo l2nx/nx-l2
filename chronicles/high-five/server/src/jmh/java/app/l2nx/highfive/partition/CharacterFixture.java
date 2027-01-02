@@ -56,7 +56,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
-import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
@@ -172,7 +171,6 @@ final class CharacterFixture implements AutoCloseable {
             PlayerPersistenceManager.class,
             ItemManager.class,
             Friendships.class,
-            RebirthManager.class,
             PremiumManager.class,
             SevenSigns.class);
     private static final List<Class<?>> STATIC_DATA = List.of(

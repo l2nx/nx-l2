@@ -97,7 +97,6 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -223,12 +222,8 @@ class PlayerLoadTest {
     private static final int SWORD_ID = 20_000_070;
     private static final int COLLAR_ID = 20_000_071;
     private static final byte MAX_LEVEL = 86;
-    private static final List<Class<?>> STORES = List.of(
-            PlayerPersistenceManager.class,
-            ItemManager.class,
-            RebirthManager.class,
-            PremiumManager.class,
-            SevenSigns.class);
+    private static final List<Class<?>> STORES =
+            List.of(PlayerPersistenceManager.class, ItemManager.class, PremiumManager.class, SevenSigns.class);
     private static final List<Class<?>> STATIC_DATA = List.of(
             CharInfoTable.class,
             Hero.class,
