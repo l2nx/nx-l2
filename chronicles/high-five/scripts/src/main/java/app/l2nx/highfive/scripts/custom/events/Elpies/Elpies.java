@@ -22,210 +22,186 @@
  */
 package app.l2nx.highfive.scripts.custom.events.Elpies;
 
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ServerLineShown;
-import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.EventMonster;
-import app.l2nx.highfive.mechanics.script.Event;
-import app.l2nx.highfive.partition.InTurns;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.event.EventStarts;
+import app.l2nx.highfive.event.StartableEvent;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Pack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.ScriptText;
-import app.l2nx.highfive.util.StatSet;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import java.util.random.RandomGenerator;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
-@Slf4j
-public class Elpies extends Event {
-    // NPC
+/** A hundred elpies run around a town for two minutes, and each of them drops two things when it is killed. */
+@RequiredArgsConstructor
+public final class Elpies implements Script, StartableEvent {
     private static final int ELPY = 900100;
+    private static final int ELPIES = 100;
+    private static final Duration TIME = Duration.ofMinutes(2);
 
-    // Amount of Elpies to spawn when the event starts.
-    private static final int ELPY_AMOUNT = 100;
-
-    // Event duration in minutes
-    private static final int EVENT_DURATION_MINUTES = 2;
+    // Item, the lowest roll of 100 that brings it, least and most of it.
     // @formatter:off
-    private static final int[][] DROPLIST_CONSUMABLES = {
-        // itemId, chance, min amount, max amount
+    private static final int[][] CONSUMABLES = {
         {1540, 80, 10, 15}, // Quick Healing Potion
         {1538, 60, 5, 10}, // Blessed Scroll of Escape
-        {3936, 40, 5, 10}, // Blessed Scroll of Ressurection
-        {6387, 25, 5, 10}, // Blessed Scroll of Ressurection Pets
+        {3936, 40, 5, 10}, // Blessed Scroll of Resurrection
+        {6387, 25, 5, 10}, // Blessed Scroll of Resurrection for Pets
         {22025, 15, 5, 10}, // Powerful Healing Potion
         {6622, 10, 1, 1}, // Giant's Codex
-        {20034, 5, 1, 1}, // Revita Pop
-        {20004, 1, 1, 1}, // Energy Ginseng
+        {20034, 5, 1, 1}, // Revita-Pop
         {20004, 0, 1, 1} // Energy Ginseng
     };
-
-    private static final int[][] DROPLIST_CRYSTALS = {
-        {1458, 80, 50, 100}, // Crystal D-Grade
-        {1459, 60, 40, 80}, // Crystal C-Grade
-        {1460, 40, 30, 60}, // Crystal B-Grade
-        {1461, 20, 20, 30}, // Crystal A-Grade
-        {1462, 0, 10, 20} // Crystal S-Grade
+    private static final int[][] CRYSTALS = {
+        {1458, 80, 50, 100}, // D-grade
+        {1459, 60, 40, 80}, // C-grade
+        {1460, 40, 30, 60}, // B-grade
+        {1461, 20, 20, 30}, // A-grade
+        {1462, 0, 10, 20} // S-grade
     };
     // @formatter:on
 
-    // Non-final variables
-    private static boolean EVENT_ACTIVE = false;
-    private ScheduledFuture<?> eventTask = null;
-    private final Set<Npc> elpies = new LinkedHashSet<>(ELPY_AMOUNT);
-    private final InTurns turns = new InTurns();
+    private final Drops drops;
+    private final EventStarts starts;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
-    private Elpies() {
-        addSpawnId(ELPY);
-        addKillId(ELPY);
+    private final Life world = Lives.begin();
+    private final ScriptState<Hunt> hunts = ScriptState.of(Hunt.class, this::noHunt);
+
+    @RequiredArgsConstructor
+    private static final class Hunt {
+        private final TimerScope course;
+        private Pack elpies = new Pack();
+        private int stillToCome;
     }
 
-    @Override
-    public void onActivate() {
-        loadSchedules("data/scripts/custom/events/Elpies/config.xml");
-    }
-
-    @Override
-    public void onTimerEvent(String event, StatSet params, Npc npc, Player player) {
-        if (event.startsWith(SCHEDULE_TIMER)) {
-            eventStart(null);
-            scheduleStart(event, params);
-        }
-    }
-
-    @Override
-    public boolean eventBypass(Player player, String bypass) {
-        return false;
-    }
-
-    @Override
-    public boolean eventStart(Player eventMaker) {
-        if (EVENT_ACTIVE) {
-            return false;
-        }
-
-        // Check Custom Table - we use custom NPCs.
-        if (!GameSettings.DATAPACK.get().custom().npcs()) {
-            log.info("{}: Event can't be started because custom NPC table is disabled!", getName());
-            refuse(eventMaker, "Event " + getName() + " can't be started because custom NPC table is disabled!");
-            return false;
-        }
-
-        EVENT_ACTIVE = true;
-
-        final EventLocation randomLoc = getRandomEntry(EventLocation.values());
-        final long despawnDelay = EVENT_DURATION_MINUTES * 60000;
-        turns.bring(
-                Collections.nCopies(ELPY_AMOUNT, randomLoc),
-                place -> elpies.add(
-                        addSpawn(ELPY, place.getRandomX(), place.getRandomY(), place.getZ(), 0, true, despawnDelay)));
-
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.ELPIES_INVADE)
-                .text(randomLoc.getName())
-                .number(EVENT_DURATION_MINUTES)
-                .build());
-        eventTask = WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            announce(ScriptText.EVENT_TIME_UP, ScriptText.NAME_OF_ELPIES);
-                            eventStop();
-                        },
-                        despawnDelay,
-                        TimeUnit.MILLISECONDS);
-        return true;
-    }
-
-    @Override
-    public boolean eventStop() {
-        if (!EVENT_ACTIVE) {
-            return false;
-        }
-
-        EVENT_ACTIVE = false;
-        if (eventTask != null) {
-            eventTask.cancel(true);
-            eventTask = null;
-        }
-
-        turns.sendAway(elpies, Npc::deleteMe);
-        elpies.clear();
-
-        announce(ScriptText.EVENT_OVER, ScriptText.NAME_OF_ELPIES);
-        return true;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (EVENT_ACTIVE) {
-            elpies.remove(npc);
-
-            dropItem(npc, killer, DROPLIST_CONSUMABLES);
-            dropItem(npc, killer, DROPLIST_CRYSTALS);
-            if (elpies.isEmpty() && !turns.isBringing()) {
-                World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.ELPIES_ALL_KILLED));
-                eventStop();
-            }
-        }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        ((EventMonster) npc).eventSetDropOnGround(true);
-        ((EventMonster) npc).eventSetBlockOffensiveSkills(true);
-    }
-
-    private enum EventLocation {
+    /** With the corners of the ground they run on. */
+    @RequiredArgsConstructor
+    private enum Town {
         ADEN("Aden", 146558, 148341, 26622, 28560, -2200),
         DION("Dion", 18564, 19200, 144377, 145782, -3081),
         GLUDIN("Gludin", -84040, -81420, 150257, 151175, -3125),
-        HV("Hunters Village", 116094, 117141, 75776, 77072, -2700),
+        HUNTERS_VILLAGE("Hunters Village", 116094, 117141, 75776, 77072, -2700),
         OREN("Oren", 82048, 82940, 53240, 54126, -1490);
 
         @Getter
-        private final String name;
+        private final String title;
 
-        private final int minX;
-        private final int maxX;
-        private final int minY;
-        private final int maxY;
-
-        @Getter
+        private final int west;
+        private final int east;
+        private final int north;
+        private final int south;
         private final int z;
 
-        EventLocation(String name, int minX, int maxX, int minY, int maxY, int z) {
-            this.name = name;
-            this.minX = minX;
-            this.maxX = maxX;
-            this.minY = minY;
-            this.maxY = maxY;
-            this.z = z;
-        }
-
-        public int getRandomX() {
-            return getRandom(minX, maxX);
-        }
-
-        public int getRandomY() {
-            return getRandom(minY, maxY);
+        private Location somewhere() {
+            final RandomGenerator random = ClockBridge.random();
+            return new Location(random.nextInt(west, east + 1), random.nextInt(north, south + 1), z);
         }
     }
 
-    private void dropItem(Npc mob, Player player, int[][] droplist) {
-        final int chance = getRandom(100);
-        for (int[] drop : droplist) {
-            if (chance >= drop[1]) {
-                mob.dropItem(player, drop[0], getRandom(drop[2], drop[3]));
-                break;
+    @Override
+    public void register(ScriptRegistration on) {
+        if (starts.define(on, this)) {
+            on.npc(ELPY).kill(this::killed);
+        }
+    }
+
+    private Hunt noHunt() {
+        return new Hunt(timers.with(world));
+    }
+
+    private Hunt hunt() {
+        return hunts.of(world);
+    }
+
+    @Override
+    public boolean isRunning() {
+        return hunt().course.isRunning();
+    }
+
+    @Override
+    public void begin() {
+        final Hunt hunt = hunt();
+        final Town town = Town.values()[ClockBridge.random().nextInt(Town.values().length)];
+        hunt.elpies = new Pack();
+        hunt.stillToCome = ELPIES;
+        for (int i = 0; i < ELPIES; i++) {
+            hunt.course.inTurn(() -> {
+                hunt.stillToCome--;
+                hunt.elpies.add(List.of(spawns.spawnNear(ELPY, town.somewhere())));
+            });
+        }
+        speech.announce(ServerLineShown.announcing(ScriptText.ELPIES_INVADE)
+                .text(town.getTitle())
+                .number((int) TIME.toMinutes())
+                .build());
+        hunt.course.after(TIME, this::timeIsUp);
+    }
+
+    private void killed(Kill kill) {
+        if (!isRunning()) {
+            return;
+        }
+        drop(kill, CONSUMABLES);
+        drop(kill, CRYSTALS);
+        final Hunt hunt = hunt();
+        if (hunt.elpies.fell(kill.npc()) && (hunt.stillToCome == 0)) {
+            speech.announce(ServerLineShown.announcement(ScriptText.ELPIES_ALL_KILLED));
+            cancel();
+        }
+    }
+
+    private void drop(Kill kill, int[][] loot) {
+        final RandomGenerator random = ClockBridge.random();
+        final int roll = random.nextInt(100);
+        for (int[] drop : loot) {
+            if (roll >= drop[1]) {
+                drops.drop(kill.npc(), kill.player(), drop[0], random.nextInt(drop[2], drop[3] + 1));
+                return;
             }
         }
     }
 
-    public static void main(String[] args) {
-        new Elpies();
+    private void timeIsUp() {
+        announce(ScriptText.EVENT_TIME_UP);
+        cancel();
+    }
+
+    @Override
+    public void cancel() {
+        final Hunt hunt = hunt();
+        hunt.course.cancelAll();
+        final TimerScope leaving = timers.with(world);
+        hunt.elpies.standing().forEach(handle -> leaving.inTurn(() -> takeAway(handle)));
+        announce(ScriptText.EVENT_OVER);
+    }
+
+    /** The handle may belong to somebody else once its elpy is gone. */
+    private void takeAway(int handle) {
+        if ((World.findObject(handle) instanceof Npc npc) && (npc.getId() == ELPY)) {
+            spawns.despawn(npc);
+        }
+    }
+
+    private void announce(ScriptText line) {
+        speech.announce(
+                ServerLineShown.announcing(line).text(ScriptText.NAME_OF_ELPIES).build());
     }
 }

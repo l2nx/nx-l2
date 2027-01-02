@@ -22,42 +22,15 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.partition.WorldPartition;
 
 /**
+ * Stands in a crowd of its kind: no harmful skill may be aimed at one, and what it drops is always left to its killer first.
  * @author Gnacik
  */
 @SingleWriter
 public class EventMonster extends Monster {
-    // Blocks offensive skills so one AoE cannot kill many event mobs.
-    private boolean blockSkillAttack = false;
-
-    // Drops land on the ground; pickup is restricted to the killer.
-    // TODO: Some mobs need protect drop for spawner
-    private boolean dropOnGround = false;
-
     public EventMonster(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.EventMob);
-    }
-
-    public void eventSetBlockOffensiveSkills(boolean value) {
-        WorldPartition.assertOwner();
-        blockSkillAttack = value;
-    }
-
-    public void eventSetDropOnGround(boolean value) {
-        WorldPartition.assertOwner();
-        dropOnGround = value;
-    }
-
-    public boolean eventDropOnGround() {
-        WorldPartition.assertOwner();
-        return dropOnGround;
-    }
-
-    public boolean eventSkillAttackBlocked() {
-        WorldPartition.assertOwner();
-        return blockSkillAttack;
     }
 }

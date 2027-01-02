@@ -264,9 +264,8 @@ public final class GroundItems {
                             settings.raidRights().lasts().toMillis())
                     : null;
         }
-        final boolean leftToTheKiller = (killer != null)
-                && (!settings.auto().monsters()
-                        || ((npc instanceof EventMonster monster) && monster.eventDropOnGround()));
+        final boolean leftToTheKiller =
+                (killer != null) && (!settings.auto().monsters() || (npc instanceof EventMonster));
         return leftToTheKiller ? new Looter(killer.getObjectId(), LOOTER_ALONE_MILLIS) : null;
     }
 

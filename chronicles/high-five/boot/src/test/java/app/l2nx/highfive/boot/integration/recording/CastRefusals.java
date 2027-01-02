@@ -283,7 +283,6 @@ public final class CastRefusals {
                 return;
             }
             final EventMonster monster = new EventMonster(NpcData.getInstance().getTemplate(MONSTER));
-            monster.eventSetBlockOffensiveSkills(true);
             fight.place("monster of an event", monster, NEAR).disableCoreAI(true);
             hero(fight).setTarget(monster);
         });

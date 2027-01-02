@@ -234,7 +234,7 @@ public final class CastRules {
         if (!Hostility.mayAttack(target) && !goesAnywhere && !target.isDoor()) {
             return refuse(player);
         }
-        if ((target instanceof EventMonster monster) && monster.eventSkillAttackBlocked()) {
+        if (target instanceof EventMonster) {
             return refuse(player);
         }
         if (!forced && !Hostility.attacksOnClick(player, target) && !needsNoForce(skill.getTargetType())) {
