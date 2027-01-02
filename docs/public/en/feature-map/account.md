@@ -178,12 +178,11 @@ Sub-features: voiced command · validation · login relay (ChangePassword / Chan
 | Chronicle | Present | Builds (evidence)                                  | Difference                        |
 | --------- | ------- | -------------------------------------------------- | --------------------------------- |
 | Interlude | yes     | mobius-il (custom), acis-180-devastated            | baseline (custom, off by default) |
-| High Five | yes     | nx-l2 (custom), l2j-server-dp, sunrise, lineage2ts | same                              |
+| High Five | yes     | l2j-server-dp, sunrise, lineage2ts                 | same                              |
 | Essence   | yes     | mobius-ess (custom)                                | same (1 line)                     |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ChangePassword.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PasswordChangeConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/login/LoginService.java` (`changePassword`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/login/command/PasswordChangeResultHandler.java`
 - `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/ChangePassword.java`
 - `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/ChangePassword.java`
 
@@ -195,7 +194,7 @@ Packets
 | High Five | voiced command (chat); GS → LS `ChangePassword` `0B` | LS → GS `ChangePasswordResponse` `06` |
 | Essence   | voiced command (chat); GS → LS `ChangePassword` `0B` | LS → GS `ChangePasswordResponse` `06` |
 
-Notes: not a retail mechanic in any chronicle; present only as custom.
+Notes: not a retail mechanic in any chronicle; present only as custom. nx-l2 dropped it.
 
 ### account.account-lock — Account binding to IP/HWID
 

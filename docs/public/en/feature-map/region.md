@@ -54,7 +54,7 @@ status commands.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/{HellboundTrust/HellboundTrust,HellboundTrust/TrustPoints}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/hellbound/{Hellbound,HellboundIsland,HellboundSpawns}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/AI/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/Instances/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/HellboundStatus.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/hellbound/**`, `nx-l2:chronicles/high-five/datapack/data/scripts/ai/areas/Hellbound/hellboundTrustPoints.xml`, `nx-l2:chronicles/high-five/datapack/data/HellboundSpawns.xml`, `nx-l2:chronicles/high-five/datapack/data/spawns/Hellbound/Hellbound.xml`, `nx-l2:chronicles/high-five/datapack/config/Custom/HellboundStatus.ini`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/{HellboundTrust/HellboundTrust,HellboundTrust/TrustPoints}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/hellbound/{Hellbound,HellboundIsland,HellboundSpawns}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/AI/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/Instances/**`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/hellbound/**`, `nx-l2:chronicles/high-five/datapack/data/scripts/ai/areas/Hellbound/hellboundTrustPoints.xml`, `nx-l2:chronicles/high-five/datapack/data/HellboundSpawns.xml`, `nx-l2:chronicles/high-five/datapack/data/spawns/Hellbound/Hellbound.xml`
 - `mobius-ess:dist/game/data/scripts/ai/areas/Hellbound/{Aizen,Deiman,Satina,Ryuminir,IvoryTowerTeleportZones}.java`, `mobius-ess:dist/game/data/scripts/ai/areas/Hellbound/CitadelTeleport/*`, `mobius-ess:dist/game/data/zones/hellbound.xml`
 
 Packets
@@ -65,7 +65,8 @@ Packets
 | Essence   | —               | —                                                |
 
 Notes: the Essence hunting-area scripts arrived in 05.2 (`Aizen`, `Deiman`, `Satina`, `Ryuminir`, `HellboundMessenger`) and
-06.3 (`CitadelTeleport`); they are not the HF engine.
+06.3 (`CitadelTeleport`); they are not the HF engine. nx-l2 dropped the voiced command (`.hellbound`),
+`//hellbound` of a game master stays.
 
 ### region.gracia-seeds — Gracia seeds
 

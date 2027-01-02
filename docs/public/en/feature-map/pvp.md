@@ -283,12 +283,11 @@ Sub-features: active PvP detection · teleport · restrictions.
 | Chronicle | Present | Builds (evidence)   | Difference |
 | --------- | ------- | ------------------- | ---------- |
 | Interlude | yes     | mobius-il (custom)  | baseline   |
-| High Five | yes     | nx-l2 (custom)      | same       |
+| High Five | yes     | mobius-hf (custom)  | same       |
 | Essence   | yes     | mobius-ess (custom) | same       |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/FindPvP.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/FindPvpConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/FindPvP.ini`
 - `mobius-il:dist/game/data/scripts/handlers/bypass/npc/FindPvP.java`
 - `mobius-ess:dist/game/data/scripts/handlers/bypass/npc/FindPvP.java`
 
@@ -300,4 +299,4 @@ Packets
 | High Five | — (NPC bypass)  | —               |
 | Essence   | — (NPC bypass)  | —               |
 
-Notes: Mobius custom.
+Notes: Mobius custom. nx-l2 dropped it.

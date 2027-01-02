@@ -20,9 +20,6 @@
 package app.l2nx.highfive.scripts.handlers;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.BankingConfig;
-import app.l2nx.highfive.config.custom.HellboundStatusConfig;
-import app.l2nx.highfive.config.custom.PasswordChangeConfig;
 import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.ActionShiftHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
@@ -63,7 +60,6 @@ import app.l2nx.highfive.scripts.handlers.bypass.npc.Augment;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.BuyShadowItem;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Festival;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.FindPvP;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Freight;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Loto;
@@ -185,11 +181,8 @@ import app.l2nx.highfive.scripts.handlers.chat.commands.user.Time;
 import app.l2nx.highfive.scripts.handlers.chat.commands.user.Unstuck;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.AutoPlay;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.AutoPotion;
-import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Banking;
-import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.ChangePassword;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.ChatAdmin;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.ExperienceGain;
-import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.HellboundStatus;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Lang;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Offline;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.OfflinePlay;
@@ -406,7 +399,6 @@ public class MasterHandler {
             BuyShadowItem.class,
             ClanWarehouse.class,
             Festival.class,
-            FindPvP.class,
             Freight.class,
             ItemAuctionLink.class,
             Loto.class,
@@ -503,11 +495,8 @@ public class MasterHandler {
             GameSettings.PLAYER_COMMANDS.get().experience() ? ExperienceGain.class : null,
             GameSettings.COUPLE.get().enabled() ? Wedding.class : null,
             GameSettings.AUTO_HUNT.get().enabled() ? AutoPlay.class : null,
-            BankingConfig.BANKING_SYSTEM_ENABLED ? Banking.class : null,
             GameSettings.CHAT_MODERATION.get().commands() ? ChatAdmin.class : null,
-            HellboundStatusConfig.HELLBOUND_STATUS ? HellboundStatus.class : null,
             GameSettings.LANGUAGES.get().command() ? Lang.class : null,
-            PasswordChangeConfig.ALLOW_CHANGE_PASSWORD ? ChangePassword.class : null,
             GameSettings.OFFLINE_PLAY.get().enabled() ? OfflinePlay.class : null,
             GameSettings.OFFLINE_TRADE.get().command()
                             && (GameSettings.OFFLINE_TRADE.get().stores()

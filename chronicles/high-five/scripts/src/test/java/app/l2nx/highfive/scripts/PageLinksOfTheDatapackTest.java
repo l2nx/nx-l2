@@ -46,7 +46,7 @@ import org.xml.sax.SAXException;
  */
 class PageLinksOfTheDatapackTest {
     /** Commands no action type covers yet; the number only goes down. */
-    private static final int UNPARSED = 2_675;
+    private static final int UNPARSED = 2_674;
 
     private static final Pattern LINK = Pattern.compile("=\"(bypass|link) ([^\"]*)\"", Pattern.CASE_INSENSITIVE);
     private static final Path DATA = Path.of("data");

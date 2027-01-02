@@ -22,7 +22,7 @@ when the wallet exceeds a limit. Sub-features: wallet limit · banking (adena �
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (`MAX_ADENA`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/BankingConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Banking.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/BankingAutoConvert.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Banking.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/ItemSettings.java` (`l2nx.item.max-adena`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (`MAX_ADENA`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/ItemSettings.java` (`l2nx.item.max-adena`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/Banking.java`, `mobius-il:dist/game/data/scripts/custom/BankingAutoConvert.java`, `mobius-il:dist/game/config/Custom/Banking.ini`
 - the same files under `J:` / `DS:` / `DC:`
 
@@ -37,6 +37,7 @@ Packets
 Notes: `Banking.ini` has five identical keys in all three Mobius trees (`BankingEnabled = False`,
 `BankingGoldbarCount = 1`, `BankingAdenaCount = 1000000000`, `BankingAutoConvert = False`,
 `BankingAutoConvertAdenaLimit`). The counter width is the real difference: a refactor to `long` counts removes it.
+nx-l2 dropped the banking and the auto-conversion.
 
 Known fixes: `l2j-server-dp@46e8b6b9` (2010-04-18, other) — Banking InventoryUpdate fix, thanks JiV.
 
