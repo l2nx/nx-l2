@@ -6,6 +6,7 @@ package app.l2nx.highfive.html.command;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -14,12 +15,15 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.TutorialLinkFollowed;
 import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +32,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -43,6 +48,7 @@ class FollowTutorialLinkHandlerTest {
     private final ClientPort port = mock(ClientPort.class);
     private final UntypedLinks untyped = mock(UntypedLinks.class);
     private final FollowTutorialLinkHandler handler = new FollowTutorialLinkHandler(untyped);
+    private final MockedStatic<DomainEvents> facts = mockStatic(DomainEvents.class);
 
     @BeforeEach
     void playerInTheWorld() {
@@ -53,14 +59,20 @@ class FollowTutorialLinkHandlerTest {
         when(player.getPort()).thenReturn(port);
     }
 
+    @AfterEach
+    void close() {
+        facts.close();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {BYPASS, LINK})
-    void handle_shouldFollowTheLink_whenTheTutorialPageOfferedIt(String link) {
+    void handle_shouldTellTheScripts_whenTheTutorialPageOfferedIt(String link) {
         show(HtmlDialog.tutorial(PAGE));
 
         follow(link);
 
         verify(untyped).followTutorial(player, link);
+        facts.verify(() -> DomainEvents.publish(new TutorialLinkFollowed(player, link)));
     }
 
     @ParameterizedTest
@@ -71,6 +83,7 @@ class FollowTutorialLinkHandlerTest {
         follow(link);
 
         verify(untyped, never()).followTutorial(any(), any());
+        facts.verifyNoInteractions();
     }
 
     @ParameterizedTest
@@ -82,6 +95,7 @@ class FollowTutorialLinkHandlerTest {
         follow(link);
 
         verify(untyped, never()).followTutorial(any(), any());
+        facts.verifyNoInteractions();
     }
 
     @Test
@@ -90,6 +104,7 @@ class FollowTutorialLinkHandlerTest {
 
         verify(port).emit(TutorialClosed.INSTANCE);
         verify(untyped, never()).followTutorial(any(), any());
+        facts.verifyNoInteractions();
     }
 
     private void show(HtmlDialog dialog) {

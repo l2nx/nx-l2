@@ -28,7 +28,9 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.TutorialLinkFollowed;
 import app.l2nx.highfive.html.UntypedLinks;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
 import lombok.AccessLevel;
@@ -58,6 +60,7 @@ class FollowTutorialLinkHandler implements ContextCommandHandler<Player, FollowT
             DialogWindows.closeTutorial(player);
         } else if (DialogWindows.follow(player, HtmlActionScope.TUTORIAL_HTML, link) != null) {
             untyped.followTutorial(player, link);
+            DomainEvents.publish(new TutorialLinkFollowed(player, link));
         }
     }
 }
