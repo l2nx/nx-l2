@@ -40,11 +40,12 @@ import lombok.Builder;
 /**
  * In which numbers and places one game of the arena differs from the others.
  *
- * @param manager who signs up
+ * @param manager who signs up, and in a game with sides gives buffs in the two bases
  * @param beginning the line with which the fight begins
  * @param gathering the wait in the arena before the fight
- * @param prize in adena, for the best
- * @param places where somebody comes and gets up: for {@link Team#NONE} in a game of everybody against everybody
+ * @param prize in adena: for the best, or for each of the winners
+ * @param places where somebody comes and gets up: for both sides, or for {@link Team#NONE} in a game of everybody against everybody
+ * @param lineInTheBaseOfTheEnemy how long it stays on the screen; {@code null} without sides
  */
 @Builder(toBuilder = true)
 public record ArenaRules(
@@ -57,7 +58,12 @@ public record ArenaRules(
         Duration fight,
         int lowestLevel,
         long prize,
-        Map<Team, Supplier<Location>> places) {
+        Map<Team, Supplier<Location>> places,
+        Duration lineInTheBaseOfTheEnemy) {
+    boolean hasSides() {
+        return places.containsKey(Team.BLUE);
+    }
+
     /** A random point of one of these zones. A zone that is missing stops the start of the server. */
     public static Supplier<Location> somewhereIn(ScriptRegistration on, int... zoneIds) {
         for (int zoneId : zoneIds) {

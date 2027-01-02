@@ -22,7 +22,6 @@ import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF;
-import app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
@@ -67,7 +66,7 @@ class CancelledRegistrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(classes = {TvT.class, CtF.class})
+    @ValueSource(classes = CtF.class)
     void cancel_shouldKeepThePlaceInAnotherEvent_whenThePlayerIsNotInThisOne(Class<? extends Event> type) {
         assertThat(cancel(type, Set.of())).isNull();
 
@@ -76,7 +75,7 @@ class CancelledRegistrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(classes = {TvT.class, CtF.class})
+    @ValueSource(classes = CtF.class)
     void cancel_shouldFreeThePlaceOfTheAddress_whenThePlayerHasRegistered(Class<? extends Event> type) {
         assertThat(cancel(type, Set.of(player))).isEqualTo("registration-canceled.html");
 

@@ -27,10 +27,12 @@
 package app.l2nx.highfive.scripts.custom.events;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.chat.view.ServerLineShown;
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.door.Doors;
@@ -41,22 +43,33 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
+import app.l2nx.highfive.entity.groups.CommandChannel;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.TextKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.MapUtil;
+import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -76,18 +89,30 @@ public final class ArenaMatch {
     private static final ComponentKey<Listed> LISTED = ComponentKey.of(Listed.class);
 
     private static final Location IN_GIRAN = new Location(83425, 148585, -3406, 32938);
+    private static final Location IN_THE_BASE_OF_BLUE = new Location(147450, 46913, -3400, 49000);
+    private static final Location IN_THE_BASE_OF_RED = new Location(151545, 46528, -3400, 16000);
+    private static final int DOOR_OF_BLUE = 24190002;
+    private static final int DOOR_OF_RED = 24190003;
     private static final int BESIDE_A_PLACE = 50;
 
     private static final int LEAST_PLAYERS = 4;
+    private static final int MOST_OF_A_PARTY = 7;
     private static final int LAST_CALLS = 5;
 
     private static final Duration UNTIL_THE_DEAD_GET_UP = Duration.ofSeconds(10);
     private static final Duration IDLE_UNTIL_THE_WARNING = Duration.ofMinutes(1);
     private static final Duration IDLE_UNTIL_THE_END = Duration.ofMinutes(2);
+    private static final Duration AFTER_A_TEAM_GIVES_UP = Duration.ofSeconds(10);
     private static final Duration UNTIL_THE_LAST_SCORES = Duration.ofMillis(3500);
     private static final Duration UNTIL_THE_WAY_HOME = Duration.ofSeconds(7);
+    private static final Duration ONE_SECOND = Duration.ofSeconds(1);
+
+    private static final SkillHolder GHOST_WALKING = new SkillHolder(100000, 1);
+    private static final int GESTURE_OF_VICTORY = 3;
+    private static final int GESTURE_OF_A_TIE = 13;
 
     private final ArenaRules rules;
+    private final Casting casting;
     private final ArenaGame game;
     private final Death death;
     private final Movements movements;
@@ -108,6 +133,9 @@ public final class ArenaMatch {
 
     private Npc manager;
     private InstanceWorld arena;
+    private int pointsOfBlue;
+    private int pointsOfRed;
+    private boolean givenUp;
     private boolean held;
 
     private enum Phase {
@@ -123,6 +151,7 @@ public final class ArenaMatch {
     private static final class Entrant {
         private final TimerScope idle;
         private final TimerScope rising;
+        private Team side = Team.NONE;
         private int kills;
     }
 
@@ -137,6 +166,22 @@ public final class ArenaMatch {
         return Collections.unmodifiableSet(entrants.keySet());
     }
 
+    /** @return {@link Team#NONE} in a game without sides, and for who is not of this match */
+    public Team sideOf(Player player) {
+        final Entrant entrant = entrants.get(player);
+        return entrant == null ? Team.NONE : entrant.side;
+    }
+
+    private List<Player> playersOf(Team side) {
+        return entrants.keySet().stream()
+                .filter(player -> sideOf(player) == side)
+                .toList();
+    }
+
+    public static Team enemyOf(Team side) {
+        return side == Team.BLUE ? Team.RED : Team.BLUE;
+    }
+
     boolean isInTheArena() {
         return phase != Phase.SIGN_UP;
     }
@@ -145,8 +190,41 @@ public final class ArenaMatch {
         arena.tell(event);
     }
 
-    private static ScreenTextShown.ScreenTextShownBuilder onScreen(TextKey key, int seconds) {
+    public void tell(Team side, ViewEvent event) {
+        Replication.tell(playersOf(side), event);
+    }
+
+    public static ScreenTextShown.ScreenTextShownBuilder onScreen(TextKey key, int seconds) {
         return ScreenTextShown.builder(key, Duration.ofSeconds(seconds)).fade(true);
+    }
+
+    /** Runs as long as the match lasts. */
+    public void after(Duration delay, Runnable code) {
+        course.after(delay, code);
+    }
+
+    /** In the arena of this match. */
+    public Npc spawn(int npcId, Location place) {
+        return spawns.spawn(npcId, place, arena.getInstanceId());
+    }
+
+    public void despawn(int... npcIds) {
+        arena.getNpcs(npcIds).forEach(spawns::despawn);
+    }
+
+    /** One more for the side, and everybody reads how both stand. */
+    public void addPoint(Team side) {
+        if (side == Team.BLUE) {
+            pointsOfBlue++;
+        } else {
+            pointsOfRed++;
+        }
+        tell(ScreenTextShown.builder(ScriptText.TEAM_SCORE, Duration.ofSeconds(15))
+                .number(pointsOfBlue)
+                .number(pointsOfRed)
+                .position(ScreenLineShown.Position.BOTTOM_RIGHT)
+                .fade(true)
+                .build());
     }
 
     void openTheSignUp() {
@@ -208,29 +286,78 @@ public final class ArenaMatch {
         arena.getDoors().forEach(Doors::close);
         final List<Player> drawn = new ArrayList<>(entrants.keySet());
         Collections.shuffle(drawn, ClockBridge.random());
+        if (rules.hasSides()) {
+            drawTheSides(drawn);
+        }
         drawn.forEach(this::takeOn);
-        holdEverybody();
+        if (rules.hasSides()) {
+            formParties(drawn, Team.BLUE);
+            formParties(drawn, Team.RED);
+            bringAManager(IN_THE_BASE_OF_BLUE);
+            bringAManager(IN_THE_BASE_OF_RED);
+        } else {
+            holdEverybody();
+        }
         drawn.forEach(player -> course.inTurn(() -> arrive(player)));
         course.inTurn(() -> tell(scores(MatchPhase.BEGINS)));
     }
 
+    /** They take turns, and chance decides which side gets one more. */
+    private void drawTheSides(List<Player> drawn) {
+        Team side = ClockBridge.random().nextBoolean() ? Team.BLUE : Team.RED;
+        for (Player player : drawn) {
+            entrants.get(player).side = side;
+            side = enemyOf(side);
+        }
+    }
+
     private void takeOn(Player player) {
-        EventPlayers.enterSolo(player);
+        if (rules.hasSides()) {
+            EventPlayers.enter(player);
+        } else {
+            EventPlayers.enterSolo(player);
+        }
         EventPlayers.raiseBy(player, () -> raise(player));
         arena.addAllowed(player);
         player.leaveParty();
+        if (rules.hasSides()) {
+            Teams.set(player, sideOf(player));
+        }
+    }
+
+    /** Of the whole side when it is not more than a party, else of its command channel. */
+    private void formParties(List<Player> drawn, Team side) {
+        final List<Player> team =
+                drawn.stream().filter(player -> sideOf(player) == side).toList();
+        CommandChannel channel = null;
+        for (int from = 0; from < team.size(); from += MOST_OF_A_PARTY) {
+            final List<Player> members = team.subList(from, Math.min(from + MOST_OF_A_PARTY, team.size()));
+            final Player leader = members.getFirst();
+            final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+            members.forEach(member -> member.joinParty(party));
+            if (channel != null) {
+                channel.addParty(party);
+            } else if (team.size() > MOST_OF_A_PARTY) {
+                channel = new CommandChannel(leader);
+            }
+        }
+    }
+
+    private void bringAManager(Location place) {
+        final Npc helper = spawn(rules.manager(), place);
+        course.after(rules.gathering().plus(rules.fight()), () -> spawns.despawn(helper));
     }
 
     private void arrive(Player player) {
         if (entrants.containsKey(player)) {
-            bring(player);
+            bring(player, sideOf(player));
         }
     }
 
-    private void bring(Player player) {
-        final Location place = rules.places().get(Team.NONE).get();
+    private void bring(Playable playable, Team side) {
+        final Location place = rules.places().get(side).get();
         movements.teleportNear(
-                player,
+                playable,
                 new Location(place.getX(), place.getY(), place.getZ(), place.getHeading(), arena.getInstanceId()),
                 BESIDE_A_PLACE);
     }
@@ -248,9 +375,24 @@ public final class ArenaMatch {
     private void beginTheFight() {
         phase = Phase.FIGHT;
         countDown(rules.fight(), 10, this::endTheFight);
-        releaseEverybody();
+        if (rules.hasSides()) {
+            arena.openDoor(DOOR_OF_BLUE);
+            arena.openDoor(DOOR_OF_RED);
+            entrants.keySet()
+                    .forEach(player -> showTheClock(player, (int) rules.fight().toSeconds(), 10));
+        } else {
+            releaseEverybody();
+        }
         tell(onScreen(rules.beginning(), 5).effect(true).build());
         game.begun(this);
+    }
+
+    private static void showTheClock(Player player, int from, int to) {
+        player.tell(TimerShown.down(player, from, to, NpcStringId.TIME_REMAINING));
+    }
+
+    private static void takeTheClockAway(Player player) {
+        showTheClock(player, 0, 0);
     }
 
     private MatchScoresShown scores(MatchPhase shown) {
@@ -291,7 +433,7 @@ public final class ArenaMatch {
     void died(Player dead, Creature by) {
         final Player striker = by == null ? null : by.controller();
         final Player killer = entrants.containsKey(striker) ? striker : null;
-        if (killer != null) {
+        if ((killer != null) && (!rules.hasSides() || (sideOf(killer) != sideOf(dead)))) {
             entrants.get(killer).kills++;
             tell(scores(MatchPhase.GOES_ON));
         }
@@ -308,7 +450,10 @@ public final class ArenaMatch {
             return;
         }
         PendingRevivals.begin(player);
-        bring(player);
+        bring(player, sideOf(player));
+        if (rules.hasSides()) {
+            casting.strike(player, player, GHOST_WALKING);
+        }
         watch(player);
     }
 
@@ -316,40 +461,92 @@ public final class ArenaMatch {
     private void watch(Player player) {
         final TimerScope idle = entrants.get(player).idle;
         idle.cancelAll();
-        idle.after(IDLE_UNTIL_THE_WARNING.plus(rules.gathering()), () -> {
+        final Duration more = rules.hasSides() && (phase == Phase.FIGHT) ? Duration.ZERO : rules.gathering();
+        idle.after(IDLE_UNTIL_THE_WARNING.plus(more), () -> {
             if (isInside(player)) {
                 player.tell(onScreen(ScriptText.EVENT_YOU_ARE_INACTIVE, 10).build());
             }
         });
-        idle.after(IDLE_UNTIL_THE_END.plus(rules.gathering()), () -> {
+        idle.after(IDLE_UNTIL_THE_END.plus(more), () -> {
             if (isInside(player)) {
                 putOut(player);
             }
         });
     }
 
-    private boolean isInside(Player player) {
-        return player.getInstanceId() == arena.getInstanceId();
+    private boolean isInside(Playable playable) {
+        return playable.getInstanceId() == arena.getInstanceId();
     }
 
     private void putOut(Player player) {
         game.leaving(this, player, true);
         forget(player);
         EventPlayers.leave(player);
+        Teams.set(player, Team.NONE);
         arena.ejectPlayer(player);
         player.tell(ScriptText.EVENT_KICKED_INACTIVE);
+        clearTheScreen(player);
+        if (!givesUp()) {
+            tell(onScreen(ScriptText.EVENT_INACTIVE_PLAYER_OUT, 7)
+                    .player(player.getName())
+                    .effect(true)
+                    .build());
+        }
+    }
+
+    private void clearTheScreen(Player player) {
+        if (rules.hasSides()) {
+            takeTheClockAway(player);
+        }
         player.tell(scores(MatchPhase.OVER));
-        tell(onScreen(ScriptText.EVENT_INACTIVE_PLAYER_OUT, 7)
-                .player(player.getName())
-                .effect(true)
-                .build());
     }
 
     void leavesTheGame(Player player) {
-        if (isInTheArena()) {
-            game.leaving(this, player, false);
+        if (!isInTheArena()) {
+            forget(player);
+            return;
         }
+        game.leaving(this, player, false);
         forget(player);
+        if (rules.hasSides()) {
+            takeTheClockAway(player);
+        }
+        givesUp();
+    }
+
+    /** @return whether a side has nobody left by now: the other one has won in ten seconds, and that is told once */
+    private boolean givesUp() {
+        final boolean isOneEmpty =
+                playersOf(Team.BLUE).isEmpty() != playersOf(Team.RED).isEmpty();
+        if (!isOneEmpty || givenUp || (phase == Phase.OVER)) {
+            return false;
+        }
+        givenUp = true;
+        countdown.cancelAll();
+        countdown.after(AFTER_A_TEAM_GIVES_UP, this::endTheFight);
+        tell(onScreen(ScriptText.EVENT_ENEMY_GIVES_UP, 7).effect(true).build());
+        return true;
+    }
+
+    void entersABase(Playable playable, Team base) {
+        final Player player = playable.controller();
+        final Team side = sideOf(player);
+        if (!isInside(playable)) {
+            return;
+        }
+        if (side != base) {
+            bring(playable, side);
+            player.tell(ScreenTextShown.builder(ScriptText.EVENT_ENEMY_HEADQUARTERS, rules.lineInTheBaseOfTheEnemy())
+                    .fade(true)
+                    .build());
+        } else if (playable == player) {
+            watch(player);
+        }
+    }
+
+    void leavesABase(Player player) {
+        entrants.get(player).idle.cancelAll();
+        casting.end(player, GHOST_WALKING);
     }
 
     private void endTheFight() {
@@ -360,22 +557,76 @@ public final class ArenaMatch {
             entrant.idle.cancelAll();
             entrant.rising.cancelAll();
         });
+        arena.closeDoor(DOOR_OF_BLUE);
+        arena.closeDoor(DOOR_OF_RED);
         game.over(this);
         holdEverybody();
         entrants.keySet().stream().filter(Player::isDead).forEach(Player::doRevive);
-        rewardTheBest();
+        if (rules.hasSides()) {
+            rewardTheWinners();
+        } else {
+            rewardTheBest();
+        }
     }
 
     /** Of equals who has signed up first. */
     private void rewardTheBest() {
         entrants.entrySet().stream()
                 .reduce((first, second) -> second.getValue().kills > first.getValue().kills ? second : first)
-                .ifPresent(best ->
-                        Items.grant(ItemProcessType.REWARD, best.getKey(), Inventory.ADENA_ID, rules.prize(), null));
+                .ifPresent(best -> pay(best.getKey()));
+    }
+
+    private void rewardTheWinners() {
+        final Team winners = winners();
+        if (winners == Team.NONE) {
+            tell(onScreen(ScriptText.EVENT_TIE, 7).effect(true).build());
+            entrants.keySet().forEach(player -> gesture(player, GESTURE_OF_A_TIE));
+            return;
+        }
+        tell(onScreen(lineOf(winners), 7).effect(true).build());
+        final Skill firework = CommonSkill.FIREWORK.getSkill();
+        for (Player winner : playersOf(winners)) {
+            if (isInside(winner)) {
+                Replication.emit(
+                        winner,
+                        SkillAnimationPlayed.of(winner, firework.getId(), firework.getLevel(), firework.getHitTime()));
+                gesture(winner, GESTURE_OF_VICTORY);
+                pay(winner);
+            }
+        }
+    }
+
+    /** @return {@link Team#NONE} for a tie */
+    private Team winners() {
+        if (givenUp) {
+            return playersOf(Team.BLUE).isEmpty() ? Team.RED : Team.BLUE;
+        }
+        if (pointsOfBlue == pointsOfRed) {
+            return Team.NONE;
+        }
+        return pointsOfBlue > pointsOfRed ? Team.BLUE : Team.RED;
+    }
+
+    private ScriptText lineOf(Team winners) {
+        if (givenUp) {
+            return winners == Team.BLUE ? ScriptText.EVENT_BLUE_WINS_BY_FORFEIT : ScriptText.EVENT_RED_WINS_BY_FORFEIT;
+        }
+        return winners == Team.BLUE ? ScriptText.EVENT_BLUE_WINS : ScriptText.EVENT_RED_WINS;
+    }
+
+    private void pay(Player winner) {
+        Items.grant(ItemProcessType.REWARD, winner, Inventory.ADENA_ID, rules.prize(), null);
+    }
+
+    private static void gesture(Player player, int gesture) {
+        Replication.emit(player, GestureShown.of(player, gesture));
     }
 
     private void showTheLastScores() {
         tell(scores(MatchPhase.OVER));
+        if (rules.hasSides()) {
+            entrants.keySet().forEach(ArenaMatch::takeTheClockAway);
+        }
     }
 
     private void sendEverybodyHome() {
@@ -383,7 +634,9 @@ public final class ArenaMatch {
         letEverybodyGo();
         home.forEach(Player::leaveParty);
         closeTheArena();
-        home.forEach(arena::ejectPlayer);
+        if (!rules.hasSides()) {
+            home.forEach(arena::ejectPlayer);
+        }
         end();
     }
 
@@ -392,19 +645,20 @@ public final class ArenaMatch {
         for (Player player : List.copyOf(entrants.keySet())) {
             forget(player);
             EventPlayers.leave(player);
+            Teams.set(player, Team.NONE);
         }
     }
 
     /** Whoever is still inside is put out with it. */
     private void closeTheArena() {
-        arena.closeIn(Duration.ofMinutes(1));
+        arena.closeIn(rules.hasSides() ? ONE_SECOND : Duration.ofMinutes(1));
     }
 
     void cancel() {
         spawns.despawn(manager);
         if (isInTheArena()) {
             game.over(this);
-            entrants.keySet().forEach(player -> player.tell(scores(MatchPhase.OVER)));
+            entrants.keySet().forEach(this::clearTheScreen);
             closeTheArena();
         }
         letEverybodyGo();

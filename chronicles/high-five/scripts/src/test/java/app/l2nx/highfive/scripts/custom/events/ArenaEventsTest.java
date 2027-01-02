@@ -25,10 +25,12 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.chat.view.ServerLineShown;
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -59,7 +61,9 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneE
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.TextKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.minigame.view.MatchScoresShown.Score;
@@ -71,6 +75,8 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
@@ -86,6 +92,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -96,7 +103,10 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
@@ -115,6 +125,8 @@ public class ArenaEventsTest {
     private static final Duration MINUTE = Duration.ofMinutes(1);
     private static final Location IN_GIRAN = new Location(83_425, 148_585, -3_406, 32_938);
     private static final Location PLACE = new Location(10, 20, 30);
+    private static final Location OF_BLUE = new Location(1_000, 0, 0);
+    private static final Location OF_RED = new Location(2_000, 0, 0);
 
     private static final ArenaRules ALONE = ArenaRules.builder()
             .manager(MANAGER)
@@ -128,11 +140,13 @@ public class ArenaEventsTest {
             .prize(1_000)
             .places(Map.of(Team.NONE, () -> PLACE))
             .build();
-    private static final ArenaRules LONG = ALONE.toBuilder()
+    private static final ArenaRules WITH_SIDES = ALONE.toBuilder()
             .name(ScriptText.NAME_OF_TVT)
             .signUp(Duration.ofMinutes(10))
             .gathering(MINUTE)
             .fight(Duration.ofMinutes(20))
+            .places(Map.of(Team.BLUE, () -> OF_BLUE, Team.RED, () -> OF_RED))
+            .lineInTheBaseOfTheEnemy(Duration.ofSeconds(9))
             .build();
 
     @RegisterExtension
@@ -141,7 +155,7 @@ public class ArenaEventsTest {
     private final List<String> heard = new ArrayList<>();
     private Coliseum coliseum;
 
-    /** Remembers what it was told. */
+    /** Gives a point for the kill of an enemy, and remembers what it was told. */
     private final class Game implements ArenaGame {
         @Override
         public void begun(ArenaMatch match) {
@@ -151,6 +165,9 @@ public class ArenaEventsTest {
         @Override
         public void died(ArenaMatch match, Player dead, Player killer) {
             heard.add("died " + dead.getName() + " by " + (killer == null ? null : killer.getName()));
+            if ((killer != null) && (match.sideOf(killer) != match.sideOf(dead))) {
+                match.addPoint(match.sideOf(killer));
+            }
         }
 
         @Override
@@ -212,6 +229,14 @@ public class ArenaEventsTest {
         return players;
     }
 
+    private List<Player> blue(List<Player> players) {
+        return coliseum.playersOf(Team.BLUE, players);
+    }
+
+    private List<Player> red(List<Player> players) {
+        return coliseum.playersOf(Team.RED, players);
+    }
+
     private List<ServerLineShown> lines() {
         final ArgumentCaptor<ServerLineShown> lines = ArgumentCaptor.forClass(ServerLineShown.class);
         verify(coliseum.speech, atLeast(0)).announce(lines.capture());
@@ -241,23 +266,32 @@ public class ArenaEventsTest {
         return new MatchScoresShown(phase, scores);
     }
 
+    private static TimerShown noClock(Player player) {
+        return TimerShown.down(player, 0, 0, NpcStringId.TIME_REMAINING);
+    }
+
     private static ScreenLineShown number(int number) {
         return ScreenLineShown.of(String.valueOf(number), Duration.ofSeconds(4)).fading();
+    }
+
+    private static List<ArenaRules> bothKinds() {
+        return List.of(ALONE, WITH_SIDES);
     }
 
     @Nested
     class TheSignUp {
         @Test
         void begin_shouldCallForPlayers_againInTheLastFiveMinutes() {
-            open(LONG);
+            open(WITH_SIDES);
             coliseum.begin();
-            assertThat(lines()).containsExactly(call(LONG, 10), line(ScriptText.EVENT_REGISTER_IN_GIRAN, LONG));
+            assertThat(lines())
+                    .containsExactly(call(WITH_SIDES, 10), line(ScriptText.EVENT_REGISTER_IN_GIRAN, WITH_SIDES));
 
             pass(MINUTE.multipliedBy(5).minusMillis(1));
             assertThat(lines()).hasSize(2);
             pass(Duration.ofMillis(1));
             for (int minutes = 5; minutes > 0; minutes--) {
-                assertThat(lines()).hasSize(8 - minutes).endsWith(call(LONG, minutes));
+                assertThat(lines()).hasSize(8 - minutes).endsWith(call(WITH_SIDES, minutes));
                 pass(MINUTE);
             }
         }
@@ -274,12 +308,12 @@ public class ArenaEventsTest {
 
         @Test
         void manager_shouldStandInGiran_forTheTimeOfTheSignUp() {
-            open(LONG);
+            open(WITH_SIDES);
             coliseum.begin();
             final Npc manager = coliseum.npcs(MANAGER).getFirst();
             assertThat(coliseum.placeOf(manager)).isEqualTo(IN_GIRAN);
 
-            pass(LONG.signUp());
+            pass(WITH_SIDES.signUp());
 
             assertThat(coliseum.npcs(MANAGER)).isEmpty();
         }
@@ -352,13 +386,13 @@ public class ArenaEventsTest {
 
         @Test
         void match_shouldBeCalledOff_withThree() {
-            open(LONG);
+            open(WITH_SIDES);
             coliseum.begin();
             final List<Player> players = coliseum.signUp(3, MANAGER);
 
-            pass(LONG.signUp());
+            pass(WITH_SIDES.signUp());
 
-            assertThat(lines()).endsWith(line(ScriptText.EVENT_LACKS_PARTICIPANTS, LONG));
+            assertThat(lines()).endsWith(line(ScriptText.EVENT_LACKS_PARTICIPANTS, WITH_SIDES));
             assertThat(players).noneMatch(coliseum::isRegistered);
             assertThat(coliseum.isRunning()).isFalse();
         }
@@ -366,33 +400,33 @@ public class ArenaEventsTest {
         @ParameterizedTest(name = "connection: {0}")
         @ValueSource(ints = {0, 2})
         void match_shouldNotCountWhoHasLostTheConnection(int state) {
-            open(LONG);
+            open(WITH_SIDES);
             coliseum.begin();
             final List<Player> players = coliseum.signUp(4, MANAGER);
             when(players.getFirst().isOnlineInt()).thenReturn(state);
 
-            pass(LONG.signUp());
+            pass(WITH_SIDES.signUp());
 
-            assertThat(lines()).endsWith(line(ScriptText.EVENT_LACKS_PARTICIPANTS, LONG));
+            assertThat(lines()).endsWith(line(ScriptText.EVENT_LACKS_PARTICIPANTS, WITH_SIDES));
             assertThat(coliseum.isRegistered(players.getFirst())).isFalse();
         }
 
         @Test
         void match_shouldNotCountWhoHasLeftTheGame() {
-            open(LONG);
+            open(WITH_SIDES);
             coliseum.begin();
             final List<Player> players = coliseum.signUp(4, MANAGER);
 
             coliseum.leaveTheGame(players.getFirst());
-            pass(LONG.signUp());
+            pass(WITH_SIDES.signUp());
 
-            assertThat(lines()).endsWith(line(ScriptText.EVENT_LACKS_PARTICIPANTS, LONG));
+            assertThat(lines()).endsWith(line(ScriptText.EVENT_LACKS_PARTICIPANTS, WITH_SIDES));
             assertThat(heard).isEmpty();
         }
 
         @Test
         void deathOnTheList_shouldBeLikeAnyOther() {
-            open(LONG);
+            open(WITH_SIDES);
             coliseum.begin();
             final Player player = coliseum.signUp(1, MANAGER).getFirst();
 
@@ -486,14 +520,79 @@ public class ArenaEventsTest {
             });
         }
 
+        /** Of an odd number chance gives one side one more. */
+        @Test
+        void arrival_shouldDivideThePlayersByTurns() {
+            final List<Player> players = enterTheArena(WITH_SIDES, 5);
+
+            assertThat(List.of(blue(players).size(), red(players).size())).containsExactlyInAnyOrder(2, 3);
+            assertThat(blue(players))
+                    .allSatisfy(player -> assertThat(coliseum.placeOf(player)).isEqualTo(OF_BLUE));
+            assertThat(red(players))
+                    .allSatisfy(player -> assertThat(coliseum.placeOf(player)).isEqualTo(OF_RED));
+            assertThat(players).allMatch(coliseum::isOn).noneMatch(coliseum::isSolo);
+            verify(coliseum.movements, never()).hold(any());
+        }
+
+        @ParameterizedTest(name = "a team of {0}")
+        @CsvSource({"2, 1, 0", "7, 1, 0", "8, 2, 1", "12, 2, 1"})
+        void arrival_shouldFormParties_andAChannelOverSeveral(int size, int parties, int channels) {
+            final List<Player> players = enterTheArena(WITH_SIDES, size * 2);
+
+            for (List<Player> team : List.of(blue(players), red(players))) {
+                assertThat(team).hasSize(size);
+                final Map<Party, Long> members =
+                        team.stream().collect(Collectors.groupingBy(Player::getParty, Collectors.counting()));
+                assertThat(members).hasSize(parties);
+                assertThat(members.values()).contains((long) Math.min(size, 7));
+            }
+            assertThat(coliseum.channels)
+                    .hasSize(channels * 2)
+                    .allSatisfy(channel -> assertThat(channel).hasSize(2));
+        }
+
+        @Test
+        void managers_shouldStandInBothBases_for21Minutes() {
+            enterTheArena(WITH_SIDES, 4);
+
+            assertThat(coliseum.npcs(MANAGER))
+                    .extracting(coliseum::placeOf)
+                    .containsExactly(
+                            new Location(147_450, 46_913, -3_400, 49_000),
+                            new Location(151_545, 46_528, -3_400, 16_000));
+            pass(WITH_SIDES.gathering());
+            pass(WITH_SIDES.fight().minusMillis(1));
+            assertThat(coliseum.npcs(MANAGER)).hasSize(2);
+            pass(Duration.ofMillis(1));
+            assertThat(coliseum.npcs(MANAGER)).isEmpty();
+        }
+
+        @Test
+        void managerInABase_shouldServeOnlyWhoIsInTheMatch() {
+            final List<Player> players = enterTheArena(WITH_SIDES, 4);
+            final Player stranger = coliseum.player("Stranger");
+            final Npc manager = coliseum.npcs(MANAGER).getFirst();
+            final MockedStatic<EventBuffs> buffs = coliseum.bind(mockStatic(EventBuffs.class));
+
+            coliseum.play.firstTalk(players.getFirst(), manager);
+            coliseum.play.click(players.getFirst(), manager, "BuffHeal");
+            coliseum.play.firstTalk(stranger, manager);
+            buffs.when(() -> EventBuffs.buffHeal(manager, players.getFirst())).thenReturn(true);
+            coliseum.play.click(players.getFirst(), manager, "BuffHeal");
+
+            assertThat(coliseum.play.pagesOf(players.getFirst()))
+                    .containsExactly("registration-success.html", "manager-buffheal.html", "manager-combat.html");
+            assertThat(coliseum.play.pagesOf(stranger)).isEmpty();
+        }
+
         @Test
         void screen_shouldShowTheBoard_andTheLastFiveSeconds() {
-            final List<Player> players = enterTheArena(LONG, 4);
+            final List<Player> players = enterTheArena(WITH_SIDES, 4);
             final Player one = players.getFirst();
             assertThat(coliseum.takeTold(one))
                     .containsExactly(scores(MatchPhase.BEGINS, "P1", 0, "P2", 0, "P3", 0, "P4", 0));
 
-            pass(LONG.gathering().minusSeconds(6));
+            pass(WITH_SIDES.gathering().minusSeconds(6));
             assertThat(coliseum.takeTold(one)).isEmpty();
             for (int left = 5; left > 0; left--) {
                 pass(SECOND);
@@ -501,44 +600,103 @@ public class ArenaEventsTest {
             }
             pass(SECOND);
 
-            assertThat(coliseum.takeTold(one)).containsExactly(withEffect(ScriptText.EVENT_FIGHT_BEGINS, 5));
+            assertThat(coliseum.takeTold(one))
+                    .containsExactly(
+                            TimerShown.down(one, 1_200, 10, NpcStringId.TIME_REMAINING),
+                            withEffect(ScriptText.EVENT_FIGHT_BEGINS, 5));
             assertThat(heard).containsExactly("begun");
+        }
+
+        @Test
+        void doorsOfTheBases_shouldBeOpenDuringTheFight() {
+            enterTheArena(WITH_SIDES, 4);
+            assertThat(coliseum.opened).isEmpty();
+
+            pass(WITH_SIDES.gathering());
+            assertThat(coliseum.opened).containsExactlyInAnyOrder(24_190_002, 24_190_003);
+            pass(WITH_SIDES.fight());
+
+            assertThat(coliseum.opened).isEmpty();
+        }
+
+        @Test
+        void gameWithoutSides_shouldHaveNeitherDoorsNorAClock() {
+            final List<Player> players = enterTheArena(ALONE, 4);
+            coliseum.forgetWhatWasTold();
+
+            pass(ALONE.gathering());
+
+            assertThat(coliseum.opened).isEmpty();
+            assertThat(coliseum.told(players.getFirst()))
+                    .endsWith(withEffect(ScriptText.EVENT_FIGHT_BEGINS, 5))
+                    .noneMatch(TimerShown.class::isInstance);
         }
     }
 
+    /** Who has caused the death, and whether that counts. */
     private enum By {
-        NOBODY,
-        A_STRANGER,
-        ANOTHER_PLAYER,
-        THEIR_SUMMON
+        NOBODY(false, false),
+        A_STRANGER(false, false),
+        AN_ENEMY(true, true),
+        THE_SUMMON_OF_AN_ENEMY(true, true),
+        ONE_OF_THE_OWN_SIDE(true, false);
+
+        private final boolean countsAlone;
+        private final boolean countsForASide;
+
+        By(boolean countsAlone, boolean countsForASide) {
+            this.countsAlone = countsAlone;
+            this.countsForASide = countsForASide;
+        }
     }
 
     @Nested
     class ADeath {
-        @ParameterizedTest
-        @EnumSource(By.class)
-        void death_shouldCountForTheKiller_andTheDeadShouldAlwaysGetUp(By by) {
-            final List<Player> players = fight(ALONE, 4);
+        private static Stream<Arguments> causes() {
+            return bothKinds().stream().flatMap(rules -> Stream.of(By.values()).map(by -> Arguments.of(rules, by)));
+        }
+
+        @ParameterizedTest(name = "{1}")
+        @MethodSource("causes")
+        void death_shouldCountForTheKiller_andTheDeadShouldAlwaysGetUp(ArenaRules rules, By by) {
+            final List<Player> players = fight(rules, 4);
             final Player dead = players.getFirst();
-            final Player enemy = players.getLast();
+            final Player enemy = rules == ALONE
+                    ? players.getLast()
+                    : players.stream()
+                            .filter(player -> coliseum.sideOf(player) != coliseum.sideOf(dead))
+                            .findFirst()
+                            .orElseThrow();
+            final Player mate = players.stream()
+                    .filter(player -> (player != dead) && (coliseum.sideOf(player) == coliseum.sideOf(dead)))
+                    .findFirst()
+                    .orElseThrow();
             final Creature killer = switch (by) {
                 case NOBODY -> null;
                 case A_STRANGER -> coliseum.player("Stranger");
-                case ANOTHER_PLAYER -> enemy;
-                case THEIR_SUMMON -> coliseum.summonOf(enemy);
+                case AN_ENEMY -> enemy;
+                case THE_SUMMON_OF_AN_ENEMY -> coliseum.summonOf(enemy);
+                case ONE_OF_THE_OWN_SIDE -> mate;
             };
 
             coliseum.die(dead, killer);
 
-            final boolean counts = (by == By.ANOTHER_PLAYER) || (by == By.THEIR_SUMMON);
-            final List<Object> shown =
-                    counts ? List.of(scores(MatchPhase.GOES_ON, "P4", 1, "P1", 0, "P2", 0, "P3", 0)) : List.of();
-            assertThat(coliseum.told(players.get(1))).isEqualTo(shown);
+            final boolean counts = rules == ALONE ? by.countsAlone : by.countsForASide;
+            final Player credited = by == By.ONE_OF_THE_OWN_SIDE ? mate : enemy;
+            assertThat(coliseum.told(mate))
+                    .filteredOn(MatchScoresShown.class::isInstance)
+                    .hasSize(counts ? 1 : 0);
+            if (counts) {
+                assertThat(coliseum.told(mate))
+                        .filteredOn(MatchScoresShown.class::isInstance)
+                        .allSatisfy(shown -> assertThat(
+                                        ((MatchScoresShown) shown).scores().getFirst())
+                                .isEqualTo(new Score(credited.getName(), 1)));
+            }
             pass(Duration.ofSeconds(10).minusMillis(1));
             assertThat(coliseum.isDead(dead)).isTrue();
             pass(Duration.ofMillis(1));
             assertThat(coliseum.isDead(dead)).isFalse();
-            assertThat(coliseum.placeOf(dead)).isEqualTo(PLACE);
         }
 
         @Test
@@ -551,6 +709,31 @@ public class ArenaEventsTest {
             coliseum.die(players.get(2), null);
 
             assertThat(heard).containsExactly("died P1 by P2", "died P2 by null", "died P3 by null");
+        }
+
+        @Test
+        void dead_shouldGetUpAtTheOwnPlace_asAGhost() {
+            final List<Player> players = fight(WITH_SIDES, 4);
+            final Player dead = red(players).getFirst();
+            clearInvocations(coliseum.movements);
+
+            coliseum.die(dead, null);
+            pass(Duration.ofSeconds(10));
+
+            verify(coliseum.movements).teleportNear(eq(dead), any(), eq(50));
+            assertThat(coliseum.placeOf(dead)).isEqualTo(OF_RED);
+            verify(coliseum.casting).strike(dead, dead, new SkillHolder(100_000, 1));
+        }
+
+        @Test
+        void dead_shouldGetUpWithoutTheGhost_inAGameWithoutSides() {
+            final Player dead = fight(ALONE, 4).getFirst();
+
+            coliseum.die(dead, null);
+            pass(Duration.ofSeconds(10));
+
+            assertThat(coliseum.isDead(dead)).isFalse();
+            verifyNoInteractions(coliseum.casting);
         }
 
         /** And who dies again within the ten seconds gets up with the first ones. */
@@ -574,11 +757,11 @@ public class ArenaEventsTest {
 
         @Test
         void whoHasDiedBeforeTheSignUpWasOver_shouldGetUpByAWayBack() {
-            open(LONG);
+            open(WITH_SIDES);
             coliseum.begin();
             final Player dead = coliseum.signUp(4, MANAGER).getFirst();
             coliseum.die(dead, null);
-            pass(LONG.signUp());
+            pass(WITH_SIDES.signUp());
             assertThat(coliseum.isDead(dead)).isTrue();
 
             coliseum.clicksAWayBack(dead);
@@ -614,15 +797,20 @@ public class ArenaEventsTest {
             other = players.get(1);
         }
 
+        private int ownBase(Player player) {
+            return coliseum.sideOf(player) == Team.BLUE ? Coliseum.BASE_OF_BLUE : Coliseum.BASE_OF_RED;
+        }
+
         @Test
-        void gettingUp_shouldCountALittleLonger_withoutSides() {
-            choose(fight(ALONE, 4));
-            coliseum.die(idle, null);
-            coliseum.clicksAWayBack(idle);
+        void comingIntoTheBase_shouldCountLonger_duringTheWait() {
+            choose(enterTheArena(WITH_SIDES, 6));
+            coliseum.enter(idle, ownBase(idle));
 
-            assertWarnedAndPutOut(Duration.ofSeconds(80), Duration.ofSeconds(140));
+            assertWarnedAndPutOut(MINUTE.multipliedBy(2), MINUTE.multipliedBy(3));
 
-            assertThat(coliseum.told(idle)).hasSize(2).startsWith(ScriptText.EVENT_KICKED_INACTIVE);
+            assertThat(coliseum.told(idle))
+                    .startsWith(ScriptText.EVENT_KICKED_INACTIVE, noClock(idle))
+                    .hasSize(3);
             assertThat(((MatchScoresShown) coliseum.told(idle).getLast()).phase())
                     .isEqualTo(MatchPhase.OVER);
             assertThat(coliseum.told(other))
@@ -632,31 +820,254 @@ public class ArenaEventsTest {
                                     .fade(true)
                                     .effect(true)
                                     .build());
+            // They stay in the party of their team.
+            assertThat(idle.getParty()).isNotNull();
         }
 
         @Test
-        void gettingUpAgain_shouldBeginAnew() {
-            choose(fight(ALONE, 4));
+        void comingIntoTheBase_shouldCount_duringTheFight() {
+            choose(fight(WITH_SIDES, 6));
+            coliseum.enter(idle, ownBase(idle));
+
+            assertWarnedAndPutOut(MINUTE, MINUTE.multipliedBy(2));
+        }
+
+        @Test
+        void gettingUp_shouldCount_duringTheFight() {
+            choose(fight(WITH_SIDES, 6));
             coliseum.die(idle, null);
             coliseum.clicksAWayBack(idle);
-            pass(Duration.ofSeconds(30));
+
+            assertWarnedAndPutOut(MINUTE, MINUTE.multipliedBy(2));
+        }
+
+        @Test
+        void gettingUp_shouldCountALittleLonger_withoutSides() {
+            choose(fight(ALONE, 4));
             coliseum.die(idle, null);
             coliseum.clicksAWayBack(idle);
 
             assertWarnedAndPutOut(Duration.ofSeconds(80), Duration.ofSeconds(140));
+
+            assertThat(coliseum.told(idle)).hasSize(2).startsWith(ScriptText.EVENT_KICKED_INACTIVE);
+        }
+
+        @Test
+        void leavingABase_shouldEndIt_andTheGhost() {
+            choose(fight(WITH_SIDES, 6));
+            coliseum.enter(idle, ownBase(idle));
+            pass(Duration.ofSeconds(50));
+
+            coliseum.exit(idle, ownBase(idle));
+            pass(MINUTE.multipliedBy(5));
+
+            assertThat(coliseum.ejected).isEmpty();
+            assertThat(coliseum.told(idle)).isEmpty();
+            verify(coliseum.casting).end(idle, new SkillHolder(100_000, 1));
+        }
+
+        @Test
+        void comingAgain_shouldBeginAnew() {
+            choose(fight(WITH_SIDES, 6));
+            coliseum.enter(idle, ownBase(idle));
+            pass(Duration.ofSeconds(50));
+            coliseum.enter(idle, ownBase(idle));
+
+            assertWarnedAndPutOut(MINUTE, MINUTE.multipliedBy(2));
         }
 
         @Test
         void nobody_shouldBeIdle_onceTheFightIsOver() {
-            choose(fight(ALONE, 4));
-            pass(ALONE.fight().minusSeconds(138));
-            coliseum.die(idle, null);
-            coliseum.clicksAWayBack(idle);
+            choose(fight(WITH_SIDES, 6));
+            pass(WITH_SIDES.fight().minusSeconds(118));
+            coliseum.enter(idle, ownBase(idle));
 
-            pass(Duration.ofSeconds(138));
+            pass(Duration.ofSeconds(118));
             pass(Duration.ofSeconds(3));
 
             assertThat(coliseum.ejected).isEmpty();
+        }
+    }
+
+    @Nested
+    class TheBases {
+        private List<Player> players;
+        private Player blue;
+
+        private void fightBegins() {
+            players = fight(WITH_SIDES, 4);
+            blue = blue(players).getFirst();
+            clearInvocations(coliseum.movements);
+        }
+
+        @Test
+        void enemy_shouldGoBackToTheOwnPlace() {
+            fightBegins();
+
+            coliseum.enter(blue, Coliseum.BASE_OF_RED);
+
+            verify(coliseum.movements).teleportNear(eq(blue), any(), eq(50));
+            assertThat(coliseum.placeOf(blue)).isEqualTo(OF_BLUE);
+            assertThat(coliseum.told(blue)).containsExactly(Coliseum.onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 9));
+        }
+
+        @Test
+        void summonOfAnEnemy_shouldGoBackAlone() {
+            fightBegins();
+            final Summon summon = coliseum.summonOf(blue);
+
+            coliseum.enter(summon, Coliseum.BASE_OF_RED);
+
+            assertThat(coliseum.placeOf(summon)).isEqualTo(OF_BLUE);
+            verify(coliseum.movements, never()).teleportNear(eq(blue), any(), anyInt());
+            assertThat(coliseum.told(blue)).containsExactly(Coliseum.onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 9));
+        }
+
+        @Test
+        void ownSide_shouldComeAndGo() {
+            fightBegins();
+            final Summon summon = coliseum.summonOf(blue);
+
+            coliseum.enter(blue, Coliseum.BASE_OF_BLUE);
+            coliseum.enter(summon, Coliseum.BASE_OF_BLUE);
+            coliseum.exit(summon, Coliseum.BASE_OF_BLUE);
+
+            verifyNoInteractions(coliseum.movements);
+            assertThat(coliseum.told(blue)).isEmpty();
+        }
+
+        /** In the open world the Coliseum is a place like any other. */
+        @Test
+        void whoIsNotInTheMatch_shouldNotBeLookedAt() {
+            fightBegins();
+            final Player stranger = coliseum.player("Stranger");
+
+            coliseum.enter(stranger, Coliseum.BASE_OF_RED);
+            coliseum.exit(stranger, Coliseum.BASE_OF_RED);
+            coliseum.reflections.put(blue, 0);
+            coliseum.enter(blue, Coliseum.BASE_OF_RED);
+
+            verifyNoInteractions(coliseum.movements);
+        }
+    }
+
+    @Nested
+    class AnEmptyTeam {
+        private List<Player> players;
+        private Player last;
+        private Team losers;
+
+        /** One side has one player, who is the last one of it. */
+        private void begin(boolean fighting) {
+            players = fighting ? fight(WITH_SIDES, 5) : enterTheArena(WITH_SIDES, 5);
+            losers = blue(players).size() == 2 ? Team.BLUE : Team.RED;
+            final List<Player> few = coliseum.playersOf(losers, players);
+            coliseum.leaveTheGame(few.getFirst());
+            last = few.getLast();
+            coliseum.forgetWhatWasTold();
+        }
+
+        private Player winner() {
+            return players.stream()
+                    .filter(player -> coliseum.isOn(player) && (coliseum.sideOf(player) != losers))
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        private ScreenTextShown victory() {
+            return withEffect(
+                    losers == Team.BLUE ? ScriptText.EVENT_RED_WINS_BY_FORFEIT : ScriptText.EVENT_BLUE_WINS_BY_FORFEIT,
+                    7);
+        }
+
+        @ParameterizedTest(name = "during the fight: {0}")
+        @ValueSource(booleans = {true, false})
+        void otherSide_shouldWinAfterTenSeconds(boolean fighting) {
+            begin(fighting);
+            final Player winner = winner();
+
+            coliseum.leaveTheGame(last);
+            assertThat(coliseum.takeTold(winner)).containsExactly(withEffect(ScriptText.EVENT_ENEMY_GIVES_UP, 7));
+            pass(Duration.ofSeconds(10).minusMillis(1));
+            assertThat(coliseum.told(winner)).isEmpty();
+            pass(Duration.ofMillis(1));
+
+            assertThat(coliseum.told(winner)).startsWith(victory());
+            coliseum.assertPaid(winner, 1_000);
+            assertThat(heard).endsWith("over");
+        }
+
+        /** In its last five seconds as well. */
+        @Test
+        void fight_shouldNotBegin_onceASideHasGivenUp() {
+            begin(false);
+            final Player winner = winner();
+            pass(WITH_SIDES.gathering().minusSeconds(3));
+            coliseum.leaveTheGame(last);
+            coliseum.forgetWhatWasTold();
+
+            pass(Duration.ofSeconds(10));
+            pass(Duration.ofSeconds(7));
+
+            assertThat(heard).doesNotContain("begun");
+            assertThat(coliseum.told(winner)).contains(victory()).noneMatch(ScreenLineShown.class::isInstance);
+            assertThat(coliseum.isRunning()).isFalse();
+        }
+
+        @Test
+        void side_shouldGiveUpOnce_whenTheOtherOneLeavesToo() {
+            begin(true);
+            coliseum.leaveTheGame(last);
+            final Player next = winner();
+            final Player stays = players.stream()
+                    .filter(player -> coliseum.isOn(player) && coliseum.isInTheArena(player) && (player != next))
+                    .findFirst()
+                    .orElseThrow();
+            pass(Duration.ofSeconds(5));
+            coliseum.forgetWhatWasTold();
+
+            coliseum.leaveTheGame(next);
+            assertThat(coliseum.told(stays)).isEmpty();
+            pass(Duration.ofSeconds(5));
+
+            assertThat(coliseum.told(stays)).contains(victory());
+        }
+
+        @Test
+        void side_shouldGiveUp_whenItsLastOneIsIdle() {
+            begin(true);
+            final Player winner = winner();
+            coliseum.die(last, null);
+            coliseum.clicksAWayBack(last);
+
+            pass(MINUTE.multipliedBy(2));
+
+            assertThat(coliseum.told(winner)).containsExactly(withEffect(ScriptText.EVENT_ENEMY_GIVES_UP, 7));
+        }
+
+        @Test
+        void whoLeaves_shouldLoseTheClock_andTheGameShouldHearOfIt() {
+            begin(true);
+            heard.clear();
+
+            coliseum.leaveTheGame(last);
+
+            assertThat(coliseum.told(last)).startsWith(noClock(last));
+            assertThat(heard).containsExactly("leaving " + last.getName());
+        }
+
+        @Test
+        void whoLeavesAfterTheFight_shouldChangeNothing() {
+            begin(true);
+            pass(WITH_SIDES.fight());
+            final Player winner = winner();
+            coliseum.forgetWhatWasTold();
+
+            coliseum.leaveTheGame(last);
+            pass(Duration.ofSeconds(7));
+
+            assertThat(coliseum.told(winner)).doesNotContain(withEffect(ScriptText.EVENT_ENEMY_GIVES_UP, 7));
+            assertThat(coliseum.isRunning()).isFalse();
         }
     }
 
@@ -716,12 +1127,52 @@ public class ArenaEventsTest {
             assertThat(coliseum.isRunning()).isFalse();
         }
 
+        @ParameterizedTest
+        @EnumSource(
+                value = Team.class,
+                names = {"BLUE", "RED"})
+        void side_shouldWinByItsPoints(Team side) {
+            final List<Player> players = fight(WITH_SIDES, 6);
+            final List<Player> winners = coliseum.playersOf(side, players);
+            final List<Player> losers = coliseum.playersOf(ArenaMatch.enemyOf(side), players);
+            final Player outside = winners.getLast();
+            coliseum.die(losers.getFirst(), winners.getFirst());
+            coliseum.reflections.put(outside, 0);
+            coliseum.forgetWhatWasTold();
+
+            pass(WITH_SIDES.fight());
+
+            final Player winner = winners.getFirst();
+            assertThat(coliseum.told(winner))
+                    .filteredOn(shown -> !(shown instanceof ScreenLineShown))
+                    .startsWith(
+                            withEffect(side == Team.BLUE ? ScriptText.EVENT_BLUE_WINS : ScriptText.EVENT_RED_WINS, 7))
+                    .contains(GestureShown.of(winner, 3))
+                    .anyMatch(shown -> (shown instanceof SkillAnimationPlayed played) && (played.skillId() == 5_965));
+            coliseum.assertPaid(winner, 1_000);
+            coliseum.assertNotPaid(outside);
+            losers.forEach(coliseum::assertNotPaid);
+        }
+
+        @Test
+        void tie_shouldPayNobody() {
+            final List<Player> players = fight(WITH_SIDES, 4);
+
+            pass(WITH_SIDES.fight());
+
+            assertThat(players).allSatisfy(player -> {
+                assertThat(coliseum.told(player))
+                        .contains(withEffect(ScriptText.EVENT_TIE, 7), GestureShown.of(player, 13));
+                coliseum.assertNotPaid(player);
+            });
+        }
+
         @Test
         void end_shouldHoldEverybody_andLetTheDeadGetUpWhereTheyLie() {
-            final List<Player> players = fight(LONG, 4);
+            final List<Player> players = fight(WITH_SIDES, 4);
             final Summon summon = coliseum.summonOf(players.getFirst());
             final Player dead = players.getLast();
-            pass(LONG.fight().minusSeconds(5));
+            pass(WITH_SIDES.fight().minusSeconds(5));
             coliseum.die(dead, null);
             clearInvocations(coliseum.movements);
 
@@ -734,18 +1185,20 @@ public class ArenaEventsTest {
             verify(coliseum.death).protect(summon);
         }
 
-        @Test
-        void wayHome_shouldFollowTheLastScores() {
-            final List<Player> players = fight(ALONE, 4);
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("app.l2nx.highfive.scripts.custom.events.ArenaEventsTest#bothKinds")
+        void wayHome_shouldFollowTheLastScores(ArenaRules rules) {
+            final List<Player> players = fight(rules, 4);
             final Player one = players.getFirst();
-            pass(ALONE.fight());
+            final boolean alone = rules == ALONE;
+            pass(rules.fight());
             coliseum.forgetWhatWasTold();
 
             pass(Duration.ofMillis(3_499));
             assertThat(coliseum.told(one)).isEmpty();
             pass(Duration.ofMillis(1));
             final MatchScoresShown board = scores(MatchPhase.OVER, "P1", 0, "P2", 0, "P3", 0, "P4", 0);
-            assertThat(coliseum.told(one)).containsExactly(board);
+            assertThat(coliseum.told(one)).isEqualTo(alone ? List.of(board) : List.of(board, noClock(one)));
             pass(Duration.ofMillis(3_499));
             assertThat(coliseum.isRunning()).isTrue();
             pass(Duration.ofMillis(1));
@@ -758,14 +1211,14 @@ public class ArenaEventsTest {
                 verify(coliseum.movements, atLeast(1)).release(player);
                 verify(coliseum.death, atLeast(1)).unprotect(player);
             });
-            assertThat(coliseum.closing.values()).containsExactly(MINUTE);
-            assertThat(coliseum.ejected).isEqualTo(players);
+            assertThat(coliseum.closing.values()).containsExactly(alone ? MINUTE : SECOND);
+            assertThat(coliseum.ejected).isEqualTo(alone ? players : List.of());
         }
 
         @Test
         void deathAfterTheMatch_shouldBeLikeAnyOther() {
-            final Player player = fight(LONG, 4).getFirst();
-            pass(LONG.fight());
+            final Player player = fight(WITH_SIDES, 4).getFirst();
+            pass(WITH_SIDES.fight());
             pass(Duration.ofSeconds(7));
             heard.clear();
 
@@ -773,6 +1226,39 @@ public class ArenaEventsTest {
 
             assertThat(heard).isEmpty();
             assertThat(coliseum.clicksAWayBack(player)).isFalse();
+        }
+    }
+
+    @Nested
+    class TwoMatchesAtOnce {
+        private static final ArenaRules SECOND_GAME =
+                WITH_SIDES.toBuilder().manager(MANAGER + 1).build();
+
+        @Test
+        void playersOfAnotherMatch_shouldBeLeftAlone() {
+            open(WITH_SIDES, SECOND_GAME);
+            coliseum.begin(0);
+            coliseum.begin(1);
+            final List<Player> first = coliseum.signUp(4, MANAGER);
+            final List<Player> second = coliseum.signUp(4, MANAGER + 1);
+            pass(WITH_SIDES.signUp());
+            final Player enemy = blue(second).getFirst();
+            coliseum.forgetWhatWasTold();
+            clearInvocations(coliseum.movements);
+
+            coliseum.enter(enemy, Coliseum.BASE_OF_RED);
+
+            final ArgumentCaptor<Location> back = ArgumentCaptor.forClass(Location.class);
+            verify(coliseum.movements).teleportNear(eq(enemy), back.capture(), eq(50));
+            assertThat(back.getValue().getInstanceId()).isEqualTo(8);
+            assertThat(coliseum.told(enemy)).hasSize(1);
+            coliseum.exit(enemy, Coliseum.BASE_OF_RED);
+            verify(coliseum.casting).end(enemy, new SkillHolder(100_000, 1));
+            coliseum.die(enemy, first.getFirst());
+            assertThat(heard).containsExactly("died " + enemy.getName() + " by null");
+            coliseum.cancel();
+            assertThat(first).noneMatch(coliseum::isOn);
+            assertThat(second).allMatch(coliseum::isOn);
         }
     }
 
@@ -791,7 +1277,7 @@ public class ArenaEventsTest {
 
         @Test
         void cancel_shouldEndTheSignUp() {
-            open(LONG);
+            open(WITH_SIDES);
             coliseum.begin();
             final List<Player> players = coliseum.signUp(4, MANAGER);
 
@@ -799,7 +1285,7 @@ public class ArenaEventsTest {
 
             assertThat(coliseum.npcs(MANAGER)).isEmpty();
             assertThat(heard).isEmpty();
-            assertEverybodyIsFree(players, LONG);
+            assertEverybodyIsFree(players, WITH_SIDES);
         }
 
         @Test
@@ -821,26 +1307,46 @@ public class ArenaEventsTest {
         }
 
         @Test
-        void cancel_shouldEndAFight() {
-            final List<Player> players = fight(ALONE, 4);
+        void cancel_shouldEndAFight_andLeaveThePartiesAlone() {
+            final List<Player> players = fight(WITH_SIDES, 4);
+            final Player one = players.getFirst();
 
             coliseum.cancel();
 
             assertThat(heard).endsWith("over");
-            assertEverybodyIsFree(players, ALONE);
+            assertThat(coliseum.told(one)).startsWith(noClock(one)).hasSize(2);
+            assertThat(one.getParty()).isNotNull();
+            assertThat(coliseum.closing.values()).containsExactly(SECOND);
+            assertEverybodyIsFree(players, WITH_SIDES);
         }
 
         @Test
         void nextMatch_shouldBeginFresh_afterOneThatWasCancelled() {
-            final List<Player> players = fight(ALONE, 4);
-            coliseum.die(players.getFirst(), players.getLast());
+            final List<Player> players = fight(WITH_SIDES, 5);
+            final List<Player> reds = red(players);
+            coliseum.die(blue(players).getFirst(), reds.getFirst());
+            reds.forEach(coliseum::leaveTheGame);
             coliseum.cancel();
+            heard.clear();
 
             coliseum.begin();
-            final Player one = coliseum.signUp(4, MANAGER).getFirst();
-            pass(MINUTE);
+            final List<Player> next = coliseum.signUp(4, MANAGER);
+            pass(WITH_SIDES.signUp());
+            pass(WITH_SIDES.gathering());
+            final Player red = red(next).getFirst();
+            final Player blue = blue(next).getFirst();
+            coliseum.forgetWhatWasTold();
+            coliseum.die(blue, red);
 
-            assertThat(coliseum.told(one)).endsWith(scores(MatchPhase.BEGINS, "P1", 0, "P2", 0, "P3", 0, "P4", 0));
+            assertThat(coliseum.told(red))
+                    .contains(ScreenTextShown.builder(ScriptText.TEAM_SCORE, Duration.ofSeconds(15))
+                            .number(0)
+                            .number(1)
+                            .position(ScreenLineShown.Position.BOTTOM_RIGHT)
+                            .fade(true)
+                            .build());
+            pass(WITH_SIDES.fight());
+            assertThat(coliseum.told(red)).contains(withEffect(ScriptText.EVENT_RED_WINS, 7));
         }
     }
 
@@ -849,6 +1355,7 @@ public class ArenaEventsTest {
         public static final int BASE_OF_BLUE = 200_141;
         public static final int BASE_OF_RED = 200_142;
 
+        public final Casting casting = mock(Casting.class);
         public final Death death = mock(Death.class);
         public final Movements movements = mock(Movements.class);
         public final Speech speech = mock(Speech.class);
@@ -893,7 +1400,7 @@ public class ArenaEventsTest {
                 template = call.getArgument(0);
                 return reflection();
             });
-            arena = new ArenaEvents(death, new Starts(), movements, made, spawns, speech, ScriptPlay.timers());
+            arena = new ArenaEvents(casting, death, new Starts(), movements, made, spawns, speech, ScriptPlay.timers());
             play = new ScriptPlay(script.apply(arena));
         }
 

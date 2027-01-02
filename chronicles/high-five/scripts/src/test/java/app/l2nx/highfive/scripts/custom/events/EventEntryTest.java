@@ -39,7 +39,6 @@ import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF;
-import app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT;
 import app.l2nx.highfive.shape.Shapes;
 import java.util.Collection;
 import java.util.HashMap;
@@ -187,7 +186,7 @@ class EventEntryTest {
     }
 
     static Stream<Class<? extends Event>> events() {
-        return Stream.of(TvT.class, CtF.class);
+        return Stream.of(CtF.class);
     }
 
     static Stream<Arguments> refusals() {

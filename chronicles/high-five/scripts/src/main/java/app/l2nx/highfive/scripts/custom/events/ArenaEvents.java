@@ -29,7 +29,9 @@ package app.l2nx.highfive.scripts.custom.events;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerLifecycle;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.event.EventStarts;
 import app.l2nx.highfive.event.StartableEvent;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -38,6 +40,8 @@ import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.script.ZoneVisit;
+import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
@@ -56,6 +60,10 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ArenaEvents implements PlayerLifecycle {
+    private static final int BASE_OF_BLUE = 200141;
+    private static final int BASE_OF_RED = 200142;
+
+    private final Casting casting;
     private final Death death;
     private final EventStarts starts;
     private final Movements movements;
@@ -111,10 +119,15 @@ public class ArenaEvents implements PlayerLifecycle {
         private ArenaMatch match;
 
         private void register(ScriptRegistration on) {
+            // The managers in the bases stay a while after the match.
             on.npcWhen(_ -> match != null, rules.manager())
                     .firstTalk(this::welcome)
                     .link("Participate", this::participate)
-                    .link("CancelParticipation", this::cancelParticipation);
+                    .link("CancelParticipation", this::cancelParticipation)
+                    .link("BuffHeal", this::buffAndHeal);
+            if (rules.hasSides()) {
+                on.zone(BASE_OF_BLUE, BASE_OF_RED).enter(this::entersABase).exit(this::leavesABase);
+            }
         }
 
         @Override
@@ -129,7 +142,7 @@ public class ArenaEvents implements PlayerLifecycle {
                 AntiFeedManager.getInstance().clear(AntiFeedManager.L2EVENT_ID);
             }
             match = new ArenaMatch(
-                    rules, game, death, movements, reflections, spawns, speech, timers, () -> match = null);
+                    rules, casting, game, death, movements, reflections, spawns, speech, timers, () -> match = null);
             match.openTheSignUp();
         }
 
@@ -139,9 +152,14 @@ public class ArenaEvents implements PlayerLifecycle {
         }
 
         private void welcome(Talk talk) {
-            talk.open(
-                    match.players().contains(talk.player()) ? "manager-cancel.html" : "manager-register.html",
-                    Map.of("player_numbers", String.valueOf(match.players().size())));
+            final boolean isListed = match.players().contains(talk.player());
+            if (!talk.npc().isInInstance()) {
+                talk.open(
+                        isListed ? "manager-cancel.html" : "manager-register.html",
+                        Map.of("player_numbers", String.valueOf(match.players().size())));
+            } else if (isListed) {
+                talk.open("manager-buffheal.html");
+            }
         }
 
         private void participate(Click click) {
@@ -172,6 +190,29 @@ public class ArenaEvents implements PlayerLifecycle {
             }
             match.strikeOffTheList(player);
             click.open("registration-canceled.html");
+        }
+
+        private void buffAndHeal(Click click) {
+            if (!EventBuffs.buffHeal(click.npc(), click.player())) {
+                click.open("manager-combat.html");
+            }
+        }
+
+        private void entersABase(ZoneVisit visit) {
+            if ((visit.creature() instanceof Playable playable) && isOfThisMatch(playable.controller())) {
+                match.entersABase(playable, visit.zoneId() == BASE_OF_BLUE ? Team.BLUE : Team.RED);
+            }
+        }
+
+        private void leavesABase(ZoneVisit visit) {
+            if ((visit.creature() instanceof Player player) && isOfThisMatch(player)) {
+                match.leavesABase(player);
+            }
+        }
+
+        private boolean isOfThisMatch(Player player) {
+            final ArenaMatch match = matchOf(player);
+            return (match != null) && (match == this.match);
         }
     }
 }
