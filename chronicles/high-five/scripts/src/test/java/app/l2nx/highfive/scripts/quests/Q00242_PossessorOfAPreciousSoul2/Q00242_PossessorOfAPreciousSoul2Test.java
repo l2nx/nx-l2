@@ -304,7 +304,7 @@ class Q00242_PossessorOfAPreciousSoul2Test {
         assertThat(bag.content()).isEqualTo(Map.of(CARADINE_LETTER, 1L));
         verify(quests).rewardExperience(player, 455_764, 0);
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> player.getQuestState(NAME).isCompleted()))
+                        () -> quests.byName(player, NAME).isCompleted()))
                 .isTrue();
     }
 

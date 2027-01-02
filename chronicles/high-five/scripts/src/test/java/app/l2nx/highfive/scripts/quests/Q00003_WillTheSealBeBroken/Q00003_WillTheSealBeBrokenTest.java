@@ -18,7 +18,6 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -46,12 +45,13 @@ class Q00003_WillTheSealBeBrokenTest {
     private static final int ENCHANT = 956;
 
     private final Bag items = spy(new Bag());
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void setUp() {
-        play = new ScriptPlay(new Q00003_WillTheSealBeBroken(new Quests(), items));
+        play = new ScriptPlay(new Q00003_WillTheSealBeBroken(quests, items));
         player = player(Race.DARK_ELF, 16);
     }
 
@@ -75,7 +75,7 @@ class Q00003_WillTheSealBeBrokenTest {
         play.click(elf, TALLOTH, "30141-03.htm");
 
         assertThat(play.pagesOf(elf)).containsExactly("30141-00.htm", "30141-00.htm");
-        assertThat(progressOf(elf)).isNull();
+        assertThat(everBegan(elf)).isFalse();
     }
 
     @Test
@@ -86,7 +86,7 @@ class Q00003_WillTheSealBeBrokenTest {
         play.click(novice, TALLOTH, "30141-03.htm");
 
         assertThat(play.pagesOf(novice)).containsExactly("30141-01.html", "30141-01.html");
-        assertThat(progressOf(novice)).isNull();
+        assertThat(everBegan(novice)).isFalse();
     }
 
     @Test
@@ -94,7 +94,7 @@ class Q00003_WillTheSealBeBrokenTest {
         start();
 
         assertThat(play.pagesOf(player)).containsExactly("30141-03.htm");
-        assertThat(progress().getCond()).isEqualTo(1);
+        assertThat(play.stepOf(player, NAME)).isEqualTo(1);
     }
 
     @Test
@@ -105,7 +105,7 @@ class Q00003_WillTheSealBeBrokenTest {
         play.kill(player, OMEN_BEAST);
 
         verify(items).giveQuestItem(player, OMEN_BEAST_EYE, 1);
-        assertThat(progress().getCond()).isEqualTo(1);
+        assertThat(play.stepOf(player, NAME)).isEqualTo(1);
     }
 
     @Test
@@ -122,7 +122,7 @@ class Q00003_WillTheSealBeBrokenTest {
         collectAll();
 
         assertThat(items.content()).containsOnlyKeys(OMEN_BEAST_EYE, TAINT_STONE, SUCCUBUS_BLOOD);
-        assertThat(progress().getCond()).isEqualTo(2);
+        assertThat(play.stepOf(player, NAME)).isEqualTo(2);
     }
 
     @Test
@@ -136,7 +136,7 @@ class Q00003_WillTheSealBeBrokenTest {
         verify(player.getInventory()).planTake(eq(OMEN_BEAST_EYE), eq(-1L), eq(true), any());
         verify(player.getInventory()).planTake(eq(TAINT_STONE), eq(-1L), eq(true), any());
         verify(player.getInventory()).planTake(eq(SUCCUBUS_BLOOD), eq(-1L), eq(true), any());
-        assertThat(progress().isCompleted()).isTrue();
+        assertThat(isCompleted()).isTrue();
         assertThat(play.pagesOf(player)).last().isEqualTo("30141-06.html");
     }
 
@@ -168,11 +168,11 @@ class Q00003_WillTheSealBeBrokenTest {
         play.kill(player, LESSER_SUCCUBUS);
     }
 
-    private QuestState progress() {
-        return progressOf(player);
+    private boolean isCompleted() {
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).isCompleted());
     }
 
-    private static QuestState progressOf(Player player) {
-        return WorldLoopExtension.callInPass(() -> player.getQuestState(NAME));
+    private boolean everBegan(Player player) {
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).everBegan());
     }
 }

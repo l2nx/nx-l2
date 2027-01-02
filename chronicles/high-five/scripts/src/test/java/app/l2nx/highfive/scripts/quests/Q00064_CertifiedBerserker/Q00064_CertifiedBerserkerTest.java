@@ -126,7 +126,7 @@ class Q00064_CertifiedBerserkerTest {
     void diamonds_shouldNotBeGivenAgain_toWhoGivesUpAndBeginsAnew() {
         be(Race.KAMAEL, PlayerClass.TROOPER, 39);
         play.click(player, ORKURUS, "ACCEPT");
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.click(player, ORKURUS, "ACCEPT");
 

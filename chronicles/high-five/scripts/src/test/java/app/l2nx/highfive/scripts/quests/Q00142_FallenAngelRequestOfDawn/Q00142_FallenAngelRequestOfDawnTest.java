@@ -23,8 +23,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
@@ -94,8 +92,8 @@ class Q00142_FallenAngelRequestOfDawnTest {
         final String choice = "30894-05.htm";
         final String chosen = "30894-01.html";
         WorldLoopExtension.runInPass(() -> {
-            ScriptManager.getInstance().addNewQuest(new Quest(141, SHADOW_FOX));
-            ScriptManager.getInstance().addNewQuest(new Quest(143, OTHER_REQUEST));
+            quests.defineAbandonable(SHADOW_FOX, 141);
+            quests.defineAbandonable(OTHER_REQUEST, 143);
         });
         when(player.getLevel()).thenReturn(37);
 

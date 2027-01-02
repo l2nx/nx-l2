@@ -45,6 +45,7 @@ class Q00247_PossessorOfAPreciousSoul4Test {
     private static final int MEET_THE_LADY = 2;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private final Movements movements = mock(Movements.class);
     private final Casting casting = mock(Casting.class);
     private final Nobility nobility = mock(Nobility.class);
@@ -53,7 +54,7 @@ class Q00247_PossessorOfAPreciousSoul4Test {
 
     @BeforeEach
     void playASubclass() {
-        play = new ScriptPlay(new Q00247_PossessorOfAPreciousSoul4(new Quests(), bag, movements, casting, nobility));
+        play = new ScriptPlay(new Q00247_PossessorOfAPreciousSoul4(quests, bag, movements, casting, nobility));
         player = play.player();
         WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 1));
     }
@@ -73,7 +74,7 @@ class Q00247_PossessorOfAPreciousSoul4Test {
         assertThat(play.pagesOf(player)).containsExactly(BLESSING);
         assertThat(bag.content()).isEqualTo(Map.of(NOBLESS_TIARA, 1L));
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> player.getQuestState(NAME).isCompleted()))
+                        () -> quests.byName(player, NAME).isCompleted()))
                 .isTrue();
         verify(nobility).grant(player);
         verify(casting).cast(any(), eq(player), any());

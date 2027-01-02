@@ -17,8 +17,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
@@ -65,7 +63,7 @@ class Q00126_TheNameOfEvil2Test {
         replication = mockStatic(Replication.class);
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         play = new ScriptPlay(new Q00126_TheNameOfEvil2(quests, bag));
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(125, QUEST_BEFORE)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(QUEST_BEFORE, 125));
         player = play.player();
     }
 
@@ -230,7 +228,7 @@ class Q00126_TheNameOfEvil2Test {
         assertThat(bag.content()).isEqualTo(Map.of(ENCHANT_WEAPON_A, 1L, ADENA, 460_483L));
         verify(quests).rewardExperience(player, 1_015_973, 102_802);
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> player.getQuestState(NAME).isCompleted()))
+                        () -> quests.byName(player, NAME).isCompleted()))
                 .isTrue();
         assertThat(play.pagesOf(player)).containsExactly("32114-2.html", "32114-2.html", "32114-3.html");
     }

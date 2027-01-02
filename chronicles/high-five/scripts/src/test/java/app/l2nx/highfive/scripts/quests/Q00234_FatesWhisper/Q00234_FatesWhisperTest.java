@@ -82,8 +82,9 @@ class Q00234_FatesWhisperTest {
     private final Bag bag = new Bag();
     private final Spawns spawns = mock(Spawns.class);
     private final Speech speech = mock(Speech.class);
+    private final Quests quests = new Quests();
     private final ScriptPlay play =
-            new ScriptPlay(new Q00234_FatesWhisper(new Quests(), bag, spawns, ScriptPlay.timers(), speech));
+            new ScriptPlay(new Q00234_FatesWhisper(quests, bag, spawns, ScriptPlay.timers(), speech));
     private final Player player = play.player();
 
     @AfterEach
@@ -155,7 +156,7 @@ class Q00234_FatesWhisperTest {
         assertThat(play.pagesOf(player)).containsExactly("31002-26.html", page);
         assertThat(bag.content()).isEqualTo(Map.of(masterpiece, 1L, STAR_OF_DESTINY, 1L, SWORD_OF_DAMASCUS, 1L));
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> player.getQuestState(NAME).isCompleted()))
+                        () -> quests.byName(player, NAME).isCompleted()))
                 .isTrue();
     }
 

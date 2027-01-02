@@ -28,11 +28,13 @@ class Q00020_BringUpWithLoveTest {
     private static final int INNOCENCE_JEWEL = 15533;
     private static final int MANY_BEASTS = 1_000;
 
+    private final Quests quests = new Quests();
+
     @ParameterizedTest(name = "at step {0}")
     @ValueSource(ints = {1, 2})
     void beast_shouldBringOneJewel_alsoInPlaceOfALostOne(int step) {
         final Bag bag = new Bag();
-        try (ScriptPlay play = new ScriptPlay(new Q00020_BringUpWithLove(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00020_BringUpWithLove(quests, bag))) {
             final Player player = play.player();
             play.startQuest(player, NAME, step);
 
@@ -46,7 +48,7 @@ class Q00020_BringUpWithLoveTest {
     @Test
     void beast_shouldBringNothing_whenTheTamerIsNotOnTheQuest() {
         final Bag bag = new Bag();
-        try (ScriptPlay play = new ScriptPlay(new Q00020_BringUpWithLove(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00020_BringUpWithLove(quests, bag))) {
             tameManyBeasts(play, play.player());
 
             assertThat(bag.content()).isEmpty();

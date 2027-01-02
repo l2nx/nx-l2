@@ -24,10 +24,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
@@ -91,7 +89,7 @@ class Q00114_ResurrectionOfAnOldManagerTest {
                 .despawn(any());
         play = new ScriptPlay(
                 new Q00114_ResurrectionOfAnOldManager(quests, bag, spawns, ScriptPlay.timers(), ai, speech));
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(121, QUEST_BEFORE)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(QUEST_BEFORE, 121));
         player = player(11);
     }
 
@@ -419,7 +417,7 @@ class Q00114_ResurrectionOfAnOldManagerTest {
 
     /** With all that the quest has noted before. */
     private void goOnAt(int step) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(step));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(step));
     }
 
     private int step() {
@@ -427,6 +425,6 @@ class Q00114_ResurrectionOfAnOldManagerTest {
     }
 
     private boolean isCompleted() {
-        return WorldLoopExtension.callInPass(() -> player.getQuestState(NAME).isCompleted());
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).isCompleted());
     }
 }

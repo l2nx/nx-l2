@@ -66,7 +66,7 @@ class Q00133_ThatsBloodyHotTest {
     void kanis_shouldAskWhoHasFreedTheBird(int level, boolean free, String page) {
         when(player.getLevel()).thenReturn(level);
         WorldLoopExtension.runInPass(
-                () -> ScriptPlay.register(new Q00131_BirdInACage(new Quests(), bag, mock(Movements.class))));
+                () -> ScriptPlay.register(new Q00131_BirdInACage(quests, bag, mock(Movements.class))));
         if (free) {
             play.finishQuest(player, "Q00131_BirdInACage");
         }

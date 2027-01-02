@@ -19,8 +19,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
@@ -72,7 +70,7 @@ class Q00120_PavelsLastResearchTest {
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         doNothing().when(bag).reward(any(), anyInt(), anyLong());
         play = new ScriptPlay(new Q00120_PavelsLastResearch(quests, bag, casting));
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(114, QUEST_BEFORE)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(QUEST_BEFORE, 114));
         player = play.player();
     }
 
@@ -354,7 +352,7 @@ class Q00120_PavelsLastResearchTest {
         verify(quests).rewardExperience(player, 3_447_315, 272_615);
         assertThat(bag.content()).isEqualTo(Map.of(ADENA, 783_720L));
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> player.getQuestState(NAME).isCompleted()))
+                        () -> quests.byName(player, NAME).isCompleted()))
                 .isTrue();
         assertThat(play.pagesOf(player))
                 .containsExactly("noquest.htm", "32047-34.html", "32047-34.html", "32041-34.html");
@@ -390,7 +388,7 @@ class Q00120_PavelsLastResearchTest {
 
     /** With all that the quest has noted before. */
     private void goOnAt(int step) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(step));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(step));
     }
 
     private int step() {

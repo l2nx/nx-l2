@@ -126,7 +126,7 @@ class Q00065_CertifiedSoulBreakerTest {
     void diamonds_shouldNotBeGivenAgain_toWhoGivesUpAndBeginsAnew() {
         be(Race.KAMAEL, 39, true);
         play.click(player, VITUS, "ACCEPT");
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.click(player, VITUS, "ACCEPT");
 

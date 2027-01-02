@@ -336,11 +336,11 @@ class Q00134_TempleMissionaryTest {
         startedAt(4);
         bag.with(RESEARCH, 3);
         play.talk(player, ROUKE);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, GLYVKA);
         play.click(player, GLYVKA, "30067-03.htm");
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(4));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(4));
         play.talk(player, ROUKE);
 
         assertThat(play.pagesOf(player))

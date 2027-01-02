@@ -44,7 +44,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
@@ -135,7 +134,7 @@ class Q00230_TestOfTheSummonerTest {
         play.click(player, LARA, "30063-02.html");
 
         assertThat(bag.content()).hasSize(1).doesNotContainKey(GALATEAS_LETTER);
-        assertThat(progress().getCond()).isEqualTo(2);
+        assertThat(play.stepOf(player, NAME)).isEqualTo(2);
     }
 
     @Test
@@ -168,7 +167,7 @@ class Q00230_TestOfTheSummonerTest {
         play.talk(player, LARA);
 
         assertThat(bag.content()).containsOnlyKeys(BEGINNERS_ARCANA).containsEntry(BEGINNERS_ARCANA, 2L);
-        assertThat(progress().getCond()).isEqualTo(3);
+        assertThat(play.stepOf(player, NAME)).isEqualTo(3);
         assertThat(play.pagesOf(player)).containsExactly("30063-06.html");
     }
 
@@ -486,7 +485,7 @@ class Q00230_TestOfTheSummonerTest {
         play.talk(player, ALMORS);
 
         assertThat(bag.content()).containsKey(ALMORS_ARCANA).doesNotContainKey(VICTORY);
-        assertThat(progress().getCond()).isEqualTo(4);
+        assertThat(play.stepOf(player, NAME)).isEqualTo(4);
         assertThat(play.pagesOf(player)).containsExactly("30635-07.html");
     }
 
@@ -498,7 +497,7 @@ class Q00230_TestOfTheSummonerTest {
 
         play.talk(player, LARA);
 
-        assertThat(progress().getCond()).isEqualTo(4);
+        assertThat(play.stepOf(player, NAME)).isEqualTo(4);
     }
 
     @Test
@@ -508,7 +507,7 @@ class Q00230_TestOfTheSummonerTest {
 
         play.talk(player, GALATEA);
 
-        assertThat(progress().isCompleted()).isTrue();
+        assertThat(isCompleted()).isTrue();
         assertThat(bag.content()).containsEntry(MARK, 1L).containsEntry(Inventory.ADENA_ID, 300_960L);
         assertThat(play.pagesOf(player)).containsExactly("30634-12.html");
     }
@@ -529,7 +528,7 @@ class Q00230_TestOfTheSummonerTest {
         play.startQuest(player, NAME, step);
     }
 
-    private QuestState progress() {
-        return WorldLoopExtension.callInPass(() -> player.getQuestState(NAME));
+    private boolean isCompleted() {
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).isCompleted());
     }
 }

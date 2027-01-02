@@ -27,8 +27,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -494,7 +494,7 @@ class Q00171_ActsOfEvilTest {
     void givingUp_shouldLeaveTheOfferOpen() {
         when(player.getLevel()).thenReturn(27);
         startedAt(9);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, ALVAH);
         play.click(player, ALVAH, "30381-03.htm");
@@ -506,8 +506,7 @@ class Q00171_ActsOfEvilTest {
     /** What a quest names as its items is taken when it ends. */
     @Test
     void end_shouldTakeEveryItemOfTheQuest() {
-        final int[] taken = WorldLoopExtension.callInPass(
-                () -> ScriptManager.getInstance().getScript(NAME).getRegisteredItemIds());
+        final int[] taken = WorldLoopExtension.callInPass(() -> QuestPlay.itemsOf(NAME));
 
         assertThat(taken).containsExactlyInAnyOrder(4239, 4240, 4241, 4242, 4243, 4244, 4245, 4246, 4247, 4248, 4249);
     }

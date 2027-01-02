@@ -37,10 +37,11 @@ class Q00221_TestimonyOfProsperityTest {
     private static final int RETURN = 9;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
 
     @Test
     void nikola_shouldLeadFromTheClayToTheFragment() {
-        try (ScriptPlay play = new ScriptPlay(new Q00221_TestimonyOfProsperity(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00221_TestimonyOfProsperity(quests, bag))) {
             final Player player = play.player();
             play.startQuest(player, NAME, MEET_NIKOLA);
 
@@ -79,7 +80,7 @@ class Q00221_TestimonyOfProsperityTest {
     @Test
     void box_shouldStayClosed_beforeTheHunt() {
         bag.with(KEY_OF_TITAN, 1);
-        try (ScriptPlay play = new ScriptPlay(new Q00221_TestimonyOfProsperity(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00221_TestimonyOfProsperity(quests, bag))) {
             final Player player = play.player();
             play.startQuest(player, NAME, MEET_NIKOLA);
 

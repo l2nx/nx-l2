@@ -25,8 +25,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.Replication;
@@ -71,7 +69,7 @@ class Q00125_TheNameOfEvil1Test {
         replication = mockStatic(Replication.class);
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         play = new ScriptPlay(new Q00125_TheNameOfEvil1(quests, bag));
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance().addNewQuest(new Quest(124, QUEST_BEFORE)));
+        WorldLoopExtension.runInPass(() -> quests.defineAbandonable(QUEST_BEFORE, 124));
         player = play.player();
     }
 
@@ -255,7 +253,7 @@ class Q00125_TheNameOfEvil1Test {
 
         verify(quests).rewardExperience(player, 859_195, 86_603);
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> player.getQuestState(NAME).isCompleted()))
+                        () -> quests.byName(player, NAME).isCompleted()))
                 .isTrue();
         assertThat(play.pagesOf(player))
                 .startsWith(

@@ -217,7 +217,7 @@ class Q00246_PossessorOfAPreciousSoul3Test {
         assertThat(bag.content()).isEqualTo(Map.of(LAST_LETTER, 1L));
         verify(quests).rewardExperience(player, 719_843, 0);
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> player.getQuestState(NAME).isCompleted()))
+                        () -> quests.byName(player, NAME).isCompleted()))
                 .isTrue();
     }
 

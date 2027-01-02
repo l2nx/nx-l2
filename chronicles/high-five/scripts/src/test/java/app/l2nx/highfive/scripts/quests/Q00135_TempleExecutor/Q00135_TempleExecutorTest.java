@@ -322,7 +322,7 @@ class Q00135_TempleExecutorTest {
         bag.with(CARGO, 10);
         play.talk(player, SONIN);
         bag.takeAll(player, LETTER_OF_SONIN);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, SHEGFIELD);
         play.click(player, SHEGFIELD, "30068-03.htm");
@@ -349,7 +349,7 @@ class Q00135_TempleExecutorTest {
 
     /** With all that the quest has noted before. */
     private void goOnAt(int step) {
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(step));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(step));
     }
 
     private int step() {

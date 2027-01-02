@@ -24,8 +24,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -84,6 +82,7 @@ class Q00060_GoodWorksRewardTest {
     private static final int ADENA = 57;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private final Spawns spawns = mock(Spawns.class);
     private final NpcAi ai = mock(NpcAi.class);
     private final Speech speech = mock(Speech.class);
@@ -105,10 +104,10 @@ class Q00060_GoodWorksRewardTest {
                 })
                 .when(spawns)
                 .despawn(any());
-        play = new ScriptPlay(new Q00060_GoodWorksReward(new Quests(), bag, spawns, ScriptPlay.timers(), ai, speech));
+        play = new ScriptPlay(new Q00060_GoodWorksReward(quests, bag, spawns, ScriptPlay.timers(), ai, speech));
         WorldLoopExtension.runInPass(() -> {
             for (int test = 0; test < TESTS_OF_A_CLASS.size(); test++) {
-                ScriptManager.getInstance().addNewQuest(new Quest(211 + test, TESTS_OF_A_CLASS.get(test)));
+                quests.defineAbandonable(TESTS_OF_A_CLASS.get(test), 211 + test);
             }
         });
         player = player(11);

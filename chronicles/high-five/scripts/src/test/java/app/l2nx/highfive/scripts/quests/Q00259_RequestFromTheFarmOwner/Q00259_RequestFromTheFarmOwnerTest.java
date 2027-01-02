@@ -27,11 +27,13 @@ class Q00259_RequestFromTheFarmOwnerTest {
     private static final int SPIDER_SKIN = 1495;
     private static final int WOODEN_ARROW = 17;
 
+    private final Quests quests = new Quests();
+
     /** His pages promise fifty. */
     @Test
     void marius_shouldGiveFiftyArrows_forTenSkins() {
         final Bag bag = new Bag().with(SPIDER_SKIN, 10);
-        try (ScriptPlay play = new ScriptPlay(new Q00259_RequestFromTheFarmOwner(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00259_RequestFromTheFarmOwner(quests, bag))) {
             final Player player = play.player();
             play.startQuest(player, "Q00259_RequestFromTheFarmOwner", 1);
 
@@ -44,7 +46,7 @@ class Q00259_RequestFromTheFarmOwnerTest {
     @Test
     void spider_shouldLeaveNothing_toWhoHasOnlyTalked() {
         final Bag bag = new Bag();
-        try (ScriptPlay play = new ScriptPlay(new Q00259_RequestFromTheFarmOwner(new Quests(), bag))) {
+        try (ScriptPlay play = new ScriptPlay(new Q00259_RequestFromTheFarmOwner(quests, bag))) {
             final Player player = play.player();
             play.talk(player, MARIUS);
 

@@ -125,7 +125,7 @@ class Q00066_CertifiedArbalesterTest {
     void diamonds_shouldNotBeGivenAgain_toWhoGivesUpAndBeginsAnew() {
         be(PlayerClass.WARDER, 39);
         play.click(player, RINDY, "ACCEPT");
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.click(player, RINDY, "ACCEPT");
 

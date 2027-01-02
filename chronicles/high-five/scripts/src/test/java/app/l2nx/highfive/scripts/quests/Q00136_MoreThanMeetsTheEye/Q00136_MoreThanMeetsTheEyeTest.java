@@ -48,12 +48,13 @@ class Q00136_MoreThanMeetsTheEyeTest {
     private static final int ADENA = 57;
 
     private final Bag bag = new Bag();
+    private final Quests quests = new Quests();
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void setUp() {
-        play = new ScriptPlay(new Q00136_MoreThanMeetsTheEye(new Quests(), bag));
+        play = new ScriptPlay(new Q00136_MoreThanMeetsTheEye(quests, bag));
         player = play.player();
     }
 
@@ -317,11 +318,11 @@ class Q00136_MoreThanMeetsTheEyeTest {
         startedAt(5);
         bag.with(STABILIZED, 1);
         play.talk(player, HARDIN);
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).exitQuest(true));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).drop());
 
         play.talk(player, HARDIN);
         play.click(player, HARDIN, "30832-03.htm");
-        WorldLoopExtension.runInPass(() -> player.getQuestState(NAME).setCond(5));
+        WorldLoopExtension.runInPass(() -> quests.byName(player, NAME).advanceQuietlyTo(5));
         play.talk(player, HARDIN);
 
         assertThat(play.pagesOf(player))
@@ -353,6 +354,6 @@ class Q00136_MoreThanMeetsTheEyeTest {
 
     /** As SkillLearning asks, by the name of the quest. */
     private boolean isCompleted() {
-        return WorldLoopExtension.callInPass(() -> player.getQuestState(NAME).isCompleted());
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).isCompleted());
     }
 }
