@@ -55,7 +55,9 @@ import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -134,12 +136,9 @@ public final class Venom implements Script {
                 .aggroRange(this::approached)
                 .attack(this::struck)
                 .castFinished(this::hasCast)
-                .died(this::stopLooking)
+                .died(this::died)
                 .kill(this::slain);
-        on.npc(DUNGEON_GATEKEEPER)
-                .spawn(this::leaveWithTheDead)
-                .firstTalk("35506.html")
-                .talk(this::askForTheDungeon);
+        on.npc(DUNGEON_GATEKEEPER).firstTalk("35506.html").talk(this::askForTheDungeon);
         on.npc(TELEPORT_CUBIC).firstTalk("29055.html").talk(talk -> movements.toTown(talk.player()));
         on.requirePage("35506-02.html");
         on.happened(CastleSiegeBegan.class, siege -> {
@@ -155,7 +154,9 @@ public final class Venom implements Script {
     }
 
     private void appeared(Npc venom) {
-        if (leaveWithTheDead(venom)) {
+        // He is back when the next siege is over.
+        if (STATUS.get() == DEAD) {
+            spawns.despawn(venom);
             return;
         }
         holdTeleportsBack(venom);
@@ -164,15 +165,6 @@ public final class Venom implements Script {
                 venom,
                 NpcStringId
                         .WHO_DARES_TO_COVET_THE_THRONE_OF_OUR_CASTLE_LEAVE_IMMEDIATELY_OR_YOU_WILL_PAY_THE_PRICE_OF_YOUR_AUDACITY_WITH_YOUR_VERY_OWN_BLOOD);
-    }
-
-    /** @return whether he is dead, so that nobody stays in the dungeon until the next siege is over */
-    private boolean leaveWithTheDead(Npc npc) {
-        final boolean dead = STATUS.get() == DEAD;
-        if (dead) {
-            spawns.despawn(npc);
-        }
-        return dead;
     }
 
     private void holdTeleportsBack(Npc venom) {
@@ -189,8 +181,13 @@ public final class Venom implements Script {
         }
     }
 
-    private void slain(Kill kill) {
+    /** The news of the kill comes seconds later, when the end of a siege may have brought another one. */
+    private void died(Npc venom) {
         STATUS.set(DEAD);
+        stopLooking(venom);
+    }
+
+    private void slain(Kill kill) {
         speech.shout(kill.npc(), NpcStringId.IT_S_NOT_OVER_YET_IT_WON_T_BE_OVER_LIKE_THIS_NEVER);
         if (!isInASiege(kill.npc())) {
             final Npc cubic = spawns.spawn(TELEPORT_CUBIC, CUBIC_PLACE);
@@ -298,21 +295,23 @@ public final class Venom implements Script {
         if (skillId == VENOM_TELEPORT.getSkillId()) {
             throwOut(cast.npc(), cast.target());
         } else if (skillId == RANGE_TELEPORT.getSkillId()) {
-            throwOut(cast.npc(), cast.target());
-            throwOutWhomHeHasNoticed(cast.npc(), cast.target());
+            throwOutWithTheNoticed(cast.npc(), cast.target());
         }
     }
 
-    /** Around the place the first one has come to by now. */
-    private void throwOutWhomHeHasNoticed(Npc venom, Player first) {
+    /** All of them are found before the first one goes: the distance counts from where the target stands now. */
+    private void throwOutWithTheNoticed(Npc venom, Player target) {
         final List<Integer> noticed = fights.of(venom).noticed;
+        final Set<Player> thrown = new LinkedHashSet<>();
+        thrown.add(target);
         for (int handle : noticed) {
             final Player player = World.getPlayer(handle);
-            if ((player != null) && (first.calculateDistance3D(player) <= RANGE_OF_THE_TELEPORT)) {
-                throwOut(venom, player);
+            if ((player != null) && (target.calculateDistance3D(player) <= RANGE_OF_THE_TELEPORT)) {
+                thrown.add(player);
             }
         }
         noticed.clear();
+        thrown.forEach(player -> throwOut(venom, player));
     }
 
     private void throwOut(Npc venom, Player player) {

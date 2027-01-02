@@ -185,9 +185,10 @@ The film is shown to those who see the boss (`Replication.emit(boss, ..)`), in w
 | --- | --- |
 | he appears (29054), and the status says dead | he vanishes |
 | he appears, alive | the place he keeps is where he stands; his two teleports (4995, 4996) are held back; he shouts `WHO_DARES_TO_COVET_THE_THRONE_OF_OUR_CASTLE_..`; he never returns to his spawn by himself |
-| the Dungeon Gatekeeper (35506) appears, and the status says dead | he vanishes, as today |
+| the Dungeon Gatekeeper (35506) appears | he stays, whether Venom lives or not |
 | the gatekeeper is clicked; asked for the way | `35506.html`; in the last 24 hours before the next siege of the castle he sends the player to (12589, -49044, -3008), else `35506-02.html` |
-| his kill is told | the status is dead, he shouts `IT_S_NOT_OVER_YET_..`; outside of a siege a cubic (29055) appears at (12047, -49211, -3009) for 2 minutes |
+| he dies | the status is dead, at once: the news of his kill comes seconds later, when a siege may have ended and brought another one |
+| his kill is told | he shouts `IT_S_NOT_OVER_YET_..`; outside of a siege a cubic (29055) appears at (12047, -49211, -3009) for 2 minutes |
 | the cubic is clicked; asked for the way | `29055.html`; to town (`movements.toTown`) |
 
 The castle is that of the NPC (`npc.getCastle()`), as for every NPC of a castle.
@@ -211,7 +212,7 @@ The castle is that of the NPC (`npc.getCastle()`), as for every NPC of a castle.
 | 10 %, and he casts nothing | 4994 |
 
 **Thrown.** When 4995 or 4996 is through, the player, unless dead, goes near one of the first eleven places of `TARGET_TELEPORTS`, with the spread that belongs to it, and he forgives them
-(`ai.forgive`). With 4996 the same happens to everybody he has noticed who stands within 250 of where that player stands **now**, and he has noticed nobody any more.
+(`ai.forgive`). With 4996 the same happens, once, to everybody he has noticed who stood within 250 of that player before the throw, and he has noticed nobody any more.
 
 - **Not taken over:** the answer to the skill 4222. He never casts it, and no script is told of a skill an NPC casts on itself.
 
@@ -219,12 +220,12 @@ The castle is that of the NPC (`npc.getCastle()`), as for every NPC of a castle.
 
 ## 6. EilhalderVonHellmann
 
-`on.happened(DayNightChanged.class, ..)`. He is found by his number (25328), so the script remembers nothing.
+`on.happened(DayNightChanged.class, ..)`, and once at the start of the server (`whenLoaded`) by the hour it is. He is found by his number (25328), so the script remembers nothing.
 
 - **Night:** unless he stands there alive, he appears at (59090, -42188, -3003).
 - **Day:** who is there and not in combat vanishes; else he is asked again every 30 seconds until he is not. His timer belongs to him.
 
-As today, the fact is told with the change only: a server that starts at night has to wait for the next one.
+The fact is told with the change only, and the one of a night that has begun is told before the scripts are there. So a server that starts at night asks the clock.
 
 ## 7. PrimevalIsle
 
@@ -339,7 +340,7 @@ Tully (25544) counts within 1,000 of (-12557, 273901, -9000) only, with the heig
 Spooky Tombstone (32344). The first contraption comes at once and is the speaker, the others follow in turns. The doors 19260051 and 19260052 open. The speaker shouts
 `DETONATOR_INITIALIZATION_TIME_SET_FOR_S1_MINUTE_S_FROM_NOW` with 10.
 
-**The detonator** has 600 seconds. After the first minute, and then every 10 seconds, it has 10 seconds less:
+**The detonator** has 600 seconds. Every 10 seconds it has 10 seconds less:
 
 | Left | What happens |
 | --- | --- |
@@ -387,7 +388,7 @@ ground goes to (26612, 248567, -2856).
 | Who | The link | What happens |
 | --- | --- | --- |
 | Dorian (32373) | `enter` | no party or not its leader: `32373-02a.htm`; somebody farther than 300: `32373-02.htm`; else all go near (-13400, 272827, -15300) |
-| 17 gatekeepers (18445 to 18461) | a click; `open` | `doorman-01c.htm` for a Maestro, else `doorman-01.htm`; his doors of `TULLY_DOORLIST` open and close after 2 minutes, counted from the first time when he is asked again meanwhile. 18455 stands twice: the one at x -14610 opens 19260019 |
+| 17 gatekeepers (18445 to 18461) | a click; `open` | `doorman-01c.htm` for a Maestro, else `doorman-01.htm`; his doors of `TULLY_DOORLIST` open, and close by themselves 2 minutes after the last time he was asked (`close_time` of the door, `Doors.open`). 18455 stands twice: the one at x -14610 opens 19260019 |
 | teleport devices (32753 to 32756) | `up`, `down` | no party: `YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER`; not its leader: `ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER`; farther than 4,000: `YOU_ARE_TOO_FAR_FROM_THE_NPC_FOR_THAT_TO_WORK`; else all within 4,000 go near the place of `TELE_COORDS`. 32753 leads only up |
 | cubics (32467) | a click | `32467-01.htm` at (-12752, 279696, -13596), `-02` at the same place at -10492, each within 100, else `-03` |
 | cubics | `cube68_tp_0`, `_1`, `_2` | the 6th floor (-12176, 279696, -13596), the 8th (-12176, 279696, -10492), the roof (21935, 243923, 11088). Who is alone goes there; else the leader only, with the message above; farther than 3,000: `32467-04.htm`; all within 6,000 go near the place |
@@ -432,6 +433,7 @@ time.
 | the agent there is asked for the blessing (`buff`) | by anybody but the leader of a party: `32372-01a.htm`. Somebody of the party farther than 400: `32372-01b.htm`. Else it casts 5526 at each of them. After a minute everybody within 300 of it goes near the 8th floor, in portions, and it vanishes |
 | 5526 is through | the player goes near the roof |
 | the agent is refused (`refuse`) | it vanishes. Each living challenger without servitors gets two (25596) and attacks one of the party, drawn for each, unless dead. The fight has begun |
+| a challenger is struck and lives | Draxius, unless it is he, gives it 0.01 % of his whole HP, but never his last. Kiretcenah, unless it is he, casts 4065 (level 11) at it when he casts nothing |
 | a challenger is called for help | one without servitors gets two. Unless the fight has begun already: it begins, and the agent vanishes |
 | the fight has begun | 20 minutes later the floor is over |
 | the third challenger is killed | the floor is over |
@@ -440,11 +442,7 @@ time.
 
 A kill counts only for the challengers this floor has brought, which it knows by their handles. The pages `32372-02a` to `-02c` open by their links.
 
-**Not taken over:**
-
-- the way down of 32753, which no page offers, and the fourth number of the places of the agent, which the old class never reads;
-- the help for a challenger that is struck: Draxius gives Temenir or Kiretcenah a little of his HP, Kiretcenah heals Temenir or Draxius (4065, level 11). The old class has the code and never
-  asks to hear of a blow at the three, so it never ran.
+**Not taken over:** the way down of 32753, which no page offers, and the fourth number of the places of the agent, which the old class never reads.
 
 ## 9. What players notice
 
@@ -492,12 +490,12 @@ Where the tables above and the old class disagree the class is right, but for §
 | `SepulcherRoomsTest` | the shipped file: how many stand in each room of each tomb; the 16 zones with their skills by id |
 | `FourSepulchersTest` | what it pins today; a shadow killed outside of its tomb; each refusal in its order and with the name; minute 54 and 55; what the entry clears and takes; 700 and 701, in a party of four and of five; a second party while the first still loads, once nobody is on the way in, and in the next hour; each room with its key; room 2 on both sides of its roll, with the place of the last body; a look while some have still to come; a second click on a gate; the gates with their 15 seconds; the call of the statues over two hours; two tombs side by side; 50 minutes |
 | `AndreasVanHalterTest` | the 15th and the 16th guard, one while he is dead and one in the fight; the ritual by its times; his death in the ritual; each of the three places; **a blow that kills leaves him where he fell**; 5 hours, and a blow just before; the next raid |
-| `VenomTest` | each status at his start and that of the gatekeeper; 24 hours before a siege, at its hour and after; every row of a blow at its border, in a siege and outside; the towers at 2 and 1; the looks at the siege zone; the tenth and the eleventh he notices, a summon, a dead player; thrown with others within 250; the end of a siege with him alive, dead and missing; the cubic |
-| `EilhalderVonHellmannTest` | night, a second night while he stands, one after his death; day in and out of combat, until the fight is over |
+| `VenomTest` | each status at his start, and the gatekeeper in both; the end of a siege between his death and the news of it; 24 hours before a siege, at its hour and after; every row of a blow at its border, in a siege and outside; the towers at 2 and 1; the looks at the siege zone; the tenth and the eleventh he notices, a summon, a dead player; thrown with others within 250; the end of a siege with him alive, dead and missing; the cubic |
+| `EilhalderVonHellmannTest` | a start at night and by day; night, a second night while he stands, one after his death; day in and out of combat, until the fight is over |
 | `PrimevalIsleTest` | each row of §7, each chance at its border, each HP border; the haste with nothing beside it, a blow and a player in view while it is cast; what it pins today about the hate; the rage by blows, never by a call of the script: 61, 60, 31 and 30 %, the second Berserk over the first, a blow while it casts, no "?" under Berserk; prey that has left the game; a second respawn that begins fresh; the bag at 80 % and above, with and without a pet; the party of Sailren |
 | `SteelCitadelRoofTest` | both rows by their times, one after the other within seconds; the pillar that appears while Darion lives and while he is dead, and one that is away; its row in the shipped file; the ghost |
 | `TullyDetonatorTest` | the countdown with each line; a golem at 180, 181, 420 and 421 seconds and with 60 as the least; the end and the zone; the speaker; each contraption with its medal, only once it works, the roll at its borders, the minute out of order for everybody; the four places of the ghost; the tombstone with 0, 4 and 5 kinds of medals, with a member who holds several kinds and one who holds two of a kind, and what it takes; Tully far from his room |
-| `TullyWorkshopTest` | what it pins today about rooms, servants, agents and hate; each way with each refusal; both 18455; the two minutes of a door asked twice; both floors sharing the turn; the 7th floor from each of its begins to each of its ends, and again; who stands in reach when agent and cubic go; the drain of each servant |
+| `TullyWorkshopTest` | what it pins today about rooms, servants, agents and hate; each way with each refusal; both 18455; the two minutes in the data of the doors; the help of Draxius and Kiretcenah; both floors sharing the turn; the 7th floor from each of its begins to each of its ends, and again; who stands in reach when agent and cubic go; the drain of each servant |
 
 - **Chances** are played with a `RandomGenerator` of the test bound by `FixedClockBinding`: the last number that hits and the first that misses.
 - **Shared tests:** `BlowThatKillsTest` holds one case, that of Andreas, and goes. `ReadyForTheNextTest` loses the cases of Eilhalder and Venom, `RunsAfterALogoutTest` that of the

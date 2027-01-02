@@ -207,21 +207,22 @@ class VenomTest {
             verify(spawns, never()).despawn(any());
         }
 
-        /** He and the gatekeeper are back with the next siege only. */
-        @ParameterizedTest
-        @ValueSource(ints = {VENOM, GATEKEEPER})
-        void spawn_shouldBeUndone_onceHeIsDead(int npcId) {
+        /** He is back with the next siege only. */
+        @Test
+        void spawn_shouldBeUndone_onceHeIsDead() {
             setStatus(1);
-            final Attackable npc = npc(npcId);
 
-            play.spawn(npc);
+            play.spawn(venom);
 
-            verify(spawns).despawn(npc);
+            verify(spawns).despawn(venom);
             verifyNoInteractions(speech);
         }
 
-        @Test
-        void gatekeeper_shouldStay_whileHeIsAlive() {
+        @ParameterizedTest(name = "the status of Venom: {0}")
+        @ValueSource(longs = {0, 1})
+        void gatekeeper_shouldStay_whetherVenomLivesOrNot(long status) {
+            setStatus(status);
+
             play.spawn(npc(GATEKEEPER));
 
             verify(spawns, never()).despawn(any());
@@ -253,9 +254,10 @@ class VenomTest {
             final Attackable cubic = npc(CUBIC);
             doReturn(cubic).when(spawns).spawn(CUBIC, new Location(12047, -49211, -3009));
 
+            play.die(venom);
+            assertThat(status()).isOne();
             play.kill(player, venom);
 
-            assertThat(status()).isOne();
             verify(speech).shout(venom, NpcStringId.IT_S_NOT_OVER_YET_IT_WON_T_BE_OVER_LIKE_THIS_NEVER);
             verify(spawns, times(inASiege ? 0 : 1)).spawn(anyInt(), any());
             play.pass(Duration.ofSeconds(119));
@@ -413,6 +415,20 @@ class VenomTest {
         }
     }
 
+    /** The news of his kill comes seconds after his death. */
+    @Test
+    void newVenom_shouldBeStoredAsAlive_whenTheSiegeEndsBeforeTheNewsOfTheKill() {
+        beginSiege(4);
+        when(venom.isDead()).thenReturn(true);
+        play.die(venom);
+
+        endSiege();
+        play.kill(player, venom);
+
+        verify(spawns).spawn(VENOM, LAIR);
+        assertThat(status()).isZero();
+    }
+
     @Nested
     class Struck {
         @ParameterizedTest(name = "siege {0}, {1} HP, {2} away, casting {3}, rolls {4}: {5}")
@@ -479,7 +495,28 @@ class VenomTest {
             verifyNoInteractions(movements, ai);
         }
 
-        /** Around the place the first one has come to. */
+        @Test
+        void rangeTeleport_shouldMeasureFromWhereItsTargetStood_andThrowEachOnce() {
+            beginSiege(4);
+            roll(0);
+            play.approach(player, venom, false);
+            final Player near = notice(0);
+            final double[] distance = {0};
+            when(player.calculateDistance3D(near)).thenAnswer(_ -> distance[0]);
+            doAnswer(_ -> {
+                        distance[0] = 5_000;
+                        return null;
+                    })
+                    .when(movements)
+                    .teleportNear(eq(player), any(), anyInt());
+            roll(0, 1);
+
+            castOn(player, RANGE_TELEPORT);
+
+            verify(movements).teleportNear(eq(player), any(), anyInt());
+            verify(movements).teleportNear(eq(near), any(), anyInt());
+        }
+
         @Test
         void rangeTeleport_shouldThrowWhomHeHasNoticed_within250() {
             beginSiege(4);
