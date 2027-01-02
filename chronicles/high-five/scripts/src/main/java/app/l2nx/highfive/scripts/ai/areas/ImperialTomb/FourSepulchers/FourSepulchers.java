@@ -345,7 +345,7 @@ public final class FourSepulchers implements Script {
     private void enter(Click click, Tomb tomb) {
         final Player leader = click.player();
         final QuestProgress goblets = quests.of(leader, Q00620_FourGoblets.class);
-        if (!goblets.everBegan()) {
+        if (!goblets.isInTheLog()) {
             click.openNothingHere();
             return;
         }

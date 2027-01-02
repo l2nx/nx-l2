@@ -318,7 +318,7 @@ class FourSepulchersTest {
         when(progress.isStarted()).thenReturn(started);
         when(progress.isCompleted()).thenReturn(completed);
         when(quests.of(player, Q00620_FourGoblets.class)).thenReturn(progress);
-        when(progress.everBegan()).thenReturn(started || completed);
+        when(progress.isInTheLog()).thenReturn(started || completed);
     }
 
     /** Four players with what an entry asks for; the first one leads. */

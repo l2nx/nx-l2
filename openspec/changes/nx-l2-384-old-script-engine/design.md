@@ -122,13 +122,14 @@ An order for a quest the player does not have ends in an exception today. `Quest
 
 | Who | Asks today | Then |
 | --- | --- | --- |
-| `VillageMaster`, `VillageMasterKamael`, `SkillLearning` | `getQuestState(name)`, `isCompleted` | `QuestLog.isCompleted(player, name)` |
+| `VillageMaster`, `VillageMasterKamael` | `getQuestState(name)`, `isCompleted` | `QuestLog.isCompleted(player, name)` |
+| `SkillLearning` | the same | `skill.QuestsDone`, an interface that `Quests` implements: the slice `skill` may not know `quest`, as with `ClanTeaching` |
 | `Subclasses` | `exitQuest(true)` of Q00422 | `QuestLog.drop(player, name)`: nothing for a quest that is not started |
 | `OracleTeleport`, `QuestWindow` | the size of `startedBy` | `QuestLog.countStarted(player)` |
 | `Asamah` | `isCompleted` | `quests.of(player, X.class).isCompleted()` |
 | `Jinia`, `Kier` | `isCond(n)`, `isCompleted` | `isAtStep(n, ..)`, `isCompleted()`. In play a step other than 0 exists only in a started quest (the exception: §9, game masters) |
 | `Kier` | there is a state and it is not completed | `isStarted()` |
-| `Tunatun`, `FourSepulchers` | there is a state | `everBegan()`, new: there is a state, whatever its stage; a quest that was given up, or that can be repeated and has ended, has none |
+| `Tunatun`, `FourSepulchers` | there is a state | `isInTheLog()`, new: there is a state, whatever its stage; a quest that was given up, or that can be repeated and has ended, has none |
 | `Q00236`, `Q10295`, `Q10296` | `new Quests()` in a static method for another script | the other script hands its `Quests` in |
 
 `new Quests()` in a script works only because all of them share `ScriptManager`. With the quests in the bean it would be empty, so these go first (task 1.4).

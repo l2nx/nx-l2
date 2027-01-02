@@ -102,7 +102,7 @@ class Q00636_TruthBeyondTest {
         assertThat(play.pagesOf(player)).containsExactly("31329-mark.htm", "31329-mark.htm");
         assertThat(play.pagesOf(onTheWay)).containsExactly("31329-mark.htm");
         assertThat(WorldLoopExtension.<Boolean>callInPass(
-                        () -> quests.byName(onTheWay, NAME).everBegan()))
+                        () -> quests.byName(onTheWay, NAME).isInTheLog()))
                 .isFalse();
     }
 

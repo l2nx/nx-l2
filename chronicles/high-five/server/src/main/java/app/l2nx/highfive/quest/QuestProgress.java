@@ -31,8 +31,8 @@ public final class QuestProgress {
         return (state != null) && state.isCompleted();
     }
 
-    /** Whether the player has the quest, at whatever stage. One that was given up, or ended and can be repeated, they have no more. */
-    public boolean everBegan() {
+    /** Whether the player has the quest, completed or not. One that was given up, or ended and can be repeated, has left the log. */
+    public boolean isInTheLog() {
         return state() != null;
     }
 

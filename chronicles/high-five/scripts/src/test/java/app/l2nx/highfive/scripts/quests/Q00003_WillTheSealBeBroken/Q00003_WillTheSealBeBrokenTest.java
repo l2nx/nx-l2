@@ -75,7 +75,7 @@ class Q00003_WillTheSealBeBrokenTest {
         play.click(elf, TALLOTH, "30141-03.htm");
 
         assertThat(play.pagesOf(elf)).containsExactly("30141-00.htm", "30141-00.htm");
-        assertThat(everBegan(elf)).isFalse();
+        assertThat(isInTheLog(elf)).isFalse();
     }
 
     @Test
@@ -86,7 +86,7 @@ class Q00003_WillTheSealBeBrokenTest {
         play.click(novice, TALLOTH, "30141-03.htm");
 
         assertThat(play.pagesOf(novice)).containsExactly("30141-01.html", "30141-01.html");
-        assertThat(everBegan(novice)).isFalse();
+        assertThat(isInTheLog(novice)).isFalse();
     }
 
     @Test
@@ -172,7 +172,7 @@ class Q00003_WillTheSealBeBrokenTest {
         return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).isCompleted());
     }
 
-    private boolean everBegan(Player player) {
-        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).everBegan());
+    private boolean isInTheLog(Player player) {
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, NAME).isInTheLog());
     }
 }

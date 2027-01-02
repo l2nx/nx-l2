@@ -136,7 +136,7 @@ class QuestTalkTest {
 
             assertThat(play.pagesOf(player)).containsExactly("closed.htm", "closed.htm");
             WorldLoopExtension.runInPass(
-                    () -> assertThat(Quests.current().byName(player, "Closed").everBegan())
+                    () -> assertThat(Quests.current().byName(player, "Closed").isInTheLog())
                             .isFalse());
         }
     }

@@ -55,7 +55,7 @@ public final class Tunatun implements Script {
         if (items.has(player, BEAST_HANDLERS_WHIP)) {
             click.open("31537-01.html");
         } else if ((player.getLevel() < MIN_LEVEL)
-                && !quests.of(player, Q00020_BringUpWithLove.class).everBegan()) {
+                && !quests.of(player, Q00020_BringUpWithLove.class).isInTheLog()) {
             click.open("31537-02.html");
         } else {
             items.give(player, BEAST_HANDLERS_WHIP, 1);

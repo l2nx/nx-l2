@@ -437,7 +437,7 @@ class QuestProgressTest {
             assertThat(stored()).isEqualTo(Map.of("cond", "1"));
             assertThat(play.stepOf(player, ERRAND)).isZero();
             WorldLoopExtension.runInPass(() -> {
-                assertThat(errand().everBegan()).isTrue();
+                assertThat(errand().isInTheLog()).isTrue();
                 assertThat(errand().isStarted()).isFalse();
                 assertThat(errand().mayBegin()).isTrue();
             });
@@ -546,11 +546,11 @@ class QuestProgressTest {
 
         @ParameterizedTest
         @CsvSource({"fresh, false", "at step 2, true", "completed, true", "given up, false"})
-        void everBegan_shouldHold_whileThePlayerHasAStateOfTheQuest(String before, boolean expected) {
+        void isInTheLog_shouldHold_whileThePlayerHasAStateOfTheQuest(String before, boolean expected) {
             WorldLoopExtension.runInPass(() -> {
                 comeTo(before);
 
-                assertThat(progress().everBegan()).isEqualTo(expected);
+                assertThat(progress().isInTheLog()).isEqualTo(expected);
             });
         }
 

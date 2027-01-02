@@ -231,7 +231,7 @@ class SufferingCourseTest {
     }
 
     private boolean isOnTheQuest(Player player) {
-        return WorldLoopExtension.callInPass(() -> quests.byName(player, name).everBegan());
+        return WorldLoopExtension.callInPass(() -> quests.byName(player, name).isInTheLog());
     }
 
     @ParameterizedTest(name = "level {0}")

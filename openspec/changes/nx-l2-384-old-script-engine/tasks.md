@@ -20,7 +20,7 @@ Independent of each other but for the brackets.
 
 - [ ] 1.1 `LongTimeEvent` and `EventPeriod` become `event.WorldEvent` and `event.EventPeriod`, without a superclass, with `Spawns` for their NPCs; `ScriptScenes` and `ServerTextArchitectureTest` name the new class, `event.md` and `drop.md` of the feature map too (design §5)
 - [ ] 1.2 `QuestSound` goes: who plays a sound names the file of the client in `SoundPlayed`, the same file as before (design §2.1)
-- [ ] 1.3 `QuestLog.isCompleted`, `drop` and `countStarted`, with their cases in `QuestLogTest`; `QuestProgress.everBegan`, and its `start` is public. The two village masters, `SkillLearning` and `Subclasses` ask the log (design §4)
+- [ ] 1.3 `QuestLog.isCompleted`, `drop` and `countStarted`, with their cases in `QuestLogTest`; `QuestProgress.isInTheLog`, and its `start` is public. The two village masters, `SkillLearning` and `Subclasses` ask the log (design §4)
 - [ ] 1.4 `Tunatun`, `Jinia`, `Kier`, `Asamah`, `FourSepulchers` and `OracleTeleport` ask `Quests` and `QuestLog`; `Q00236`, `Q10295` and `Q10296` take the `Quests` of the script that asks them. `Tunatun`, `Jinia` and `Asamah` get a test first, against today's questions: never begun, started at each step they name, completed (1.3)
 - [ ] 1.5 `RiftEntered` and `RiftLeft`, and `Q00635_IntoTheDimensionalRift` that listens to them, with a test of its own: a fresh player, one who is on the quest already, one who leaves (design §6) (1.3)
 - [ ] 1.6 `FishFights` and `KrateiArena` spawn by `Spawns`; a case for the monster of the sea, which turns to the player, and one for the watchers at the start of a match and at their change, which are two kinds (design §5)

@@ -352,7 +352,7 @@ class Q00693_DefeatingDragonkinRemnantsTest {
     }
 
     private boolean isOnTheQuest(Player person) {
-        return WorldLoopExtension.callInPass(() -> quests.byName(person, NAME).everBegan());
+        return WorldLoopExtension.callInPass(() -> quests.byName(person, NAME).isInTheLog());
     }
 
     /** The player belongs to it. */
