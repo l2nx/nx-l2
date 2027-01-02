@@ -233,6 +233,11 @@ public final class Orfen implements Script {
 
     /** Whoever killed her. */
     private void died(Npc orfen) {
+        // One that a game master has put up ends no fight.
+        if (orfen != bosses.find(ORFEN)) {
+            return;
+        }
+
         Replication.emit(orfen, SoundPlayedAt.from(orfen, "BS02_D"));
         final RaidBossSettings.Orfen settings = GameSettings.RAID_BOSS.get().orfen();
         final long chance = settings.respawnSpread().toMillis();

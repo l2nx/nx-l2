@@ -210,4 +210,14 @@ class DrChaosTest {
         assertThat(doctors).hasSize(1);
         assertThat(bosses.status).isEqualTo(BossStatus.ALIVE);
     }
+
+    /** A game master has put it up. */
+    @Test
+    void deathOfASecondGolem_shouldNotEndTheFight() {
+        golemAfterARestart();
+
+        play.die(play.npc(GOLEM));
+
+        assertThat(bosses.status).isEqualTo(BossStatus.IN_FIGHT);
+    }
 }

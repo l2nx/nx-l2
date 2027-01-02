@@ -331,4 +331,15 @@ class QueenAntTest {
         bosses.comeBack();
         assertThat(bosses.came).hasSize(1);
     }
+
+    /** A game master has put it up. */
+    @Test
+    void deathOfASecondOne_shouldLeaveTheQueenAlone() {
+        play.start();
+
+        play.die(play.npc(QUEEN));
+
+        assertThat(bosses.status).isEqualTo(BossStatus.ALIVE);
+        verify(spawns, never()).despawn(any());
+    }
 }

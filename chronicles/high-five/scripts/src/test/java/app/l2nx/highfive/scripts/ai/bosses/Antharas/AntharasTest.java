@@ -145,6 +145,7 @@ class AntharasTest {
         cube = play.npc(CUBE);
         when(bosses.restore(eq(ANTHARAS), any())).thenReturn(boss);
         when(bosses.spawn(eq(ANTHARAS), any())).thenReturn(boss);
+        when(bosses.find(ANTHARAS)).thenReturn(boss);
         when(spawns.spawn(eq(CUBE), any())).thenReturn(cube);
         when(spawns.spawnNear(anyInt(), any())).thenAnswer(call -> play.npc(call.getArgument(0)));
         player = play.player();
@@ -420,5 +421,18 @@ class AntharasTest {
         WorldLoopExtension.runInPass(script::skipWaiting);
         play.pass(SCENE);
         clearInvocations(movements);
+    }
+
+    /** A game master has put it up. */
+    @Test
+    void deathOfASecondOne_shouldNotEndTheFight() {
+        fight();
+
+        play.die(play.npc(ANTHARAS));
+
+        assertThat(status).isEqualTo(BossStatus.IN_FIGHT);
+        verify(spawns, never()).spawn(eq(CUBE), any());
+        play.pass(Duration.ofMinutes(17));
+        assertThat(status).as("the fight goes on, and is given up in the end").isEqualTo(BossStatus.ALIVE);
     }
 }

@@ -585,6 +585,11 @@ public final class Antharas implements Script, BossFight {
     }
 
     private void died(Npc corpse) {
+        // One that a game master has put up ends no fight.
+        if (corpse != bosses.find(ANTHARAS)) {
+            return;
+        }
+
         if (fight != null) {
             fight.timers.cancelAll();
             fight = null;

@@ -132,7 +132,7 @@ public final class Sailren implements Script {
         on.npcWhen(this::isOfARaid, VELOCIRAPTOR, PTEROSAUR, TYRANNOSAURUS, SAILREN)
                 .attack(this::struck);
         on.npcWhen(this::isOfARaid, VELOCIRAPTOR, PTEROSAUR, TYRANNOSAURUS).kill(this::beastSlain);
-        on.npc(SAILREN).died(this::died);
+        on.npcWhen(this::isOfARaid, SAILREN).died(this::died);
     }
 
     private boolean isOfARaid(Npc beast) {
@@ -272,10 +272,7 @@ public final class Sailren implements Script {
 
     /** Whoever killed it and wherever they stand. */
     private void died(Npc corpse) {
-        final Raid raid = beasts.of(corpse).raid;
-        if (raid != null) {
-            raid.finish();
-        }
+        beasts.of(corpse).raid.finish();
         COMES_AT.set(ClockBridge.wallMillis() + ABSENCE.toMillis());
         final Npc cube = spawns.spawn(TELEPORT_CUBE, CUBE_PLACE);
         timers.with(cube).after(TIME_TO_LEAVE, this::clearTheLair);

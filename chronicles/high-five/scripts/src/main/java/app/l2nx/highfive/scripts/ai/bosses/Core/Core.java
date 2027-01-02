@@ -100,8 +100,10 @@ public final class Core implements Script {
 
     private void struck(Attack attack) {
         final Npc core = attack.npc();
-        // The blow that destroys it is told after its death, and is no intrusion for the next Core.
-        if (core.isDead()) {
+        // The blow that destroys it is told after its death, and is no intrusion for the next Core. Nor is a blow at
+        // one
+        // that a game master has put up.
+        if (core.isDead() || (core != bosses.find(CORE))) {
             return;
         }
         if (ATTACKED.get() == 0) {
@@ -115,6 +117,11 @@ public final class Core implements Script {
 
     /** Whoever killed it. */
     private void died(Npc core) {
+        // One that a game master has put up ends no fight.
+        if (core != bosses.find(CORE)) {
+            return;
+        }
+
         Replication.emit(core, SoundPlayedAt.from(core, "BS02_D"));
         speech.say(core, NpcStringId.A_FATAL_ERROR_HAS_OCCURRED);
         speech.say(core, NpcStringId.SYSTEM_IS_BEING_SHUT_DOWN);

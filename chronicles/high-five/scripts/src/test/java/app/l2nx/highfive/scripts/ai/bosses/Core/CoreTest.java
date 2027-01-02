@@ -154,4 +154,26 @@ class CoreTest {
 
         assertThat(play.pagesOf(player)).containsExactly("899099.html");
     }
+
+    /** A game master has put it up. */
+    @Test
+    void deathOfASecondOne_shouldLeaveTheCoreAlone() {
+        play.start();
+
+        play.die(play.npc(CORE));
+
+        assertThat(bosses.status).isEqualTo(BossStatus.ALIVE);
+        verify(spawns, never()).spawn(eq(CUBE), any());
+    }
+
+    @Test
+    void blowAtASecondOne_shouldBeNoIntrusion() {
+        play.start();
+
+        play.attack(play.player(), play.npc(CORE), false);
+        final Attackable core = bosses.came.getFirst();
+        play.attack(play.player(), core, false);
+
+        verify(speech).say(core, NpcStringId.INTRUDER_REMOVAL_SYSTEM_INITIATED);
+    }
 }

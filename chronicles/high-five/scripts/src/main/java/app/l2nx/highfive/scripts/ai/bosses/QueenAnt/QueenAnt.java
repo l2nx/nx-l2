@@ -252,6 +252,11 @@ public final class QueenAnt implements Script {
 
     /** Whoever killed her. */
     private void died(Npc queen) {
+        // One that a game master has put up ends no fight.
+        if (queen != bosses.find(QUEEN)) {
+            return;
+        }
+
         Replication.emit(queen, SoundPlayedAt.from(queen, "BS02_D"));
         if (World.findObject(reigns.of(queen).larvaHandle) instanceof Npc larva) {
             spawns.despawn(larva);

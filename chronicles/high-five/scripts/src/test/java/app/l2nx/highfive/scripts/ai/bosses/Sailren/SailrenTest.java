@@ -279,4 +279,19 @@ class SailrenTest {
         assertThat(spawned).extracting(Npc::getId).contains(PTEROSAUR, TYRANNOSAURUS);
         return sailren;
     }
+
+    /** A game master has put it up. */
+    @Test
+    void deathOfASecondOne_shouldNeitherEndTheRaidNorKeepTheNextOneOut() {
+        play.start();
+        play.die(play.npc(SAILREN));
+        enter();
+        play.die(play.npc(SAILREN));
+
+        bag.with(GAZKH, 1);
+        play.click(player, statue, "ENTER");
+
+        assertThat(play.pagesOf(player)).containsExactly("32109-05.html");
+        verify(spawns, never()).spawn(eq(CUBE), any());
+    }
 }

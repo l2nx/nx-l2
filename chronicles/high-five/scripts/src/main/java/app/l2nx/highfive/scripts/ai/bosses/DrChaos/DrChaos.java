@@ -242,6 +242,11 @@ public final class DrChaos implements Script {
 
     /** Whoever killed it. */
     private void died(Npc golem) {
+        // One that a game master has put up ends no fight.
+        if (golem != bosses.find(GOLEM)) {
+            return;
+        }
+
         speech.say(golem, NpcStringId.URGGH_YOU_WILL_PAY_DEARLY_FOR_THIS_INSULT);
         final int hours = HOURS_AWAY + ClockBridge.random().nextInt(-HOURS_BY_CHANCE, HOURS_BY_CHANCE + 1);
         bosses.died(
