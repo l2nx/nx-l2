@@ -487,7 +487,6 @@ public class ArenaEventsTest {
             verify(addresses).removePlayer(MANAGER, player);
         }
 
-        /** As many players as are allowed in each of them, whenever it has begun. */
         @Test
         void eachGame_shouldCountThePlayersOfAnAddressForItself() {
             final int other = MANAGER + 1;
@@ -1099,7 +1098,7 @@ public class ArenaEventsTest {
             assertThat(heard).containsExactly("leaving " + last.getName());
         }
 
-        /** They come back in Giran and not among the players. */
+        /** Who comes back is in Giran. */
         @ParameterizedTest(name = "fighting: {0}")
         @ValueSource(booleans = {true, false})
         void whoLeaves_shouldHaveNoPlaceInTheArenaAnyMore(boolean fighting) {

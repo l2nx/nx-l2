@@ -168,7 +168,7 @@ public final class Rabbits implements Script, StartableEvent {
 
     private void skillSeen(SkillSeen seen) {
         final Npc chest = seen.npc();
-        // Several may have cast at it in one pass.
+        // A chest opens once.
         if (chest.isDecayed()) {
             return;
         }
