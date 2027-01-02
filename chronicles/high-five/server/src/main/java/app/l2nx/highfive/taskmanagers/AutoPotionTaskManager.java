@@ -40,6 +40,8 @@ import java.util.concurrent.TimeUnit;
 @SingleWriter
 public class AutoPotionTaskManager implements Runnable {
     private final ObjectLinkedOpenHashSet<Player> players = new ObjectLinkedOpenHashSet<>();
+    // They are told so once, until they have some again.
+    private final ObjectLinkedOpenHashSet<Player> withoutPotions = new ObjectLinkedOpenHashSet<>();
 
     protected AutoPotionTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
@@ -119,7 +121,9 @@ public class AutoPotionTaskManager implements Runnable {
                     }
                 }
 
-                if (!success) {
+                if (success) {
+                    withoutPotions.remove(player);
+                } else if (withoutPotions.add(player)) {
                     player.tell(ServerText.AUTO_POTION_EMPTY);
                 }
             }
@@ -134,6 +138,7 @@ public class AutoPotionTaskManager implements Runnable {
     public void remove(Player player) {
         WorldPartition.assertOwner();
         players.remove(player);
+        withoutPotions.remove(player);
     }
 
     public boolean hasPlayer(Player player) {
