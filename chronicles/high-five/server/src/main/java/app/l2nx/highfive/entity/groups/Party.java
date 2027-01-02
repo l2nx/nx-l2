@@ -310,6 +310,11 @@ public class Party extends AbstractPlayerGroup {
                 return;
             }
 
+            if ((members.size() == 1) && isInCommandChannel()) {
+                // While somebody is in it: whoever hears of the change asks for the leader of the party.
+                commandChannel.removeParty(this);
+            }
+
             tellRelationsWith(player, members);
             members.remove(player);
             // As when somebody joins: the votes were given by another party.

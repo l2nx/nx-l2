@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.engine.core.event.DomainEvent;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
@@ -26,7 +28,9 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.PartyChanged;
 import app.l2nx.highfive.party.PartySettings;
 import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.party.PartyXpSettings;
@@ -40,7 +44,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatcher;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -359,6 +366,9 @@ class PartyTest {
         private final Player lastLeader = player(268_200_021, "LastLeader");
         private final Player lastMember = player(268_200_022, "LastMember");
 
+        private static final ArgumentMatcher<DomainEvent> WITHOUT_A_PLAYER =
+                event -> (event instanceof PartyChanged changed) && (changed.player() == null);
+
         private record Channel(CommandChannel channel, Party other, Party last) {}
 
         private Party pair(Player first, Player next) {
@@ -414,6 +424,40 @@ class PartyTest {
             }
 
             assertThat(actual).containsExactly(leader, 0);
+        }
+
+        /** The one left over when a team is divided into parties. */
+        @ParameterizedTest
+        @EnumSource(names = {"LEFT", "DISCONNECTED"})
+        void removePartyMember_shouldTakeThePartyOutOfTheChannel_whenItsOnlyMemberGoes(PartyMessageType type) {
+            final Channel channel = channelLedBy(partyOfThree());
+            final Player only = player(268_200_031, "Only");
+            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+                final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                    final Party alone = new Party(only, PartyDistributionType.FINDERS_KEEPERS);
+                    channel.channel().addParty(alone);
+                    alone.removePartyMember(only, type);
+                    final boolean isStillThere = channel.channel().getParties().contains(alone);
+                    channel.channel().disbandChannel();
+                    return List.of(isStillThere, alone.isInCommandChannel(), alone.getMemberCount());
+                });
+
+                assertThat(actual).containsExactly(false, false, 0);
+                events.verify(() -> DomainEvents.publish(argThat(WITHOUT_A_PLAYER)), never());
+            }
+        }
+
+        @Test
+        void removePartyMember_shouldDisbandTheChannel_whenItsLeaderWasAloneInTheParty() {
+            final Channel channel = channelLedBy(
+                    WorldLoopExtension.callInPass(() -> new Party(leader, PartyDistributionType.FINDERS_KEEPERS)));
+
+            final int parties = WorldLoopExtension.callInPass(() -> {
+                leader.getParty().removePartyMember(leader, PartyMessageType.DISCONNECTED);
+                return channel.channel().getPartyCount();
+            });
+
+            assertThat(parties).isZero();
         }
     }
 
