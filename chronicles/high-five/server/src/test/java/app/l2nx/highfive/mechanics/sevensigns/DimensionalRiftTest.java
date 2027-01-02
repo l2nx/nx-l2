@@ -263,6 +263,30 @@ class DimensionalRiftTest {
             }
         }
 
+        /** By a scroll, to a village after a death, or out of the party, in which the others go on. */
+        @ParameterizedTest(name = "out of the party: {0}")
+        @ValueSource(booleans = {false, true})
+        void whoLeavesEarly_shouldBeToldOnce_andNobodyElse(boolean leavesTheParty) {
+            final List<Player> told = new ArrayList<>();
+            final Player gone = members.getLast();
+            final DimensionalRift rift = enter();
+            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+                members.forEach(member -> events.when(() -> DomainEvents.publish(new RiftLeft(member)))
+                        .then(_ -> told.add(member)));
+
+                if (leavesTheParty) {
+                    onTheLoop(it -> it.partyMemberExited(members.removeLast()), rift);
+                } else {
+                    teleportOut(rift, gone);
+                    teleportOut(rift, gone);
+                    onTheLoop(it -> it.partyMemberExited(members.removeLast()), rift);
+                }
+            }
+
+            assertThat(told).containsExactly(gone);
+            assertThat(occupied()).containsExactly(1);
+        }
+
         @Test
         void party_shouldHaveOneRoomAtATime() {
             enter();

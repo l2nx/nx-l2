@@ -41,6 +41,8 @@ public final class Q00635_IntoTheDimensionalRift implements Script {
         quests.define(on, 635);
         on.happened(RiftEntered.class, entered -> begin(quests.of(entered.player(), getClass())));
         on.happened(RiftLeft.class, left -> end(quests.of(left.player(), getClass())));
+        // Who was inside when the server stopped enters the game in the waiting room.
+        on.players().entered(player -> forget(quests.of(player, getClass())));
     }
 
     private static void begin(QuestProgress progress) {
@@ -52,6 +54,12 @@ public final class Q00635_IntoTheDimensionalRift implements Script {
     private static void end(QuestProgress progress) {
         if (progress.isAtStep(1)) {
             progress.finishRepeatable();
+        }
+    }
+
+    private static void forget(QuestProgress progress) {
+        if (progress.isStarted()) {
+            progress.drop();
         }
     }
 }

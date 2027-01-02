@@ -223,6 +223,8 @@ public class DimensionalRift {
                 inside.add(player);
             }
             end(inside);
+        } else if (stoodInside) {
+            DomainEvents.publish(new RiftLeft(player));
         }
     }
 
@@ -369,6 +371,7 @@ public class DimensionalRift {
         }
 
         deadMemberList.add(player);
+        DomainEvents.publish(new RiftLeft(player));
         if (areTooFewInside()) {
             end();
         }

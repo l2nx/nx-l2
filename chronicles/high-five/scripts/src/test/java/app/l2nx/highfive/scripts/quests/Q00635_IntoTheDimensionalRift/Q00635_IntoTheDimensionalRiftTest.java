@@ -16,6 +16,7 @@ import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.PlayerPlay;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.sevensigns.RiftEntered;
 import app.l2nx.highfive.sevensigns.RiftLeft;
@@ -33,12 +34,13 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 class Q00635_IntoTheDimensionalRiftTest {
     private static final String NAME = "Q00635_IntoTheDimensionalRift";
 
+    private final Q00635_IntoTheDimensionalRift script = new Q00635_IntoTheDimensionalRift(new Quests());
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void setUp() {
-        play = new ScriptPlay(new Q00635_IntoTheDimensionalRift(new Quests()));
+        play = new ScriptPlay(script);
         player = play.player();
     }
 
@@ -76,6 +78,17 @@ class Q00635_IntoTheDimensionalRiftTest {
         assertThat(WorldLoopExtension.<Boolean>callInPass(() -> QuestLog.has(player, NAME)))
                 .isFalse();
         verify(player).tell(new SoundPlayed("ItemSound.quest_finish"));
+    }
+
+    /** Nobody enters the game inside the rift: also who was in it when the server stopped stands in the waiting room. */
+    @Test
+    void quest_shouldBeForgotten_whenThePlayerEntersTheGame() {
+        play.happens(new RiftEntered(player));
+
+        new PlayerPlay(play, script).enter(player);
+
+        assertThat(WorldLoopExtension.<Boolean>callInPass(() -> QuestLog.has(player, NAME)))
+                .isFalse();
     }
 
     @Test
