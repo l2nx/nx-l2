@@ -5,8 +5,7 @@
 package app.l2nx.highfive.integration.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,10 +37,6 @@ import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mail.WorldMailItemsAccess;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.Disconnection;
@@ -49,7 +44,10 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.QuestPlay;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.shortcut.Macro;
@@ -86,6 +84,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
     private static final Instant WAR = WorldLoopExtension.WALL_START.minusSeconds(3_600);
     private static final Instant UNLOCKED = WorldLoopExtension.WALL_START.plusSeconds(3_600);
 
+    private final Quests quests = new Quests();
     private final MailItems mailItems = WorldMailItemsAccess.create(registry);
 
     static Stream<Named<BiConsumer<CharacterLoopJdbcTest, Player>>> flows() {
@@ -152,11 +151,13 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
 
         WorldLoopExtension.runInPass(() -> {
             QuestLog.open(after);
-            assertThat(QuestLog.stateOf(after, QUEST).isStarted()).isTrue();
+            assertThat(quests.byName(after, QUEST).isAtStep(4)).isTrue();
             assertThat(QuestLog.variablesOf(after, QUEST))
-                    .containsEntry("cond", "2")
-                    .containsEntry("kills", "3")
-                    .containsEntry("note", null);
+                    .containsOnly(
+                            entry("cond", "4"),
+                            entry("__compltdStateFlags", "-2147483639"),
+                            entry("kills", "3"),
+                            entry("note", null));
             assertThat(Reentries.lockedUntil(after, 80)).isEqualTo(UNLOCKED.toEpochMilli());
         });
     }
@@ -279,17 +280,13 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
     }
 
     private void progressQuest(Player player) {
-        final Quest quest = mock(Quest.class);
-        when(quest.getName()).thenReturn(QUEST);
-        when(ScriptManager.getInstance().getScript(QUEST)).thenReturn(quest);
-        when(quest.getQuestState(any(), anyBoolean())).thenAnswer(call -> QuestLog.stateOf(call.getArgument(0), QUEST));
         WorldLoopExtension.runInPass(() -> {
+            quests.defineAbandonable(QUEST, 999);
             QuestLog.open(player);
-            final QuestState state = new QuestState(quest, player, State.CREATED);
-            state.setState(State.STARTED);
-            state.setCond(2);
-            state.set("kills", "3");
-            state.set("note", null);
+            QuestPlay.startAt(player, QUEST, 1);
+            quests.byName(player, QUEST).advanceQuietlyTo(4);
+            quests.byName(player, QUEST).set(QuestCounter.named("kills"), 3);
+            QuestPlay.write(player, QUEST, "note", null);
         });
     }
 

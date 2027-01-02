@@ -192,7 +192,16 @@ public class Quests {
 
     /** The numbers of the NPCs at which the quest begins or talks. */
     public SortedSet<Integer> npcsOf(Quest quest) {
-        return talking.entrySet().stream()
+        return npcsOf(quest, talking);
+    }
+
+    /** The numbers of the NPCs at which the quest begins. */
+    public SortedSet<Integer> startNpcsOf(Quest quest) {
+        return npcsOf(quest, beginning);
+    }
+
+    private static SortedSet<Integer> npcsOf(Quest quest, Map<Integer, List<Quest>> byNpc) {
+        return byNpc.entrySet().stream()
                 .filter(npc -> npc.getValue().contains(quest))
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toCollection(TreeSet::new));

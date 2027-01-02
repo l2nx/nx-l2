@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.PlayerInventory;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
@@ -50,13 +49,10 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.QuestLog;
-import app.l2nx.highfive.quest.model.QuestStates;
+import app.l2nx.highfive.quest.QuestPlay;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -168,9 +164,7 @@ public final class ScriptPlay implements AutoCloseable {
         when(player.isOnline()).thenReturn(true);
         when(player.getInventory()).thenReturn(inventory);
         when(player.getPort()).thenReturn(port);
-        when(player.getQuestState(anyString()))
-                .thenAnswer(call -> QuestLog.stateOf(player, call.<String>getArgument(0)));
-        WorldLoopExtension.runInPass(() -> QuestStates.KEY.attach(player, new QuestStates(List.of())));
+        WorldLoopExtension.runInPass(() -> QuestPlay.openLog(player, List.of()));
         return player;
     }
 
@@ -189,25 +183,16 @@ public final class ScriptPlay implements AutoCloseable {
 
     /** As if the player had come to this step. */
     public void startQuest(Player player, String quest, int step) {
-        WorldLoopExtension.runInPass(() -> {
-            final QuestState state =
-                    ScriptManager.getInstance().getScript(quest).newQuestState(player);
-            state.setState(State.STARTED);
-            state.setCond(step);
-        });
+        WorldLoopExtension.runInPass(() -> QuestPlay.startAt(player, quest, step));
     }
 
     /** As if the player had completed it for good, long ago. */
     public void finishQuest(Player player, String quest) {
-        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance()
-                .getScript(quest)
-                .newQuestState(player)
-                .setState(State.COMPLETED));
+        WorldLoopExtension.runInPass(() -> QuestPlay.complete(player, quest));
     }
 
     public int stepOf(Player player, String quest) {
-        return WorldLoopExtension.callInPass(
-                () -> QuestLog.stateOf(player, quest).getCond());
+        return WorldLoopExtension.callInPass(() -> QuestPlay.stepOf(player, quest));
     }
 
     public void talk(Player player, int npcId) {

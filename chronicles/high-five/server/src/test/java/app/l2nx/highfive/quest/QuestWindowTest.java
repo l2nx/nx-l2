@@ -121,6 +121,16 @@ class QuestWindowTest {
     }
 
     @Test
+    void startNpcsOf_shouldLeaveOutWhereTheQuestOnlyTalks() {
+        WorldLoopExtension.runInPass(() -> assertThat(quests.at(SMITH))
+                .hasSize(2)
+                .allSatisfy(quest -> {
+                    assertThat(quests.startNpcsOf(quest)).containsExactly(GIVER);
+                    assertThat(quests.npcsOf(quest)).containsExactly(GIVER, SMITH, MONUMENT);
+                }));
+    }
+
+    @Test
     void list_shouldLinkEveryQuestByItsName() {
         final Npc giver = play.npc(GIVER);
 

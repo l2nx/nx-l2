@@ -56,12 +56,8 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -70,8 +66,13 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.network.StateViews;
 import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.QuestPlay;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
+import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import app.l2nx.highfive.quest.repository.QuestTable;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.reflection.repository.CharacterInstanceTimeRepository;
@@ -148,7 +149,8 @@ final class CharacterFixture implements AutoCloseable {
     private static final int SHORTCUT_SLOTS = 12;
     private static final int SAVES_PER_OTHER_CLASS = 3;
     private static final int RUNNING_EFFECTS = 5;
-    private static final QuestTable QUEST_ROWS = new QuestTable(mock(CharacterQuestRepository.class));
+    private static final CharacterQuestRepository QUESTS_STORED = mock(CharacterQuestRepository.class);
+    private static final QuestTable QUEST_ROWS = new QuestTable(QUESTS_STORED);
     private static final CharacterInstanceTimeRepository INSTANCE_TIMES = mock(CharacterInstanceTimeRepository.class);
     private static final ReentryTable REENTRY_ROWS = new ReentryTable(INSTANCE_TIMES);
     private static final CharacterMacroRepository MACROS_STORED = mock(CharacterMacroRepository.class);
@@ -178,7 +180,6 @@ final class CharacterFixture implements AutoCloseable {
             CursedWeaponsManager.class,
             SkillTreeData.class,
             TerritoryWarManager.class,
-            ScriptManager.class,
             SevenSignsFestival.class);
 
     private final int skillsPerClass;
@@ -245,6 +246,7 @@ final class CharacterFixture implements AutoCloseable {
         // Not a mock of the load: a save asks it too, where the character is while it is in an instance.
         new InstanceManager(null);
         final UUID characterId = EntityIds.next();
+        when(QUESTS_STORED.findAllByCharacterIds(List.of(characterId))).thenReturn(quests(characterId));
         stored = stored(characterId);
         // Built before the skill data is mocked: a skill's reuse key comes from a static method of it.
         final Map<Integer, Skill> learned = new HashMap<>();
@@ -349,16 +351,11 @@ final class CharacterFixture implements AutoCloseable {
             Cooldowns.start(player, held.get(i), 600_000);
         }
 
-        QuestLog.open(player);
+        final Quests quests = new Quests();
         for (int i = 0; i < QUESTS; i++) {
-            final Quest quest = mock(Quest.class);
-            when(quest.getName()).thenReturn("Q%05d_Bench".formatted(i));
-            final QuestState state = new QuestState(quest, player, State.CREATED);
-            state.setState(State.STARTED);
-            state.setInternal("cond", Integer.toString(i % 7 + 1));
-            state.setInternal("memo", "step-" + i);
-            state.setInternal("kills", Integer.toString(i * 3));
+            quests.defineAbandonable(questName(i), i + 1);
         }
+        QuestLog.open(player);
         final int saves = (CLASSES - 1) * SAVES_PER_OTHER_CLASS + RUNNING_EFFECTS + SKILL_REUSES;
         if ((player.skillSaveRows().size() != saves)
                 || (QuestTable.rowsOf(player).size() != QUESTS * 4)
@@ -373,10 +370,10 @@ final class CharacterFixture implements AutoCloseable {
         for (int i = 0; i < 6; i++) {
             held.get(i).setCount(held.get(i).getCount() + 1);
         }
-        final QuestState step = player.getQuestState("Q00000_Bench");
-        step.setInternal("cond", "2");
-        step.setInternal("memo", "step-1");
-        step.setInternal("kills", "1");
+        final QuestProgress progress = Quests.current().byName(player, questName(0));
+        progress.advanceQuietlyTo(2);
+        progress.set(QuestCounter.named("kills"), 1);
+        QuestPlay.write(player, questName(0), "memo", "step-1");
         Kills.setWon(player, Kills.won(player) + 1);
     }
 
@@ -425,7 +422,7 @@ final class CharacterFixture implements AutoCloseable {
                 .skills(skills)
                 .skillSaves(saves)
                 .shortcuts(shortcuts)
-                .ofSlices(SavedRows.read(List.of(MACRO_ROWS), characterId))
+                .ofSlices(SavedRows.read(List.of(MACRO_ROWS, QUEST_ROWS), characterId))
                 .premiumItems(List.of())
                 .petItems(List.of())
                 .itemReuses(List.of())
@@ -492,6 +489,33 @@ final class CharacterFixture implements AutoCloseable {
                     .build());
         }
         return rows;
+    }
+
+    private static String questName(int number) {
+        return "Q%05d_Bench".formatted(number);
+    }
+
+    private static List<CharacterQuestVariable> quests(UUID characterId) {
+        final List<CharacterQuestVariable> rows = new ArrayList<>(QUESTS * 4);
+        for (int i = 0; i < QUESTS; i++) {
+            final String quest = questName(i);
+            rows.add(questRow(characterId, quest, "<state>", "Started"));
+            rows.add(questRow(characterId, quest, "cond", Integer.toString(i % 7 + 1)));
+            rows.add(questRow(characterId, quest, "memo", "step-" + i));
+            rows.add(questRow(characterId, quest, "kills", Integer.toString(i * 3)));
+        }
+        return rows;
+    }
+
+    private static CharacterQuestVariable questRow(UUID characterId, String quest, String name, String content) {
+        return CharacterQuestVariable.builder()
+                .id(CharacterQuestVariable.Key.builder()
+                        .characterId(characterId)
+                        .questName(quest)
+                        .name(name)
+                        .build())
+                .content(content)
+                .build();
     }
 
     private static List<CharacterMacro> macros(UUID characterId) {

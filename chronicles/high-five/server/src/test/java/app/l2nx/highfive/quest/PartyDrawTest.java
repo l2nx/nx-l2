@@ -2,14 +2,13 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.mechanics.script;
+package app.l2nx.highfive.quest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -18,11 +17,13 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartySettings;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,33 +33,26 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 /** Who of a party gets what a kill gives. */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.PARTY")
-class QuestPartyTest {
+class PartyDrawTest {
     private static final int RANGE = 1_500;
-    private static final int STEP = 2;
     private static final int DRAWS = 20_000;
 
     private final ChangedSetting<PartySettings> range = ChangedSetting.of(GameSettings.PARTY);
     private final Npc npc = mock(Npc.class, withSettings().stubOnly());
-    private final Player killer = player(STEP);
-    private final Player near = player(STEP);
-    private final Player other = player(STEP);
-    private Quest quest;
+    private final Set<Player> takingPart = new HashSet<>();
+    private final Player killer = player();
+    private final Player near = player();
+    private final Player other = player();
 
     @BeforeEach
-    void kill() {
+    void setTheRange() {
         range.to("range=" + RANGE);
-        try (MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
-            scripts.when(ScriptManager::getInstance)
-                    .thenReturn(mock(ScriptManager.class, withSettings().stubOnly()));
-            quest = WorldLoopExtension.callInPass(() -> new Quest(-1));
-        }
     }
 
     @AfterEach
@@ -66,14 +60,14 @@ class QuestPartyTest {
         range.close();
     }
 
-    @ParameterizedTest(name = "at step {0}, {1} away, in instance {2}")
-    @CsvSource({"2, 100, 0, true", "1, 100, 0, false", "2, 1501, 0, true", "2, 100, 7, true"})
-    void draw_shouldChooseALonePlayer_whoIsAtTheStep_whereverTheyAre(int step, int away, int instance, boolean chosen) {
-        final Player alone = player(step);
+    @ParameterizedTest(name = "takes part: {0}, {1} away, in instance {2}")
+    @CsvSource({"true, 100, 0", "false, 100, 0", "true, 1501, 0", "true, 100, 7"})
+    void draw_shouldChooseALonePlayer_whoTakesPart_whereverTheyAre(boolean takesPart, int away, int instance) {
+        final Player alone = takesPart ? player() : stranger();
         when(alone.getX()).thenReturn(away);
         when(alone.getInstanceId()).thenReturn(instance);
 
-        assertThat(draw(alone, STEP)).isEqualTo(chosen ? alone : null);
+        assertThat(draw(alone)).isEqualTo(takesPart ? alone : null);
     }
 
     @Test
@@ -101,41 +95,26 @@ class QuestPartyTest {
     }
 
     @Test
-    void draw_shouldLeaveOutWhoeverIsNotAtTheStep_alsoTheKiller() {
-        final Player stranger = player(STEP + 1);
+    void draw_shouldLeaveOutWhoeverTakesNoPart_alsoTheKiller() {
+        final Player stranger = stranger();
         party(stranger, near);
 
-        assertThat(draw(stranger, STEP)).isEqualTo(near);
+        assertThat(draw(stranger)).isEqualTo(near);
     }
 
     @Test
-    void draw_shouldChooseNobody_whenNobodyIsAtTheStep() {
-        party(killer, near);
+    void draw_shouldChooseNobody_whenNobodyTakesPart() {
+        final Player stranger = stranger();
+        party(stranger, stranger());
 
-        assertThat(draw(killer, STEP + 1)).isNull();
-    }
-
-    @Test
-    void draw_shouldAskOnlyForTheStartedQuest_withoutAStep() {
-        final Player finished = player(STEP);
-        when(finished.getQuestState(any()).isStarted()).thenReturn(false);
-        final Player elsewhere = player(STEP + 1);
-        party(finished, elsewhere);
-
-        assertThat(draw(finished, -1)).isEqualTo(elsewhere);
+        assertThat(draw(stranger)).isNull();
     }
 
     @Test
     void draw_shouldGiveTheKillerTheLotsTheScriptNames() {
         party(killer, near);
 
-        final List<Player> drawn = WorldLoopExtension.callInPass(() -> {
-            final List<Player> result = new ArrayList<>();
-            for (int i = 0; i < DRAWS; i++) {
-                result.add(quest.getRandomPartyMemberState(killer, STEP, 1, npc).getPlayer());
-            }
-            return result;
-        });
+        final List<Player> drawn = draws(() -> PartyDraw.draw(killer, 1, npc, takingPart::contains));
 
         assertThat(share(drawn, killer)).isCloseTo(1 / 2.0, within(0.02));
     }
@@ -149,19 +128,19 @@ class QuestPartyTest {
         assertThat(draws()).containsOnly(killer, near);
     }
 
-    private Player draw(Player by, int condition) {
-        return WorldLoopExtension.callInPass(() -> {
-            final QuestState state = quest.getRandomPartyMemberState(by, condition, npc);
-            return state == null ? null : state.getPlayer();
-        });
+    private Player draw(Player by) {
+        return WorldLoopExtension.callInPass(() -> PartyDraw.draw(by, npc, takingPart::contains));
     }
 
     private List<Player> draws() {
+        return draws(() -> PartyDraw.draw(killer, npc, takingPart::contains));
+    }
+
+    private static List<Player> draws(Supplier<Player> draw) {
         return WorldLoopExtension.callInPass(() -> {
             final List<Player> result = new ArrayList<>();
             for (int i = 0; i < DRAWS; i++) {
-                final QuestState state = quest.getRandomPartyMemberState(killer, STEP, npc);
-                result.add(state == null ? null : state.getPlayer());
+                result.add(draw.get());
             }
             return result;
         });
@@ -171,14 +150,15 @@ class QuestPartyTest {
         return drawn.stream().filter(one -> one == player).count() / (double) DRAWS;
     }
 
-    private static Player player(int step) {
-        final Player player = mock(Player.class, withSettings().stubOnly());
-        final QuestState state = mock(QuestState.class, withSettings().stubOnly());
-        when(state.isStarted()).thenReturn(true);
-        when(state.isCond(step)).thenReturn(true);
-        when(state.getPlayer()).thenReturn(player);
-        when(player.getQuestState(any())).thenReturn(state);
+    private Player player() {
+        final Player player = stranger();
+        takingPart.add(player);
         return player;
+    }
+
+    /** Takes no part. */
+    private static Player stranger() {
+        return mock(Player.class, withSettings().stubOnly());
     }
 
     private static void party(Player... members) {

@@ -11,9 +11,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -138,8 +135,9 @@ class QuestTalkTest {
             play.talk(player, GIVER);
 
             assertThat(play.pagesOf(player)).containsExactly("closed.htm", "closed.htm");
-            assertThat(WorldLoopExtension.<QuestState>callInPass(() -> player.getQuestState("Closed")))
-                    .isNull();
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(Quests.current().byName(player, "Closed").everBegan())
+                            .isFalse());
         }
     }
 
@@ -193,11 +191,12 @@ class QuestTalkTest {
     @Test
     void define_shouldGiveTheQuestTheTitleOfAnother() {
         try (ScriptPlay _ = new ScriptPlay(new Reminder())) {
-            final Quest quest = WorldLoopExtension.callInPass(
-                    () -> ScriptManager.getInstance().getScript("Reminder"));
-
-            assertThat(quest.getId()).isEqualTo(1);
-            assertThat(quest.getNpcStringId()).isEqualTo(640);
+            WorldLoopExtension.runInPass(() -> assertThat(Quests.current().at(GIVER))
+                    .singleElement()
+                    .satisfies(quest -> {
+                        assertThat(quest.getId()).isEqualTo(1);
+                        assertThat(quest.getNpcStringId()).isEqualTo(640);
+                    }));
         }
     }
 

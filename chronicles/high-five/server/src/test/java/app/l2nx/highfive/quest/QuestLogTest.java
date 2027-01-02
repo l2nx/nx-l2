@@ -5,6 +5,7 @@
 package app.l2nx.highfive.quest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -20,10 +21,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
@@ -33,7 +30,11 @@ import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import app.l2nx.highfive.quest.repository.QuestTable;
 import app.l2nx.highfive.quest.view.QuestLogShown;
 import app.l2nx.highfive.quest.view.QuestMarked;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,15 +57,26 @@ import org.mockito.MockedStatic;
 class QuestLogTest {
     private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
     private static final String GUARD = "Q00257_TheGuardIsBusy";
+    private static final String ERRAND = "Q00258_BringWolfPelts";
     private static final String GONE = "Q00999_Gone";
+    private static final Map<String, Integer> NUMBERS = Map.ofEntries(entry(GUARD, 257), entry(ERRAND, 258));
+    private static final int PELT = 702;
 
-    private final CharacterQuestRepository quests = mock(CharacterQuestRepository.class);
-    private final QuestTable table = new QuestTable(quests);
+    private final CharacterQuestRepository stored = mock(CharacterQuestRepository.class);
+    private final QuestTable table = new QuestTable(stored);
     private final QuestLog log = new QuestLog(table);
-    private final Player player = mock(Player.class);
-    private final Quest guard = mock(Quest.class);
+    private final Quests quests = new Quests();
     private final ChangedSetting<QuestSettings> autodelete = ChangedSetting.of(GameSettings.QUEST);
-    private MockedStatic<ScriptManager> managers;
+    private ScriptPlay play;
+    private Player player;
+
+    /** Its end takes the pelts away. */
+    private record Hunt(Quests quests, String name) implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            quests.define(on, NUMBERS.get(name)).items(PELT);
+        }
+    }
 
     private static CharacterQuestVariable row(String quest, String name, String content) {
         return CharacterQuestVariable.builder()
@@ -79,25 +91,24 @@ class QuestLogTest {
 
     @BeforeEach
     void setUp() {
+        play = new ScriptPlay(new Hunt(quests, GUARD));
+        WorldLoopExtension.runInPass(() -> ScriptPlay.register(new Hunt(quests, ERRAND)));
+        player = play.player();
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
-        when(guard.getName()).thenReturn(GUARD);
-        when(guard.getId()).thenReturn(257);
-        when(guard.getQuestState(eq(player), any(Boolean.class))).thenAnswer(_ -> QuestLog.stateOf(player, GUARD));
-        final ScriptManager manager = mock(ScriptManager.class);
-        when(manager.getScript(GUARD)).thenReturn(guard);
-        when(manager.getQuest(257)).thenReturn(guard);
-        managers = mockStatic(ScriptManager.class);
-        managers.when(ScriptManager::getInstance).thenReturn(manager);
     }
 
     @AfterEach
     void tearDown() {
-        managers.close();
+        play.close();
         autodelete.close();
     }
 
+    private void verifyThePeltsWent() {
+        verify(player.getInventory()).planTake(eq(PELT), eq(-1L), eq(true), any());
+    }
+
     private void load(CharacterQuestVariable... rows) {
-        when(quests.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(List.of(rows));
+        when(stored.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(List.of(rows));
         log.loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
     }
 
@@ -109,10 +120,21 @@ class QuestLogTest {
                 load(row(GUARD, "cond", "2"), row(GUARD, "<state>", "Started"));
                 QuestLog.open(player);
 
-                final QuestState actual = QuestLog.stateOf(player, GUARD);
-                assertThat(actual.isStarted()).isTrue();
-                assertThat(actual.isCond(2)).isTrue();
-                assertThat(QuestLog.startedBy(player)).containsExactly(guard);
+                assertThat(quests.byName(player, GUARD).isAtStep(2)).isTrue();
+                assertThat(QuestLog.startedBy(player))
+                        .extracting(quest -> quest.getName())
+                        .containsExactly(GUARD);
+            });
+        }
+
+        @ParameterizedTest
+        @CsvSource({"Start, Start", "Started, Started", "Completed, Completed", "Finished, Start"})
+        void open_shouldTakeAnUnknownStage_asNotBegun(String stored, String expected) {
+            WorldLoopExtension.runInPass(() -> {
+                load(row(GUARD, "<state>", stored));
+                QuestLog.open(player);
+
+                assertThat(table.rows(player)).containsExactly(row(GUARD, "<state>", expected));
             });
         }
     }
@@ -138,7 +160,7 @@ class QuestLogTest {
                 load(row(GUARD, "<state>", "Started"), row(GUARD, "cond", "1"));
                 QuestLog.open(player);
 
-                QuestLog.stateOf(player, GUARD).setCond(4);
+                quests.byName(player, GUARD).advanceQuietlyTo(4);
             });
 
             final InOrder order = inOrder(player);
@@ -149,20 +171,10 @@ class QuestLogTest {
 
     @Nested
     class Abandon {
-        private static final String ERRAND = "Q00258_BringWolfPelts";
-
-        private final Quest errand = mock(Quest.class);
         private MockedStatic<RefusalLog> refusals;
 
         @BeforeEach
-        void knowTheErrand() {
-            when(errand.getName()).thenReturn(ERRAND);
-            when(errand.getId()).thenReturn(258);
-            when(errand.getQuestState(eq(player), any(Boolean.class)))
-                    .thenAnswer(_ -> QuestLog.stateOf(player, ERRAND));
-            final ScriptManager manager = ScriptManager.getInstance();
-            when(manager.getScript(ERRAND)).thenReturn(errand);
-            when(manager.getQuest(258)).thenReturn(errand);
+        void watchTheRefusals() {
             refusals = mockStatic(RefusalLog.class);
         }
 
@@ -190,7 +202,7 @@ class QuestLogTest {
 
             WorldLoopExtension.runInPass(
                     () -> assertThat(QuestLog.has(player, ERRAND)).isFalse());
-            verify(errand).removeRegisteredQuestItems(player);
+            verifyThePeltsWent();
             // Once by the exit of the quest, once as the answer to the client.
             verify(player, times(2)).tell(new QuestLogShown(List.of()));
             refusals.verifyNoInteractions();
@@ -200,8 +212,8 @@ class QuestLogTest {
         void abandon_shouldKeepACompletedQuest() {
             abandon(258, row(ERRAND, "<state>", "Completed"));
 
-            WorldLoopExtension.runInPass(() ->
-                    assertThat(QuestLog.stateOf(player, ERRAND).isCompleted()).isTrue());
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(QuestLog.isCompleted(player, ERRAND)).isTrue());
             assertRefused(258);
         }
 
@@ -211,20 +223,6 @@ class QuestLogTest {
             abandon(questId);
 
             assertRefused(questId);
-        }
-
-        /** The states of scripts are kept beside those of the quests, and no client knows them. */
-        @Test
-        void abandon_shouldKeepTheStateOfAScript() {
-            when(errand.getId()).thenReturn(-1);
-            final ScriptManager manager = ScriptManager.getInstance();
-            when(manager.getQuest(-1)).thenReturn(errand);
-
-            abandon(-1, row(ERRAND, "<state>", "Started"));
-
-            WorldLoopExtension.runInPass(
-                    () -> assertThat(QuestLog.has(player, ERRAND)).isTrue());
-            assertRefused(-1);
         }
     }
 
@@ -258,7 +256,7 @@ class QuestLogTest {
 
                 assertThat(table.rows(player)).isEmpty();
             });
-            verify(guard).removeRegisteredQuestItems(player);
+            verifyThePeltsWent();
             verify(player).tell(new QuestLogShown(List.of()));
             verify(player, never()).tell(any(SoundPlayed.class));
         }
@@ -307,12 +305,8 @@ class QuestLogTest {
             WorldLoopExtension.runInPass(() -> {
                 load();
                 QuestLog.open(player);
-                final QuestState started = new QuestState(guard, player, State.CREATED);
-                started.setState(State.STARTED);
-                started.set("cond", 1);
-                started.set("memo", "x");
-                started.set("blank", " ");
-                started.unset("memo");
+                QuestPlay.startAt(player, GUARD, 1);
+                QuestPlay.write(player, GUARD, "blank", " ");
 
                 assertThat(table.rows(player)).containsExactlyInAnyOrder(state, cond, row(GUARD, "blank", null));
             });
