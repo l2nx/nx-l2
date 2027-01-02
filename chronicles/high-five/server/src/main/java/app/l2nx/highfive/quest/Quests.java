@@ -69,16 +69,35 @@ public class Quests {
     /** @param titledAs the quest whose title the client shows in the list of an NPC, for one of which it has no title */
     public QuestRegistration define(ScriptRegistration on, int questId, int titledAs) {
         on.useQuestWindow(questId);
-        // What the old code sees of the quest: its number, its name and its items. It answers nothing.
-        final Quest quest = new Quest(questId, on.script().name(), titledAs);
+        return new QuestRegistration(on, add(questId, on.script().name(), titledAs), this);
+    }
+
+    /**
+     * A quest that no NPC gives: the log of the client shows it, and the script begins and ends it. One script may have many of them.
+     *
+     * @param name what its progress is stored by
+     * @param questId the number the client knows the quest by
+     */
+    public void defineForTheLog(String name, int questId) {
+        add(questId, name, questId);
+    }
+
+    /** What the old code sees of the quest: its number, its name and its items. It answers nothing. */
+    private static Quest add(int questId, String name, int titledAs) {
+        final Quest quest = new Quest(questId, name, titledAs);
         quest.register();
         ScriptManager.getInstance().addNewQuest(quest);
-        return new QuestRegistration(on, quest, this);
+        return quest;
     }
 
     /** @param quest the script of the quest, old or new */
     public QuestProgress of(Player player, Class<?> quest) {
-        return progressOf(player, ScriptManager.getInstance().getScript(quest.getSimpleName()));
+        return byName(player, quest.getSimpleName());
+    }
+
+    /** As {@link #of}, for a quest that has no script of its own, see {@link #defineForTheLog}. */
+    public QuestProgress byName(Player player, String quest) {
+        return progressOf(player, ScriptManager.getInstance().getScript(quest));
     }
 
     /**

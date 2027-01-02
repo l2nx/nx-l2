@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -22,9 +23,18 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.model.QuestStates;
+import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
+import app.l2nx.highfive.quest.repository.QuestTable;
+import app.l2nx.highfive.quest.view.QuestLogShown;
+import app.l2nx.highfive.quest.view.QuestMarked;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -32,6 +42,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -101,6 +112,109 @@ class QuestProgressTest {
 
         assertThat(errand.cleanings).isEqualTo(cleanings);
         verify(player, never()).tell(any(SoundPlayed.class));
+    }
+
+    /** A quest of the log alone, begun without a word of the player. */
+    @Nested
+    class OfTheLog {
+        private static final String QUEST = "Q00998_OfTheLog";
+        private static final int NUMBER = 998;
+
+        private final Player player = mock(Player.class);
+        private final Quests quests = new Quests();
+
+        @BeforeEach
+        void defineIt() {
+            when(player.getCharacterId()).thenReturn(new UUID(0, 1));
+            when(player.getQuestState(anyString()))
+                    .thenAnswer(call -> QuestLog.stateOf(player, call.<String>getArgument(0)));
+            WorldLoopExtension.runInPass(() -> {
+                final QuestStates states = new QuestStates(List.of());
+                states.setOpen(true);
+                QuestStates.KEY.attach(player, states);
+                quests.defineForTheLog(QUEST, NUMBER);
+            });
+        }
+
+        private QuestProgress progress() {
+            return quests.byName(player, QUEST);
+        }
+
+        private void comeTo(String before) {
+            switch (before) {
+                case "completed" -> {
+                    progress().startUnasked();
+                    progress().finishQuietly();
+                }
+                case "at step 2" -> {
+                    progress().startUnasked();
+                    progress().advanceQuietlyTo(2);
+                }
+                default -> {}
+            }
+        }
+
+        private Map<String, String> stored() {
+            return QuestTable.rowsOf(player).stream()
+                    .collect(Collectors.toMap(row -> row.id().name(), CharacterQuestVariable::content));
+        }
+
+        private void begins(String before, Consumer<QuestProgress> how, Map<String, String> expectedRows) {
+            WorldLoopExtension.runInPass(() -> {
+                comeTo(before);
+                clearInvocations(player);
+
+                how.accept(progress());
+
+                assertThat(progress().isAtStep(1)).isTrue();
+                assertThat(stored()).isEqualTo(expectedRows);
+            });
+            verify(player).tell(new QuestMarked(NUMBER, 1));
+            verify(player, never()).tell(any(SoundPlayed.class));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"fresh", "completed"})
+        void startUnasked_shouldBeginAndStoreIt_withoutASound(String before) {
+            begins(before, QuestProgress::startUnasked, Map.of(QuestTable.STATE, "Started", "cond", "1"));
+        }
+
+        @Test
+        void startForNow_shouldStoreTheStepAlone_ofAFreshQuest() {
+            begins("fresh", QuestProgress::startForNow, Map.of("cond", "1"));
+        }
+
+        @Test
+        void startForNow_shouldLeaveACompletedQuestCompleted_inWhatIsStored() {
+            begins("completed", QuestProgress::startForNow, Map.of(QuestTable.STATE, "Completed", "cond", "1"));
+        }
+
+        @ParameterizedTest(name = "for now: {0}")
+        @ValueSource(booleans = {true, false})
+        void start_shouldDoNothing_forAStartedQuest(boolean forNow) {
+            WorldLoopExtension.runInPass(() -> {
+                comeTo("at step 2");
+                clearInvocations(player);
+
+                if (forNow) {
+                    progress().startForNow();
+                } else {
+                    progress().startUnasked();
+                }
+
+                assertThat(progress().isAtStep(2)).isTrue();
+            });
+            verify(player, never()).tell(any(ViewEvent.class));
+        }
+
+        @Test
+        void defineForTheLog_shouldShowTheQuestToTheClientByItsNumber() {
+            WorldLoopExtension.runInPass(() -> {
+                progress().startForNow();
+
+                assertThat(QuestLog.entriesOf(player)).containsExactly(new QuestLogShown.Entry(NUMBER, 1, 0));
+            });
+        }
     }
 
     private static final class Errand extends Quest {

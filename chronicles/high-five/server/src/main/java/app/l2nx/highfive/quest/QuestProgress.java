@@ -86,6 +86,24 @@ public final class QuestProgress {
         state.startQuest();
     }
 
+    /** At the first step, without a word of the player and without a sound, also once more after its end. Nothing happens to a started one. */
+    public void startUnasked() {
+        startAtTheFirstStep(true);
+    }
+
+    /** As {@link #startUnasked}, until the player leaves the game: that it has begun is not stored. */
+    public void startForNow() {
+        startAtTheFirstStep(false);
+    }
+
+    private void startAtTheFirstStep(boolean stored) {
+        final QuestState state = quest.getQuestState(player, true);
+        if (!state.isStarted()) {
+            state.setState(State.STARTED, stored);
+            state.setCond(1);
+        }
+    }
+
     /** Only of a started quest. */
     public void advanceTo(int step) {
         state().setCond(step, true);
