@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -30,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -39,6 +41,7 @@ import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -54,6 +57,7 @@ import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
+import java.time.ZoneId;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -331,7 +335,11 @@ class FourSepulchersTest {
         final Party party = mock(Party.class);
         for (int i = 0; i < size; i++) {
             final Player member = player();
-            when(member.getName()).thenReturn("member" + i);
+            final String name = "member" + i;
+            when(member.getName()).thenReturn(name);
+            final PlayerAppearance appearance = mock(PlayerAppearance.class);
+            when(appearance.getVisibleName()).thenReturn(name);
+            when(member.getAppearance()).thenReturn(appearance);
             when(member.getParty()).thenReturn(party);
             pockets.give(member, ENTRANCE_PASS, 2);
             members.add(member);
@@ -418,7 +426,7 @@ class FourSepulchersTest {
             final Player leader = members.getFirst();
             final Party party = leader.getParty();
             final List<String> pages = new ArrayList<>();
-            when(members.getLast().getX()).thenReturn(701);
+            when(party.getMembers()).thenReturn(members.subList(0, 3));
             when(party.isLeader(leader)).thenReturn(false);
             when(leader.getParty()).thenReturn(null);
             when(zone(tomb.zone()).hasPlayersInside()).thenReturn(true);
@@ -438,7 +446,7 @@ class FourSepulchersTest {
             play.pass(Duration.ofMillis(1));
             ask(tomb, leader);
             pages.add("31921-SP.html");
-            when(members.getLast().getX()).thenReturn(700);
+            when(party.getMembers()).thenReturn(members);
             ask(tomb, leader);
             pages.add("31921-OK.html");
 
@@ -481,18 +489,38 @@ class FourSepulchersTest {
             verifyNoInteractions(movements);
         }
 
-        /** All four go in: who stands too far away for that is none of them. */
+        /** Nobody is left behind, also of a party that has enough members without them. */
         @Test
-        void party_shouldHaveFourMembersNearTheStatue() {
+        void leader_shouldReadWhoStandsTooFarAway_andNobodyGoesIn() {
             waitForMinute(55);
-            final List<Player> members = party();
+            final List<Player> members = party(5);
             when(members.getLast().getX()).thenReturn(701);
 
             ask(tomb, members.getFirst());
 
-            assertThat(play.pagesOf(members.getFirst())).containsExactly("31921-SP.html");
+            verify(members.getFirst())
+                    .tell(MessageShown.builder(
+                                    MessageKey
+                                            .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
+                            .player("member4")
+                            .build());
+            assertThat(play.pagesOf(members.getFirst())).isEmpty();
             members.forEach(member -> assertThat(pockets.of(member)).containsExactly(Map.entry(ENTRANCE_PASS, 2L)));
             verifyNoInteractions(movements);
+        }
+
+        /** The minutes of the server, as the statues call by them. */
+        @ParameterizedTest(name = "minute {0} in UTC: {1}")
+        @CsvSource({"24, 31921-NE.html", "25, 31921-OK.html", "55, 31921-NE.html"})
+        void party_shouldEnterAtMinute55OfTheServer_whereverItStands(int minute, String page) {
+            final ManualGameClock inIndia = new ManualGameClock(
+                    WorldLoopExtension.WALL_START.plus(Duration.ofMinutes(minute)), ZoneId.of("Asia/Kolkata"));
+            bind(FixedClockBinding.bind(inIndia, () -> new Dice()));
+            final Player leader = party().getFirst();
+
+            ask(tomb, leader);
+
+            assertThat(play.pagesOf(leader)).containsExactly(page);
         }
 
         @ParameterizedTest(name = "tomb {0}")
@@ -504,20 +532,17 @@ class FourSepulchersTest {
             pockets.give(members.get(0), CHAPEL_KEY, 5);
             pockets.give(members.get(1), ANTIQUE_BROOCH, 1);
             when(members.get(2).getX()).thenReturn(700);
-            when(members.get(4).getX()).thenReturn(701);
             doAnswer(_ -> when(members.getFirst().getX()).thenReturn(181_632))
                     .when(movements)
                     .teleportNear(eq(members.getFirst()), any(), anyInt());
 
             ask(tomb, members.getFirst());
 
-            for (Player member : members.subList(0, 4)) {
+            for (Player member : members) {
                 verify(movements).teleportNear(member, tomb.hall(), 80);
             }
-            verify(movements, never()).teleportNear(eq(members.get(4)), any(), anyInt());
             assertThat(pockets.of(members.get(0))).isEqualTo(Map.of(ENTRANCE_PASS, 1L, USED_PASS, 1L));
             assertThat(pockets.of(members.get(1))).isEqualTo(Map.of(ENTRANCE_PASS, 1L, ANTIQUE_BROOCH, 1L));
-            assertThat(pockets.of(members.get(4))).isEqualTo(Map.of(ENTRANCE_PASS, 2L));
             assertThat(play.pagesOf(members.getFirst())).containsExactly(tomb.statue() + "-OK.html");
             assertThat(gatesOpen)
                     .isEqualTo(Map.of(
@@ -1007,8 +1032,7 @@ class FourSepulchersTest {
         @CsvSource({
             "18196, 200126, THE_P_ATK_REDUCTION_DEVICE_HAS_NOW_BEEN_DESTROYED",
             "18197, 200127, THE_DEFENSE_REDUCTION_DEVICE_HAS_BEEN_DESTROYED",
-            "18198, 200128, THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED",
-            "18199, 200129, THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED"
+            "18198, 200128, THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED"
         })
         void charm_shouldEndItsEffect_whereTheKillerStands(int charmId, int zoneId, NpcStringId line) {
             final Player killer = player();
@@ -1021,6 +1045,28 @@ class FourSepulchersTest {
 
             assertThat(zonesOn).isEqualTo(Map.of(zoneId, false));
             verify(speech, times(2)).say(charm, line);
+        }
+
+        /** The client has no line for the end of this device. */
+        @Test
+        void charmAgainstHealing_shouldTellThoseInTheRoom_whatIsOver() {
+            final Player killer = player();
+            final Player other = player();
+            final Attackable charm = npc(18199, place);
+            final ZoneType effect = zone(200129);
+            when(effect.isInsideZone(killer)).thenReturn(true);
+            when(effect.getPlayersInside()).thenReturn(List.of(killer, other));
+
+            play.kill(killer, charm);
+
+            assertThat(zonesOn).isEqualTo(Map.of(200129, false));
+            for (Player inside : List.of(killer, other)) {
+                verify(inside)
+                        .tell(MessageShown.builder(MessageKey.THE_EFFECT_OF_S1_HAS_BEEN_REMOVED)
+                                .skill(4624, 9)
+                                .build());
+            }
+            verifyNoInteractions(speech);
         }
 
         @Test

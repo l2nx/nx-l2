@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.ImperialTomb.FourSepulchers;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -41,9 +42,11 @@ import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.EntryRule;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Kill;
 import app.l2nx.highfive.script.Life;
@@ -56,7 +59,6 @@ import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.ai.areas.ImperialTomb.FourSepulchers.SepulcherRooms.Monster;
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
-import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
@@ -116,7 +118,7 @@ public final class FourSepulchers implements Script {
 
     private static final int MEMBERS_NEEDED = 4;
     private static final int TOO_HEAVY = 3;
-    private static final int NEAR_THE_LEADER = 700;
+    private static final EntryRule NEAR_THE_LEADER = EntryRule.near(700);
     private static final int SPREAD_IN_THE_HALL = 80;
     private static final int MINUTE_OF_THE_CALL = 55;
     private static final Duration A_RUN_LASTS = Duration.ofMinutes(50);
@@ -138,7 +140,12 @@ public final class FourSepulchers implements Script {
             new Charm(18196, NpcStringId.THE_P_ATK_REDUCTION_DEVICE_HAS_NOW_BEEN_DESTROYED),
             new Charm(18197, NpcStringId.THE_DEFENSE_REDUCTION_DEVICE_HAS_BEEN_DESTROYED),
             new Charm(18198, NpcStringId.THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED),
-            new Charm(18199, NpcStringId.THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED));
+            new Charm(18199, null));
+
+    private static final MessageShown HEALING_IS_NO_LONGER_WEAKENED = MessageShown.builder(
+                    MessageKey.THE_EFFECT_OF_S1_HAS_BEEN_REMOVED)
+            .skill(4624, 9)
+            .build();
 
     private static final List<Tomb> TOMBS = List.of(
             // The Conquerors.
@@ -225,6 +232,7 @@ public final class FourSepulchers implements Script {
     private final Life world = Lives.begin();
     private final ScriptState<Runs> runs = ScriptState.of(Runs.class, Runs::new);
 
+    /** @param line {@code null} for the one against healing: what the client has for it says that the device is yet to come */
     private record Charm(int npcId, NpcStringId line) {}
 
     /**
@@ -380,7 +388,7 @@ public final class FourSepulchers implements Script {
         if (minuteOfTheHour() < MINUTE_OF_THE_CALL) {
             return "-NE.html";
         }
-        return thoseWhoGoWith(leader).size() < MEMBERS_NEEDED ? "-SP.html" : null;
+        return parties.partyOf(leader).size() < MEMBERS_NEEDED ? "-SP.html" : null;
     }
 
     /** In the hour of its entry: who still loads the first hall is in no zone yet. */
@@ -394,23 +402,24 @@ public final class FourSepulchers implements Script {
                                 && zone(tomb.zone()).isInsideZone(member));
     }
 
-    private List<Player> thoseWhoGoWith(Player leader) {
-        return parties.partyOf(leader).stream()
-                .filter(member -> LocationUtil.checkIfInRange(NEAR_THE_LEADER, leader, member, true))
-                .toList();
-    }
-
     /** Counted from the epoch. */
     private static long hour() {
         return ClockBridge.wallMillis() / Duration.ofHours(1).toMillis();
     }
 
+    /** Of the server, as the statues call by it: not every time zone is whole hours away from UTC. */
     private static int minuteOfTheHour() {
-        return (int) ((ClockBridge.wallMillis() / Duration.ofMinutes(1).toMillis()) % 60);
+        return ZonedDateTime.now(ClockBridge.wallClock()).getMinute();
     }
 
     private boolean areReady(Click click, Tomb tomb) {
-        for (Player member : parties.partyOf(click.player())) {
+        final Player leader = click.player();
+        for (Player member : parties.partyOf(leader)) {
+            final ViewEvent tooFar = NEAR_THE_LEADER.refusalOf(leader, member);
+            if (tooFar != null) {
+                leader.tell(tooFar);
+                return false;
+            }
             final QuestProgress goblets = quests.of(member, Q00620_FourGoblets.class);
             if (!goblets.isStarted() && !goblets.isCompleted()) {
                 click.open(tomb.statue() + "-NS.html", Map.of("member", member.getName()));
@@ -434,8 +443,7 @@ public final class FourSepulchers implements Script {
         run.hour = hour();
         runs.of(world).byTomb.put(tomb.number(), run);
         clear(tomb, run);
-        // All of them before the first one goes: the leader is no measure afterwards.
-        thoseWhoGoWith(leader).forEach(member -> {
+        parties.partyOf(leader).forEach(member -> {
             run.party.add(member.getObjectId());
             lead(member, tomb);
         });
@@ -622,12 +630,17 @@ public final class FourSepulchers implements Script {
 
     private void endItsEffect(Kill kill, Charm charm) {
         final int number = CHARMS.indexOf(charm);
-        TOMBS.stream()
+        final Optional<ZoneType> ended = TOMBS.stream()
                 .map(tomb -> zone(tomb.firstEffect() + number))
                 .filter(effect -> effect.isInsideZone(kill.player()))
-                .findFirst()
-                .ifPresent(effect -> effect.setEnabled(false));
-        speech.say(kill.npc(), charm.line());
+                .findFirst();
+        ended.ifPresent(effect -> effect.setEnabled(false));
+        if (charm.line() != null) {
+            speech.say(kill.npc(), charm.line());
+        } else {
+            ended.ifPresent(
+                    effect -> effect.getPlayersInside().forEach(player -> player.tell(HEALING_IS_NO_LONGER_WEAKENED)));
+        }
     }
 
     private void turnToStone(Npc statue) {
