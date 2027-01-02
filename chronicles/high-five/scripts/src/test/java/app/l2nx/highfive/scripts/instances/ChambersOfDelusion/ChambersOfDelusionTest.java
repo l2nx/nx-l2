@@ -907,17 +907,17 @@ class ChambersOfDelusionTest {
             verify(casting).cast(listener, EXPLOSION);
         }
 
-        /** An explosion kills by itself, a firework does not. */
-        @Test
-        void luckyChests_shouldGo_afterTheirFirework() {
-            final Attackable lucky = struck(0, 50);
+        @ParameterizedTest(name = "drawn {0}")
+        @ValueSource(ints = {0, 25})
+        void chests_shouldGo_whoeverStandsNear(int drawn) {
+            final Attackable struck = struck(drawn, 50);
             final Attackable listener = play.npc(CHEST);
 
-            play.hear(listener, lucky, told(lucky));
+            play.hear(listener, struck, told(struck));
 
             final InOrder order = inOrder(casting, death);
-            for (Attackable chest : List.of(lucky, listener)) {
-                order.verify(casting).cast(chest, LUCKY);
+            for (Attackable chest : List.of(struck, listener)) {
+                order.verify(casting).cast(chest, drawn == 0 ? LUCKY : EXPLOSION);
                 order.verify(death).kill(chest, null);
             }
         }

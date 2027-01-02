@@ -546,12 +546,8 @@ public final class ChambersOfDelusion implements Script {
     }
 
     private void burst(Npc chest, boolean isLucky) {
-        if (isLucky) {
-            casting.cast(chest, LUCK);
-            death.kill(chest, null);
-        } else {
-            // It kills the chest by itself.
-            casting.cast(chest, EXPLOSION);
-        }
+        casting.cast(chest, isLucky ? LUCK : EXPLOSION);
+        // An explosion kills the chest by itself only when it hits somebody.
+        death.kill(chest, null);
     }
 }
