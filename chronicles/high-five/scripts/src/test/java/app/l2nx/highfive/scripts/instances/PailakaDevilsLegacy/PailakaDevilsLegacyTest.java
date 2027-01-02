@@ -132,6 +132,7 @@ class PailakaDevilsLegacyTest {
         openTheZones();
         when(dice.nextInt(100)).thenReturn(99);
         when(quests.of(any(), eq(Q00129_PailakaDevilsLegacy.class))).thenReturn(quest);
+        when(quest.isStarted()).thenReturn(true);
         stage = new DungeonStage();
         bindings.add(stage);
         spawns = stage.spawns();
@@ -199,6 +200,16 @@ class PailakaDevilsLegacyTest {
             assertThat(friend.getInstanceId()).isZero();
             assertThat(play.pagesOf(player)).containsExactly(page);
             verify(quest, times(advances)).advanceTo(2);
+        }
+
+        @Test
+        void player_shouldStayOutside_withoutTheQuest() {
+            when(quest.isStarted()).thenReturn(false);
+
+            enter();
+
+            assertThat(stage.templatesOfTheRuns()).isEmpty();
+            assertThat(play.pagesOf(player)).isEmpty();
         }
 
         @Test

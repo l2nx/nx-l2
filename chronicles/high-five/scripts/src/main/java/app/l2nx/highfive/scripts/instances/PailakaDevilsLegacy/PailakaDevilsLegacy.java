@@ -197,11 +197,15 @@ public final class PailakaDevilsLegacy implements Script {
 
     private void enter(Click click) {
         final Player player = click.player();
+        final QuestProgress quest = quests.of(player, Q00129_PailakaDevilsLegacy.class);
+        if (!quest.isStarted()) {
+            return;
+        }
+
         if (isle.enterTogether(player, List.of(player), ENTRANCE, _ -> true) == EntryOutcome.NEW) {
             isle.spawnGroupInTurn(player.getInstanceId(), "isle", _ -> {});
         }
 
-        final QuestProgress quest = quests.of(player, Q00129_PailakaDevilsLegacy.class);
         if (quest.isAtStep(ENTER_PAILAKA)) {
             quest.advanceTo(FIND_A_GUIDE);
             click.open("32498-01.htm");
