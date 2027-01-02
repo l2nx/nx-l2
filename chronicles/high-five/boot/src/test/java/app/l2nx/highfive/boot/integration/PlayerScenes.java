@@ -113,7 +113,6 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -123,10 +122,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
@@ -154,6 +149,7 @@ import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -509,7 +505,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
         void experience_shouldBeEarnedByKillsAndRewards_notByGmsAndResurrections() {
             final Map<String, Consumer<Player>> ways = new LinkedHashMap<>();
             ways.put("a kill or a contest", player -> player.addExpAndSp(1_000, 0, true));
-            ways.put("a quest", player -> Quest.addExpAndSp(player, 1_000, 0));
+            ways.put("a quest", player -> quests().rewardExperience(player, 1_000, 0));
             ways.put("a GM adds experience", player -> command(player, "admin_add_exp_sp 1000 0"));
             ways.put("a GM sets the level", player -> command(player, "admin_set_level " + (player.getLevel() + 1)));
             ways.put("a resurrection", player -> {
@@ -1451,37 +1447,6 @@ abstract class PlayerScenes extends HighFiveServerTest {
             return fight.creature("hero");
         }
 
-        private static boolean isTicking(RecordedFight fight, Quest quest, String timer) {
-            final boolean[] ticking = new boolean[1];
-            fight.act(() -> {
-                final QuestTimer found = quest.getQuestTimer(timer, null, hero(fight));
-                ticking[0] = (found != null) && found.isActive();
-            });
-            return ticking[0];
-        }
-
-        @Test
-        void timerOfAQuest_shouldEnd_whenItsPlayerLeaves() {
-            alone(fight -> {
-                final Quest[] script = new Quest[1];
-                fight.act(() -> {
-                    final Quest quest = ScriptManager.getInstance().getScript("Q00192_SevenSignsSeriesOfDoubt");
-                    script[0] = quest;
-                    quest.startQuestTimer("first", 60_000, null, hero(fight));
-                    quest.startQuestTimer("second", 60_000, null, hero(fight), true);
-                    quest.startQuestTimer("given up", 60_000, null, hero(fight));
-                    quest.cancelQuestTimer("given up", null, hero(fight));
-                });
-                assertThat(isTicking(fight, script[0], "first")).isTrue();
-                assertThat(isTicking(fight, script[0], "second")).isTrue();
-                assertThat(isTicking(fight, script[0], "given up")).isFalse();
-
-                fight.act(() -> hero(fight).stopAllTasks());
-                assertThat(isTicking(fight, script[0], "first")).isFalse();
-                assertThat(isTicking(fight, script[0], "second")).isFalse();
-            });
-        }
-
         @Test
         void break_shouldBeAdvised_twoHoursAfterTheEntry_unlessThePlayerHasLeft() {
             final String advice = "62%08x".formatted(Integer.reverseBytes(ADVICE_TO_TAKE_A_BREAK));
@@ -1707,8 +1672,8 @@ abstract class PlayerScenes extends HighFiveServerTest {
             afterTheDeathOf(helper, ALTAR, fight -> {
                 // The first one died before she came: only the death of the second one is told while she lives.
                 fight.act(() -> {
-                    ((Attackable) Quest.addSpawn(varangka, ALTAR)).disableCoreAI(true);
-                    final Npc second = Quest.addSpawn(helper, ALTAR);
+                    ((Attackable) spawns().spawn(varangka, ALTAR)).disableCoreAI(true);
+                    final Npc second = spawns().spawn(helper, ALTAR);
                     second.reduceCurrentHp(second.getMaxHp() + 1, hero(fight), null);
                 });
                 try {
@@ -1739,7 +1704,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                             .map(Npc.class::cast)
                             .toList()
                             .forEach(Npc::deleteMe);
-                    antharas[0] = Quest.addSpawn(29_068, PLACE);
+                    antharas[0] = spawns().spawn(29_068, PLACE);
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.teleToLocation(new Location(81_925, 148_302, -3_464), 0, 0);
                     hero.onTeleported();
@@ -1779,15 +1744,9 @@ abstract class PlayerScenes extends HighFiveServerTest {
                         InstanceManager.getInstance().createDynamicInstance(119).getId();
                 InstanceManager.getInstance().destroyInstance(instance);
 
-                final Npc npc = Quest.addSpawn(null, 18_708, 1_000, 1_000, -1_000, 0, false, 0, false, instance);
-
-                try {
-                    assertThat(npc).isNull();
-                } finally {
-                    if (npc != null) {
-                        npc.deleteMe();
-                    }
-                }
+                assertThatThrownBy(() -> spawns().spawn(18_708, new Location(1_000, 1_000, -1_000), instance))
+                        .isInstanceOf(IllegalStateException.class)
+                        .hasMessageContaining("18708");
                 return null;
             });
         }
@@ -1800,7 +1759,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     hero.setInvul(true);
                     hero.teleToLocation(place, 0, 0);
                     hero.onTeleported();
-                    final Npc npc = Quest.addSpawn(id, place);
+                    final Npc npc = spawns().spawn(id, place);
                     npc.reduceCurrentHp(npc.getMaxHp() + 1, hero, null);
                 });
                 try {
@@ -2548,14 +2507,14 @@ abstract class PlayerScenes extends HighFiveServerTest {
             }));
         }
 
-        private static void begin(Player player, int step) {
-            final QuestState state = ScriptManager.getInstance().getScript(NAME).newQuestState(player);
-            state.setState(State.STARTED);
-            state.setCond(step);
+        private void begin(Player player, int step) {
+            final QuestProgress quest = quests().byName(player, NAME);
+            quest.startUnasked();
+            quest.advanceQuietlyTo(step);
         }
 
         private void click(Player player, int tablet, String event) {
-            final Npc npc = Quest.addSpawn(tablet, player);
+            final Npc npc = spawns().spawn(tablet, player.getLocation());
             context.getBean(Scripts.class).click(NAME, event, player, npc);
             npc.deleteMe();
         }

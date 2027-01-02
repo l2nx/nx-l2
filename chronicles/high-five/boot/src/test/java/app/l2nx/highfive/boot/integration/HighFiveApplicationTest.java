@@ -15,13 +15,13 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.html.DialogLinks;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.UnconnectedClients;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
@@ -442,7 +442,7 @@ class HighFiveApplicationTest extends HighFiveServerTest {
             final CompletableFuture<List<Integer>> counted = new CompletableFuture<>();
             WorldPartition.loop().execute(() -> {
                 try {
-                    final Npc npc = Quest.addSpawn(MASTER_YOGI, 16_111, 142_850, -2_707, 0);
+                    final Npc npc = spawns().spawn(MASTER_YOGI, new Location(16_111, 142_850, -2_707));
                     final int alive = hits.of(npc).incrementAndGet();
                     npc.onDecay();
                     // As the respawn does with the same object.

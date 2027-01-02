@@ -82,7 +82,6 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.olympiad.Participant;
 import app.l2nx.highfive.mechanics.olympiad.Spectators;
 import app.l2nx.highfive.mechanics.options.Augmentation;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -1598,7 +1597,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                 final Npc[] tyrannosaurus = new Npc[1];
                 fight.act(() -> {
                     final Location onTheIsle = World.getNpc(TYRANNOSAURUS).getLocation();
-                    tyrannosaurus[0] = Quest.addSpawn(TYRANNOSAURUS, onTheIsle);
+                    tyrannosaurus[0] = spawns().spawn(TYRANNOSAURUS, onTheIsle);
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.setInvul(true);
                     hero.teleToLocation(

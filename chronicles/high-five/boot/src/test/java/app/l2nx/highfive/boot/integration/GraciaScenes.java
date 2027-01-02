@@ -34,8 +34,7 @@ import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.awt.Rectangle;
@@ -302,6 +301,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
         private static final int COFFIN = 18_710;
         private static final int COHEMENES = 25_634;
         private static final String QUEST = "Q00696_ConquerTheHallOfErosion";
+        private static final QuestCounter KILLED_COHEMENES = QuestCounter.named("cohemenes");
         private static final int PARTY = 9;
         private static final List<String> CHANNEL = IntStream.range(0, 2 * PARTY)
                 .mapToObj(number -> "raider" + number)
@@ -323,7 +323,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 fight.require(
                         "everybody has done the quest",
                         () -> raiders(fight)
-                                .allMatch(raider -> raider.getQuestState(QUEST).getInt("cohemenes") == 1));
+                                .allMatch(
+                                        raider -> quests().byName(raider, QUEST).get(KILLED_COHEMENES) == 1));
 
                 fight.play(Duration.ofMinutes(5));
                 fight.act(() -> arrive(fight));
@@ -351,7 +352,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 fight.require(
                         "and nobody has done the quest",
                         () -> raiders(fight)
-                                .allMatch(raider -> raider.getQuestState(QUEST).getInt("cohemenes") == 0));
+                                .allMatch(
+                                        raider -> quests().byName(raider, QUEST).get(KILLED_COHEMENES) == 0));
             });
         }
 
@@ -381,7 +383,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     final CommandChannel channel = new CommandChannel(gather(fight, CHANNEL.subList(0, PARTY)));
                     channel.addParty(
                             gather(fight, CHANNEL.subList(PARTY, 2 * PARTY)).getParty());
-                    raiders(fight).skip(1).forEach(AttacksOnTheHallOfErosion::takeTheQuest);
+                    raiders(fight).skip(1).forEach(this::takeTheQuest);
                     ask(fight);
                 });
                 fight.require(
@@ -412,8 +414,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
             }));
         }
 
-        private static void takeTheQuest(Player player) {
-            ScriptManager.getInstance().getScript(QUEST).newQuestState(player).startQuest();
+        private void takeTheQuest(Player player) {
+            quests().byName(player, QUEST).startUnasked();
         }
 
         private void ask(RecordedFight fight) {
@@ -688,10 +690,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
                             fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
                     gather(fight, PARTY);
                     players(fight)
-                            .forEach(player -> ScriptManager.getInstance()
-                                    .getScript(QUEST)
-                                    .newQuestState(player)
-                                    .startQuest());
+                            .forEach(player -> quests().byName(player, QUEST).startUnasked());
                     choose(fight, troop);
                     run[0] = InstanceManager.getInstance().getWorld(fight.creature("leader"));
                 });
@@ -715,7 +714,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
                             "both have won",
                             () -> players(fight)
                                     .allMatch(player ->
-                                            player.getQuestState(QUEST).getInt("won") == 1));
+                                            quests().byName(player, QUEST).get(QuestCounter.named("won")) == 1));
 
                     fight.play(Duration.ofMinutes(5));
                     fight.act(() -> players(fight).forEach(Player::onTeleported));
@@ -874,7 +873,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 final Attackable[] walker = new Attackable[1];
                 fight.playOn(ground);
                 fight.act(() -> {
-                    walker[0] = Quest.addSpawn(monster, 5_000, 5_000, 0, 0, false, 0)
+                    walker[0] = spawns().spawn(monster, new Location(5_000, 5_000, 0))
                             .asAttackable();
                     walker[0].setSleepless(true);
                     walker[0].setCanReturnToSpawnPoint(false);
@@ -938,10 +937,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
                 hero.setParty(new Party(hero, PartyDistributionType.FINDERS_KEEPERS));
                 mate.joinParty(hero.getParty());
                 for (Player player : List.of(hero, mate)) {
-                    ScriptManager.getInstance()
-                            .getScript(quest)
-                            .newQuestState(player)
-                            .startQuest();
+                    quests().byName(player, quest).startUnasked();
                 }
                 click("HallOfSuffering", side, mouthOfEkimus(), hero);
                 mate.onTeleported();
@@ -1460,8 +1456,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
                         final Player hero = fight.creature("hero");
                         hero.teleToLocation(BEFORE_THE_SHIELD, WAY, FLOOR);
                         hero.onTeleported();
-                        final Attackable monster = Quest.addSpawn(
-                                        MONSTER, BEHIND_IT, WAY, FLOOR, 0, false, 0, false, hero.getInstanceId())
+                        final Attackable monster = spawns().spawn(
+                                        MONSTER, new Location(BEHIND_IT, WAY, FLOOR), hero.getInstanceId())
                                 .asAttackable();
                         monster.addDamageHate(hero, 0, 100_000);
                         monster.getAI().setIntentionAttack(hero);

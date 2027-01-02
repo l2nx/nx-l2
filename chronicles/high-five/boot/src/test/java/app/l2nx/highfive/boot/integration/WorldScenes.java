@@ -31,7 +31,6 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -509,16 +508,7 @@ abstract class WorldScenes extends HighFiveServerTest {
                     instance[0] = InstanceManager.getInstance()
                             .createDynamicInstance(0)
                             .getId();
-                    final Monster leader = Quest.addSpawn(
-                                    PASSAGEWAY_CAPTAIN,
-                                    PLACE.getX(),
-                                    PLACE.getY(),
-                                    PLACE.getZ(),
-                                    0,
-                                    false,
-                                    0,
-                                    false,
-                                    instance[0])
+                    final Monster leader = spawns().spawn(PASSAGEWAY_CAPTAIN, PLACE, instance[0])
                             .asMonster();
                     fell(leader, PASSAGEWAY_GUARD);
                     InstanceManager.getInstance().destroyInstance(instance[0]);
@@ -591,8 +581,8 @@ abstract class WorldScenes extends HighFiveServerTest {
 
         private void withTheLeader(int leaderId, BiConsumer<RecordedFight, Monster> life) {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                final Monster leader = ask(
-                        fight, () -> Quest.addSpawn(leaderId, PLACE, false, 0).asMonster());
+                final Monster leader =
+                        ask(fight, () -> spawns().spawn(leaderId, PLACE).asMonster());
                 try {
                     life.accept(fight, leader);
                 } finally {
