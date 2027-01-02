@@ -103,7 +103,6 @@ class DeathTest {
     private final List<Integer> karmaOfThePenalty = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private MockedStatic<World> world;
-    private MockedStatic<KillRewards> rewards;
     private MockedStatic<FakeDeaths> fakeDeaths;
 
     @BeforeEach
@@ -112,7 +111,6 @@ class DeathTest {
         when(dead.getName()).thenReturn("Dead");
         when(killer.getName()).thenReturn("Killer");
         world = open(World.class);
-        rewards = open(KillRewards.class);
         fakeDeaths = open(FakeDeaths.class);
         open(DeathDrops.class).when(() -> DeathDrops.takeFrom(any(), any())).thenAnswer(_ -> {
             karmaOfTheDrop.add(Karma.of(dead));
@@ -193,25 +191,6 @@ class DeathTest {
 
     @Nested
     class TheKiller {
-        @ParameterizedTest(name = "the dead flagged {0}: a murder {1}")
-        @CsvSource({"0, true", "1, false"})
-        void of_shouldRewardTheOwner_whenItsServitorHasKilled(int flag, boolean murder) {
-            WorldLoopExtension.runInPass(() -> PvpFlag.set(dead, flag));
-            final Servitor servitor = mock(Servitor.class);
-            when(servitor.controller()).thenReturn(killer);
-
-            die(servitor);
-
-            rewards.verify(() -> KillRewards.give(killer, dead, murder));
-        }
-
-        @Test
-        void of_shouldRewardNobody_whenAMonsterHasKilled() {
-            die(monster);
-
-            rewards.verifyNoInteractions();
-        }
-
         @ParameterizedTest(name = "the dead flagged {0}: {1}")
         @CsvSource({"0, Killer has slaughtered Dead", "1, Killer has defeated Dead"})
         void of_shouldTellEverybodyWhoHasKilledWhom(int flag, String text) {

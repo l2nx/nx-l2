@@ -43,7 +43,6 @@ import app.l2nx.highfive.data.xml.DynamicExpRateData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.NpcPersonalAIData;
-import app.l2nx.highfive.death.KillRewards;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -1081,8 +1080,6 @@ public class Npc extends Creature {
                     player.broadcastUserInfo();
                     player.checkItemRestriction();
 
-                    KillRewards.give(player, this, true);
-
                     if (GameSettings.PVP.get().announcements().enabled() && !player.isGM()) {
                         final String msg = GameSettings.PVP
                                 .get()
@@ -1102,8 +1099,6 @@ public class Npc extends Creature {
             } else if (FakePlayersConfig.FAKE_PLAYER_KILL_PVP) {
                 Kills.setWon(player, Kills.won(player) + 1);
                 player.broadcastUserInfo();
-
-                KillRewards.give(player, this, false);
 
                 if (GameSettings.PVP.get().announcements().enabled() && !player.isGM()) {
                     final String msg = GameSettings.PVP

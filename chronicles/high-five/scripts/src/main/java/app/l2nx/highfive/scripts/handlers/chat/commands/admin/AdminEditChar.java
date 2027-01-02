@@ -73,7 +73,6 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
-import app.l2nx.highfive.pvp.PvpTitles;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.util.Names;
@@ -238,7 +237,6 @@ public class AdminEditChar implements IAdminCommandHandler {
                     final Player player = target.asPlayer();
                     ValueDeed.changes(player);
                     Kills.setWon(player, pvp);
-                    PvpTitles.follow(player, false);
                     player.broadcastUserInfo();
                     player.sendMessage("A GM changed your PVP count to " + pvp);
                     activeChar.sendMessage(player.getName() + "'s PVP count changed to " + pvp);

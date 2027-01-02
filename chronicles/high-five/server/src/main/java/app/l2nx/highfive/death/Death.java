@@ -102,9 +102,6 @@ public final class Death {
     private static void honour(Creature killer, Player dead) {
         final Player player = killer.controller();
         final boolean murder = PvpFlag.of(dead) == 0;
-        if (player != null) {
-            KillRewards.give(player, dead, murder);
-        }
         final PvpSettings.Announcements announcements = GameSettings.PVP.get().announcements();
         if (announcements.enabled() && (killer.isFakePlayer() || ((player != null) && !player.isGM()))) {
             final String name = player == null ? killer.getName() : player.getName();

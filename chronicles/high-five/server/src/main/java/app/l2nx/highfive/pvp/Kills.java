@@ -157,7 +157,6 @@ public final class Kills {
     private static void win(Player killer, Creature dead) {
         if (dead.isPlayer() && AntiFeedManager.getInstance().check(killer, dead)) {
             setWon(killer, won(killer) + 1);
-            PvpTitles.follow(killer, true);
             killer.updateUserInfo();
         }
     }
