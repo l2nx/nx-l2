@@ -16,8 +16,10 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.TerritoryWard;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -56,5 +58,16 @@ class AdminKillTest {
 
         verify(ward, times(hurt ? 1 : 0)).reduceCurrentHp(anyDouble(), eq(admin), any());
         verify(admin, times(hurt ? 0 : 1)).sendSysMessage("You cannot hurt this target.");
+    }
+
+    @Test
+    void killOfTheMenu_shouldNameTheMissingTarget_andShowTheMenuAgain() {
+        try (MockedStatic<AdminHtml> pages = mockStatic(AdminHtml.class)) {
+            WorldLoopExtension.runInPass(() -> new AdminMenu().onCommand("admin_kill_menu", admin));
+
+            pages.verify(() -> AdminHtml.showAdminHtml(admin, "main_menu.htm"));
+        }
+
+        verify(admin).tell(MessageKey.INVALID_TARGET);
     }
 }

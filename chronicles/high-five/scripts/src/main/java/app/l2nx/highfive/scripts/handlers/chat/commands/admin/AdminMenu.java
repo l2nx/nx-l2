@@ -227,7 +227,7 @@ public class AdminMenu implements IAdminCommandHandler {
 
     private void handleKill(Player activeChar, String player) {
         final WorldObject obj = activeChar.getTarget();
-        Creature target = obj.asCreature();
+        Creature target = obj == null ? null : obj.asCreature();
         String filename = "main_menu.htm";
         if (player != null) {
             final Player plyr = World.getPlayer(player);
