@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
@@ -45,6 +46,11 @@ public class Neighbours {
      */
     public <T extends Creature> void forEach(Npc npc, int radius, Class<T> kind, Consumer<T> action) {
         World.forEachVisibleObjectInRange(npc, kind, radius, action);
+    }
+
+    /** @return the nearest of the kind the NPC has in view that fits; {@code null} for none */
+    public <T extends Creature> T nearest(Npc npc, Class<T> kind, Predicate<T> which) {
+        return World.getNearestVisibleObject(npc, kind, which);
     }
 
     /** @return some player whom the NPC has in view, however many there are; {@code null} for none */

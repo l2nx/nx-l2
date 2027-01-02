@@ -108,6 +108,15 @@ class ScenesTest {
     }
 
     @Test
+    void changeTitle_shouldPutTheLineOverTheNameOfTheNpc() {
+        final Npc npc = mock(Npc.class);
+
+        WorldLoopExtension.runInPass(() -> new Scenes().changeTitle(npc, "Leona"));
+
+        verify(npc).setTitle("Leona");
+    }
+
+    @Test
     void hide_shouldMakeTheNpcInvisible_untilItIsShown() {
         final Npc npc = mock(Npc.class);
 

@@ -235,6 +235,11 @@ public final class ReflectionScope<R> {
         reflectionOf(inside).setExitLoc(place);
     }
 
+    /** To where the end of the reflection puts everybody, its exit or a town. The player stays a member, see {@link #release}. */
+    public void eject(Player player) {
+        reflectionOf(player).eject(player);
+    }
+
     /** For good: the player may enter a new one. */
     public void leave(Player player, Location place) {
         if (isInside(player)) {
@@ -251,6 +256,11 @@ public final class ReflectionScope<R> {
     /** How long ago it was made. */
     public Duration age(WorldObject inside) {
         return Duration.ofMillis(ClockBridge.gameMillis() - reflectionOf(inside).getInstanceStartTime());
+    }
+
+    /** How long it still lasts: until the end of the template, or the one {@link #endIn} has set. */
+    public Duration timeLeft(WorldObject inside) {
+        return Duration.ofMillis(reflectionOf(inside).getInstanceEndTime() - ClockBridge.gameMillis());
     }
 
     /** The players inside are told how long they may stay; whoever is left then is put out. */

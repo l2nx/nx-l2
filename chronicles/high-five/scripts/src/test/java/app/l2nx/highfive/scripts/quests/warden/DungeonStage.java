@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ServerValuesFixture;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.world.spawn.Spawns;
 import it.unimi.dsi.fastutil.ints.IntCollection;
@@ -52,6 +54,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.mockito.MockedStatic;
 
@@ -62,6 +65,7 @@ import org.mockito.MockedStatic;
 public final class DungeonStage implements AutoCloseable {
     public static final int RESIDENCE = 7;
 
+    private static final Duration LENGTH_OF_A_RUN = Duration.ofHours(1);
     private static final int FIRST_RUN = 300_001;
     private static final int FIRST_HANDLE = 1_000;
 
@@ -79,6 +83,9 @@ public final class DungeonStage implements AutoCloseable {
     private final Map<Integer, Life> lives = new HashMap<>();
     private final Map<String, int[]> groups = new HashMap<>();
     private final List<String> calledGroups = new ArrayList<>();
+
+    /** By the number of the run, in the time of the game. */
+    private final Map<Integer, Long> ends = new HashMap<>();
 
     private ScriptPlay play;
     private int announced;
@@ -152,6 +159,14 @@ public final class DungeonStage implements AutoCloseable {
         when(dungeon.getId()).thenReturn(number);
         when(dungeon.getTemplateId()).thenReturn(template);
         when(dungeon.getReenterType()).thenReturn(InstanceReenterType.NONE);
+        endIn(number, LENGTH_OF_A_RUN);
+        when(dungeon.getInstanceEndTime()).thenAnswer(_ -> ends.get(number));
+        doAnswer(call -> {
+                    endIn(number, Duration.ofMillis(call.<Integer>getArgument(0)));
+                    return null;
+                })
+                .when(dungeon)
+                .setDuration(anyInt());
         when(dungeon.getPlayerCount()).thenAnswer(_ -> (int) players.stream()
                 .filter(player -> player.getInstanceId() == number)
                 .count());
@@ -171,26 +186,52 @@ public final class DungeonStage implements AutoCloseable {
                         .orElse(null));
         doAnswer(call -> {
                     final int[] wanted = call.getArgument(1);
+                    final boolean aliveOnly = call.getArgument(2);
                     final List<Object> found = call.getArgument(3);
                     npcs(wanted)
-                            .filter(npc -> (npc.getInstanceId() == number) && !npc.isDead())
+                            .filter(npc -> (npc.getInstanceId() == number) && !(aliveOnly && npc.isDead()))
                             .forEach(found::add);
                     return null;
                 })
                 .when(dungeon)
                 .collectNpcs(any(), any(int[].class), anyBoolean(), any());
-        when(dungeon.spawnGroup(anyString())).thenAnswer(call -> {
-            final String group = call.getArgument(0);
-            calledGroups.add(group);
-            return Arrays.stream(groups.getOrDefault(group, new int[0]))
-                    .mapToObj(npcId -> (Npc) bring(npcId, number))
-                    .toList();
-        });
+        when(dungeon.spawnGroup(anyString()))
+                .thenAnswer(call -> call(call.getArgument(0))
+                        .mapToObj(npcId -> (Npc) bring(npcId, number))
+                        .toList());
+        doAnswer(call -> {
+                    final TimerScope turns = call.getArgument(1);
+                    final Consumer<Npc> each = call.getArgument(2);
+                    call(call.getArgument(0))
+                            .forEach(npcId -> turns.inTurn(each, () -> each.accept(bring(npcId, number))));
+                    return null;
+                })
+                .when(dungeon)
+                .spawnGroupInTurn(anyString(), any(), any());
         dungeons.put(number, dungeon);
+        idsOf("general").forEach(npcId -> bring(npcId, number));
         return dungeon;
     }
 
-    /** What the templates keep under this name. */
+    private IntStream call(String group) {
+        calledGroups.add(group);
+        return idsOf(group);
+    }
+
+    private IntStream idsOf(String group) {
+        return Arrays.stream(groups.getOrDefault(group, new int[0]));
+    }
+
+    /** It does not close by itself then, see {@link #close(Instance)}. */
+    public void endIn(Instance dungeon, Duration rest) {
+        WorldLoopExtension.runInPass(() -> endIn(dungeon.getId(), rest));
+    }
+
+    private void endIn(int run, Duration rest) {
+        ends.put(run, ClockBridge.gameMillis() + rest.toMillis());
+    }
+
+    /** What the templates keep under this name; {@code general} stands there from the beginning. */
     public void group(String name, int... npcIds) {
         groups.put(name, npcIds);
     }
@@ -289,6 +330,7 @@ public final class DungeonStage implements AutoCloseable {
         final int handle = FIRST_HANDLE + npcs.size();
         when(npc.getObjectId()).thenReturn(handle);
         when(npc.getInstanceId()).thenReturn(run);
+        when(npc.isSpawned()).thenReturn(true);
         npcs.add(npc);
         return npc;
     }

@@ -11,7 +11,9 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import java.util.List;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -34,6 +36,21 @@ class NeighboursTest {
                     .thenReturn(List.of(chief, recruit, soldier, dead, elsewhere, stranger));
 
             assertThat(new Neighbours().of(chief, 1_500, RECRUIT, SOLDIER)).containsExactly(recruit, soldier);
+        }
+    }
+
+    @Test
+    void nearest_shouldBeTheNearestInViewThatFits_orNobody() {
+        final Npc guard = npc(RECRUIT, 0);
+        final Monster near = mock(Monster.class);
+        final Predicate<Monster> alive = monster -> !monster.isDead();
+
+        try (MockedStatic<World> world = mockStatic(World.class)) {
+            assertThat(new Neighbours().nearest(guard, Monster.class, alive)).isNull();
+
+            world.when(() -> World.getNearestVisibleObject(guard, Monster.class, alive))
+                    .thenReturn(near);
+            assertThat(new Neighbours().nearest(guard, Monster.class, alive)).isSameAs(near);
         }
     }
 

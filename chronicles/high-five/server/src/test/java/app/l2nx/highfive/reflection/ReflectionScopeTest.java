@@ -16,6 +16,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
@@ -225,6 +226,29 @@ class ReflectionScopeTest {
 
         final Duration age = WorldLoopExtension.callInPass(() -> scope.age(inside));
         assertThat(age).isEqualTo(Duration.ofMinutes(20));
+    }
+
+    @Test
+    void timeLeft_shouldCountDownToTheEndOfTheRun_alsoToOneThatWasChanged() {
+        final long now = WorldLoopExtension.callInPass(ClockBridge::gameMillis);
+        when(reflection.getInstanceEndTime()).thenReturn(now + 300_000);
+
+        WorldLoopExtension.passAfter(Duration.ofMinutes(2));
+        assertThat(WorldLoopExtension.callInPass(() -> scope.timeLeft(inside))).isEqualTo(Duration.ofMinutes(3));
+
+        when(reflection.getInstanceEndTime()).thenReturn(now + 1_500_000);
+        assertThat(WorldLoopExtension.callInPass(() -> scope.timeLeft(inside))).isEqualTo(Duration.ofMinutes(23));
+    }
+
+    @Test
+    void eject_shouldPutThePlayerOut_asTheEndOfTheReflectionDoes_andKeepThemAMember() {
+        final Player player = mock(Player.class);
+        when(player.getInstanceId()).thenReturn(REFLECTION);
+
+        scope.eject(player);
+
+        verify(reflection).eject(player);
+        verify(world, never()).removeAllowed(any());
     }
 
     @Test
