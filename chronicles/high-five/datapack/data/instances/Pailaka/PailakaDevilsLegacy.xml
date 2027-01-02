@@ -29,8 +29,7 @@
 			<!-- Gerbera -->
 			<npc id="18632" x="83608" y="-217800" z="-2704" heading="0" />
 			<!-- Lematan -->
-			<!-- Spawned by Script -->
-			<!-- <npc id="18633" x="88108" y="-209252" z="-3744" heading="64255" /> -->
+			<npc id="18633" x="88108" y="-209252" z="-3744" heading="6425" />
 			<!-- Powder Keg -->
 			<npc id="18622" x="79488" y="-210271" z="-3752" heading="0" respawn="60" />
 			<npc id="18622" x="79488" y="-209488" z="-3752" heading="12288" respawn="60" />
@@ -40,6 +39,8 @@
 			<npc id="18622" x="78208" y="-205488" z="-3584" heading="12288" respawn="60" />
 			<npc id="18622" x="77872" y="-205648" z="-3584" heading="0" respawn="60" />
 			<npc id="18622" x="79440" y="-205408" z="-3584" heading="0" respawn="60" />
+		</group>
+		<group name="isle">
 			<!-- Treasure Box -->
 			<npc id="32495" x="74406" y="-217313" z="-3752" heading="0" onKillDelay="100" />
 			<npc id="32495" x="76300" y="-216424" z="-3680" heading="0" onKillDelay="100" />
@@ -209,6 +210,21 @@
 			<npc id="18627" x="86259" y="-217036" z="-2464" heading="0" />
 			<npc id="18627" x="86115" y="-216700" z="-2464" heading="0" />
 			<npc id="18627" x="86259" y="-216616" z="-2464" heading="56967" />
+		</group>
+		<group name="followers">
+			<!-- Lematan's Follower -->
+			<npc id="18634" x="85067" y="-208943" z="-3336" heading="20106" />
+			<npc id="18634" x="84904" y="-208944" z="-3336" heading="10904" />
+			<npc id="18634" x="85062" y="-208538" z="-3336" heading="44884" />
+			<npc id="18634" x="84897" y="-208542" z="-3336" heading="52973" />
+			<npc id="18634" x="84808" y="-208633" z="-3339" heading="65039" />
+			<npc id="18634" x="84808" y="-208856" z="-3339" heading="0" />
+			<npc id="18634" x="85144" y="-208855" z="-3341" heading="33380" />
+			<npc id="18634" x="85139" y="-208630" z="-3339" heading="31777" />
+		</group>
+		<group name="adventurer">
+			<!-- Dwarf Adventurer -->
+			<npc id="32511" x="84983" y="-208736" z="-3336" heading="49915" />
 		</group>
 	</spawnlist>
 </instance>

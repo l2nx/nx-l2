@@ -19,363 +19,349 @@
  */
 package app.l2nx.highfive.scripts.instances.PailakaDevilsLegacy;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.script.ZoneVisit;
 import app.l2nx.highfive.scripts.quests.Q00129_PailakaDevilsLegacy.Q00129_PailakaDevilsLegacy;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import java.util.ArrayList;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.List;
+import lombok.Builder;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
- * Pailaka Devil's Legacy Instance zone.
+ * The Devil's Isle: one player fights through its pirates to Lematan. At half of his health he flees to his ship, where his followers
+ * strengthen him, and the player has to end the fight there.
+ *
  * @author St3eT
  */
-public class PailakaDevilsLegacy extends InstanceScript {
-    // NPCs
-    private static final int LEMATAN = 18633; // Lematan
-    private static final int SURVIVOR = 32498; // Devil's Isle Survivor
-    private static final int FOLLOWERS = 18634; // Lematan's Follower
-    private static final int POWDER_KEG = 18622; // Powder Keg
-    private static final int TREASURE_BOX = 32495; // Treasure Chest
-    private static final int ADVENTURER2 = 32511; // Dwarf Adventurer
-
-    // Items
-    private static final int ANTIDOTE_POTION = 13048; // Pailaka Antidote
-    private static final int DIVINE_POTION = 13049; // Divine Soul
-    private static final int PAILAKA_KEY = 13150; // Pailaka All-Purpose Key
-    private static final int SHIELD = 13032; // Pailaka Instant Shield
-    private static final int DEFENCE_POTION = 13059; // Long-Range Defense Increasing Potion
-    private static final int HEALING_POTION = 13033; // Quick Healing Potion
-
-    // Skills
-    private static final SkillHolder ENERGY = new SkillHolder(5712, 1); // Energy Ditch
-    private static final SkillHolder BOOM = new SkillHolder(5714, 1); // Boom Up
-    private static final SkillHolder AV_TELEPORT = new SkillHolder(4671, 1); // AV - Teleport
-    private static final SkillHolder WATER_CANNON = new SkillHolder(5708, 1); // Water Cannon
-    private static final SkillHolder WHIRLPOOL = new SkillHolder(5709, 1); // Whirlpool
-    private static final SkillHolder TRIPLE_SWORD = new SkillHolder(5710, 1); // Triple Sword
-    private static final SkillHolder POWER_OF_RAGE = new SkillHolder(5711, 1); // Power of Rage
-    private static final SkillHolder SUMMON_PRESENTATION = new SkillHolder(5756, 1); // Presentation - Summon Follower
-    // Locations
-    private static final Location TELEPORT = new Location(76427, -219045, -3780);
-    private static final Location LEMATAN_SPAWN = new Location(88108, -209252, -3744, 6425);
-    private static final Location LEMATAN_PORT_POINT = new Location(86116, -209117, -3774);
-    private static final Location LEMATAN_PORT = new Location(85000, -208699, -3336);
-    private static final Location ADVENTURER_LOC = new Location(84983, -208736, -3336, 49915);
-    private static final Location[] FOLLOWERS_LOC = {
-        new Location(85067, -208943, -3336, 20106),
-        new Location(84904, -208944, -3336, 10904),
-        new Location(85062, -208538, -3336, 44884),
-        new Location(84897, -208542, -3336, 52973),
-        new Location(84808, -208633, -3339, 65039),
-        new Location(84808, -208856, -3339, 0),
-        new Location(85144, -208855, -3341, 33380),
-        new Location(85139, -208630, -3339, 31777),
-    };
-
-    // Misc
+public final class PailakaDevilsLegacy implements Script {
     private static final int TEMPLATE_ID = 44;
-    private static final int ZONE = 20109;
-    private static final int ZONE_EXIT = 200000;
-    private static final int TIGRESS_LEVEL1 = 14916;
-    private static final int TIGRESS_LEVEL2 = 14917;
+    private static final int SURVIVOR = 32498;
+    private static final int LEMATAN = 18633;
+    private static final int FOLLOWER = 18634;
+    private static final int POWDER_KEG = 18622;
+    private static final int TREASURE_CHEST = 32495;
+    private static final int[] TIGRESSES = {14916, 14917};
+    private static final int WATER = 20109;
+    private static final int ISLE = 200000;
 
-    private PailakaDevilsLegacy() {
-        addTalkId(SURVIVOR);
-        addAttackId(POWDER_KEG, TREASURE_BOX, LEMATAN);
-        addKillId(LEMATAN);
-        addSpawnId(FOLLOWERS);
-        addEnterZoneId(ZONE);
-        addExitZoneId(ZONE_EXIT);
-        addMoveFinishedId(LEMATAN);
+    private static final Location ENTRANCE = new Location(76427, -219045, -3780);
+    private static final Location SHORE = new Location(86116, -209117, -3774);
+    private static final Location SHIP = new Location(85000, -208699, -3336);
+
+    /** Of the quest that leads here. */
+    private static final int ENTER_PAILAKA = 1;
+
+    private static final int FIND_A_GUIDE = 2;
+
+    private static final SkillHolder WATER_CANNON = new SkillHolder(5708, 1);
+    private static final SkillHolder WHIRLPOOL = new SkillHolder(5709, 1);
+    private static final SkillHolder TRIPLE_SWORD = new SkillHolder(5710, 1);
+    private static final SkillHolder POWER_OF_RAGE = new SkillHolder(5711, 1);
+    private static final SkillHolder ENERGY_DITCH = new SkillHolder(5712, 1);
+    private static final SkillHolder BOOM_UP = new SkillHolder(5714, 1);
+    private static final SkillHolder CALL_OF_THE_FOLLOWERS = new SkillHolder(5756, 1);
+    private static final int LOOK_OF_A_TELEPORT = 4671;
+
+    private static final int CHANCE_OF_THE_WATER_CANNON = 30;
+    private static final int CHANCE_OF_RAGE = 10;
+    private static final int CHANCE_OF_A_BLOW_ON_THE_SHIP = 50;
+    private static final int LENGTH_OF_THE_SHIP = 800;
+
+    private static final Duration UNTIL_THE_FIRST_WATER_CANNON = Duration.ofSeconds(1);
+    private static final Duration BETWEEN_TWO_WATER_CANNONS = Duration.ofSeconds(5);
+    private static final Duration UNTIL_HE_IS_SENT_AGAIN = Duration.ofSeconds(5);
+    private static final Duration LENGTH_OF_THE_TELEPORT = Duration.ofSeconds(2);
+    private static final Duration UNTIL_THE_FIRST_ROUND = Duration.ofMillis(10);
+    private static final Duration UNTIL_THE_FIRST_HELP = Duration.ofSeconds(4);
+    private static final Duration A_ROUND = Duration.ofSeconds(15);
+
+    private static final int AROUND_A_KEG = 600;
+    private static final int LEAST_HARM_OF_A_KEG = 500;
+    private static final int MORE_HARM_OF_A_KEG = 200;
+    private static final Duration UNTIL_A_KEG_IS_GONE = Duration.ofSeconds(2);
+    private static final Duration UNTIL_A_CHEST_IS_GONE = Duration.ofSeconds(3);
+    private static final Duration IN_THE_WATER = Duration.ofSeconds(1);
+
+    /** Each row is as likely as the others. */
+    private static final List<Treasure> TREASURES = List.of(
+            Treasure.builder().itemId(13048).most(10).build(),
+            Treasure.builder().itemId(13048).most(10).build(),
+            Treasure.builder().itemId(13049).most(5).build(),
+            Treasure.builder().itemId(13150).most(2).build(),
+            Treasure.builder().itemId(13059).most(7).build(),
+            Treasure.builder().itemId(13032).most(10).build(),
+            Treasure.builder().itemId(13033).most(10).build());
+
+    private final Quests quests;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Death death;
+    private final Drops drops;
+    private final Neighbours neighbours;
+    private final ReflectionScope<Object> isle;
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
+    private final ScriptState<Vessel> vessels = ScriptState.of(Vessel.class, Vessel::new);
+    private final ScriptState<Swimmer> swimmers = ScriptState.of(Swimmer.class, Swimmer::new);
+
+    @Builder(toBuilder = true)
+    private record Treasure(int itemId, int most) {}
+
+    private enum Stage {
+        ON_THE_GROUND,
+        ON_HIS_WAY,
+        ON_THE_SHIP
+    }
+
+    private static final class Fight {
+        private Stage stage = Stage.ON_THE_GROUND;
+        /** What he does at this stage. */
+        private TimerScope deeds;
+    }
+
+    /** A keg or a chest. */
+    private static final class Vessel {
+        private boolean broken;
+    }
+
+    private static final class Swimmer {
+        private TimerScope wayBack;
+    }
+
+    PailakaDevilsLegacy(
+            Reflections reflections,
+            Quests quests,
+            Timers timers,
+            Spawns spawns,
+            Movements movements,
+            NpcAi ai,
+            Casting casting,
+            Death death,
+            Drops drops,
+            Neighbours neighbours) {
+        isle = reflections.of(TEMPLATE_ID, Object.class, Object::new);
+        this.quests = quests;
+        this.timers = timers;
+        this.spawns = spawns;
+        this.movements = movements;
+        this.ai = ai;
+        this.casting = casting;
+        this.death = death;
+        this.drops = drops;
+        this.neighbours = neighbours;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        String htmltext = null;
-        if (event.equals("enter")) {
-            final QuestState qs = player.getQuestState(Q00129_PailakaDevilsLegacy.class.getSimpleName());
-            enterInstance(player, TEMPLATE_ID);
-            if (qs.isCond(1)) {
-                qs.setCond(2, true);
-                htmltext = "32498-01.htm";
-            } else {
-                htmltext = "32498-02.htm";
+    public void register(ScriptRegistration on) {
+        on.npc(SURVIVOR).link("enter", this::enter);
+        isle.npc(on, LEMATAN)
+                .attack(blow -> answer(blow.npc()))
+                .moveFinished(this::boardTheShip)
+                .died(lematan -> deedsOf(lematan).cancelAll())
+                .kill(kill -> end(kill.npc()));
+        isle.npc(on, POWDER_KEG).attack(this::explode);
+        isle.npc(on, TREASURE_CHEST).attack(this::open);
+        on.zone(WATER).enter(this::awaitTheWayBack);
+        on.zone(ISLE).exit(this::dismissTheTigress);
+    }
+
+    private void enter(Click click) {
+        final Player player = click.player();
+        if (isle.enterTogether(player, List.of(player), ENTRANCE, _ -> true) == EntryOutcome.NEW) {
+            isle.spawnGroupInTurn(player.getInstanceId(), "isle", _ -> {});
+        }
+
+        final QuestProgress quest = quests.of(player, Q00129_PailakaDevilsLegacy.class);
+        if (quest.isAtStep(ENTER_PAILAKA)) {
+            quest.advanceTo(FIND_A_GUIDE);
+            click.open("32498-01.htm");
+        } else {
+            click.open("32498-02.htm");
+        }
+    }
+
+    private TimerScope deedsOf(Npc lematan) {
+        final Fight fight = fights.of(lematan);
+        if (fight.deeds == null) {
+            fight.deeds = timers.with(lematan);
+        }
+        return fight.deeds;
+    }
+
+    private void answer(Npc lematan) {
+        final Fight fight = fights.of(lematan);
+        if (lematan.isDead() || (fight.stage != Stage.ON_THE_GROUND)) {
+            return;
+        }
+
+        final TimerScope deeds = deedsOf(lematan);
+        if (!deeds.isRunning()) {
+            deeds.every(UNTIL_THE_FIRST_WATER_CANNON, BETWEEN_TWO_WATER_CANNONS, () -> castTheWaterCannon(lematan));
+        }
+        if (lematan.getCurrentHp() < (lematan.getMaxHp() * 0.5)) {
+            fight.stage = Stage.ON_HIS_WAY;
+            deeds.cancelAll();
+            ai.pause(lematan);
+            movements.runTo(lematan, SHORE);
+            deeds.every(UNTIL_HE_IS_SENT_AGAIN, () -> movements.runTo(lematan, SHORE));
+        }
+    }
+
+    private void castTheWaterCannon(Npc lematan) {
+        final Creature enemy = ai.enemyOf(lematan);
+        if ((enemy != null) && isDrawn(CHANCE_OF_THE_WATER_CANNON)) {
+            casting.cast(lematan, enemy, WATER_CANNON);
+        }
+    }
+
+    private static boolean isDrawn(int percent) {
+        return ClockBridge.random().nextInt(100) < percent;
+    }
+
+    private void boardTheShip(Npc lematan) {
+        final Fight fight = fights.of(lematan);
+        if (fight.stage != Stage.ON_HIS_WAY) {
+            return;
+        }
+
+        fight.stage = Stage.ON_THE_SHIP;
+        fight.deeds.cancelAll();
+        Replication.emit(lematan, SkillAnimationPlayed.of(lematan, LOOK_OF_A_TELEPORT, 1, (int)
+                LENGTH_OF_THE_TELEPORT.toMillis()));
+        fight.deeds.after(LENGTH_OF_THE_TELEPORT, () -> beginOnTheShip(lematan, fight.deeds));
+    }
+
+    private void beginOnTheShip(Npc lematan, TimerScope deeds) {
+        ai.forgetHate(lematan);
+        ai.resume(lematan);
+        movements.teleport(lematan, SHIP);
+        spawns.moveSpawnPoint(lematan, SHIP);
+        casting.cast(lematan, lematan, CALL_OF_THE_FOLLOWERS);
+        isle.spawnGroup(lematan, "followers").forEach(follower -> {
+            ai.pause(follower);
+            movements.immobilize(follower);
+        });
+        deeds.every(UNTIL_THE_FIRST_HELP, A_ROUND, () -> strengthen(lematan));
+        deeds.every(UNTIL_THE_FIRST_ROUND, A_ROUND, () -> fightOnTheShip(lematan));
+    }
+
+    private void strengthen(Npc lematan) {
+        isle.findAll(lematan, FOLLOWER).stream()
+                .filter(follower -> !follower.isDead())
+                .forEach(follower -> casting.cast(follower, lematan, ENERGY_DITCH));
+    }
+
+    private void fightOnTheShip(Npc lematan) {
+        final Creature enemy = ai.enemyOf(lematan);
+        if ((enemy != null) && (lematan.calculateDistance3D(enemy) > LENGTH_OF_THE_SHIP)) {
+            movements.teleport(lematan, SHIP);
+        }
+        if (isDrawn(CHANCE_OF_RAGE)) {
+            casting.cast(lematan, lematan, POWER_OF_RAGE);
+        }
+        if ((enemy != null) && isDrawn(CHANCE_OF_A_BLOW_ON_THE_SHIP)) {
+            casting.cast(lematan, enemy, ClockBridge.random().nextInt(2) == 0 ? WHIRLPOOL : TRIPLE_SWORD);
+        }
+    }
+
+    private void end(Npc lematan) {
+        isle.findAll(lematan, FOLLOWER).forEach(spawns::despawn);
+        isle.spawnGroup(lematan, "adventurer");
+    }
+
+    private void explode(Attack blow) {
+        final Npc keg = blow.npc();
+        if ((blow.damage() <= 0) || vessels.of(keg).broken) {
+            return;
+        }
+
+        vessels.of(keg).broken = true;
+        neighbours.forEach(keg, AROUND_A_KEG, Monster.class, monster -> burn(monster, keg));
+        casting.cast(keg, BOOM_UP);
+        timers.with(keg).after(UNTIL_A_KEG_IS_GONE, () -> spawns.despawn(keg));
+    }
+
+    private void burn(Monster monster, Npc keg) {
+        if (!monster.isDead()) {
+            ai.attack(monster, keg);
+            death.wound(monster, LEAST_HARM_OF_A_KEG + ClockBridge.random().nextInt(MORE_HARM_OF_A_KEG + 1), keg);
+        }
+    }
+
+    private void open(Attack blow) {
+        final Npc chest = blow.npc();
+        if (vessels.of(chest).broken) {
+            return;
+        }
+
+        vessels.of(chest).broken = true;
+        final Treasure treasure = TREASURES.get(ClockBridge.random().nextInt(TREASURES.size()));
+        drops.drop(
+                chest,
+                blow.player(),
+                treasure.itemId(),
+                1 + ClockBridge.random().nextInt(treasure.most()));
+        timers.with(chest).after(UNTIL_A_CHEST_IS_GONE, () -> spawns.despawn(chest));
+    }
+
+    private void awaitTheWayBack(ZoneVisit visit) {
+        if (!(visit.creature() instanceof Player player)
+                || player.isDead()
+                || player.isTeleporting()
+                || !isle.isInside(player)) {
+            return;
+        }
+        final Swimmer swimmer = swimmers.of(player);
+        if ((swimmer.wayBack == null) || !swimmer.wayBack.isRunning()) {
+            swimmer.wayBack = timers.with(player);
+            swimmer.wayBack.after(IN_THE_WATER, () -> bringBack(player));
+        }
+    }
+
+    /** Who has left the run within the second stays where they are. */
+    private void bringBack(Player player) {
+        if (isle.isInside(player)) {
+            movements.teleport(player, ENTRANCE);
+        }
+    }
+
+    /** It belongs to the sword, which is of use only here. */
+    private void dismissTheTigress(ZoneVisit visit) {
+        if (visit.creature() instanceof Player player) {
+            final Summon summon = player.getSummon();
+            if ((summon != null) && ArrayUtils.contains(TIGRESSES, summon.getId())) {
+                spawns.dismiss(summon);
             }
-        } else if (world != null) {
-            switch (event) {
-                case "FOLLOWER_CAST": {
-                    final Npc lematanNpc = world.getParameters().getObject("lematanNpc", Npc.class);
-                    if ((lematanNpc != null) && !lematanNpc.isDead()) {
-                        for (Npc follower :
-                                world.getParameters().getList("followerslist", Npc.class, new ArrayList<>())) {
-                            follower.setTarget(lematanNpc);
-                            follower.doCast(ENERGY.getSkill());
-                        }
-
-                        startQuestTimer("FOLLOWER_CAST", 15000, lematanNpc, null);
-                    }
-                    break;
-                }
-                case "LEMATAN_GROUND_SKILLS": {
-                    if (npc.isDead() || !npc.isScriptValue(0)) {
-                        break;
-                    }
-
-                    // Water Cannon lands on three attacks in ten, the core AI swings on the rest.
-                    final Creature groundTarget = npc.asAttackable().getMostHated();
-                    if ((groundTarget != null) && (getRandom(100) < 30)) {
-                        npc.setTarget(groundTarget);
-                        npc.doCast(WATER_CANNON.getSkill());
-                    }
-
-                    startQuestTimer("LEMATAN_GROUND_SKILLS", 5000, npc, null);
-                    break;
-                }
-                case "LEMATAN_SHIP_SKILLS": {
-                    if (npc.isDead()) {
-                        break;
-                    }
-
-                    // He fights only on the deck, so a target that has drawn away drags him back aboard.
-                    final Creature shipTarget = npc.asAttackable().getMostHated();
-                    if ((shipTarget != null) && (npc.calculateDistance3D(shipTarget) > 800)) {
-                        npc.teleToLocation(LEMATAN_PORT, world.getInstanceId(), 0);
-                    }
-
-                    // Power of Rage buffs Lematan himself and is rolled before the attack skills.
-                    if (getRandom(100) < 10) {
-                        npc.setTarget(npc);
-                        npc.doCast(POWER_OF_RAGE.getSkill());
-                    }
-
-                    // Half the ticks cast, and that cast is an even split between the two ship skills.
-                    if ((shipTarget != null) && (getRandom(100) < 50)) {
-                        final SkillHolder skill = getRandom(2) == 0 ? WHIRLPOOL : TRIPLE_SWORD;
-                        npc.setTarget(shipTarget);
-                        npc.doCast(skill.getSkill());
-                    }
-
-                    startQuestTimer("LEMATAN_SHIP_SKILLS", 15000, npc, null);
-                    break;
-                }
-                case "LEMATAN_MOVE_RETRY": {
-                    if (!npc.isDead() && npc.isScriptValue(1)) {
-                        npc.setRunning();
-                        npc.getAI().setIntentionMoveTo(LEMATAN_PORT_POINT);
-                        startQuestTimer("LEMATAN_MOVE_RETRY", 5000, npc, null);
-                    }
-                    break;
-                }
-                case "LEMATAN_TELEPORT": {
-                    if (npc.isDead()) {
-                        break;
-                    }
-
-                    npc.asAttackable().stopHatingEverybody();
-                    npc.disableCoreAI(false);
-                    npc.teleToLocation(LEMATAN_PORT, world.getInstanceId(), 0);
-                    npc.getVariables().set("ON_SHIP", 1);
-                    npc.getSpawn().setLocation(LEMATAN_PORT);
-                    npc.setTarget(npc);
-                    npc.doCast(SUMMON_PRESENTATION.getSkill());
-                    final List<Npc> followerslist =
-                            world.getParameters().getList("followerslist", Npc.class, new ArrayList<>());
-                    for (Location loc : FOLLOWERS_LOC) {
-                        final Npc follower = addSpawn(FOLLOWERS, loc, false, 0, false, world.getInstanceId());
-                        follower.disableCoreAI(true);
-                        follower.setImmobilized(true);
-                        followerslist.add(follower);
-                    }
-
-                    world.setParameter("followerslist", followerslist);
-                    startQuestTimer(
-                            "FOLLOWER_CAST", 4000, world.getParameters().getObject("lematanNpc", Npc.class), null);
-                    startQuestTimer("LEMATAN_SHIP_SKILLS", 10, npc, null);
-                    break;
-                }
-                case "TELEPORT": {
-                    bringBackToTheEntrance(player, world);
-                    break;
-                }
-                case "DELETE": {
-                    npc.deleteMe();
-                    break;
-                }
-            }
         }
-
-        return htmltext;
-    }
-
-    /** Who has left the run within the second stays where it is. */
-    private void bringBackToTheEntrance(Player player, InstanceWorld world) {
-        if (player.getInstanceId() == world.getInstanceId()) {
-            teleportPlayer(player, TELEPORT, world.getInstanceId());
-        }
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            switch (npc.getId()) {
-                case POWDER_KEG: {
-                    if ((damage > 0) && npc.isScriptValue(0)) {
-                        World.forEachVisibleObjectInRange(npc, Monster.class, 600, monster -> {
-                            monster.addDamageHate(npc, 0, 999);
-                            monster.getAI().setIntentionAttack(npc);
-                            monster.reduceCurrentHp(500 + getRandom(0, 200), npc, BOOM.getSkill());
-                        });
-                        npc.doCast(BOOM.getSkill());
-                        npc.setScriptValue(1);
-                        startQuestTimer("DELETE", 2000, npc, null);
-                    }
-                    break;
-                }
-                case LEMATAN: {
-                    if (npc.isScriptValue(0) && (getQuestTimer("LEMATAN_GROUND_SKILLS", npc, null) == null)) {
-                        startQuestTimer("LEMATAN_GROUND_SKILLS", 1000, npc, null);
-                    }
-
-                    if (npc.isScriptValue(0) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.5))) {
-                        npc.disableCoreAI(true);
-                        npc.setScriptValue(1);
-                        npc.setRunning();
-                        npc.getAI().setIntentionMoveTo(LEMATAN_PORT_POINT);
-                        startQuestTimer("LEMATAN_MOVE_RETRY", 5000, npc, null);
-                    }
-                    break;
-                }
-                case TREASURE_BOX: {
-                    if (npc.isScriptValue(0)) {
-                        switch (getRandom(7)) {
-                            case 0:
-                            case 1: {
-                                npc.dropItem(attacker, ANTIDOTE_POTION, getRandom(1, 10));
-                                break;
-                            }
-                            case 2: {
-                                npc.dropItem(attacker, DIVINE_POTION, getRandom(1, 5));
-                                break;
-                            }
-                            case 3: {
-                                npc.dropItem(attacker, PAILAKA_KEY, getRandom(1, 2));
-                                break;
-                            }
-                            case 4: {
-                                npc.dropItem(attacker, DEFENCE_POTION, getRandom(1, 7));
-                                break;
-                            }
-                            case 5: {
-                                npc.dropItem(attacker, SHIELD, getRandom(1, 10));
-                                break;
-                            }
-                            case 6: {
-                                npc.dropItem(attacker, HEALING_POTION, getRandom(1, 10));
-                                break;
-                            }
-                        }
-
-                        npc.setScriptValue(1);
-                        startQuestTimer("DELETE", 3000, npc, attacker);
-                    }
-                    break;
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            for (Npc follower : world.getParameters().getList("followerslist", Npc.class, new ArrayList<>())) {
-                follower.deleteMe();
-            }
-
-            world.getParameters().remove("followerslist");
-            addSpawn(ADVENTURER2, ADVENTURER_LOC, false, 0, false, npc.getInstanceId());
-        }
-    }
-
-    @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if ((creature.isPlayer())
-                && !creature.isDead()
-                && !creature.isTeleporting()
-                && creature.asPlayer().isOnline()) {
-            final InstanceWorld world = InstanceManager.getInstance().getWorld(creature);
-            if ((world != null) && (world.getTemplateId() == TEMPLATE_ID)) {
-                startQuestTimer(
-                        "TELEPORT",
-                        1000,
-                        world.getParameters().getObject("lematanNpc", Npc.class),
-                        creature.asPlayer());
-            }
-        }
-    }
-
-    @Override
-    public void onExitZone(Creature creature, ZoneType zone) {
-        if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
-            if (player.hasSummon()) {
-                final Summon summon = player.getSummon();
-                final int templateId = summon.getTemplate().getId();
-                if ((templateId == TIGRESS_LEVEL1) || (templateId == TIGRESS_LEVEL2)) {
-                    if (!summon.isDead()) {
-                        summon.getAI().stopFollow();
-                        summon.abortAttack();
-                        summon.abortCast();
-                        if (summon.hasAI()) {
-                            summon.getAI().stopAITask();
-                        }
-
-                        summon.setTarget(null);
-                    }
-
-                    summon.decayMe();
-                    creature.asPlayer().setPet(null);
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onMoveFinished(Npc npc) {
-        if (npc.isScriptValue(1)) {
-            npc.setScriptValue(2);
-            Replication.emit(
-                    npc, SkillAnimationPlayed.of(npc, AV_TELEPORT.getSkillId(), AV_TELEPORT.getSkillLevel(), 2000));
-            startQuestTimer("LEMATAN_TELEPORT", 2000, npc, null);
-        }
-    }
-
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
-            world.setParameter("lematanNpc", addSpawn(LEMATAN, LEMATAN_SPAWN, false, 0, false, world.getInstanceId()));
-        }
-
-        teleportPlayer(player, TELEPORT, world.getInstanceId());
-    }
-
-    public static void main(String[] args) {
-        new PailakaDevilsLegacy();
     }
 }
