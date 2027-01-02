@@ -13,6 +13,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -29,14 +30,17 @@ import app.l2nx.highfive.combat.RestartPoint;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PcCafePoints;
@@ -67,6 +71,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -349,6 +354,41 @@ class KrateiArenaTest {
                 WorldLoopExtension.passAfter(Duration.ofMillis(1));
                 assertThat(isActive(arena)).isFalse();
             }
+        }
+
+        @Test
+        void startEvent_shouldBringWatchersThatOnlyStandThere_andTheOtherKindAtEachChange() {
+            final KrateiArena arena = arenaWith();
+            final NpcData npcs = mock(NpcData.class);
+            when(npcs.getTemplate(anyInt())).thenReturn(mock(NpcTemplate.class));
+            final List<Object> kinds = new ArrayList<>();
+            final List<Npc> watchers = new ArrayList<>();
+            try (MockedStatic<NpcData> npcData = mockStatic(NpcData.class);
+                    MockedConstruction<Spawn> spawns = mockConstruction(Spawn.class, (spawn, made) -> {
+                        final Npc watcher = mock(Npc.class);
+                        kinds.add(made.arguments().getFirst());
+                        watchers.add(watcher);
+                        when(spawn.doSpawn(false)).thenReturn(watcher);
+                    })) {
+                npcData.when(NpcData::getInstance).thenReturn(npcs);
+                WorldLoopExtension.runInPass(() -> {
+                    arena.addWatcherLoc(new Location(7, 8, 9, 500));
+                    arena.startEvent();
+                });
+                passSeconds(40);
+                WorldLoopExtension.runInPass(arena::endEvent);
+
+                assertThat(kinds).containsExactly(18_601, 18_602, 18_601);
+                assertThat(spawns.constructed()).allSatisfy(spawn -> {
+                    verify(spawn).setXYZ(7, 8, 9);
+                    verify(spawn).setHeading(500);
+                });
+            }
+            assertThat(watchers).allSatisfy(watcher -> {
+                verify(watcher).disableCoreAI(true);
+                verify(watcher).setImmobilized(true);
+                verify(watcher).deleteMe();
+            });
         }
 
         private static boolean isActive(KrateiArena arena) {

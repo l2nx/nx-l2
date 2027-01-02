@@ -43,7 +43,6 @@ import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -59,6 +58,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shop.Points;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -76,6 +76,8 @@ import java.util.function.Consumer;
  */
 @SingleWriter
 public class KrateiArena {
+    private static final Spawns SPAWNS = new Spawns();
+
     private static final Comparator<KrateiCubePlayer> BY_POINTS_DESCENDING =
             Comparator.comparingInt(KrateiCubePlayer::getPoints).reversed();
 
@@ -319,7 +321,7 @@ public class KrateiArena {
         if (!getWatcherLoc().isEmpty()) {
             for (Location loc : getWatcherLoc()) {
                 if (loc != null) {
-                    final Npc npc = Quest.addSpawn(18601, loc, false, 0);
+                    final Npc npc = SPAWNS.spawn(18601, loc);
                     npc.disableCoreAI(true);
                     npc.setImmobilized(true);
                     watchers.add(npc);
@@ -418,7 +420,7 @@ public class KrateiArena {
         if (!getWatcherLoc().isEmpty()) {
             for (Location loc : getWatcherLoc()) {
                 if (loc != null) {
-                    final Npc npc = Quest.addSpawn(watcherRotation ? 18602 : 18601, loc, false, 0);
+                    final Npc npc = SPAWNS.spawn(watcherRotation ? 18602 : 18601, loc);
                     npc.disableCoreAI(true);
                     npc.setImmobilized(true);
                     watchers.add(npc);

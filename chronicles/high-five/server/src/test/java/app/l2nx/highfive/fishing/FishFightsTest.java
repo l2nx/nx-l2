@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,9 +20,14 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.FishingMonstersData;
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.fishing.FishFights.FishFight;
 import app.l2nx.highfive.fishing.view.FishFought;
 import app.l2nx.highfive.fishing.view.FishFought.Action;
@@ -48,6 +54,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 @ExtendWith(ClockBridgeExtension.class)
@@ -58,6 +65,7 @@ import org.mockito.MockedStatic;
 class FishFightsTest {
     private static final int HEALTH = 100;
     private static final int FISH = 6411;
+    private static final int MONSTER = 18_319;
 
     private final HeldItems items = new HeldItems();
     private final Player player = WorldTestObjects.player(1);
@@ -178,6 +186,39 @@ class FishFightsTest {
             assertThat(shown())
                     .contains(new LineReeledIn(player.getObjectId(), true))
                     .doesNotContain(MessageShown.of(MessageKey.FISHING_BAIT_LOST));
+        }
+
+        @Test
+        void act_shouldBringAMonsterThatTurnsToThePlayer_inPlaceOfTheFish() {
+            final FishingMonster monster = mock(FishingMonster.class);
+            when(monster.getFishingMonsterId()).thenReturn(MONSTER);
+            when(monster.getProbability()).thenReturn(100);
+            final FishingMonstersData monsters = mock(FishingMonstersData.class);
+            when(monsters.getFishingMonster(anyInt())).thenReturn(monster);
+            final NpcData npcs = mock(NpcData.class);
+            when(npcs.getTemplate(MONSTER)).thenReturn(mock(NpcTemplate.class));
+            final Npc fromTheSea = mock(Npc.class);
+            when(player.getLocation()).thenReturn(new Location(10, 20, -30, 500));
+            try (MockedStatic<FishingMonstersData> data = mockStatic(FishingMonstersData.class);
+                    MockedStatic<NpcData> npcData = mockStatic(NpcData.class);
+                    MockedConstruction<Spawn> spawns = mockConstruction(Spawn.class, (spawn, made) -> {
+                        assertThat(made.arguments()).isEqualTo(List.of(MONSTER));
+                        when(spawn.doSpawn(false)).thenReturn(fromTheSea);
+                    })) {
+                data.when(FishingMonstersData::getInstance).thenReturn(monsters);
+                npcData.when(NpcData::getInstance).thenReturn(npcs);
+
+                WorldLoopExtension.runInPass(() -> FishFights.pump(player, 500, 0));
+
+                final Spawn spawn = spawns.constructed().getFirst();
+                verify(spawn).setXYZ(10, 20, -30);
+                verify(spawn).setHeading(500);
+            }
+
+            verify(fromTheSea).setTarget(player);
+            assertThat(WorldLoopExtension.callInPass(() -> player.getInventory().getInventoryItemCount(FISH, -1)))
+                    .isZero();
+            assertThat(shown()).contains(MessageShown.of(MessageKey.FISHED_UP_A_MONSTER));
         }
     }
 

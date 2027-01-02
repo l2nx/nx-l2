@@ -38,13 +38,13 @@ import app.l2nx.highfive.fishing.view.FishHooked.Difficulty;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.fishing.FishingMonster;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
@@ -57,6 +57,8 @@ public final class FishFights {
 
     private static final int BEGINNER_GRADE = 0;
     private static final int UPPER_GRADE = 2;
+
+    private static final Spawns SPAWNS = new Spawns();
 
     private FishFights() {}
 
@@ -184,7 +186,7 @@ public final class FishFights {
         final FishingMonster monster = FishingMonstersData.getInstance().getFishingMonster(player.getLevel());
         if ((monster != null) && (ClockBridge.random().nextInt(100) <= monster.getProbability())) {
             Angling.tell(player, MessageKey.FISHED_UP_A_MONSTER);
-            final Npc spawned = Quest.addSpawn(monster.getFishingMonsterId(), player);
+            final Npc spawned = SPAWNS.spawn(monster.getFishingMonsterId(), player.getLocation());
             spawned.setTarget(player);
         } else {
             Angling.tell(player, MessageKey.FISH_CAUGHT);
