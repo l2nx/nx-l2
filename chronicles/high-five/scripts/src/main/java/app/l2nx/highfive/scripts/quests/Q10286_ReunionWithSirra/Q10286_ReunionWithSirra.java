@@ -56,7 +56,8 @@ public final class Q10286_ReunionWithSirra implements Script {
 
     private static final NpcStringId SIRRAS_WORDS = NpcStringId.YOU_ADVANCED_BRAVELY_BUT_GOT_SUCH_A_TINY_RESULT_HOHOHO;
 
-    // IceQueensCastleBattle writes steps 5 to 7 as bare numbers.
+    // IceQueensCastleBattle repeats steps 5 to 7: it leads from GO_TO_THE_CASTLE to PUNISH_FREYA and on to
+    // CYCLE_OF_TRAGEDY.
     private static final int GO_TO_THE_HIDEOUT = 1;
     private static final int HEAR_JINIA = 2;
     private static final int MEET_SIRRA = 3;

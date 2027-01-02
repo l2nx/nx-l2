@@ -23,1268 +23,560 @@
  */
 package app.l2nx.highfive.scripts.instances.IceQueensCastleBattle;
 
-import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.MountType;
-import app.l2nx.highfive.entity.actor.instance.GrandBoss;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.actor.instance.QuestGuard;
-import app.l2nx.highfive.entity.actor.instance.RaidBoss;
-import app.l2nx.highfive.entity.groups.CommandChannel;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.InstanceParameters;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.FreyaHallShown;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.Movie;
-import app.l2nx.highfive.mount.Mounts;
-import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.reflection.EntryRefusals;
-import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.Run.Mode;
+import app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.Run.Stage;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
-import app.l2nx.highfive.taskmanagers.DecayTaskManager;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Ice Queen's Castle (Normal Battle) instance zone.
+ * A command channel fights the Ice Queen Freya in three acts: on her throne, her knights and their captain, and she herself.
+ *
  * @author St3eT
  */
-public class IceQueensCastleBattle extends InstanceScript {
-    // NPCs
-    private static final int FREYA_THRONE = 29177; // First freya
-    private static final int FREYA_SPELLING = 29178; // Second freya
-    private static final int FREYA_STAND_EASY = 29179; // Last freya - Easy mode
-    private static final int FREYA_STAND_HARD = 29180; // Last freya - Hardcore mode
-    private static final int INVISIBLE_NPC = 18919;
-    private static final int KNIGHT_EASY = 18855; // Archery Knight - Easy mode
-    private static final int KNIGHT_HARD = 18856; // Archery Knight - Hardcore mode
-    private static final int GLACIER = 18853; // Glacier
-    private static final int BREATH = 18854; // Archer's Breath
-    private static final int GLAKIAS_EASY = 25699; // Glakias (Archery Knight Captain) - Easy mode
-    private static final int GLAKIAS_HARD = 25700; // Glakias (Archery Knight Captain) - Hardcore mode
-    private static final int SIRRA = 32762; // Sirra
-    private static final int JINIA = 32781; // Jinia
-    private static final int SUPP_JINIA = 18850; // Jinia
-    private static final int SUPP_KEGOR = 18851; // Kegor
+@RequiredArgsConstructor
+public final class IceQueensCastleBattle implements Script {
+    private static final int JINIA_BEFORE_THE_CASTLE = 32781;
+    private static final int SIRRA = 32762;
+    private static final int FREYA_ON_THE_THRONE = 29177;
+    private static final int FREYA_AT_HER_SPELL = 29178;
 
-    // Skills
-    private static final SkillHolder ETERNAL_BLIZZARD = new SkillHolder(6274, 1); // Eternal Blizzard
-    private static final SkillHolder ETERNAL_BLIZZARD_HARD = new SkillHolder(6275, 1); // Eternal Blizzard Hard
-    private static final SkillHolder ETERNAL_BLIZZARD_FORCE = new SkillHolder(6697, 1); // Eternal Blizzard Force
-    private static final SkillHolder BREATH_OF_ICE_PALACE =
-            new SkillHolder(6299, 1); // Breath of Ice Palace - Ice Storm
-    private static final SkillHolder SELF_DESTRUCTION = new SkillHolder(6300, 1); // Self-Destruction
-    private static final SkillHolder JINIAS_PRAYER = new SkillHolder(6288, 1); // Jinia's Prayer
-    private static final SkillHolder KEGORS_COURAGE = new SkillHolder(6289, 1); // Kegor's Courage
-    private static final SkillHolder COLD_MANAS_FRAGMENT = new SkillHolder(6301, 1); // Cold Mana's Fragment
-    private static final SkillHolder NPC_CANCEL_PC_TARGET = new SkillHolder(4618, 1); // NPC Cancel PC Target
-    private static final SkillHolder POWER_STRIKE = new SkillHolder(6293, 1); // Power Strike
-    private static final SkillHolder POINT_TARGET = new SkillHolder(6295, 1); // Point Target
-    private static final SkillHolder CYLINDER_THROW = new SkillHolder(6297, 1); // Cylinder Throw
-    private static final SkillHolder LEADERS_ROAR = new SkillHolder(6294, 1); // Leader's Roar
-    private static final SkillHolder RUSH = new SkillHolder(6296, 1); // Rush
-    private static final SkillHolder HINDER_STRIDER = new SkillHolder(4258, 1); // Hinder Strider
-    private static final SkillHolder ICE_BALL = new SkillHolder(6278, 1); // Ice Ball
-    private static final SkillHolder SUMMON_SPIRITS = new SkillHolder(6277, 1); // Summon Spirits
-    private static final SkillHolder ATTACK_NEARBY_RANGE = new SkillHolder(6279, 1); // Attack Nearby Range
-    private static final SkillHolder REFLECT_MAGIC = new SkillHolder(6282, 1); // Reflect Magic
-    private static final SkillHolder RAGE_OF_ICE = new SkillHolder(6285, 1); // Rage of Ice
-    private static final SkillHolder FREYA_BLESS = new SkillHolder(6284, 1); // Freya's Bless
-    // Locations
-    private static final Location FREYA_SPAWN = new Location(114720, -117085, -11088, 15956);
-    private static final Location FREYA_SPELLING_SPAWN = new Location(114723, -117502, -10672, 15956);
-    private static final Location FREYA_CORPSE = new Location(114767, -114795, -11200, 0);
-    private static final Location MIDDLE_POINT = new Location(114730, -114805, -11200);
-    private static final Location KEGOR_FINISH = new Location(114659, -114796, -11205);
-    private static final Location GLAKIAS_SPAWN = new Location(114707, -114799, -11199, 15956);
-    private static final Location SUPP_JINIA_SPAWN = new Location(114751, -114781, -11205);
-    private static final Location SUPP_KEGOR_SPAWN = new Location(114659, -114796, -11205);
-    private static final Location BATTLE_PORT = new Location(114694, -113700, -11200);
-    private static final Location CONTROLLER_LOC = new Location(114394, -112383, -11200);
-    private static final Location[] ENTER_LOC = {
-        new Location(114185, -112435, -11210),
-        new Location(114183, -112280, -11210),
-        new Location(114024, -112435, -11210),
-        new Location(114024, -112278, -11210),
-        new Location(113865, -112435, -11210),
-        new Location(113865, -112276, -11210),
-    };
-    private static final Location[] STATUES_LOC = {
-        new Location(113845, -116091, -11168, 8264),
-        new Location(113381, -115622, -11168, 8264),
-        new Location(113380, -113978, -11168, -8224),
-        new Location(113845, -113518, -11168, -8224),
-        new Location(115591, -113516, -11168, -24504),
-        new Location(116053, -113981, -11168, -24504),
-        new Location(116061, -115611, -11168, 24804),
-        new Location(115597, -116080, -11168, 24804),
-        new Location(112942, -115480, -10960, 52),
-        new Location(112940, -115146, -10960, 52),
-        new Location(112945, -114453, -10960, 52),
-        new Location(112945, -114123, -10960, 52),
-        new Location(116497, -114117, -10960, 32724),
-        new Location(116499, -114454, -10960, 32724),
-        new Location(116501, -115145, -10960, 32724),
-        new Location(116502, -115473, -10960, 32724),
-    };
-    private static Location[] KNIGHTS_LOC = {
-        new Location(114502, -115315, -11205, 15451),
-        new Location(114937, -115323, -11205, 18106),
-        new Location(114722, -115185, -11205, 16437),
-    };
+    private static final int LEAST_PLAYERS = 10;
+    private static final int MOST_PLAYERS = 27;
+    private static final int KNIGHTS_BEFORE_GLAKIAS = 10;
+    private static final double END_OF_THE_FIRST_ACT = 0.02;
+    private static final double CALL_FOR_HELP = 0.2;
 
-    // Misc
-    private static final int MAX_PLAYERS = 27;
-    private static final int MIN_PLAYERS = 10;
-    private static final int MIN_LEVEL = 82;
-    private static final int GLAKIAS_KILL_TIMER = 6; // Harcore Glakias Kill Timer in minutes
-    private static final int LENGTH_OF_THE_INTRUSION = 27000;
-    private static final int TEMPLATE_ID_EASY = 139; // Ice Queen's Castle
-    private static final int TEMPLATE_ID_HARD = 144; // Ice Queen's Castle (Epic)
-    private static final int DOOR_ID = 23140101;
-    private static int[] EMMITERS = {
-        23140202, 23140204, 23140206, 23140208, 23140212, 23140214, 23140216,
-    };
+    private static final SkillHolder STRONG_BLIZZARD = new SkillHolder(6697, 1);
+    private static final SkillHolder RAGE_OF_ICE = new SkillHolder(6285, 1);
+    private static final SkillHolder FREYAS_BLESS = new SkillHolder(6284, 1);
 
-    private IceQueensCastleBattle() {
-        addStartNpc(SIRRA, SUPP_KEGOR, SUPP_JINIA);
-        addFirstTalkId(SUPP_KEGOR, SUPP_JINIA);
-        addTalkId(SIRRA, JINIA, SUPP_KEGOR);
-        addAttackId(
-                FREYA_THRONE,
-                FREYA_STAND_EASY,
-                FREYA_STAND_HARD,
-                GLAKIAS_EASY,
-                GLAKIAS_HARD,
-                GLACIER,
-                BREATH,
-                KNIGHT_EASY,
-                KNIGHT_HARD);
-        addDeathId(Reentries::lockRunOf, FREYA_STAND_EASY, FREYA_STAND_HARD);
-        addDeathId(
-                freya -> WorldPartition.loop()
-                        .schedule(() -> freyaDied(freya), freya.asAttackable().getOnKillDelay(), TimeUnit.MILLISECONDS),
-                FREYA_STAND_EASY,
-                FREYA_STAND_HARD);
-        addKillId(GLAKIAS_EASY, GLAKIAS_HARD, KNIGHT_EASY, KNIGHT_HARD, GLACIER, BREATH);
-        addSpellFinishedId(GLACIER, BREATH);
-    }
+    private static final int DOOR = 23140101;
+    /** They show the cold in the destroyed hall. */
+    private static final int[] EMITTERS = {23140202, 23140204, 23140206, 23140208, 23140212, 23140214, 23140216};
+
+    private static final List<Location> ENTRANCES = List.of(
+            new Location(114185, -112435, -11210),
+            new Location(114183, -112280, -11210),
+            new Location(114024, -112435, -11210),
+            new Location(114024, -112278, -11210),
+            new Location(113865, -112435, -11210),
+            new Location(113865, -112276, -11210));
+    private static final Location IN_THE_HALL = new Location(114694, -113700, -11200);
+    private static final Location THRONE = new Location(114720, -117085, -11088, 15956);
+    private static final Location PLACE_OF_HER_SPELL = new Location(114723, -117502, -10672, 15956);
+    private static final Location MIDDLE = new Location(114730, -114805, -11200);
+    private static final Location PLACE_OF_GLAKIAS = new Location(114707, -114799, -11199, 15956);
+    private static final Location PLACE_OF_HER_BODY = new Location(114767, -114795, -11200);
+
+    /** Who comes when Freya has lost most of her health. */
+    private record Helper(int npcId, Location place, SkillHolder strike, SkillHolder blessing) {}
+
+    private static final Helper JINIA = new Helper(
+            18850, new Location(114751, -114781, -11205), new SkillHolder(6641, 1), new SkillHolder(6288, 1));
+    private static final Helper KEGOR = new Helper(
+            18851, new Location(114659, -114796, -11205), new SkillHolder(6643, 1), new SkillHolder(6289, 1));
+    private static final int NEAR_HER = 100;
+
+    private static final Duration UNTIL_THE_DOOR_CLOSES = Duration.ofMinutes(1);
+    private static final Duration FILM_OF_THE_THRONE = Duration.ofMillis(53_500);
+    private static final Duration UNTIL_THE_MONSTERS_OF_THE_THRONE = Duration.ofSeconds(2);
+    private static final Duration UNTIL_THE_FIRST_BLIZZARD = Duration.ofSeconds(50);
+    private static final Duration UNTIL_THE_MANA_IS_GONE = Duration.ofSeconds(7);
+    private static final Duration FILM_OF_HER_FLIGHT = Duration.ofMillis(23_100);
+    private static final Duration BETWEEN_TWO_ACTS = Duration.ofMinutes(1);
+    private static final Duration TIME_FOR_GLAKIAS = Duration.ofMinutes(6);
+    private static final Duration FILM_OF_GLAKIAS = Duration.ofSeconds(7);
+    private static final Duration UNTIL_THE_CLOCK_IS_BACK = Duration.ofSeconds(3);
+    private static final Duration FILM_OF_THE_DEFEAT = Duration.ofSeconds(22);
+    private static final Duration FILM_OF_THE_DESTROYED_HALL = Duration.ofMillis(21_500);
+    private static final Duration UNTIL_SHE_LEAVES_THE_THRONE = Duration.ofSeconds(10);
+    private static final Duration BETWEEN_TWO_BLESSINGS = Duration.ofSeconds(15);
+    private static final Duration FILM_OF_THE_HELPERS = Duration.ofSeconds(27);
+    private static final Duration BETWEEN_TWO_TRIES = Duration.ofSeconds(5);
+    private static final Duration AFTER_A_STRIKE = Duration.ofSeconds(20);
+    private static final Duration UNTIL_THE_FIRST_SUPPORT = Duration.ofSeconds(1);
+    private static final Duration BETWEEN_TWO_SUPPORTS = Duration.ofSeconds(25);
+    private static final Duration UNTIL_THE_NEWS_OF_HER_DEATH = Duration.ofMillis(2_500);
+    private static final Duration FILM_OF_HER_DEATH = Duration.ofSeconds(16);
+    private static final Duration TIME_FOR_KEGOR = Duration.ofMinutes(5);
+    private static final Duration LAST_FILM = Duration.ofMillis(58_500);
+
+    // Steps of Q10286
+    private static final int GO_TO_THE_CASTLE = 5;
+    private static final int PUNISH_FREYA = 6;
+    private static final int CYCLE_OF_TRAGEDY = 7;
+
+    private final CastleRuns runs;
+    private final IceHall hall;
+    private final FreyaSkills skills;
+    private final Glakias glakias;
+    private final Quests quests;
+    private final Parties parties;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Death death;
+    private final Scenes scenes;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("enterEasy")) {
-            enterInstance(player, TEMPLATE_ID_EASY);
-        } else if (event.equals("enterHardcore")) {
-            enterInstance(player, TEMPLATE_ID_HARD);
+    public void register(ScriptRegistration on) {
+        on.npc(JINIA_BEFORE_THE_CASTLE)
+                .link("enterEasy", click -> enter(click.player(), Mode.EASY))
+                .link("enterHardcore", click -> enter(click.player(), Mode.HARD));
+        on.npc(SIRRA).firstTalk(talk -> talk.open(pageOf(talk.npc())));
+        runs.npc(on, SIRRA).link("openDoor", this::openTheDoor).link("portInside", this::leadInside);
+
+        hall.register(on);
+        glakias.register(on);
+        runs.npc(on, FREYA_ON_THE_THRONE).attack(this::strikeTheThrone);
+        runs.npc(on, Mode.EASY.knight, Mode.HARD.knight).kill(this::countTheKnight);
+        runs.npc(on, Mode.EASY.glakias, Mode.HARD.glakias).kill(kill -> endTheSecondAct(kill.npc()));
+        runs.npc(on, Mode.EASY.freya, Mode.HARD.freya)
+                .attack(this::strikeHerself)
+                .died(this::died);
+        runs.npc(on, JINIA.npcId()).firstTalk(_ -> {});
+        runs.npc(on, KEGOR.npcId())
+                .firstTalk(this::askKegor)
+                .pages("18851-01.html")
+                .link("killFreya", this::sayFarewell);
+    }
+
+    private void enter(Player leader, Mode mode) {
+        runs.enter(
+                mode,
+                leader,
+                parties.raidOf(leader),
+                run -> run.stage == Stage.HERSELF
+                        ? IN_THE_HALL
+                        : ENTRANCES.get(ClockBridge.random().nextInt(ENTRANCES.size())),
+                this::mayBegin);
+    }
+
+    private boolean mayBegin(Player leader) {
+        final MessageKey refusal = leader.isGM() ? null : refusalOf(leader);
+        if (refusal != null) {
+            leader.tell(refusal);
+        }
+        return refusal == null;
+    }
+
+    /** @return {@code null} when the leader may begin */
+    private MessageKey refusalOf(Player leader) {
+        if (leader.getParty() == null) {
+            return MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER;
+        }
+        if (!leader.getParty().isInCommandChannel()) {
+            return MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL;
+        }
+        if (!parties.leadsRaid(leader)) {
+            return MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER;
+        }
+        final int players = parties.raidOf(leader).size();
+        return (players < LEAST_PLAYERS) || (players > MOST_PLAYERS)
+                ? MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT
+                : null;
+    }
+
+    private String pageOf(Npc sirra) {
+        if (!runs.isInside(sirra)) {
+            return "32762.html";
+        }
+        final Run run = runs.of(sirra);
+        if (run.mode == Mode.EASY) {
+            return run.stage == Stage.ENTRANCE ? "32762-easy.html" : "32762-easyfight.html";
+        }
+        return run.stage == Stage.ENTRANCE ? "32762-hard.html" : "32762-hardfight.html";
+    }
+
+    private void leadInside(Click click) {
+        final int reflection = click.npc().getInstanceId();
+        movements.teleportNear(
+                click.player(),
+                new Location(
+                        IN_THE_HALL.getX(),
+                        IN_THE_HALL.getY(),
+                        IN_THE_HALL.getZ(),
+                        IN_THE_HALL.getHeading(),
+                        reflection));
+    }
+
+    private void openTheDoor(Click click) {
+        final Npc sirra = click.npc();
+        final Run run = runs.of(sirra);
+        if (run.hasOpenedTheDoor) {
+            return;
+        }
+        run.hasOpenedTheDoor = true;
+        runs.openDoor(sirra, DOOR);
+        showTheHall(sirra, false);
+        if (run.mode == Mode.EASY) {
+            runs.playersInside(sirra).stream()
+                    .filter(player -> !player.isDead())
+                    .forEach(player -> goOn(player, GO_TO_THE_CASTLE, PUNISH_FREYA));
+        }
+        runs.timers(sirra).after(UNTIL_THE_DOOR_CLOSES, () -> {
+            runs.closeDoor(sirra, DOOR);
+            run.stage = Stage.THRONE;
+            play(sirra, Movie.SC_BOSS_FREYA_OPENING);
+            runs.timers(sirra).after(FILM_OF_THE_THRONE, () -> beginTheFirstAct(sirra));
+        });
+    }
+
+    private void goOn(Player player, int from, int to) {
+        final QuestProgress quest = quests.of(player, Q10286_ReunionWithSirra.class);
+        if (quest.isAtStep(from)) {
+            quest.advanceTo(to);
+        }
+    }
+
+    private void showTheHall(Npc inside, boolean destroyed) {
+        runs.show(inside, new FreyaHallShown(destroyed));
+        for (int emitter : EMITTERS) {
+            runs.show(inside, new EmitterSwitched(emitter, destroyed));
+        }
+    }
+
+    private void play(Npc inside, Movie film) {
+        scenes.forPlayers(runs.playersInside(inside)).movie(film);
+    }
+
+    private void showTheClock(Npc inside, Duration rest, NpcStringId line) {
+        runs.playersInside(inside)
+                .forEach(player -> player.tell(TimerShown.down(player, (int) rest.toSeconds(), 0, line)));
+    }
+
+    private Npc bring(Npc inside, int npcId, Location place) {
+        return spawns.spawn(npcId, place, inside.getInstanceId(), false, true);
+    }
+
+    /** @return {@code null} when she is gone or has never come */
+    private static Npc find(int handle) {
+        return World.findObject(handle) instanceof Npc npc ? npc : null;
+    }
+
+    private void dismiss(int handle) {
+        final Npc npc = find(handle);
+        if (npc != null) {
+            spawns.despawn(npc);
+        }
+    }
+
+    private void beginTheFirstAct(Npc inside) {
+        final Run run = runs.of(inside);
+        final Npc freya = bring(inside, FREYA_ON_THE_THRONE, THRONE);
+        death.survive(freya);
+        run.freya = freya.getObjectId();
+        run.beginAct(runs.timers(inside));
+        runs.show(inside, NpcStringId.BEGIN_STAGE_1);
+        run.act().after(UNTIL_THE_MONSTERS_OF_THE_THRONE, () -> hall.begin(inside));
+        run.act().after(UNTIL_THE_FIRST_BLIZZARD, () -> castTheBlizzard(inside));
+    }
+
+    private void strikeTheThrone(Attack blow) {
+        final Npc freya = blow.npc();
+        final Run run = runs.of(freya);
+        // With a blow of the same moment the act may be over.
+        if (!run.isInAnAct()) {
+            return;
+        }
+        leaveTheThrone(run, true);
+        if (freya.getCurrentHp() < (freya.getMaxHp() * END_OF_THE_FIRST_ACT)) {
+            endTheFirstAct(freya);
         } else {
-            final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-            if (world != null) {
-                final InstanceParameters params = world.getParameters();
-                final Npc controller = params.getObject("controller", Npc.class);
-                final Npc freya = params.getObject("freya", Npc.class);
-                switch (event) {
-                    case "openDoor": {
-                        if (npc.isScriptValue(0)) {
-                            npc.setScriptValue(1);
-                            world.openDoor(DOOR_ID);
-                            final Npc control =
-                                    addSpawn(INVISIBLE_NPC, CONTROLLER_LOC, false, 0, true, world.getInstanceId());
-                            for (Location loc : STATUES_LOC) {
-                                if (loc.getZ() == -11168) {
-                                    addSpawn(INVISIBLE_NPC, loc, false, 0, false, world.getInstanceId());
-                                }
-                            }
-
-                            if (!params.getBoolean("isHardCore", false)) {
-                                for (Player players : playersInside(world)) {
-                                    if (!players.isDead()) {
-                                        final QuestState qs =
-                                                players.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
-                                        if ((qs != null) && (qs.getState() == State.STARTED) && qs.isCond(5)) {
-                                            qs.setCond(6, true);
-                                        }
-                                    }
-                                }
-                            }
-
-                            world.setParameter("controller", control);
-                            startQuestTimer("STAGE_1_MOVIE", 60000, control, null);
-                        }
-                        break;
-                    }
-                    case "portInside": {
-                        teleportPlayer(player, BATTLE_PORT, world.getInstanceId());
-                        break;
-                    }
-                    case "killFreya": {
-                        final QuestState qs = player.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
-                        if ((qs != null) && (qs.getState() == State.STARTED) && qs.isCond(6)) {
-                            qs.setCond(7, true);
-                        }
-
-                        world.getNpc(SUPP_KEGOR).deleteMe();
-                        freya.decayMe();
-                        manageMovie(world, Movie.SC_BOSS_FREYA_ENDING_B);
-                        cancelQuestTimer("FINISH_WORLD", controller, null);
-                        startQuestTimer("FINISH_WORLD", 58500, controller, null);
-                        break;
-                    }
-                    case "18851-01.html": {
-                        return event;
-                    }
-                    case "STAGE_1_MOVIE": {
-                        world.closeDoor(DOOR_ID);
-                        world.setStatus(1);
-                        manageMovie(world, Movie.SC_BOSS_FREYA_OPENING);
-                        startQuestTimer("STAGE_1_START", 53500, controller, null);
-                        break;
-                    }
-                    case "STAGE_1_START": {
-                        final Npc frey = addSpawn(FREYA_THRONE, FREYA_SPAWN, false, 0, true, world.getInstanceId());
-                        Unkillable.begin(frey);
-                        manageScreenMsg(world, NpcStringId.BEGIN_STAGE_1);
-                        startQuestTimer("CAST_BLIZZARD", 50000, controller, null);
-                        world.setParameter("freya", frey);
-                        startQuestTimer("STAGE_1_SPAWN", 2000, frey, null);
-                        break;
-                    }
-                    case "STAGE_1_SPAWN": {
-                        notifyEvent("START_SPAWN", controller, null);
-                        break;
-                    }
-                    case "STAGE_1_FINISH": {
-                        if (freya != null) {
-                            world.setParameter("freya", null);
-                            freya.deleteMe();
-                            manageDespawnMinions(world);
-                            manageMovie(world, Movie.SC_BOSS_FREYA_PHASECH_A);
-                            startQuestTimer("STAGE_1_PAUSE", 24100 - 1000, controller, null);
-                        }
-                        break;
-                    }
-                    case "STAGE_1_PAUSE": {
-                        final GrandBoss frey = (GrandBoss)
-                                addSpawn(FREYA_SPELLING, FREYA_SPELLING_SPAWN, false, 0, true, world.getInstanceId());
-                        frey.setInvul(true);
-                        frey.setRandomWalking(false);
-                        frey.disableCoreAI(true);
-                        manageTimer(world, 60, NpcStringId.TIME_REMAINING_UNTIL_NEXT_BATTLE);
-                        world.setStatus(2);
-                        world.setParameter("freya", frey);
-                        startQuestTimer("STAGE_2_START", 60000, controller, null);
-                        break;
-                    }
-                    case "STAGE_2_START": {
-                        world.setParameter("canSpawnMobs", true);
-                        notifyEvent("START_SPAWN", controller, null);
-                        manageScreenMsg(world, NpcStringId.BEGIN_STAGE_2);
-                        if (params.getBoolean("isHardCore", false)) {
-                            startQuestTimer("STAGE_2_FAILED", GLAKIAS_KILL_TIMER * 60 * 1000, controller, null);
-                            manageTimer(world, 360, NpcStringId.BATTLE_END_LIMIT_TIME);
-                            controller
-                                    .getVariables()
-                                    .set("TIMER_END", ClockBridge.gameMillis() + (GLAKIAS_KILL_TIMER * 60 * 1000));
-                        }
-                        break;
-                    }
-                    case "STAGE_2_MOVIE": {
-                        manageMovie(world, Movie.SC_ICE_HEAVYKNIGHT_SPAWN);
-                        startQuestTimer("STAGE_2_GLAKIAS", 7000, controller, null);
-                        break;
-                    }
-                    case "STAGE_2_GLAKIAS": {
-                        final boolean isHardMode = params.getBoolean("isHardCore", false);
-                        for (Location loc : STATUES_LOC) {
-                            if (loc.getZ() == -10960) {
-                                final Npc statue = addSpawn(INVISIBLE_NPC, loc, false, 0, false, world.getInstanceId());
-                                startQuestTimer("SPAWN_KNIGHT", 5000, statue, null);
-                            }
-                        }
-
-                        final RaidBoss glakias = (RaidBoss) addSpawn(
-                                (isHardMode ? GLAKIAS_HARD : GLAKIAS_EASY),
-                                GLAKIAS_SPAWN,
-                                false,
-                                0,
-                                true,
-                                world.getInstanceId());
-                        startQuestTimer("LEADER_DELAY", 5000, glakias, null);
-                        if (isHardMode) {
-                            startQuestTimer("SHOW_GLAKIAS_TIMER", 3000, controller, null);
-                        }
-                        break;
-                    }
-                    case "STAGE_2_FAILED": {
-                        manageMovie(world, Movie.SC_BOSS_FREYA_DEFEAT);
-                        startQuestTimer("STAGE_2_FAILED2", 22000, npc, null);
-                        break;
-                    }
-                    case "STAGE_2_FAILED2": {
-                        finishInstance(world);
-                        break;
-                    }
-                    case "STAGE_3_MOVIE": {
-                        freya.deleteMe();
-                        manageMovie(world, Movie.SC_BOSS_FREYA_PHASECH_B);
-                        startQuestTimer("STAGE_3_START", 21500, controller, null);
-                        break;
-                    }
-                    case "STAGE_3_START": {
-                        final boolean isHardMode = params.getBoolean("isHardCore", false);
-                        showHall(world, true);
-
-                        final Npc frey = addSpawn(
-                                (isHardMode ? FREYA_STAND_HARD : FREYA_STAND_EASY),
-                                FREYA_SPAWN,
-                                false,
-                                0,
-                                true,
-                                world.getInstanceId());
-                        world.setStatus(4);
-                        world.setParameter("canSpawnMobs", true);
-                        world.setParameter("freya", frey);
-                        controller.getVariables().set("FREYA_MOVE", 0);
-                        notifyEvent("START_SPAWN", controller, null);
-                        startQuestTimer("START_MOVE", 10000, controller, null);
-                        startQuestTimer("CAST_BLIZZARD", 50000, controller, null);
-                        manageScreenMsg(world, NpcStringId.BEGIN_STAGE_3);
-                        if (isHardMode) {
-                            frey.doCast(RAGE_OF_ICE.getSkill());
-                            startQuestTimer("FREYA_BUFF", 15000, controller, null);
-                        }
-                        break;
-                    }
-                    case "FREYA_BUFF": {
-                        freya.doCast(FREYA_BLESS.getSkill());
-                        startQuestTimer("FREYA_BUFF", 15000, controller, null);
-                        break;
-                    }
-                    case "START_MOVE": {
-                        if (npc.getVariables().getInt("FREYA_MOVE") == 0) {
-                            controller.getVariables().set("FREYA_MOVE", 1);
-                            if (!freya.isInCombat()) {
-                                freya.setRunning();
-                                freya.getAI().setIntentionMoveTo(MIDDLE_POINT);
-                            }
-                        }
-                        break;
-                    }
-                    case "CAST_BLIZZARD": {
-                        final boolean isHardMode = params.getBoolean("isHardCore", false);
-                        if ((freya != null) && !freya.isInvul()) {
-                            final int blizzardForceCount =
-                                    controller.getVariables().getInt("BLIZZARD_FORCE_COUNT", 0);
-                            if (isHardMode
-                                    && (blizzardForceCount < 4)
-                                    && (freya.getCurrentHp()
-                                            < (freya.getMaxHp() * (0.8 - (0.2 * blizzardForceCount))))) {
-                                controller.getVariables().set("BLIZZARD_FORCE_COUNT", blizzardForceCount + 1);
-                                freya.doCast(ETERNAL_BLIZZARD_FORCE.getSkill());
-                                startQuestTimer("MANA_BURN", 7000, controller, null);
-                                manageScreenMsg(
-                                        world,
-                                        NpcStringId
-                                                .MAGIC_POWER_SO_STRONG_THAT_IT_COULD_MAKE_YOU_LOSE_YOUR_MIND_CAN_BE_FELT_FROM_SOMEWHERE);
-                            } else {
-                                final Skill skill =
-                                        (isHardMode ? ETERNAL_BLIZZARD_HARD.getSkill() : ETERNAL_BLIZZARD.getSkill());
-                                freya.doCast(skill);
-                                manageScreenMsg(world, NpcStringId.STRONG_MAGIC_POWER_CAN_BE_FELT_FROM_SOMEWHERE);
-                            }
-                        }
-
-                        final int time = (isHardMode ? getRandom(35, 40) : getRandom(55, 60)) * 1000;
-                        startQuestTimer("CAST_BLIZZARD", time, controller, null);
-                        for (Npc minion : world.getNpcs(BREATH, GLACIER, KNIGHT_EASY, KNIGHT_HARD)) {
-                            if ((minion != null) && !minion.isDead() && !minion.isInCombat()) {
-                                manageRandomAttack(world, minion.asAttackable());
-                            }
-                        }
-                        break;
-                    }
-                    case "SPAWN_SUPPORT": {
-                        freya.setInvul(false);
-                        freya.disableCoreAI(false);
-                        manageScreenMsg(world, NpcStringId.BEGIN_STAGE_4);
-
-                        final QuestGuard jinia = (QuestGuard)
-                                addSpawn(SUPP_JINIA, SUPP_JINIA_SPAWN, false, 0, true, world.getInstanceId());
-                        jinia.setRunning();
-                        jinia.setInvul(true);
-                        jinia.setCanReturnToSpawnPoint(false);
-
-                        final QuestGuard kegor = (QuestGuard)
-                                addSpawn(SUPP_KEGOR, SUPP_KEGOR_SPAWN, false, 0, true, world.getInstanceId());
-                        kegor.setRunning();
-                        kegor.setInvul(true);
-                        kegor.setCanReturnToSpawnPoint(false);
-
-                        startQuestTimer("ATTACK_FREYA", 5000, jinia, null);
-                        startQuestTimer("ATTACK_FREYA", 5000, kegor, null);
-                        startQuestTimer("GIVE_SUPPORT", 1000, controller, null);
-                        break;
-                    }
-                    case "GIVE_SUPPORT": {
-                        if (params.getBoolean("isSupportActive", false)) {
-                            world.getNpc(SUPP_JINIA).doCast(JINIAS_PRAYER.getSkill());
-                            world.getNpc(SUPP_KEGOR).doCast(KEGORS_COURAGE.getSkill());
-                            startQuestTimer("GIVE_SUPPORT", 25000, controller, null);
-                        }
-                        break;
-                    }
-                    case "FINISH_STAGE": {
-                        world.getNpc(SUPP_JINIA).deleteMe();
-                        // A talk with him right after the film has sent both away.
-                        final Npc kegor = world.getNpc(SUPP_KEGOR);
-                        if (kegor != null) {
-                            freya.teleToLocation(FREYA_CORPSE, freya.getInstanceId(), 0);
-                            kegor.teleToLocation(KEGOR_FINISH, kegor.getInstanceId(), 0);
-                        }
-                        break;
-                    }
-                    case "START_SPAWN": {
-                        for (Npc statues : getKnightStatues(world)) {
-                            notifyEvent("SPAWN_KNIGHT", statues, null);
-                        }
-
-                        for (Location loc : KNIGHTS_LOC) {
-                            final Attackable knight = addSpawn(
-                                            (params.getBoolean("isHardCore", false) ? KNIGHT_HARD : KNIGHT_EASY),
-                                            loc,
-                                            false,
-                                            0,
-                                            false,
-                                            world.getInstanceId())
-                                    .asAttackable();
-                            knight.disableCoreAI(true);
-                            knight.setDisplayEffect(1);
-                            knight.getSpawn().setLocation(loc);
-                            startQuestTimer("ICE_RUPTURE", getRandom(2, 5) * 1000, knight, null);
-                        }
-
-                        for (int i = 0; i < world.getStatus(); i++) {
-                            notifyEvent("SPAWN_GLACIER", controller, null);
-                        }
-                        break;
-                    }
-                    case "SPAWN_KNIGHT": {
-                        if (params.getBoolean("canSpawnMobs", true)) {
-                            final boolean isHardMode = params.getBoolean("isHardCore", false);
-                            final Location loc = new Location(
-                                    MIDDLE_POINT.getX() + getRandom(-1000, 1000),
-                                    MIDDLE_POINT.getY() + getRandom(-1000, 1000),
-                                    MIDDLE_POINT.getZ());
-                            final Attackable knight = addSpawn(
-                                            isHardMode ? KNIGHT_HARD : KNIGHT_EASY,
-                                            npc.getLocation(),
-                                            false,
-                                            0,
-                                            false,
-                                            world.getInstanceId())
-                                    .asAttackable();
-                            knight.getVariables().set("SPAWNED_NPC", npc);
-                            knight.disableCoreAI(true);
-                            knight.setImmobilized(true);
-                            knight.setDisplayEffect(1);
-                            knight.getSpawn().setLocation(loc);
-
-                            final int time = (isHardMode ? getRandom(5, 10) : getRandom(15, 20)) * 1000;
-                            startQuestTimer("ICE_RUPTURE", time, knight, null);
-                        }
-                        break;
-                    }
-                    case "SPAWN_GLACIER": {
-                        if (params.getBoolean("canSpawnMobs", true)) {
-                            final Location loc = new Location(
-                                    MIDDLE_POINT.getX() + getRandom(-1000, 1000),
-                                    MIDDLE_POINT.getY() + getRandom(-1000, 1000),
-                                    MIDDLE_POINT.getZ());
-                            final Attackable glacier = addSpawn(GLACIER, loc, false, 0, false, world.getInstanceId())
-                                    .asAttackable();
-                            glacier.setDisplayEffect(1);
-                            glacier.disableCoreAI(true);
-                            glacier.setImmobilized(true);
-                            startQuestTimer("CHANGE_STATE", 1400, glacier, null);
-                        }
-                        break;
-                    }
-                    case "ICE_RUPTURE": {
-                        if (npc.isCoreAIDisabled()) {
-                            npc.disableCoreAI(false);
-                            npc.setImmobilized(false);
-                            npc.setDisplayEffect(2);
-                            manageRandomAttack(world, npc.asAttackable());
-                        }
-                        break;
-                    }
-                    case "FIND_TARGET": {
-                        manageRandomAttack(world, npc.asAttackable());
-                        break;
-                    }
-                    case "CHANGE_STATE": {
-                        npc.setDisplayEffect(2);
-                        startQuestTimer("CAST_SKILL", 20000, npc, null);
-                        break;
-                    }
-                    case "CAST_SKILL": {
-                        if (npc.isScriptValue(0) && !npc.isDead()) {
-                            npc.setTarget(npc);
-                            npc.doCast(COLD_MANAS_FRAGMENT.getSkill());
-                            npc.setScriptValue(1);
-                        }
-                        break;
-                    }
-                    case "SUICIDE": {
-                        npc.setDisplayEffect(3);
-                        Unkillable.end(npc);
-                        npc.doDie(null);
-                        break;
-                    }
-                    case "BLIZZARD": {
-                        npc.getVariables()
-                                .set("SUICIDE_COUNT", npc.getVariables().getInt("SUICIDE_COUNT") + 1);
-                        if (npc.getVariables().getInt("SUICIDE_ON") == 0) {
-                            if (npc.getVariables().getInt("SUICIDE_COUNT") == 2) {
-                                startQuestTimer("ELEMENTAL_SUICIDE", 20000, npc, null);
-                            } else {
-                                if (npc.checkDoCastConditions(BREATH_OF_ICE_PALACE.getSkill()) && !npc.isCastingNow()) {
-                                    npc.setTarget(npc);
-                                    npc.doCast(BREATH_OF_ICE_PALACE.getSkill());
-                                }
-
-                                startQuestTimer("BLIZZARD", 20000, npc, null);
-                            }
-                        }
-                        break;
-                    }
-                    case "ELEMENTAL_SUICIDE": {
-                        npc.setTarget(npc);
-                        npc.doCast(SELF_DESTRUCTION.getSkill());
-                        break;
-                    }
-                    case "ELEMENTAL_KILLED": {
-                        if (npc.getVariables().getInt("SUICIDE_ON") == 1) {
-                            npc.setTarget(npc);
-                            npc.doCast(SELF_DESTRUCTION.getSkill());
-                        }
-                        break;
-                    }
-                    case "ATTACK_FREYA": {
-                        final SkillHolder skill =
-                                npc.getTemplate().getParameters().getObject("Skill01_ID", SkillHolder.class);
-                        if (npc.isInsideRadius2D(freya, 100)) {
-                            if (npc.checkDoCastConditions(skill.getSkill()) && !npc.isCastingNow()) {
-                                npc.setTarget(freya);
-                                npc.doCast(skill.getSkill());
-                                startQuestTimer("ATTACK_FREYA", 20000, npc, null);
-                            } else {
-                                startQuestTimer("ATTACK_FREYA", 5000, npc, null);
-                            }
-                        } else {
-                            npc.getAI().setIntentionFollow(freya);
-                            startQuestTimer("ATTACK_FREYA", 5000, npc, null);
-                        }
-                        break;
-                    }
-                    case "FINISH_WORLD": {
-                        if (freya != null) {
-                            freya.decayMe();
-                        }
-
-                        world.tell(new FreyaHallShown(false));
-
-                        finishInstance(world);
-                        break;
-                    }
-                    case "LEADER_RANGEBUFF": {
-                        if (npc.checkDoCastConditions(LEADERS_ROAR.getSkill()) && !npc.isCastingNow()) {
-                            npc.setTarget(npc);
-                            npc.doCast(LEADERS_ROAR.getSkill());
-                        } else {
-                            startQuestTimer("LEADER_RANGEBUFF", 30000, npc, null);
-                        }
-                        break;
-                    }
-                    case "LEADER_RANDOMIZE": {
-                        final Attackable mob = npc.asAttackable();
-                        mob.stopHatingEverybody();
-
-                        World.forEachVisibleObjectInRange(
-                                npc,
-                                Player.class,
-                                1000,
-                                character -> mob.addDamageHate(character, 0, getRandom(10000, 20000)));
-                        startQuestTimer("LEADER_RANDOMIZE", 25000, npc, null);
-                        break;
-                    }
-                    case "LEADER_DASH": {
-                        final Creature mostHated = npc.asAttackable().getMostHated();
-                        if (getRandomBoolean()
-                                && !npc.isCastingNow()
-                                && (mostHated != null)
-                                && !mostHated.isDead()
-                                && (npc.calculateDistance3D(mostHated) < 1000)) {
-                            npc.setTarget(mostHated);
-                            npc.doCast(RUSH.getSkill());
-                        }
-
-                        startQuestTimer("LEADER_DASH", 10000, npc, null);
-                        break;
-                    }
-                    case "LEADER_DESTROY": {
-                        final Attackable mob = npc.asAttackable();
-                        if (npc.getVariables().getInt("OFF_SHOUT") == 0) {
-                            manageScreenMsg(world, NpcStringId.THE_SPACE_FEELS_LIKE_ITS_GRADUALLY_STARTING_TO_SHAKE);
-
-                            switch (getRandom(4)) {
-                                case 0: {
-                                    npc.say(ChatType.SHOUT, NpcStringId.ARCHER_GIVE_YOUR_BREATH_FOR_THE_INTRUDER);
-                                    break;
-                                }
-                                case 1: {
-                                    npc.say(ChatType.SHOUT, NpcStringId.MY_KNIGHTS_SHOW_YOUR_LOYALTY);
-                                    break;
-                                }
-                                case 2: {
-                                    npc.say(ChatType.SHOUT, NpcStringId.I_CAN_TAKE_IT_NO_LONGER);
-                                    break;
-                                }
-                                case 3: {
-                                    npc.say(ChatType.SHOUT, NpcStringId.ARCHER_HEED_MY_CALL);
-                                    for (int i = 0; i < 3; i++) {
-                                        final Attackable breath = addSpawn(
-                                                        BREATH,
-                                                        npc.getLocation(),
-                                                        true,
-                                                        0,
-                                                        false,
-                                                        world.getInstanceId())
-                                                .asAttackable();
-                                        breath.setRunning();
-                                        breath.addDamageHate(mob.getMostHated(), 0, 999);
-                                        breath.getAI().setIntentionAttack(mob.getMostHated());
-                                        startQuestTimer("BLIZZARD", 20000, breath, null);
-                                    }
-                                    break;
-                                }
-                            }
-                        }
-                        break;
-                    }
-                    case "LEADER_DELAY": {
-                        if (npc.getVariables().getInt("DELAY_VAL") == 0) {
-                            npc.getVariables().set("DELAY_VAL", 1);
-                        }
-                        break;
-                    }
-                    case "SHOW_GLAKIAS_TIMER": {
-                        final int time = (int)
-                                ((controller.getVariables().getLong("TIMER_END", 0) - ClockBridge.gameMillis()) / 1000);
-                        manageTimer(world, time, NpcStringId.BATTLE_END_LIMIT_TIME);
-                        break;
-                    }
-                    case "MANA_BURN": {
-                        for (Player temp : playersInside(world)) {
-                            Health.setMp(temp, 0);
-                            temp.broadcastStatusUpdate();
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            if (npc.getId() == SUPP_JINIA) {
-                player.tell(ActionCancelled.INSTANCE);
-                return null;
-            } else if (npc.getId() == SUPP_KEGOR) {
-                if (world.getParameters().getBoolean("isSupportActive", false)) {
-                    player.tell(ActionCancelled.INSTANCE);
-                    return null;
-                }
-
-                return "18851.html";
-            }
-        }
-
-        player.tell(ActionCancelled.INSTANCE);
-        return null;
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            final InstanceParameters params = world.getParameters();
-            switch (npc.getId()) {
-                case FREYA_THRONE: {
-                    final Npc controller = params.getObject("controller", Npc.class);
-                    final Npc freya = params.getObject("freya", Npc.class);
-                    if ((controller.getVariables().getInt("FREYA_MOVE") == 0) && world.isStatus(1)) {
-                        controller.getVariables().set("FREYA_MOVE", 1);
-                        if (!freya.isInCombat()) {
-                            manageScreenMsg(world, NpcStringId.FREYA_HAS_STARTED_TO_MOVE);
-                            freya.setRunning();
-                            freya.getAI().setIntentionMoveTo(MIDDLE_POINT);
-                        }
-                    }
-
-                    if (npc.getCurrentHp() < (npc.getMaxHp() * 0.02)) {
-                        notifyEvent("STAGE_1_FINISH", controller, null);
-                        cancelQuestTimer("CAST_BLIZZARD", controller, null);
-                    } else {
-                        if ((Mounts.typeOf(attacker) == MountType.STRIDER)
-                                && !attacker.isAffectedBySkill(HINDER_STRIDER.getSkillId())
-                                && !npc.isCastingNow()
-                                && !npc.isSkillDisabled(HINDER_STRIDER.getSkill())) {
-                            npc.setTarget(attacker);
-                            npc.doCast(HINDER_STRIDER.getSkill());
-                        }
-
-                        final Creature mostHated = npc.asAttackable().getMostHated();
-                        final boolean canReachMostHated = (mostHated != null)
-                                && !mostHated.isDead()
-                                && (npc.calculateDistance3D(mostHated) <= 800);
-                        if (getRandom(10000) < 3333) {
-                            if (getRandomBoolean()) {
-                                if ((npc.calculateDistance3D(attacker) <= 800)
-                                        && npc.checkDoCastConditions(ICE_BALL.getSkill())
-                                        && !npc.isCastingNow()) {
-                                    npc.setTarget(attacker);
-                                    npc.doCast(ICE_BALL.getSkill());
-                                }
-                            } else {
-                                if (canReachMostHated
-                                        && npc.checkDoCastConditions(ICE_BALL.getSkill())
-                                        && !npc.isCastingNow()) {
-                                    npc.setTarget(mostHated);
-                                    npc.doCast(ICE_BALL.getSkill());
-                                }
-                            }
-                        } else if (getRandom(10000) < 800) {
-                            if (getRandomBoolean()) {
-                                if ((npc.calculateDistance3D(attacker) <= 800)
-                                        && npc.checkDoCastConditions(SUMMON_SPIRITS.getSkill())
-                                        && !npc.isCastingNow()) {
-                                    npc.setTarget(attacker);
-                                    npc.doCast(SUMMON_SPIRITS.getSkill());
-                                }
-                            } else {
-                                if (canReachMostHated
-                                        && npc.checkDoCastConditions(SUMMON_SPIRITS.getSkill())
-                                        && !npc.isCastingNow()) {
-                                    npc.setTarget(mostHated);
-                                    npc.doCast(SUMMON_SPIRITS.getSkill());
-                                }
-                            }
-                        } else if ((getRandom(10000) < 1500)
-                                && !npc.isAffectedBySkill(ATTACK_NEARBY_RANGE.getSkillId())
-                                && npc.checkDoCastConditions(ATTACK_NEARBY_RANGE.getSkill())
-                                && !npc.isCastingNow()) {
-                            npc.setTarget(npc);
-                            npc.doCast(ATTACK_NEARBY_RANGE.getSkill());
-                        }
-                    }
-                    break;
-                }
-                case FREYA_STAND_EASY:
-                case FREYA_STAND_HARD: {
-                    final Npc controller = params.getObject("controller", Npc.class);
-                    final Npc freya = params.getObject("freya", Npc.class);
-                    if (controller.getVariables().getInt("FREYA_MOVE") == 0) {
-                        controller.getVariables().set("FREYA_MOVE", 1);
-                        if (!freya.isInCombat()) {
-                            freya.setRunning();
-                            freya.getAI().setIntentionMoveTo(MIDDLE_POINT);
-                        }
-                    }
-
-                    if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.2)) && !params.getBoolean("isSupportActive", false)) {
-                        world.setParameter("isSupportActive", true);
-                        freya.setInvul(true);
-                        freya.disableCoreAI(true);
-                        final List<Player> spectators = playersInside(world);
-                        for (Player players : spectators) {
-                            players.setInvul(true);
-                            players.abortAttack();
-                        }
-
-                        // On the loop, not with a timer of the controller: the run may end before the movie does.
-                        WorldPartition.loop()
-                                .schedule(
-                                        () -> spectators.forEach(player -> player.setInvul(false)),
-                                        LENGTH_OF_THE_INTRUSION,
-                                        TimeUnit.MILLISECONDS);
-
-                        manageMovie(world, Movie.SC_BOSS_KEGOR_INTRUSION);
-                        startQuestTimer("SPAWN_SUPPORT", LENGTH_OF_THE_INTRUSION, controller, null);
-                    }
-
-                    if ((Mounts.typeOf(attacker) == MountType.STRIDER)
-                            && !attacker.isAffectedBySkill(HINDER_STRIDER.getSkillId())
-                            && !npc.isCastingNow()
-                            && !npc.isSkillDisabled(HINDER_STRIDER.getSkill())) {
-                        npc.setTarget(attacker);
-                        npc.doCast(HINDER_STRIDER.getSkill());
-                    }
-
-                    final Creature mostHated = npc.asAttackable().getMostHated();
-                    final boolean canReachMostHated =
-                            (mostHated != null) && !mostHated.isDead() && (npc.calculateDistance3D(mostHated) <= 800);
-                    if (getRandom(10000) < 3333) {
-                        if (getRandomBoolean()) {
-                            if ((npc.calculateDistance3D(attacker) <= 800)
-                                    && npc.checkDoCastConditions(ICE_BALL.getSkill())
-                                    && !npc.isCastingNow()) {
-                                npc.setTarget(attacker);
-                                npc.doCast(ICE_BALL.getSkill());
-                            }
-                        } else {
-                            if (canReachMostHated
-                                    && npc.checkDoCastConditions(ICE_BALL.getSkill())
-                                    && !npc.isCastingNow()) {
-                                npc.setTarget(mostHated);
-                                npc.doCast(ICE_BALL.getSkill());
-                            }
-                        }
-                    } else if (getRandom(10000) < 1333) {
-                        if (getRandomBoolean()) {
-                            if ((npc.calculateDistance3D(attacker) <= 800)
-                                    && npc.checkDoCastConditions(SUMMON_SPIRITS.getSkill())
-                                    && !npc.isCastingNow()) {
-                                npc.setTarget(attacker);
-                                npc.doCast(SUMMON_SPIRITS.getSkill());
-                            }
-                        } else {
-                            if (canReachMostHated
-                                    && npc.checkDoCastConditions(SUMMON_SPIRITS.getSkill())
-                                    && !npc.isCastingNow()) {
-                                npc.setTarget(mostHated);
-                                npc.doCast(SUMMON_SPIRITS.getSkill());
-                            }
-                        }
-                    } else if (getRandom(10000) < 1500) {
-                        if (!npc.isAffectedBySkill(ATTACK_NEARBY_RANGE.getSkillId())
-                                && npc.checkDoCastConditions(ATTACK_NEARBY_RANGE.getSkill())
-                                && !npc.isCastingNow()) {
-                            npc.setTarget(npc);
-                            npc.doCast(ATTACK_NEARBY_RANGE.getSkill());
-                        }
-                    } else if (getRandom(10000) < 1333) {
-                        if (!npc.isAffectedBySkill(REFLECT_MAGIC.getSkillId())
-                                && npc.checkDoCastConditions(REFLECT_MAGIC.getSkill())
-                                && !npc.isCastingNow()) {
-                            npc.setTarget(npc);
-                            npc.doCast(REFLECT_MAGIC.getSkill());
-                        }
-                    }
-                    break;
-                }
-                case GLACIER: {
-                    if (npc.isScriptValue(0) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.5))) {
-                        npc.setTarget(attacker);
-                        npc.doCast(COLD_MANAS_FRAGMENT.getSkill());
-                        npc.setScriptValue(1);
-                    }
-                    break;
-                }
-                case BREATH: {
-                    if ((npc.getCurrentHp() < (npc.getMaxHp() / 20))
-                            && (npc.getVariables().getInt("SUICIDE_ON", 0) == 0)) {
-                        npc.getVariables().set("SUICIDE_ON", 1);
-                        startQuestTimer("ELEMENTAL_KILLED", 1000, npc, null);
-                    }
-                    break;
-                }
-                case KNIGHT_EASY:
-                case KNIGHT_HARD: {
-                    if (npc.isCoreAIDisabled()) {
-                        manageRandomAttack(world, npc.asAttackable());
-                        npc.disableCoreAI(false);
-                        npc.setImmobilized(false);
-                        npc.setDisplayEffect(2);
-                        cancelQuestTimer("ICE_RUPTURE", npc, null);
-                    }
-                    break;
-                }
-                case GLAKIAS_EASY:
-                case GLAKIAS_HARD: {
-                    if (npc.getCurrentHp() < (npc.getMaxHp() * 0.02)) {
-                        if (npc.getVariables().getInt("OFF_SHOUT") == 0) {
-                            npc.getVariables().set("OFF_SHOUT", 1);
-                            npc.getVariables().set("DELAY_VAL", 2);
-                            npc.setTarget(attacker);
-                            npc.doCast(NPC_CANCEL_PC_TARGET.getSkill());
-                        } else if (npc.getVariables().getInt("OFF_SHOUT") == 1) {
-                            npc.setTarget(attacker);
-                            npc.doCast(NPC_CANCEL_PC_TARGET.getSkill());
-                        }
-                    } else if ((npc.getVariables().getInt("OFF_SHOUT") == 0)
-                            && (npc.getVariables().getInt("DELAY_VAL") == 1)) {
-                        final Creature mostHated = npc.asAttackable().getMostHated();
-                        final boolean canReachMostHated = (mostHated != null)
-                                && !mostHated.isDead()
-                                && (npc.calculateDistance3D(mostHated) < 1000);
-                        if (npc.getVariables().getInt("TIMER_ON") == 0) {
-                            npc.getVariables().set("TIMER_ON", 1);
-                            startQuestTimer("LEADER_RANGEBUFF", getRandom(5, 30) * 1000, npc, null);
-                            startQuestTimer("LEADER_RANDOMIZE", 25000, npc, null);
-                            startQuestTimer("LEADER_DASH", 5000, npc, null);
-                            startQuestTimer("LEADER_DESTROY", 60000, npc, null);
-                        }
-
-                        if (getRandom(10000) < 2500) {
-                            if (getRandom(10000) < 2500) {
-                                if (npc.checkDoCastConditions(POWER_STRIKE.getSkill()) && !npc.isCastingNow()) {
-                                    npc.setTarget(attacker);
-                                    npc.doCast(POWER_STRIKE.getSkill());
-                                }
-                            } else if (npc.checkDoCastConditions(POWER_STRIKE.getSkill())
-                                    && !npc.isCastingNow()
-                                    && canReachMostHated) {
-                                npc.setTarget(npc.asAttackable().getMostHated());
-                                npc.doCast(POWER_STRIKE.getSkill());
-                            }
-                        } else if (getRandom(10000) < 1500) {
-                            if (getRandomBoolean()) {
-                                if (npc.checkDoCastConditions(POINT_TARGET.getSkill()) && !npc.isCastingNow()) {
-                                    npc.setTarget(attacker);
-                                    npc.doCast(POINT_TARGET.getSkill());
-                                }
-                            } else if (npc.checkDoCastConditions(POINT_TARGET.getSkill())
-                                    && !npc.isCastingNow()
-                                    && canReachMostHated) {
-                                npc.setTarget(npc.asAttackable().getMostHated());
-                                npc.doCast(POINT_TARGET.getSkill());
-                            }
-                        } else if (getRandom(10000) < 1500) {
-                            if (getRandomBoolean()) {
-                                if (npc.checkDoCastConditions(CYLINDER_THROW.getSkill()) && !npc.isCastingNow()) {
-                                    npc.setTarget(attacker);
-                                    npc.doCast(CYLINDER_THROW.getSkill());
-                                }
-                            } else if (npc.checkDoCastConditions(CYLINDER_THROW.getSkill())
-                                    && !npc.isCastingNow()
-                                    && canReachMostHated) {
-                                npc.setTarget(npc.asAttackable().getMostHated());
-                                npc.doCast(CYLINDER_THROW.getSkill());
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
+            skills.answer(blow);
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            switch (npc.getId()) {
-                case GLACIER: {
-                    if (skill == COLD_MANAS_FRAGMENT.getSkill()) {
-                        if (getRandom(100) < 75) {
-                            final Attackable breath = addSpawn(
-                                            BREATH, npc.getLocation(), false, 0, false, world.getInstanceId())
-                                    .asAttackable();
-                            if (player != null) {
-                                breath.setRunning();
-                                breath.addDamageHate(player, 0, 999);
-                                breath.getAI().setIntentionAttack(player);
-                            } else {
-                                manageRandomAttack(world, breath);
-                            }
-
-                            startQuestTimer("BLIZZARD", 20000, breath, null);
-                        }
-
-                        notifyEvent("SUICIDE", npc, null);
-                    }
-                    break;
-                }
-                case BREATH: {
-                    if (skill == SELF_DESTRUCTION.getSkill()) {
-                        npc.doDie(null);
-                    }
-                    break;
-                }
-            }
+    /** Once in an act, and not when she fights already. */
+    private void leaveTheThrone(Run run, boolean isShown) {
+        if (run.hasMoved) {
+            return;
         }
+        run.hasMoved = true;
+        final Npc freya = find(run.freya);
+        if ((freya == null) || freya.isInCombat()) {
+            return;
+        }
+        if (isShown) {
+            runs.show(freya, NpcStringId.FREYA_HAS_STARTED_TO_MOVE);
+        }
+        movements.runTo(freya, MIDDLE);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-        if (world != null) {
-            final InstanceParameters params = world.getParameters();
-            final Npc controller = params.getObject("controller", Npc.class);
-            switch (npc.getId()) {
-                case GLAKIAS_EASY:
-                case GLAKIAS_HARD: {
-                    manageDespawnMinions(world);
-                    manageTimer(world, 60, NpcStringId.TIME_REMAINING_UNTIL_NEXT_BATTLE);
-                    cancelQuestTimer("STAGE_2_FAILED", controller, null);
-                    startQuestTimer("STAGE_3_MOVIE", 60000, controller, null);
-                    break;
-                }
-                case KNIGHT_EASY:
-                case KNIGHT_HARD: {
-                    final Npc spawnedBy = npc.getVariables().getObject("SPAWNED_NPC", Npc.class);
-                    final NpcVariables var = controller.getVariables();
-                    int knightCount = var.getInt("KNIGHT_COUNT");
-
-                    if ((var.getInt("FREYA_MOVE") == 0) && world.isStatus(1)) {
-                        var.set("FREYA_MOVE", 1);
-                        final Npc freya = params.getObject("freya", Npc.class);
-                        if (!freya.isInCombat()) {
-                            manageScreenMsg(world, NpcStringId.FREYA_HAS_STARTED_TO_MOVE);
-                            freya.setRunning();
-                            freya.getAI().setIntentionMoveTo(MIDDLE_POINT);
-                        }
-                    }
-
-                    if ((knightCount < 10) && (world.isStatus(2))) {
-                        knightCount++;
-                        var.set("KNIGHT_COUNT", knightCount);
-                        if (knightCount == 10) {
-                            notifyEvent("STAGE_2_MOVIE", controller, null);
-                            world.setStatus(3);
-                        }
-                    }
-
-                    if (spawnedBy != null) {
-                        final int time =
-                                (params.getBoolean("isHardCore", false) ? getRandom(30, 60) : getRandom(50, 60)) * 1000;
-                        startQuestTimer("SPAWN_KNIGHT", time, spawnedBy, null);
-                    }
-                    break;
-                }
-                case GLACIER: {
-                    startQuestTimer("SPAWN_GLACIER", getRandom(30, 60) * 1000, controller, null);
-                    break;
-                }
-            }
+    private void castTheBlizzard(Npc inside) {
+        final Run run = runs.of(inside);
+        final Npc freya = find(run.freya);
+        if ((freya != null) && !freya.isInvul()) {
+            castTheBlizzard(freya, run);
         }
+        run.act().after(run.mode.untilTheNextBlizzard.draw(), () -> castTheBlizzard(inside));
+        hall.rouse(inside);
     }
 
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.setParameter("isHardCore", world.getTemplateId() == TEMPLATE_ID_HARD);
-
-            final Party party = player.getParty();
-            if (party == null) {
-                managePlayerEnter(player, world);
-            } else if (party.isInCommandChannel()) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.getCommandChannel().collectMembers(members);
-                    for (Player member : members) {
-                        managePlayerEnter(member, world);
-                    }
-                }
-            } else {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player member : members) {
-                        managePlayerEnter(member, world);
-                    }
-                }
-            }
-
-            showHall(world, false);
+    private void castTheBlizzard(Npc freya, Run run) {
+        final double nextStrongOne = 0.8 - (0.2 * run.strongBlizzards);
+        if ((run.strongBlizzards < run.mode.strongBlizzards)
+                && (freya.getCurrentHp() < (freya.getMaxHp() * nextStrongOne))) {
+            run.strongBlizzards++;
+            casting.cast(freya, STRONG_BLIZZARD);
+            // Also when the act is over by then.
+            runs.timers(freya)
+                    .after(
+                            UNTIL_THE_MANA_IS_GONE,
+                            () -> runs.playersInside(freya).forEach(player -> Health.setMp(player, 0)));
+            runs.show(
+                    freya,
+                    NpcStringId.MAGIC_POWER_SO_STRONG_THAT_IT_COULD_MAKE_YOU_LOSE_YOUR_MIND_CAN_BE_FELT_FROM_SOMEWHERE);
         } else {
-            teleportPlayer(player, world.isStatus(4) ? BATTLE_PORT : getRandomEntry(ENTER_LOC), world.getInstanceId());
+            casting.cast(freya, run.mode.blizzard);
+            runs.show(freya, NpcStringId.STRONG_MAGIC_POWER_CAN_BE_FELT_FROM_SOMEWHERE);
         }
     }
 
-    private void managePlayerEnter(Player player, InstanceWorld world) {
-        world.addAllowed(player);
-        teleportPlayer(player, getRandomEntry(ENTER_LOC), world.getInstanceId(), false);
-    }
-
-    @Override
-    protected boolean checkConditions(Player player) {
-        if (player.isGM()) {
-            return true;
-        }
-
-        final Party party = player.getParty();
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+    /** @return {@code false} when it was over already */
+    private boolean endTheAct(Npc inside) {
+        if (!runs.of(inside).endAct()) {
             return false;
         }
-
-        final CommandChannel channel = party.getCommandChannel();
-        if (channel == null) {
-            player.tell(MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
-            return false;
-        }
-
-        if (player != channel.getLeader()) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-
-        if ((channel.getMemberCount() < MIN_PLAYERS) || (channel.getMemberCount() > MAX_PLAYERS)) {
-            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
-            return false;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            channel.collectMembers(members);
-            for (Player channelMember : members) {
-                if (channelMember.getLevel() < MIN_LEVEL) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(channelMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                } else if (!LocationUtil.checkIfInRange(1000, player, channelMember, true)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.player(channelMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                } else if (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID_EASY)) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.player(channelMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                } else if (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID_HARD)) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.player(channelMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                }
-            }
-        }
-
+        hall.clear(inside);
         return true;
     }
 
-    /** Those of a new login too. */
-    private static List<Player> playersInside(InstanceWorld world) {
-        return world.getAllowed().stream()
-                .filter(player -> player.getInstanceId() == world.getInstanceId())
-                .toList();
+    private void endTheFirstAct(Npc freya) {
+        endTheAct(freya);
+        spawns.despawn(freya);
+        play(freya, Movie.SC_BOSS_FREYA_PHASECH_A);
+        runs.timers(freya).after(FILM_OF_HER_FLIGHT, () -> standAtHerSpell(freya));
     }
 
-    private void manageRandomAttack(InstanceWorld world, Attackable mob) {
-        final List<Player> players = new ArrayList<>();
-        for (Player player : playersInside(world)) {
-            if (!player.isDead() && !player.isInvisible()) {
-                players.add(player);
-            }
-        }
-
-        Collections.shuffle(players, ClockBridge.random());
-        final Player target = (!players.isEmpty()) ? players.get(0) : null;
-        if (target != null) {
-            mob.addDamageHate(target, 0, 999);
-            mob.setRunning();
-            mob.getAI().setIntentionAttack(target);
-        } else {
-            startQuestTimer("FIND_TARGET", 10000, mob, null);
-        }
+    private void standAtHerSpell(Npc inside) {
+        final Run run = runs.of(inside);
+        final Npc freya = bring(inside, FREYA_AT_HER_SPELL, PLACE_OF_HER_SPELL);
+        death.prevent(freya);
+        ai.letWander(freya, false);
+        ai.pause(freya);
+        run.freya = freya.getObjectId();
+        run.stage = Stage.KNIGHTS;
+        showTheClock(inside, BETWEEN_TWO_ACTS, NpcStringId.TIME_REMAINING_UNTIL_NEXT_BATTLE);
+        runs.timers(inside).after(BETWEEN_TWO_ACTS, () -> beginTheSecondAct(inside));
     }
 
-    private void manageDespawnMinions(InstanceWorld world) {
-        world.setParameter("canSpawnMobs", false);
-        for (Monster mobs : world.getAliveNpcs(Monster.class, BREATH, GLACIER, KNIGHT_EASY, KNIGHT_HARD)) {
-            mobs.doDie(null);
+    private void beginTheSecondAct(Npc inside) {
+        final Run run = runs.of(inside);
+        run.beginAct(runs.timers(inside));
+        hall.begin(inside);
+        runs.show(inside, NpcStringId.BEGIN_STAGE_2);
+        if (run.mode == Mode.HARD) {
+            run.timeIsUpAt = ClockBridge.gameMillis() + TIME_FOR_GLAKIAS.toMillis();
+            run.act().after(TIME_FOR_GLAKIAS, () -> lose(inside));
+            showTheClock(inside, TIME_FOR_GLAKIAS, NpcStringId.BATTLE_END_LIMIT_TIME);
         }
     }
 
-    private void manageTimer(InstanceWorld world, int time, NpcStringId npcStringId) {
-        for (Player players : playersInside(world)) {
-            players.tell(TimerShown.down(players, time, 0, npcStringId));
-        }
+    /** Who still stands in the hall stays until the run closes. */
+    private void lose(Npc inside) {
+        runs.of(inside).endAct();
+        play(inside, Movie.SC_BOSS_FREYA_DEFEAT);
+        runs.timers(inside).after(FILM_OF_THE_DEFEAT, () -> runs.close(inside));
     }
 
-    private static void showHall(InstanceWorld world, boolean destroyed) {
-        world.tell(new FreyaHallShown(destroyed));
-        for (int emitter : EMMITERS) {
-            world.tell(new EmitterSwitched(emitter, destroyed));
-        }
-    }
-
-    private void manageScreenMsg(InstanceWorld world, NpcStringId stringId) {
-        world.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
-    }
-
-    /** Jinia and Kegor fight her too: the last hit may be theirs. */
-    private void freyaDied(Npc freya) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(freya);
-        if (world == null) {
+    private void countTheKnight(Kill kill) {
+        final Npc knight = kill.npc();
+        final Run run = runs.of(knight);
+        if (!run.isInAnAct()) {
             return;
         }
-
-        final Npc controller = world.getParameters().getObject("controller", Npc.class);
-        world.setParameter("isSupportActive", false);
-        manageMovie(world, Movie.SC_BOSS_FREYA_ENDING_A);
-        manageDespawnMinions(world);
-        DecayTaskManager.getInstance().cancel(freya);
-        cancelQuestTimer("ATTACK_FREYA", world.getNpc(SUPP_JINIA), null);
-        cancelQuestTimer("ATTACK_FREYA", world.getNpc(SUPP_KEGOR), null);
-        cancelQuestTimer("GIVE_SUPPORT", controller, null);
-        cancelQuestTimer("CAST_BLIZZARD", controller, null);
-        cancelQuestTimer("FREYA_BUFF", controller, null);
-        startQuestTimer("FINISH_STAGE", 16000, controller, null);
-        startQuestTimer("FINISH_WORLD", 300000, controller, null);
-    }
-
-    private void manageMovie(InstanceWorld world, Movie movie) {
-        for (Player player : playersInside(world)) {
-            playMovie(player, movie);
+        if (run.stage == Stage.THRONE) {
+            leaveTheThrone(run, true);
+        } else if (run.stage == Stage.KNIGHTS) {
+            run.slainKnights++;
+            if (run.slainKnights == KNIGHTS_BEFORE_GLAKIAS) {
+                callGlakias(knight, run);
+            }
         }
     }
 
-    private List<Npc> getKnightStatues(InstanceWorld world) {
-        final Npc controller = world.getParameters().getObject("controller", Npc.class);
-        final List<Npc> invis = world.getNpcs(INVISIBLE_NPC);
-        invis.remove(controller);
-        return invis;
+    private void callGlakias(Npc inside, Run run) {
+        run.stage = Stage.GLAKIAS;
+        play(inside, Movie.SC_ICE_HEAVYKNIGHT_SPAWN);
+        run.act().after(FILM_OF_GLAKIAS, () -> {
+            hall.wakeTheStatuesAbove(inside);
+            glakias.appear(bring(inside, run.mode.glakias, PLACE_OF_GLAKIAS));
+            if (run.mode == Mode.HARD) {
+                run.act().after(UNTIL_THE_CLOCK_IS_BACK, () -> {
+                    final Duration rest = Duration.ofMillis(run.timeIsUpAt - ClockBridge.gameMillis());
+                    showTheClock(inside, rest, NpcStringId.BATTLE_END_LIMIT_TIME);
+                });
+            }
+        });
     }
 
-    public static void main(String[] args) {
-        new IceQueensCastleBattle();
+    private void endTheSecondAct(Npc captain) {
+        if (endTheAct(captain)) {
+            showTheClock(captain, BETWEEN_TWO_ACTS, NpcStringId.TIME_REMAINING_UNTIL_NEXT_BATTLE);
+            runs.timers(captain).after(BETWEEN_TWO_ACTS, () -> destroyTheHall(captain));
+        }
+    }
+
+    private void destroyTheHall(Npc inside) {
+        dismiss(runs.of(inside).freya);
+        play(inside, Movie.SC_BOSS_FREYA_PHASECH_B);
+        runs.timers(inside).after(FILM_OF_THE_DESTROYED_HALL, () -> beginTheThirdAct(inside));
+    }
+
+    private void beginTheThirdAct(Npc inside) {
+        final Run run = runs.of(inside);
+        showTheHall(inside, true);
+        final Npc freya = bring(inside, run.mode.freya, THRONE);
+        run.freya = freya.getObjectId();
+        run.stage = Stage.HERSELF;
+        run.beginAct(runs.timers(inside));
+        hall.begin(inside);
+        runs.show(inside, NpcStringId.BEGIN_STAGE_3);
+        final TimerScope act = run.act();
+        act.after(UNTIL_SHE_LEAVES_THE_THRONE, () -> leaveTheThrone(run, false));
+        act.after(UNTIL_THE_FIRST_BLIZZARD, () -> castTheBlizzard(inside));
+        if (run.mode == Mode.HARD) {
+            casting.cast(freya, RAGE_OF_ICE);
+            act.every(BETWEEN_TWO_BLESSINGS, () -> casting.cast(freya, FREYAS_BLESS));
+        }
+    }
+
+    private void strikeHerself(Attack blow) {
+        final Npc freya = blow.npc();
+        final Run run = runs.of(freya);
+        // Of the blow that kills her is told after her death.
+        if (!run.isInAnAct() || freya.isDead()) {
+            return;
+        }
+        leaveTheThrone(run, false);
+        if (!run.hasCalledForHelp && (freya.getCurrentHp() < (freya.getMaxHp() * CALL_FOR_HELP))) {
+            run.hasCalledForHelp = true;
+            showTheHelpers(freya, run);
+        }
+        skills.answer(blow);
+    }
+
+    private void showTheHelpers(Npc freya, Run run) {
+        death.prevent(freya);
+        ai.pause(freya);
+        for (Player player : runs.playersInside(freya)) {
+            death.protect(player);
+            timers.with(player).after(FILM_OF_THE_HELPERS, () -> death.unprotect(player));
+        }
+        play(freya, Movie.SC_BOSS_KEGOR_INTRUSION);
+        run.act().after(FILM_OF_THE_HELPERS, () -> {
+            death.allow(freya);
+            ai.resume(freya);
+            runs.show(freya, NpcStringId.BEGIN_STAGE_4);
+            run.jinia = bring(freya, run.act(), JINIA).getObjectId();
+            run.kegor = bring(freya, run.act(), KEGOR).getObjectId();
+        });
+    }
+
+    private Npc bring(Npc freya, TimerScope act, Helper helper) {
+        final Npc npc = bring(freya, helper.npcId(), helper.place());
+        movements.run(npc);
+        death.prevent(npc);
+        ai.neverReturn(npc);
+        act.after(BETWEEN_TWO_TRIES, () -> strike(npc, freya, act, helper.strike()));
+        act.every(UNTIL_THE_FIRST_SUPPORT, BETWEEN_TWO_SUPPORTS, () -> casting.cast(npc, helper.blessing()));
+        return npc;
+    }
+
+    private void strike(Npc helper, Npc freya, TimerScope act, SkillHolder skill) {
+        final boolean isNear = helper.isInsideRadius2D(freya, NEAR_HER);
+        final boolean strikes = isNear && casting.canCast(helper, skill) && !helper.isCastingNow();
+        if (strikes) {
+            casting.cast(helper, freya, skill);
+        } else if (!isNear) {
+            movements.follow(helper, freya);
+        }
+        act.after(strikes ? AFTER_A_STRIKE : BETWEEN_TWO_TRIES, () -> strike(helper, freya, act, skill));
+    }
+
+    /** Whoever struck last: Jinia and Kegor fight her too. */
+    private void died(Npc freya) {
+        runs.lock(freya);
+        final Run run = runs.of(freya);
+        if ((run.stage == Stage.HERSELF) && run.isInAnAct()) {
+            runs.timers(freya).after(UNTIL_THE_NEWS_OF_HER_DEATH, () -> win(freya));
+        }
+    }
+
+    private void win(Npc freya) {
+        final Run run = runs.of(freya);
+        endTheAct(freya);
+        play(freya, Movie.SC_BOSS_FREYA_ENDING_A);
+        death.keepTheBody(freya);
+        runs.timers(freya).after(FILM_OF_HER_DEATH, () -> {
+            dismiss(run.jinia);
+            final Npc kegor = find(run.kegor);
+            // A talk with him right after the film has sent both away.
+            if (kegor != null) {
+                movements.teleport(freya, PLACE_OF_HER_BODY);
+                movements.teleport(kegor, KEGOR.place());
+            }
+        });
+        run.closeAfter(TIME_FOR_KEGOR, runs.timers(freya), () -> close(freya));
+    }
+
+    private void askKegor(Talk talk) {
+        if (!runs.of(talk.npc()).isInAnAct()) {
+            talk.open("18851.html");
+        }
+    }
+
+    private void sayFarewell(Click click) {
+        final Npc kegor = click.npc();
+        final Run run = runs.of(kegor);
+        if (run.isInAnAct()) {
+            return;
+        }
+        goOn(click.player(), PUNISH_FREYA, CYCLE_OF_TRAGEDY);
+        spawns.despawn(kegor);
+        dismiss(run.freya);
+        play(kegor, Movie.SC_BOSS_FREYA_ENDING_B);
+        run.closeAfter(LAST_FILM, runs.timers(kegor), () -> close(kegor));
+    }
+
+    private void close(Npc inside) {
+        dismiss(runs.of(inside).freya);
+        runs.show(inside, new FreyaHallShown(false));
+        runs.close(inside);
     }
 }
