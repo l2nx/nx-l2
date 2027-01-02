@@ -61,6 +61,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
@@ -79,6 +80,8 @@ import app.l2nx.highfive.repository.territory.model.TerritoryWarHeadquarters;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.territory.TerritoryFighters;
+import app.l2nx.highfive.territory.TerritoryWarBegan;
+import app.l2nx.highfive.territory.TerritoryWarEnded;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.territory.WarPoint;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
@@ -92,6 +95,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -523,14 +527,7 @@ public class TerritoryWarManager implements Siegable {
                     } else if (isSpawnBack) {
                         twWard.spawnBack();
                     } else {
-                        for (TerritoryNPCSpawn wardSpawn :
-                                territoryList.get(twWard.getOwnerCastleId()).getOwnedWard()) {
-                            if (wardSpawn.getId() == twWard.getTerritoryId()) {
-                                wardSpawn.setNPC(wardSpawn.getNpc().getSpawn().doSpawn(false));
-                                twWard.unSpawnMe();
-                                twWard.setNpc(wardSpawn.getNpc());
-                            }
-                        }
+                        putBackToItsPlace(twWard);
                     }
                 }
 
@@ -542,6 +539,57 @@ public class TerritoryWarManager implements Siegable {
                 }
             }
         }
+    }
+
+    private void putBackToItsPlace(TerritoryWard ward) {
+        for (TerritoryNPCSpawn place :
+                territoryList.get(ward.getOwnerCastleId()).getOwnedWard()) {
+            if (place.getId() == ward.getTerritoryId()) {
+                place.setNPC(place.getNpc().getSpawn().doSpawn(false));
+                ward.unSpawnMe();
+                ward.setNpc(place.getNpc());
+            }
+        }
+    }
+
+    public void bringWardHome(Player carrier, Npc outpost) {
+        WorldPartition.assertOwner();
+        final int territoryId = getRegisteredTerritoryId(carrier);
+        // A clan can lose its castle while one of it carries a ward.
+        if (territoryId == 0) {
+            carrier.tell(MessageKey.INVALID_TARGET);
+            return;
+        }
+
+        final TerritoryWard ward = getTerritoryWard(carrier);
+        if ((getHQForTerritory(territoryId) != outpost) || (ward == null)) {
+            return;
+        }
+
+        final int castleId = territoryId - 80;
+        if (ward.getOwnerCastleId() == castleId) {
+            putBackToItsPlace(ward);
+            return;
+        }
+
+        ward.unSpawnMe();
+        ward.setNpc(addTerritoryWard(ward.getTerritoryId(), castleId, ward.getOwnerCastleId(), true));
+        ward.setOwnerCastleId(castleId);
+        territoryList.get(castleId).getQuestDone()[1]++;
+    }
+
+    public void countFallen(Player killer, int territoryId) {
+        WorldPartition.assertOwner();
+        final int ofTheKiller = getRegisteredTerritoryId(killer);
+        if ((ofTheKiller != 0) && (ofTheKiller != territoryId)) {
+            territoryList.get(ofTheKiller - 80).getQuestDone()[0]++;
+        }
+    }
+
+    /** Only for who fights. */
+    public void givePoint(Player player, WarPoint point) {
+        WorldPartition.assertOwner();
+        WarPointsOfPlayers.add(player, lastWar(), getRegisteredTerritoryId(player), point);
     }
 
     private Instant lastWar() {
@@ -1188,6 +1236,7 @@ public class TerritoryWarManager implements Siegable {
         if (twQuest != null) {
             twQuest.setOnEnterWorld(twInProgress);
         }
+        DomainEvents.publish(twInProgress ? new TerritoryWarBegan() : new TerritoryWarEnded());
         final List<Player> fighters = new ArrayList<>();
         forEachParticipant(fighters::add);
         SiegeSides.tell(fighters);
@@ -1354,18 +1403,23 @@ public class TerritoryWarManager implements Siegable {
 
     public void announceToParticipants(ViewEvent event, int exp, int sp) {
         WorldPartition.assertOwner();
-        Audience.emit(
-                event,
-                send -> forEachParticipant(player -> {
-                    send.accept(player.getPort());
-                    reward(player, exp, sp);
-                }));
+        Audience.emit(event, send -> forEachParticipant(player -> send.accept(player.getPort())));
+        if ((exp > 0) || (sp > 0)) {
+            // Thousands fight, and each of them may reach a level by it.
+            forEachParticipant(player -> MassWork.run(Kind.CROWD, player, () -> player.addExpAndSp(exp, sp)));
+        }
     }
 
-    private static void reward(Player player, int exp, int sp) {
-        if ((exp > 0) || (sp > 0)) {
-            player.addExpAndSp(exp, sp);
-        }
+    /** Everybody in the game who fights, each once. */
+    public List<Player> fighters() {
+        WorldPartition.assertOwner();
+        final Set<Player> fighters = new LinkedHashSet<>();
+        forEachParticipant(player -> {
+            if (getRegisteredTerritoryId(player) != 0) {
+                fighters.add(player);
+            }
+        });
+        return List.copyOf(fighters);
     }
 
     private void forEachParticipant(Consumer<Player> action) {

@@ -7,8 +7,11 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
@@ -55,6 +58,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.DomainEvents;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
@@ -67,7 +72,10 @@ import app.l2nx.highfive.repository.territory.model.TerritoryWar;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.territory.TerritoryWarBegan;
+import app.l2nx.highfive.territory.TerritoryWarEnded;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
+import app.l2nx.highfive.territory.WarPoint;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import app.l2nx.highfive.territory.model.WarPoints;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -89,6 +97,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -98,7 +107,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -772,6 +783,59 @@ class TerritoryWarManagerTest {
                     .containsOnly(tuple(active, siege));
         }
 
+        /** What the world is told of the war, and whether the war is on at that moment. */
+        private List<Tuple> listenToTheWorld(Runnable course) {
+            final List<Tuple> facts = new ArrayList<>();
+            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+                events.when(() -> DomainEvents.publish(any()))
+                        .thenAnswer(call -> facts.add(tuple(call.getArgument(0), manager.isTWInProgress())));
+                course.run();
+            }
+            return facts;
+        }
+
+        @Test
+        void war_shouldTellTheWorld_onceOfItsBeginAndOnceOfItsEnd() {
+            final List<Tuple> told = listenToTheWorld(() -> playAWar(() -> {}));
+
+            assertThat(told)
+                    .containsExactly(tuple(new TerritoryWarBegan(), true), tuple(new TerritoryWarEnded(), false));
+        }
+
+        @Test
+        void startTerritoryWar_shouldTellNothing_whenOnlyOneCastleHasAnOwner() {
+            WorldLoopExtension.runInPass(() -> dissolveOwner(OTHER_CASTLE_ID));
+
+            final List<Tuple> told = listenToTheWorld(
+                    () -> withManagers(() -> WorldLoopExtension.runInPass(manager::startTerritoryWar)));
+
+            assertThat(told).isEmpty();
+        }
+
+        @Test
+        void takeUp_shouldTellTheWorldOfTheBegin_whenTheWarGoesOnAfterARestart() {
+            goDownInTheWarOf(now().minus(Duration.ofHours(1)));
+
+            final List<Tuple> told = listenToTheWorld(() -> withManagers(() -> {
+                WorldLoopExtension.runInPass(manager::takeUp);
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            }));
+
+            assertThat(told).containsExactly(tuple(new TerritoryWarBegan(), true));
+        }
+
+        @Test
+        void takeUp_shouldTellTheWorldOfTheEnd_whenTheServerMissedIt() {
+            goDownInTheWarOf(now().minus(Duration.ofHours(3)));
+
+            final List<Tuple> told = listenToTheWorld(() -> withManagers(() -> {
+                WorldLoopExtension.runInPass(manager::takeUp);
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            }));
+
+            assertThat(told).containsExactly(tuple(new TerritoryWarEnded(), false));
+        }
+
         @ParameterizedTest
         @ValueSource(ints = {1, 2})
         void endTerritoryWar_shouldCleanUpEveryTerritoryThatBegan_whenClansWereDissolvedInTheWar(int dissolved) {
@@ -1113,6 +1177,31 @@ class TerritoryWarManagerTest {
                 verifyAnnounced(message, number);
             }
 
+            @Test
+            void war_shouldGiveAPointForEachMinute_toWhoFights() {
+                final Player fighter = fighter(1, mock(Clan.class));
+                final Player stranger = fighter(2, null);
+                WorldLoopExtension.runInPass(() -> {
+                    WarPoints.KEY.attach(fighter, WarPoints.NONE);
+                    WarPoints.KEY.attach(stranger, WarPoints.NONE);
+                    manager.registerClan(CASTLE_ID, fighter.getClan());
+                });
+
+                withManagers(() -> {
+                    try (MockedStatic<World> world = mockStatic(World.class)) {
+                        world.when(World::getPlayers).thenReturn(List.of(fighter, stranger));
+                        reachTheUsualHour(Duration.ZERO);
+                        passThrough(Duration.ofMinutes(2));
+                    }
+                });
+
+                WorldLoopExtension.runInPass(() -> {
+                    assertThat(WarPoints.KEY.require(fighter).minutes()).isEqualTo(2);
+                    assertThat(WarPoints.KEY.require(fighter).territoryId()).isEqualTo(80 + CASTLE_ID);
+                    assertThat(WarPoints.KEY.require(stranger)).isEqualTo(WarPoints.NONE);
+                });
+            }
+
             private void setLength(Duration length) {
                 final TerritoryWarSettings.Badges badges =
                         Setting.of(TerritoryWarSettings.class).get().badges();
@@ -1334,6 +1423,311 @@ class TerritoryWarManagerTest {
         }
     }
 
+    private void openTheChannel() {
+        ReflectionTestUtils.setField(manager, "fighting", ReflectionTestUtils.getField(manager, "registered"));
+    }
+
+    @Nested
+    class Fighters {
+        private final Clan owners = mock(Clan.class);
+        private final Clan registered = mock(Clan.class);
+        private final Player lord = fighter(1, owners);
+        private final Player member = fighter(2, registered);
+        private final Player mercenary = fighter(3, null);
+
+        @BeforeEach
+        void register() {
+            when(owners.getCastleId()).thenReturn(CASTLE_ID);
+            when(owners.getOnlineMembers(0)).thenReturn(List.of(lord));
+            when(registered.getOnlineMembers(0)).thenReturn(List.of(member));
+            WorldLoopExtension.runInPass(() -> {
+                territoryWithPlacesForWards(CASTLE_ID).setOwnerClan(owners);
+                manager.registerClan(CASTLE_ID + 1, registered);
+                manager.registerMerc(CASTLE_ID + 1, mercenary);
+                World.addObject(mercenary);
+                openTheChannel();
+            });
+        }
+
+        @AfterEach
+        void forget() {
+            WorldLoopExtension.runInPass(() -> World.removeObject(mercenary));
+        }
+
+        private List<Player> fighters() {
+            return WorldLoopExtension.callInPass(manager::fighters);
+        }
+
+        @Test
+        void fighters_shouldBeTheClansWithACastle_theRegisteredClans_andTheMercenaries() {
+            assertThat(fighters()).containsExactlyInAnyOrder(lord, member, mercenary);
+        }
+
+        @Test
+        void fighters_shouldNameAMercenaryOnce_whoseClanHasACastle() {
+            when(mercenary.getClan()).thenReturn(owners);
+            when(owners.getOnlineMembers(0)).thenReturn(List.of(lord, mercenary));
+
+            assertThat(fighters()).containsExactlyInAnyOrder(lord, member, mercenary);
+        }
+
+        @Test
+        void fighters_shouldLeaveOutWhoIsBelowLevel40() {
+            when(member.getLevel()).thenReturn(39);
+
+            assertThat(fighters()).containsExactlyInAnyOrder(lord, mercenary);
+        }
+    }
+
+    @Nested
+    class GivePoint {
+        private static final Instant WAR = Instant.parse("2026-01-03T20:00:00Z");
+
+        private static Stream<Arguments> kinds() {
+            final WarPoints none = WarPoints.builder()
+                    .warStartedAt(WAR)
+                    .territoryId(80 + CASTLE_ID)
+                    .build();
+            return Stream.of(
+                    arguments(
+                            WarPoint.PLAYER_KILL,
+                            none.toBuilder().playerKills(1).build()),
+                    arguments(WarPoint.QUEST, none.toBuilder().quests(1).build()),
+                    arguments(WarPoint.NPC_KILL, none.toBuilder().npcKills(1).build()),
+                    arguments(
+                            WarPoint.CATAPULT_KILL,
+                            none.toBuilder().catapultKills(1).build()),
+                    arguments(WarPoint.WARD, none.toBuilder().wards(1).build()),
+                    arguments(
+                            WarPoint.MINUTE_IN_THE_GAME,
+                            none.toBuilder().minutes(1).build()));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("kinds")
+        void givePoint_shouldCountOneOfItsKind_forTheTerritoryOfThePlayer(WarPoint kind, WarPoints expected) {
+            final Player fighter = fighter(1, mock(Clan.class));
+            ReflectionTestUtils.setField(manager, "lastWar", WAR);
+
+            final WarPoints actual = WorldLoopExtension.callInPass(() -> {
+                WarPoints.KEY.attach(fighter, WarPoints.NONE);
+                manager.registerClan(CASTLE_ID, fighter.getClan());
+                openTheChannel();
+                manager.givePoint(fighter, kind);
+                return WarPoints.KEY.require(fighter);
+            });
+
+            assertThat(actual).isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    class CountFallen {
+        private static final int OWN = 80 + CASTLE_ID;
+
+        private final Player killer = fighter(1, mock(Clan.class));
+
+        private int countAfterTheFallOfOneOf(int territory) {
+            return WorldLoopExtension.callInPass(() -> {
+                final Territory own = territoryWithPlacesForWards(CASTLE_ID);
+                openTheChannel();
+                manager.countFallen(killer, territory);
+                return own.getQuestDone()[0];
+            });
+        }
+
+        @ParameterizedTest(name = "an NPC of territory {0}: {1}")
+        @CsvSource({OWN + ", 0", (OWN + 1) + ", 1"})
+        void countFallen_shouldCountThoseOfOtherTerritories(int territory, int expected) {
+            WorldLoopExtension.runInPass(() -> manager.registerClan(CASTLE_ID, killer.getClan()));
+
+            assertThat(countAfterTheFallOfOneOf(territory)).isEqualTo(expected);
+        }
+
+        @Test
+        void countFallen_shouldCountForNobody_whenTheKillerDoesNotFight() {
+            assertThat(countAfterTheFallOfOneOf(OWN + 1)).isZero();
+        }
+    }
+
+    @Nested
+    class AnnounceToParticipants {
+        private static final MessageShown LINE = MessageShown.of(MessageKey.TERRITORY_WAR_HAS_BEGUN);
+
+        private final ClientPort port = mock(ClientPort.class);
+        private final Player first = fighter(1, null);
+        private final Player second = fighter(2, null);
+
+        @BeforeEach
+        void register() {
+            doCallRealMethod().when(port).emitShared(any());
+            when(first.getPort()).thenReturn(port);
+            when(second.getPort()).thenReturn(port);
+            final Clan clan = mock(Clan.class);
+            when(clan.getOnlineMembers(0)).thenReturn(List.of(first, second));
+            WorldLoopExtension.runInPass(() -> manager.registerClan(CASTLE_ID, clan));
+        }
+
+        @Test
+        void announceToParticipants_shouldTellAllAtOnce_andGiveTheExperienceInTurns() {
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> manager.announceToParticipants(LINE, 135_000, 13_500));
+
+                verify(port, times(2)).emit(LINE);
+                verify(first, never()).addExpAndSp(anyDouble(), anyDouble());
+                verify(second, never()).addExpAndSp(anyDouble(), anyDouble());
+
+                WorldLoopExtension.runInPass(() -> MassWork.finish(first));
+                verify(first).addExpAndSp(135_000, 13_500);
+                verify(second, never()).addExpAndSp(anyDouble(), anyDouble());
+
+                others.end();
+            }
+
+            verify(first).addExpAndSp(135_000, 13_500);
+            verify(second).addExpAndSp(135_000, 13_500);
+        }
+
+        @Test
+        void announceToParticipants_shouldOnlyTell_whenThereIsNothingToGive() {
+            WorldLoopExtension.runInPass(() -> manager.announceToParticipants(LINE, 0, 0));
+
+            verify(port, times(2)).emit(LINE);
+            verify(first, never()).addExpAndSp(anyDouble(), anyDouble());
+        }
+    }
+
+    @Nested
+    class BringWardHome {
+        private static final int OTHER_CASTLE_ID = CASTLE_ID + 1;
+        private static final int CARRIER = 1;
+        private static final int OWN_WARD = 80 + CASTLE_ID;
+        private static final int OTHER_WARD = 80 + OTHER_CASTLE_ID;
+
+        private final Player carrier = fighter(CARRIER, mock(Clan.class));
+        private final SiegeFlag outpost = mock(SiegeFlag.class);
+        private final CastleManager castles = mock(CastleManager.class);
+        private final Npc atItsPlace = mock(Npc.class);
+        private final Npc broughtHome = mock(Npc.class);
+        private Territory own;
+        private Territory other;
+
+        @BeforeEach
+        void carryAWardInTheWar() {
+            manager = spy(manager);
+            manager.twInProgress = true;
+            doReturn(broughtHome).when(manager).spawnNPC(anyInt(), any());
+            when(castles.getCastleById(anyInt())).thenReturn(mock(Castle.class));
+            WorldLoopExtension.runInPass(() -> {
+                own = territoryWithPlacesForWards(CASTLE_ID);
+                own.setHQ(outpost);
+                other = territoryWithPlacesForWards(OTHER_CASTLE_ID);
+                standsAtItsPlace(own, OWN_WARD);
+                standsAtItsPlace(other, OTHER_WARD);
+                manager.registerClan(CASTLE_ID, carrier.getClan());
+                openTheChannel();
+            });
+        }
+
+        private void standsAtItsPlace(Territory territory, int wardId) {
+            final Npc taken = mock(Npc.class);
+            final Spawn spawn = mock(Spawn.class);
+            when(taken.getSpawn()).thenReturn(spawn);
+            when(spawn.doSpawn(false)).thenReturn(atItsPlace);
+            territory.getOwnedWard()[0].id = wardId;
+            territory.getOwnedWard()[0].setNPC(taken);
+        }
+
+        private TerritoryWard carried(int wardId) {
+            final TerritoryWard ward = mock(TerritoryWard.class);
+            when(ward.getPlayerId()).thenReturn(CARRIER);
+            when(ward.getTerritoryId()).thenReturn(wardId);
+            when(ward.getOwnerCastleId()).thenReturn(wardId - 80);
+            ((Set<TerritoryWard>) ReflectionTestUtils.getField(manager, "allTerritoryWards")).add(ward);
+            return ward;
+        }
+
+        private void bringItTo(Npc npc) {
+            try (MockedStatic<CastleManager> castleManager = mockStatic(CastleManager.class)) {
+                castleManager.when(CastleManager::getInstance).thenReturn(castles);
+                WorldLoopExtension.runInPass(() -> manager.bringWardHome(carrier, npc));
+            }
+        }
+
+        private void nothingHasMoved(TerritoryWard ward) {
+            verify(ward, never()).unSpawnMe();
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(own.getOwnedWardIds()).containsExactly(OWN_WARD);
+                assertThat(other.getOwnedWardIds()).containsExactly(OTHER_WARD);
+                assertThat(own.getQuestDone()[1]).isZero();
+            });
+        }
+
+        @Test
+        void bringWardHome_shouldSayThatTheOutpostIsNoTarget_whenTheCarrierFightsForNobodyByNow() {
+            final TerritoryWard ward = carried(OTHER_WARD);
+            when(carrier.getClan()).thenReturn(null);
+
+            bringItTo(outpost);
+
+            verify(carrier).tell(MessageKey.INVALID_TARGET);
+            nothingHasMoved(ward);
+        }
+
+        @Test
+        void bringWardHome_shouldDoNothing_atTheOutpostOfAnotherTerritory() {
+            final TerritoryWard ward = carried(OTHER_WARD);
+
+            bringItTo(mock(SiegeFlag.class));
+
+            verify(carrier, never()).tell(any(MessageKey.class));
+            nothingHasMoved(ward);
+        }
+
+        @Test
+        void bringWardHome_shouldDoNothing_whenThePlayerCarriesNoWard() {
+            final TerritoryWard ofAnother = carried(OTHER_WARD);
+            when(ofAnother.getPlayerId()).thenReturn(7);
+
+            bringItTo(outpost);
+
+            nothingHasMoved(ofAnother);
+        }
+
+        @Test
+        void bringWardHome_shouldPutAWardOfTheOwnTerritoryBackToItsPlace() {
+            final TerritoryWard ward = carried(OWN_WARD);
+
+            bringItTo(outpost);
+
+            verify(ward).unSpawnMe();
+            verify(ward).setNpc(atItsPlace);
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(own.getOwnedWard()[0].getNpc()).isSameAs(atItsPlace);
+                assertThat(own.getQuestDone()[1]).as("captured wards").isZero();
+            });
+            verify(manager, never()).announceToParticipants(any(), anyInt(), anyInt());
+        }
+
+        @Test
+        void bringWardHome_shouldCaptureAWardOfAnotherTerritory() {
+            final TerritoryWard ward = carried(OTHER_WARD);
+
+            bringItTo(outpost);
+
+            final InOrder order = inOrder(ward);
+            order.verify(ward).unSpawnMe();
+            order.verify(ward).setNpc(broughtHome);
+            order.verify(ward).setOwnerCastleId(CASTLE_ID);
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(own.getOwnedWardIds()).containsExactly(OWN_WARD, OTHER_WARD);
+                assertThat(other.getOwnedWardIds()).isEmpty();
+                assertThat(own.getQuestDone()[1]).as("captured wards").isEqualTo(1);
+            });
+            verify(manager).announceToParticipants(any(), eq(135_000), eq(13_500));
+        }
+    }
+
     @Nested
     class GetRegisteredTerritoryId {
         private final Clan clan = mock(Clan.class);
@@ -1343,10 +1737,6 @@ class TerritoryWarManagerTest {
         private void register() {
             manager.registerClan(CASTLE_ID, clan);
             manager.registerMerc(CASTLE_ID + 1, mercenary);
-        }
-
-        private void openTheChannel() {
-            ReflectionTestUtils.setField(manager, "fighting", ReflectionTestUtils.getField(manager, "registered"));
         }
 
         @Test

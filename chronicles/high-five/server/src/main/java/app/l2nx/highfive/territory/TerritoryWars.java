@@ -4,22 +4,89 @@
  */
 package app.l2nx.highfive.territory;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.territory.view.TerritoryView;
+import app.l2nx.highfive.util.LocationUtil;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+/** The war for the nine territories. A territory is named by its number, 81 to 89. */
 @Component
 @RequiredArgsConstructor
 public class TerritoryWars {
+    private static final int NEAR = 2_000;
+
     private final TerritoryWarManager manager;
 
     /** Whether the fight itself is on, not only the channel around it. */
     public boolean isOn() {
         return manager.isTWInProgress();
+    }
+
+    /** @return the territory the player fights for now, 0 for none */
+    public int territoryOf(Player player) {
+        return manager.getRegisteredTerritoryId(player);
+    }
+
+    /** Everybody in the game who fights, each once. */
+    public List<Player> fighters() {
+        return manager.fighters();
+    }
+
+    /**
+     * Who gets the credit when somebody or something of a territory falls: of the party of the player everyone near the killer, without a party
+     * the player, however far the servitor is. They fight for another territory than the beaten one; the player need not be one of them.
+     *
+     * @param killer a player, or what acts for one
+     */
+    public List<Player> victors(Creature killer, int beaten) {
+        final Player player = killer.controller();
+        final Party party = player.getParty();
+        if (party == null) {
+            return fightsAgainst(player, beaten) ? List.of(player) : List.of();
+        }
+        return party.getMembers().stream()
+                .filter(member ->
+                        fightsAgainst(member, beaten) && LocationUtil.checkIfInRange(NEAR, killer, member, false))
+                .toList();
+    }
+
+    private boolean fightsAgainst(Player player, int territory) {
+        final int own = territoryOf(player);
+        return (own != 0) && (own != territory);
+    }
+
+    /** One point for the territory the player fights for; only for who fights. */
+    public void givePoint(Player player, WarPoint point) {
+        manager.givePoint(player, point);
+    }
+
+    /** An NPC of the territory has fallen: the badges of all fighters of another territory count what its players have slain. */
+    public void countFallen(Player killer, int territory) {
+        manager.countFallen(killer, territory);
+    }
+
+    /** The NPCs in the castle of the territory go, and its gates open, unless it has a siege of its own. */
+    public void breakCatapult(int territory) {
+        manager.territoryCatapultDestroyed(territory - TerritoryView.FIRST_ID);
+    }
+
+    /** All fighters read the line at once, and get the experience one after the other. */
+    public void announce(ViewEvent line, int exp, int sp) {
+        manager.announceToParticipants(line, exp, sp);
+    }
+
+    /** The ward the player carries, if any, has come to the outpost; only that of their own territory takes it. */
+    public void bringWardHome(Player carrier, Npc outpost) {
+        manager.bringWardHome(carrier, outpost);
     }
 
     /** @return {@code null} for who fought for nobody in the last war, or has taken the reward */
