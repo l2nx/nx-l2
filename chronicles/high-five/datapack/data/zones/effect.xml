@@ -255,7 +255,7 @@
 		<node X="143308" Y="-26812" />
 	</zone>
 	<!-- 4 Sepulchers -->
-	<zone name="conquerors_weakness" type="EffectZone" shape="NPoly" minZ="-7260" maxZ="-7010"> <!-- [25_15] -->
+	<zone name="conquerors_weakness" id="200123" type="EffectZone" shape="NPoly" minZ="-7260" maxZ="-7010"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4146-3;" /> <!-- s_area_pd_down3 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -266,7 +266,7 @@
 		<node X="190110" Y="-84794" />
 		<node X="186736" Y="-84786" />
 	</zone>
-	<zone name="conquerors_pddown" type="EffectZone" shape="NPoly" minZ="-7260" maxZ="-7010"> <!-- [25_15] -->
+	<zone name="conquerors_pddown" id="200122" type="EffectZone" shape="NPoly" minZ="-7260" maxZ="-7010"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4145-3;" /> <!-- s_area_pa_down3 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -277,7 +277,7 @@
 		<node X="190110" Y="-84794" />
 		<node X="186736" Y="-84786" />
 	</zone>
-	<zone name="conquerors_poison" type="EffectZone" shape="NPoly" minZ="-7260" maxZ="-7010"> <!-- [25_15] -->
+	<zone name="conquerors_poison" id="200124" type="EffectZone" shape="NPoly" minZ="-7260" maxZ="-7010"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4148-9;" /> <!-- s_area_poison9 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -288,7 +288,7 @@
 		<node X="190110" Y="-84794" />
 		<node X="186736" Y="-84786" />
 	</zone>
-	<zone name="conquerors_nonheal" type="EffectZone" shape="NPoly" minZ="-7260" maxZ="-7010"> <!-- [25_15] -->
+	<zone name="conquerors_nonheal" id="200125" type="EffectZone" shape="NPoly" minZ="-7260" maxZ="-7010"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4624-9;" /> <!-- s_area_disease9 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -299,7 +299,7 @@
 		<node X="190110" Y="-84794" />
 		<node X="186736" Y="-84786" />
 	</zone>
-	<zone name="lords_weakness" type="EffectZone" shape="NPoly" minZ="-7265" maxZ="-7015"> <!-- [25_15] -->
+	<zone name="lords_weakness" id="200127" type="EffectZone" shape="NPoly" minZ="-7265" maxZ="-7015"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4146-3;" /> <!-- s_area_pd_down3 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -310,7 +310,7 @@
 		<node X="188400" Y="-88200" />
 		<node X="185026" Y="-88192" />
 	</zone>
-	<zone name="lords_pddown" type="EffectZone" shape="NPoly" minZ="-7265" maxZ="-7015"> <!-- [25_15] -->
+	<zone name="lords_pddown" id="200126" type="EffectZone" shape="NPoly" minZ="-7265" maxZ="-7015"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4145-3;" /> <!-- s_area_pa_down3 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -321,7 +321,7 @@
 		<node X="188400" Y="-88200" />
 		<node X="185026" Y="-88192" />
 	</zone>
-	<zone name="lords_poison" type="EffectZone" shape="NPoly" minZ="-7265" maxZ="-7015"> <!-- [25_15] -->
+	<zone name="lords_poison" id="200128" type="EffectZone" shape="NPoly" minZ="-7265" maxZ="-7015"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4148-9;" /> <!-- s_area_poison9 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -332,7 +332,7 @@
 		<node X="188400" Y="-88200" />
 		<node X="185026" Y="-88192" />
 	</zone>
-	<zone name="lords_nonheal" type="EffectZone" shape="NPoly" minZ="-7265" maxZ="-7015"> <!-- [25_15] -->
+	<zone name="lords_nonheal" id="200129" type="EffectZone" shape="NPoly" minZ="-7265" maxZ="-7015"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4624-9;" /> <!-- s_area_disease9 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -343,7 +343,7 @@
 		<node X="188400" Y="-88200" />
 		<node X="185026" Y="-88192" />
 	</zone>
-	<zone name="savants_weakness" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
+	<zone name="savants_weakness" id="200131" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4146-3;" /> <!-- s_area_pd_down3 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -354,7 +354,7 @@
 		<node X="173931" Y="-77639" />
 		<node X="172418" Y="-77644" />
 	</zone>
-	<zone name="savants_pddown" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
+	<zone name="savants_pddown" id="200130" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4145-3;" /> <!-- s_area_pa_down3 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -365,7 +365,7 @@
 		<node X="173931" Y="-77639" />
 		<node X="172418" Y="-77644" />
 	</zone>
-	<zone name="savants_poison" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
+	<zone name="savants_poison" id="200132" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4148-9;" /> <!-- s_area_poison9 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -376,7 +376,7 @@
 		<node X="173931" Y="-77639" />
 		<node X="172418" Y="-77644" />
 	</zone>
-	<zone name="savants_nonheal" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
+	<zone name="savants_nonheal" id="200133" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4624-9;" /> <!-- s_area_disease9 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -387,7 +387,7 @@
 		<node X="173931" Y="-77639" />
 		<node X="172418" Y="-77644" />
 	</zone>
-	<zone name="magistrates_weakness" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
+	<zone name="magistrates_weakness" id="200135" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4146-3;" /> <!-- s_area_pd_down3 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -398,7 +398,7 @@
 		<node X="176342" Y="-73817" />
 		<node X="174829" Y="-73822" />
 	</zone>
-	<zone name="magistrates_pddown" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
+	<zone name="magistrates_pddown" id="200134" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4145-3;" /> <!-- s_area_pa_down3 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -409,7 +409,7 @@
 		<node X="176342" Y="-73817" />
 		<node X="174829" Y="-73822" />
 	</zone>
-	<zone name="magistrates_poison" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
+	<zone name="magistrates_poison" id="200136" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4148-9;" /> <!-- s_area_poison9 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->
@@ -420,7 +420,7 @@
 		<node X="176342" Y="-73817" />
 		<node X="174829" Y="-73822" />
 	</zone>
-	<zone name="magistrates_nonheal" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
+	<zone name="magistrates_nonheal" id="200137" type="EffectZone" shape="NPoly" minZ="-7262" maxZ="-7012"> <!-- [25_15] -->
 		<stat name="skillIdLvl" val="4624-9;" /> <!-- s_area_disease9 -->
 		<stat name="chance" val="70" />
 		<!-- stat name="unitTick" val="5" / -->

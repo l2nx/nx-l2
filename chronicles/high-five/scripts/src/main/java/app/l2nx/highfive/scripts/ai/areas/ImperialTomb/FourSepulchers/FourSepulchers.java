@@ -26,748 +26,589 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.ImperialTomb.FourSepulchers;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.entity.zone.type.EffectZone;
-import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.ai.areas.ImperialTomb.FourSepulchers.SepulcherRooms.Monster;
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
 import app.l2nx.highfive.util.LocationUtil;
-import java.io.File;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
-import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
+import java.util.Optional;
+import java.util.Set;
+import java.util.random.RandomGenerator;
+import java.util.stream.IntStream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Four Selpuchers AI
+ * In the last five minutes of an hour a party may enter one of the four tombs of the Imperial Tomb. It has 50 minutes for the rooms of the
+ * tomb, its shadow of Halisha and the treasure chests behind it.
+ *
  * @author Mobius
  */
-@Slf4j
-public class FourSepulchers extends Script implements IXmlReader {
+@RequiredArgsConstructor
+public final class FourSepulchers implements Script {
+    private static final int MYSTERIOUS_BOX = 31468;
+    private static final int KEY_BOX = 31467;
+    private static final int GHOST_OF_WIGOTH = 31452;
+    private static final Set<Integer> LEFT_BY_A_RUN = Set.of(MYSTERIOUS_BOX, KEY_BOX, GHOST_OF_WIGOTH);
+    private static final int[] OTHERS_WITH_A_PAGE = {GHOST_OF_WIGOTH, 31453, 31454, 31919, 31920};
+    private static final int VICTIM = 18150;
+    private static final int STATUE_GUARD = 18232;
+    private static final int TREASURE_CHEST = 18256;
+    /** In the third room it comes in place of the victim. */
+    private static final int AFTER_THE_VICTIM = 18158;
+    /** Their kill brings the key: in the first room, in the third, in the fourth and in the sixth. */
+    private static final int[] HOLDERS_OF_A_KEY = {18120, AFTER_THE_VICTIM, 18177, 18212};
 
-    // NPCs
-    private static final int CONQUEROR_MANAGER = 31921;
-    private static final int EMPEROR_MANAGER = 31922;
-    private static final int GREAT_SAGES_MANAGER = 31923;
-    private static final int JUDGE_MANAGER = 31924;
-    private static final int MYSTERIOUS_CHEST = 31468;
-    private static final int KEY_CHEST = 31467;
-    private static final int ROOM_3_VICTIM = 18150;
-    private static final int ROOM_3_CHEST_REWARDER = 18158;
-    private static final int ROOM_4_CHARM_1 = 18196;
-    private static final int ROOM_4_CHARM_2 = 18197;
-    private static final int ROOM_4_CHARM_3 = 18198;
-    private static final int ROOM_4_CHARM_4 = 18199;
-    private static final int ROOM_5_STATUE_GUARD = 18232;
-    private static final int ROOM_6_REWARD_CHEST = 18256;
-    private static final int CONQUEROR_BOSS = 25346;
-    private static final int EMPEROR_BOSS = 25342;
-    private static final int GREAT_SAGES_BOSS = 25339;
-    private static final int JUDGE_BOSS = 25349;
-    private static final int TELEPORTER = 31452;
-    // @formatter:off
-    private static final int[] FIRST_TALK_NPCS = {
-        TELEPORTER,
-        31453,
-        31454,
-        31919,
-        31920,
-        31925,
-        31926,
-        31927,
-        31928,
-        31929,
-        31930,
-        31931,
-        31932,
-        31933,
-        31934,
-        31935,
-        31936,
-        31937,
-        31938,
-        31939,
-        31940,
-        31941,
-        31942,
-        31943,
-        31944
-    };
-    // @formatter:on
-    private static final int[] CHEST_REWARD_MONSTERS = {
-        18120, // room 1
-        ROOM_3_CHEST_REWARDER,
-        18177, // room 4
-        18212, // room 5 - wave 2
-    };
-
-    // Items
     private static final int ENTRANCE_PASS = 7075;
     private static final int USED_PASS = 7261;
     private static final int CHAPEL_KEY = 7260;
     private static final int ANTIQUE_BROOCH = 7262;
+    private static final int ADENA = 57;
 
-    // Locations
-    private static final Map<Integer, Location> START_HALL_SPAWNS = new HashMap<>();
+    private static final int FIRST_ROOM = 1;
+    private static final int ROOM_OF_THE_CHARMS = 4;
+    private static final int ROOM_OF_THE_STATUES = 5;
+    private static final int ROOM_OF_THE_SHADOW = 7;
+    private static final int TREASURY = 8;
+    /** The way on opens when everybody there is dead. */
+    private static final int ROOM_THAT_MAY_FILL_AGAIN = 2;
 
-    static {
-        START_HALL_SPAWNS.put(CONQUEROR_MANAGER, new Location(181632, -85587, -7218));
-        START_HALL_SPAWNS.put(EMPEROR_MANAGER, new Location(179963, -88978, -7218));
-        START_HALL_SPAWNS.put(GREAT_SAGES_MANAGER, new Location(173217, -86132, -7218));
-        START_HALL_SPAWNS.put(JUDGE_MANAGER, new Location(175608, -82296, -7218));
-    }
+    private static final Set<Integer> ROOMS_TO_CLEAR = Set.of(ROOM_THAT_MAY_FILL_AGAIN, ROOM_OF_THE_STATUES);
+    private static final List<Integer> ROOMS_BEHIND_A_GATE = List.of(2, 3, 4, 5, ROOM_OF_THE_SHADOW);
 
-    // Zones
-    private static final int CONQUEROR_ZONE = 200221;
-    private static final int EMPEROR_ZONE = 200222;
-    private static final int GREAT_SAGES_ZONE = 200224;
-    private static final int JUDGE_ZONE = 200223;
-    private static final Map<Integer, Integer> SEPULCHER_OF_MANAGER =
-            Map.of(CONQUEROR_MANAGER, 1, EMPEROR_MANAGER, 2, GREAT_SAGES_MANAGER, 3, JUDGE_MANAGER, 4);
-    private static final Map<Integer, Integer> MANAGER_ZONES = new HashMap<>();
+    private static final int MEMBERS_NEEDED = 4;
+    private static final int TOO_HEAVY = 3;
+    private static final int NEAR_THE_LEADER = 700;
+    private static final int SPREAD_IN_THE_HALL = 80;
+    private static final int MINUTE_OF_THE_CALL = 55;
+    private static final Duration A_RUN_LASTS = Duration.ofMinutes(50);
+    private static final Duration GATE_STAYS_OPEN = Duration.ofSeconds(15);
+    private static final Duration BETWEEN_TWO_LOOKS = Duration.ofSeconds(5);
 
-    static {
-        MANAGER_ZONES.put(CONQUEROR_MANAGER, CONQUEROR_ZONE);
-        MANAGER_ZONES.put(EMPEROR_MANAGER, EMPEROR_ZONE);
-        MANAGER_ZONES.put(GREAT_SAGES_MANAGER, GREAT_SAGES_ZONE);
-        MANAGER_ZONES.put(JUDGE_MANAGER, JUDGE_ZONE);
-    }
+    private static final SkillHolder PETRIFICATION = new SkillHolder(4616, 1);
+    private static final Duration STATUE_IS_STONE = Duration.ofMinutes(5);
 
-    // Spawns
-    private static List<int[]> ROOM_SPAWN_DATA = new ArrayList<>();
-    private static final Map<Integer, List<Npc>> STORED_MONSTER_SPAWNS = new HashMap<>();
+    private static final Duration UNTIL_THE_FIRST_CRY = Duration.ofSeconds(1);
+    private static final Duration BETWEEN_TWO_CRIES = Duration.ofSeconds(3);
+    private static final int WAY_OF_THE_VICTIM = 400;
+    private static final int TOO_FAR_TO_RUN_ON = 600;
+    private static final List<NpcStringId> CRIES =
+            List.of(NpcStringId.HELP_ME, NpcStringId.DON_T_MISS, NpcStringId.KEEP_PUSHING);
 
-    static {
-        STORED_MONSTER_SPAWNS.put(1, new ArrayList<>());
-        STORED_MONSTER_SPAWNS.put(2, new ArrayList<>());
-        STORED_MONSTER_SPAWNS.put(3, new ArrayList<>());
-        STORED_MONSTER_SPAWNS.put(4, new ArrayList<>());
-    }
+    /** In the order of the effect zones of a tomb. */
+    private static final List<Charm> CHARMS = List.of(
+            new Charm(18196, NpcStringId.THE_P_ATK_REDUCTION_DEVICE_HAS_NOW_BEEN_DESTROYED),
+            new Charm(18197, NpcStringId.THE_DEFENSE_REDUCTION_DEVICE_HAS_BEEN_DESTROYED),
+            new Charm(18198, NpcStringId.THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED),
+            new Charm(18199, NpcStringId.THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED));
 
-    // @formatter:off
-    private static final int[][] CHEST_SPAWN_LOCATIONS = {
-        // sepulcherId, roomNumber, npcLocX, npcLocY, npcLocZ, npcLocHeading
-        {1, 1, 182074, -85579, -7216, 32768},
-        {1, 2, 183868, -85577, -7216, 32768},
-        {1, 3, 185681, -85573, -7216, 32768},
-        {1, 4, 187498, -85566, -7216, 32768},
-        {1, 5, 189306, -85571, -7216, 32768},
-        {2, 1, 180375, -88968, -7216, 32768},
-        {2, 2, 182151, -88962, -7216, 32768},
-        {2, 3, 183960, -88964, -7216, 32768},
-        {2, 4, 185792, -88966, -7216, 32768},
-        {2, 5, 187625, -88953, -7216, 32768},
-        {3, 1, 173218, -85703, -7216, 49152},
-        {3, 2, 173206, -83929, -7216, 49152},
-        {3, 3, 173208, -82085, -7216, 49152},
-        {3, 4, 173191, -80290, -7216, 49152},
-        {3, 5, 173198, -78465, -7216, 49152},
-        {4, 1, 175601, -81905, -7216, 49152},
-        {4, 2, 175619, -80094, -7216, 49152},
-        {4, 3, 175608, -78268, -7216, 49152},
-        {4, 4, 175588, -76472, -7216, 49152},
-        {4, 5, 175594, -74655, -7216, 49152},
-    };
+    private static final List<Tomb> TOMBS = List.of(
+            // The Conquerors.
+            Tomb.builder()
+                    .number(1)
+                    .statue(31921)
+                    .zone(200221)
+                    .firstHall(new Location(181632, -85587, -7218))
+                    .firstGatekeeper(31925)
+                    .firstGate(25150012)
+                    .shadow(25346)
+                    .firstEffect(200122)
+                    .boxes(List.of(
+                            new Location(182074, -85579, -7216, 32768),
+                            new Location(183868, -85577, -7216, 32768),
+                            new Location(185681, -85573, -7216, 32768),
+                            new Location(187498, -85566, -7216, 32768),
+                            new Location(189306, -85571, -7216, 32768)))
+                    .build(),
+            // The Emperors.
+            Tomb.builder()
+                    .number(2)
+                    .statue(31922)
+                    .zone(200222)
+                    .firstHall(new Location(179963, -88978, -7218))
+                    .firstGatekeeper(31930)
+                    .firstGate(25150002)
+                    .shadow(25342)
+                    .firstEffect(200126)
+                    .boxes(List.of(
+                            new Location(180375, -88968, -7216, 32768),
+                            new Location(182151, -88962, -7216, 32768),
+                            new Location(183960, -88964, -7216, 32768),
+                            new Location(185792, -88966, -7216, 32768),
+                            new Location(187625, -88953, -7216, 32768)))
+                    .build(),
+            // The Great Sages.
+            Tomb.builder()
+                    .number(3)
+                    .statue(31923)
+                    .zone(200224)
+                    .firstHall(new Location(173217, -86132, -7218))
+                    .firstGatekeeper(31935)
+                    .firstGate(25150032)
+                    .shadow(25339)
+                    .firstEffect(200130)
+                    .boxes(List.of(
+                            new Location(173218, -85703, -7216, 49152),
+                            new Location(173206, -83929, -7216, 49152),
+                            new Location(173208, -82085, -7216, 49152),
+                            new Location(173191, -80290, -7216, 49152),
+                            new Location(173198, -78465, -7216, 49152)))
+                    .build(),
+            // The Judges.
+            Tomb.builder()
+                    .number(4)
+                    .statue(31924)
+                    .zone(200223)
+                    .firstHall(new Location(175608, -82296, -7218))
+                    .firstGatekeeper(31940)
+                    .firstGate(25150022)
+                    .shadow(25349)
+                    .firstEffect(200134)
+                    .boxes(List.of(
+                            new Location(175601, -81905, -7216, 49152),
+                            new Location(175619, -80094, -7216, 49152),
+                            new Location(175608, -78268, -7216, 49152),
+                            new Location(175588, -76472, -7216, 49152),
+                            new Location(175594, -74655, -7216, 49152)))
+                    .build());
 
-    // Doors
-    private static final int[][] DOORS = {
-        // sepulcherId, waveNumber, doorId
-        {1, 2, 25150012}, {1, 3, 25150013}, {1, 4, 25150014}, {1, 5, 25150015}, {1, 7, 25150016},
-        {2, 2, 25150002}, {2, 3, 25150003}, {2, 4, 25150004}, {2, 5, 25150005}, {2, 7, 25150006},
-        {3, 2, 25150032}, {3, 3, 25150033}, {3, 4, 25150034}, {3, 5, 25150035}, {3, 7, 25150036},
-        {4, 2, 25150022}, {4, 3, 25150023}, {4, 4, 25150024}, {4, 5, 25150025}, {4, 7, 25150026},
-    };
-    // @formatter:on
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Speech speech;
+    private final Drops drops;
+    private final Items items;
+    private final Quests quests;
+    private final Parties parties;
 
-    // Skill
-    private static final SkillHolder PETRIFY = new SkillHolder(4616, 1);
-    private static final Map<Integer, Integer> CHARM_SKILLS = new HashMap<>();
+    private final SepulcherRooms rooms = new SepulcherRooms();
+    private final Life world = Lives.begin();
+    private final ScriptState<Runs> runs = ScriptState.of(Runs.class, Runs::new);
 
-    static {
-        CHARM_SKILLS.put(ROOM_4_CHARM_1, 4145);
-        CHARM_SKILLS.put(ROOM_4_CHARM_2, 4146);
-        CHARM_SKILLS.put(ROOM_4_CHARM_3, 4148);
-        CHARM_SKILLS.put(ROOM_4_CHARM_4, 4624);
-    }
+    private record Charm(int npcId, NpcStringId line) {}
 
-    // Misc
-    private static final Map<Integer, NpcStringId> CHARM_MSG = new HashMap<>();
-
-    static {
-        CHARM_MSG.put(ROOM_4_CHARM_1, NpcStringId.THE_P_ATK_REDUCTION_DEVICE_HAS_NOW_BEEN_DESTROYED);
-        CHARM_MSG.put(ROOM_4_CHARM_2, NpcStringId.THE_DEFENSE_REDUCTION_DEVICE_HAS_BEEN_DESTROYED);
-        CHARM_MSG.put(ROOM_4_CHARM_3, NpcStringId.THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED);
-        CHARM_MSG.put(ROOM_4_CHARM_4, NpcStringId.THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED); // TODO:
-        // THE_HP_REGENERATION_REDUCTION_DEVICE_WILL_BE_ACTIVATED_IN_3_MINUTES2
-    }
-
-    private static final NpcStringId[] VICTIM_MSG = {
-        NpcStringId.HELP_ME, NpcStringId.DON_T_MISS, NpcStringId.KEEP_PUSHING,
-    };
-    private static final NpcStringId[] MANAGER_MESSAGES = {
-        NpcStringId.YOU_MAY_NOW_ENTER_THE_SEPULCHER,
-        NpcStringId.IF_YOU_PLACE_YOUR_HAND_ON_THE_STONE_STATUE_IN_FRONT_OF_EACH_SEPULCHER_YOU_WILL_BE_ABLE_TO_ENTER
-    };
-    private static final Map<Integer, Integer> STORED_PROGRESS = new HashMap<>();
-
-    static {
-        STORED_PROGRESS.put(1, 1);
-        STORED_PROGRESS.put(2, 1);
-        STORED_PROGRESS.put(3, 1);
-        STORED_PROGRESS.put(4, 1);
-    }
-
-    private static final int PARTY_MEMBER_COUNT = 4;
-    private static final int ENTRY_TIME = 55; // Minute for entry.
-    private static final int EVENT_TIME = 50; // Minutes for the event.
-
-    private FourSepulchers() {
-        load();
-        addFirstTalkId(
-                CONQUEROR_MANAGER, EMPEROR_MANAGER, GREAT_SAGES_MANAGER, JUDGE_MANAGER, MYSTERIOUS_CHEST, KEY_CHEST);
-        addTalkId(CONQUEROR_MANAGER, EMPEROR_MANAGER, GREAT_SAGES_MANAGER, JUDGE_MANAGER, MYSTERIOUS_CHEST, KEY_CHEST);
-        addFirstTalkId(FIRST_TALK_NPCS);
-        addTalkId(FIRST_TALK_NPCS);
-        addKillId(CHEST_REWARD_MONSTERS);
-        addKillId(
-                ROOM_3_VICTIM,
-                ROOM_4_CHARM_1,
-                ROOM_4_CHARM_2,
-                ROOM_4_CHARM_3,
-                ROOM_4_CHARM_4,
-                ROOM_6_REWARD_CHEST,
-                CONQUEROR_BOSS,
-                EMPEROR_BOSS,
-                GREAT_SAGES_BOSS,
-                JUDGE_BOSS);
-        addSpawnId(
-                ROOM_3_VICTIM,
-                ROOM_4_CHARM_1,
-                ROOM_4_CHARM_2,
-                ROOM_4_CHARM_3,
-                ROOM_4_CHARM_4,
-                ROOM_5_STATUE_GUARD,
-                ROOM_6_REWARD_CHEST,
-                CONQUEROR_BOSS,
-                EMPEROR_BOSS,
-                GREAT_SAGES_BOSS,
-                JUDGE_BOSS);
-
-        final Calendar calendar = ClockBridge.calendar();
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-        if (calendar.get(Calendar.MINUTE) >= ENTRY_TIME) {
-            calendar.add(Calendar.HOUR_OF_DAY, 1);
+    /**
+     * @param number of the tomb in the file of the rooms
+     * @param firstGatekeeper the five have numbers in a row, as the gates and the effect zones
+     * @param boxes the places of the Mysterious Box of the rooms 1 to 5
+     */
+    @Builder(toBuilder = true)
+    private record Tomb(
+            int number,
+            int statue,
+            int zone,
+            Location firstHall,
+            int firstGatekeeper,
+            int firstGate,
+            int shadow,
+            int firstEffect,
+            List<Location> boxes) {
+        int[] gatekeepers() {
+            return inARow(firstGatekeeper, ROOMS_BEHIND_A_GATE.size());
         }
 
-        calendar.set(Calendar.MINUTE, ENTRY_TIME);
-        startQuestTimer("ANNOUNCE", calendar.getTimeInMillis() - ClockBridge.wallMillis(), null, null);
+        int[] gates() {
+            return inARow(firstGate, ROOMS_BEHIND_A_GATE.size());
+        }
+
+        int[] effects() {
+            return inARow(firstEffect, CHARMS.size());
+        }
+
+        private static int[] inARow(int first, int number) {
+            return IntStream.range(first, first + number).toArray();
+        }
     }
+
+    private static final class Runs {
+        /** By the number of the tomb. */
+        private final Map<Integer, Run> byTomb = new HashMap<>();
+    }
+
+    /** What a party does in a tomb from its entry to that of the next one. */
+    @RequiredArgsConstructor
+    private static final class Run {
+        /** Ends with the run. */
+        private final TimerScope course;
+
+        private int room = FIRST_ROOM;
+        private final Set<Integer> usedGatekeepers = new HashSet<>();
+        /** Those who have to fall before the way on opens. */
+        private final List<Standing> standing = new ArrayList<>();
+        /** Where the last of them was seen last: its body may be gone before the next look. */
+        private Location placeOfTheLast;
+    }
+
+    /** @param handle names something else some time after the monster is gone */
+    private record Standing(int handle, int npcId) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(this::awaitTheCall);
 
-        switch (event) {
-            case "ENTER": {
-                final QuestState qs = player.getQuestState(Q00620_FourGoblets.class.getSimpleName());
-                if (qs == null) {
-                    return getNoQuestMsg(player);
-                }
-
-                if (qs.isStarted()) {
-                    tryEnter(npc, player);
-                    return null;
-                }
-                break;
+        for (Tomb tomb : TOMBS) {
+            showItsPage(on, tomb.statue());
+            on.npc(tomb.statue()).link("ENTER", click -> enter(click, tomb));
+            for (int gatekeeper : tomb.gatekeepers()) {
+                showItsPage(on, gatekeeper);
             }
-            case "OPEN_GATE": {
-                final QuestState qs = player.getQuestState(Q00620_FourGoblets.class.getSimpleName());
-                if (qs == null) {
-                    return getNoQuestMsg(player);
-                }
-
-                if (qs.isStarted() && npc.isScriptValue(0)) {
-                    if (hasQuestItems(player, CHAPEL_KEY)) {
-                        npc.setScriptValue(1);
-                        takeItems(player, CHAPEL_KEY, -1);
-                        final int sepulcherId = getSepulcherId(npc);
-                        final int currentWave = STORED_PROGRESS.get(sepulcherId) + 1;
-                        STORED_PROGRESS.put(sepulcherId, currentWave); // update progress
-                        for (int[] doorInfo : DOORS) {
-                            if ((doorInfo[0] == sepulcherId) && (doorInfo[1] == currentWave)) {
-                                openDoor(doorInfo[2], 0);
-                                WorldPartition.loop()
-                                        .schedule(() -> closeDoor(doorInfo[2], 0), 15000, TimeUnit.MILLISECONDS);
-                                break;
-                            }
-                        }
-
-                        if (currentWave < 7) {
-                            spawnMysteriousChest(sepulcherId);
-                        } else {
-                            spawnNextWave(sepulcherId);
-                        }
-
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_MONSTERS_HAVE_SPAWNED);
-                    } else {
-                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                        html.setFile(player, "data/scripts/ai/areas/ImperialTomb/FourSepulchers/Gatekeeper-no.html");
-                        html.replace("%npcname%", npc.getName());
-                        player.showHtml(html);
-                    }
-
-                    return null;
-                }
-
-                htmltext = getNoQuestMsg(player); // TODO: Replace with proper html?
-                break;
-            }
-            case "SPAWN_MYSTERIOUS_CHEST": {
-                spawnMysteriousChest(sepulcherOf(npc));
-                return null;
-            }
-            case "VICTIM_FLEE": {
-                if ((npc != null) && !npc.isDead()) {
-                    final Location destination = Geo.reachable(
-                            npc,
-                            npc.getSpawn().getLocation().getX() + getRandom(-400, 400),
-                            npc.getSpawn().getLocation().getY() + getRandom(-400, 400),
-                            npc.getZ());
-                    if (LocationUtil.calculateDistance(npc, npc.getSpawn().getLocation(), false, false) < 600) {
-                        npc.getAI().setIntentionMoveTo(destination);
-                    }
-
-                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(VICTIM_MSG));
-                    startQuestTimer("VICTIM_FLEE", 3000, npc, null, false);
-                }
-
-                return null;
-            }
-            case "REMOVE_PETRIFY": {
-                npc.stopSkillEffects(SkillFinishType.REMOVED, PETRIFY.getSkillId());
-                // npc.setTargetable(true);
-                npc.setInvul(false);
-                return null;
-            }
-            case "WAVE_DEFEATED_CHECK": {
-                final int sepulcherId = sepulcherOf(npc);
-                final int currentWave = STORED_PROGRESS.get(sepulcherId);
-                Location lastLocation = null;
-                for (Npc spawn : List.copyOf(STORED_MONSTER_SPAWNS.get(sepulcherId))) {
-                    lastLocation = spawn.getLocation();
-                    if (spawn.isDead() || spawn.isDecayed()) {
-                        STORED_MONSTER_SPAWNS.get(sepulcherId).remove(spawn);
-                    }
-                }
-
-                if (STORED_MONSTER_SPAWNS.get(sepulcherId).isEmpty()) {
-                    if (currentWave == 2) {
-                        if (getRandomBoolean()) {
-                            spawnNextWave(sepulcherId);
-                        } else {
-                            spawnKeyChest(lastLocation);
-                        }
-                    } else if (currentWave == 5) {
-                        STORED_PROGRESS.put(sepulcherId, currentWave + 1);
-                        spawnNextWave(sepulcherId);
-                    }
-                } else {
-                    startQuestTimer("WAVE_DEFEATED_CHECK", 5000, npc, null, false);
-                }
-
-                return null;
-            }
-            case "ANNOUNCE": {
-                for (int managerId : MANAGER_ZONES.keySet()) {
-                    Npc manager = World.getNpc(managerId);
-                    if (manager != null) {
-                        for (NpcStringId message : MANAGER_MESSAGES) {
-                            manager.say(ChatType.NPC_SHOUT, message);
-                        }
-                    } else {
-                        log.warn("Four Sepulcher Manager with ID {} is missing!", managerId);
-                    }
-                }
-
-                final Calendar calendar = ClockBridge.calendar();
-                calendar.set(Calendar.SECOND, 0);
-                calendar.set(Calendar.MILLISECOND, 0);
-                if (calendar.get(Calendar.MINUTE) >= ENTRY_TIME) {
-                    calendar.add(Calendar.HOUR_OF_DAY, 1);
-                }
-
-                calendar.set(Calendar.MINUTE, ENTRY_TIME);
-                startQuestTimer("ANNOUNCE", calendar.getTimeInMillis() - ClockBridge.wallMillis(), null, null);
-                break;
-            }
+            on.npc(tomb.gatekeepers()).link("OPEN_GATE", click -> openGate(click, tomb));
+            on.npc(tomb.shadow()).spawn(this::stayThere).kill(kill -> openTheTreasury(kill.npc(), tomb));
         }
+        for (int npcId : OTHERS_WITH_A_PAGE) {
+            showItsPage(on, npcId);
+        }
+        on.npc(MYSTERIOUS_BOX).firstTalk(this::openTheBox);
+        on.npc(KEY_BOX).firstTalk(this::takeTheKey);
 
-        return htmltext;
+        on.npc(HOLDERS_OF_A_KEY).kill(kill -> leaveTheKey(kill.npc().getLocation()));
+        on.npc(VICTIM)
+                .spawn(this::frighten)
+                .kill(kill -> spawns.spawn(AFTER_THE_VICTIM, kill.npc().getLocation()));
+        for (Charm charm : CHARMS) {
+            on.npc(charm.npcId()).spawn(this::stayThere).kill(kill -> endItsEffect(kill, charm));
+        }
+        on.npc(STATUE_GUARD).spawn(this::turnToStone);
+        on.npc(TREASURE_CHEST).spawn(this::stayThere).kill(this::dropAdena);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (npc == null) {
-            return null;
-        }
-
-        if (npc.getId() == MYSTERIOUS_CHEST) {
-            if (npc.isScriptValue(0)) {
-                npc.setScriptValue(1);
-                final int sepulcherId = getSepulcherId(npc);
-                npc.deleteMe();
-                spawnNextWave(sepulcherId);
-            }
-
-            return null;
-        }
-
-        if (npc.getId() == KEY_CHEST) {
-            if (npc.isScriptValue(0)) {
-                npc.setScriptValue(1);
-                npc.deleteMe();
-                giveItems(player, CHAPEL_KEY, 1);
-            }
-
-            return null;
-        }
-
-        return npc.getId() + ".html";
+    private static void showItsPage(ScriptRegistration on, int npcId) {
+        on.npc(npcId).firstTalk(npcId + ".html");
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.setRandomWalking(false);
-        if (npc.getId() == ROOM_3_VICTIM) {
-            npc.disableCoreAI(true);
-            npc.setRunning();
-            startQuestTimer("VICTIM_FLEE", 1000, npc, null, false);
-        }
+    private void awaitTheCall() {
+        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
+        final ZonedDateTime inThisHour = now.truncatedTo(ChronoUnit.HOURS).withMinute(MINUTE_OF_THE_CALL);
+        final ZonedDateTime next = now.isBefore(inThisHour) ? inThisHour : inThisHour.plusHours(1);
+        timers.with(world).after(Duration.between(now, next), this::callThePlayers);
+    }
 
-        if (npc.getId() == ROOM_5_STATUE_GUARD) {
-            npc.setTarget(npc);
-            npc.doCast(PETRIFY.getSkill());
-            npc.asAttackable().setCanReturnToSpawnPoint(false);
-            // npc.setTargetable(false);
-            // npc.setInvul(true);
-            cancelQuestTimer("REMOVE_PETRIFY", npc, null);
-            startQuestTimer("REMOVE_PETRIFY", 5 * 60 * 1000, npc, null, false); // 5 minutes
+    private void callThePlayers() {
+        for (Tomb tomb : TOMBS) {
+            final Npc statue = spawns.find(tomb.statue());
+            if (statue != null) {
+                speech.shout(statue, NpcStringId.YOU_MAY_NOW_ENTER_THE_SEPULCHER);
+                speech.shout(
+                        statue,
+                        NpcStringId
+                                .IF_YOU_PLACE_YOUR_HAND_ON_THE_STONE_STATUE_IN_FRONT_OF_EACH_SEPULCHER_YOU_WILL_BE_ABLE_TO_ENTER);
+            }
+        }
+        awaitTheCall();
+    }
+
+    private void enter(Click click, Tomb tomb) {
+        final Player leader = click.player();
+        if (leader.getQuestState(Q00620_FourGoblets.class.getSimpleName()) == null) {
+            click.openNothingHere();
+            return;
+        }
+        if (!isAtTheQuest(leader)) {
+            return;
+        }
+        final String refusal = refusalOf(leader, tomb);
+        if (refusal != null) {
+            click.open(tomb.statue() + refusal);
+        } else if (areReady(click, tomb)) {
+            begin(tomb, leader);
+            click.open(tomb.statue() + "-OK.html");
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case ROOM_3_VICTIM: {
-                addSpawn(ROOM_3_CHEST_REWARDER, npc);
-                break;
-            }
-            case ROOM_4_CHARM_1:
-            case ROOM_4_CHARM_2:
-            case ROOM_4_CHARM_3:
-            case ROOM_4_CHARM_4: {
-                for (ZoneType zone : ZoneManager.getInstance().getZones(killer)) {
-                    if ((zone instanceof EffectZone)
-                            && (((EffectZone) zone).getSkillLevel(CHARM_SKILLS.get(npc.getId())) > 0)) {
-                        zone.setEnabled(false);
-                        break;
-                    }
-                }
-
-                npc.say(ChatType.NPC_GENERAL, CHARM_MSG.get(npc.getId()));
-                break;
-            }
-            case CONQUEROR_BOSS:
-            case EMPEROR_BOSS:
-            case GREAT_SAGES_BOSS:
-            case JUDGE_BOSS: {
-                final int sepulcherId = getSepulcherId(npc);
-                final int currentWave = STORED_PROGRESS.get(sepulcherId);
-                STORED_PROGRESS.put(sepulcherId, currentWave + 1);
-
-                spawnNextWave(sepulcherId);
-
-                addSpawn(TELEPORTER, npc, true, 0, false);
-                break;
-            }
-            case ROOM_6_REWARD_CHEST: {
-                npc.dropItem(killer, 57, getRandom(300, 1300));
-                break;
-            }
-            default: {
-                spawnKeyChest(npc.getLocation());
-                break;
-            }
-        }
+    private boolean isAtTheQuest(Player player) {
+        return quests.of(player, Q00620_FourGoblets.class).isStarted();
     }
 
-    private void tryEnter(Npc npc, Player player) {
-        final int npcId = npc.getId();
-        final Party party = player.getParty();
+    /** @return the end of the name of its page, {@code null} when the group may come */
+    private static String refusalOf(Player leader, Tomb tomb) {
+        final Party party = leader.getParty();
         if (party == null) {
-            showHtmlFile(player, npcId + "-SP.html", npc, null);
-            return;
+            return "-SP.html";
         }
-
-        if (!party.isLeader(player)) {
-            showHtmlFile(player, npcId + "-NL.html", npc, null);
-            return;
+        if (!party.isLeader(leader)) {
+            return "-NL.html";
         }
-
-        if (ZoneManager.getInstance().getZoneById(MANAGER_ZONES.get(npcId)).hasPlayersInside()) {
-            showHtmlFile(player, npcId + "-FULL.html", npc, null);
-            return;
+        if (zone(tomb.zone()).hasPlayersInside()) {
+            return "-FULL.html";
         }
-
-        if (!player.isInParty() || (party.getMemberCount() < PARTY_MEMBER_COUNT)) {
-            showHtmlFile(player, npcId + "-SP.html", npc, null);
-            return;
+        if (party.getMemberCount() < MEMBERS_NEEDED) {
+            return "-SP.html";
         }
-
-        // Get current time in minutes for entering.
-        final int currentMinute = (int) ((ClockBridge.wallMillis() / 1000 / 60) % 60);
-        if ((currentMinute >= 0) && (currentMinute < ENTRY_TIME)) {
-            showHtmlFile(player, npcId + "-NE.html", npc, null);
-            return;
-        }
-
-        // Set the timer to spawn the chest when event start.
-        final int timeUntilNextHour = (60 - currentMinute) * 60 * 1000;
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player mem : members) {
-                final QuestState qs = mem.getQuestState(Q00620_FourGoblets.class.getSimpleName());
-                if ((qs == null) || (!qs.isStarted() && !qs.isCompleted())) {
-                    showHtmlFile(player, npcId + "-NS.html", npc, mem);
-                    return;
-                }
-
-                if (!hasQuestItems(mem, ENTRANCE_PASS)) {
-                    showHtmlFile(player, npcId + "-SE.html", npc, mem);
-                    return;
-                }
-
-                if (mem.getWeightPenalty() >= 3) {
-                    mem.tell(MessageKey.INVENTORY_NEARLY_FULL);
-                    return;
-                }
-            }
-        }
-
-        // Of the statue: it stands outside, and so does the party in front of it.
-        final int sepulcherId = sepulcherOf(npc);
-        cancelQuestTimer("SPAWN_MYSTERIOUS_CHEST", npc, null);
-        cancelQuestTimer("WAVE_DEFEATED_CHECK", npc, null);
-        startQuestTimer("SPAWN_MYSTERIOUS_CHEST", timeUntilNextHour, npc, null, false);
-        STORED_MONSTER_SPAWNS.get(sepulcherId).clear();
-
-        // Delete any existing spawns.
-        for (Creature creature :
-                ZoneManager.getInstance().getZoneById(MANAGER_ZONES.get(npcId)).getCharactersInside()) {
-            if (creature.isMonster()
-                    || creature.isRaid()
-                    || (creature.isNpc()
-                            && ((creature.asNpc().getId() == MYSTERIOUS_CHEST)
-                                    || (creature.asNpc().getId() == KEY_CHEST)
-                                    || (creature.asNpc().getId() == TELEPORTER)))) {
-                creature.deleteMe();
-            } else if (creature.isNpc()) {
-                // The gatekeepers stay from run to run: their gates can be opened again.
-                creature.asNpc().setScriptValue(0);
-            }
-        }
-
-        // Disable EffectZones.
-        enableEffectZones(sepulcherId, false);
-
-        // Close all doors.
-        for (int[] doorInfo : DOORS) {
-            if (doorInfo[0] == sepulcherId) {
-                closeDoor(doorInfo[2], 0);
-            }
-        }
-
-        final List<Player> members = new ArrayList<>();
-        try (ScratchBuffers.Snapshot<Player> groupMembers = ScratchBuffers.empty()) {
-            party.collectMembers(groupMembers);
-            for (Player mem : groupMembers) {
-                if (LocationUtil.checkIfInRange(700, player, mem, true)) {
-                    members.add(mem);
-                }
-            }
-        }
-
-        for (Player mem : members) {
-            mem.teleToLocation(START_HALL_SPAWNS.get(npcId), 80);
-            takeItems(mem, ENTRANCE_PASS, 1);
-            takeItems(mem, CHAPEL_KEY, -1);
-            if (!hasQuestItems(mem, ANTIQUE_BROOCH)) {
-                giveItems(mem, USED_PASS, 1);
-            }
-        }
-
-        showHtmlFile(player, npcId + "-OK.html", npc, null);
-
-        // Kick all players when/if time is over.
-        WorldPartition.loop()
-                .schedule(
-                        () -> ZoneManager.getInstance()
-                                .getZoneById(MANAGER_ZONES.get(npcId))
-                                .oustAllPlayers(),
-                        EVENT_TIME * 60 * 1000,
-                        TimeUnit.MILLISECONDS);
-
-        // Init progress.
-        STORED_PROGRESS.put(sepulcherId, 1); // Start from 1.
+        return minuteOfTheHour() < MINUTE_OF_THE_CALL ? "-NE.html" : null;
     }
 
-    private static void enableEffectZones(int sepulcherId, boolean enabled) {
-        for (int[] spawnInfo : CHEST_SPAWN_LOCATIONS) {
-            if ((spawnInfo[0] == sepulcherId) && (spawnInfo[1] == 4)) {
-                for (ZoneType zone : ZoneManager.getInstance().getZones(spawnInfo[2], spawnInfo[3], spawnInfo[4])) {
-                    if (zone instanceof EffectZone) {
-                        zone.setEnabled(enabled);
-                    }
-                }
-                break;
+    private static int minuteOfTheHour() {
+        return (int) ((ClockBridge.wallMillis() / Duration.ofMinutes(1).toMillis()) % 60);
+    }
+
+    private boolean areReady(Click click, Tomb tomb) {
+        for (Player member : parties.partyOf(click.player())) {
+            final QuestProgress goblets = quests.of(member, Q00620_FourGoblets.class);
+            if (!goblets.isStarted() && !goblets.isCompleted()) {
+                click.open(tomb.statue() + "-NS.html", Map.of("member", member.getName()));
+                return false;
             }
+            if (!items.has(member, ENTRANCE_PASS)) {
+                click.open(tomb.statue() + "-SE.html", Map.of("member", member.getName()));
+                return false;
+            }
+            if (member.getWeightPenalty() >= TOO_HEAVY) {
+                member.tell(MessageKey.INVENTORY_NEARLY_FULL);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void begin(Tomb tomb, Player leader) {
+        runOf(tomb).course.cancelAll();
+        final Run run = new Run(timers.with(world));
+        runs.of(world).byTomb.put(tomb.number(), run);
+        clear(tomb, run);
+        // All of them before the first one goes: the leader is no measure afterwards.
+        parties.partyOf(leader).stream()
+                .filter(member -> LocationUtil.checkIfInRange(NEAR_THE_LEADER, leader, member, true))
+                .toList()
+                .forEach(member -> lead(member, tomb));
+        run.course.after(Duration.ofMinutes(60 - minuteOfTheHour()), () -> bringTheBox(tomb, run));
+        timers.with(world).after(A_RUN_LASTS, () -> zone(tomb.zone()).oustAllPlayers());
+    }
+
+    private Run runOf(Tomb tomb) {
+        return runs.of(world).byTomb.computeIfAbsent(tomb.number(), _ -> new Run(timers.with(world)));
+    }
+
+    private void clear(Tomb tomb, Run run) {
+        zone(tomb.zone()).getCharactersInside().forEach(creature -> {
+            if ((creature instanceof Npc npc) && (npc.isMonster() || LEFT_BY_A_RUN.contains(npc.getId()))) {
+                run.course.inTurn(() -> spawns.despawn(npc));
+            }
+        });
+        setEffects(tomb, false);
+        for (int gate : tomb.gates()) {
+            Doors.close(Doors.get(gate));
         }
     }
 
-    private void spawnNextWave(int sepulcherId) {
-        final int currentWave = STORED_PROGRESS.get(sepulcherId);
-        for (int[] spawnInfo : ROOM_SPAWN_DATA) {
-            if ((spawnInfo[0] == sepulcherId) && (spawnInfo[1] == currentWave)) {
-                STORED_MONSTER_SPAWNS
-                        .get(sepulcherId)
-                        .add(addSpawn(spawnInfo[2], spawnInfo[3], spawnInfo[4], spawnInfo[5], spawnInfo[6], false, 0));
+    private static void setEffects(Tomb tomb, boolean on) {
+        for (int effect : tomb.effects()) {
+            zone(effect).setEnabled(on);
+        }
+    }
+
+    private static ZoneType zone(int id) {
+        return ZoneManager.getInstance().getZoneById(id);
+    }
+
+    private void lead(Player member, Tomb tomb) {
+        movements.teleportNear(member, tomb.firstHall(), SPREAD_IN_THE_HALL);
+        items.take(member, ENTRANCE_PASS, 1);
+        items.takeAll(member, CHAPEL_KEY);
+        if (!items.has(member, ANTIQUE_BROOCH)) {
+            items.give(member, USED_PASS, 1);
+        }
+    }
+
+    /** Only the rooms 1 to 5 have one. */
+    private void bringTheBox(Tomb tomb, Run run) {
+        if (run.room <= tomb.boxes().size()) {
+            spawns.spawn(MYSTERIOUS_BOX, tomb.boxes().get(run.room - 1));
+        }
+    }
+
+    private void openTheBox(Talk talk) {
+        final Npc box = talk.npc();
+        // Gone it is in no zone any more.
+        final Optional<Tomb> here = TOMBS.stream()
+                .filter(tomb -> zone(tomb.zone()).isCharacterInZone(box))
+                .findFirst();
+        spawns.despawn(box);
+        here.ifPresent(tomb -> fill(tomb, runOf(tomb)));
+    }
+
+    /** One by one: the large rooms are too many for one pass of the world. */
+    private void fill(Tomb tomb, Run run) {
+        final boolean hasToBeCleared = ROOMS_TO_CLEAR.contains(run.room);
+        run.standing.clear();
+        for (Monster monster : rooms.of(tomb.number(), run.room)) {
+            run.course.inTurn(() -> {
+                final Npc npc = spawns.spawn(monster.npcId(), monster.place());
+                if (hasToBeCleared) {
+                    run.standing.add(new Standing(npc.getObjectId(), monster.npcId()));
+                }
+            });
+        }
+        if (run.room == ROOM_OF_THE_CHARMS) {
+            setEffects(tomb, true);
+        }
+        if (hasToBeCleared) {
+            lookLater(tomb, run);
+        }
+    }
+
+    /** Behind those who have still to come. */
+    private void lookLater(Tomb tomb, Run run) {
+        run.course.after(BETWEEN_TWO_LOOKS, () -> run.course.inTurn(() -> look(tomb, run)));
+    }
+
+    private void look(Tomb tomb, Run run) {
+        run.standing.removeIf(standing -> {
+            final Npc npc = find(standing);
+            if (npc != null) {
+                run.placeOfTheLast = npc.getLocation();
+            }
+            return (npc == null) || npc.isDead();
+        });
+        if (!run.standing.isEmpty()) {
+            lookLater(tomb, run);
+        } else if (run.room == ROOM_OF_THE_STATUES) {
+            run.room++;
+            fill(tomb, run);
+        } else if (run.room == ROOM_THAT_MAY_FILL_AGAIN) {
+            if (ClockBridge.random().nextBoolean()) {
+                fill(tomb, run);
+            } else {
+                leaveTheKey(run.placeOfTheLast);
             }
         }
+    }
 
-        if (currentWave == 4) {
-            enableEffectZones(sepulcherId, true);
+    /** @return {@code null} when it is gone */
+    private static Npc find(Standing standing) {
+        return (World.findObject(standing.handle()) instanceof Npc npc) && (npc.getId() == standing.npcId())
+                ? npc
+                : null;
+    }
+
+    private void leaveTheKey(Location place) {
+        spawns.spawn(KEY_BOX, place);
+    }
+
+    private void takeTheKey(Talk talk) {
+        spawns.despawn(talk.npc());
+        items.give(talk.player(), CHAPEL_KEY, 1);
+    }
+
+    private void openGate(Click click, Tomb tomb) {
+        final Player player = click.player();
+        final Npc gatekeeper = click.npc();
+        final Run run = runOf(tomb);
+        if (!isAtTheQuest(player) || run.usedGatekeepers.contains(gatekeeper.getId())) {
+            click.openNothingHere();
+            return;
+        }
+        if (!items.has(player, CHAPEL_KEY)) {
+            click.open("Gatekeeper-no.html", Map.of("npcname", gatekeeper.getName()));
+            return;
         }
 
-        if ((currentWave == 2) || (currentWave == 5)) {
-            startQuestTimer("WAVE_DEFEATED_CHECK", 5000, World.getNpc(managerOf(sepulcherId)), null, false);
+        items.takeAll(player, CHAPEL_KEY);
+        run.usedGatekeepers.add(gatekeeper.getId());
+        run.room++;
+        if (ROOMS_BEHIND_A_GATE.contains(run.room)) {
+            final int gate = tomb.gates()[ROOMS_BEHIND_A_GATE.indexOf(run.room)];
+            Doors.open(Doors.get(gate));
+            run.course.after(GATE_STAYS_OPEN, () -> Doors.close(Doors.get(gate)));
+        }
+        if (run.room < ROOM_OF_THE_SHADOW) {
+            bringTheBox(tomb, run);
         } else {
-            STORED_MONSTER_SPAWNS.get(sepulcherId).clear(); // no need check for these waves
+            fill(tomb, run);
         }
+        speech.say(gatekeeper, NpcStringId.THE_MONSTERS_HAVE_SPAWNED);
     }
 
-    private void spawnMysteriousChest(int sepulcherId) {
-        final int currentWave = STORED_PROGRESS.get(sepulcherId);
-        for (int[] spawnInfo : CHEST_SPAWN_LOCATIONS) {
-            if ((spawnInfo[0] == sepulcherId) && (spawnInfo[1] == currentWave)) {
-                addSpawn(MYSTERIOUS_CHEST, spawnInfo[2], spawnInfo[3], spawnInfo[4], spawnInfo[5], false, 0);
-                break;
+    private void openTheTreasury(Npc shadow, Tomb tomb) {
+        final Run run = runOf(tomb);
+        run.room = TREASURY;
+        fill(tomb, run);
+        spawns.spawnNear(GHOST_OF_WIGOTH, shadow.getLocation());
+    }
+
+    private void stayThere(Npc npc) {
+        ai.letWander(npc, false);
+    }
+
+    private void frighten(Npc victim) {
+        stayThere(victim);
+        ai.pause(victim);
+        movements.run(victim);
+        timers.with(victim).every(UNTIL_THE_FIRST_CRY, BETWEEN_TWO_CRIES, () -> {
+            if (!victim.isDead()) {
+                runAbout(victim);
             }
+        });
+    }
+
+    private void runAbout(Npc victim) {
+        final RandomGenerator random = ClockBridge.random();
+        final Location home = victim.getSpawn();
+        final int x = home.getX() + random.nextInt(-WAY_OF_THE_VICTIM, WAY_OF_THE_VICTIM + 1);
+        final int y = home.getY() + random.nextInt(-WAY_OF_THE_VICTIM, WAY_OF_THE_VICTIM + 1);
+        if (victim.calculateDistance2D(home) < TOO_FAR_TO_RUN_ON) {
+            movements.moveTo(victim, movements.reachable(victim, x, y));
         }
+        speech.say(victim, CRIES.get(random.nextInt(CRIES.size())));
     }
 
-    private void spawnKeyChest(Location loc) {
-        addSpawn(KEY_CHEST, loc);
-    }
-
-    private static int sepulcherOf(Npc manager) {
-        return SEPULCHER_OF_MANAGER.get(manager.getId());
-    }
-
-    private static int managerOf(int sepulcherId) {
-        return SEPULCHER_OF_MANAGER.entrySet().stream()
-                .filter(manager -> manager.getValue() == sepulcherId)
+    private void endItsEffect(Kill kill, Charm charm) {
+        final int number = CHARMS.indexOf(charm);
+        TOMBS.stream()
+                .map(tomb -> zone(tomb.firstEffect() + number))
+                .filter(effect -> effect.isInsideZone(kill.player()))
                 .findFirst()
-                .orElseThrow()
-                .getKey();
+                .ifPresent(effect -> effect.setEnabled(false));
+        speech.say(kill.npc(), charm.line());
     }
 
-    private int getSepulcherId(Creature creature) {
-        if (ZoneManager.getInstance().getZoneById(CONQUEROR_ZONE).isCharacterInZone(creature)) {
-            return 1;
-        }
-
-        if (ZoneManager.getInstance().getZoneById(EMPEROR_ZONE).isCharacterInZone(creature)) {
-            return 2;
-        }
-
-        if (ZoneManager.getInstance().getZoneById(GREAT_SAGES_ZONE).isCharacterInZone(creature)) {
-            return 3;
-        }
-
-        if (ZoneManager.getInstance().getZoneById(JUDGE_ZONE).isCharacterInZone(creature)) {
-            return 4;
-        }
-
-        return 0;
+    private void turnToStone(Npc statue) {
+        stayThere(statue);
+        casting.cast(statue, statue, PETRIFICATION);
+        ai.neverReturn(statue);
+        timers.with(statue).after(STATUE_IS_STONE, () -> casting.end(statue, PETRIFICATION));
     }
 
-    private void showHtmlFile(Player player, String file, Npc npc, Player member) {
-        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-        html.setFile(player, "data/scripts/ai/areas/ImperialTomb/FourSepulchers/" + file);
-        if (member != null) {
-            html.replace("%member%", member.getName());
-        }
-
-        player.showHtml(html);
-    }
-
-    @Override
-    public void load() {
-        ROOM_SPAWN_DATA.clear();
-        parseDatapackFile("data/scripts/ai/areas/ImperialTomb/FourSepulchers/FourSepulchers.xml");
-        log.info("[Four Sepulchers] Loaded {} spawn zones data.", ROOM_SPAWN_DATA.size());
-    }
-
-    @Override
-    public void parseDocument(Document document, File file) {
-        for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
-            if ("list".equalsIgnoreCase(n.getNodeName())) {
-                for (Node b = n.getFirstChild(); b != null; b = b.getNextSibling()) {
-                    if ("spawn".equalsIgnoreCase(b.getNodeName())) {
-                        final NamedNodeMap attrs = b.getAttributes();
-                        final int[] info = {
-                            parseInteger(attrs, "sepulcherId"),
-                            parseInteger(attrs, "wave"),
-                            parseInteger(attrs, "npcId"),
-                            parseInteger(attrs, "x"),
-                            parseInteger(attrs, "y"),
-                            parseInteger(attrs, "z"),
-                            parseInteger(attrs, "heading")
-                        };
-                        ROOM_SPAWN_DATA.add(info);
-                    }
-                }
-            }
-        }
-    }
-
-    public static void main(String[] args) {
-        new FourSepulchers();
+    private void dropAdena(Kill kill) {
+        drops.drop(kill.npc(), kill.player(), ADENA, ClockBridge.random().nextInt(300, 1_301));
     }
 }
