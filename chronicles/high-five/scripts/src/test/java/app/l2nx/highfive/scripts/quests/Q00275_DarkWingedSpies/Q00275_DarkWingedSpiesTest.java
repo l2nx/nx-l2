@@ -291,7 +291,7 @@ class Q00275_DarkWingedSpiesTest {
     private void sees(Attackable tracker, Creature seen) {
         WorldLoopExtension.runInPass(() -> tracker.getTemplate()
                 .getListeners(EventType.ON_CREATURE_SEE)
-                .forEach(listener -> listener.executeEvent(new OnCreatureSee(tracker, seen), null)));
+                .forEach(listener -> listener.executeEvent(new OnCreatureSee(tracker, seen))));
     }
 
     private Player friendInTheParty() {

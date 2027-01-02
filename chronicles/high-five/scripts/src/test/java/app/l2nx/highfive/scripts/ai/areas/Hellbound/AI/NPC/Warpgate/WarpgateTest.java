@@ -95,7 +95,7 @@ class WarpgateTest {
         final ZoneType zone = hellbound;
         WorldLoopExtension.runInPass(() -> listeners
                 .getListeners(EventType.ON_CREATURE_ZONE_ENTER)
-                .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(stranger, zone), null)));
+                .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(stranger, zone))));
 
         play.pass(Duration.ofSeconds(1));
         verify(movements, sentBack ? times(1) : never()).teleportNear(eq(stranger), any());

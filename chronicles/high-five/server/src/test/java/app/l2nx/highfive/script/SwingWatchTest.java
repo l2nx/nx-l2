@@ -65,8 +65,7 @@ class SwingWatchTest {
                 .attacker(mock(Creature.class))
                 .target(target)
                 .build();
-        return WorldLoopExtension.callInPass(
-                () -> EventDispatcher.getInstance().notifyEvent(swing, target, TerminateReturn.class));
+        return WorldLoopExtension.callInPass(() -> EventDispatcher.getInstance().notifyEvent(swing, target));
     }
 
     private static boolean isListenedTo(Player target) {

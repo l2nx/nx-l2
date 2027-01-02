@@ -512,7 +512,7 @@ class CreatureTest {
                         EventType.ON_CREATURE_SKILL_USE,
                         (OnCreatureSkillUse event) -> {
                             events.add(event);
-                            return new TerminateReturn(true, false, false);
+                            return new TerminateReturn(true);
                         },
                         this));
                 caster.doCast(first);

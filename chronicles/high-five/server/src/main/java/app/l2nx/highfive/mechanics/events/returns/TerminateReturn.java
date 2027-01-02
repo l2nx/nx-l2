@@ -20,20 +20,8 @@
 package app.l2nx.highfive.mechanics.events.returns;
 
 /**
+ * The answer of a listener.
+ * @param terminate whether what the event tells of does not happen
  * @author UnAfraid
  */
-public class TerminateReturn extends AbstractEventReturn {
-    private final boolean terminate;
-
-    public TerminateReturn(boolean terminate, boolean override, boolean abort) {
-        super(override, abort);
-        this.terminate = terminate;
-    }
-
-    /**
-     * @return {@code true} if execution has to be terminated, {@code false} otherwise.
-     */
-    public boolean terminate() {
-        return terminate;
-    }
-}
+public record TerminateReturn(boolean terminate) {}

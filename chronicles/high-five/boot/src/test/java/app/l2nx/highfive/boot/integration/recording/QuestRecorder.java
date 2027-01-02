@@ -656,7 +656,7 @@ final class QuestRecorder {
         template.getListeners(event.getType()).stream()
                 .filter(listener -> (listener.getOwner() instanceof Script script)
                         && script.name().equals(quest.getName()))
-                .forEach(listener -> listener.executeEvent(event, null));
+                .forEach(listener -> listener.executeEvent(event));
     }
 
     private void failOnANewFailure(String script) {

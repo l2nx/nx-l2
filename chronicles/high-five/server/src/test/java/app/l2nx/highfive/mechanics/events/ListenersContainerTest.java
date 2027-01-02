@@ -12,7 +12,6 @@ import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
-import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -25,8 +24,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -38,18 +35,18 @@ class ListenersContainerTest {
     @Nested
     class Dispatch {
         @Test
-        void notifyEvent_shouldCallHigherPriorityFirst_andKeepRegistrationOrder_whenPrioritiesTie() {
+        void notifyEvent_shouldReachTheListenersInTheOrderTheyCame() {
             final List<String> actual = new ArrayList<>();
 
             WorldLoopExtension.runInPass(() -> {
                 final ListenersContainer container = new ListenersContainer();
-                container.addListener(listener(container, 0, () -> actual.add("low-first")));
-                container.addListener(listener(container, 5, () -> actual.add("high")));
-                container.addListener(listener(container, 0, () -> actual.add("low-second")));
+                container.addListener(listener(container, () -> actual.add("first")));
+                container.addListener(listener(container, () -> actual.add("second")));
+                container.addListener(listener(container, () -> actual.add("third")));
                 EventDispatcher.getInstance().notifyEvent(SOMETHING, container);
             });
 
-            assertThat(actual).containsExactly("high", "low-first", "low-second");
+            assertThat(actual).containsExactly("first", "second", "third");
         }
 
         @Test
@@ -59,11 +56,11 @@ class ListenersContainerTest {
             WorldLoopExtension.runInPass(() -> {
                 final ListenersContainer container = new ListenersContainer();
                 final AtomicReference<AbstractEventListener> once = new AtomicReference<>();
-                once.set(container.addListener(listener(container, 0, () -> {
+                once.set(container.addListener(listener(container, () -> {
                     actual.add("once");
                     once.get().unregisterMe();
                 })));
-                container.addListener(listener(container, 0, () -> actual.add("always")));
+                container.addListener(listener(container, () -> actual.add("always")));
                 EventDispatcher.getInstance().notifyEvent(SOMETHING, container);
                 EventDispatcher.getInstance().notifyEvent(SOMETHING, container);
             });
@@ -73,31 +70,31 @@ class ListenersContainerTest {
     }
 
     @Nested
-    class Abort {
-        /** An answer that takes the place of an earlier one ends the round as well. */
-        @ParameterizedTest(name = "the first answers {0}, the second aborts and overrides {1}: {2}")
-        @CsvSource({"abort, false, first", "go on, false, first second", "go on, true, first second"})
-        void notifyEvent_shouldAskNobodyAfterTheListenerThatAborts(String answer, boolean overrides, String asked) {
-            final List<String> actual = new ArrayList<>();
+    class Answer {
+        @Test
+        void notifyEvent_shouldReturnTheFirstAnswerThatIsGiven_andStillAskTheOthers() {
+            final TerminateReturn expected = new TerminateReturn(false);
+            final List<String> asked = new ArrayList<>();
 
-            WorldLoopExtension.runInPass(() -> {
+            final TerminateReturn actual = WorldLoopExtension.callInPass(() -> {
                 final ListenersContainer container = new ListenersContainer();
                 container.addListener(answering(container, () -> {
-                    actual.add("first");
-                    return new TerminateReturn(false, false, answer.equals("abort"));
-                }));
-                container.addListener(answering(container, () -> {
-                    actual.add("second");
-                    return new TerminateReturn(false, overrides, true);
-                }));
-                container.addListener(answering(container, () -> {
-                    actual.add("third");
+                    asked.add("gives none");
                     return null;
                 }));
-                EventDispatcher.getInstance().notifyEvent(SOMETHING, container, TerminateReturn.class);
+                container.addListener(answering(container, () -> {
+                    asked.add("goes on");
+                    return expected;
+                }));
+                container.addListener(answering(container, () -> {
+                    asked.add("ends it");
+                    return new TerminateReturn(true);
+                }));
+                return EventDispatcher.getInstance().notifyEvent(SOMETHING, container);
             });
 
-            assertThat(String.join(" ", actual)).isEqualTo(asked);
+            assertThat(actual).isSameAs(expected);
+            assertThat(asked).containsExactly("gives none", "goes on", "ends it");
         }
 
         private static AbstractEventListener answering(ListenersContainer container, Supplier<TerminateReturn> answer) {
@@ -113,9 +110,9 @@ class ListenersContainerTest {
 
             final List<AbstractEventListener> actual = WorldLoopExtension.callInPass(() -> {
                 final ListenersContainer container = new ListenersContainer();
-                container.addListener(listener(container, 0, null));
+                container.addListener(listener(container, null));
                 final List<AbstractEventListener> listeners = container.getListeners(EventType.ON_NPC_SPAWN);
-                container.addListener(listener(container, 0, null));
+                container.addListener(listener(container, null));
                 return listeners;
             });
 
@@ -130,10 +127,10 @@ class ListenersContainerTest {
         void removeListener_shouldLeaveTheOthersRegistered_whenTheListenerWasRemovedBefore() {
             final List<AbstractEventListener> actual = WorldLoopExtension.callInPass(() -> {
                 final ListenersContainer container = new ListenersContainer();
-                final AbstractEventListener removed = container.addListener(listener(container, 0, null));
+                final AbstractEventListener removed = container.addListener(listener(container, null));
                 removed.unregisterMe();
                 removed.unregisterMe();
-                container.addListener(listener(container, 0, null));
+                container.addListener(listener(container, null));
                 removed.unregisterMe();
                 return container.getListeners(EventType.ON_NPC_SPAWN);
             });
@@ -142,10 +139,10 @@ class ListenersContainerTest {
         }
     }
 
-    private static AbstractEventListener listener(ListenersContainer container, int priority, Runnable onEvent) {
-        return new AbstractEventListener(container, EventType.ON_NPC_SPAWN, null, priority) {
+    private static AbstractEventListener listener(ListenersContainer container, Runnable onEvent) {
+        return new AbstractEventListener(container, EventType.ON_NPC_SPAWN, null) {
             @Override
-            public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
+            public TerminateReturn executeEvent(IBaseEvent event) {
                 if (onEvent != null) {
                     onEvent.run();
                 }

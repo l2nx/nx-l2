@@ -232,8 +232,7 @@ public final class Casts {
                                 .target(target)
                                 .targets(targets)
                                 .build(),
-                        caster,
-                        TerminateReturn.class);
+                        caster);
         return (answer != null) && answer.terminate();
     }
 

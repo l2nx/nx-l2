@@ -1298,7 +1298,7 @@ class CastleChamberlainTest {
             WorldLoopExtension.runInPass(() -> chamberlain
                     .getTemplate()
                     .getListeners(EventType.ON_NPC_MANOR_BYPASS)
-                    .forEach(listener -> listener.executeEvent(chosen, null)));
+                    .forEach(listener -> listener.executeEvent(chosen)));
             // Fails when the handler has failed.
             play.pass(Duration.ZERO);
         }

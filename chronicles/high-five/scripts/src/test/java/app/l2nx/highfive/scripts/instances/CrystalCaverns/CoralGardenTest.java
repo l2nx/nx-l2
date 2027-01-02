@@ -451,9 +451,8 @@ class CoralGardenTest {
                     .damage(1)
                     .skill(skill)
                     .build();
-            WorldLoopExtension.runInPass(() -> tears.getTemplate()
-                    .getListeners(blow.getType())
-                    .forEach(listener -> listener.executeEvent(blow, null)));
+            WorldLoopExtension.runInPass(() ->
+                    tears.getTemplate().getListeners(blow.getType()).forEach(listener -> listener.executeEvent(blow)));
             // A handler that has failed turns the test red here.
             play.pass(Duration.ZERO);
         }

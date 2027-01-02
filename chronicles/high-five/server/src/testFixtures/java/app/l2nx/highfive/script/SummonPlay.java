@@ -16,7 +16,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttac
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
-import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -55,17 +54,17 @@ public final class SummonPlay {
                                 .target(summon)
                                 .build())
                 .stream()
-                .anyMatch(answer -> answer instanceof TerminateReturn end && end.terminate());
+                .anyMatch(TerminateReturn::terminate);
     }
 
     public void die(Summon summon, Creature killer) {
         fire(summon, OnCreatureDeath.builder().attacker(killer).target(summon).build());
     }
 
-    private List<AbstractEventReturn> fire(Summon summon, IBaseEvent event) {
-        final List<AbstractEventReturn> answers = WorldLoopExtension.callInPass(
+    private List<TerminateReturn> fire(Summon summon, IBaseEvent event) {
+        final List<TerminateReturn> answers = WorldLoopExtension.callInPass(
                 () -> NpcData.getInstance().getTemplate(summon.getId()).getListeners(event.getType()).stream()
-                        .map(listener -> listener.executeEvent(event, AbstractEventReturn.class))
+                        .map(listener -> listener.executeEvent(event))
                         .filter(Objects::nonNull)
                         .toList());
         // A handler that has failed turns the test red here.

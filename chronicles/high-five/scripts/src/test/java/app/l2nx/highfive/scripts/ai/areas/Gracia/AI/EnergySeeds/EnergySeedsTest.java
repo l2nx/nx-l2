@@ -624,9 +624,8 @@ class EnergySeedsTest {
     class KeptOut {
         private void comeInto(int zoneId, Creature creature) {
             final OnCreatureZoneEnter visit = new OnCreatureZoneEnter(creature, zones.get(zoneId));
-            WorldLoopExtension.runInPass(() -> zones.get(zoneId)
-                    .getListeners(visit.getType())
-                    .forEach(listener -> listener.executeEvent(visit, null)));
+            WorldLoopExtension.runInPass(() ->
+                    zones.get(zoneId).getListeners(visit.getType()).forEach(listener -> listener.executeEvent(visit)));
         }
 
         @ParameterizedTest(name = "player {0}, game master {1}, reflection {2}: {3} times")

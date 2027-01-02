@@ -247,8 +247,7 @@ final class TargetChoice {
                                 .player(target.controller())
                                 .summon(target.isSummon())
                                 .build(),
-                        npc,
-                        TerminateReturn.class);
+                        npc);
         return (answer == null) || !answer.terminate();
     }
 

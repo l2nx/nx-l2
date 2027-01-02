@@ -543,7 +543,7 @@ class Q00227_TestOfTheReformerTest {
                 .build();
         WorldLoopExtension.runInPass(() -> npc.getTemplate()
                 .getListeners(EventType.ON_ATTACKABLE_ATTACK)
-                .forEach(listener -> listener.executeEvent(hit, null)));
+                .forEach(listener -> listener.executeEvent(hit)));
     }
 
     private static Party partyOf(Player first, Player second) {

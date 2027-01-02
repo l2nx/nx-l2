@@ -384,7 +384,7 @@ class SeedOfDestructionTest {
     private void step(Player player) {
         when(player.isPlayer()).thenReturn(true);
         WorldLoopExtension.runInPass(() -> visits.getListeners(EventType.ON_CREATURE_ZONE_ENTER)
-                .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(player, roomOfTheThrone), null)));
+                .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(player, roomOfTheThrone))));
     }
 
     private void wound(Attackable npc, double leaves) {

@@ -23,7 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
-import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
@@ -35,23 +35,23 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class FunctionEventListener extends AbstractEventListener {
-    private final Function<IBaseEvent, ? extends AbstractEventReturn> callback;
+    private final Function<IBaseEvent, TerminateReturn> callback;
 
     @SuppressWarnings("unchecked")
     public FunctionEventListener(
             ListenersContainer container,
             EventType type,
-            Function<? extends IBaseEvent, ? extends AbstractEventReturn> callback,
+            Function<? extends IBaseEvent, TerminateReturn> callback,
             Object owner) {
         super(container, type, owner);
-        this.callback = (Function<IBaseEvent, ? extends AbstractEventReturn>) callback;
+        this.callback = (Function<IBaseEvent, TerminateReturn>) callback;
     }
 
     @Override
-    public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
+    public TerminateReturn executeEvent(IBaseEvent event) {
         WorldPartition.assertOwner();
         try {
-            return returnBackClass.cast(callback.apply(event));
+            return callback.apply(event);
         } catch (Exception e) {
             log.warn("Error while invoking {} on {}", event, getOwner(), e);
         }

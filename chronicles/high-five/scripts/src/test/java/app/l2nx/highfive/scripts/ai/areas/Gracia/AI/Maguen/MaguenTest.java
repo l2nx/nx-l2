@@ -493,7 +493,7 @@ class MaguenTest {
                     .build();
             WorldLoopExtension.runInPass(() -> maguen.getTemplate()
                     .getListeners(EventType.ON_NPC_SKILL_FINISHED)
-                    .forEach(listener -> listener.executeEvent(finished, null)));
+                    .forEach(listener -> listener.executeEvent(finished)));
         }
 
         /** None of the collars, of the blessings the lower one. */

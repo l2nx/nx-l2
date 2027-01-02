@@ -118,8 +118,7 @@ class Q00636_TruthBeyondTest {
     private void enterTheTemple(Player player) {
         final ArgumentCaptor<AbstractEventListener> listener = ArgumentCaptor.forClass(AbstractEventListener.class);
         verify(zone).addListener(listener.capture());
-        WorldLoopExtension.runInPass(
-                () -> listener.getValue().executeEvent(new OnCreatureZoneEnter(player, zone), null));
+        WorldLoopExtension.runInPass(() -> listener.getValue().executeEvent(new OnCreatureZoneEnter(player, zone)));
     }
 
     private Player player(int level) {

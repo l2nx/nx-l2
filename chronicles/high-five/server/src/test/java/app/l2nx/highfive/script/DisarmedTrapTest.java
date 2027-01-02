@@ -54,7 +54,7 @@ class DisarmedTrapTest {
         WorldLoopExtension.runInPass(() -> NpcData.getInstance()
                 .getTemplate(TRAP)
                 .getListeners(EventType.ON_TRAP_ACTION)
-                .forEach(listener -> listener.executeEvent(event, null)));
+                .forEach(listener -> listener.executeEvent(event)));
         // A handler that has failed turns the test red here.
         play.pass(Duration.ZERO);
     }

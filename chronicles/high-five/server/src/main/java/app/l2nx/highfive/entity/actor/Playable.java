@@ -104,8 +104,7 @@ public abstract class Playable extends Creature {
                                     .attacker(killer)
                                     .target(this)
                                     .build(),
-                            this,
-                            TerminateReturn.class);
+                            this);
             if ((returnBack != null) && returnBack.terminate()) {
                 return false;
             }

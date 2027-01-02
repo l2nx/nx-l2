@@ -329,7 +329,7 @@ class DragonValleyTest {
             WorldLoopExtension.runInPass(() -> necromancer
                     .getTemplate()
                     .getListeners(EventType.ON_ATTACKABLE_KILL)
-                    .forEach(listener -> listener.executeEvent(kill, null)));
+                    .forEach(listener -> listener.executeEvent(kill)));
 
             verify(ai).attack(called.getFirst(), summon);
         }
@@ -539,7 +539,7 @@ class DragonValleyTest {
 
             WorldLoopExtension.runInPass(() -> ghost.getTemplate()
                     .getListeners(EventType.ON_NPC_SKILL_FINISHED)
-                    .forEach(listener -> listener.executeEvent(finished, null)));
+                    .forEach(listener -> listener.executeEvent(finished)));
 
             verify(death, times(kills)).kill(ghost, player);
         }

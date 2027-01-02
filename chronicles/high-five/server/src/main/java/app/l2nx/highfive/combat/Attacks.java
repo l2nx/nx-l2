@@ -155,8 +155,7 @@ public final class Attacks {
                                 .attacker(attacker)
                                 .target(target)
                                 .build(),
-                        target,
-                        TerminateReturn.class);
+                        target);
         return (answer != null) && answer.terminate();
     }
 

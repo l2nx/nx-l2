@@ -267,7 +267,7 @@ class RimKamalokaTest {
         final OnAttackableAttack blow = new OnAttackableAttack(player, npc, damage, null, false);
         WorldLoopExtension.runInPass(() -> npc.getTemplate()
                 .getListeners(EventType.ON_ATTACKABLE_ATTACK)
-                .forEach(listener -> listener.executeEvent(blow, null)));
+                .forEach(listener -> listener.executeEvent(blow)));
         play.pass(Duration.ZERO);
     }
 

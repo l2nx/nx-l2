@@ -342,7 +342,7 @@ class TullyWorkshopTest {
                 .build();
         WorldLoopExtension.runInPass(() -> npc.getTemplate()
                 .getListeners(EventType.ON_NPC_SKILL_FINISHED)
-                .forEach(listener -> listener.executeEvent(finished, null)));
+                .forEach(listener -> listener.executeEvent(finished)));
     }
 
     private void roll(Integer... next) {

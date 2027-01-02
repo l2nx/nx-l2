@@ -229,7 +229,7 @@ class EmeraldSquareTest {
 
     private void happen(ListenersContainer where, IBaseEvent event) {
         WorldLoopExtension.runInPass(
-                () -> where.getListeners(event.getType()).forEach(listener -> listener.executeEvent(event, null)));
+                () -> where.getListeners(event.getType()).forEach(listener -> listener.executeEvent(event)));
         // A handler that has failed turns the test red here.
         play.pass(Duration.ZERO);
     }

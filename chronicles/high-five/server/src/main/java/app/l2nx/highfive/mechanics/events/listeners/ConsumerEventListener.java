@@ -23,7 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
-import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.function.Consumer;
 
@@ -43,7 +43,7 @@ public class ConsumerEventListener extends AbstractEventListener {
     }
 
     @Override
-    public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
+    public TerminateReturn executeEvent(IBaseEvent event) {
         WorldPartition.assertOwner();
         callback.accept(event);
         return null;

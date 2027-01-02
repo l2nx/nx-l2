@@ -181,7 +181,7 @@ class PailakaDevilsLegacyTest {
 
     private void tell(int zoneId, EventType type, IBaseEvent visit) {
         WorldLoopExtension.runInPass(
-                () -> zones.get(zoneId).getListeners(type).forEach(listener -> listener.executeEvent(visit, null)));
+                () -> zones.get(zoneId).getListeners(type).forEach(listener -> listener.executeEvent(visit)));
     }
 
     @Nested

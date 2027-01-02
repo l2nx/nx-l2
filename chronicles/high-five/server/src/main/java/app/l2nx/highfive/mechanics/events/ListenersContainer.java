@@ -54,15 +54,9 @@ public class ListenersContainer {
             listeners = new EnumMap<>(EventType.class);
         }
 
-        final ObjectArrayList<AbstractEventListener> registered =
-                listeners.computeIfAbsent(listener.getType(), _ -> new ObjectArrayList<>());
-        // Higher priority first; equal priorities keep registration order.
-        int index = registered.size();
-        while ((index > 0) && (registered.get(index - 1).getPriority() < listener.getPriority())) {
-            index--;
-        }
-
-        registered.add(index, listener);
+        listeners
+                .computeIfAbsent(listener.getType(), _ -> new ObjectArrayList<>())
+                .add(listener);
         return listener;
     }
 

@@ -313,7 +313,7 @@ class HeartInfinityDefenceTest {
 
     private void arrive(Npc npc) {
         WorldLoopExtension.runInPass(() -> visits.getListeners(EventType.ON_CREATURE_ZONE_ENTER)
-                .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(npc, arrival), null)));
+                .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(npc, arrival))));
     }
 
     /** Ahead of the Devourers the run sends itself. */

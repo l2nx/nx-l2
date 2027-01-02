@@ -101,8 +101,8 @@ class ScriptsTest {
                 .target(mock(Attackable.class))
                 .build();
 
-        WorldLoopExtension.runInPass(() -> template.getListeners(EventType.ON_ATTACKABLE_KILL)
-                .forEach(listener -> listener.executeEvent(kill, null)));
+        WorldLoopExtension.runInPass(() ->
+                template.getListeners(EventType.ON_ATTACKABLE_KILL).forEach(listener -> listener.executeEvent(kill)));
 
         assertThat(heard).containsExactly("kill");
         assertThat(meters.get("l2nx.script.failures")
@@ -123,12 +123,10 @@ class ScriptsTest {
             }
             several.react();
             template.getListeners(EventType.ON_ATTACKABLE_KILL)
-                    .forEach(listener -> listener.executeEvent(
-                            OnAttackableKill.builder()
-                                    .attacker(mock(Player.class))
-                                    .target(mock(Attackable.class))
-                                    .build(),
-                            null));
+                    .forEach(listener -> listener.executeEvent(OnAttackableKill.builder()
+                            .attacker(mock(Player.class))
+                            .target(mock(Attackable.class))
+                            .build()));
         });
 
         assertThat(heard).containsSubsequence("Q00003", "Q00020", "A", "B");
@@ -152,7 +150,7 @@ class ScriptsTest {
                     new ArrayList<>());
             several.react();
             template.getListeners(EventType.ON_NPC_FIRST_TALK)
-                    .forEach(listener -> listener.executeEvent(new OnNpcFirstTalk(mock(Npc.class), player), null));
+                    .forEach(listener -> listener.executeEvent(new OnNpcFirstTalk(mock(Npc.class), player)));
         });
 
         assertThat(heard).hasSize(inScope ? 1 : 0);
@@ -173,7 +171,7 @@ class ScriptsTest {
                 several.register(on -> on.npc(NPC).firstTalk(Talk::openNothingToSay), "", new ArrayList<>());
                 several.react();
                 template.getListeners(EventType.ON_NPC_FIRST_TALK)
-                        .forEach(listener -> listener.executeEvent(new OnNpcFirstTalk(npc, player), null));
+                        .forEach(listener -> listener.executeEvent(new OnNpcFirstTalk(npc, player)));
             });
         }
 
@@ -200,8 +198,7 @@ class ScriptsTest {
             several.react();
             for (OnNpcManorBypass event :
                     List.of(chosen, chosen.toBuilder().target(mock(Npc.class)).build())) {
-                template.getListeners(EventType.ON_NPC_MANOR_BYPASS)
-                        .forEach(listener -> listener.executeEvent(event, null));
+                template.getListeners(EventType.ON_NPC_MANOR_BYPASS).forEach(listener -> listener.executeEvent(event));
             }
         });
 
@@ -242,11 +239,11 @@ class ScriptsTest {
                 several.react();
                 listeners
                         .getListeners(EventType.ON_CREATURE_ZONE_ENTER)
-                        .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(traveller, zone), null));
+                        .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(traveller, zone)));
                 assertThat(left).isEmpty();
                 listeners
                         .getListeners(EventType.ON_CREATURE_ZONE_EXIT)
-                        .forEach(listener -> listener.executeEvent(new OnCreatureZoneExit(traveller, zone), null));
+                        .forEach(listener -> listener.executeEvent(new OnCreatureZoneExit(traveller, zone)));
             });
         }
 
@@ -281,7 +278,7 @@ class ScriptsTest {
             several.react();
             template.getListeners(EventType.ON_ATTACKABLE_FACTION_CALL)
                     .forEach(listener ->
-                            listener.executeEvent(new OnAttackableFactionCall(helper, caller, attacker, true), null));
+                            listener.executeEvent(new OnAttackableFactionCall(helper, caller, attacker, true)));
         });
 
         assertThat(calls).containsExactly(new CallForHelp(helper, caller, attacker, true));

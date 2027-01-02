@@ -171,7 +171,7 @@ class TriggerChanceTest {
                 MockedStatic<SkillData> data = mockStatic(SkillData.class)) {
             handlers.when(TargetHandler::getInstance).thenReturn(targets);
             data.when(SkillData::getInstance).thenReturn(skills);
-            rolling(roll, () -> listener.getValue().executeEvent(event, null));
+            rolling(roll, () -> listener.getValue().executeEvent(event));
         }
     }
 

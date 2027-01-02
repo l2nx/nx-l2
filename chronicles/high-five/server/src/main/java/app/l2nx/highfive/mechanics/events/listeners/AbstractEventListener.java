@@ -23,7 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
-import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -31,27 +31,14 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public abstract class AbstractEventListener {
-    // Fixed at construction: the container orders a listener by priority when it is added.
-    private final int priority;
-
     private final ListenersContainer container;
     private final EventType type;
     private final Object owner;
 
     public AbstractEventListener(ListenersContainer container, EventType type, Object owner) {
-        this(container, type, owner, 0);
-    }
-
-    protected AbstractEventListener(ListenersContainer container, EventType type, Object owner, int priority) {
-        this.priority = priority;
         this.container = container;
         this.type = type;
         this.owner = owner;
-    }
-
-    public int getPriority() {
-        WorldPartition.assertOwner();
-        return priority;
     }
 
     public ListenersContainer getContainer() {
@@ -69,7 +56,8 @@ public abstract class AbstractEventListener {
         return owner;
     }
 
-    public abstract <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass);
+    /** @return {@code null} when the listener gives no answer */
+    public abstract TerminateReturn executeEvent(IBaseEvent event);
 
     public void unregisterMe() {
         WorldPartition.assertOwner();

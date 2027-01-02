@@ -335,9 +335,8 @@ class PailakaInjuredDragonTest {
     }
 
     private void fire(Npc npc, IBaseEvent event) {
-        WorldLoopExtension.runInPass(() -> npc.getTemplate()
-                .getListeners(event.getType())
-                .forEach(listener -> listener.executeEvent(event, null)));
+        WorldLoopExtension.runInPass(() ->
+                npc.getTemplate().getListeners(event.getType()).forEach(listener -> listener.executeEvent(event)));
         play.pass(Duration.ZERO);
     }
 
@@ -484,7 +483,7 @@ class PailakaInjuredDragonTest {
             WorldLoopExtension.runInPass(() -> zones.get(zoneId)
                     .getListeners(EventType.ON_CREATURE_ZONE_ENTER)
                     .forEach(listener ->
-                            listener.executeEvent(new OnCreatureZoneEnter(creature, mock(ScriptZone.class)), null)));
+                            listener.executeEvent(new OnCreatureZoneEnter(creature, mock(ScriptZone.class)))));
             play.pass(Duration.ZERO);
         }
 

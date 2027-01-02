@@ -351,6 +351,6 @@ class PailakaSongOfIceAndFireTest {
 
     private static void tell(ListenersContainer listeners, IBaseEvent event) {
         WorldLoopExtension.runInPass(
-                () -> listeners.getListeners(event.getType()).forEach(listener -> listener.executeEvent(event, null)));
+                () -> listeners.getListeners(event.getType()).forEach(listener -> listener.executeEvent(event)));
     }
 }

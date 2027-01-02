@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
-import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collection;
 import lombok.extern.slf4j.Slf4j;
@@ -43,16 +43,12 @@ public class EventDispatcher {
         return Containers.Global().hasListener(type) || ((container != null) && container.hasListener(type));
     }
 
-    public <T extends AbstractEventReturn> T notifyEvent(IBaseEvent event, ListenersContainer container) {
-        return notifyEvent(event, container, null);
-    }
-
-    public <T extends AbstractEventReturn> T notifyEvent(
-            IBaseEvent event, ListenersContainer container, Class<T> callbackClass) {
+    /** @return the first answer that is given, {@code null} when no listener gives one */
+    public TerminateReturn notifyEvent(IBaseEvent event, ListenersContainer container) {
         // Outside the try: an off-loop call must fail at its caller, not as a lost event in the log.
         WorldPartition.assertOwner();
         try {
-            return notifyEventImpl(event, container, callbackClass);
+            return notifyEventImpl(event, container);
         } catch (Exception e) {
             log.warn("Couldn't notify event {}", event.getClass().getSimpleName(), e);
         }
@@ -65,66 +61,34 @@ public class EventDispatcher {
             throw new NullPointerException("Event cannot be null!");
         }
 
-        WorldPartition.loop().execute(() -> notifyEventToSingleContainer(event, container, null));
+        WorldPartition.loop().execute(() -> notifyEvent(event, container));
     }
 
-    private <T extends AbstractEventReturn> T notifyEventToSingleContainer(
-            IBaseEvent event, ListenersContainer container, Class<T> callbackClass) {
+    private TerminateReturn notifyEventImpl(IBaseEvent event, ListenersContainer container) {
         if (event == null) {
             throw new NullPointerException("Event cannot be null!");
         }
 
-        try {
-            return notifyEventImpl(event, container, callbackClass);
-        } catch (Exception e) {
-            log.warn("Couldn't notify event {}", event.getClass().getSimpleName(), e);
-        }
-
-        return null;
-    }
-
-    private <T extends AbstractEventReturn> T notifyEventImpl(
-            IBaseEvent event, ListenersContainer container, Class<T> callbackClass) {
-        if (event == null) {
-            throw new NullPointerException("Event cannot be null!");
-        }
-
-        T callback = null;
-        if (container != null) {
-            callback = notifyContainer(container, event, callbackClass, callback);
-        }
-
-        if ((callback == null) || !callback.abort()) {
-            callback = notifyContainer(Containers.Global(), event, callbackClass, callback);
-        }
-
-        return callback;
+        final TerminateReturn own = container == null ? null : notifyContainer(container, event);
+        final TerminateReturn global = notifyContainer(Containers.Global(), event);
+        return own == null ? global : own;
     }
 
     // A listener may unregister itself or others while it runs, so dispatch walks a copy.
-    private <T extends AbstractEventReturn> T notifyContainer(
-            ListenersContainer container, IBaseEvent event, Class<T> returnBackClass, T callbackValue) {
+    private TerminateReturn notifyContainer(ListenersContainer container, IBaseEvent event) {
         try (Snapshot<AbstractEventListener> copy = ScratchBuffers.empty()) {
             container.collectListeners(event.getType(), copy);
-            return copy.isEmpty() ? callbackValue : notifyToListeners(copy, event, returnBackClass, callbackValue);
+            return copy.isEmpty() ? null : notifyToListeners(copy, event);
         }
     }
 
-    private <T extends AbstractEventReturn> T notifyToListeners(
-            Collection<AbstractEventListener> listeners, IBaseEvent event, Class<T> returnBackClass, T callbackValue) {
-        T callback = callbackValue;
+    private TerminateReturn notifyToListeners(Collection<AbstractEventListener> listeners, IBaseEvent event) {
+        TerminateReturn first = null;
         for (AbstractEventListener listener : listeners) {
             try {
-                final T rb = listener.executeEvent(event, returnBackClass);
-                if (rb == null) {
-                    continue;
-                }
-
-                if ((callback == null) || rb.override()) {
-                    callback = rb;
-                }
-                if (rb.abort()) {
-                    break;
+                final TerminateReturn answer = listener.executeEvent(event);
+                if (first == null) {
+                    first = answer;
                 }
             } catch (Exception e) {
                 log.warn(
@@ -135,7 +99,7 @@ public class EventDispatcher {
             }
         }
 
-        return callback;
+        return first;
     }
 
     public static EventDispatcher getInstance() {

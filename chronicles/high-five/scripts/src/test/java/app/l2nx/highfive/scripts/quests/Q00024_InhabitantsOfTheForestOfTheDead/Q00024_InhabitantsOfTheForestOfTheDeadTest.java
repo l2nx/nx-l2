@@ -262,7 +262,7 @@ class Q00024_InhabitantsOfTheForestOfTheDeadTest {
     private void sees(Npc npc, Creature seen) {
         WorldLoopExtension.runInPass(() -> npc.getTemplate()
                 .getListeners(EventType.ON_CREATURE_SEE)
-                .forEach(listener -> listener.executeEvent(new OnCreatureSee(npc, seen), null)));
+                .forEach(listener -> listener.executeEvent(new OnCreatureSee(npc, seen))));
         // Turns the test red when the script has failed.
         play.pass(Duration.ZERO);
     }

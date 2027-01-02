@@ -110,7 +110,7 @@ public final class PlayerPlay {
     private void fire(IBaseEvent event) {
         WorldLoopExtension.runInPass(() -> listeners.stream()
                 .filter(listener -> listener.getType() == event.getType())
-                .forEach(listener -> listener.executeEvent(event, null)));
+                .forEach(listener -> listener.executeEvent(event)));
         // A handler that has failed turns the test red here.
         play.pass(Duration.ZERO);
     }

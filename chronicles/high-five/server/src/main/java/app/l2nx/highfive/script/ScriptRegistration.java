@@ -222,7 +222,7 @@ public final class ScriptRegistration {
             final Function<E, TerminateReturn> guarded = event -> {
                 final boolean[] refused = new boolean[1];
                 guard.run(script.name(), hook, () -> refused[0] = !allows.test(event));
-                return new TerminateReturn(refused[0], false, false);
+                return new TerminateReturn(refused[0]);
             };
             listeners.add(new FunctionEventListener(template, type, guarded, script));
         }
@@ -238,7 +238,7 @@ public final class ScriptRegistration {
                     return null;
                 }
                 guard.run(script.name(), hook, () -> handler.accept(event));
-                return new TerminateReturn(true, false, false);
+                return new TerminateReturn(true);
             };
             listeners.add(new FunctionEventListener(template, type, guarded, script));
         }

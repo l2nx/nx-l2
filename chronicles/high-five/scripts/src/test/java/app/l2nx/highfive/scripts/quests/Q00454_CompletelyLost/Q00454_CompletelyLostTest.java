@@ -368,7 +368,7 @@ class Q00454_CompletelyLostTest {
         final OnNpcMoveFinished end = new OnNpcMoveFinished(npc);
         WorldLoopExtension.runInPass(() -> npc.getTemplate()
                 .getListeners(EventType.ON_NPC_MOVE_FINISHED)
-                .forEach(listener -> listener.executeEvent(end, null)));
+                .forEach(listener -> listener.executeEvent(end)));
     }
 
     private long items() {

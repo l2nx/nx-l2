@@ -225,9 +225,8 @@ class NornilsGardenTest {
 
     private void comeInto(int zoneId, Creature creature) {
         final OnCreatureZoneEnter visit = new OnCreatureZoneEnter(creature, null);
-        WorldLoopExtension.runInPass(() -> zones.get(zoneId)
-                .getListeners(visit.getType())
-                .forEach(listener -> listener.executeEvent(visit, null)));
+        WorldLoopExtension.runInPass(() ->
+                zones.get(zoneId).getListeners(visit.getType()).forEach(listener -> listener.executeEvent(visit)));
     }
 
     private static MessageShown named(MessageKey message, String name) {

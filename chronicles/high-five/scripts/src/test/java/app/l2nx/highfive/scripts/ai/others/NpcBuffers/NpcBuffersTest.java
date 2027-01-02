@@ -87,7 +87,7 @@ class NpcBuffersTest {
         WorldLoopExtension.runInPass(() -> {
             totem.getTemplate()
                     .getListeners(EventType.ON_NPC_SPAWN)
-                    .forEach(listener -> listener.executeEvent(new OnNpcSpawn(totem), null));
+                    .forEach(listener -> listener.executeEvent(new OnNpcSpawn(totem)));
             when(totem.getSummoner()).thenReturn(owner);
         });
 

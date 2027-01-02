@@ -473,7 +473,7 @@ public class Attackable extends Npc {
             if (killNews == this) {
                 killNews = null;
             }
-            EventDispatcher.getInstance().notifyEvent(kill, Attackable.this, null);
+            EventDispatcher.getInstance().notifyEvent(kill, Attackable.this);
         }
     }
 

@@ -47,7 +47,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
-import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldFact;
@@ -218,9 +217,8 @@ public final class ScriptPlay implements AutoCloseable {
     /** The player opens the item by the link of its page. */
     public void open(Player player, int itemId) {
         final OnItemTalk opened = new OnItemTalk(mocked(Item.class), player);
-        play(() -> itemOf(itemId)
-                .getListeners(EventType.ON_ITEM_TALK)
-                .forEach(listener -> listener.executeEvent(opened, null)));
+        play(() ->
+                itemOf(itemId).getListeners(EventType.ON_ITEM_TALK).forEach(listener -> listener.executeEvent(opened)));
     }
 
     /** The NPC appears; who it is comes from {@link #npc}. */
@@ -232,11 +230,11 @@ public final class ScriptPlay implements AutoCloseable {
     public boolean swing(Player attacker, Npc npc) {
         final OnCreatureAttacked swing =
                 OnCreatureAttacked.builder().attacker(attacker).target(npc).build();
-        final List<AbstractEventReturn> answers = new ArrayList<>();
+        final List<TerminateReturn> answers = new ArrayList<>();
         play(() -> npc.getTemplate()
                 .getListeners(EventType.ON_CREATURE_ATTACKED)
-                .forEach(listener -> answers.add(listener.executeEvent(swing, TerminateReturn.class))));
-        return answers.stream().anyMatch(answer -> answer instanceof TerminateReturn end && end.terminate());
+                .forEach(listener -> answers.add(listener.executeEvent(swing))));
+        return answers.stream().anyMatch(answer -> (answer != null) && answer.terminate());
     }
 
     public void attack(Player attacker, Attackable npc, boolean bySummon) {
@@ -262,8 +260,7 @@ public final class ScriptPlay implements AutoCloseable {
     public boolean attacksOnSight(Attackable npc, Player player) {
         final boolean attacks =
                 WorldLoopExtension.callInPass(() -> npc.getTemplate().getListeners(EventType.ON_NPC_HATE).stream()
-                        .noneMatch(listener -> listener.executeEvent(
-                                        new OnAttackableHate(npc, player, false), TerminateReturn.class)
+                        .noneMatch(listener -> listener.executeEvent(new OnAttackableHate(npc, player, false))
                                 .terminate()));
         assertNothingFailed();
         return attacks;
@@ -321,9 +318,7 @@ public final class ScriptPlay implements AutoCloseable {
     }
 
     private void fire(Npc npc, IBaseEvent event) {
-        play(() -> npc.getTemplate()
-                .getListeners(event.getType())
-                .forEach(listener -> listener.executeEvent(event, null)));
+        play(() -> npc.getTemplate().getListeners(event.getType()).forEach(listener -> listener.executeEvent(event)));
     }
 
     /** Lets the timers run that are due by then. */

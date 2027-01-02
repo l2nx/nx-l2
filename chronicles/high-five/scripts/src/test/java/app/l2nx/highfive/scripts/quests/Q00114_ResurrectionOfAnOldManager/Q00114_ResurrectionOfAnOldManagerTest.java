@@ -394,7 +394,7 @@ class Q00114_ResurrectionOfAnOldManagerTest {
         final Attackable stones = play.npc(STONES);
         WorldLoopExtension.runInPass(() -> stones.getTemplate()
                 .getListeners(EventType.ON_CREATURE_SEE)
-                .forEach(listener -> listener.executeEvent(new OnCreatureSee(stones, player), null)));
+                .forEach(listener -> listener.executeEvent(new OnCreatureSee(stones, player))));
     }
 
     private Player player(int handle) {

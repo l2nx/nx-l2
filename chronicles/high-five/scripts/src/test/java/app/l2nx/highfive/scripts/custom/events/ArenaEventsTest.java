@@ -1748,7 +1748,7 @@ public class ArenaEventsTest {
 
         private void happen(int zoneId, EventType type, IBaseEvent event) {
             WorldLoopExtension.runInPass(
-                    () -> zone(zoneId).getListeners(type).forEach(listener -> listener.executeEvent(event, null)));
+                    () -> zone(zoneId).getListeners(type).forEach(listener -> listener.executeEvent(event)));
             play.pass(Duration.ZERO);
         }
 
