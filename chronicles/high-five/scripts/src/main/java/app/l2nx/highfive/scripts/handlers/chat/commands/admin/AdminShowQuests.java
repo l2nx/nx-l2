@@ -336,10 +336,10 @@ public class AdminShowQuests implements IAdminCommandHandler {
 
     private static void changeStage(Player target, String quest, String[] val) {
         switch (val[2]) {
-            case "COMPLETED" -> QuestEdits.end(target, quest, val[3].equals("1"));
+            case "COMPLETED" -> QuestEdits.end(target, quest, "1".equals(val[3]));
             case "DELETE" -> QuestEdits.delete(target, quest);
             case "CREATE" -> QuestEdits.begin(target, Integer.parseInt(val[0]));
-            case "CC" -> QuestEdits.open(target, Integer.parseInt(val[0]));
+            case "CC" -> QuestEdits.complete(target, Integer.parseInt(val[0]));
         }
     }
 

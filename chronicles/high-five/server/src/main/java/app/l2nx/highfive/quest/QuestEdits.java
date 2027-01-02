@@ -6,6 +6,7 @@ package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.quest.model.QuestState;
+import app.l2nx.highfive.quest.repository.QuestTable;
 import app.l2nx.highfive.quest.view.QuestMarked;
 
 /**
@@ -33,24 +34,34 @@ public final class QuestEdits {
     }
 
     /**
-     * Neither started nor completed, with nothing of what the player had of the quest before. It is not stored until it gets a value.
+     * Done, without a sound, with nothing of what the player had of the quest before. Its items go.
      *
      * @param questId of a quest there is, see {@link #nameOf}
      */
-    public static void open(Player player, int questId) {
-        anew(player, questId);
+    public static void complete(Player player, int questId) {
+        final QuestProgress progress = anew(player, questId);
+        // Only a started quest can end.
+        progress.enter(QuestStage.STARTED, true);
+        progress.finishQuietly();
         show(player, questId, 0);
     }
 
     /**
      * As its script would end it, without a sound; nothing for a quest that is not started.
      *
-     * @param forgets whether the player may begin it again; else it stays completed
+     * @param forgets whether the player may begin it again at once; else it stays completed, a daily one until 6:30
      */
     public static void end(Player player, String quest, boolean forgets) {
         final QuestState state = QuestLog.stateOf(player, quest);
-        if (state != null) {
-            new QuestProgress(state.getQuest(), player).end(forgets);
+        if (state == null) {
+            return;
+        }
+
+        final QuestProgress progress = new QuestProgress(state.getQuest(), player);
+        if (forgets) {
+            progress.drop();
+        } else if (progress.isStarted()) {
+            progress.finishQuietly();
         }
     }
 
@@ -64,9 +75,10 @@ public final class QuestEdits {
         }
     }
 
+    /** Nothing for the name of the stage, which is no value: a second row under it could not be stored. */
     public static void write(Player player, String quest, String name, String value) {
         final QuestState state = QuestLog.stateOf(player, quest);
-        if (state != null) {
+        if ((state != null) && !QuestTable.STATE.equals(name)) {
             final QuestProgress progress = new QuestProgress(state.getQuest(), player);
             progress.write(name, value);
             show(player, state.getQuest().getId(), progress.step());

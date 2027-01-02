@@ -22,6 +22,7 @@ import app.l2nx.highfive.quest.view.QuestMarked;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ScriptRegistration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -53,13 +54,17 @@ class QuestEditsTest {
     private static final CharacterQuestVariable COMPLETED = row("<state>", "Completed");
     private static final CharacterQuestVariable AT_STEP_2 = row("cond", "2");
     private static final CharacterQuestVariable NOTE = row("note", "x");
+    /** The game begins on 2026-01-05 at 12:00. */
+    private static final CharacterQuestVariable UNTIL_THE_NEXT_DAY =
+            row("restartTime", "" + Instant.parse("2026-01-06T06:30:00Z").toEpochMilli());
+
     private static final QuestLogShown EMPTY_LOG = new QuestLogShown(List.of());
 
     private final List<ViewEvent> told = new ArrayList<>();
     private ScriptPlay play;
     private Player player;
 
-    /** A daily one: an end by a game master sets no date for the next begin. */
+    /** A daily one: who has done it may begin it again the next day. */
     private record Hunt(Quests quests, String name) implements Script {
         @Override
         public void register(ScriptRegistration on) {
@@ -144,13 +149,11 @@ class QuestEditsTest {
 
         @ParameterizedTest
         @MethodSource("whateverThePlayerHad")
-        void open_shouldStoreNothing_andForgetWhatWasBefore(List<CharacterQuestVariable> before) {
-            edit(before, () -> {
-                QuestEdits.open(player, NUMBER);
-                assertThat(QuestEdits.stageOf(player, GUARD)).isEqualTo(QuestStage.CREATED);
-            });
+        void complete_shouldLeaveTheQuestDone_withNothingOfBefore(List<CharacterQuestVariable> before) {
+            edit(before, () -> QuestEdits.complete(player, NUMBER), COMPLETED, UNTIL_THE_NEXT_DAY);
 
-            assertThat(told).containsExactly(EMPTY_LOG, markOf(0));
+            assertThat(told).containsExactly(logAt(0, 0), EMPTY_LOG, EMPTY_LOG, markOf(0));
+            verifyThePeltsWent();
         }
     }
 
@@ -166,7 +169,11 @@ class QuestEditsTest {
 
         @Test
         void end_shouldLeaveAStartedQuestCompleted_withoutItsValues() {
-            edit(List.of(STARTED, AT_STEP_2, NOTE), () -> QuestEdits.end(player, GUARD, false), COMPLETED);
+            edit(
+                    List.of(STARTED, AT_STEP_2, NOTE),
+                    () -> QuestEdits.end(player, GUARD, false),
+                    COMPLETED,
+                    UNTIL_THE_NEXT_DAY);
 
             assertThat(told).containsExactly(EMPTY_LOG);
             verifyThePeltsWent();
@@ -216,6 +223,18 @@ class QuestEditsTest {
                     row("note", "y"));
 
             assertThat(told).containsExactly(logAt(2, 0), markOf(2));
+        }
+
+        /** The stage has orders of its own, and a second row under its name could not be stored. */
+        @Test
+        void write_shouldDoNothing_underTheNameOfTheStage() {
+            edit(
+                    List.of(STARTED, AT_STEP_2),
+                    () -> QuestEdits.write(player, GUARD, "<state>", "Completed"),
+                    STARTED,
+                    AT_STEP_2);
+
+            assertThat(told).isEmpty();
         }
 
         @Test
