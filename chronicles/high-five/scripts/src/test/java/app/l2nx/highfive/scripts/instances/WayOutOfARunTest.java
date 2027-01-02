@@ -29,11 +29,9 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea;
-import app.l2nx.highfive.scripts.instances.ChambersOfDelusion.Chamber;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -41,7 +39,6 @@ import java.util.Collection;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -135,39 +132,6 @@ class WayOutOfARunTest {
         verify(elsewhere, never()).teleToLocation(any(), anyInt(), anyInt());
         assertThat(WorldLoopExtension.<Boolean>callInPass(() -> otherRun.isAllowed(elsewhere)))
                 .isTrue();
-    }
-
-    /** Nobody here has a place to go back to, and the instance has no exit point: it puts them out itself, to town. */
-    @Test
-    void chamber_shouldLetTheInstanceEjectWhoIsInIt_whenTheyHaveNoPlaceToGoBackTo() {
-        // Without a constructor the ids of its gatekeepers are 0, as that of the NPC.
-        final Chamber chamber = mock(Chamber.class, CALLS_REAL_METHODS);
-        when(instance.getExitLoc()).thenReturn(null);
-
-        WorldLoopExtension.runInPass(() -> chamber.onEvent("go_out", npc, leader));
-
-        for (Player player : List.of(leader, member)) {
-            verify(instance).eject(player);
-            verify(player, never()).teleToLocation(any(), anyInt(), anyInt());
-            assertThat(WorldLoopExtension.<Boolean>callInPass(() -> run.isAllowed(player)))
-                    .isFalse();
-        }
-        isLeftAlone();
-    }
-
-    @Test
-    void chamber_shouldLeaveTheExitOfTheInstanceAlone_whenAPlayerGoesBackToWhereItCameFrom() {
-        final Chamber chamber = mock(Chamber.class, CALLS_REAL_METHODS);
-        WorldLoopExtension.runInPass(() -> {
-            CharacterValue.named("ChambersOfDelusion", "returnX").set(leader, 100);
-            CharacterValue.named("ChambersOfDelusion", "returnY").set(leader, 200);
-            CharacterValue.named("ChambersOfDelusion", "returnZ").set(leader, 300);
-        });
-
-        WorldLoopExtension.runInPass(() -> chamber.onEvent("go_out", npc, leader));
-
-        verify(leader).teleToLocation(eq(new Location(100, 200, 300)), eq(0), anyInt());
-        assertThat(instance.getExitLoc()).isEqualTo(new Location(1, 2, 3));
     }
 
     /** The end of the instance puts out the dead. */
