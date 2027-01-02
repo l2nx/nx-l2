@@ -45,16 +45,15 @@ import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
@@ -86,11 +85,10 @@ import org.springframework.test.util.ReflectionTestUtils;
 /** Runs through an instance of its own. */
 abstract class ReflectionScenes extends HighFiveServerTest {
     /** Without this quest the island, with all that stands on it, sends a player away. */
-    private static void admitToHellbound(Player player) {
-        ScriptManager.getInstance()
-                .getScript("Q00130_PathToHellbound")
-                .newQuestState(player)
-                .setState(State.COMPLETED);
+    private void admitToHellbound(Player player) {
+        final QuestProgress quest = quests().byName(player, "Q00130_PathToHellbound");
+        quest.startUnasked();
+        quest.finishQuietly();
     }
 
     /** The Tower of Naia: its lock and its rooms, and the challenge of the spores under it, which ends with Epidos. */
@@ -202,7 +200,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     // A death may bring wind or earth instead: there is more fire than chance can take away.
                     fight.act(() -> {
                         for (int i = 0; i < 20; i++) {
-                            Quest.addSpawn(SPORE_OF_FIRE, IN_THE_CORE);
+                            spawns().spawn(SPORE_OF_FIRE, IN_THE_CORE);
                         }
                     });
                     final boolean[] here = new boolean[1];
@@ -247,7 +245,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             }));
         }
 
-        private static Player player(RecordedFight fight, String name) {
+        private Player player(RecordedFight fight, String name) {
             final Player player = fight.player(name, PlayerClass.WARLORD, 85, 0);
             player.setInvul(true);
             admitToHellbound(player);
@@ -388,10 +386,9 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 81, 0);
                     if (quest != null) {
-                        final QuestState state =
-                                ScriptManager.getInstance().getScript(quest).newQuestState(hero);
-                        state.startQuest();
-                        state.setCond(step);
+                        final QuestProgress progress = quests().byName(hero, quest);
+                        progress.startUnasked();
+                        progress.advanceQuietlyTo(step);
                     }
                     final Npc npc = new Npc(NpcData.getInstance().getTemplate(doorman));
                     if (link == null) {
@@ -557,17 +554,16 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                         mate(fight).onTeleported();
                         for (Player player : List.of(hero(fight), mate(fight))) {
                             player.setInvul(true);
-                            final QuestState quest =
-                                    ScriptManager.getInstance().getScript(QUEST).newQuestState(player);
-                            quest.setState(State.STARTED);
-                            quest.setCond(5);
+                            final QuestProgress quest = quests().byName(player, QUEST);
+                            quest.startUnasked();
+                            quest.advanceQuietlyTo(5);
                         }
                         click(SCRIPT, "openDoor", run[0].getNpc(SIRRA), hero(fight));
                     });
                     fight.require("the door is open", () -> run[0].getDoor(DOOR).isOpen());
                     fight.require(
-                            "the quest of the first goes on", () -> cond(hero(fight)) == (mode == Mode.EASY ? 6 : 5));
-                    fight.require("so does that of the other", () -> cond(mate(fight)) == (mode == Mode.EASY ? 6 : 5));
+                            "the quest of the first goes on", () -> isAtStep(hero(fight), mode == Mode.EASY ? 6 : 5));
+                    fight.require("so does that of the other", () -> isAtStep(mate(fight), mode == Mode.EASY ? 6 : 5));
 
                     fight.play(Duration.ofSeconds(62));
                     fight.require(
@@ -610,7 +606,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.require("Jinia goes", () -> alive(run[0], JINIA_IN_THE_FIGHT) == 0);
                     fight.require("Kegor waits for a word", () -> alive(run[0], KEGOR) == 1);
                     fight.act(() -> click(SCRIPT, "killFreya", run[0].getNpc(KEGOR), hero(fight)));
-                    fight.require("the quest is done here", () -> cond(hero(fight)) == (mode == Mode.EASY ? 7 : 5));
+                    fight.require("the quest is done here", () -> isAtStep(hero(fight), mode == Mode.EASY ? 7 : 5));
                     fight.require(
                             "this run is taken",
                             () -> List.of(hero(fight), mate(fight)).stream()
@@ -817,8 +813,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             return fight.creature("mate");
         }
 
-        private static int cond(Player player) {
-            return player.getQuestState(QUEST).getCond();
+        private boolean isAtStep(Player player, int step) {
+            return quests().byName(player, QUEST).isAtStep(step);
         }
 
         private static long alive(InstanceWorld run, int id) {
@@ -891,7 +887,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 final int[] run = new int[1];
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 80, 0);
-                    disguise(fight, hero);
+                    disguise(fight, hero, quests());
                     talk("SSQSanctumOfTheLordsOfDawn", World.getNpc(LIGHT_OF_DAWN), hero);
                     hero.onTeleported();
                     run[0] = hero.getInstanceId();
@@ -913,12 +909,10 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
 
         /** The quest has come as far as the sanctum, and its player has the card and the shape of a guard. */
-        private static void disguise(RecordedFight fight, Player player) {
-            final QuestState quest = ScriptManager.getInstance()
-                    .getScript("Q00195_SevenSignsSecretRitualOfThePriests")
-                    .newQuestState(player);
-            quest.startQuest();
-            quest.setCond(STEAL_THE_CONTRACT);
+        private static void disguise(RecordedFight fight, Player player, Quests quests) {
+            final QuestProgress quest = quests.byName(player, "Q00195_SevenSignsSecretRitualOfThePriests");
+            quest.startUnasked();
+            quest.advanceQuietlyTo(STEAL_THE_CONTRACT);
             fight.give(player, IDENTITY_CARD, 1);
             TransformData.getInstance().transformPlayer(SHAPE_OF_A_GUARD, player);
         }
@@ -976,10 +970,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                         final Player guest = fight.player(name, PlayerClass.WARLORD, 82, 0);
                         guest.setInvul(true);
                         bring(guest, AT_THE_DOOR);
-                        final QuestState quest =
-                                ScriptManager.getInstance().getScript(QUEST).newQuestState(guest);
-                        quest.setState(State.STARTED);
-                        quest.setCond(1);
+                        quests().byName(guest, QUEST).startUnasked();
                     }
                     ask(hero(fight), "teleportInside");
                 });
@@ -1116,21 +1107,12 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
 
         private void beginAnew() {
-            final Quest old = ScriptManager.getInstance().getScript(SCRIPT);
-            if (old == null) {
-                // The server may have brought him before, and he walks about by its clock.
-                World.getVisibleObjects().stream()
-                        .filter(object -> (object instanceof Npc npc) && (npc.getId() == UGOROS))
-                        .toList()
-                        .forEach(object -> ((Npc) object).deleteMe());
-                ReflectionTestUtils.invokeMethod(newScript(SCRIPT), "come");
-                return;
-            }
-            // His timers of before run on the loop of the server, which waits, and keep new ones from starting.
-            old.cancelQuestTimers("ugoros_respawn");
-            old.cancelQuestTimers("ugoros_shout");
-            old.onEvent(seer() == null ? "ugoros_respawn" : "ugoros_shout", null, null);
-            seer().teleToLocation(HIS_ROOM);
+            // The server may have brought him before, and he walks about by its clock.
+            World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && (npc.getId() == UGOROS))
+                    .toList()
+                    .forEach(object -> ((Npc) object).deleteMe());
+            ReflectionTestUtils.invokeMethod(newScript(SCRIPT), "come");
         }
 
         private static void bring(Player player, Location place) {
@@ -1139,13 +1121,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
 
         private void ask(Player player, String event) {
-            final Npc batracos = World.getNpc(BATRACOS);
-            final Quest old = ScriptManager.getInstance().getScript(SCRIPT);
-            if (old == null) {
-                context.getBean(Scripts.class).click(SCRIPT, event, player, batracos);
-            } else {
-                old.onEvent(event, batracos, player);
-            }
+            click(SCRIPT, event, World.getNpc(BATRACOS), player);
             player.onTeleported();
         }
 
@@ -1200,21 +1176,17 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     assertThat(templateAfterTheTalk(fight, number))
                             .as("without the quest")
                             .isZero();
-                    fight.act(() -> ScriptManager.getInstance()
-                            .getScript(quest)
-                            .newQuestState(hero(fight))
-                            .startQuest());
+                    fight.act(() -> progress(fight, quest).startUnasked());
                     assertThat(templateAfterTheTalk(fight, number))
                             .as("with its first step")
                             .isEqualTo(template);
                     fight.require(
-                            "which has moved on",
-                            () -> hero(fight).getQuestState(quest).getCond() == 2);
-                    fight.act(() -> hero(fight).getQuestState(quest).setCond(lastStep));
+                            "which has moved on", () -> progress(fight, quest).isAtStep(2));
+                    fight.act(() -> progress(fight, quest).advanceQuietlyTo(lastStep));
                     assertThat(templateAfterTheTalk(fight, number))
                             .as("with the last")
                             .isEqualTo(template);
-                    fight.act(() -> hero(fight).getQuestState(quest).setCond(lastStep + 1));
+                    fight.act(() -> progress(fight, quest).advanceQuietlyTo(lastStep + 1));
                     assertThat(templateAfterTheTalk(fight, number))
                             .as("after the talk")
                             .isZero();
@@ -1222,6 +1194,10 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.act(() -> forget(hero(fight)));
                 }
             }));
+        }
+
+        private QuestProgress progress(RecordedFight fight, String quest) {
+            return quests().byName(hero(fight), quest);
         }
 
         /** The run is closed again, so that the next talk opens a new one. */
@@ -1467,7 +1443,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             }));
         }
 
-        private static void gather(RecordedFight fight, List<String> names, Npc guide) {
+        private void gather(RecordedFight fight, List<String> names, Npc guide) {
             for (String name : names) {
                 final Player member = fight.player(name, PlayerClass.WARLORD, LEVEL, 0);
                 member.setInvul(true);
@@ -1480,11 +1456,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 first.setParty(new Party(first, PartyDistributionType.FINDERS_KEEPERS));
                 members(fight, names).skip(1).forEach(member -> member.joinParty(first.getParty()));
             }
-            GuardsOfTheDawn.disguise(fight, first);
-            ScriptManager.getInstance()
-                    .getScript("Q00129_PailakaDevilsLegacy")
-                    .newQuestState(first)
-                    .startQuest();
+            GuardsOfTheDawn.disguise(fight, first, quests());
+            quests().byName(first, "Q00129_PailakaDevilsLegacy").startUnasked();
         }
 
         /** As a game master, whom nobody asks how much the natives trust the players. */
@@ -1547,7 +1520,6 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 75, 0);
                     hero.setInvul(true);
                     bring(hero, World.getNpc(SHAMAN).getLocation(), 0);
-                    ScriptManager.getInstance().getScript(QUEST).newQuestState(hero);
                     follow("start", World.getNpc(SHAMAN), hero);
                     follow("3", World.getNpc(SHAMAN), hero);
                     hero.onTeleported();
@@ -1672,7 +1644,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 82, 0);
                     hero.setInvul(true);
-                    final Npc dragon = Quest.addSpawn(DARK_WATER_DRAGON, hero.getLocation());
+                    final Npc dragon = spawns().spawn(DARK_WATER_DRAGON, hero.getLocation());
                     dragon.reduceCurrentHp(dragon.getMaxHp() + 1, hero, null);
                 });
                 try {
@@ -2101,10 +2073,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     assertThat(hero.getInstanceId())
                             .as("without the quest of a kamael")
                             .isZero();
-                    ScriptManager.getInstance()
-                            .getScript("Q00179_IntoTheLargeCavern")
-                            .newQuestState(hero)
-                            .startQuest();
+                    quests().byName(hero, "Q00179_IntoTheLargeCavern").startUnasked();
                     enter(fight);
                     run[0] = InstanceManager.getInstance().getWorld(hero);
                 });
@@ -3177,10 +3146,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 73, 0);
                     hero.setInvul(true);
-                    final QuestState quest = ScriptManager.getInstance()
-                            .getScript("Q00129_PailakaDevilsLegacy")
-                            .newQuestState(hero);
-                    quest.startQuest();
+                    quests().byName(hero, "Q00129_PailakaDevilsLegacy").startUnasked();
                     click("PailakaDevilsLegacy", "enter", World.getNpc(SURVIVOR), hero);
                     hero.onTeleported();
                     run[0] = InstanceManager.getInstance().getWorld(hero);
@@ -3229,6 +3195,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
     @Nested
     @Order(3)
     class RunOfTheMonasteryOfSilence {
+        private static final String SOLINAS_TOMB = "Q10295_SevenSignsSolinasTomb";
+        private static final String POWER_OF_THE_SEAL = "Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal";
         private static final int ODD_GLOBE = 32_815;
         private static final int ERIS = 32_792;
         private static final int ELCADIA = 32_787;
@@ -3253,8 +3221,9 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
                     hero.setInvul(true);
-                    start("Q10295_SevenSignsSolinasTomb", hero).setCond(1);
-                    start("Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal", hero).setCond(2);
+                    quests().byName(hero, SOLINAS_TOMB).startUnasked();
+                    quests().byName(hero, POWER_OF_THE_SEAL).startUnasked();
+                    quests().byName(hero, POWER_OF_THE_SEAL).advanceQuietlyTo(2);
                     RELICS.forEach(relic -> fight.give(hero, relic, 1));
                     run[0] = enter(hero);
                 });
@@ -3270,9 +3239,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     does(fight, run[0], "USE_SCROLL", DEVICE_OF_THE_SCROLL);
                     fight.require("a guardian for each relic", () -> alive(run[0], GUARDIANS_OF_SOLINA) == 4);
                     kill(fight, run[0], GUARDIANS_OF_SOLINA);
-                    fight.require(
-                            "the quest goes on",
-                            () -> counter(fight, "Q10295_SevenSignsSolinasTomb", "sealBroken") == 1);
+                    fight.require("the quest goes on", () -> counter(fight, SOLINAS_TOMB, "sealBroken") == 1);
 
                     does(fight, run[0], "CASKET_ROOM", ERIS);
                     does(fight, run[0], "TOMB_GUARDIAN_SPAWN", TOMB_OF_THE_SAINTESS);
@@ -3280,18 +3247,14 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     fight.require("the tomb is not", () -> !isOpen(run[0], DOOR_OF_THE_TOMB));
                     kill(fight, run[0], GUARDIANS_OF_THE_TOMB);
                     fight.require("now it is", () -> isOpen(run[0], DOOR_OF_THE_TOMB));
-                    fight.require(
-                            "the quest is done here",
-                            () -> counter(fight, "Q10295_SevenSignsSolinasTomb", "tombOpened") == 1);
+                    fight.require("the quest is done here", () -> counter(fight, SOLINAS_TOMB, "tombOpened") == 1);
 
                     does(fight, run[0], "START_MOVIE_Q10296", ERIS);
                     fight.play(Duration.ofSeconds(61));
                     fight.act(() -> hero(fight).onTeleported());
                     fight.require("Etis waits after the film", () -> alive(run[0], ETIS) == 1);
                     kill(fight, run[0], ETIS);
-                    fight.require(
-                            "his death counts",
-                            () -> counter(fight, "Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal", "etisDefeated") == 1);
+                    fight.require("his death counts", () -> counter(fight, POWER_OF_THE_SEAL, "etisDefeated") == 1);
                     fight.play(Duration.ofSeconds(65));
                     fight.require(
                             "Elcadia is back with the player",
@@ -3314,15 +3277,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             return InstanceManager.getInstance().getWorld(player);
         }
 
-        private static QuestState start(String quest, Player player) {
-            final QuestState state =
-                    ScriptManager.getInstance().getScript(quest).newQuestState(player);
-            state.setState(State.STARTED);
-            return state;
-        }
-
-        private static int counter(RecordedFight fight, String quest, String name) {
-            return hero(fight).getQuestState(quest).getInt(name);
+        private int counter(RecordedFight fight, String quest, String name) {
+            return quests().byName(hero(fight), quest).get(QuestCounter.named(name));
         }
 
         private void does(RecordedFight fight, InstanceWorld run, String link, int npc) {
@@ -3874,7 +3830,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             fight,
                             "the treasury",
                             Duration.ofSeconds(10),
-                            () -> strikeDown(fight, List.of(Quest.addSpawn(CONQUEROR, FIFTH_ROOM))),
+                            () -> strikeDown(fight, List.of(spawns().spawn(CONQUEROR, FIFTH_ROOM))),
                             () -> {});
                     fight.require(
                             "its chests are there", () -> inside(REWARD_CHEST).size() >= LEAST_REWARD_CHESTS);
@@ -3884,13 +3840,12 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             }));
         }
 
-        private static void formTheParty(RecordedFight fight) {
-            final Quest goblets = ScriptManager.getInstance().getScript("Q00620_FourGoblets");
+        private void formTheParty(RecordedFight fight) {
             Party party = null;
             for (String name : PARTY) {
                 final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
                 member.setInvul(true);
-                goblets.newQuestState(member).startQuest();
+                quests().byName(member, "Q00620_FourGoblets").startUnasked();
                 fight.give(member, ENTRANCE_PASS, 2);
                 if (party == null) {
                     party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
@@ -4149,7 +4104,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
                     formAParty(fight, HIS_ROOM);
-                    final Npc tully = Quest.addSpawn(TULLY, HIS_ROOM);
+                    final Npc tully = spawns().spawn(TULLY, HIS_ROOM);
                     tully.reduceCurrentHp(tully.getMaxHp() + 1, hero(fight), null);
                 });
                 try {
