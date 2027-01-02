@@ -183,8 +183,8 @@ record LevelHint(
             builder()
                     .level(76)
                     .number(32_768)
-                    .audience((player, quests) ->
-                            quests.of(player, Q00234_FatesWhisper.class).isCompleted())
+                    .audience((player, quests) -> isOfAKamaelClass(player)
+                            && quests.of(player, Q00234_FatesWhisper.class).isCompleted())
                     .mark(29)
                     .build());
 

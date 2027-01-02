@@ -261,7 +261,7 @@ Two exceptions, as today: at level 39 only a Kamael is told anything, the next n
 | 61 | 64 | quest 129 is not completed | | 31 | | 128 |
 | 73 | 128 | quest 144 is not completed | | 32 | | 33554432 |
 | 75 | 33554432 | quest 234 is not completed | `024` | 16 | | 32768 |
-| 76 | 32768 | quest 234 is completed | | 29 | | none: no `await` |
+| 76 | 32768 | a Kamael class, quest 234 is completed | | 29 | | none: no `await` |
 
 **A letter,** at the same moment, unless its quest is completed: the page in the window, the sound of a mark and an arrow.
 

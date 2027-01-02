@@ -1269,15 +1269,17 @@ class Q00255_TutorialTest {
             assertTold(expected);
         }
 
-        @Test
-        void level76_shouldBringTheHint_toWhoHasHelpedTheMaestro() {
+        /** Its page is about the lost power of the Kamael. */
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource({"DOOMBRINGER, mark 29; sound", "DUELIST, ''"})
+        void level76_shouldBringTheHint_toAKamaelWhoHasHelpedTheMaestro(PlayerClass of, String expected) {
             completed.add(Q00234_FatesWhisper.class);
-            is(PlayerClass.DUELIST, 74);
+            is(of, 74);
 
             grow(75);
             assertTold("awaits 32768");
             grow(76);
-            assertTold("mark 29; sound");
+            assertTold(expected);
         }
 
         /** The script is told of both when the player has the second already. */
@@ -1335,7 +1337,7 @@ class Q00255_TutorialTest {
             "Q00129_PailakaDevilsLegacy, 64, awaits 128",
             "Q00144_PailakaInjuredDragon, 128, awaits 33554432",
             "Q00234_FatesWhisper, 33554432, awaits 32768",
-            "Q00234_FatesWhisper, 32768, mark 29; sound"
+            "Q00234_FatesWhisper, 32768, ''"
         })
         void hintOfAQuest_shouldKnowThatItIsDone(String quest, int number, String expected) throws Exception {
             is(PlayerClass.DUELIST, 78);
