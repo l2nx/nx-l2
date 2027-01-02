@@ -82,20 +82,14 @@ class ConfigReloadTest {
         assertThat(ServerConfig.GAME_SERVER_HOSTS).isSameAs(hosts());
     }
 
-    /** The class of Rebirth.ini is read when that of MerchantZeroSellPrice.ini has been assigned. */
     @ParameterizedTest(name = "{1} = {2} in {0}")
-    @CsvSource({
-        "Custom/Rebirth.ini, RebirthMin, fast",
-        "Custom/Rebirth.ini, RebirthSkillDeleteWhitelist, '7816,none'",
-        "Custom/MerchantZeroSellPrice.ini, MerchantZeroSellPrice, maybe"
-    })
+    @CsvSource({"Custom/Rebirth.ini, RebirthMin, fast", "Custom/Rebirth.ini, RebirthSkillDeleteWhitelist, '7816,none'"})
     void swap_shouldNameTheSettingAndPutEverythingBack_whenAValueIsBad(String name, String key, String value)
             throws Exception {
         reload.swap(reload.read());
         final Map<String, String> expected = contents();
         final ConfigFiles files = reload.read();
-        file(files, "Custom/MerchantZeroSellPrice.ini").setProperty("MerchantZeroSellPrice", "True");
-        file(files, "Custom/Rebirth.ini").setProperty("RebirthMaxCount", "76");
+        file(files, "Custom/Rebirth.ini").setProperty("RebirthAllow", "true");
         file(files, name).setProperty(key, value);
 
         assertThatThrownBy(() -> reload.swap(files))
@@ -110,7 +104,6 @@ class ConfigReloadTest {
         reload.swap(reload.read());
         final Map<String, String> expected = contents();
         final ConfigFiles files = reload.read();
-        file(files, "Custom/MerchantZeroSellPrice.ini").setProperty("MerchantZeroSellPrice", "True");
         files.settings().remove(ConfigReader.key(new File("config/Custom/Rebirth.ini")));
 
         assertThatThrownBy(() -> reload.swap(files)).hasMessageContaining("Rebirth.ini");

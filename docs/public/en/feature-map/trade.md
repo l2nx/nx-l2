@@ -173,7 +173,7 @@ Sub-features: buylist data · limited stock restore · castle tax · sell · zer
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/BuyListData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/BuyListTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/{Shops,ShopPrices}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/{BuyFromShopHandler,SellToShopHandler}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/{BuyList,ExBuySellList}.java`, `nx-l2:chronicles/high-five/datapack/data/buylists/`, `nx-l2:chronicles/high-five/datapack/config/Custom/MerchantZeroSellPrice.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/BuyListData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/BuyListTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/{Shops,ShopPrices}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/{BuyFromShopHandler,SellToShopHandler}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/{BuyList,ExBuySellList}.java`, `nx-l2:chronicles/high-five/datapack/data/buylists/`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/BuyListData.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/buylist/BuyListHolder.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/BuyListData.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/buylist/{Product,ProductList}.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java`
 
@@ -186,7 +186,7 @@ Packets
 | Essence   | `RequestBuyItem` `40`, `RequestSellItem` `37`                                  | `BuyList` `FE:B9`, `ExBuySellList` `FE:B9` |
 
 Notes: Interlude confirmed against aCis, where `Merchant.java` passes `getCastle().getTaxRate()` to `BuyList` and
-`RequestBuyItem` reads the same castle rate.
+`RequestBuyItem` reads the same castle rate. nx-l2 dropped the zero sell price.
 
 Known fixes: `vae-soli@d52b66fc` (2022-04-10, exploit-dupe) — Changing seed price to avoid infinite adena exploit (#19); `mobius@2723644d` (2020-09-16, exploit-dupe) — RequestBuyItem exploit prevention. Contributed by G-hamsteR; `l2jfrozen-shyla@8869c39b` (2018-11-01, exploit-dupe) — Fixed L2DorrAI NPE. Fixed deadlock on L2Character. Fixed exploit on request buy.
 

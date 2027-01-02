@@ -26,7 +26,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -123,7 +122,6 @@ class ShopDealTest {
     private final ChangedSetting<KarmaSettings> karmaCanShop = ChangedSetting.of(GameSettings.KARMA, "shops=true");
     private final ChangedSetting<ShopSettings> settings = ChangedSetting.of(GameSettings.SHOP);
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
-    private final boolean zeroPrice = MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE;
     private MockedStatic<SevenSigns> seals;
     private MockedStatic<World> world;
 
@@ -175,7 +173,6 @@ class ShopDealTest {
         items.close();
         karmaCanShop.close();
         maxAdena.close();
-        MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE = zeroPrice;
         settings.close();
     }
 
@@ -789,20 +786,6 @@ class ShopDealTest {
                 assertThat(sold.getElementals()).hasSize(1);
                 assertThat(inventory.getAdena()).isEqualTo(100);
                 assertThat(Refunds.of(player).getSize()).isZero();
-            });
-        }
-
-        @Test
-        void aServerWithoutResale_shouldTakeItemsForNothing_andGiveThemBackSo() {
-            MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE = true;
-
-            WorldLoopExtension.runInPass(() -> {
-                final Item sold = items.hold(inventory, ring, 1);
-                openAndSell(sold, 1);
-                assertThat(inventory.getAdena()).isZero();
-
-                takeBack(0);
-                assertThat(inventory.getItemByItemId(RING_ID)).isSameAs(sold);
             });
         }
 

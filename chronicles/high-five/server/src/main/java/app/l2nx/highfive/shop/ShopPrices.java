@@ -24,7 +24,6 @@
 package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -63,6 +62,6 @@ public final class ShopPrices {
     }
 
     private static long resale(ItemTemplate item) {
-        return MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE ? 0 : item.getReferencePrice() / 2;
+        return item.getReferencePrice() / 2;
     }
 }
