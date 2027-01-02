@@ -183,15 +183,4 @@ class InstanceWorldTest {
                             List.of(), List.of(), List.of(), List.of(), List.of(npc), List.of(npc), List.of(npc));
         }
     }
-
-    @Nested
-    class Status {
-        @Test
-        void incStatus_shouldAdvanceTheStatusFromZero() {
-            final List<Object> actual = WorldLoopExtension.callInPass(
-                    () -> List.of(world.incStatus(), world.incStatus(), world.isStatus(2), world.getStatus()));
-
-            assertThat(actual).containsExactly(1, 2, true, 2);
-        }
-    }
 }

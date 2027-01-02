@@ -56,16 +56,9 @@ public class InstanceWorld {
     // Allow order: a script that picks an allowed player takes the first.
     private final IntLinkedOpenHashSet allowed = new IntLinkedOpenHashSet();
 
-    private final InstanceParameters parameters = new InstanceParameters();
-
     public void setInstance(Instance instance) {
         WorldPartition.assertOwner();
         this.instance = instance;
-    }
-
-    public InstanceParameters getParameters() {
-        WorldPartition.assertOwner();
-        return parameters;
     }
 
     /**
@@ -153,59 +146,6 @@ public class InstanceWorld {
         if (player != null) {
             instance.eject(player);
         }
-    }
-
-    /**
-     * Set instance world parameter.
-     * @param key parameter name
-     * @param value parameter value
-     */
-    public void setParameter(String key, Object value) {
-        WorldPartition.assertOwner();
-        if (value == null) {
-            parameters.remove(key);
-        } else {
-            parameters.set(key, value);
-        }
-    }
-
-    /**
-     * Get status of instance world.
-     * @return instance status, otherwise 0
-     */
-    public int getStatus() {
-        WorldPartition.assertOwner();
-        return parameters.getInt("INSTANCE_STATUS", 0);
-    }
-
-    /**
-     * Check if instance status is equal to {@code status}.
-     * @param status number used for status comparison
-     * @return {@code true} when instance status and {@code status} are equal, otherwise {@code false}
-     */
-    public boolean isStatus(int status) {
-        WorldPartition.assertOwner();
-        return parameters.getInt("INSTANCE_STATUS", 0) == status;
-    }
-
-    /**
-     * Set status of instance world.
-     * @param value new world status
-     */
-    public void setStatus(int value) {
-        WorldPartition.assertOwner();
-        parameters.set("INSTANCE_STATUS", value);
-    }
-
-    /**
-     * Increment instance world status
-     * @return new world status
-     */
-    public int incStatus() {
-        WorldPartition.assertOwner();
-        final int status = parameters.getInt("INSTANCE_STATUS", 0) + 1;
-        parameters.set("INSTANCE_STATUS", status);
-        return status;
     }
 
     /**

@@ -115,12 +115,6 @@ public final class ReflectionScope<R> {
         return worldOf(inside).timers();
     }
 
-    /** How far the old script of the dungeon says this run is, 0 until it says so. */
-    // TODO: delete when IceQueensCastleBattle is written for the script API (#384).
-    public int status(WorldObject inside) {
-        return worldOf(inside).getStatus();
-    }
-
     private static InstanceWorld worldOf(WorldObject inside) {
         return worldOf(inside.getInstanceId());
     }

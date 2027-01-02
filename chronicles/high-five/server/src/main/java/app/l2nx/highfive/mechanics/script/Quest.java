@@ -47,7 +47,6 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -77,7 +76,6 @@ import app.l2nx.highfive.mechanics.events.annotations.Ranges;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
@@ -119,9 +117,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.PartyDraw;
 import app.l2nx.highfive.quest.QuestLog;
@@ -988,18 +984,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public void addKillId(int... npcIds) {
         setAttackableKillId(kill -> onKill(kill.target(), kill.attacker(), kill.summon()), npcIds);
-    }
-
-    /**
-     * With the death itself, before its reward, whoever killed the NPC. {@link #onKill} comes seconds later, when a
-     * player may have the reward in the database already, and does not hear of a kill by another NPC.
-     */
-    protected void addDeathId(Consumer<Npc> handler, int... npcIds) {
-        registerConsumer(
-                (OnCreatureDeath death) -> handler.accept((Npc) death.target()),
-                EventType.ON_CREATURE_DEATH,
-                ListenerRegisterType.NPC,
-                npcIds);
     }
 
     /**
@@ -3500,48 +3484,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public void clearRadar(Player player) {
         Radar.clear(player);
-    }
-
-    /**
-     * Play scene for Player.
-     * @param player the player
-     * @param movie the movie
-     */
-    public void playMovie(Player player, Movie movie) {
-        Movies.play(player, movie);
-    }
-
-    /**
-     * Play scene for all Player inside list.
-     * @param players list with Player
-     * @param movie the movie
-     */
-    public void playMovie(Collection<Player> players, Movie movie) {
-        players.forEach(player -> Movies.play(player, movie));
-    }
-
-    /**
-     * Play scene for all Player inside set.
-     * @param players set with Player
-     * @param movie the movie
-     */
-    public void playMovie(Set<Player> players, Movie movie) {
-        List.copyOf(players).forEach(player -> Movies.play(player, movie));
-    }
-
-    /**
-     * Play scene for all Player inside instance.
-     * @param world InstanceWorld object
-     * @param movie the movie
-     */
-    public void playMovie(InstanceWorld world, Movie movie) {
-        if (world != null) {
-            for (Player player : world.getAllowed()) {
-                if ((player != null) && (player.getInstanceId() == world.getInstanceId())) {
-                    playMovie(player, movie);
-                }
-            }
-        }
     }
 
     public int getOneTimeQuestFlag(Player talker, int questId) {

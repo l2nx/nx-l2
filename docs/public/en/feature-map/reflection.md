@@ -25,7 +25,7 @@ Sub-features: template loading · create / destroy · enter / exit location · e
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/InstanceManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/instancezone/{Instance.java,InstanceWorld.java,InstanceReenterType.java,InstanceRemoveBuffType.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/InstanceScript.java`, `nx-l2:chronicles/high-five/datapack/data/instances/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/InstanceManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/instancezone/{Instance.java,InstanceWorld.java,InstanceReenterType.java,InstanceRemoveBuffType.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/reflection/ReflectionScope.java`, `nx-l2:chronicles/high-five/datapack/data/instances/`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/InstanceManager.java`, `mobius-il:dist/game/data/instances/Coliseum.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/InstanceManager.java`, `mobius-ess:dist/game/data/instances/LastImperialTomb.xml`, `mobius-ess:dist/game/data/InstanceNames.xml`
 
@@ -45,7 +45,7 @@ Known fixes: `l2j-server@4f6c8ba5a0` (2009-07-06, crash-npe) — Fix for Instanc
 
 ID: `reflection.scripts` · Shared: **partial (HF+Ess)**
 
-Per-chronicle catalog of instance scripts (`InstanceScript` subclasses: wave logic, boss phases, rewards, NPC dialogs) plus area scripts that spawn inside a reflection. Not listed per script. High Five: 25 folders (Kamaloka, Rim Kamaloka, Pailaka x3, Crystal Caverns, Dark Cloud Mansion, Nornils Garden x2, Jinia hideouts x4, Seven Signs x5, Chambers of Delusion, Castle Dungeon, Mithril Mine, Cavern of the Pirate Captain, Ice Queen's Castle x2). Essence: 14 folders (Clan Dungeon, Dream Dungeon, Dwelling of Spirits, Golberg Room, Kelbim Fortress, Leona's Dungeon, Monster Arena, Pagan Temple, Queen Ant Lair, Timed Hunting, Training Zone, Valakas Temple, Water Temple, Continued Raid Battle).
+Per-chronicle catalog of instance scripts (wave logic, boss phases, rewards, NPC dialogs) plus area scripts that spawn inside a reflection. Not listed per script. High Five: 25 folders (Kamaloka, Rim Kamaloka, Pailaka x3, Crystal Caverns, Dark Cloud Mansion, Nornils Garden x2, Jinia hideouts x4, Seven Signs x5, Chambers of Delusion, Castle Dungeon, Mithril Mine, Cavern of the Pirate Captain, Ice Queen's Castle x2). Essence: 14 folders (Clan Dungeon, Dream Dungeon, Dwelling of Spirits, Golberg Room, Kelbim Fortress, Leona's Dungeon, Monster Arena, Pagan Temple, Queen Ant Lair, Timed Hunting, Training Zone, Valakas Temple, Water Temple, Continued Raid Battle).
 
 | Chronicle | Present | Builds (evidence)               | Difference                                |
 | --------- | ------- | ------------------------------- | ----------------------------------------- |

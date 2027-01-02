@@ -135,6 +135,7 @@ import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
+import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
@@ -1867,9 +1868,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
         }
 
         private static void play(RecordedFight fight, Movie movie) {
-            fight.act(() -> ScriptManager.getInstance()
-                    .getScript("Q00192_SevenSignsSeriesOfDoubt")
-                    .playMovie(viewer(fight), movie));
+            fight.act(() -> Movies.play(viewer(fight), movie));
         }
 
         @SuppressWarnings("unchecked")
