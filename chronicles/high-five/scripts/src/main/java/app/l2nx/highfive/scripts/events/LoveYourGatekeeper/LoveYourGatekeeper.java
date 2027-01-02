@@ -19,96 +19,82 @@
  */
 package app.l2nx.highfive.scripts.events.LoveYourGatekeeper;
 
+import static app.l2nx.highfive.item.Items.adena;
+import static app.l2nx.highfive.item.Items.item;
+
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.event.Events;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.MessageParam.ItemTemplate;
 import app.l2nx.highfive.script.AccountValues;
 import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Messages;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.shape.Shapes;
+import app.l2nx.highfive.world.casting.Casting;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Love Your Gatekeeper event.
+ * Love Your Gatekeeper: a stick that turns a player into a gatekeeper.
+ *
  * @author Gladicek
  */
-public class LoveYourGatekeeper extends LongTimeEvent {
-    // NPC
-    private static final int GATEKEEPER = 32477;
+@RequiredArgsConstructor
+public final class LoveYourGatekeeper implements Script {
+    private static final int VOLUNTEER = 32477;
 
-    // Item
-    private static final int GATEKEEPER_TRANSFORMATION_STICK = 12814;
-
-    // Skills
-    private static final SkillHolder TELEPORTER_TRANSFORM = new SkillHolder(5655, 1);
-
-    // Misc
-    private static final int HOURS = 24;
+    private static final int STICK = 12814;
     private static final int PRICE = 10000;
+    private static final Duration UNTIL_THE_NEXT_STICK = Duration.ofHours(24);
     private static final CharacterValue AGAIN_AT = CharacterValue.named("LoveYourGatekeeper", "againAt");
 
-    private LoveYourGatekeeper() {
-        addStartNpc(GATEKEEPER);
-        addFirstTalkId(GATEKEEPER);
-        addTalkId(GATEKEEPER);
-    }
+    private static final SkillHolder GATEKEEPER_SHAPE = new SkillHolder(5655, 1);
+
+    private final Events events;
+    private final Items items;
+    private final Messages messages;
+    private final Casting casting;
+    private final AccountValues accountValues;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "transform_stick": {
-                if (player.getAdena() >= PRICE) {
-                    final AccountValues values = AccountValues.current();
-                    values.findStored(
-                            player, AGAIN_AT, stored -> sellStick(player, values.latest(player, AGAIN_AT, stored)));
-                } else {
-                    return "32477-3.htm";
-                }
+    public void register(ScriptRegistration on) {
+        events.define(on)
+                .npc(VOLUNTEER)
+                .firstTalk("32477.htm")
+                .pages("32477.htm", "32477-1.htm", "32477-2.htm", "32477-4.htm", "32477-5.htm")
+                .link("transform_stick", this::askForTheLastStick)
+                .link("transform", this::transform);
+    }
 
-                return null;
-            }
-            case "transform": {
-                if (!Shapes.isTransformed(player)) {
-                    player.doCast(TELEPORTER_TRANSFORM.getSkill());
-                }
-
-                return null;
-            }
+    private void askForTheLastStick(Click click) {
+        final Player player = click.player();
+        if (items.count(player, Inventory.ADENA_ID) < PRICE) {
+            click.open("32477-3.htm");
+            return;
         }
-
-        return event;
+        accountValues.findStored(
+                player, AGAIN_AT, stored -> sellStick(player, accountValues.latest(player, AGAIN_AT, stored)));
     }
 
     /** @param againAt the latest of the account: one stick a day, whichever of its characters asks, and however often */
-    void sellStick(Player player, long againAt) {
+    private void sellStick(Player player, long againAt) {
         final long now = ClockBridge.wallMillis();
         if (againAt > now) {
-            final long remainingTime = (againAt - now) / 1000;
-            final int hours = (int) (remainingTime / 3600);
-            final int minutes = (int) ((remainingTime % 3600) / 60);
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-            sm.item(GATEKEEPER_TRANSFORMATION_STICK);
-            sm.number(hours);
-            sm.number(minutes);
-            player.tell(sm.build());
-        } else if (player.getAdena() >= PRICE) {
-            AGAIN_AT.set(player, now + (HOURS * 3600000));
-            takeItems(player, Inventory.ADENA_ID, PRICE);
-            giveItems(player, GATEKEEPER_TRANSFORMATION_STICK, 1);
+            messages.showPause(player, new ItemTemplate(STICK), Duration.ofMillis(againAt - now));
+        } else if (items.exchange(player, adena(PRICE), item(STICK, 1)).isDone()) {
+            AGAIN_AT.set(player, now + UNTIL_THE_NEXT_STICK.toMillis());
         }
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "32477.htm";
-    }
-
-    public static void main(String[] args) {
-        new LoveYourGatekeeper();
+    private void transform(Click click) {
+        if (!Shapes.isTransformed(click.player())) {
+            casting.castThemselves(click.player(), GATEKEEPER_SHAPE);
+        }
     }
 }
