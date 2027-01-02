@@ -177,7 +177,7 @@ public final class Q00023_LidiasHeart implements Script {
             click.open("31526-08.html");
         });
         quest.link(BROKEN_BOOKSHELF, "31526-10.html").atStep(EMPTY_THE_CHEST).run(click -> {
-            click.player().tell(new SoundPlayed("AmbSound.eg_dron_02"));
+            click.player().tell(new SoundPlayed("AmbSound.eg_drone_02"));
             click.open("31526-10.html");
         });
         quest.link(BROKEN_BOOKSHELF, "31526-11.html")
@@ -219,7 +219,7 @@ public final class Q00023_LidiasHeart implements Script {
         quest.link(HIGH_PRIEST_INNOCENTIN, "31328-19.html")
                 .atStep(RETURN_TO_INNOCENTIN, READ_THE_DIARY)
                 .run(click -> {
-                    click.player().tell(new SoundPlayed("AmbSound.mt_creak01"));
+                    click.player().tell(new SoundPlayed("AmbSound.mt_creak_01"));
                     click.open("31328-19.html");
                 });
         quest.link(HIGH_PRIEST_INNOCENTIN, "31328-20.html")

@@ -459,7 +459,7 @@ public final class Q00025_HidingBehindTheTruth implements Script {
             }
             progress.set(GEM_BOX_FOUND, 1);
         }
-        click.player().tell(new SoundPlayed("AmdSound.dd_horror_02"));
+        click.player().tell(new SoundPlayed("AmbSound.dd_horror_02"));
         click.open("31533-04.html");
     }
 

@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Lives;
@@ -133,6 +134,7 @@ class Q00025_HidingBehindTheTruthTest {
         final List<String> pages = new ArrayList<>(Collections.nCopies(searched - 1, "31533-03.html"));
         pages.add("31533-04.html");
         assertThat(play.pagesOf(player)).isEqualTo(pages);
+        verify(player).tell(new SoundPlayed("AmbSound.dd_horror_02"));
     }
 
     @Test

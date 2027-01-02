@@ -116,7 +116,7 @@ public final class Q00024_InhabitantsOfTheForestOfTheDead implements Script {
         quest.giveAgain(items, DORIAN, FLOWER_BOUQUET, LAY_THE_FLOWERS);
         quest.talk(DORIAN).atStep(LAY_THE_FLOWERS).open("31389-04.html");
         quest.talk(TOMBSTONE).atStep(LAY_THE_FLOWERS).run(talk -> {
-            talk.player().tell(new SoundPlayed("AmdSound.d_wind_loot_02"));
+            talk.player().tell(new SoundPlayed("AmbSound.d_wind_loop_02"));
             talk.open("31531-01.html");
         });
         quest.link(TOMBSTONE, "31531-02.html").atStep(LAY_THE_FLOWERS).run(click -> {

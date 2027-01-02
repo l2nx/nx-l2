@@ -25,7 +25,7 @@ three other scripts of the Fantasy Isle have one.
 | `pet.BeastTamed` | the fact that a player has tamed a beast | quests 20 and 655 |
 | `Scenes.select(Player player, Npc npc)` | the NPC is the target of the player from now on, as after a click; calls `player.setTarget` | `BeastFarm` |
 
-Everything else exists: `Spawns`, `NpcAi`, `Movements`, `Speech`, `Drops`, `Timers`, `GestureShown`, `MusicPlayed`.
+Everything else exists: `Spawns`, `NpcAi`, `Movements`, `Speech`, `Drops`, `Timers`, `GestureShown`, `SoundPlayed`.
 
 > 🤖 Machine decision, 2026-12-25: `Scenes.select`, instead of a method of `NpcAi`: it changes what the player sees selected, not what the
 > NPC does. Not validated by a human.

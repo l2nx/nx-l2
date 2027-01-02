@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -79,6 +80,8 @@ class Q00024_InhabitantsOfTheForestOfTheDeadTest {
     @Test
     void flowers_shouldBeLaidOnce_andTheCrossGivenOnce() {
         play.startQuest(player, NAME, 1);
+        play.talk(player, TOMBSTONE);
+        verify(player).tell(new SoundPlayed("AmbSound.d_wind_loop_02"));
         play.click(player, TOMBSTONE, "31531-02.html");
         assertThat(play.stepOf(player, NAME)).isEqualTo(1);
         bag.with(BOUQUET, 1);

@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -40,9 +41,11 @@ class Q00021_HiddenTruthTest {
     private static final String NAME = "Q00021_HiddenTruth";
     private static final int GHOST = 31524;
     private static final int TOMBSTONE = 31523;
+    private static final int BROKEN_BOOKSHELF = 31526;
     private static final int MAX_PAGES = 5;
     private static final int HEAR_THE_GHOST = 2;
     private static final int FOLLOW_THE_PAGE = 3;
+    private static final int READ_THE_BOOK = 4;
 
     private final Spawns spawns = mock(Spawns.class);
     private final List<Attackable> spawned = new ArrayList<>();
@@ -136,6 +139,17 @@ class Q00021_HiddenTruthTest {
         assertThat(play.pagesOf(second)).containsExactly("31523-04.html");
         verify(spawns).despawn(spawned.getFirst());
         assertThat(spawned).hasSize(1);
+    }
+
+    @Test
+    void brokenBookshelf_shouldRingTheChimesOnce() {
+        final Player player = player(READ_THE_BOOK);
+
+        play.talk(player, BROKEN_BOOKSHELF);
+        play.talk(player, BROKEN_BOOKSHELF);
+
+        verify(player).tell(new SoundPlayed("AmbSound.ed_chimes_05"));
+        assertThat(play.pagesOf(player)).containsExactly("31526-10.html", "31526-11.html");
     }
 
     private Player player(int step) {

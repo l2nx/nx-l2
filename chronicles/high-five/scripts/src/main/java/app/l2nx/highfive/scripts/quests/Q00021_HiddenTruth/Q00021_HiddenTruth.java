@@ -248,7 +248,7 @@ public final class Q00021_HiddenTruth implements Script {
 
     private void frighten(Sight sight) {
         if (sight.seen() instanceof Player player) {
-            player.tell(new SoundPlayed("horror_01"));
+            player.tell(new SoundPlayed("SkillSound5.horror_01"));
         }
     }
 
@@ -276,7 +276,7 @@ public final class Q00021_HiddenTruth implements Script {
             return false;
         }
 
-        player.tell(new SoundPlayed("AmdSound.ed_chimes_05"));
+        player.tell(new SoundPlayed("AmbSound.ed_chimes_05"));
         progress.advanceQuietlyTo(TAKE_THE_CROSS);
         return true;
     }
