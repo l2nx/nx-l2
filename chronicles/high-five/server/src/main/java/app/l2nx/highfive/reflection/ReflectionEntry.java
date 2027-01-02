@@ -86,9 +86,7 @@ public final class ReflectionEntry {
                 player.teleToLocation(instance.getEnterLocs().getFirst(), existingWorld.getInstanceId(), 0);
             }
         } else if (mayCreate.test(player)) {
-            final InstanceWorld newWorld = new InstanceWorld();
-            newWorld.setInstance(InstanceManager.getInstance().createDynamicInstance(templateId));
-            InstanceManager.getInstance().addWorld(newWorld);
+            final InstanceWorld newWorld = open(templateId);
             arrival.arrive(player, newWorld, true);
 
             final Instance instance = InstanceManager.getInstance().getInstance(newWorld.getInstanceId());
@@ -104,6 +102,13 @@ public final class ReflectionEntry {
                 player.teleToLocation(instance.getEnterLocs().getFirst(), newWorld.getInstanceId(), 0);
             }
         }
+    }
+
+    static InstanceWorld open(int templateId) {
+        final InstanceWorld world = new InstanceWorld();
+        world.setInstance(InstanceManager.getInstance().createDynamicInstance(templateId));
+        InstanceManager.getInstance().addWorld(world);
+        return world;
     }
 
     /** @param place finds the state of the run once; what it returns is asked for each who enters */

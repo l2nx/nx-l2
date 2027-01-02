@@ -9,6 +9,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -17,9 +20,11 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +35,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -181,6 +187,49 @@ class InstanceWorldTest {
             assertThat(actual)
                     .containsExactly(
                             List.of(), List.of(), List.of(), List.of(), List.of(npc), List.of(npc), List.of(npc));
+        }
+    }
+
+    @Nested
+    class CloseIn {
+        private final InstanceManager manager = mock(InstanceManager.class);
+        private final Player inside = player(0x7ffe_2031);
+
+        @Test
+        void closeIn_shouldClose_whenItsTimeIsUp() {
+            somebodyComesIn();
+            WorldLoopExtension.runInPass(() -> world.closeIn(Duration.ofMinutes(1)));
+
+            pass(60);
+            verify(manager, never()).destroyInstance(INSTANCE_ID);
+            pass(1);
+
+            verify(manager).destroyInstance(INSTANCE_ID);
+        }
+
+        @Test
+        void closeIn_shouldClose_withTheLastWhoLeaves() {
+            somebodyComesIn();
+            WorldLoopExtension.runInPass(() -> world.closeIn(Duration.ofMinutes(1)));
+            pass(10);
+
+            WorldLoopExtension.runInPass(() -> instance.removePlayer(inside.getObjectId()));
+            pass(1);
+
+            verify(manager).destroyInstance(INSTANCE_ID);
+        }
+
+        private void somebodyComesIn() {
+            WorldLoopExtension.runInPass(() -> instance.addPlayer(inside.getObjectId()));
+        }
+
+        private void pass(int seconds) {
+            try (MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class)) {
+                managers.when(InstanceManager::getInstance).thenReturn(manager);
+                for (int i = 0; i < seconds * 2; i++) {
+                    WorldLoopExtension.passAfter(Duration.ofMillis(500));
+                }
+            }
         }
     }
 }

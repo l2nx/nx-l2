@@ -39,6 +39,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.TimerScope;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -312,8 +313,14 @@ public class InstanceWorld {
      */
     public void destroy() {
         WorldPartition.assertOwner();
+        closeIn(Duration.ofSeconds(1));
+    }
+
+    /** With the last who leaves, and after that time at the latest. */
+    public void closeIn(Duration rest) {
+        WorldPartition.assertOwner();
         instance.setEmptyDestroyTime(0);
-        instance.setDuration(1000);
+        instance.setDuration((int) rest.toMillis());
     }
 
     /** @return those who stand in the instance now, in the order of their entry */
