@@ -239,7 +239,9 @@ public final class ChambersOfDelusion implements Script {
         /** Any but the first of the list. */
         private Location room;
 
+        /** {@code null} once the run is over: nobody gives orders any more. */
         private Party party;
+
         private TimerScope change;
         private TimerScope watch;
 
@@ -373,11 +375,14 @@ public final class ChambersOfDelusion implements Script {
             }
         }
 
-        /** A whole party would take too long for one pass of the world. Who has left the chamber before their turn is left alone. */
+        /**
+         * A whole party would take too long for one pass of the world. Who has left the chamber or the game before their turn is left
+         * alone.
+         */
         private void inTurn(Npc manager, List<Player> players, Consumer<Player> piece) {
             final TimerScope turns = runs.timers(manager);
             players.forEach(player -> turns.inTurn(() -> {
-                if (player.getInstanceId() == manager.getInstanceId()) {
+                if (player.isOnline() && (player.getInstanceId() == manager.getInstanceId())) {
                     piece.accept(player);
                 }
             }));
@@ -411,19 +416,20 @@ public final class ChambersOfDelusion implements Script {
             changeTheRoom(click.npc(), false);
         }
 
-        /** Only the leader of a party may give orders; another one reads that. */
+        /** Only the leader of the party that has entered may give orders; another one reads that. */
         private boolean isRefused(Click click) {
             if (click.player().getParty() == null) {
                 click.open(NO_PARTY);
                 return true;
             }
-            if (!parties.leadsParty(click.player())) {
+            if ((click.player().getParty() != runs.of(click.npc()).party) || !parties.leadsParty(click.player())) {
                 click.open(NO_LEADER);
                 return true;
             }
             return false;
         }
 
+        /** It ends the run, so nobody stays behind, whatever party they are of by now. */
         private void leadOut(Click click) {
             if (isRefused(click)) {
                 return;
@@ -432,8 +438,16 @@ public final class ChambersOfDelusion implements Script {
             final Run run = runs.of(manager);
             run.change.cancelAll();
             run.watch.cancelAll();
-            inTurn(manager, thoseInside(manager, click.player().getParty()), member -> leadOut(manager, member));
+            inTurn(manager, runs.playersInside(manager), player -> leadOut(manager, player));
+            // Behind them: the pieces end with the run.
+            runs.timers(manager).inTurn(() -> endTheRun(manager));
+        }
+
+        /** Who comes back meanwhile is put out by the end of it, and who has logged out inside finds themselves outside. */
+        private void endTheRun(Npc manager) {
+            runs.of(manager).party = null;
             runs.closeOnceEmpty(manager);
+            runs.endIn(manager, Duration.ZERO);
         }
 
         private void leadOut(WorldObject inside, Player player) {
@@ -460,9 +474,10 @@ public final class ChambersOfDelusion implements Script {
                 run.watch.cancelAll();
                 return;
             }
-            runs.playersInside(manager).stream()
+            final List<Player> strangers = runs.playersInside(manager).stream()
                     .filter(player -> player.getParty() != run.party)
-                    .forEach(stranger -> leadOut(manager, stranger));
+                    .toList();
+            inTurn(manager, strangers, stranger -> leadOut(manager, stranger));
         }
 
         private void goOnAfterTheRaid(Npc aenkinel) {

@@ -58,6 +58,7 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.sevensigns.RiftSettings;
 import app.l2nx.highfive.siege.FortContracts.Answer;
+import app.l2nx.highfive.teleport.EntryPlace;
 import java.awt.Point;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -3352,6 +3353,40 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             () -> isInside(fight, run[0], "leader", "mate")
                                     && (run[0].getInstanceId() != first.getInstanceId()));
                     fight.require("with a new mark", () -> marks(fight, "leader") == 1);
+                } finally {
+                    leaveNothing(fight, run[0], EAST);
+                }
+            }));
+        }
+
+        @Test
+        void chamber_shouldClose_andWhoHasLoggedOutInItComeBackOutside_onceTheLeaderHasLedTheOthersOut() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = {gather(fight, GUARDIAN_OF_THE_EAST)};
+                try {
+                    final List<Supplier<Player>> saved = new ArrayList<>();
+                    final Location[] exit = new Location[1];
+                    fight.act(() -> {
+                        exit[0] = InstanceManager.getInstance()
+                                .getInstance(run[0].getInstanceId())
+                                .getExitLoc();
+                        quitter(fight).leaveWorld();
+                        saved.add(StatScenario.saved(quitter(fight)));
+                    });
+                    fight.act(() -> ask(fight, run[0], "leader", "go_out"));
+                    fight.require(
+                            "the others are outside",
+                            () -> isWith(leader(fight), GUARDIAN_OF_THE_EAST)
+                                    && isWith(mate(fight), GUARDIAN_OF_THE_EAST));
+
+                    fight.play(Duration.ofSeconds(12));
+
+                    fight.require("the chamber is closed", () -> isClosed(run[0]));
+                    fight.act(() -> {
+                        final Player back = saved.getFirst().get();
+                        EntryPlace.settle(back);
+                        assertThat(back.getLocation()).isEqualTo(exit[0]);
+                    });
                 } finally {
                     leaveNothing(fight, run[0], EAST);
                 }

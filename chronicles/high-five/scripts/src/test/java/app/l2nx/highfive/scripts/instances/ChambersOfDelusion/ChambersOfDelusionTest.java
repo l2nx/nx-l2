@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -75,6 +76,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 /** The groups of the templates stand for themselves with a few of their NPCs; {@code DelusionChamberTemplatesTest} knows all of them. */
@@ -545,15 +547,19 @@ class ChambersOfDelusionTest {
             "next_room, member without a party, no_party.html",
             "next_room, member, no_leader.html",
             "next_room, leader without a mark, no_item.html",
+            "next_room, member with a party of their own, no_leader.html",
             "go_out, member without a party, no_party.html",
-            "go_out, member, no_leader.html"
+            "go_out, member, no_leader.html",
+            "go_out, member with a party of their own, no_leader.html"
         })
         void manager_shouldRefuse(String link, String who, String page) {
             enter(Chamber.EAST);
             holdsAMark(member);
             final Player asking = who.startsWith("leader") ? leader : member;
-            if (who.endsWith("party")) {
+            if (who.endsWith("without a party")) {
                 when(asking.getParty()).thenReturn(null);
+            } else if (who.endsWith("of their own")) {
+                stage.party(asking);
             }
 
             click(asking, Chamber.EAST, link);
@@ -603,17 +609,62 @@ class ChambersOfDelusionTest {
         }
 
         @Test
-        void chamber_shouldStandStill_onceTheLeaderHasLedThemOut() {
+        void leader_shouldLeadOutEverybodyInside_ofWhateverParty() {
+            final Player third = stage.player("Selina");
+            party = stage.party(leader, member, third);
             final int run = enter(Chamber.EAST);
+            when(member.getParty()).thenReturn(null);
+            stage.party(third);
+
             click(leader, Chamber.EAST, "go_out");
-            final Player stranger = stage.player("Selina");
-            stage.put(stranger, run);
+
+            for (Player leaving : List.of(leader, member, third)) {
+                verify(instanceOf(run)).eject(leaving);
+                assertThat(belongsTo(run, leaving)).isFalse();
+            }
+        }
+
+        /** One logs out before their turn, and one comes back through the guardian. */
+        @Test
+        void chamber_shouldEnd_onceEverybodyHasHadTheirTurnToGoOut() {
+            final Player returning = stage.player("Selina");
+            party = stage.party(leader, member, returning);
+            final int run = enter(Chamber.EAST);
+            stage.put(returning, 0);
+
+            try (BusyMassWork crowd = new BusyMassWork()) {
+                click(leader, Chamber.EAST, "go_out");
+                when(member.isOnline()).thenReturn(false);
+                stage.put(returning, run);
+                verify(instanceOf(run), never()).setDuration(anyInt());
+                crowd.end();
+            }
+            final InOrder order = inOrder(instanceOf(run));
+            order.verify(instanceOf(run)).eject(leader);
+            order.verify(instanceOf(run)).setDuration(0);
 
             waitForTheChange();
 
-            verify(instanceOf(run), never()).eject(stranger);
+            verify(instanceOf(run)).eject(any());
             verifyNoInteractions(movements);
-            assertThat(quakesOf(leader)).isEmpty();
+            assertThat(quakesOf(returning)).isEmpty();
+        }
+
+        @Test
+        void chamber_shouldTakeNoOrder_onceItIsOver() {
+            final int run = enter(Chamber.SQUARE);
+            stage.put(member, 0);
+            click(leader, Chamber.SQUARE, "go_out");
+            stage.put(member, run);
+            when(party.getLeader()).thenReturn(member);
+            when(party.isLeader(member)).thenReturn(true);
+            holdsAMark(member);
+
+            click(member, Chamber.SQUARE, "next_room");
+
+            assertThat(play.pagesOf(member)).containsExactly("no_leader.html");
+            verifyNoInteractions(movements);
+            verify(instanceOf(run)).setDuration(anyInt());
         }
 
         /** Whose stored place is 0, 0. */
@@ -690,6 +741,25 @@ class ChambersOfDelusionTest {
             verify(instanceOf(run)).eject(member);
             assertThat(belongsTo(run, member)).isFalse();
             verify(instanceOf(run), never()).eject(leader);
+        }
+
+        @Test
+        void strangers_shouldBeLedOut_oneByOne() {
+            final int run = enter(Chamber.EAST);
+            final Player staying = stage.player("Selina");
+            final Player leaving = stage.player("Darin");
+            List.of(staying, leaving).forEach(stranger -> stage.put(stranger, run));
+            pass(A_MINUTE.minus(A_MOMENT));
+
+            try (BusyMassWork crowd = new BusyMassWork()) {
+                pass(A_MOMENT);
+                verify(instanceOf(run), never()).eject(any());
+                stage.put(leaving, 0);
+                crowd.end();
+            }
+
+            verify(instanceOf(run)).eject(staying);
+            verify(instanceOf(run), never()).eject(leaving);
         }
 
         @ParameterizedTest(name = "{0} ms left: {1}")
