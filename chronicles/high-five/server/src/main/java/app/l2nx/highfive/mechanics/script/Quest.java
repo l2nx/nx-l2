@@ -120,7 +120,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.PartyDraw;
-import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripting.ScriptEngine;
@@ -730,12 +729,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param creature the creature seen by the NPC
      */
     public void onCreatureSee(Npc npc, Creature creature) {}
-
-    /**
-     * This function is called whenever a player enters the game.
-     * @param player this parameter contains a reference to the exact instance of the player who is entering to the world.
-     */
-    public void onEnterWorld(Player player) {}
 
     /**
      * This function is called whenever a character enters a registered zone.
@@ -1409,18 +1402,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public void removeRegisteredQuestItems(Player player) {
         takeItems(player, -1, registeredItemIds);
-    }
-
-    public void setOnEnterWorld(boolean value) {
-        if (value) {
-            setPlayerLoginId(event -> onEnterWorld(event.player()));
-        } else {
-            for (AbstractEventListener listener : getListeners()) {
-                if (listener.getType() == EventType.ON_PLAYER_LOGIN) {
-                    listener.unregisterMe();
-                }
-            }
-        }
     }
 
     private void initializeAnnotationListeners() {
@@ -3456,72 +3437,5 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public static void addRadar(Player player, int x, int y, int z) {
         Radar.mark(player, x, y, z);
-    }
-
-    /**
-     * @param player
-     * @param x
-     * @param y
-     * @param z
-     */
-    public void removeRadar(Player player, int x, int y, int z) {
-        Radar.unmark(player, x, y, z);
-    }
-
-    /**
-     * @param player
-     */
-    public void clearRadar(Player player) {
-        Radar.clear(player);
-    }
-
-    public int getOneTimeQuestFlag(Player talker, int questId) {
-        final Quest quest = ScriptManager.getInstance().getQuest(questId);
-        if ((quest != null) && quest.getQuestState(talker, true).isCompleted()) {
-            return 1;
-        }
-
-        return 0;
-    }
-
-    public boolean haveMemo(Player talker, int questId) {
-        final Quest quest = ScriptManager.getInstance().getQuest(questId);
-        return (quest != null) && QuestLog.has(talker, quest.getName());
-    }
-
-    // TODO Check if remover only for basic NRmemo or from all!
-    // TODO Maybe value determine what to be removed?
-    public void removeNRMemo(QuestState qs, int value) {
-        qs.unset("NRmemo");
-    }
-
-    // TODO Find what unknown do (always 1)
-    public void setNRMemoStateEx(QuestState qs, int slot, int unknown, int value) {
-        qs.set("NRmemoStateEx" + slot, String.valueOf(value));
-    }
-
-    // TODO Find what unknown do (always 1)
-    public int getNRMemoStateEx(QuestState qs, int slot, int unknown) {
-        return qs.getInt("NRmemoStateEx" + slot);
-    }
-
-    public void setNRFlagJournal(QuestState qs, int questId, int flagId) {
-        qs.set("NRFlagJournal", String.valueOf(flagId));
-    }
-
-    public void setNRMemo(QuestState qs, int value) {
-        qs.set("NRmemo", String.valueOf(value));
-    }
-
-    public void setNRMemoState(QuestState qs, int slot, int value) {
-        qs.set("NRmemoState" + slot, String.valueOf(value));
-    }
-
-    public int getNRMemoState(QuestState qs, int slot) {
-        return qs.getInt("NRmemoState" + slot);
-    }
-
-    public boolean haveNRMemo(QuestState qs, int slot) {
-        return qs.getInt("NRmemo") == slot;
     }
 }

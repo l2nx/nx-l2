@@ -55,7 +55,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class QuestLog implements PlayerLifecycle {
     private static final int LAST_QUEST_NUMBER = 19_999;
-    private static final int TUTORIAL = 255;
 
     private final QuestTable table;
 
@@ -99,14 +98,10 @@ public class QuestLog implements PlayerLifecycle {
         return quests;
     }
 
-    /**
-     * Only a started quest of the client's log is given up. The tutorial is in no log: it goes on by itself. Of a quest that only its script
-     * ends the client is told that it goes on.
-     */
+    /** Only a started quest of the client's log is given up. Of a quest that only its script ends the client is told that it goes on. */
     public static void abandon(Player player, int questId) {
         final Quest quest = ScriptManager.getInstance().getQuest(questId);
-        final QuestState state =
-                (quest == null) || !isQuest(quest) || (questId == TUTORIAL) ? null : stateOf(player, quest.getName());
+        final QuestState state = (quest == null) || !isQuest(quest) ? null : stateOf(player, quest.getName());
         if ((state == null) || !state.isStarted()) {
             RefusalLog.write(player, ImpossibleRequest.ABANDON_QUEST, "the quest " + questId);
             return;

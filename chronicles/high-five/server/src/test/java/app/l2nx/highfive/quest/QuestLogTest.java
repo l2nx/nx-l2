@@ -53,14 +53,14 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.QUEST")
 class QuestLogTest {
     private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
-    private static final String TUTORIAL = "Q00255_Tutorial";
+    private static final String GUARD = "Q00257_TheGuardIsBusy";
     private static final String GONE = "Q00999_Gone";
 
     private final CharacterQuestRepository quests = mock(CharacterQuestRepository.class);
     private final QuestTable table = new QuestTable(quests);
     private final QuestLog log = new QuestLog(table);
     private final Player player = mock(Player.class);
-    private final Quest tutorial = mock(Quest.class);
+    private final Quest guard = mock(Quest.class);
     private final ChangedSetting<QuestSettings> autodelete = ChangedSetting.of(GameSettings.QUEST);
     private MockedStatic<ScriptManager> managers;
 
@@ -78,13 +78,12 @@ class QuestLogTest {
     @BeforeEach
     void setUp() {
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
-        when(tutorial.getName()).thenReturn(TUTORIAL);
-        when(tutorial.getId()).thenReturn(255);
-        when(tutorial.getQuestState(eq(player), any(Boolean.class)))
-                .thenAnswer(_ -> QuestLog.stateOf(player, TUTORIAL));
+        when(guard.getName()).thenReturn(GUARD);
+        when(guard.getId()).thenReturn(257);
+        when(guard.getQuestState(eq(player), any(Boolean.class))).thenAnswer(_ -> QuestLog.stateOf(player, GUARD));
         final ScriptManager manager = mock(ScriptManager.class);
-        when(manager.getScript(TUTORIAL)).thenReturn(tutorial);
-        when(manager.getQuest(255)).thenReturn(tutorial);
+        when(manager.getScript(GUARD)).thenReturn(guard);
+        when(manager.getQuest(257)).thenReturn(guard);
         managers = mockStatic(ScriptManager.class);
         managers.when(ScriptManager::getInstance).thenReturn(manager);
     }
@@ -105,13 +104,13 @@ class QuestLogTest {
         @Test
         void open_shouldMakeTheStatesFromTheRows_whateverTheirOrder() {
             WorldLoopExtension.runInPass(() -> {
-                load(row(TUTORIAL, "cond", "2"), row(TUTORIAL, "<state>", "Started"));
+                load(row(GUARD, "cond", "2"), row(GUARD, "<state>", "Started"));
                 QuestLog.open(player);
 
-                final QuestState actual = QuestLog.stateOf(player, TUTORIAL);
+                final QuestState actual = QuestLog.stateOf(player, GUARD);
                 assertThat(actual.isStarted()).isTrue();
                 assertThat(actual.isCond(2)).isTrue();
-                assertThat(QuestLog.startedBy(player)).containsExactly(tutorial);
+                assertThat(QuestLog.startedBy(player)).containsExactly(guard);
             });
         }
     }
@@ -121,28 +120,28 @@ class QuestLogTest {
         @Test
         void show_shouldTellTheStartedQuests_withTheirSteps() {
             WorldLoopExtension.runInPass(() -> {
-                load(row(TUTORIAL, "<state>", "Started"), row(TUTORIAL, "cond", "2"));
+                load(row(GUARD, "<state>", "Started"), row(GUARD, "cond", "2"));
                 QuestLog.open(player);
 
                 QuestLog.show(player);
             });
 
-            verify(player).tell(new QuestLogShown(List.of(new QuestLogShown.Entry(255, 2, 0))));
+            verify(player).tell(new QuestLogShown(List.of(new QuestLogShown.Entry(257, 2, 0))));
         }
 
         @Test
         void step_shouldTellTheLogAndMarkTheQuest_withTheStepsDone_whenOneIsSkipped() {
             final int steps1And4 = 0x80000009;
             WorldLoopExtension.runInPass(() -> {
-                load(row(TUTORIAL, "<state>", "Started"), row(TUTORIAL, "cond", "1"));
+                load(row(GUARD, "<state>", "Started"), row(GUARD, "cond", "1"));
                 QuestLog.open(player);
 
-                QuestLog.stateOf(player, TUTORIAL).setCond(4);
+                QuestLog.stateOf(player, GUARD).setCond(4);
             });
 
             final InOrder order = inOrder(player);
-            order.verify(player).tell(new QuestLogShown(List.of(new QuestLogShown.Entry(255, 4, steps1And4))));
-            order.verify(player).tell(new QuestMarked(255, 4));
+            order.verify(player).tell(new QuestLogShown(List.of(new QuestLogShown.Entry(257, 4, steps1And4))));
+            order.verify(player).tell(new QuestMarked(257, 4));
         }
     }
 
@@ -204,18 +203,8 @@ class QuestLogTest {
             assertRefused(258);
         }
 
-        @Test
-        void abandon_shouldKeepTheTutorial() {
-            abandon(255, row(TUTORIAL, "<state>", "Started"), row(TUTORIAL, "memoStateEx1", "5"));
-
-            WorldLoopExtension.runInPass(
-                    () -> assertThat(QuestLog.stateOf(player, TUTORIAL).getMemoStateEx(1))
-                            .isEqualTo(5));
-            assertRefused(255);
-        }
-
         @ParameterizedTest
-        @ValueSource(ints = {258, 256, 0, -1})
+        @ValueSource(ints = {258, 255, 0, -1})
         void abandon_shouldBeRefused_forAQuestThePlayerDoesNotHave(int questId) {
             abandon(questId);
 
@@ -239,8 +228,8 @@ class QuestLogTest {
 
     @Nested
     class Rows {
-        private final CharacterQuestVariable state = row(TUTORIAL, "<state>", "Started");
-        private final CharacterQuestVariable cond = row(TUTORIAL, "cond", "1");
+        private final CharacterQuestVariable state = row(GUARD, "<state>", "Started");
+        private final CharacterQuestVariable cond = row(GUARD, "cond", "1");
 
         @Test
         void rows_shouldBeTheStoredOnes_untilTheLogIsOpened() {
@@ -256,14 +245,14 @@ class QuestLogTest {
             WorldLoopExtension.runInPass(() -> {
                 load();
                 QuestLog.open(player);
-                final QuestState started = new QuestState(tutorial, player, State.CREATED);
+                final QuestState started = new QuestState(guard, player, State.CREATED);
                 started.setState(State.STARTED);
                 started.set("cond", 1);
                 started.set("memo", "x");
                 started.set("blank", " ");
                 started.unset("memo");
 
-                assertThat(table.rows(player)).containsExactlyInAnyOrder(state, cond, row(TUTORIAL, "blank", null));
+                assertThat(table.rows(player)).containsExactlyInAnyOrder(state, cond, row(GUARD, "blank", null));
             });
         }
 
@@ -297,12 +286,12 @@ class QuestLogTest {
         void variablesOf_shouldLeaveOutTheStateAndOtherQuests() {
             WorldLoopExtension.runInPass(() -> {
                 load(
-                        row(TUTORIAL, "<state>", "Started"),
-                        row(TUTORIAL, "cond", "2"),
-                        row(TUTORIAL, "note", null),
+                        row(GUARD, "<state>", "Started"),
+                        row(GUARD, "cond", "2"),
+                        row(GUARD, "note", null),
                         row(GONE, "cond", "1"));
 
-                assertThat(QuestLog.variablesOf(player, TUTORIAL))
+                assertThat(QuestLog.variablesOf(player, GUARD))
                         .containsOnlyKeys("cond", "note")
                         .containsEntry("cond", "2")
                         .containsEntry("note", null);

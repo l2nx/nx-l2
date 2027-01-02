@@ -48,7 +48,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 class QuestWindow {
-    private static final int TUTORIAL = 255;
     private static final int MAX_ACTIVE_QUESTS = 40;
     private static final int HEAVY = 3;
     private static final Comparator<Quest> BY_NUMBER =
@@ -123,10 +122,6 @@ class QuestWindow {
     private static void showChoice(Player player, Npc npc, Collection<Quest> quests) {
         final StringBuilder html = new StringBuilder("<html><body>");
         for (Quest quest : quests) {
-            if (quest.getId() == TUTORIAL) {
-                continue;
-            }
-
             html.append("<a action=\"bypass npc_")
                     .append(npc.getObjectId())
                     .append("_Script ")

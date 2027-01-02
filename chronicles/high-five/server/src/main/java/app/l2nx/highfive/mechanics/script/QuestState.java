@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.view.QuestMarked;
-import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
@@ -48,7 +47,6 @@ public class QuestState {
     private static final String COND_VAR = "cond";
     private static final String RESTART_VAR = "restartTime";
     private static final String MEMO_VAR = "memoState";
-    private static final String MEMO_EX_VAR = "memoStateEx";
     private static final int RESET_HOUR = 6;
     private static final int RESET_MINUTES = 30;
 
@@ -478,38 +476,6 @@ public class QuestState {
     }
 
     /**
-     * Gets the memo state ex.
-     * @param slot the slot where the value was saved
-     * @return the memo state ex
-     */
-    public int getMemoStateEx(int slot) {
-        if (isStarted()) {
-            return getInt(MEMO_EX_VAR + slot);
-        }
-
-        return 0;
-    }
-
-    /**
-     * Sets the memo state ex.
-     * @param slot the slot where the value will be saved
-     * @param value the value
-     */
-    public void setMemoStateEx(int slot, int value) {
-        set(MEMO_EX_VAR + slot, String.valueOf(value));
-    }
-
-    /**
-     * Verifies if the given value is equal to the current memos state ex.
-     * @param slot the slot where the value was saved
-     * @param memoStateEx the value to verify
-     * @return {@code true} if the values are equal, {@code false} otherwise
-     */
-    public boolean isMemoStateEx(int slot, int memoStateEx) {
-        return getMemoStateEx(slot) == memoStateEx;
-    }
-
-    /**
      * Set condition to 1, state to STARTED and play the "ItemSound.quest_accept".<br>
      * Works only if state is CREATED and the quest is not a custom quest.
      */
@@ -608,10 +574,6 @@ public class QuestState {
     /** @return 0 when no step was skipped, else the mask {@link #setCond(int, int)} keeps */
     public int getStepsDoneMask() {
         return getInt("__compltdStateFlags");
-    }
-
-    public void showQuestionMark(int number) {
-        player.tell(new TutorialMarkShown(number));
     }
 
     /**
