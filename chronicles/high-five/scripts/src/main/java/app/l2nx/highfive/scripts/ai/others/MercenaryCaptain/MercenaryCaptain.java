@@ -23,204 +23,164 @@
  */
 package app.l2nx.highfive.scripts.ai.others.MercenaryCaptain;
 
-import app.l2nx.highfive.chat.ChatType;
+import static app.l2nx.highfive.item.Items.item;
+
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
-import app.l2nx.highfive.managers.TerritoryWarManager.TerritoryNPCSpawn;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.shop.Multisells;
+import app.l2nx.highfive.territory.TerritoryWarSettings;
+import app.l2nx.highfive.territory.TerritoryWars;
 import app.l2nx.highfive.territory.view.TerritoryWarShown;
-import java.util.HashMap;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
-import java.util.StringTokenizer;
-import lombok.extern.slf4j.Slf4j;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * Nine captains, one for each territory, who sell to the mercenaries of its war.
+ *
  * @author malyelfik
  */
-@Slf4j
-public class MercenaryCaptain extends Script {
-    private static final Map<Integer, Integer> NPCS = new HashMap<>();
+@RequiredArgsConstructor
+public final class MercenaryCaptain implements Script {
+    /** From Gludio to Schuttgart, in the order of the castles; so are their badges. */
+    private static final int[] CAPTAINS = IntStream.rangeClosed(36481, 36489).toArray();
 
-    static {
-        NPCS.put(36481, 13757); // Mercenary Captain (Gludio)
-        NPCS.put(36482, 13758); // Mercenary Captain (Dion)
-        NPCS.put(36483, 13759); // Mercenary Captain (Giran)
-        NPCS.put(36484, 13760); // Mercenary Captain (Oren)
-        NPCS.put(36485, 13761); // Mercenary Captain (Aden)
-        NPCS.put(36486, 13762); // Mercenary Captain (Innadril)
-        NPCS.put(36487, 13763); // Mercenary Captain (Goddard)
-        NPCS.put(36488, 13764); // Mercenary Captain (Rune)
-        NPCS.put(36489, 13765); // Mercenary Captain (Schuttgart)
-    }
+    private static final int FIRST_BADGE = 13757;
 
-    private static final int STRIDER_WIND = 4422;
-    private static final int STRIDER_STAR = 4423;
-    private static final int STRIDER_TWILIGHT = 4424;
+    /** By the number in the link: of the Wind, of the Star, of the Twilight. */
+    private static final List<Integer> STRIDERS = List.of(4422, 4423, 4424);
+
     private static final int GUARDIAN_STRIDER = 14819;
-    private static final int ELITE_MERCENARY_CERTIFICATE = 13767;
-    private static final int TOP_ELITE_MERCENARY_CERTIFICATE = 13768;
 
-    private static final int DELAY = 3600000; // 1 hour
+    private static final int ELITE_CERTIFICATE = 13767;
+    private static final int TOP_ELITE_CERTIFICATE = 13768;
+    /** With the number of the castle added. */
+    private static final int ELITE_GOODS = 676;
+
+    private static final int TOP_ELITE_GOODS = 685;
+
     private static final int MIN_LEVEL = 40;
-    private static final int CLASS_LEVEL = 2;
+    private static final int MIN_CLASS_LEVEL = 2;
 
-    private MercenaryCaptain() {
-        for (int id : NPCS.keySet()) {
-            addStartNpc(id);
-            addFirstTalkId(id);
-            addTalkId(id);
-            addSpawnId(id);
+    private static final Duration BETWEEN_CALLS = Duration.ofHours(1);
+
+    private final TerritoryWarSettings settings;
+    private final TerritoryWars wars;
+    private final Items items;
+    private final Multisells multisells;
+    private final Speech speech;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        final NpcHooks captains = on.npc(CAPTAINS)
+                .firstTalk(this::greet)
+                .spawn(this::callFromNowOn)
+                .pages("36481-02.html")
+                .link("36481-03.html", this::tellThePrices)
+                .link("territory", MercenaryCaptain::showTheWar)
+                .link(
+                        "strider 3",
+                        click -> sell(click, GUARDIAN_STRIDER, settings.badges().guardianStrider()))
+                .link("elite", click -> openGoods(click, ELITE_CERTIFICATE, ELITE_GOODS))
+                .link("top-elite", click -> openGoods(click, TOP_ELITE_CERTIFICATE, TOP_ELITE_GOODS));
+        for (int number = 0; number < STRIDERS.size(); number++) {
+            final int strider = STRIDERS.get(number);
+            captains.link(
+                    "strider " + number,
+                    click -> sell(click, strider, settings.badges().strider()));
         }
+        on.whenLoaded(this::findCaptains);
+    }
 
-        for (Territory terr : TerritoryWarManager.getInstance().getAllTerritories()) {
-            for (TerritoryNPCSpawn spawn : terr.getSpawnList()) {
-                if (NPCS.containsKey(spawn.getId()) && (spawn.getNpc() != null)) {
-                    onSpawn(spawn.getNpc());
-                }
-            }
+    /** The war brings them before any script reacts. */
+    private void findCaptains() {
+        for (int captain : CAPTAINS) {
+            spawns.findAll(captain).forEach(this::callFromNowOn);
         }
     }
 
-    /** It comes with the owner of its castle and goes with it. */
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("say", DELAY, npc, null, true);
+    private void callFromNowOn(Npc captain) {
+        timers.with(captain).every(BETWEEN_CALLS, () -> call(captain));
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        if (player != null) {
-            final StringTokenizer st = new StringTokenizer(event, " ");
-            switch (st.nextToken()) {
-                case "36481-02.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "36481-03.html": {
-                    final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                    html.setHtml(getHtm(player, "36481-03.html"));
-                    html.replace(
-                            "%strider%",
-                            String.valueOf(TerritoryWarManager.getInstance().getMinTwBadgeForStriders()));
-                    html.replace(
-                            "%gstrider%",
-                            String.valueOf(TerritoryWarManager.getInstance().getMinTwBadgeForBigStrider()));
-                    player.showHtml(html);
-                    break;
-                }
-                case "territory": {
-                    NpcServices.open(player, NpcService.TERRITORY_WAR_REGISTRATION, npc);
-                    player.tell(TerritoryWarShown.of(npc.getCastle().getResidenceId(), player));
-                    break;
-                }
-                case "strider": {
-                    final String type = st.nextToken();
-                    final int price = (type.equals("3"))
-                            ? TerritoryWarManager.getInstance().getMinTwBadgeForBigStrider()
-                            : TerritoryWarManager.getInstance().getMinTwBadgeForStriders();
-                    final int badgeId = NPCS.get(npc.getId());
-                    if (getQuestItemsCount(player, badgeId) < price) {
-                        return "36481-07.html";
-                    }
-
-                    final int striderId;
-                    switch (type) {
-                        case "0": {
-                            striderId = STRIDER_WIND;
-                            break;
-                        }
-                        case "1": {
-                            striderId = STRIDER_STAR;
-                            break;
-                        }
-                        case "2": {
-                            striderId = STRIDER_TWILIGHT;
-                            break;
-                        }
-                        case "3": {
-                            striderId = GUARDIAN_STRIDER;
-                            break;
-                        }
-                        default: {
-                            log.warn("Unknown strider type: {}", type);
-                            return null;
-                        }
-                    }
-
-                    takeItems(player, badgeId, price);
-                    giveItems(player, striderId, 1);
-                    htmltext = "36481-09.html";
-                    break;
-                }
-                case "elite": {
-                    if (!hasQuestItems(player, ELITE_MERCENARY_CERTIFICATE)) {
-                        htmltext = "36481-10.html";
-                    } else {
-                        final int listId = 676 + npc.getCastle().getResidenceId();
-                        Multisells.getInstance().open(npc, player, listId);
-                    }
-                    break;
-                }
-                case "top-elite": {
-                    if (!hasQuestItems(player, TOP_ELITE_MERCENARY_CERTIFICATE)) {
-                        htmltext = "36481-10.html";
-                    } else {
-                        final int listId = 685 + npc.getCastle().getResidenceId();
-                        Multisells.getInstance().open(npc, player, listId);
-                    }
-                    break;
-                }
-            }
-        } else if (event.equalsIgnoreCase("say")) {
-            if (npc.isDecayed()) {
-                cancelQuestTimer("say", npc, null);
-            } else if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                npc.say(ChatType.NPC_SHOUT, NpcStringId.CHARGE_CHARGE_CHARGE);
-            } else if (getRandom(2) == 0) {
-                npc.say(
-                        ChatType.NPC_SHOUT,
-                        NpcStringId
-                                .COURAGE_AMBITION_PASSION_MERCENARIES_WHO_WANT_TO_REALIZE_THEIR_DREAM_OF_FIGHTING_IN_THE_TERRITORY_WAR_COME_TO_ME_FORTUNE_AND_GLORY_ARE_WAITING_FOR_YOU);
-            } else {
-                npc.say(
-                        ChatType.NPC_SHOUT,
-                        NpcStringId
-                                .DO_YOU_WISH_TO_FIGHT_ARE_YOU_AFRAID_NO_MATTER_HOW_HARD_YOU_TRY_YOU_HAVE_NOWHERE_TO_RUN_BUT_IF_YOU_FACE_IT_HEAD_ON_OUR_MERCENARY_TROOP_WILL_HELP_YOU_OUT);
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final String htmltext;
-        if ((player.getLevel() < MIN_LEVEL) || (player.getPlayerClass().level() < CLASS_LEVEL)) {
-            htmltext = "36481-08.html";
-        } else if (npc.isMyLord(player)) {
-            htmltext = (npc.getCastle().getSiege().isInProgress()
-                            || TerritoryWarManager.getInstance().isTWInProgress())
-                    ? "36481-05.html"
-                    : "36481-04.html";
+    private void call(Npc captain) {
+        if (wars.isOn()) {
+            speech.shout(captain, NpcStringId.CHARGE_CHARGE_CHARGE);
+        } else if (ClockBridge.random().nextInt(2) == 0) {
+            speech.shout(
+                    captain,
+                    NpcStringId
+                            .COURAGE_AMBITION_PASSION_MERCENARIES_WHO_WANT_TO_REALIZE_THEIR_DREAM_OF_FIGHTING_IN_THE_TERRITORY_WAR_COME_TO_ME_FORTUNE_AND_GLORY_ARE_WAITING_FOR_YOU);
         } else {
-            htmltext = (npc.getCastle().getSiege().isInProgress()
-                            || TerritoryWarManager.getInstance().isTWInProgress())
-                    ? "36481-06.html"
-                    : npc.getId() + "-01.html";
+            speech.shout(
+                    captain,
+                    NpcStringId
+                            .DO_YOU_WISH_TO_FIGHT_ARE_YOU_AFRAID_NO_MATTER_HOW_HARD_YOU_TRY_YOU_HAVE_NOWHERE_TO_RUN_BUT_IF_YOU_FACE_IT_HEAD_ON_OUR_MERCENARY_TROOP_WILL_HELP_YOU_OUT);
         }
-
-        return htmltext;
     }
 
-    public static void main(String[] args) {
-        new MercenaryCaptain();
+    private void greet(Talk talk) {
+        final Player player = talk.player();
+        final Npc captain = talk.npc();
+        final boolean atWar = captain.getCastle().getSiege().isInProgress() || wars.isOn();
+        if ((player.getLevel() < MIN_LEVEL) || (player.getPlayerClass().level() < MIN_CLASS_LEVEL)) {
+            talk.open("36481-08.html");
+        } else if (captain.isMyLord(player)) {
+            talk.open(atWar ? "36481-05.html" : "36481-04.html");
+        } else {
+            talk.open(atWar ? "36481-06.html" : captain.getId() + "-01.html");
+        }
+    }
+
+    private void tellThePrices(Click click) {
+        click.open(
+                "36481-03.html",
+                Map.of(
+                        "strider", String.valueOf(settings.badges().strider()),
+                        "gstrider", String.valueOf(settings.badges().guardianStrider())));
+    }
+
+    private static void showTheWar(Click click) {
+        NpcServices.open(click.player(), NpcService.TERRITORY_WAR_REGISTRATION, click.npc());
+        click.player().tell(TerritoryWarShown.of(click.npc().getCastle().getResidenceId(), click.player()));
+    }
+
+    private void sell(Click click, int strider, int price) {
+        final int badge = FIRST_BADGE + click.npc().getId() - CAPTAINS[0];
+        final List<ItemHolder> cost = price == 0 ? List.of() : List.of(item(badge, price));
+        switch (items.exchange(click.player(), cost, List.of(item(strider, 1)))) {
+            case DONE -> click.open("36481-09.html");
+            case NOT_ENOUGH -> click.open("36481-07.html");
+            case REFUSED -> {
+                // The player has read why.
+            }
+        }
+    }
+
+    private void openGoods(Click click, int certificate, int goods) {
+        if (items.has(click.player(), certificate)) {
+            multisells.open(
+                    click.npc(), click.player(), goods + click.npc().getCastle().getResidenceId());
+        } else {
+            click.open("36481-10.html");
+        }
     }
 }
