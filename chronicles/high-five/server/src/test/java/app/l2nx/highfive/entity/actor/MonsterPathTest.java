@@ -848,7 +848,7 @@ class MonsterPathTest {
     void moveToLocation_shouldTakeTheNewDistanceOfAnOrder_unlessItOnlyFollows(Intention intention, int searches) {
         path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
 
-        WorldLoopExtension.runInPass(() -> {
+        withDoors((from, attacked) -> null, () -> {
             final TestAttackable summon = summon();
             ReflectionTestUtils.setField(summon.getAI(), "intention", intention);
             summon.moveToLocation(TARGET_X, TARGET_Y, 0, 605);
