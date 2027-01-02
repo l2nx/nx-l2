@@ -31,6 +31,11 @@ public final class QuestProgress {
         return (state != null) && state.isCompleted();
     }
 
+    /** Whether the player has the quest, at whatever stage. One that was given up, or ended and can be repeated, they have no more. */
+    public boolean everBegan() {
+        return state() != null;
+    }
+
     public boolean isAtStep(int step, int... more) {
         return isStarted() && ((step() == step) || Arrays.stream(more).anyMatch(other -> step() == other));
     }
@@ -78,7 +83,7 @@ public final class QuestProgress {
     }
 
     /** Only when the player {@link #mayBegin}. */
-    void start() {
+    public void start() {
         final QuestState state = quest.getQuestState(player, true);
         if (state.isCompleted()) {
             state.setState(State.CREATED);

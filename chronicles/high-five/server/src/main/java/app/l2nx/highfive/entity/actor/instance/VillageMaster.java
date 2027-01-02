@@ -42,9 +42,9 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.SkillLearning;
@@ -193,21 +193,9 @@ public class VillageMaster extends Folk {
 
     public boolean checkQuests(Player player) {
         WorldPartition.assertOwner();
-        if (Ranks.isNoble(player)) {
-            return true;
-        }
-
-        QuestState qs = player.getQuestState("Q00234_FatesWhisper");
-        if ((qs == null) || !qs.isCompleted()) {
-            return false;
-        }
-
-        qs = player.getQuestState("Q00235_MimirsElixir");
-        if ((qs == null) || !qs.isCompleted()) {
-            return false;
-        }
-
-        return true;
+        return Ranks.isNoble(player)
+                || (QuestLog.isCompleted(player, "Q00234_FatesWhisper")
+                        && QuestLog.isCompleted(player, "Q00235_MimirsElixir"));
     }
 
     protected boolean checkVillageMasterRace(PlayerClass pClass) {

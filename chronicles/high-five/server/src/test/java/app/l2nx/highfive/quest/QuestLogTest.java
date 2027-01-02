@@ -24,6 +24,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
@@ -223,6 +225,66 @@ class QuestLogTest {
             WorldLoopExtension.runInPass(
                     () -> assertThat(QuestLog.has(player, ERRAND)).isTrue());
             assertRefused(-1);
+        }
+    }
+
+    @Nested
+    class Questions {
+        private void open(CharacterQuestVariable... rows) {
+            load(rows);
+            QuestLog.open(player);
+        }
+
+        @ParameterizedTest
+        @CsvSource({", false", "Start, false", "Started, false", "Completed, true"})
+        void isCompleted_shouldHoldForACompletedQuestAlone(String stage, boolean expected) {
+            WorldLoopExtension.runInPass(() -> {
+                if (stage == null) {
+                    open();
+                } else {
+                    open(row(GUARD, "<state>", stage));
+                }
+
+                assertThat(QuestLog.isCompleted(player, GUARD)).isEqualTo(expected);
+            });
+        }
+
+        @Test
+        void drop_shouldForgetAStartedQuest_withoutASound() {
+            WorldLoopExtension.runInPass(() -> {
+                open(row(GUARD, "<state>", "Started"), row(GUARD, "cond", "2"));
+
+                QuestLog.drop(player, GUARD);
+
+                assertThat(table.rows(player)).isEmpty();
+            });
+            verify(guard).removeRegisteredQuestItems(player);
+            verify(player).tell(new QuestLogShown(List.of()));
+            verify(player, never()).tell(any(SoundPlayed.class));
+        }
+
+        @Test
+        void drop_shouldDoNothing_forAQuestThatIsNotStarted() {
+            final CharacterQuestVariable completed = row(GUARD, "<state>", "Completed");
+            WorldLoopExtension.runInPass(() -> {
+                open(completed);
+
+                QuestLog.drop(player, GUARD);
+                QuestLog.drop(player, GONE);
+
+                assertThat(table.rows(player)).containsExactly(completed);
+            });
+            verify(player, never()).tell(any(ViewEvent.class));
+        }
+
+        @ParameterizedTest
+        @CsvSource({"Start, 0", "Started, 1", "Completed, 0"})
+        void countStarted_shouldCountTheStartedQuests(String stage, int expected) {
+            WorldLoopExtension.runInPass(() -> {
+                open(row(GUARD, "<state>", stage));
+
+                assertThat(QuestLog.countStarted(player)).isEqualTo(expected);
+            });
         }
     }
 

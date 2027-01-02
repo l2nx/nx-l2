@@ -31,13 +31,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
 import java.util.Collection;
@@ -140,12 +140,8 @@ public class SkillLearning {
     }
 
     public static boolean mayTransform(Player player) {
-        if (GameSettings.SKILL_LEARNING.get().transformationsWithoutQuest()) {
-            return true;
-        }
-
-        final QuestState quest = player.getQuestState("Q00136_MoreThanMeetsTheEye");
-        return (quest != null) && quest.isCompleted();
+        return GameSettings.SKILL_LEARNING.get().transformationsWithoutQuest()
+                || QuestLog.isCompleted(player, "Q00136_MoreThanMeetsTheEye");
     }
 
     private static @Nullable ViewEvent refusal(Player player, SkillTreeKind kind, Npc trainer) {

@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
@@ -49,6 +48,7 @@ import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
@@ -284,10 +284,7 @@ public final class Subclasses {
 
         player.getPort().emit(StatusIconsShown.of(player));
 
-        final QuestState st = player.getQuestState("Q00422_RepentYourSins");
-        if (st != null) {
-            st.exitQuest(true);
-        }
+        QuestLog.drop(player, "Q00422_RepentYourSins");
 
         PlayerLifecycles.current().classChanged(player);
         if (player.getCurrentHp() > player.getMaxHp()) {

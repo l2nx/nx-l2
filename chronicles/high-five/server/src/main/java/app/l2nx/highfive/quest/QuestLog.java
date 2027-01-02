@@ -68,6 +68,15 @@ public class QuestLog implements PlayerLifecycle {
         return stateOf(player, quest) != null;
     }
 
+    public static boolean isCompleted(Player player, String quest) {
+        final QuestState state = stateOf(player, quest);
+        return (state != null) && state.isCompleted();
+    }
+
+    public static int countStarted(Player player) {
+        return startedBy(player).size();
+    }
+
     /** What the quest window of the client lists: started quests, without the scripts that are none. */
     public static List<Quest> startedBy(Player player) {
         return QuestStates.KEY.require(player).getByQuest().values().stream()
@@ -111,6 +120,14 @@ public class QuestLog implements PlayerLifecycle {
             state.exitQuest(true);
         }
         show(player);
+    }
+
+    /** As {@link QuestProgress#drop}; nothing for a quest that is not started. */
+    public static void drop(Player player, String quest) {
+        final QuestState state = stateOf(player, quest);
+        if (state != null) {
+            state.exitQuest(true);
+        }
     }
 
     /** Replaces the state the character had in this quest. */

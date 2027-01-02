@@ -150,6 +150,10 @@ class QuestProgressTest {
                     progress().startUnasked();
                     progress().advanceQuietlyTo(2);
                 }
+                case "given up" -> {
+                    progress().startUnasked();
+                    progress().drop();
+                }
                 default -> {}
             }
         }
@@ -205,6 +209,16 @@ class QuestProgressTest {
                 assertThat(progress().isAtStep(2)).isTrue();
             });
             verify(player, never()).tell(any(ViewEvent.class));
+        }
+
+        @ParameterizedTest
+        @CsvSource({"fresh, false", "at step 2, true", "completed, true", "given up, false"})
+        void everBegan_shouldHold_whileThePlayerHasAStateOfTheQuest(String before, boolean expected) {
+            WorldLoopExtension.runInPass(() -> {
+                comeTo(before);
+
+                assertThat(progress().everBegan()).isEqualTo(expected);
+            });
         }
 
         /** Its script alone ends it. */
