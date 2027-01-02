@@ -405,6 +405,42 @@ class RaceTest {
         }
 
         @Test
+        void signUp_shouldBeClosed_onceTheRaceHasStarted() {
+            final Player late = player(3);
+
+            signUp(late);
+            play.firstTalk(late, npc(START));
+
+            assertThat(play.pagesOf(late)).containsExactly("900103-started-0.htm", "900103-started-0.htm");
+        }
+
+        @Test
+        void transform_shouldBeForRacersOnly() {
+            final Player stranger = player(3);
+
+            play.click(stranger, npc(START), "transform");
+            play.click(racer, npc(START), "quit");
+            play.click(racer, npc(START), "transform");
+
+            verify(casting, never()).strike(eq(stranger), any(), any());
+            verify(casting, times(1)).strike(racer, racer, new SkillHolder(FROG, 1));
+            assertThat(play.pagesOf(stranger)).containsExactly("900103-started-0.htm");
+            assertThat(play.pagesOf(racer)).endsWith("900103-started-0.htm");
+        }
+
+        @Test
+        void finish_shouldPayRacersOnly() {
+            play.click(racer, npc(START), "quit");
+            wearsTheShape(racer, FROG);
+
+            play.click(racer, npc(FINISH), "finish");
+
+            assertThat(play.pagesOf(racer)).endsWith("900104-0.htm");
+            items.verifyNoInteractions();
+            assertThat(cancel()).isTrue();
+        }
+
+        @Test
         void finish_shouldSendAwayWhoHasNoShape() {
             play.click(racer, npc(FINISH), "finish");
 

@@ -157,7 +157,7 @@ public final class Race implements Script, StartableEvent {
                 .firstTalk(this::welcome)
                 .link("signup", this::signUp)
                 .link("quit", this::quit)
-                .link("transform", click -> transform(click.player()))
+                .link("transform", this::transformAgain)
                 .link("untransform", click -> casting.endTransformation(click.player()))
                 .link("showfinish", click -> course().finish.mark(click.player()));
         on.npc(FINISH)
@@ -256,6 +256,10 @@ public final class Race implements Script, StartableEvent {
             return;
         }
         final Course course = course();
+        if (course.underway) {
+            click.open("900103-started-0.htm");
+            return;
+        }
         entries.of(player).race = course.number;
         course.list.add(player.getObjectId());
         click.open("900103-signup.htm");
@@ -272,6 +276,14 @@ public final class Race implements Script, StartableEvent {
         course().list.remove(player.getObjectId());
     }
 
+    private void transformAgain(Click click) {
+        if (course().underway && isOnTheList(click.player())) {
+            transform(click.player());
+        } else {
+            click.open("900103-started-0.htm");
+        }
+    }
+
     private void transform(Player player) {
         if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
             casting.endTransformation(player);
@@ -286,6 +298,10 @@ public final class Race implements Script, StartableEvent {
 
     private void arrive(Click click) {
         final Player player = click.player();
+        if (!isOnTheList(player)) {
+            click.open("900104-0.htm");
+            return;
+        }
         if (casting.levelOn(player, course().shape) == 0) {
             click.open("900104-notrans.htm");
             return;
