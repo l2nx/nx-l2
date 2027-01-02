@@ -13,7 +13,7 @@ import app.l2nx.gslink.v1.GsLinkGrpc;
 import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.login.LoginServer;
-import app.l2nx.login.config.LoginProperties;
+import app.l2nx.login.OpenLoginPort;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.Status;
@@ -38,21 +38,26 @@ import org.springframework.test.annotation.DirtiesContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-// Port 0 for the GS-link: parallel sessions on one machine share 9014.
+// Port 0 for each: a server of somebody else on this machine may hold 2106 and 9014.
 @SpringBootTest(
         webEnvironment = WebEnvironment.RANDOM_PORT,
-        properties = {"l2nx.gslink.secret=login-application-test-secret-0123456789", "spring.grpc.server.port=0"})
+        properties = {
+            "l2nx.gslink.secret=login-application-test-secret-0123456789",
+            "spring.grpc.server.port=0",
+            "l2nx.login.client.ports[0].port=0",
+            "l2nx.login.client.ports[0].variant=c621"
+        })
 class LoginApplicationTest extends BootSmokeTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static volatile int gsLinkPort;
     private static volatile LoginServer loginServer;
-    private static volatile LoginProperties properties;
+    private static volatile int clientPort;
 
     @BeforeAll
-    static void captureServer(@Autowired LoginServer server, @Autowired LoginProperties loginProperties) {
+    static void captureServer(@Autowired LoginServer server) {
         loginServer = server;
-        properties = loginProperties;
+        clientPort = OpenLoginPort.of(server);
     }
 
     @Autowired
@@ -76,14 +81,14 @@ class LoginApplicationTest extends BootSmokeTest {
 
         @Test
         void clientPort_shouldAcceptTcp_whenStarted() throws Exception {
-            try (Socket socket = connect(properties.client().ports().getFirst().port())) {
+            try (Socket socket = connect(clientPort)) {
                 assertThat(socket.isConnected()).isTrue();
             }
         }
 
         @Test
         void clientPort_shouldSendInit_whenConnected() throws Exception {
-            try (Socket socket = connect(properties.client().ports().getFirst().port())) {
+            try (Socket socket = connect(clientPort)) {
                 final int low = socket.getInputStream().read();
                 final int high = socket.getInputStream().read();
 
@@ -188,10 +193,7 @@ class LoginApplicationTest extends BootSmokeTest {
     @AfterAll
     static void stopsCleanly() {
         assertThat(loginServer.isRunning()).isFalse();
-        assertThatThrownBy(() ->
-                        connect(properties.client().ports().getFirst().port()).close())
-                .as("client port")
-                .isInstanceOf(ConnectException.class);
+        assertThatThrownBy(() -> connect(clientPort).close()).as("client port").isInstanceOf(ConnectException.class);
         assertThatThrownBy(() -> connect(gsLinkPort).close()).as("GS-link port").isInstanceOf(ConnectException.class);
     }
 }

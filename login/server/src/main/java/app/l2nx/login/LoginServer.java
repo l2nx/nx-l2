@@ -125,6 +125,11 @@ public class LoginServer implements SmartLifecycle {
         running = false;
     }
 
+    /** Of the first listener. With port 0 in the settings the system has chosen it. */
+    int clientPort() {
+        return clientServers.getFirst().localAddress().getPort();
+    }
+
     private void shutdownServices() {
         final Duration timeout = networkProperties.shutdownTimeout();
         clientServers.forEach(server -> server.stopAccepting(timeout));
