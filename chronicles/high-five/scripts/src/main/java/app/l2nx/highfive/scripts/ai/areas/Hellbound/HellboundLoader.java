@@ -20,7 +20,6 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -30,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 public class HellboundLoader {
 
     private static final Class<?>[] SCRIPTS = {
-        TullyWorkshop.class, UrbanArea.class,
+        TullyWorkshop.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {

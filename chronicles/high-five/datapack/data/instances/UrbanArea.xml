@@ -12,6 +12,15 @@
 			<npc id="32358" x="19927" y="256340" z="-2090" heading="0" /> <!-- Native Prisoner -->
 			<npc id="32358" x="21998" y="254210" z="-2014" heading="0" /> <!-- Native Prisoner -->
 			<npc id="32358" x="17238" y="252901" z="-2015" heading="0" /> <!-- Native Prisoner -->
+			<npc id="22360" x="14840" y="251949" z="-2009" heading="17616" /> <!-- Town Patrolman -->
+			<npc id="22360" x="16082" y="251790" z="-2000" heading="11536" /> <!-- Town Patrolman -->
+			<npc id="22360" x="16524" y="255244" z="-2080" heading="10664" /> <!-- Town Patrolman -->
+			<npc id="22360" x="17670" y="252256" z="-2022" heading="19040" /> <!-- Town Patrolman -->
+			<npc id="22361" x="14091" y="250533" z="-1940" heading="0" /> <!-- Steel Citadel Keymaster -->
+		</group>
+		<group name="garrison">
+			<!-- Before the guards, any of whom may call her. -->
+			<npc id="22449" x="19424" y="253360" z="-2032" heading="16860" /> <!-- Amaskari -->
 			<npc id="22359" x="19713" y="253994" z="-2030" heading="0" /> <!-- Town Guard -->
 			<npc id="22359" x="20671" y="252761" z="-2015" heading="0" /> <!-- Town Guard -->
 			<npc id="22359" x="20317" y="253829" z="-2030" heading="0" /> <!-- Town Guard -->
@@ -52,13 +61,6 @@
 			<npc id="22359" x="14422" y="253606" z="-2025" heading="0" /> <!-- Town Guard -->
 			<npc id="22359" x="14119" y="253493" z="-2020" heading="0" /> <!-- Town Guard -->
 			<npc id="22359" x="14436" y="253491" z="-2020" heading="0" /> <!-- Town Guard -->
-			<npc id="22360" x="14840" y="251949" z="-2009" heading="17616" /> <!-- Town Patrolman -->
-			<npc id="22360" x="16082" y="251790" z="-2000" heading="11536" /> <!-- Town Patrolman -->
-			<npc id="22360" x="16524" y="255244" z="-2080" heading="10664" /> <!-- Town Patrolman -->
-			<npc id="22360" x="17670" y="252256" z="-2022" heading="19040" /> <!-- Town Patrolman -->
-			<npc id="22361" x="14091" y="250533" z="-1940" heading="0" /> <!-- Steel Citadel Keymaster -->
 		</group>
-		<!-- Due to AI needs better to spawn Amaskari by script -->
-		<!-- <npc id="22449" x="19424" y="253360" z="-2032" heading="16860" /> --> <!-- Amaskari -->
 	</spawnlist>
 </instance>
