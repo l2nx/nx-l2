@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.transform.Transformations;
+import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -65,6 +66,11 @@ public class Casting {
     /** What the skill does to the target is over, whoever has cast it. */
     public void end(Creature target, SkillHolder skill) {
         target.stopSkillEffects(SkillFinishType.REMOVED, skill.getSkillId());
+    }
+
+    /** Whatever of this kind is on the target is over: effects of one kind never stand beside each other. */
+    public void endKind(Creature target, AbnormalType kind) {
+        target.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, kind);
     }
 
     /** The NPC does not cast it for so long, or until {@link #makeReady}. */

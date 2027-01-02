@@ -20,100 +20,73 @@
 package app.l2nx.highfive.scripts.custom.events.Race;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ServerLineShown;
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Postures;
-import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.event.EventStarts;
+import app.l2nx.highfive.event.StartableEvent;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Event;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.movement.Seats;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shape.Shapes;
-import app.l2nx.highfive.util.StatSet;
-import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
+ * On foot and in the shape of a frog from Floran to a place nobody knows before. The first one wins.
  * @author Gnacik
  */
-@Slf4j
-public class Race extends Event {
-    // Event NPCs list
-    private final Set<Npc> npcs = new LinkedHashSet<>();
+@RequiredArgsConstructor
+public final class Race implements Script, StartableEvent {
+    private static final int START = 900103;
+    private static final int FINISH = 900104;
+    private static final Duration SIGN_UP = Duration.ofMinutes(5);
+    private static final Duration LONGEST_RACE = Duration.ofMinutes(10);
+    private static final Location PLACE_OF_START = new Location(18429, 145861, -3090, 35000);
+    private static final int NEAR_START = 500;
 
-    // Npc
-    private Npc npc;
+    private static final int FROG = 6201;
+    /** What makes faster and is of no kind by which it could be found. */
+    private static final List<SkillHolder> SONG_OF_WIND_AND_TOTEM =
+            List.of(new SkillHolder(268, 1), new SkillHolder(298, 1));
 
-    // Player list
-    // By identity: who signs up, leaves the game and comes back is not on the list any more and can sign up again.
-    private final Set<Player> players = new ReferenceLinkedOpenHashSet<>();
-
-    // Event Task
-    ScheduledFuture<?> eventTask = null;
-
-    // Event state
-    private static boolean isactive = false;
-
-    // Race state
-    private static boolean raceStarted = false;
-
-    // 5 min for register
-    private static final int REGISTER_TIME = 5;
-
-    // 5 min for race
-    private static final int RACE_TIME = 10;
-
-    // NPCs
-    private static final int START_NPC = 900103;
-    private static final int STOP_NPC = 900104;
-
-    // Skills (Frog by default)
-    private static int skill = 6201;
-
-    // We must keep second NPC spawn for radar.
-    private static int[] randspawn = null;
-
-    // Locations
-    private static final ScriptText[] FINISHES = {
-        ScriptText.RACE_FINISH_AT_CATACOMB,
-        ScriptText.RACE_FINISH_AT_BRIDGE,
-        ScriptText.RACE_FINISH_AT_VILLAGE,
-        ScriptText.RACE_FINISH_AT_FORT
-    };
-
+    // Item and how many of it.
     // @formatter:off
-    private static final int[][] coords = {
-        // x, y, z, heading
-        {39177, 144345, -3650, 0},
-        {22294, 155892, -2950, 0},
-        {16537, 169937, -3500, 0},
-        {7644, 150898, -2890, 0}
-    };
-    private static final int[][] rewards = {
+    private static final int[][] PRIZES = {
         {6622, 2}, // Giant's Codex
-        {9625, 2}, // Giant's Codex -
-        {9626, 2}, // Giant's Codex -
-        {9627, 2}, // Giant's Codex -
-        {9546, 5}, // Attr stones
+        {9625, 2}, // Giant's Codex - Oblivion
+        {9626, 2}, // Giant's Codex - Discipline
+        {9627, 2}, // Giant's Codex - Mastery
+        {9546, 5}, // Stones of the six attributes
         {9547, 5},
         {9548, 5},
         {9549, 5},
@@ -121,278 +94,286 @@ public class Race extends Event {
         {9551, 5},
         {9574, 3}, // Mid-Grade Life Stone: level 80
         {9575, 2}, // High-Grade Life Stone: level 80
-        {9576, 1}, // Top-Grade Life Stone: level 80
-        {20034, 1} // Revita pop
+        {9576, 1} // Top-Grade Life Stone: level 80
     };
     // @formatter:on
 
-    private Race() {
-        addStartNpc(START_NPC);
-        addFirstTalkId(START_NPC);
-        addTalkId(START_NPC);
-        addStartNpc(STOP_NPC);
-        addFirstTalkId(STOP_NPC);
-        addTalkId(STOP_NPC);
+    private static final String CHOOSE_THE_SHAPE = "skill";
+    private static final String TO_THE_START = "tele0";
+    private static final String TO_THE_FINISH = "tele";
+
+    private final Casting casting;
+    private final EventStarts starts;
+    private final Movements movements;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final Life world = Lives.begin();
+    private final ScriptState<Course> courses = ScriptState.of(Course.class, this::noRace);
+    private final ScriptState<Entry> entries = ScriptState.of(Entry.class, Entry::new);
+
+    /** The shape and the finish outlive a race, all others begin anew with the next one. */
+    @RequiredArgsConstructor
+    private static final class Course {
+        private final TimerScope timers;
+        private final List<Integer> npcs = new ArrayList<>();
+        private final Set<Integer> list = new LinkedHashSet<>();
+        private int shape = FROG;
+        /** {@code null} before the first race. */
+        private Finish finish;
+
+        private int number;
+        private boolean underway;
     }
 
-    @Override
-    public void onActivate() {
-        loadSchedules("data/scripts/custom/events/Race/config.xml");
+    /** What a player has signed up for. It ends with their stay in the game: who comes back is on no list. */
+    private static final class Entry {
+        /** The number of the race, 0 for none. */
+        private int race;
     }
 
-    @Override
-    public void onTimerEvent(String event, StatSet params, Npc npc, Player player) {
-        if (event.startsWith(SCHEDULE_TIMER)) {
-            eventStart(null);
-            scheduleStart(event, params);
+    @RequiredArgsConstructor
+    private enum Finish {
+        CATACOMB(ScriptText.RACE_FINISH_AT_CATACOMB, new Location(39177, 144345, -3650)),
+        BRIDGE(ScriptText.RACE_FINISH_AT_BRIDGE, new Location(22294, 155892, -2950)),
+        VILLAGE(ScriptText.RACE_FINISH_AT_VILLAGE, new Location(16537, 169937, -3500)),
+        FORT(ScriptText.RACE_FINISH_AT_FORT, new Location(7644, 150898, -2890));
+
+        private final ScriptText line;
+        private final Location place;
+
+        private void mark(Player player) {
+            Radar.mark(player, place.getX(), place.getY(), place.getZ());
         }
     }
 
     @Override
-    public boolean eventStart(Player eventMaker) {
-        // Don't start event if it is active.
-        if (isactive) {
-            return false;
-        }
-
-        // Check Custom Table - we use custom NPCs.
-        if (!GameSettings.DATAPACK.get().custom().npcs()) {
-            log.info("{}: Event can't be started, because custom npc table is disabled!", getName());
-            refuse(eventMaker, "Event " + getName() + " can't be started because custom NPC table is disabled!");
-            return false;
-        }
-
-        // Set Event active
-        isactive = true;
-
-        // Spawn Manager
-        npc = recordSpawn(START_NPC, 18429, 145861, -3090, 35000, false, 0);
-
-        // Announce event start
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.RACE_REGISTRATION)
-                .number(REGISTER_TIME)
-                .build());
-
-        // Schedule Event end
-        eventTask = WorldPartition.loop().schedule(this::StartRace, REGISTER_TIME * 60 * 1000, TimeUnit.MILLISECONDS);
-        return true;
-    }
-
-    protected void StartRace() {
-        // Abort race if no players signup.
-        if (players.isEmpty()) {
-            announce(ScriptText.EVENT_LACKS_PARTICIPANTS, ScriptText.NAME_OF_RACE);
-            eventStop();
+    public void register(ScriptRegistration on) {
+        if (!starts.define(on, this)) {
             return;
         }
+        on.npc(START)
+                .firstTalk(this::welcome)
+                .link("signup", this::signUp)
+                .link("quit", this::quit)
+                .link("transform", click -> transform(click.player()))
+                .link("untransform", click -> casting.endTransformation(click.player()))
+                .link("showfinish", click -> course().finish.mark(click.player()));
+        on.npc(FINISH)
+                .firstTalk(talk -> talk.open(isOnTheList(talk.player()) ? "900104-1.htm" : "900104-0.htm"))
+                .link("finish", this::arrive);
+    }
 
-        // Set state
-        raceStarted = true;
+    private Course noRace() {
+        return new Course(timers.with(world));
+    }
 
-        // Announce
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.RACE_STARTED));
+    private Course course() {
+        return courses.of(world);
+    }
 
-        // Get random Finish
-        final int location = getRandom(0, FINISHES.length - 1);
-        randspawn = coords[location];
+    private boolean isOnTheList(Player player) {
+        return entries.of(player).race == course().number;
+    }
 
-        // And spawn NPC
-        recordSpawn(STOP_NPC, randspawn[0], randspawn[1], randspawn[2], randspawn[3], false, 0);
+    /** @return {@code null} for who is not on the list any more, also when they have come back into the game */
+    private Player racer(int handle) {
+        final Player player = World.getPlayer(handle);
+        return (player != null) && isOnTheList(player) ? player : null;
+    }
 
-        // Transform players and send message.
-        for (Player player : List.copyOf(players)) {
-            if (player.isOnline()) {
-                if (player.isInsideRadius2D(npc, 500)) {
-                    player.tell(toRacer(FINISHES[location]).build());
-                    transformPlayer(player);
-                    Radar.mark(player, randspawn[0], randspawn[1], randspawn[2]);
-                } else {
-                    player.tell(toRacer(ScriptText.RACE_TOO_FAR).build());
-                    players.remove(player);
-                }
-            }
-        }
-
-        // Schedule timeup for Race.
-        eventTask = WorldPartition.loop().schedule(this::timeUp, RACE_TIME * 60 * 1000, TimeUnit.MILLISECONDS);
+    private List<Player> racers() {
+        return course().list.stream().map(this::racer).filter(Objects::nonNull).toList();
     }
 
     @Override
-    public boolean eventStop() {
-        // Don't stop inactive event.
-        if (!isactive) {
-            return false;
-        }
-
-        // Set inactive
-        isactive = false;
-        raceStarted = false;
-
-        // Cancel task if any.
-        if (eventTask != null) {
-            eventTask.cancel(true);
-            eventTask = null;
-        }
-
-        // Untransform players
-        // Teleport to event start point.
-        for (Player player : players) {
-            if (player.isOnline()) {
-                Transformations.end(player);
-                player.teleToLocation(this.npc.getX(), this.npc.getY(), this.npc.getZ(), true);
-            }
-        }
-
-        players.clear();
-
-        // Despawn NPCs
-        for (Npc npc : npcs) {
-            npc.deleteMe();
-        }
-
-        npcs.clear();
-
-        // Announce event end
-        announce(ScriptText.EVENT_OVER, ScriptText.NAME_OF_RACE);
-        return true;
+    public boolean isRunning() {
+        return course().timers.isRunning();
     }
 
     @Override
-    public boolean eventBypass(Player player, String bypass) {
-        if (bypass.startsWith("skill")) {
-            if (raceStarted) {
-                player.tell(ScriptText.RACE_ALREADY_STARTED);
-            } else {
-                final int number = Integer.parseInt(bypass.substring(5));
-                final Skill skill = SkillData.getInstance().getSkill(number, 1);
-                if (skill != null) {
-                    Race.skill = number;
-                    player.tell(ServerTextShown.builder(ScriptText.RACE_SKILL_CHOSEN)
-                            .skill(skill.getId(), skill.getLevel())
-                            .build());
-                } else {
-                    player.tell(ScriptText.RACE_SKILL_ERROR);
-                }
-            }
-        } else if (bypass.startsWith("tele")) {
-            if ((Integer.parseInt(bypass.substring(4)) > 0) && (randspawn != null)) {
-                player.teleToLocation(randspawn[0], randspawn[1], randspawn[2]);
-            } else {
-                player.teleToLocation(18429, 145861, -3090);
-            }
+    public void begin() {
+        final Course course = course();
+        course.number++;
+        course.underway = false;
+        course.list.clear();
+        course.npcs.add(spawns.spawn(START, PLACE_OF_START).getObjectId());
+        speech.announce(ServerLineShown.announcing(ScriptText.RACE_REGISTRATION)
+                .number((int) SIGN_UP.toMinutes())
+                .build());
+        course.timers.after(SIGN_UP, this::startTheRace);
+    }
+
+    private void startTheRace() {
+        final Course course = course();
+        if (racers().isEmpty()) {
+            announce(ScriptText.EVENT_LACKS_PARTICIPANTS);
+            cancel();
+            return;
         }
-
-        showMenu(player);
-        return true;
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
+        course.underway = true;
+        speech.announce(ServerLineShown.announcement(ScriptText.RACE_STARTED));
+        course.finish = Finish.values()[ClockBridge.random().nextInt(Finish.values().length)];
+        course.npcs.add(spawns.spawn(FINISH, course.finish.place).getObjectId());
+        for (int handle : List.copyOf(course.list)) {
+            course.timers.inTurn(() -> sendOff(handle));
         }
+        course.timers.after(LONGEST_RACE, this::nobodyWins);
+    }
 
-        if (event.equalsIgnoreCase("transform")) {
-            transformPlayer(player);
-            return null;
-        } else if (event.equalsIgnoreCase("untransform")) {
-            Transformations.end(player);
-            return null;
-        } else if (event.equalsIgnoreCase("showfinish")) {
-            Radar.mark(player, randspawn[0], randspawn[1], randspawn[2]);
-            return null;
-        } else if (event.equalsIgnoreCase("signup")) {
-            if (players.contains(player)) {
-                return "900103-onlist.htm";
-            }
-
-            players.add(player);
-            return "900103-signup.htm";
-        } else if (event.equalsIgnoreCase("quit")) {
-            Transformations.end(player);
-            players.remove(player);
-            return "900103-quit.htm";
-        } else if (event.equalsIgnoreCase("finish")) {
-            if (player.isAffectedBySkill(skill)) {
-                winRace(player);
-                return "900104-winner.htm";
-            }
-
-            return "900104-notrans.htm";
+    private void sendOff(int handle) {
+        final Player player = racer(handle);
+        if (player == null) {
+            return;
         }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        getQuestState(player, true);
-        if (npc.getId() == START_NPC) {
-            if (raceStarted) {
-                return START_NPC + "-started-" + isRacing(player) + ".htm";
-            }
-
-            return START_NPC + "-" + isRacing(player) + ".htm";
-        } else if ((npc.getId() == STOP_NPC) && raceStarted) {
-            return STOP_NPC + "-" + isRacing(player) + ".htm";
+        final Finish finish = course().finish;
+        if (player.isInsideRadius2D(PLACE_OF_START, NEAR_START)) {
+            tell(player, finish.line);
+            transform(player);
+            finish.mark(player);
+        } else {
+            tell(player, ScriptText.RACE_TOO_FAR);
+            leaveTheList(player);
         }
-
-        return npc.getId() + ".htm";
     }
 
-    private int isRacing(Player player) {
-        return players.contains(player) ? 1 : 0;
+    private void tell(Player player, ScriptText line) {
+        player.tell(
+                ServerLineShown.saying(ChatType.BATTLEFIELD, spawns.find(START).getName(), line)
+                        .build());
     }
 
-    private Npc recordSpawn(int npcId, int x, int y, int z, int heading, boolean randomOffSet, long despawnDelay) {
-        final Npc npc = addSpawn(npcId, x, y, z, heading, randomOffSet, despawnDelay);
-        npcs.add(npc);
-        return npc;
+    private void welcome(Talk talk) {
+        final String page = course().underway ? "900103-started-" : "900103-";
+        talk.open(page + (isOnTheList(talk.player()) ? "1.htm" : "0.htm"));
     }
 
-    private void transformPlayer(Player player) {
+    private void signUp(Click click) {
+        final Player player = click.player();
+        if (isOnTheList(player)) {
+            click.open("900103-onlist.htm");
+            return;
+        }
+        final Course course = course();
+        entries.of(player).race = course.number;
+        course.list.add(player.getObjectId());
+        click.open("900103-signup.htm");
+    }
+
+    private void quit(Click click) {
+        casting.endTransformation(click.player());
+        leaveTheList(click.player());
+        click.open("900103-quit.htm");
+    }
+
+    private void leaveTheList(Player player) {
+        entries.of(player).race = 0;
+        course().list.remove(player.getObjectId());
+    }
+
+    private void transform(Player player) {
         if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
-            Transformations.end(player);
+            casting.endTransformation(player);
         }
-
         if (Seats.isSitting(player)) {
             Postures.standUp(player);
         }
-
-        player.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, AbnormalType.SPEED_UP);
-        player.stopSkillEffects(SkillFinishType.REMOVED, 268);
-        player.stopSkillEffects(SkillFinishType.REMOVED, 298); // Rabbit Spirit Totem
-        SkillData.getInstance().getSkill(skill, 1).applyEffects(player, player);
+        casting.endKind(player, AbnormalType.SPEED_UP);
+        SONG_OF_WIND_AND_TOTEM.forEach(skill -> casting.end(player, skill));
+        casting.strike(player, player, new SkillHolder(course().shape, 1));
     }
 
-    private ServerLineShown.ServerLineShownBuilder toRacer(TextKey key) {
-        return ServerLineShown.saying(ChatType.BATTLEFIELD, npc.getName(), key);
-    }
-
-    private void showMenu(Player player) {
-        final HtmlDialog html = new HtmlDialog();
-        final String content = getHtm(player, "admin_menu.htm");
-        html.setHtml(content);
-        player.showHtml(html);
-    }
-
-    protected void timeUp() {
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.RACE_NOBODY_WINS));
-        eventStop();
-    }
-
-    private void winRace(Player player) {
-        final int[] reward = rewards[getRandom(rewards.length - 1)];
-        Items.grant(ItemProcessType.REWARD, player, reward[0], reward[1], npc);
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.RACE_WINNER)
+    private void arrive(Click click) {
+        final Player player = click.player();
+        if (casting.levelOn(player, course().shape) == 0) {
+            click.open("900104-notrans.htm");
+            return;
+        }
+        final int[] prize = PRIZES[ClockBridge.random().nextInt(PRIZES.length)];
+        Items.grant(ItemProcessType.REWARD, player, prize[0], prize[1], click.npc());
+        speech.announce(ServerLineShown.announcing(ScriptText.RACE_WINNER)
                 .player(player.getName())
                 .build());
-        eventStop();
+        cancel();
+        click.open("900104-winner.htm");
     }
 
-    public static void main(String[] args) {
-        new Race();
+    private void nobodyWins() {
+        speech.announce(ServerLineShown.announcement(ScriptText.RACE_NOBODY_WINS));
+        cancel();
+    }
+
+    @Override
+    public void cancel() {
+        final Course course = course();
+        course.timers.cancelAll();
+        course.underway = false;
+        final TimerScope way = timers.with(world);
+        racers().forEach(racer -> {
+            final int handle = racer.getObjectId();
+            way.inTurn(() -> bringBack(handle));
+        });
+        course.npcs.forEach(this::takeAway);
+        course.npcs.clear();
+        announce(ScriptText.EVENT_OVER);
+    }
+
+    private void bringBack(int handle) {
+        final Player player = World.getPlayer(handle);
+        if (player != null) {
+            casting.endTransformation(player);
+            movements.teleportNear(player, inTheReflectionOf(player, PLACE_OF_START));
+        }
+    }
+
+    private static Location inTheReflectionOf(Player player, Location place) {
+        return new Location(place.getX(), place.getY(), place.getZ(), 0, player.getInstanceId());
+    }
+
+    /** The handle may belong to somebody else once its NPC is gone. */
+    private void takeAway(int handle) {
+        if ((World.findObject(handle) instanceof Npc npc) && ((npc.getId() == START) || (npc.getId() == FINISH))) {
+            spawns.despawn(npc);
+        }
+    }
+
+    private void announce(ScriptText line) {
+        speech.announce(
+                ServerLineShown.announcing(line).text(ScriptText.NAME_OF_RACE).build());
+    }
+
+    @Override
+    public String obey(Player gameMaster, String order) {
+        if (order != null) {
+            follow(gameMaster, order);
+        }
+        return "admin_menu.htm";
+    }
+
+    private void follow(Player gameMaster, String order) {
+        if (order.startsWith(CHOOSE_THE_SHAPE)) {
+            chooseTheShape(gameMaster, NumberUtils.toInt(order.substring(CHOOSE_THE_SHAPE.length())));
+        } else if (order.startsWith(TO_THE_FINISH)) {
+            final Finish finish = course().finish;
+            final boolean toTheStart = order.equals(TO_THE_START) || (finish == null);
+            movements.teleport(gameMaster, inTheReflectionOf(gameMaster, toTheStart ? PLACE_OF_START : finish.place));
+        }
+    }
+
+    private void chooseTheShape(Player gameMaster, int number) {
+        if (course().underway) {
+            gameMaster.tell(ScriptText.RACE_ALREADY_STARTED);
+            return;
+        }
+        final Skill skill = new SkillHolder(number, 1).getSkill();
+        if (skill == null) {
+            gameMaster.tell(ScriptText.RACE_SKILL_ERROR);
+            return;
+        }
+        course().shape = number;
+        gameMaster.tell(ServerTextShown.builder(ScriptText.RACE_SKILL_CHOSEN)
+                .skill(skill.getId(), skill.getLevel())
+                .build());
     }
 }

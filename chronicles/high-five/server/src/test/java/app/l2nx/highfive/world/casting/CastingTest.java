@@ -7,11 +7,16 @@ package app.l2nx.highfive.world.casting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.stat.NpcStat;
+import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -61,6 +66,17 @@ class CastingTest {
         final boolean hasBegun = WorldLoopExtension.<Boolean>callInPass(() -> casting.cast(monster, skill));
 
         assertThat(hasBegun).isEqualTo(begins);
+    }
+
+    @Test
+    void endKind_shouldEndWhatIsOnTheTarget() {
+        final EffectList effects = mock(EffectList.class);
+        when(monster.getEffectList()).thenReturn(effects);
+
+        casting.endKind(monster, AbnormalType.SPEED_UP);
+
+        verify(effects).stopSkillEffects(SkillFinishType.REMOVED, AbnormalType.SPEED_UP);
+        verifyNoMoreInteractions(effects);
     }
 
     @Test
