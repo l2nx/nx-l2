@@ -93,19 +93,20 @@ answer. Else the first that holds:
 | no party | `-SP.html` |
 | not its leader | `-NL.html` |
 | a player is in the tomb, or one whom the run of this hour has led in still loads it | `-FULL.html` |
-| minute 0 to 54 of the hour, counted from the epoch | `-NE.html` |
-| fewer than 4 members within 700 of the leader, the leader among them | `-SP.html` |
+| minute 0 to 54 of the hour, by the calendar of the server, as the statues call | `-NE.html` |
+| fewer than 4 members, the leader among them | `-SP.html` |
+| a member farther than 700 from the leader | `C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_..` with the name, to the leader |
 | a member neither at the quest nor done with it | `-NS.html` with the name |
 | a member without an Entrance Pass (7075) | `-SE.html` with the name |
 | a member with a weight penalty of 3 or more | `INVENTORY_NEARLY_FULL`, to that member only |
 
-The last three are asked of every member, also of those farther away. The pages begin with the number of the statue. Who still loads is in no zone: the run knows the handles of those it has led
+The last four are asked of one member after another, so nobody is left behind. The pages begin with the number of the statue. Who still loads is in no zone: the run knows the handles of those it has led
 in and the hour of its entry, and asks whether one of them is on the way to a place in the tomb (`isTeleporting`, `isInsideZone`). Then:
 
 1. The timers of the run before end: that of the first chest and the look at the monsters.
 2. Every monster in the zone vanishes, and every Mysterious Box (31468), Key Box (31467) and Ghost of Wigoth (31452), in turns. The gatekeepers can open again.
 3. The four effect zones go off, the five gates close.
-4. Every member within 700 of the leader goes to the first hall (`teleportNear`, 80), loses one pass and every Chapel Key (7260), and gets a used pass (7261) unless they hold an Antique
+4. Every member goes to the first hall (`teleportNear`, 80), loses one pass and every Chapel Key (7260), and gets a used pass (7261) unless they hold an Antique
    Brooch (7262).
 5. The leader reads `-OK.html`. The run is at room 1.
 6. The first chest comes in as many whole minutes as the hour has left. 50 minutes after the entry everybody in the zone is sent out (`oustAllPlayers`, in portions).
@@ -135,7 +136,7 @@ in and the hour of its entry, and asks whether one of them is on the way to a pl
 | Who | What |
 | --- | --- |
 | Victim (18150) | does nothing by itself (`ai.pause`) and runs. After 1 second and then every 3, as long as it lives: within 600 of its spawn, on the ground, it runs towards a place up to 400 beside the spawn along each axis (`movements.reachable`); anywhere it says one of `HELP_ME`, `DON_T_MISS`, `KEEP_PUSHING` |
-| a charm | its kill ends the effect zone of its skill, when the killer is inside that zone. It says `THE_P_ATK_REDUCTION_DEVICE_..`, `THE_DEFENSE_REDUCTION_DEVICE_..`, and the last two `THE_POISON_DEVICE_HAS_NOW_BEEN_DESTROYED` |
+| a charm | its kill ends the effect zone of its skill, when the killer is inside that zone. It says `THE_P_ATK_REDUCTION_DEVICE_..`, `THE_DEFENSE_REDUCTION_DEVICE_..`, `THE_POISON_DEVICE_..`. The fourth says nothing: the line the client has for its device says that it will be activated. Who is in the zone reads `THE_EFFECT_OF_S1_HAS_BEEN_REMOVED` with the skill 4624 |
 | Statue (18232) | turns to stone (4616) and never returns to its place; after 5 minutes the skill ends (`casting.end`) |
 | Treasure Chest (18256) | its kill drops 300 to 1,300 adena, both included |
 
@@ -228,7 +229,7 @@ As today, the fact is told with the change only: a server that starts at night h
 ## 7. PrimevalIsle
 
 **The monsters** are those of `MONSTERS` in the old class. Their skills and chances stand in their data: `SelfRangeBuff1`, `PhysicalSpecial1`, `PhysicalSpecial2`, `ProbPhysicalSpecial1`,
-`ProbPhysicalSpecial2`, `ag_type`. "Chance p" means here a roll of 0 to 99 that is at most p. Each of them remembers whether it has fled, whether it has strengthened itself, and a factor for
+`ProbPhysicalSpecial2`, `ag_type`. "Chance p" means here a roll of 0 to 99 that is less than p. Each of them remembers whether it has fled, whether it has strengthened itself, and a factor for
 its chances, 1 at first.
 
 | When | What happens |
@@ -250,14 +251,14 @@ its chances, 1 at first.
 | a blow, the player nearer | at whom it hates most, each with a roll of its own: 5120, 5083 (level 4), 5081 (4), 5082 (4) |
 | it appears, and its data say `CollectGhost` 1 | after `CollectGhostDespawnTime` minutes it vanishes, unless it is in combat; then it is asked again every 30 minutes |
 
-The skills of the two rows "a blow" only when ready, with these chances out of 100, by whether it has noticed somebody: 5120 1 or 11, 5083 1 or 6, 5081 1 or 4, 5082 1 or 6.
+The skills of the two rows "a blow" only when ready, with these chances out of 100, by whether it has noticed somebody: 5120 0 or 10, 5083 0 or 5, 5081 0 or 3, 5082 0 or 5.
 
 **The others.**
 
 | Who | What |
 | --- | --- |
 | Sprigants (18345, 18346) | cast 5085 or 5086 every 15 seconds while they live |
-| Ancient Egg (18344) | the first blow that hits with 81 out of 100 makes each monster within 500, one in two, attack whoever struck, the player or the summon |
+| Ancient Egg (18344) | the first blow that hits with 80 out of 100 makes each monster within 500, one in two, attack whoever struck, the player or the summon |
 | the kill of an egg, or of an Ornithomimus that has fled: 3 % for the killer. The kill of Sailren (29065): always, for one of the party (`PartyDraw.draw`) | with the bag at 80 % or below a Deinonychus Mesozoic Stone (14828), used at once when the player has no pet (`items.use`), and `LIFE_STONE_FROM_THE_BEGINNING_ACQUIRED` on the screen; else `WHEN_INVENTORY_WEIGHT_NUMBER_ARE_MORE_THAN_80_..`. Both for 6 seconds |
 
 **The rage of a tyrannosaur** is a repair, in a commit of its own after the conversion (task 5.2).
@@ -284,10 +285,10 @@ The chances out of 100 of the two rows "a blow", now four columns; they are thos
 
 | Skill | calm | has noticed somebody | Berserk 1 | Berserk 2 |
 | --- | --- | --- | --- | --- |
-| 5120 | 1 | 11 | 31 | 51 |
-| 5083 | 1 | 6 | 16 | 26 |
-| 5081 | 1 | 4 | 10 | 16 |
-| 5082 | 1 | 6 | 16 | 26 |
+| 5120 | 0 | 10 | 30 | 50 |
+| 5083 | 0 | 5 | 15 | 25 |
+| 5081 | 0 | 3 | 9 | 15 |
+| 5082 | 0 | 5 | 15 | 25 |
 
 > 🤖 Machine decision, 2027-01-01: the rage begins at 60 and at 30 % of the HP whether it has noticed somebody or not, instead of only within the 6 seconds after the "?": the data give both
 > levels the chance 100 and name no other condition. Not validated by a human.
@@ -464,7 +465,7 @@ These follow the pages and the data:
 - **A contraption** that is out of order is so for everybody until its minute is over, and it gives its medal once it works.
 - **The Spooky Tombstone** takes the five medals it asks for, each from another member, as its page says.
 - **The agent on the 7th floor** blesses a party, at the word of its leader.
-- **A tomb** opens when four members stand near its statue, which asks the hour first, and it is full while its party still arrives.
+- **A tomb** opens to a party of four and more who all stand near their leader. The statue asks the hour first, and it is full while its party still arrives.
 - **A dinosaur** that is struck on the run stops for its haste and has it then: until that is cast it does nothing else.
 
 And one that hardly anybody can see: when Venom dies in a siege and the towers fall while his body still lies there, the body is no longer brought to the throne, and the gatekeeper does not
@@ -476,8 +477,8 @@ shout that the defences have failed.
 > 🤖 Machine decision, 2027-01-02: the agent answers everybody but the leader of a party with its page `32372-01a.htm` ("Only the party leader may speak with him"), as it does when it is
 > clicked. Not validated by a human.
 
-> 🤖 Machine decision, 2027-01-02: a party of more than four may enter while some of it stand elsewhere, and four near the statue are enough: its page asks for "at least four members" and names
-> no other condition of place. Not validated by a human.
+> 🤖 Machine decision, 2027-01-02: a member who stands too far away keeps the party out, instead of being left behind: the client has a line for the refusal and none for who stays outside, and the
+> common entry of a party does the same. Not validated by a human.
 
 ## 10. How the old behaviour is kept
 

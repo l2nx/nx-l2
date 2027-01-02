@@ -263,14 +263,14 @@ class PrimevalIsleTest {
 
         @ParameterizedTest(name = "{0} % HP before, rolls {1}, ready {2}: {3}")
         @CsvSource({
-            "100, '10', true, 5081",
-            "100, '11 20', true, 5082",
-            "100, '11 21', true, ''",
-            "100, '10', false, ''",
-            "51, '11 21', true, ''",
-            "50, '20', true, 5081",
-            "50, '21 40', true, 5082",
-            "50, '21 41', true, ''"
+            "100, '9', true, 5081",
+            "100, '10 19', true, 5082",
+            "100, '10 20', true, ''",
+            "100, '9', false, ''",
+            "51, '10 20', true, ''",
+            "50, '19', true, 5081",
+            "50, '20 39', true, 5082",
+            "50, '20 40', true, ''"
         })
         void monster_shouldGreetAPlayerWithOneOfItsSkills(double hp, String dice, boolean ready, String skill) {
             final Attackable monster = monster(VELOCIRAPTOR, 1);
@@ -310,7 +310,7 @@ class PrimevalIsleTest {
         }
 
         @ParameterizedTest(name = "rolls {0}: {1}")
-        @CsvSource({"'20 40', '5081 5082'", "'21 40', '5082'", "'20 41', '5081'", "'21 41', ''"})
+        @CsvSource({"'19 39', '5081 5082'", "'20 39', '5082'", "'19 40', '5081'", "'20 40', ''"})
         void monster_shouldUseItsSkillsAtWhomItHated_whileItsHasteIsNotReady(String dice, String skills) {
             final Attackable monster = monster(VELOCIRAPTOR, 1);
             wound(monster, 30);
@@ -486,12 +486,7 @@ class PrimevalIsleTest {
 
         /** Of the four skills each with a roll of its own. */
         @ParameterizedTest(name = "has noticed somebody {0}, rolls {1}: {2}")
-        @CsvSource({
-            "false, '0 0 0 0', '5120 5083 5081 5082'",
-            "false, '1 1 1 1', ''",
-            "true, '10 5 3 5', '5120 5083 5081 5082'",
-            "true, '11 6 4 6', ''"
-        })
+        @CsvSource({"false, '0 0 0 0', ''", "true, '9 4 2 4', '5120 5083 5081 5082'", "true, '10 5 3 5', ''"})
         void blowFromNear_shouldBringSkillsAtWhomItHatesMost(boolean noticed, String dice, String skills) {
             strikeFrom(100, noticed, dice);
 
@@ -501,7 +496,7 @@ class PrimevalIsleTest {
         }
 
         @ParameterizedTest(name = "has noticed somebody {0}, a roll of {1}: {2}")
-        @CsvSource({"false, '0', '5120'", "false, '1', ''", "true, '10', '5120'", "true, '11', ''"})
+        @CsvSource({"false, '0', ''", "true, '9', '5120'", "true, '10', ''"})
         void blowFromAfar_shouldBringAStunAtWhoStruck(boolean noticed, String dice, String skills) {
             strikeFrom(100.1, noticed, dice);
 
@@ -515,7 +510,7 @@ class PrimevalIsleTest {
             when(casting.canCast(any(), any())).thenReturn(false);
             when(casting.canCast(tyrannosaur, SILENCE)).thenReturn(true);
 
-            strikeFrom(100, false, "0 0 0 0");
+            strikeFrom(100, true, "0 0 0 0");
 
             assertThat(cast).containsExactly(SILENCE);
         }
@@ -726,10 +721,10 @@ class PrimevalIsleTest {
 
         @ParameterizedTest(name = "Berserk of level {0}, rolls {1}: {2}")
         @CsvSource({
-            "1, '30 15 9 15', '5120 5083 5081 5082'",
-            "1, '31 16 10 16', ''",
-            "2, '50 25 15 25', '5120 5083 5081 5082'",
-            "2, '51 26 16 26', ''"
+            "1, '29 14 8 14', '5120 5083 5081 5082'",
+            "1, '30 15 9 15', ''",
+            "2, '49 24 14 24', '5120 5083 5081 5082'",
+            "2, '50 25 15 25', ''"
         })
         void blow_shouldBringSkillsMoreOften_underBerserk(int level, String dice, String skills) {
             goBerserk(level);
@@ -780,7 +775,7 @@ class PrimevalIsleTest {
 
         @Test
         void egg_shouldCallOneInTwo_atTheFirstBlowThatHits() {
-            roll("81 80");
+            roll("80 79");
             coins.addAll(List.of(true, false));
 
             play.attack(player, egg, false);

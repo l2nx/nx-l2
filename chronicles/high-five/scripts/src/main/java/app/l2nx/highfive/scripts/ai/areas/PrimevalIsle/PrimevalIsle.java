@@ -176,9 +176,9 @@ public final class PrimevalIsle implements Script {
         on.requireItem(DEINONYCHUS_MESOZOIC_STONE);
     }
 
-    /** The data count so: a chance of 0 comes true once in a hundred. */
+    /** @param chance in a hundred */
     private static boolean comesTrue(int chance) {
-        return ClockBridge.random().nextInt(100) <= chance;
+        return ClockBridge.random().nextInt(100) < chance;
     }
 
     private static double hpPercentOf(Npc npc) {
