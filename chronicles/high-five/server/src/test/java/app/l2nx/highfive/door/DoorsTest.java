@@ -112,6 +112,20 @@ class DoorsTest {
     }
 
     @Test
+    void open_shouldGiveAnOpenDoorItsWholeTimeAgain() {
+        final Door door = door(1, 10);
+
+        open(door);
+        WorldLoopExtension.passAfter(Duration.ofSeconds(9));
+        open(door);
+        WorldLoopExtension.passAfter(Duration.ofSeconds(9));
+        assertThat(areOpen(door)).containsExactly(true);
+        WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+        assertThat(areOpen(door)).containsExactly(false);
+    }
+
+    @Test
     void close_shouldForgetTheTimeOfTheFirstOpening() {
         final Door door = door(1, 10);
 

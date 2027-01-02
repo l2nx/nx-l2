@@ -54,12 +54,15 @@ public final class Doors {
         return door;
     }
 
+    /** One that closes by itself has its whole time again, also when it was open already. */
     public static void open(Door door) {
         WorldPartition.assertOwner();
         if (door.getGroupName() != null) {
             moveGroup(door, true);
-        } else if (!door.isOpen()) {
-            move(door, true);
+        } else {
+            if (!door.isOpen()) {
+                move(door, true);
+            }
             closeLater(door);
         }
     }
