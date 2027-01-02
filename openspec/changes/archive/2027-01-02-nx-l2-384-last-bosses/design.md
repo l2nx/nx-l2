@@ -319,9 +319,9 @@ Freya.
 - **They come in turns:** the knights of the statues first, then those of the middle, then the glaciers: 12, 13 and 23 of them, and 8 with Glakias. Who has still to come does not when the act is over.
 - **A knight wakes** by its time or by a blow: look 2, it may move and attacks somebody.
 - **A slain knight** of a statue: another comes out of the same statue, after the time of the mode.
-- **A glacier** casts Cold Mana's Fragment (6301) once: 20 s after it has turned to look 2, or with the first blow that finds it below half. When that cast has reached a player, a Breath
-  appears at its place, in 75 of 100, and attacks that player; then the glacier bursts (look 3) and dies, and nobody gets the credit.
-- **A glacier slain by a player:** another comes 30 to 60 s later. While one is on its way no second one is planned.
+- **A glacier** casts Cold Mana's Fragment (6301) once and bursts with it: 20 s after it has turned to look 2, or with the first blow that finds it below half, whoever is near. A Breath
+  appears at its place, in 75 of 100, and attacks the nearest player in the hall; the glacier bursts (look 3) and dies, and nobody gets the credit.
+- **A glacier has burst or is slain by a player:** another comes 30 to 60 s later. While one is on its way no second one is planned.
 - **A Breath** (18854) casts its Ice Storm (6299) at 20 s, when ready and not casting, and Self-Destruction (6300) at 60 s, which kills it by its data. With the first blow that finds it below 5 % it casts no Ice Storm any more, and
   Self-Destruction a second later.
 - **An act is over:** every living knight, glacier and Breath dies, with no credit to anybody (`death.killEach`).
@@ -390,8 +390,7 @@ These look like slips of the old classes. A conversion does not mend them; whoev
 - He sets out for the place he has appeared at when the last player leaves the lair, since he belongs to it: the far place, or after a restart where the last save saw him.
 - The four strong blizzards are counted over the whole run: those of the throne are missing later.
 - Leader's Roar comes once, though it lasts five minutes.
-- A glacier whose cast reaches nobody stands there until the act is over.
-- Of several glaciers slain within a minute one comes back.
+- Of several glaciers that burst or are slain within a minute one comes back.
 - Only who speaks to Kegor gets step 7 of the quest.
 
 ## 7. How the old behaviour is kept
@@ -404,7 +403,7 @@ so.
 | --- | --- |
 | `DeathTest` | a player killed by their own hand; the body that stays |
 | `ValakasTest` | the number of players at each border of Klein's pages; the entry in each status, with and without the right, at 199 and 200; the right used once; the first entry starts the half hour and the second does not; each status at the start of the server, a date behind and ahead, a second half hour after a restart; the film by its times, and the status at its end and not before; a hero and none, the setting off; each row of a blow, the one that kills from inside and from outside; 15 minutes and a second more; each row of the regeneration at its border; whom he stays with and when he draws anew, a servitor, a pet, a hidden player; 19 and 20 around him; 50 and 51 %, 74 and 75 %; the range of 600; nobody in view, with the way free and barred; where he appears after a death and after a restart; outside of his ground; the return within the spread, also of one whom no raid has fought; cubes, 15 minutes, everybody out; the next raid begins fresh. It takes over the two cases of `ValakasTeleportersTest` |
-| `IceHallTest` | how many of which kind in each act and mode, in their order; the act that ends while some have still to come; waking by time and by a blow; the return to the same statue; the glacier by time, by a blow at half, twice, with a player reached and with nobody; 74 and 75 of its chance; two glaciers slain at once; the life of a Breath, at 5 % and above; nobody to attack, then somebody |
+| `IceHallTest` | how many of which kind in each act and mode, in their order; the act that ends while some have still to come; waking by time and by a blow; the return to the same statue; the glacier by time, by a blow at half, twice; the burst with everybody far away, the nearest player; 74 and 75 of its chance; the one after a burst; a slain one that does not burst; four glaciers that go within a minute; the life of a Breath, at 5 % and above; nobody to attack, then somebody |
 | `FreyaSkillsTest` | each row at its border, in both shapes; 800 and beyond; a dead enemy; while she casts; the strider; a blow of a servitor |
 | `GlakiasTest` | the first 5 seconds; each timer; the roar that is not ready; the hate that is new while the damage stays; each shout, with and without an enemy; each row of a blow; below 2 %, before and after his timers have begun |
 | `IceQueensCastleBattleTest` | each refusal and each rule of the entry, a game master; who has won easy does not enter hard, and the other way round; the way back in each stage; each page of Sirra (from `SirraTest`); the whole course by its times in both modes; a second click at the door; each end of an act, once; a second blow after it; the 9th and the 10th knight; the clock that runs out; strong blizzards over both acts, the loss of MP when the act has ended meanwhile; the protection, also of who has left; the death by a player, by Jinia, by one blow from above 20 %; Kegor asked before and after the 16 s, and by nobody; the steps of the quest for a dead member, another step, the hard mode; the hall shown to each once; two runs side by side |

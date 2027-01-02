@@ -25,9 +25,6 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -265,20 +262,6 @@ class IceHallTest {
         verify(casting, times(count)).cast(eq(caster), eq(target), skillOf(skillId));
     }
 
-    /** The cast of the glacier that has reached the player. */
-    private void reach(Npc glacier, Player player) {
-        final Skill fragment = mock(Skill.class);
-        when(fragment.getId()).thenReturn(COLD_MANAS_FRAGMENT);
-        final OnNpcSkillFinished finished = OnNpcSkillFinished.builder()
-                .caster(glacier)
-                .skill(fragment)
-                .target(player)
-                .build();
-        WorldLoopExtension.runInPass(() -> glacier.getTemplate()
-                .getListeners(EventType.ON_NPC_SKILL_FINISHED)
-                .forEach(listener -> listener.executeEvent(finished, null)));
-    }
-
     @Nested
     class TheBeginOfAnAct {
         @ParameterizedTest(name = "template {0}, {1}")
@@ -500,25 +483,43 @@ class IceHallTest {
         @CsvSource({"74, 1", "75, 0"})
         void glacier_shouldBurst_andMayLeaveABreath(int drawn, int breaths) {
             dice.next.put(100, drawn);
+            when(glacier.calculateDistance2D(hero)).thenReturn(900.0);
+            when(glacier.calculateDistance2D(mate)).thenReturn(800.0);
 
-            reach(glacier, hero);
+            pass(UNTIL_THE_GLACIER_STANDS);
+            pass(UNTIL_IT_CASTS);
 
             assertThat(alive(BREATH)).isEqualTo(breaths);
             assertThat(looks).containsEntry(glacier, 3);
             verify(death).kill(glacier, null);
             if (breaths > 0) {
                 assertThat(came.getLast()).isEqualTo(new Came(BREATH, glacier.getLocation()));
-                verify(ai).attack(first(BREATH), hero);
+                verify(ai).attack(first(BREATH), mate);
             }
         }
 
         @Test
-        void glacier_shouldStayAsItIs_whenItsCastHasReachedNobody() {
+        void burstGlacier_shouldBeFollowedByAnother() {
             pass(UNTIL_THE_GLACIER_STANDS);
-            pass(Duration.ofMinutes(5));
+            pass(UNTIL_IT_CASTS);
+            assertThat(alive(GLACIER)).isZero();
+
+            pass(Duration.ofMinutes(1));
 
             assertThat(alive(GLACIER)).isEqualTo(1);
+        }
+
+        @Test
+        void slainGlacier_shouldNotBurst() {
+            stage.dieUntold(glacier);
+            life(glacier, 0);
+
+            play.attack(hero, glacier, false);
+            pass(UNTIL_THE_GLACIER_STANDS);
+            pass(UNTIL_IT_CASTS);
+
             assertThat(alive(BREATH)).isZero();
+            verify(death, never()).kill(eq(glacier), any());
         }
 
         @ParameterizedTest(name = "the shortest time: {0}")
@@ -548,19 +549,18 @@ class IceHallTest {
 
     /** While one is on its way no second one is planned. */
     @Test
-    void twoGlaciersSlainAtOnce_shouldBeFollowedByOne() {
+    void glaciersThatGoWithinAMinute_shouldBeFollowedByOne() {
         act(EASY, Stage.HERSELF);
         final List<Attackable> glaciers = stage.npcs(GLACIER).toList();
 
         stage.kill(hero, glaciers.get(0));
         stage.kill(hero, glaciers.get(1));
-        pass(Duration.ofMinutes(1));
-        pass(Duration.ofMinutes(1));
-        assertThat(alive(GLACIER)).isEqualTo(3);
-        stage.kill(hero, glaciers.get(2));
-        pass(Duration.ofMinutes(1));
+        pass(UNTIL_THE_GLACIER_STANDS);
+        pass(UNTIL_IT_CASTS);
+        assertThat(alive(GLACIER)).isZero();
+        pass(Duration.ofMinutes(1).minus(UNTIL_THE_GLACIER_STANDS).minus(UNTIL_IT_CASTS));
 
-        assertThat(alive(GLACIER)).isEqualTo(3);
+        assertThat(alive(GLACIER)).isEqualTo(1);
     }
 
     @Nested
@@ -571,7 +571,8 @@ class IceHallTest {
         void come() {
             act(EASY, Stage.THRONE);
             dice.next.put(100, 0);
-            reach(first(GLACIER), hero);
+            pass(UNTIL_THE_GLACIER_STANDS);
+            pass(UNTIL_IT_CASTS);
             breath = first(BREATH);
             clearInvocations(casting);
         }

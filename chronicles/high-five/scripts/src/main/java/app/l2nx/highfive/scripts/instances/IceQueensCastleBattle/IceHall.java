@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.script.Attack;
-import app.l2nx.highfive.script.Cast;
 import app.l2nx.highfive.script.Kill;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -45,6 +44,7 @@ import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.List;
 import java.util.random.RandomGenerator;
 import lombok.RequiredArgsConstructor;
@@ -116,7 +116,7 @@ class IceHall {
     private static final class Monster {
         /** Where the next one comes from when this one is slain; {@code null} for one that nobody follows. */
         private Location statue;
-        /** The glacier has cast its Fragment, the Breath is about to destroy itself. */
+        /** The Breath is about to destroy itself. */
         private boolean done;
         /** {@code null} while it has always found somebody. */
         private TimerScope search;
@@ -124,10 +124,7 @@ class IceHall {
 
     void register(ScriptRegistration on) {
         runs.npc(on, KNIGHTS).attack(blow -> wake(blow.npc())).kill(this::sendTheNextKnight);
-        runs.npc(on, GLACIER)
-                .attack(this::crack)
-                .castFinished(this::burst)
-                .kill(kill -> sendTheNextGlacier(kill.npc()));
+        runs.npc(on, GLACIER).attack(this::crack).kill(kill -> sendTheNextGlacier(kill.npc()));
         runs.npc(on, BREATH).attack(this::wound);
     }
 
@@ -208,35 +205,33 @@ class IceHall {
         final TimerScope time = timers.with(glacier);
         time.after(UNTIL_A_GLACIER_STANDS, () -> {
             scenes.changeLook(glacier, OUT_OF_THE_ICE);
-            time.after(A_SPELL_TAKES, () -> castTheFragment(glacier, glacier));
+            time.after(A_SPELL_TAKES, () -> burst(glacier, glacier));
         });
     }
 
     private void crack(Attack blow) {
         if (isBelow(blow.npc(), 0.5)) {
-            castTheFragment(blow.npc(), blow.player());
+            burst(blow.npc(), blow.player());
         }
     }
 
-    private void castTheFragment(Npc glacier, Creature target) {
-        final Monster state = monsters.of(glacier);
-        if (!state.done) {
-            state.done = true;
-            casting.cast(glacier, target, COLD_MANAS_FRAGMENT);
+    /** With its cast, whether that reaches anybody or not. Nothing for one that is dead. */
+    private void burst(Npc glacier, Creature target) {
+        if (glacier.isDead()) {
+            return;
         }
-    }
-
-    /** When nobody was in reach of its cast, nobody hears of it and the glacier stays. */
-    private void burst(Cast cast) {
-        final Npc glacier = cast.npc();
-        final Run run = runs.of(glacier);
-        if (run.isInAnAct() && (random().nextInt(100) < CHANCE_OF_A_BREATH)) {
+        casting.cast(glacier, target, COLD_MANAS_FRAGMENT);
+        if (runs.of(glacier).isInAnAct() && (random().nextInt(100) < CHANCE_OF_A_BREATH)) {
             final Npc breath = spawns.spawn(BREATH, glacier.getLocation(), glacier.getInstanceId());
-            ai.attack(breath, cast.target());
+            enemiesOf(glacier).stream()
+                    .min(Comparator.comparingDouble(glacier::calculateDistance2D))
+                    .ifPresentOrElse(nearest -> ai.attack(breath, nearest), () -> lookAgainLater(breath));
             liveAsABreath(breath);
         }
         scenes.changeLook(glacier, BURST);
         death.kill(glacier, null);
+        // A kill by nobody is not told.
+        sendTheNextGlacier(glacier);
     }
 
     private void sendTheNextGlacier(Npc glacier) {
@@ -301,14 +296,18 @@ class IceHall {
     }
 
     private void attackSomebody(Npc monster) {
-        final List<Player> enemies = runs.playersInside(monster).stream()
-                .filter(player -> !player.isDead() && !player.isInvisible())
-                .toList();
+        final List<Player> enemies = enemiesOf(monster);
         if (enemies.isEmpty()) {
             lookAgainLater(monster);
         } else {
             ai.attack(monster, enemies.get(random().nextInt(enemies.size())));
         }
+    }
+
+    private List<Player> enemiesOf(Npc monster) {
+        return runs.playersInside(monster).stream()
+                .filter(player -> !player.isDead() && !player.isInvisible())
+                .toList();
     }
 
     private void lookAgainLater(Npc monster) {
