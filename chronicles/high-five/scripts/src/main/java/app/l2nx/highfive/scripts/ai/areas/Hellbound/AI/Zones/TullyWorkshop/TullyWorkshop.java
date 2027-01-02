@@ -227,6 +227,7 @@ public final class TullyWorkshop implements Script {
     private static final double SHARE_OF_DRAXIUS = 0.0001;
 
     private static final SkillHolder HEAL = new SkillHolder(4065, 11);
+    private static final int REACH_OF_THE_HEAL = 1_100;
 
     private static final List<Stand> MONSTERS_OF_THE_SEVENTH_FLOOR = List.of(
             new Stand(KIRETCENAH, new Location(-12528, 279488, -11622, 16384)),
@@ -728,7 +729,9 @@ public final class TullyWorkshop implements Script {
             }
             if (helper.getId() == DRAXIUS) {
                 shareHealth(helper, struck);
-            } else if ((helper.getId() == KIRETCENAH) && !helper.isCastingNow()) {
+            } else if ((helper.getId() == KIRETCENAH)
+                    && !helper.isCastingNow()
+                    && helper.isInsideRadius3D(struck, REACH_OF_THE_HEAL)) {
                 casting.cast(helper, struck, HEAL);
             }
         });

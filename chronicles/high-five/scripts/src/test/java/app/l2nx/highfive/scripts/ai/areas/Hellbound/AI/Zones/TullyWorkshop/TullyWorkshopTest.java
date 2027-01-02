@@ -974,6 +974,7 @@ class TullyWorkshopTest {
         void kiretcenah_shouldHealWhomeverIsStruck_onceHisHandsAreFree(int friendId) {
             final Attackable friend = theOnly(friendId);
             final Attackable kiretcenah = theOnly(KIRETCENAH);
+            when(kiretcenah.isInsideRadius3D(friend, 1_100)).thenReturn(true);
             when(kiretcenah.isCastingNow()).thenReturn(true);
             play.attack(player, friend, false);
             verifyNoInteractions(casting);
@@ -983,6 +984,16 @@ class TullyWorkshopTest {
 
             verify(casting).cast(kiretcenah, friend, new SkillHolder(4065, 11));
             verifyNoMoreInteractions(casting);
+        }
+
+        /** Out of reach the heal breaks off, and he would stand there instead of fighting. */
+        @Test
+        void kiretcenah_shouldFightOn_whenTheStruckOneIsOutOfReach() {
+            when(theOnly(KIRETCENAH).isInsideRadius3D(theOnly(TEMENIR), 1_100)).thenReturn(false);
+
+            play.attack(player, theOnly(TEMENIR), false);
+
+            verifyNoInteractions(casting);
         }
 
         @Test
