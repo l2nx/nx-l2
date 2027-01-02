@@ -361,7 +361,11 @@ class MaguenTest {
         /** @param plasma 0 for the first */
         private void showsAPlasma(int plasma) {
             when(dice.nextInt(3)).thenReturn(plasma);
-            maguen = practise();
+            show(meetAWildOne());
+        }
+
+        private void show(Npc one) {
+            maguen = one;
             play.pass(A_SECOND);
             play.pass(Duration.ofSeconds(4));
         }
@@ -374,27 +378,28 @@ class MaguenTest {
             verify(casting, times(times)).cast(eq(maguen), any(), any());
         }
 
-        @ParameterizedTest(name = "plasma {0}, {2} gathered of it")
+        /** Nemo: one of each type, or several of the same. */
+        @ParameterizedTest(name = "plasma {0} beside {1}, {2} and {3}")
         @CsvSource({
-            "0, 6367, 0, 1",
-            "0, 6367, 1, 2",
-            "0, 6367, 2, 3",
-            "1, 6368, 0, 1",
-            "1, 6368, 2, 3",
-            "2, 6369, 0, 1",
-            "2, 6369, 2, 3"
+            "0, 0, 0, 0, 6367, 1",
+            "0, 1, 0, 0, 6367, 2",
+            "0, 2, 0, 0, 6367, 3",
+            "0, 0, 1, 1, 6367, 1",
+            "1, 0, 0, 0, 6368, 1",
+            "1, 1, 0, 1, 6368, 1",
+            "1, 0, 2, 0, 6368, 3",
+            "2, 1, 1, 0, 6369, 1",
+            "2, 0, 0, 2, 6369, 3"
         })
-        void machine_shouldGatherTheShownPlasma_inPlaceOfAll(int plasma, int skillId, int gathered, int level) {
+        void machine_shouldGatherTheShownPlasma_besideTheOthers(
+                int plasma, int bistakon, int cokrakon, int reptilikon, int skillId, int level) {
             showsAPlasma(plasma);
-            has(0, 0, 0);
-            when(casting.levelOn(player, skillId)).thenReturn(gathered);
+            has(bistakon, cokrakon, reptilikon);
 
             use(player, MACHINE);
 
-            final InOrder order = inOrder(casting);
-            order.verify(casting).end(player, new SkillHolder(skillId, 1));
-            order.verify(casting).cast(maguen, player, new SkillHolder(skillId, level));
-            allPlasmasAreTaken(1);
+            verify(casting).cast(maguen, player, new SkillHolder(skillId, level));
+            verify(casting, never()).end(any(), any());
         }
 
         @Test

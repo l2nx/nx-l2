@@ -263,9 +263,10 @@ public final class Maguen implements Script {
 
         visit.steps.cancelAll();
         final int gathered = casting.levelOn(player, visit.shown.skillId);
-        takeAll(player);
         if (gathered < MOST_OF_A_PLASMA) {
             casting.cast(maguen, player, visit.shown.skill(gathered + 1));
+        } else {
+            takeAll(player);
         }
     }
 
