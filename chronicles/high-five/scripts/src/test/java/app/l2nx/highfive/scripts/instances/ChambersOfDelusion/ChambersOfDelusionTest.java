@@ -49,6 +49,7 @@ import app.l2nx.highfive.script.ScriptEvents;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.warden.DungeonStage;
 import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -157,6 +158,7 @@ class ChambersOfDelusionTest {
     private final Items items = mock(Items.class);
     private final Drops drops = mock(Drops.class);
     private final ScriptEvents events = mock(ScriptEvents.class);
+    private final Death death = mock(Death.class);
     private final List<AutoCloseable> bindings = new ArrayList<>();
     private MockedStatic<Reentries> locks;
     private DungeonStage stage;
@@ -173,7 +175,7 @@ class ChambersOfDelusionTest {
         stage = new DungeonStage();
         bindings.add(stage);
         play = stage.play(new ChambersOfDelusion(
-                new Reflections(), new Parties(), movements, casting, speech, items, drops, events));
+                new Reflections(), new Parties(), movements, casting, speech, items, drops, events, death));
         doAnswer(call -> {
                     final Player led = call.getArgument(0);
                     stage.put(led, call.<Location>getArgument(1).getInstanceId());
@@ -203,12 +205,17 @@ class ChambersOfDelusionTest {
         pass(QUAKE);
     }
 
-    /** Into the second room of the list: the dice say 0. */
+    /** Into the second room of the list. */
     private int enter(Chamber chamber) {
         return enter(leader, chamber);
     }
 
     private int enter(Player asking, Chamber chamber) {
+        when(dice.nextInt(chamber.raidRoom())).thenReturn(1, 0);
+        return ask(asking, chamber);
+    }
+
+    private int ask(Player asking, Chamber chamber) {
         furnish(chamber);
         play.talk(asking, chamber.guardian);
         assertThat(asking.getInstanceId()).isPositive();
@@ -277,16 +284,16 @@ class ChambersOfDelusionTest {
     class Entry {
         @ParameterizedTest
         @EnumSource
-        void guardian_shouldLetThePartyInto_anyRoomButTheFirstOfTheListAndThatOfTheRaid(Chamber chamber) {
-            final int rooms = chamber.raidRoom() - 1;
+        void guardian_shouldLetThePartyInto_anyRoomButThatOfTheRaid(Chamber chamber) {
+            final int rooms = chamber.raidRoom();
             for (int drawn = 0; drawn < rooms; drawn++) {
                 when(dice.nextInt(rooms)).thenReturn(drawn);
 
-                final int run = enter(chamber);
+                final int run = ask(leader, chamber);
 
                 assertThat(instanceOf(run).getTemplateId()).isEqualTo(chamber.template);
                 for (Player entering : List.of(leader, member)) {
-                    verify(entering).teleToLocation(chamber.rooms.get(drawn + 1), run, 0);
+                    verify(entering).teleToLocation(chamber.rooms.get(drawn), run, 0);
                 }
                 stage.close(instanceOf(run));
             }
@@ -485,7 +492,7 @@ class ChambersOfDelusionTest {
         }
 
         @Test
-        void greatChamber_shouldStayBeforeTheRaid() {
+        void greatChamber_shouldStayBeforeTheRaid_andLeaveTheMark() {
             final int run = enter(Chamber.TOWER);
             stage.endIn(instanceOf(run), Duration.ofMinutes(9));
             waitForTheChange();
@@ -496,7 +503,8 @@ class ChambersOfDelusionTest {
             waitForTheChange();
 
             verifyNoInteractions(movements);
-            verify(items, times(2)).takeAll(leader, MARK);
+            assertThat(play.pagesOf(leader)).containsExactly("no_room.html");
+            verify(items).takeAll(leader, MARK);
             verify(instanceOf(run)).setDuration(anyInt());
         }
     }
@@ -889,14 +897,29 @@ class ChambersOfDelusionTest {
         }
 
         @Test
-        void otherChest_shouldMakeThoseAroundExplode_andDoNothingItself() {
+        void otherChest_shouldExplode_withThoseAround() {
             final Attackable chest = struck(25, 0);
 
             assertThat(dropped()).isEmpty();
-            verifyNoInteractions(casting);
+            verify(casting).cast(chest, EXPLOSION);
             final Attackable listener = play.npc(CHEST);
             play.hear(listener, chest, told(chest));
             verify(casting).cast(listener, EXPLOSION);
+        }
+
+        /** An explosion kills by itself, a firework does not. */
+        @Test
+        void luckyChests_shouldGo_afterTheirFirework() {
+            final Attackable lucky = struck(0, 50);
+            final Attackable listener = play.npc(CHEST);
+
+            play.hear(listener, lucky, told(lucky));
+
+            final InOrder order = inOrder(casting, death);
+            for (Attackable chest : List.of(lucky, listener)) {
+                order.verify(casting).cast(chest, LUCKY);
+                order.verify(death).kill(chest, null);
+            }
         }
 
         @Test

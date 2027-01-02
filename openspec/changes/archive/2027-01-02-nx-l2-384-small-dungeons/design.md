@@ -58,7 +58,7 @@ The places of the rooms are the `ENTER_POINTS` of the six classes, in their orde
 
 **The six templates.** Only the managers stay in `general`: 5 in a small chamber, 9 in a great one. The monsters and Aenkinel become the group `monsters`, `boxes` stays. Places, headings and respawn times stay as they are.
 
-**A run** remembers its party, its room and two `TimerScope`: the next change and the watch. The first room is drawn with the state of the run, among all but the first of the list and the raid room, each as likely as the others.
+**A run** remembers its party, its room and two `TimerScope`: the next change and the watch. The first room is drawn with the state of the run, among all but the raid room, each as likely as the others.
 
 > 🤖 Machine decision, 2027-01-01: the run keeps the `Party` itself, instead of a list of its members: "the party that has entered" is what the watch, a change and the links ask for, with whoever belongs to it then, and a party
 > has no number. Not validated by a human.
@@ -76,12 +76,11 @@ each of the party inside (at the place of each, 20, for 10 seconds), and with it
 
 **A change,** in this order:
 
-1. In the raid room of a great chamber: nothing.
-2. The next room. Great: with less than 10 minutes left the raid room. Small: by time only, not from the raid room, with a chance of 325 in 1,000 the raid room. Else one of the other rooms but the raid room, not the present one,
+1. The next room. Great: with less than 10 minutes left the raid room. Small: by time only, not from the raid room, with a chance of 325 in 1,000 the raid room. Else one of the other rooms but the raid room, not the present one,
    each as likely as the others.
-3. Those of the party who are inside go there one by one (`inTurn` of the timers of the run), beside the place (`teleportNear`, with the number of the reflection in the place). Who has left the chamber before their turn is left where they are.
-4. In the raid room of a great chamber now: the run lasts 20 minutes longer (`endIn` with `timeLeft` and 20 minutes), and its last manager says `TWENTY_MINUTES_ARE_ADDED_TO_THE_REMAINING_TIME_IN_THE_INSTANT_ZONE`. Else the next
-   change is planned.
+2. Those of the party who are inside go there one by one (`inTurn` of the timers of the run), beside the place (`teleportNear`, with the number of the reflection in the place). Who has left the chamber before their turn is left where they are.
+3. In the raid room of a great chamber now: the run lasts 20 minutes longer (`endIn` with `timeLeft` and 20 minutes), and its last manager says `TWENTY_MINUTES_ARE_ADDED_TO_THE_REMAINING_TIME_IN_THE_INSTANT_ZONE`. Else the next
+   change is planned. So neither time nor a mark leads on from that room.
 
 "Those of the party inside" are the `playersInside` whose party is that of the run.
 
@@ -95,7 +94,7 @@ Only the leader of the party that has entered gives orders.
 
 | Link | Who | What happens |
 | --- | --- | --- |
-| `next_room` | no party: `no_party.html`; not the leader of the party of the run: `no_leader.html`; without a mark: `no_item.html` | the mark goes, the planned change ends, the room changes, not by time |
+| `next_room` | no party: `no_party.html`; not the leader of the party of the run: `no_leader.html`; in the raid room of a great chamber: `no_room.html`, and the mark stays; without a mark: `no_item.html` | the mark goes, the planned change ends, the room changes, not by time |
 | `go_out` | the same two pages | both timers of the run end, everybody who is inside is led out, one by one as at a change of rooms; behind the last of them the run ends (`closeOnceEmpty` and `endIn` without a delay) and takes no more orders |
 | `look_party` | of the party of the run | goes to the present room, exactly to the place; for anybody else nothing |
 
@@ -108,9 +107,10 @@ seconds is planned. In both the group `boxes` appears. He comes back in the smal
 
 **The chests** are registered once for all chambers. A chest is used once (`ScriptState`).
 
-- **The blow** that leaves an unused one below a tenth of its HP (the tenth cut to a whole number), also the one that kills it: it is used. With 25 % it is lucky: each row of the table for itself, then the chests around hear `ChestOpened(true)` and it casts
-  5758. Else they hear `ChestOpened(false)`, and nothing else happens with it. The event goes 2,000 far (`scriptEvents.send`).
-- **Who hears it** is used and casts 5758, or 5376 at level 4.
+- **The blow** that leaves an unused one below a tenth of its HP (the tenth cut to a whole number), also the one that kills it: it is used. With 25 % it is lucky: each row of the table for itself, then the chests around hear `ChestOpened(true)`. Else they hear
+  `ChestOpened(false)`. Then it bursts as they do. The event goes 2,000 far (`scriptEvents.send`).
+- **Who hears it** is used and bursts.
+- **A chest bursts:** a lucky one casts 5758 and dies, with nobody who gets the credit (`death.kill`); another one casts 5376 at level 4, which kills its caster by itself.
 
 | Chance | Item |
 | --- | --- |
@@ -119,9 +119,7 @@ seconds is planned. In both the group `boxes` appears. He comes back in the smal
 | 50 % | 4 of 4043 |
 | 16 % | 2 of 9628 |
 
-**Not taken over:** the kill of a chest after its skill. 5376 kills its caster by itself, and 5758 has the chest as its target, of which no script hears.
-
-> 🤖 Machine decision, 2027-01-01: the kill of a chest by the script goes, instead of being kept: it never does anything, since the chest is dead before the script hears of 5376. Not validated by a human.
+> 🤖 Machine decision, 2027-01-02: a lucky chest dies with its firework, instead of being taken out of the world at once: the client shows the firework on the chest. Not validated by a human.
 
 > 🤖 Machine decision, 2027-01-01: the timers hold the first manager of the chamber, who stands there as long as the run does, instead of a player: nobody may be inside when one of them runs. Not validated by a human.
 
@@ -354,7 +352,7 @@ entry they let time pass until everybody stands there. Scenes of the Devil's Isl
 | --- | --- |
 | `ReflectionScopeTest`, `ScenesTest`, `NeighboursTest` | the four methods of §2; `timeLeft` after a changed end; nobody in view |
 | `DelusionChamberTemplatesTest` | over the six shipped files: the managers of each alone in `general`, how many of which kind in `monsters`, the boxes, times, exit, reset |
-| `ChambersOfDelusionTest` | each row: guardian, template, places, managers; a new run asks for `monsters`, a return does not; each refusal; the marks; the stored places; the first room is never the first of the list; 480 and 599 seconds, and a wait that is as long as the time left; the quake 5 seconds before; 324 and 325; the raid room never by an entry or a mark in a small chamber, never twice in a row; 10 minutes left in a great one, the 20 minutes more, no change after it; each link for the leader, a member, the leader of another party, a player alone, with and without a mark; the party one by one; the watch over a stranger, over who has left the party, in the last minute; the way out with and without a stored place, for everybody inside; the kill in a small and a great chamber with 5 minutes left and with more; a chest at a tenth and below, killed by one blow, each border of the table, one that hears it; two runs side by side. It takes over the two cases of the chambers from `WayOutOfARunTest` |
+| `ChambersOfDelusionTest` | each row: guardian, template, places, managers; a new run asks for `monsters`, a return does not; each refusal; the marks; the stored places; each room but that of the raid can be the first; 480 and 599 seconds, and a wait that is as long as the time left; the quake 5 seconds before; 324 and 325; the raid room never by an entry or a mark in a small chamber, never twice in a row; 10 minutes left in a great one, the 20 minutes more, no change after it; each link for the leader, a member, the leader of another party, a player alone, with and without a mark; the party one by one; the watch over a stranger, over who has left the party, in the last minute; the way out with and without a stored place, for everybody inside; the kill in a small and a great chamber with 5 minutes left and with more; a chest at a tenth and below, killed by one blow, each border of the table, one that hears it; two runs side by side. It takes over the two cases of the chambers from `WayOutOfARunTest` |
 | `PailakaDevilsLegacyTemplateTest` | over the shipped file: how many of which kind in each group; the places of Lematan, the followers and the adventurer; times, exit, doors, the kill delay of the chests |
 | `PailakaDevilsLegacyTest` | the entry at each step and a second one, nobody without the quest; a new run asks for `isle`, a return does not; each row of §4 for Lematan: 29 and 30, half of his HP, a stop on the ground and on his way, sent again, his death in each of the three; the followers, dead and alive; 800 and beyond; no enemy; the keg without damage, twice, and a monster that is dead; each row of the chest; the water, and who has left the isle by then; the Tigress and another summon. It keeps what it pins today |
 | `SSQSanctumOfTheLordsOfDawnTest` | each condition of the entry; the four corners, also for a guard that has come back; the three lines; who has left the sanctum meanwhile; the guard acts again; the device row by row; the film and the priests, also for a player who is outside by then and for one who is no member any more; the other three NPCs. It takes over the case of the guard from `ReadyForTheNextTest` |

@@ -86,7 +86,7 @@ class DelusionChamberTemplatesTest {
                 .id(chamber.id)
                 .activityMinutes(isGreat ? 60 : 40)
                 .summonAllowed(false)
-                .emptyMillis(chamber == Chamber.SQUARE ? 60_000 : 1_200_000)
+                .emptyMillis(1_200_000)
                 .exit(new Location(-114592, -152509, -6723))
                 .reenterTimes(isGreat ? List.of(new InstanceReenterTimeHolder(null, 6, 30)) : List.of())
                 .build();

@@ -54,6 +54,7 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
 import java.time.Duration;
 import java.util.List;
@@ -169,6 +170,7 @@ public final class ChambersOfDelusion implements Script {
     private static final String NO_PARTY = "no_party.html";
     private static final String NO_LEADER = "no_leader.html";
     private static final String NO_MARK = "no_item.html";
+    private static final String NO_ROOM = "no_room.html";
 
     private static final int LEAST_LEVEL = 80;
     private static final int NEAR_THE_LEADER = 1000;
@@ -211,6 +213,7 @@ public final class ChambersOfDelusion implements Script {
     private final Items items;
     private final Drops drops;
     private final ScriptEvents scriptEvents;
+    private final Death death;
     private final ScriptState<Chest> chests = ScriptState.of(Chest.class, Chest::new);
 
     /**
@@ -236,7 +239,6 @@ public final class ChambersOfDelusion implements Script {
     }
 
     private static final class Run {
-        /** Any but the first of the list. */
         private Location room;
 
         /** {@code null} once the run is over: nobody gives orders any more. */
@@ -262,7 +264,7 @@ public final class ChambersOfDelusion implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        List.of(NO_PARTY, NO_LEADER, NO_MARK).forEach(on::requirePage);
+        List.of(NO_PARTY, NO_LEADER, NO_MARK, NO_ROOM).forEach(on::requirePage);
         on.requireItem(DELUSION_MARK);
         CHAMBERS.forEach(chamber -> new Dungeon(chamber).register(on));
         on.npc(CHESTS).attack(this::strike).hears(ChestOpened.class, this::openWith);
@@ -275,10 +277,7 @@ public final class ChambersOfDelusion implements Script {
 
         private Dungeon(Chamber chamber) {
             this.chamber = chamber;
-            runs = reflections.of(
-                    chamber.template(),
-                    Run.class,
-                    () -> new Run(anotherRoom(chamber.rooms().getFirst())));
+            runs = reflections.of(chamber.template(), Run.class, () -> new Run(oneOf(chamber.rooms())));
         }
 
         private void register(ScriptRegistration on) {
@@ -356,16 +355,12 @@ public final class ChambersOfDelusion implements Script {
 
         private void changeTheRoom(Npc manager, boolean byTime) {
             final Run run = runs.of(manager);
-            if (chamber.great() && (run.room == chamber.raidRoom())) {
-                return;
-            }
-
             run.room = isTimeForTheRaid(manager, byTime) ? chamber.raidRoom() : anotherRoom(run.room);
             final Location place =
                     new Location(run.room.getX(), run.room.getY(), run.room.getZ(), 0, manager.getInstanceId());
             inTurn(manager, thoseInside(manager, run.party), member -> movements.teleportNear(member, place));
 
-            if (chamber.great() && (run.room == chamber.raidRoom())) {
+            if (isInTheLastRoom(run)) {
                 runs.endIn(manager, runs.timeLeft(manager).plus(FOR_A_GREAT_RAID));
                 speech.say(
                         runs.find(manager, chamber.lastManager()),
@@ -388,6 +383,11 @@ public final class ChambersOfDelusion implements Script {
             }));
         }
 
+        /** Neither time nor the mark leads on from the raid of a great chamber. */
+        private boolean isInTheLastRoom(Run run) {
+            return chamber.great() && (run.room == chamber.raidRoom());
+        }
+
         private boolean isTimeForTheRaid(Npc manager, boolean byTime) {
             return chamber.great()
                     ? runs.timeLeft(manager).compareTo(END_OF_A_GREAT_CHAMBER) < 0
@@ -398,13 +398,21 @@ public final class ChambersOfDelusion implements Script {
 
         /** Each but that of the raid is as likely as the others. */
         private Location anotherRoom(Location present) {
-            final List<Location> others =
-                    chamber.rooms().stream().filter(room -> room != present).toList();
-            return others.get(ClockBridge.random().nextInt(others.size()));
+            return oneOf(
+                    chamber.rooms().stream().filter(room -> room != present).toList());
+        }
+
+        private static Location oneOf(List<Location> rooms) {
+            return rooms.get(ClockBridge.random().nextInt(rooms.size()));
         }
 
         private void takeTheMark(Click click) {
             if (isRefused(click)) {
+                return;
+            }
+            final Run run = runs.of(click.npc());
+            if (isInTheLastRoom(run)) {
+                click.open(NO_ROOM);
                 return;
             }
             if (!items.has(click.player(), DELUSION_MARK)) {
@@ -412,7 +420,7 @@ public final class ChambersOfDelusion implements Script {
                 return;
             }
             items.takeAll(click.player(), DELUSION_MARK);
-            runs.of(click.npc()).change.cancelAll();
+            run.change.cancelAll();
             changeTheRoom(click.npc(), false);
         }
 
@@ -529,13 +537,21 @@ public final class ChambersOfDelusion implements Script {
                     .forEach(treasure -> drops.drop(npc, blow.player(), treasure.itemId(), treasure.count()));
         }
         scriptEvents.send(npc, AROUND_A_CHEST, new ChestOpened(isLucky));
-        if (isLucky) {
-            casting.cast(npc, LUCK);
-        }
+        burst(npc, isLucky);
     }
 
     private void openWith(Heard<ChestOpened> other) {
         chests.of(other.npc()).used = true;
-        casting.cast(other.npc(), other.event().lucky() ? LUCK : EXPLOSION);
+        burst(other.npc(), other.event().lucky());
+    }
+
+    private void burst(Npc chest, boolean isLucky) {
+        if (isLucky) {
+            casting.cast(chest, LUCK);
+            death.kill(chest, null);
+        } else {
+            // It kills the chest by itself.
+            casting.cast(chest, EXPLOSION);
+        }
     }
 }
