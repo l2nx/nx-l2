@@ -210,9 +210,9 @@ public final class CtF implements Script, ArenaGame {
     @Override
     public void died(ArenaMatch match, Player dead, Player killer) {
         final Camp own = Camp.of(match.sideOf(dead));
-        if ((killer != null) && (own == Camp.BLUE) && (match.sideOf(killer) == Team.RED)) {
+        if ((killer != null) && (match.sideOf(killer) == own.enemy().side)) {
             match.tell(
-                    Team.RED,
+                    own.enemy().side,
                     ServerLineShown.saying(ChatType.WHISPER, killer.getName(), ScriptText.CTF_KILL_REPORT)
                             .player(dead.getName())
                             .build());

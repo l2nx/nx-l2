@@ -38,7 +38,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
@@ -354,8 +353,8 @@ class CtFTest {
 
     /** A kill decides nothing here. */
     @ParameterizedTest(name = "a blue one has died: {0}")
-    @CsvSource({"true, 1", "false, 0"})
-    void kill_shouldBeReported_onlyToRed(boolean blueDies, int reports) {
+    @ValueSource(booleans = {true, false})
+    void kill_shouldBeReported_toTheSideOfTheKiller(boolean blueDies) {
         final Player dead = blueDies ? blue : red;
         final Player killer = blueDies ? red : blue;
         final ServerLineShown report = ServerLineShown.saying(
@@ -366,10 +365,10 @@ class CtFTest {
 
         coliseum.die(dead, killer);
 
-        for (Player one : List.of(red, otherRed)) {
-            assertThat(coliseum.told(one)).filteredOn(report::equals).hasSize(reports);
+        for (Player one : blueDies ? List.of(red, otherRed) : List.of(blue, otherBlue)) {
+            assertThat(coliseum.told(one)).filteredOn(report::equals).hasSize(1);
         }
-        for (Player one : List.of(blue, otherBlue)) {
+        for (Player one : blueDies ? List.of(blue, otherBlue) : List.of(red, otherRed)) {
             assertThat(coliseum.told(one))
                     .filteredOn(ServerLineShown.class::isInstance)
                     .isEmpty();
