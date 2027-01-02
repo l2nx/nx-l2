@@ -116,6 +116,7 @@ class FourSepulchersTest {
     private final Deque<Integer> rolls = new ArrayDeque<>();
     private final List<AutoCloseable> bindings = new ArrayList<>();
     private int nextHandle = 1_000;
+    private MockedStatic<World> world;
     private ScriptPlay play;
 
     /** One of the four, as the test needs it. */
@@ -180,7 +181,7 @@ class FourSepulchersTest {
     @BeforeEach
     void setUp() {
         bind(FixedClockBinding.bind(WorldLoopExtension.callInPass(ClockBridge::clock), () -> new Dice()));
-        final MockedStatic<World> world = bind(mockStatic(World.class));
+        world = bind(mockStatic(World.class));
         world.when(() -> World.findObject(anyInt())).thenAnswer(call -> byHandle.get(call.<Integer>getArgument(0)));
         final MockedStatic<Doors> doorMoves = bind(mockStatic(Doors.class));
         doorMoves
@@ -307,6 +308,9 @@ class FourSepulchersTest {
 
     private Player player() {
         final Player player = play.player();
+        final int handle = nextHandle++;
+        when(player.getObjectId()).thenReturn(handle);
+        world.when(() -> World.getPlayer(handle)).thenReturn(player);
         quest(player, true, false);
         return player;
     }
@@ -322,9 +326,13 @@ class FourSepulchersTest {
 
     /** Four players with what an entry asks for; the first one leads. */
     private List<Player> party() {
+        return party(4);
+    }
+
+    private List<Player> party(int size) {
         final List<Player> members = new ArrayList<>();
         final Party party = mock(Party.class);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < size; i++) {
             final Player member = player();
             when(member.getName()).thenReturn("member" + i);
             when(member.getParty()).thenReturn(party);
@@ -332,7 +340,6 @@ class FourSepulchersTest {
             members.add(member);
         }
         when(party.isLeader(members.getFirst())).thenReturn(true);
-        when(party.getMemberCount()).thenReturn(4);
         when(party.getMembers()).thenReturn(members);
         return members;
     }
@@ -414,7 +421,7 @@ class FourSepulchersTest {
             final Player leader = members.getFirst();
             final Party party = leader.getParty();
             final List<String> pages = new ArrayList<>();
-            when(party.getMemberCount()).thenReturn(3);
+            when(members.getLast().getX()).thenReturn(701);
             when(party.isLeader(leader)).thenReturn(false);
             when(leader.getParty()).thenReturn(null);
             when(zone(tomb.zone()).hasPlayersInside()).thenReturn(true);
@@ -428,13 +435,13 @@ class FourSepulchersTest {
             ask(tomb, leader);
             pages.add("31921-FULL.html");
             when(zone(tomb.zone()).hasPlayersInside()).thenReturn(false);
-            ask(tomb, leader);
-            pages.add("31921-SP.html");
-            when(party.getMemberCount()).thenReturn(4);
             play.pass(Duration.ofMinutes(55).minusMillis(1));
             ask(tomb, leader);
             pages.add("31921-NE.html");
             play.pass(Duration.ofMillis(1));
+            ask(tomb, leader);
+            pages.add("31921-SP.html");
+            when(members.getLast().getX()).thenReturn(700);
             ask(tomb, leader);
             pages.add("31921-OK.html");
 
@@ -477,29 +484,43 @@ class FourSepulchersTest {
             verifyNoInteractions(movements);
         }
 
+        /** All four go in: who stands too far away for that is none of them. */
+        @Test
+        void party_shouldHaveFourMembersNearTheStatue() {
+            waitForMinute(55);
+            final List<Player> members = party();
+            when(members.getLast().getX()).thenReturn(701);
+
+            ask(tomb, members.getFirst());
+
+            assertThat(play.pagesOf(members.getFirst())).containsExactly("31921-SP.html");
+            members.forEach(member -> assertThat(pockets.of(member)).containsExactly(Map.entry(ENTRANCE_PASS, 2L)));
+            verifyNoInteractions(movements);
+        }
+
         @ParameterizedTest(name = "tomb {0}")
         @ValueSource(ints = {1, 2, 3, 4})
         void party_shouldPayAndGoToTheFirstHall(int number) {
             final Tomb tomb = Tomb.of(number);
             waitForMinute(55);
-            final List<Player> members = party();
+            final List<Player> members = party(5);
             pockets.give(members.get(0), CHAPEL_KEY, 5);
             pockets.give(members.get(1), ANTIQUE_BROOCH, 1);
             when(members.get(2).getX()).thenReturn(700);
-            when(members.get(3).getX()).thenReturn(701);
+            when(members.get(4).getX()).thenReturn(701);
             doAnswer(_ -> when(members.getFirst().getX()).thenReturn(181_632))
                     .when(movements)
                     .teleportNear(eq(members.getFirst()), any(), anyInt());
 
             ask(tomb, members.getFirst());
 
-            for (Player member : members.subList(0, 3)) {
+            for (Player member : members.subList(0, 4)) {
                 verify(movements).teleportNear(member, tomb.hall(), 80);
             }
-            verify(movements, never()).teleportNear(eq(members.get(3)), any(), anyInt());
+            verify(movements, never()).teleportNear(eq(members.get(4)), any(), anyInt());
             assertThat(pockets.of(members.get(0))).isEqualTo(Map.of(ENTRANCE_PASS, 1L, USED_PASS, 1L));
             assertThat(pockets.of(members.get(1))).isEqualTo(Map.of(ENTRANCE_PASS, 1L, ANTIQUE_BROOCH, 1L));
-            assertThat(pockets.of(members.get(3))).isEqualTo(Map.of(ENTRANCE_PASS, 2L));
+            assertThat(pockets.of(members.get(4))).isEqualTo(Map.of(ENTRANCE_PASS, 2L));
             assertThat(play.pagesOf(members.getFirst())).containsExactly(tomb.statue() + "-OK.html");
             assertThat(gatesOpen)
                     .isEqualTo(Map.of(
@@ -543,6 +564,61 @@ class FourSepulchersTest {
             }
 
             assertThat(standing).containsOnlyKeys(gatekeeper, elsewhere);
+        }
+
+        /** Who still loads the hall stands in it already, and no zone knows them. */
+        @Test
+        void tomb_shouldBeFull_whileItsPartyArrives() {
+            waitForMinute(55);
+            final List<Player> first = party();
+            final Player last = first.getLast();
+            ask(tomb, first.getFirst());
+            load(last, true);
+            final List<Player> next = party();
+            final Player leader = next.getFirst();
+
+            ask(tomb, leader);
+            assertThat(play.pagesOf(leader)).containsExactly("31921-FULL.html");
+            next.forEach(member -> assertThat(pockets.of(member)).containsExactly(Map.entry(ENTRANCE_PASS, 2L)));
+            ask(Tomb.EMPERORS, leader);
+
+            assertThat(play.pagesOf(leader)).containsExactly("31921-FULL.html", "31922-OK.html");
+        }
+
+        @Test
+        void tomb_shouldBeFree_onceNobodyIsOnTheWayInAnyMore() {
+            waitForMinute(55);
+            final List<Player> first = party();
+            ask(tomb, first.getFirst());
+            // On the way to somewhere else.
+            load(first.get(0), false);
+            // Has left the game while loading.
+            load(first.get(1), true);
+            world.when(() -> World.getPlayer(first.get(1).getObjectId())).thenReturn(null);
+            final Player leader = party().getFirst();
+
+            ask(tomb, leader);
+
+            assertThat(play.pagesOf(leader)).containsExactly("31921-OK.html");
+        }
+
+        @Test
+        void tomb_shouldBeFree_inTheNextHour_thoughSomebodyStillLoads() {
+            waitForMinute(59);
+            final List<Player> first = party();
+            ask(tomb, first.getFirst());
+            load(first.getLast(), true);
+            waitForMinute(55);
+            final Player leader = party().getFirst();
+
+            ask(tomb, leader);
+
+            assertThat(play.pagesOf(leader)).containsExactly("31921-OK.html");
+        }
+
+        private void load(Player member, boolean theTomb) {
+            when(member.isTeleporting()).thenReturn(true);
+            when(zone(tomb.zone()).isInsideZone(member)).thenReturn(theTomb);
         }
 
         @ParameterizedTest(name = "minute {0}: {1} minutes")

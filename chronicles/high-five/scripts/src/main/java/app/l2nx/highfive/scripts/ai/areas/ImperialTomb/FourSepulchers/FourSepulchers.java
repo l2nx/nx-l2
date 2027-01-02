@@ -271,6 +271,11 @@ public final class FourSepulchers implements Script {
         /** Ends with the run. */
         private final TimerScope course;
 
+        /** Of the entry. */
+        private long hour;
+        /** The handles of those who were led in. */
+        private final List<Integer> party = new ArrayList<>();
+
         private int room = FIRST_ROOM;
         private final Set<Integer> usedGatekeepers = new HashSet<>();
         /** Those who have to fall before the way on opens. */
@@ -360,7 +365,7 @@ public final class FourSepulchers implements Script {
     }
 
     /** @return the end of the name of its page, {@code null} when the group may come */
-    private static String refusalOf(Player leader, Tomb tomb) {
+    private String refusalOf(Player leader, Tomb tomb) {
         final Party party = leader.getParty();
         if (party == null) {
             return "-SP.html";
@@ -368,13 +373,35 @@ public final class FourSepulchers implements Script {
         if (!party.isLeader(leader)) {
             return "-NL.html";
         }
-        if (zone(tomb.zone()).hasPlayersInside()) {
+        if (zone(tomb.zone()).hasPlayersInside() || isAwaitingItsParty(tomb)) {
             return "-FULL.html";
         }
-        if (party.getMemberCount() < MEMBERS_NEEDED) {
-            return "-SP.html";
+        if (minuteOfTheHour() < MINUTE_OF_THE_CALL) {
+            return "-NE.html";
         }
-        return minuteOfTheHour() < MINUTE_OF_THE_CALL ? "-NE.html" : null;
+        return thoseWhoGoWith(leader).size() < MEMBERS_NEEDED ? "-SP.html" : null;
+    }
+
+    /** In the hour of its entry: who still loads the first hall is in no zone yet. */
+    private boolean isAwaitingItsParty(Tomb tomb) {
+        final Run run = runOf(tomb);
+        return (run.hour == hour())
+                && run.party.stream()
+                        .map(World::getPlayer)
+                        .anyMatch(member -> (member != null)
+                                && member.isTeleporting()
+                                && zone(tomb.zone()).isInsideZone(member));
+    }
+
+    private List<Player> thoseWhoGoWith(Player leader) {
+        return parties.partyOf(leader).stream()
+                .filter(member -> LocationUtil.checkIfInRange(NEAR_THE_LEADER, leader, member, true))
+                .toList();
+    }
+
+    /** Counted from the epoch. */
+    private static long hour() {
+        return ClockBridge.wallMillis() / Duration.ofHours(1).toMillis();
     }
 
     private static int minuteOfTheHour() {
@@ -403,13 +430,14 @@ public final class FourSepulchers implements Script {
     private void begin(Tomb tomb, Player leader) {
         runOf(tomb).course.cancelAll();
         final Run run = new Run(timers.with(world));
+        run.hour = hour();
         runs.of(world).byTomb.put(tomb.number(), run);
         clear(tomb, run);
         // All of them before the first one goes: the leader is no measure afterwards.
-        parties.partyOf(leader).stream()
-                .filter(member -> LocationUtil.checkIfInRange(NEAR_THE_LEADER, leader, member, true))
-                .toList()
-                .forEach(member -> lead(member, tomb));
+        thoseWhoGoWith(leader).forEach(member -> {
+            run.party.add(member.getObjectId());
+            lead(member, tomb);
+        });
         run.course.after(Duration.ofMinutes(60 - minuteOfTheHour()), () -> bringTheBox(tomb, run));
         timers.with(world).after(A_RUN_LASTS, () -> zone(tomb.zone()).oustAllPlayers());
     }
