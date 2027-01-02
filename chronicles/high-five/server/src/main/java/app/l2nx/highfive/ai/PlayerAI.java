@@ -364,9 +364,13 @@ public class PlayerAI extends PlayableAI {
         }
 
         castBegun = true;
-        // Check if target has changed.
+        // Check if target has changed. A skill on oneself may ask whom the player has selected, as those of Santa's hat
+        // do.
         final WorldObject currentTarget = actor.getTarget();
-        if ((currentTarget != target) && (currentTarget != null) && (target != null)) {
+        if ((currentTarget != target)
+                && (currentTarget != null)
+                && (target != null)
+                && (skill.getTargetType() != TargetType.SELF)) {
             actor.setTarget(target);
             actor.doCast(skill);
             actor.setTarget(currentTarget);

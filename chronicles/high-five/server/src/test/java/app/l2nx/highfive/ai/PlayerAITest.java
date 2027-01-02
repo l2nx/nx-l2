@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -300,6 +301,22 @@ class PlayerAITest {
 
         WorldLoopExtension.runInPass(() -> ai.setIntentionCast(skill, player));
         verify(player, times(2)).doCast(skill);
+    }
+
+    /** Whom a skill on oneself asks for as the selected target is still selected when the cast begins. */
+    @Test
+    void thinkCast_shouldLeaveTheSelection_forASkillOnOneself() {
+        final Skill skill = mock(Skill.class);
+        when(skill.getTargetType()).thenReturn(TargetType.SELF);
+        when(player.asCreature()).thenReturn(player);
+        when(player.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+        when(player.isInsideRadius2D(any(ILocational.class), anyInt())).thenReturn(true);
+        when(player.getTarget()).thenReturn(mock(Creature.class));
+
+        WorldLoopExtension.runInPass(() -> ai.setIntentionCast(skill, player));
+
+        verify(player).doCast(skill);
+        verify(player, never()).setTarget(any());
     }
 
     /** On the way to the target the conditions may have changed; nobody would begin the cast a second time. */
