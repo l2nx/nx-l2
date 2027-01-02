@@ -583,17 +583,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * This function is called whenever an <b>exact instance</b> of a character who was previously registered for this event dies.<br>
-     * The registration for {@link #onDeath(Creature, Creature, QuestState)} events <b>is not</b> done via the quest itself, but it is instead handled by the QuestState of a particular player.
-     * @param killer this parameter contains a reference to the exact instance of the NPC that <b>killed</b> the character.
-     * @param victim this parameter contains a reference to the exact instance of the character that got killed.
-     * @param qs this parameter contains a reference to the QuestState of whomever was interested (waiting) for this kill.
-     */
-    public void onDeath(Creature killer, Creature victim, QuestState qs) {
-        onEvent("", (killer instanceof Npc) ? killer.asNpc() : null, qs.getPlayer());
-    }
-
-    /**
      * This function is called whenever a player clicks on a link in a quest dialog and whenever a timer fires.<br>
      * If the player has a quest state, use it as parameter in the next call, otherwise return null.
      * @param event this parameter contains a string identifier for the event.<br>

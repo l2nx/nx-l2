@@ -46,11 +46,9 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Kills;
-import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.siege.SiegeSides;
 
 /**
@@ -156,10 +154,6 @@ public abstract class Playable extends Creature {
         broadcastStatusUpdate();
 
         ZoneManager.getInstance().getRegion(this).onDeath(this);
-
-        for (QuestState asking : QuestLog.askingOfDeath(player)) {
-            asking.getQuest().onDeath(killer == null ? this : killer, this, asking);
-        }
 
         if (isPlayer() && isInInstance()) {
             final Instance instance = InstanceManager.getInstance().getInstance(getInstanceId());

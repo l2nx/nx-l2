@@ -309,22 +309,4 @@ class QuestLogTest {
             });
         }
     }
-
-    @Nested
-    class AskingOfDeath {
-        @Test
-        void askingOfDeath_shouldForgetAnExitedQuest_whileTheQuestsAreTold() {
-            WorldLoopExtension.runInPass(() -> {
-                load();
-                QuestLog.open(player);
-                new QuestState(tutorial, player, State.STARTED);
-                QuestLog.askOfDeath(player, TUTORIAL);
-
-                QuestLog.askingOfDeath(player).forEach(asking -> asking.exitQuest(true));
-
-                assertThat(QuestLog.askingOfDeath(player)).isEmpty();
-                assertThat(QuestLog.has(player, TUTORIAL)).isFalse();
-            });
-        }
-    }
 }

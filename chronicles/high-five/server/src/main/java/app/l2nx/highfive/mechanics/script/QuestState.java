@@ -571,8 +571,6 @@ public class QuestState {
      * @see #exitQuest(boolean repeatable, boolean playExitQuest)
      */
     public void exitQuest(boolean repeatable) {
-        QuestLog.forgetDeathOf(player, questName);
-
         if (!isStarted()) {
             return;
         }

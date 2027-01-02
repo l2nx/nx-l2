@@ -119,22 +119,6 @@ public class QuestLog implements PlayerLifecycle {
 
     public static void remove(Player player, String quest) {
         QuestStates.KEY.require(player).getByQuest().remove(quest);
-        forgetDeathOf(player, quest);
-    }
-
-    /** The quest learns when the character dies, until it is exited. */
-    public static void askOfDeath(Player player, String quest) {
-        QuestStates.KEY.require(player).getAskingOfDeath().add(quest);
-    }
-
-    public static void forgetDeathOf(Player player, String quest) {
-        QuestStates.KEY.require(player).getAskingOfDeath().remove(quest);
-    }
-
-    /** @return a copy: a quest that is told may be exited by that */
-    public static List<QuestState> askingOfDeath(Player player) {
-        final QuestStates states = QuestStates.KEY.require(player);
-        return states.getAskingOfDeath().stream().map(states.getByQuest()::get).toList();
     }
 
     /** By name. */
