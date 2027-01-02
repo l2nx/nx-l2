@@ -19,244 +19,233 @@
  */
 package app.l2nx.highfive.scripts.instances.SSQSanctumOfTheLordsOfDawn;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.Movie;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.EntryOutcome;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import lombok.Builder;
 
 /**
- * Sanctum of the Lords of Dawn instance zone.
+ * The Sanctum of the Lords of Dawn: in the shape of a guard one player sneaks past the real ones to the bookshelf with the contract. Who
+ * is noticed goes back to the last corner.
+ *
  * @author Adry_85
  */
-public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
-    // NPCs
-    private static final int GUARDS_OF_THE_DAWN = 18834;
-    private static final int GUARDS_OF_THE_DAWN_2 = 18835;
-    private static final int GUARDS_OF_THE_DAWN_3 = 27351;
+public final class SSQSanctumOfTheLordsOfDawn implements Script {
+    private static final int TEMPLATE_ID = 111;
     private static final int LIGHT_OF_DAWN = 32575;
     private static final int PASSWORD_ENTRY_DEVICE = 32577;
     private static final int IDENTITY_CONFIRM_DEVICE = 32578;
     private static final int DARKNESS_OF_DAWN = 32579;
-    private static final int SHELF = 32580;
+    private static final int BOOKSHELF = 32580;
+    private static final int GUARD = 18834;
+    private static final int GUARD_WHO_KNOWS_THE_SHAPE = 18835;
+    private static final int GUARD_WHO_KNOWS_ALL_FACES = 27351;
 
-    // Item
     private static final int IDENTITY_CARD = 13822;
+    private static final int SHAPE_OF_A_GUARD = 113;
+    /** Of the quest that leads here. */
+    private static final int STEAL_THE_CONTRACT = 3;
 
-    // Skill
-    private static final SkillHolder GUARD_SKILL = new SkillHolder(5978, 1);
+    private static final Location ENTRANCE = new Location(-76161, 213401, -7120);
+    private static final Location OUTSIDE = new Location(-12585, 122305, -2989);
+    private static final Location AWAY_FROM_THE_BOOKSHELF = new Location(-75925, 213399, -7128);
 
-    // Locations
-    private static final Location ENTER = new Location(-76161, 213401, -7120, 0, 0);
-    private static final Location EXIT = new Location(-12585, 122305, -2989, 0, 0);
+    private static final List<Corner> CORNERS = List.of(
+            new Corner("save_point1", new Location(-75775, 213415, -7120)),
+            new Corner("save_point2", new Location(-74959, 209240, -7472)),
+            new Corner("save_point3", new Location(-77699, 208905, -7640)),
+            new Corner("save_point4", new Location(-79939, 205857, -7888)));
 
-    // Misc
-    private static final int TEMPLATE_ID = 111;
-    private static int DOOR_ONE = 17240001;
-    private static int DOOR_TWO = 17240003;
-    private static int DOOR_THREE = 17240005;
-    private static final Location[] SAVE_POINT = {
-        new Location(-75775, 213415, -7120),
-        new Location(-74959, 209240, -7472),
-        new Location(-77699, 208905, -7640),
-        new Location(-79939, 205857, -7888),
-    };
+    private static final int DOOR_TO_THE_STORAGE = 17240001;
+    private static final int DOOR_TO_THE_RITUAL = 17240003;
+    private static final int DOOR_TO_THE_BOOKSHELF = 17240005;
 
-    private SSQSanctumOfTheLordsOfDawn() {
-        addStartNpc(LIGHT_OF_DAWN);
-        addTalkId(LIGHT_OF_DAWN, IDENTITY_CONFIRM_DEVICE, PASSWORD_ENTRY_DEVICE, DARKNESS_OF_DAWN, SHELF);
-        addAggroRangeEnterId(GUARDS_OF_THE_DAWN, GUARDS_OF_THE_DAWN_2, GUARDS_OF_THE_DAWN_3);
+    private static final int LOOK_OF_A_GUARD = 5978;
+    private static final Duration LENGTH_OF_THE_LOOK = Duration.ofSeconds(2);
+    private static final Duration UNTIL_THE_PRIESTS_COME = Duration.ofSeconds(35);
+    private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(5);
+
+    private final Quests quests;
+    private final Items items;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Speech speech;
+    private final Scenes scenes;
+    private final ReflectionScope<Run> sanctum;
+    private final ScriptState<Watch> watches = ScriptState.of(Watch.class, Watch::new);
+
+    /** @param guards the group of the template that sends whom it notices to this place */
+    @Builder(toBuilder = true)
+    private record Corner(String guards, Location place) {}
+
+    private static final class Run {
+        private boolean hasOpenedTheStorage;
+        /** By the handle of the guard, which stays when it comes back. */
+        private final Map<Integer, Location> corners = new HashMap<>();
+    }
+
+    private static final class Watch {
+        private TimerScope look;
+    }
+
+    SSQSanctumOfTheLordsOfDawn(
+            Reflections reflections,
+            Quests quests,
+            Items items,
+            Timers timers,
+            Spawns spawns,
+            Movements movements,
+            NpcAi ai,
+            Speech speech,
+            Scenes scenes) {
+        sanctum = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        this.quests = quests;
+        this.items = items;
+        this.timers = timers;
+        this.spawns = spawns;
+        this.movements = movements;
+        this.ai = ai;
+        this.speech = speech;
+        this.scenes = scenes;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "spawn": {
-                final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-                if (world != null) {
-                    world.spawnGroup("high_priest_of_dawn");
-                    player.tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
-                }
-                break;
-            }
-            case "teleportPlayer": {
-                switch (npc.getId()) {
-                    case GUARDS_OF_THE_DAWN: {
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.INTRUDER_PROTECT_THE_PRIESTS_OF_DAWN);
-                        break;
-                    }
-                    case GUARDS_OF_THE_DAWN_2: {
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.HOW_DARE_YOU_INTRUDE_WITH_THAT_TRANSFORMATION_GET_LOST);
-                        break;
-                    }
-                    case GUARDS_OF_THE_DAWN_3: {
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.WHO_ARE_YOU_A_NEW_FACE_LIKE_YOU_CAN_T_APPROACH_THIS_PLACE);
-                        break;
-                    }
-                }
+    public void register(ScriptRegistration on) {
+        on.npc(LIGHT_OF_DAWN).talk(this::enter);
+        sanctum.npc(on, GUARD, GUARD_WHO_KNOWS_THE_SHAPE, GUARD_WHO_KNOWS_ALL_FACES)
+                .aggroRange(approach -> notice(approach.npc(), approach.player()));
+        sanctum.npc(on, IDENTITY_CONFIRM_DEVICE).talk(this::putTheCardIn);
+        sanctum.npc(on, PASSWORD_ENTRY_DEVICE).talk(talk -> {
+            sanctum.openDoor(talk.npc(), DOOR_TO_THE_BOOKSHELF);
+            talk.open("32577-01.html");
+        });
+        sanctum.npc(on, DARKNESS_OF_DAWN).talk(talk -> {
+            sanctum.leave(talk.player(), OUTSIDE);
+            talk.open("32579-01.html");
+        });
+        sanctum.npc(on, BOOKSHELF).talk(talk -> {
+            sanctum.endIn(talk.npc(), TIME_TO_LEAVE);
+            movements.teleport(talk.player(), AWAY_FROM_THE_BOOKSHELF);
+            talk.open("32580-01.html");
+        });
+    }
 
-                final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-                // The intruder may have left the run since the guard noticed it.
-                if ((world != null) && (player.getInstanceId() == npc.getInstanceId())) {
-                    boolean teleported = false;
-                    for (Npc monster : world.getParameters().getList("save_point1", Npc.class)) {
-                        if ((monster != null) && (monster.getObjectId() == npc.getObjectId())) {
-                            teleported = true;
-                            player.teleToLocation(SAVE_POINT[0], player.getInstanceId(), 0);
-                            break;
-                        }
-                    }
-
-                    if (!teleported) {
-                        for (Npc monster : world.getParameters().getList("save_point2", Npc.class)) {
-                            if ((monster != null) && (monster.getObjectId() == npc.getObjectId())) {
-                                teleported = true;
-                                player.teleToLocation(SAVE_POINT[1], player.getInstanceId(), 0);
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!teleported) {
-                        for (Npc monster : world.getParameters().getList("save_point3", Npc.class)) {
-                            if ((monster != null) && (monster.getObjectId() == npc.getObjectId())) {
-                                teleported = true;
-                                player.teleToLocation(SAVE_POINT[2], player.getInstanceId(), 0);
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!teleported) {
-                        for (Npc monster : world.getParameters().getList("save_point4", Npc.class)) {
-                            if ((monster != null) && (monster.getObjectId() == npc.getObjectId())) {
-                                player.teleToLocation(SAVE_POINT[3], player.getInstanceId(), 0);
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                // It goes its rounds again, and not after the one it has sent away.
-                npc.asAttackable().stopHating(player);
-                npc.disableCoreAI(false);
-                break;
-            }
+    private void enter(Talk talk) {
+        final Player player = talk.player();
+        if (!quests.of(player, Q00195_SevenSignsSecretRitualOfThePriests.class).isAtStep(STEAL_THE_CONTRACT)
+                || !isDisguised(player)) {
+            talk.open("32575-02.html");
+            return;
         }
 
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        if (firstEntrance) {
-            world.addAllowed(player);
-            world.setParameter("save_point1", world.spawnGroup("save_point1"));
-            world.setParameter("save_point2", world.spawnGroup("save_point2"));
-            world.setParameter("save_point3", world.spawnGroup("save_point3"));
-            world.setParameter("save_point4", world.spawnGroup("save_point4"));
-        }
-
-        teleportPlayer(player, ENTER, world.getInstanceId());
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        switch (npc.getId()) {
-            case LIGHT_OF_DAWN: {
-                final QuestState qs =
-                        talker.getQuestState(Q00195_SevenSignsSecretRitualOfThePriests.class.getSimpleName());
-                if ((qs != null)
-                        && qs.isCond(3)
-                        && hasQuestItems(talker, IDENTITY_CARD)
-                        && (Shapes.idOf(talker) == 113)) {
-                    enterInstance(talker, TEMPLATE_ID);
-                    return "32575-01.html";
-                }
-
-                return "32575-02.html";
-            }
-            case IDENTITY_CONFIRM_DEVICE: {
-                final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-                if (world != null) {
-                    if (hasQuestItems(talker, IDENTITY_CARD) && (Shapes.idOf(talker) == 113)) {
-                        final int doorst = world.getParameters().getInt("doorst", 0);
-                        if (doorst == 0) {
-                            world.openDoor(DOOR_ONE);
-                            talker.tell(MessageKey.BY_USING_THE_INVISIBLE_SKILL_SNEAK_INTO_THE_DAWN_S_DOCUMENT_STORAGE);
-                            talker.tell(MessageKey.MALE_GUARDS_CAN_DETECT_THE_CONCEALMENT_BUT_THE_FEMALE_GUARDS_CANNOT);
-                            talker.tell(
-                                    MessageKey
-                                            .FEMALE_GUARDS_NOTICE_THE_DISGUISES_FROM_FAR_AWAY_BETTER_THAN_THE_MALE_GUARDS_DO_SO_BEWARE);
-                            world.setParameter("doorst", doorst + 1);
-                            npc.decayMe();
-                        } else if (doorst == 1) {
-                            world.openDoor(DOOR_TWO);
-                            world.setParameter("doorst", doorst + 1);
-                            npc.decayMe();
-                            for (Player plr : world.getAllowed()) {
-                                if (plr != null) {
-                                    playMovie(plr, Movie.SSQ_RITUAL_OF_PRIEST);
-                                    startQuestTimer("spawn", 35000, null, talker);
-                                }
-                            }
-                        }
-
-                        return "32578-01.html";
-                    }
-
-                    return "32578-02.html";
-                }
-                break;
-            }
-            case PASSWORD_ENTRY_DEVICE: {
-                final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-                if (world != null) {
-                    world.openDoor(DOOR_THREE);
-                    return "32577-01.html";
-                }
-                break;
-            }
-            case DARKNESS_OF_DAWN: {
-                final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(talker);
-                world.removeAllowed(talker);
-                talker.teleToLocation(EXIT, 0);
-                return "32579-01.html";
-            }
-            case SHELF: {
-                final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-                InstanceManager.getInstance().getInstance(world.getInstanceId()).setDuration(300000);
-                talker.teleToLocation(-75925, 213399, -7128);
-                return "32580-01.html";
+        if (sanctum.enterTogether(player, List.of(player), ENTRANCE, _ -> true) == EntryOutcome.NEW) {
+            final Run run = sanctum.of(player);
+            for (Corner corner : CORNERS) {
+                sanctum.spawnGroupInTurn(
+                        player.getInstanceId(),
+                        corner.guards(),
+                        guard -> run.corners.put(guard.getObjectId(), corner.place()));
             }
         }
-
-        return "";
+        talk.open("32575-01.html");
     }
 
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        npc.disableCoreAI(true); // disable core AI
-        Replication.emit(npc, SkillAnimationPlayed.of(npc, player, GUARD_SKILL.getSkillId(), 1, 2000));
-        startQuestTimer("teleportPlayer", 2000, npc, player);
+    private boolean isDisguised(Player player) {
+        return items.has(player, IDENTITY_CARD) && (Shapes.idOf(player) == SHAPE_OF_A_GUARD);
     }
 
-    public static void main(String[] args) {
-        new SSQSanctumOfTheLordsOfDawn();
+    private void notice(Npc guard, Player intruder) {
+        ai.pause(guard);
+        Replication.emit(guard, SkillAnimationPlayed.of(guard, intruder, LOOK_OF_A_GUARD, 1, (int)
+                LENGTH_OF_THE_LOOK.toMillis()));
+        final Watch watch = watches.of(guard);
+        if ((watch.look == null) || !watch.look.isRunning()) {
+            // Of the guard alone: it has to act again, whatever becomes of the intruder.
+            watch.look = timers.with(guard);
+            watch.look.after(LENGTH_OF_THE_LOOK, () -> sendBack(guard, intruder));
+        }
+    }
+
+    private void sendBack(Npc guard, Player intruder) {
+        speech.say(
+                guard,
+                switch (guard.getId()) {
+                    case GUARD_WHO_KNOWS_THE_SHAPE ->
+                        NpcStringId.HOW_DARE_YOU_INTRUDE_WITH_THAT_TRANSFORMATION_GET_LOST;
+                    case GUARD_WHO_KNOWS_ALL_FACES ->
+                        NpcStringId.WHO_ARE_YOU_A_NEW_FACE_LIKE_YOU_CAN_T_APPROACH_THIS_PLACE;
+                    default -> NpcStringId.INTRUDER_PROTECT_THE_PRIESTS_OF_DAWN;
+                });
+        // The intruder may have left the run or the game since the guard noticed them.
+        if (intruder.isOnline() && (intruder.getInstanceId() == guard.getInstanceId())) {
+            movements.teleport(intruder, sanctum.of(guard).corners.get(guard.getObjectId()));
+        }
+        ai.forgive(guard, intruder);
+        ai.resume(guard);
+    }
+
+    private void putTheCardIn(Talk talk) {
+        final Player player = talk.player();
+        if (!isDisguised(player)) {
+            talk.open("32578-02.html");
+            return;
+        }
+
+        final Npc device = talk.npc();
+        final Run run = sanctum.of(device);
+        if (run.hasOpenedTheStorage) {
+            sanctum.openDoor(device, DOOR_TO_THE_RITUAL);
+            scenes.forPlayers(sanctum.members(device)).movie(Movie.SSQ_RITUAL_OF_PRIEST);
+            timers.with(player).after(UNTIL_THE_PRIESTS_COME, () -> bringThePriests(device, player));
+        } else {
+            run.hasOpenedTheStorage = true;
+            sanctum.openDoor(device, DOOR_TO_THE_STORAGE);
+            player.tell(MessageKey.BY_USING_THE_INVISIBLE_SKILL_SNEAK_INTO_THE_DAWN_S_DOCUMENT_STORAGE);
+            player.tell(MessageKey.MALE_GUARDS_CAN_DETECT_THE_CONCEALMENT_BUT_THE_FEMALE_GUARDS_CANNOT);
+            player.tell(
+                    MessageKey
+                            .FEMALE_GUARDS_NOTICE_THE_DISGUISES_FROM_FAR_AWAY_BETTER_THAN_THE_MALE_GUARDS_DO_SO_BEWARE);
+        }
+        // Each device serves once; by its data it would come back.
+        spawns.neverBringBack(device);
+        spawns.despawn(device);
+        talk.open("32578-01.html");
+    }
+
+    /** Also for a player who stands outside by then. */
+    private void bringThePriests(Npc device, Player player) {
+        if (sanctum.isInside(device) && sanctum.members(device).contains(player)) {
+            sanctum.spawnGroup(device, "high_priest_of_dawn");
+            player.tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
+        }
     }
 }
