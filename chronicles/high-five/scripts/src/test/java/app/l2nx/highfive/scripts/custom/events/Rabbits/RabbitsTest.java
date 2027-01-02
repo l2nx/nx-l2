@@ -45,6 +45,8 @@ import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -96,6 +98,10 @@ class RabbitsTest {
 
     private final Map<Integer, WorldObject> world = new HashMap<>();
     private int roll;
+    private boolean least;
+    /** What is drawn before anything else. */
+    private final Deque<Integer> draws = new ArrayDeque<>();
+
     private FixedClockBinding clock;
     private MockedStatic<World> objects;
     private ScriptPlay play;
@@ -112,10 +118,13 @@ class RabbitsTest {
             return roll;
         }
 
-        /** The most of it. */
+        /** The most of it, unless the test asks for the least. */
         @Override
         public int nextInt(int origin, int bound) {
-            return bound - 1;
+            if (!draws.isEmpty()) {
+                return draws.poll();
+            }
+            return least ? origin : bound - 1;
         }
     }
 
@@ -217,6 +226,42 @@ class RabbitsTest {
                 .containsExactly(ServerLineShown.announcing(ScriptText.RABBITS_CHESTS)
                         .number(10)
                         .build());
+    }
+
+    @ParameterizedTest(name = "the least of each draw: {0}")
+    @CsvSource({"true, -60653, -58146", "false, -58772, -55830"})
+    void chests_shouldLieAnywhereInTheWholePlace(boolean leastOfEach, int x, int y) {
+        cancel();
+        come.clear();
+        least = leastOfEach;
+
+        start();
+
+        assertThat(chests())
+                .hasSize(76)
+                .allSatisfy(chest -> assertThat(come.get(chest)).isEqualTo(new Location(x, y, -2_030)));
+    }
+
+    /** Nobody gets into the house beside Snowden. */
+    @ParameterizedTest(name = "{0}, {1} is in the house: {2}")
+    @CsvSource({
+        "-59920, -57072, true",
+        "-59536, -56720, true",
+        "-59700, -56900, true",
+        "-59921, -56900, false",
+        "-59535, -56900, false",
+        "-59700, -57073, false",
+        "-59700, -56719, false"
+    })
+    void chest_shouldLieOutsideTheHouse(int x, int y, boolean inTheHouse) {
+        cancel();
+        come.clear();
+        draws.addAll(List.of(x, y));
+
+        start();
+
+        assertThat(come.get(chest()))
+                .isEqualTo(inTheHouse ? new Location(-58_772, -55_830, -2_030) : new Location(x, y, -2_030));
     }
 
     @Nested

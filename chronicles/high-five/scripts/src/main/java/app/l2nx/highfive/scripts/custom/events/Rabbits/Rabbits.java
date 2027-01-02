@@ -47,6 +47,7 @@ import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
+import java.awt.Rectangle;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -69,8 +70,11 @@ public final class Rabbits implements Script, StartableEvent {
     private static final Location PLACE_OF_SNOWDEN = new Location(-59227, -56939, -2039, 64106);
     private static final int WEST = -60653;
     private static final int EAST = -58772;
-    private static final int ROW_OF_CHESTS = -55830;
+    private static final int NORTH = -58146;
+    private static final int SOUTH = -55830;
     private static final int GROUND = -2030;
+    /** Beside Snowden, without a way in. */
+    private static final Rectangle HOUSE = new Rectangle(-59920, -57072, 384 + 1, 352 + 1);
 
     private static final int MAGIC_EYE = 629;
     private static final int TORNADO = 630;
@@ -149,8 +153,13 @@ public final class Rabbits implements Script, StartableEvent {
     }
 
     private Npc hideAChest() {
-        final int x = ClockBridge.random().nextInt(WEST, EAST + 1);
-        final Npc chest = spawns.spawn(CHEST, new Location(x, ROW_OF_CHESTS, GROUND));
+        int x;
+        int y;
+        do {
+            x = ClockBridge.random().nextInt(WEST, EAST + 1);
+            y = ClockBridge.random().nextInt(NORTH, SOUTH + 1);
+        } while (HOUSE.contains(x, y));
+        final Npc chest = spawns.spawn(CHEST, new Location(x, y, GROUND));
         movements.immobilize(chest);
         ai.pause(chest);
         scenes.hide(chest);
