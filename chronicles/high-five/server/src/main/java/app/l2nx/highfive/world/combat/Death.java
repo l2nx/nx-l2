@@ -13,14 +13,20 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Monsters;
+import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 @Component
 public class Death {
     /** @param killer {@code null} when nobody gets the credit */
-    public void kill(Npc npc, Creature killer) {
-        npc.doDie(killer);
+    public void kill(Creature creature, Creature killer) {
+        creature.doDie(killer);
+    }
+
+    /** The body of a dead NPC stays until the script takes it away. */
+    public void keepTheBody(Npc npc) {
+        DecayTaskManager.getInstance().cancel(npc);
     }
 
     /**

@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -21,11 +22,13 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -110,6 +113,28 @@ class DeathTest {
 
         verify(npc).doDie(player);
         assertThat(livedBefore[0]).isTrue();
+    }
+
+    @Test
+    void kill_shouldReachAPlayerToo_byTheirOwnHand() {
+        death.kill(player, player);
+
+        verify(player).doDie(player);
+    }
+
+    @Test
+    void keepTheBody_shouldStopTheDecay() {
+        final Attackable npc = npc();
+        final DecayTaskManager bodies = mock(DecayTaskManager.class);
+
+        WorldLoopExtension.runInPass(() -> {
+            try (MockedStatic<DecayTaskManager> manager = mockStatic(DecayTaskManager.class)) {
+                manager.when(DecayTaskManager::getInstance).thenReturn(bodies);
+                death.keepTheBody(npc);
+            }
+        });
+
+        verify(bodies).cancel(npc);
     }
 
     private static Attackable npc() {
