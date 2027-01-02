@@ -149,7 +149,10 @@ public final class TerritoryManagers implements Script {
         final int price = settings.badges().noblesse();
         final List<ItemHolder> cost = price == 0 ? List.of() : List.of(item(badgeOf(click), price));
         switch (items.exchange(player, cost, List.of(item(NOBLESSE_TIARA, 1)))) {
-            case DONE -> endTheWayOfANoble(player);
+            case DONE -> {
+                endTheWayOfANoble(player);
+                click.open("36490-07.html");
+            }
             case NOT_ENOUGH -> click.open(NOT_ENOUGH_BADGES);
             case REFUSED -> {
                 // The player has read why.

@@ -167,7 +167,7 @@ class TerritoryManagersTest {
             verify(quests, never())
                     .complete(player, seedsOfChaos ? Q00235_MimirsElixir.class : Q00236_SeedsOfChaos.class);
             verify(nobility).grant(player);
-            assertThat(play.pagesOf(player)).isEmpty();
+            assertThat(play.pagesOf(player)).containsExactly("36490-07.html");
         }
 
         @Test
