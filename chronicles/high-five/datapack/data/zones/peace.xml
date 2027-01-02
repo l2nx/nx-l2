@@ -653,7 +653,7 @@
 		<node X="73743" Y="143513" />
 		<node X="72243" Y="143514" />
 	</zone>
-	<zone name="colosseum_peace1" type="PeaceZone" shape="NPoly" minZ="-3468" maxZ="-3268"> <!-- [24_19] -->
+	<zone name="colosseum_peace1" id="200141" type="PeaceZone" shape="NPoly" minZ="-3468" maxZ="-3268"> <!-- [24_19] -->
 		<node X="147779" Y="46196" />
 		<node X="148045" Y="46481" />
 		<node X="148047" Y="46958" />
@@ -661,7 +661,7 @@
 		<node X="147078" Y="47258" />
 		<node X="147095" Y="46203" />
 	</zone>
-	<zone name="colosseum_peace2" type="PeaceZone" shape="NPoly" minZ="-3472" maxZ="-3272"> <!-- [24_19] -->
+	<zone name="colosseum_peace2" id="200142" type="PeaceZone" shape="NPoly" minZ="-3472" maxZ="-3272"> <!-- [24_19] -->
 		<node X="151221" Y="46184" />
 		<node X="151928" Y="46183" />
 		<node X="151925" Y="47248" />
