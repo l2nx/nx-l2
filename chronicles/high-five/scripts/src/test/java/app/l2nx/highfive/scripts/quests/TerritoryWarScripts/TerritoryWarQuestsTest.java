@@ -725,6 +725,29 @@ class TerritoryWarQuestsTest {
             assertThat(questsOf(player)).containsExactly(PROTECT_CATAPULT);
         }
 
+        /** What an NPC suffers is told a moment later. */
+        @Test
+        void blow_shouldCallNobody_whenItIsToldAfterTheEnd() {
+            fightersAre(player);
+            when(manager.isTWInProgress()).thenReturn(false);
+            play.happens(new TerritoryWarEnded());
+
+            play.attack(fighter(ENEMY), play.npc(36499), false);
+
+            assertThat(questsOf(player)).isEmpty();
+        }
+
+        @Test
+        void blow_shouldCallNobody_whenTheNpcIsGone() {
+            fightersAre(player);
+            final Attackable catapult = play.npc(36499);
+            when(catapult.isDecayed()).thenReturn(true);
+
+            play.attack(fighter(ENEMY), catapult, false);
+
+            assertThat(questsOf(player)).isEmpty();
+        }
+
         private static Stream<Arguments> catapults() {
             return Stream.of(
                     arguments(81, NpcStringId.THE_CATAPULT_OF_GLUDIO_HAS_BEEN_DESTROYED),
@@ -751,6 +774,16 @@ class TerritoryWarQuestsTest {
             order.verify(manager).announceToParticipants(line(text), 135_000, 13_500);
             order.verify(manager).countFallen(killer, territory);
             verify(manager, times(1)).givePoint(any(), any());
+        }
+
+        @Test
+        void kill_ofACatapult_shouldLeaveTheCastleShut_whenItIsToldAfterTheEnd() {
+            when(manager.isTWInProgress()).thenReturn(false);
+
+            play.kill(fighter(ENEMY), 36499);
+
+            verify(manager, never()).territoryCatapultDestroyed(anyInt());
+            verify(manager, never()).announceToParticipants(any(), anyInt(), anyInt());
         }
 
         private static Stream<Arguments> leadersAndSafes() {

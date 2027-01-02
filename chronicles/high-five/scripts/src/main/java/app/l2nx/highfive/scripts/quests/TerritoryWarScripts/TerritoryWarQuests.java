@@ -357,7 +357,12 @@ public final class TerritoryWarQuests implements Script {
                 .forEach(QuestProgress::finishQuietly);
     }
 
+    /** A blow is told a moment later: the war may be over by then, or the NPC gone, which remembers nothing any more. */
     private void callFighters(ScriptRegistration on, Npc npc, Territory territory, Protection protection) {
+        if (!wars.isOn() || npc.isDecayed()) {
+            return;
+        }
+
         final FirstBlow first = firstBlows.of(npc);
         if (first.struck) {
             return;
@@ -373,7 +378,12 @@ public final class TerritoryWarQuests implements Script {
                 player -> quests.byName(player, protection.quest()).startForNow());
     }
 
+    /** Its fall is told a moment later: the end of the war may have shut the gates by then. */
     private void breakCatapult(Kill kill, Territory territory) {
+        if (!wars.isOn()) {
+            return;
+        }
+
         wars.breakCatapult(territory.id());
         final List<Player> victors = wars.victors(kill.player(), territory.id());
         victors.forEach(victor -> wars.givePoint(victor, WarPoint.CATAPULT_KILL));
