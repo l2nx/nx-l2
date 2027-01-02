@@ -29,7 +29,6 @@ import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collection;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -40,30 +39,8 @@ public class EventDispatcher {
 
     protected EventDispatcher() {}
 
-    public boolean hasListener(EventType type) {
-        return Containers.Global().hasListener(type);
-    }
-
     public boolean hasListener(EventType type, ListenersContainer container) {
         return Containers.Global().hasListener(type) || ((container != null) && container.hasListener(type));
-    }
-
-    public boolean hasListener(EventType type, ListenersContainer... containers) {
-        boolean hasListeners = Containers.Global().hasListener(type);
-        if (!hasListeners) {
-            for (ListenersContainer container : containers) {
-                if (container.hasListener(type)) {
-                    hasListeners = true;
-                    break;
-                }
-            }
-        }
-
-        return hasListeners;
-    }
-
-    public <T extends AbstractEventReturn> T notifyEvent(IBaseEvent event) {
-        return notifyEvent(event, null, null);
     }
 
     public <T extends AbstractEventReturn> T notifyEvent(IBaseEvent event, ListenersContainer container) {
@@ -83,28 +60,12 @@ public class EventDispatcher {
         return null;
     }
 
-    public void notifyEventAsyncDelayed(IBaseEvent event, ListenersContainer container, long delay) {
-        if (event == null) {
-            throw new NullPointerException("Event cannot be null!");
-        }
-
-        WorldPartition.loop().schedule(() -> notifyEvent(event, container, null), delay, TimeUnit.MILLISECONDS);
-    }
-
     public void notifyEventAsync(IBaseEvent event, ListenersContainer container) {
         if (event == null) {
             throw new NullPointerException("Event cannot be null!");
         }
 
         WorldPartition.loop().execute(() -> notifyEventToSingleContainer(event, container, null));
-    }
-
-    public void notifyEventAsync(IBaseEvent event, ListenersContainer... containers) {
-        if (event == null) {
-            throw new NullPointerException("Event cannot be null!");
-        }
-
-        WorldPartition.loop().execute(() -> notifyEventToMultipleContainers(event, containers, null));
     }
 
     private <T extends AbstractEventReturn> T notifyEventToSingleContainer(
@@ -115,34 +76,6 @@ public class EventDispatcher {
 
         try {
             return notifyEventImpl(event, container, callbackClass);
-        } catch (Exception e) {
-            log.warn("Couldn't notify event {}", event.getClass().getSimpleName(), e);
-        }
-
-        return null;
-    }
-
-    private <T extends AbstractEventReturn> T notifyEventToMultipleContainers(
-            IBaseEvent event, ListenersContainer[] containers, Class<T> callbackClass) {
-        if (event == null) {
-            throw new NullPointerException("Event cannot be null!");
-        }
-
-        try {
-            T callback = null;
-            if (containers != null) {
-                for (ListenersContainer container : containers) {
-                    if ((callback == null) || !callback.abort()) {
-                        callback = notifyContainer(container, event, callbackClass, callback);
-                    }
-                }
-            }
-
-            if ((callback == null) || !callback.abort()) {
-                callback = notifyContainer(Containers.Global(), event, callbackClass, callback);
-            }
-
-            return callback;
         } catch (Exception e) {
             log.warn("Couldn't notify event {}", event.getClass().getSimpleName(), e);
         }

@@ -83,13 +83,10 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcCanBeSeen;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcEventReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcTeleport;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
@@ -97,7 +94,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.Seats;
@@ -182,8 +178,6 @@ public class Npc extends Creature {
     private int shotsMask = 0;
 
     private int killingBlowWeapon;
-
-    private int scriptValue = 0;
 
     private Creature summoner;
 
@@ -377,16 +371,6 @@ public class Npc extends Creature {
     public void setKillingBlowWeapon(int killingBlowWeapon) {
         WorldPartition.assertOwner();
         this.killingBlowWeapon = killingBlowWeapon;
-    }
-
-    public int getScriptValue() {
-        WorldPartition.assertOwner();
-        return scriptValue;
-    }
-
-    public void setScriptValue(int scriptValue) {
-        WorldPartition.assertOwner();
-        this.scriptValue = scriptValue;
     }
 
     public int getSoulShotChance() {
@@ -1164,8 +1148,6 @@ public class Npc extends Creature {
         WalkingManager.getInstance().onDeath(this);
 
         Lives.end(this);
-
-        scriptValue = 0;
     }
 
     /** An NPC awaiting respawn stays listed: the same object returns, and the end of the run has to stop its spawn. */
@@ -1420,11 +1402,6 @@ public class Npc extends Creature {
         }
     }
 
-    public boolean isScriptValue(int value) {
-        WorldPartition.assertOwner();
-        return scriptValue == value;
-    }
-
     public int getAIValue(String paramName) {
         WorldPartition.assertOwner();
         return hasAIValue(paramName)
@@ -1450,49 +1427,6 @@ public class Npc extends Creature {
     public boolean staysInSpawnLoc() {
         WorldPartition.assertOwner();
         return ((spawn != null) && (spawn.getX() == getX()) && (spawn.getY() == getY()));
-    }
-
-    public boolean hasVariables() {
-        WorldPartition.assertOwner();
-        return getScript(NpcVariables.class) != null;
-    }
-
-    public NpcVariables getVariables() {
-        WorldPartition.assertOwner();
-        final NpcVariables vars = getScript(NpcVariables.class);
-        return vars != null ? vars : addScript(new NpcVariables());
-    }
-
-    public void broadcastEvent(String eventName, int radius, WorldObject reference) {
-        WorldPartition.assertOwner();
-        World.forEachVisibleObjectInRange(this, Npc.class, radius, obj -> {
-            if (obj.hasListener(EventType.ON_NPC_EVENT_RECEIVED)) {
-                EventDispatcher.getInstance()
-                        .notifyEventAsync(
-                                OnNpcEventReceived.builder()
-                                        .eventName(eventName)
-                                        .sender(this)
-                                        .receiver(obj)
-                                        .reference(reference)
-                                        .build(),
-                                obj);
-            }
-        });
-    }
-
-    public void sendScriptEvent(String eventName, WorldObject receiver, WorldObject reference) {
-        WorldPartition.assertOwner();
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_NPC_EVENT_RECEIVED, receiver)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnNpcEventReceived.builder()
-                                    .eventName(eventName)
-                                    .sender(this)
-                                    .receiver(receiver.asNpc())
-                                    .reference(reference)
-                                    .build(),
-                            receiver);
-        }
     }
 
     public Location getPointInRange(int radiusMin, int radiusMax) {
@@ -1522,20 +1456,6 @@ public class Npc extends Creature {
     public String getName() {
         WorldPartition.assertOwner();
         return getTemplate().getName();
-    }
-
-    @Override
-    public boolean isVisibleFor(Player player) {
-        WorldPartition.assertOwner();
-        if (hasListener(EventType.ON_NPC_CAN_BE_SEEN)) {
-            final TerminateReturn term = EventDispatcher.getInstance()
-                    .notifyEvent(new OnNpcCanBeSeen(this, player), this, TerminateReturn.class);
-            if (term != null) {
-                return term.terminate();
-            }
-        }
-
-        return super.isVisibleFor(player);
     }
 
     public void say(ChatType type, String text) {

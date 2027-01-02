@@ -24,7 +24,6 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -36,7 +35,7 @@ import java.util.List;
  * @author xban1x
  */
 @SingleWriter
-public abstract class AbstractResidence extends ListenersContainer {
+public abstract class AbstractResidence {
     private final int residenceId;
 
     private String name;

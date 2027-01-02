@@ -56,9 +56,6 @@ import app.l2nx.highfive.managers.FortSiegeAggregate;
 import app.l2nx.highfive.managers.FortSiegeGuardManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -253,11 +250,6 @@ public class FortSiege implements Siegable {
         }
 
         log.info("Siege of {} fort finished.", fort.getName());
-
-        // Notify to scripts.
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_FORT_SIEGE_FINISH, getFort())) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnFortSiegeFinish(this), getFort());
-        }
     }
 
     /**

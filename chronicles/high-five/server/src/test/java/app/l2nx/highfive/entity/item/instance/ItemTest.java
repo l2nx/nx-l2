@@ -35,6 +35,9 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
+import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -674,6 +677,32 @@ class ItemTest {
                     WorldLoopExtension.callInPass(() -> new Item(registry.allocateTransient(), talisman).gives(skill));
 
             assertThat(actual).isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    class OnBypassFeedback {
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource({
+            "Script, 1",
+            "Script Q00464_Oath, 1",
+            "ScriptQ00464_Oath, 1",
+            "ScriptQ00464_Oath 1.htm, 0",
+            "Quest, 0"
+        })
+        void onBypassFeedback_shouldTellTheScriptOfTheItem_unlessTheLinkNamesAnEvent(String link, int expected) {
+            final Player player = mock(Player.class);
+            final Item item = item();
+            final List<OnItemTalk> heard = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> {
+                template.addListener(new ConsumerEventListener(
+                        template, EventType.ON_ITEM_TALK, (OnItemTalk talk) -> heard.add(talk), this));
+                item.onBypassFeedback(player, link);
+            });
+            WorldLoopExtension.runInPass(() -> {});
+
+            assertThat(heard).hasSize(expected).allMatch(new OnItemTalk(item, player)::equals);
         }
     }
 

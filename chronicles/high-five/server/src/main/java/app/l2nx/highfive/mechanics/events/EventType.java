@@ -26,135 +26,55 @@
  */
 package app.l2nx.highfive.mechanics.events;
 
-import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
-import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcCanBeSeen;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcEventReceived;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveNodeArrived;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcTeleport;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTutorialMark;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSkillLearn;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonSpawn;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
-import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
-import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
-import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwnerChange;
-import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
-import lombok.Getter;
-import org.apache.commons.lang3.ArrayUtils;
-
 /**
  * @author UnAfraid, Mobius
  */
 public enum EventType {
     // Attackable events
-    ON_ATTACKABLE_AGGRO_RANGE_ENTER(OnAttackableAggroRangeEnter.class, void.class),
-    ON_ATTACKABLE_ATTACK(OnAttackableAttack.class, void.class),
-    ON_ATTACKABLE_FACTION_CALL(OnAttackableFactionCall.class, void.class),
-    ON_ATTACKABLE_KILL(OnAttackableKill.class, void.class),
-
-    // Castle events
-    ON_CASTLE_SIEGE_OWNER_CHANGE(OnCastleSiegeOwnerChange.class, void.class),
+    ON_ATTACKABLE_AGGRO_RANGE_ENTER,
+    ON_ATTACKABLE_ATTACK,
+    ON_ATTACKABLE_FACTION_CALL,
+    ON_ATTACKABLE_KILL,
 
     // Creature events
-    ON_CREATURE_ATTACK_AVOID(OnCreatureAttackAvoid.class, void.class, void.class),
-    ON_CREATURE_ATTACKED(OnCreatureAttacked.class, void.class, TerminateReturn.class),
-    ON_CREATURE_DAMAGE_RECEIVED(OnCreatureDamageReceived.class, void.class),
-    ON_CREATURE_DAMAGE_DEALT(OnCreatureDamageDealt.class, void.class),
-    ON_CREATURE_DEATH(OnCreatureDeath.class, void.class),
-    ON_CREATURE_SEE(OnCreatureSee.class, void.class),
-    ON_CREATURE_SKILL_USE(OnCreatureSkillUse.class, void.class, TerminateReturn.class),
-    ON_CREATURE_ZONE_ENTER(OnCreatureZoneEnter.class, void.class),
-    ON_CREATURE_ZONE_EXIT(OnCreatureZoneExit.class, void.class),
-
-    // Fortress events
-    ON_FORT_SIEGE_FINISH(OnFortSiegeFinish.class, void.class),
+    ON_CREATURE_ATTACK_AVOID,
+    ON_CREATURE_ATTACKED,
+    ON_CREATURE_DAMAGE_RECEIVED,
+    ON_CREATURE_DAMAGE_DEALT,
+    ON_CREATURE_DEATH,
+    ON_CREATURE_SEE,
+    ON_CREATURE_SKILL_USE,
+    ON_CREATURE_ZONE_ENTER,
+    ON_CREATURE_ZONE_EXIT,
 
     // Item events
-    ON_ITEM_BYPASS_EVENT(OnItemBypassEvent.class, void.class),
-    ON_ITEM_TALK(OnItemTalk.class, void.class),
+    ON_ITEM_TALK,
 
     // NPC events
-    ON_NPC_CAN_BE_SEEN(OnNpcCanBeSeen.class, void.class, TerminateReturn.class),
-    ON_NPC_EVENT_RECEIVED(OnNpcEventReceived.class, void.class),
-    ON_NPC_FIRST_TALK(OnNpcFirstTalk.class, void.class),
-    ON_NPC_HATE(OnAttackableHate.class, void.class, TerminateReturn.class),
-    ON_NPC_MOVE_FINISHED(OnNpcMoveFinished.class, void.class),
-    ON_NPC_MOVE_NODE_ARRIVED(OnNpcMoveNodeArrived.class, void.class),
-    ON_NPC_MOVE_ROUTE_FINISHED(OnNpcMoveRouteFinished.class, void.class),
-    ON_NPC_SKILL_FINISHED(OnNpcSkillFinished.class, void.class),
-    ON_NPC_SKILL_SEE(OnNpcSkillSee.class, void.class),
-    ON_NPC_SPAWN(OnNpcSpawn.class, void.class),
-    ON_NPC_TELEPORT(OnNpcTeleport.class, void.class),
-    ON_NPC_MANOR_BYPASS(OnNpcManorBypass.class, void.class),
+    ON_NPC_FIRST_TALK,
+    ON_NPC_HATE,
+    ON_NPC_MOVE_FINISHED,
+    ON_NPC_MOVE_NODE_ARRIVED,
+    ON_NPC_MOVE_ROUTE_FINISHED,
+    ON_NPC_SKILL_FINISHED,
+    ON_NPC_SKILL_SEE,
+    ON_NPC_SPAWN,
+    ON_NPC_TELEPORT,
+    ON_NPC_MANOR_BYPASS,
 
     // Inventory events
-    ON_PLAYER_EXP_EARNED(OnPlayerExpEarned.class, void.class),
-    ON_PLAYER_ITEM_ADD(OnPlayerItemAdd.class, void.class),
+    ON_PLAYER_EXP_EARNED,
+    ON_PLAYER_ITEM_ADD,
 
     // Other player events
-    ON_PLAYER_LEVEL_CHANGED(OnPlayerLevelChanged.class, void.class),
-    ON_PLAYER_LOGIN(OnPlayerLogin.class, void.class),
-    ON_PLAYER_LOGOUT(OnPlayerLogout.class, void.class),
-    ON_PLAYER_PRESS_TUTORIAL_MARK(OnPlayerPressTutorialMark.class, void.class),
-    ON_PLAYER_PROFESSION_CHANGE(OnPlayerProfessionChange.class, void.class),
-    ON_PLAYER_PROFESSION_CANCEL(OnPlayerProfessionCancel.class, void.class),
-    ON_PLAYER_SKILL_LEARN(OnPlayerSkillLearn.class, void.class),
-    ON_PLAYER_SUMMON_SPAWN(OnPlayerSummonSpawn.class, void.class),
-    ON_PLAYER_SUMMON_TALK(OnPlayerSummonTalk.class, void.class),
+    ON_PLAYER_LEVEL_CHANGED,
+    ON_PLAYER_LOGIN,
+    ON_PLAYER_LOGOUT,
+    ON_PLAYER_PRESS_TUTORIAL_MARK,
+    ON_PLAYER_PROFESSION_CHANGE,
+    ON_PLAYER_SUMMON_SPAWN,
+    ON_PLAYER_SUMMON_TALK,
 
     // Trap events
-    ON_TRAP_ACTION(OnTrapAction.class, void.class),
-
-    // Server events
-    ON_DAILY_RESET(OnDailyReset.class, void.class);
-
-    @Getter
-    private final Class<? extends IBaseEvent> eventClass;
-
-    @Getter
-    private final Class<?>[] returnClasses;
-
-    EventType(Class<? extends IBaseEvent> eventClass, Class<?>... returnClasss) {
-        this.eventClass = eventClass;
-        returnClasses = returnClasss;
-    }
-
-    public boolean isEventClass(Class<?> clazz) {
-        return eventClass == clazz;
-    }
-
-    public boolean isReturnClass(Class<?> clazz) {
-        return ArrayUtils.contains(returnClasses, clazz);
-    }
+    ON_TRAP_ACTION,
 }

@@ -56,22 +56,6 @@ class NpcTest {
     }
 
     @Nested
-    class ScriptValue {
-        @Test
-        void setScriptValue_shouldBeReadBack() {
-            final int expected = 7;
-
-            final int actual = WorldLoopExtension.callInPass(() -> {
-                final Npc npc = new Npc(TestAttackable.template());
-                npc.setScriptValue(expected);
-                return npc.getScriptValue();
-            });
-
-            assertThat(actual).isEqualTo(expected);
-        }
-    }
-
-    @Nested
     class ScheduleDespawn {
         private final List<Npc> deleted = new ArrayList<>();
         private Npc npc;

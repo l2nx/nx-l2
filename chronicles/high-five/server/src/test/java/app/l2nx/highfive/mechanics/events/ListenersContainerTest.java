@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
-import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
@@ -33,6 +33,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ListenersContainerTest {
+    private static final IBaseEvent SOMETHING = new OnNpcSpawn(null);
 
     @Nested
     class Dispatch {
@@ -45,7 +46,7 @@ class ListenersContainerTest {
                 container.addListener(listener(container, 0, () -> actual.add("low-first")));
                 container.addListener(listener(container, 5, () -> actual.add("high")));
                 container.addListener(listener(container, 0, () -> actual.add("low-second")));
-                EventDispatcher.getInstance().notifyEvent(new OnDailyReset(), container);
+                EventDispatcher.getInstance().notifyEvent(SOMETHING, container);
             });
 
             assertThat(actual).containsExactly("high", "low-first", "low-second");
@@ -63,8 +64,8 @@ class ListenersContainerTest {
                     once.get().unregisterMe();
                 })));
                 container.addListener(listener(container, 0, () -> actual.add("always")));
-                EventDispatcher.getInstance().notifyEvent(new OnDailyReset(), container);
-                EventDispatcher.getInstance().notifyEvent(new OnDailyReset(), container);
+                EventDispatcher.getInstance().notifyEvent(SOMETHING, container);
+                EventDispatcher.getInstance().notifyEvent(SOMETHING, container);
             });
 
             assertThat(actual).containsExactly("once", "always", "always");
@@ -93,7 +94,7 @@ class ListenersContainerTest {
                     actual.add("third");
                     return null;
                 }));
-                EventDispatcher.getInstance().notifyEvent(new OnDailyReset(), container, TerminateReturn.class);
+                EventDispatcher.getInstance().notifyEvent(SOMETHING, container, TerminateReturn.class);
             });
 
             assertThat(String.join(" ", actual)).isEqualTo(asked);
@@ -101,7 +102,7 @@ class ListenersContainerTest {
 
         private static AbstractEventListener answering(ListenersContainer container, Supplier<TerminateReturn> answer) {
             return new FunctionEventListener(
-                    container, EventType.ON_DAILY_RESET, (OnDailyReset _) -> answer.get(), container);
+                    container, EventType.ON_NPC_SPAWN, (OnNpcSpawn _) -> answer.get(), container);
         }
     }
 
@@ -113,7 +114,7 @@ class ListenersContainerTest {
             final List<AbstractEventListener> actual = WorldLoopExtension.callInPass(() -> {
                 final ListenersContainer container = new ListenersContainer();
                 container.addListener(listener(container, 0, null));
-                final List<AbstractEventListener> listeners = container.getListeners(EventType.ON_DAILY_RESET);
+                final List<AbstractEventListener> listeners = container.getListeners(EventType.ON_NPC_SPAWN);
                 container.addListener(listener(container, 0, null));
                 return listeners;
             });
@@ -134,7 +135,7 @@ class ListenersContainerTest {
                 removed.unregisterMe();
                 container.addListener(listener(container, 0, null));
                 removed.unregisterMe();
-                return container.getListeners(EventType.ON_DAILY_RESET);
+                return container.getListeners(EventType.ON_NPC_SPAWN);
             });
 
             assertThat(actual).hasSize(1);
@@ -142,7 +143,7 @@ class ListenersContainerTest {
     }
 
     private static AbstractEventListener listener(ListenersContainer container, int priority, Runnable onEvent) {
-        return new AbstractEventListener(container, EventType.ON_DAILY_RESET, null, priority) {
+        return new AbstractEventListener(container, EventType.ON_NPC_SPAWN, null, priority) {
             @Override
             public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
                 if (onEvent != null) {

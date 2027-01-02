@@ -24,8 +24,6 @@ package app.l2nx.highfive.mechanics.events;
  */
 public class Containers {
     private static final ListenersContainer globalContainer = new ListenersContainer();
-    private static final ListenersContainer globalNpcsContainer = new ListenersContainer();
-    private static final ListenersContainer globalMonstersContainer = new ListenersContainer();
     private static final ListenersContainer globalPlayersContainer = new ListenersContainer();
 
     protected Containers() {}
@@ -35,20 +33,6 @@ public class Containers {
      */
     public static ListenersContainer Global() {
         return globalContainer;
-    }
-
-    /**
-     * @return global npc listeners container
-     */
-    public static ListenersContainer Npcs() {
-        return globalNpcsContainer;
-    }
-
-    /**
-     * @return global monster listeners container
-     */
-    public static ListenersContainer Monsters() {
-        return globalMonstersContainer;
     }
 
     /**

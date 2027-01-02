@@ -59,7 +59,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
@@ -1234,25 +1233,9 @@ public class Item {
             return;
         }
 
-        final String questName = command.substring(6);
-        String event = null;
-        final int idx = questName.indexOf(' ');
-        if (idx > 0) {
-            event = questName.substring(idx).trim();
-        }
-
-        if (event != null) {
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_ITEM_BYPASS_EVENT, getTemplate())) {
-                EventDispatcher.getInstance()
-                        .notifyEventAsync(
-                                OnItemBypassEvent.builder()
-                                        .item(this)
-                                        .player(player)
-                                        .event(event)
-                                        .build(),
-                                getTemplate());
-            }
-        } else if (EventDispatcher.getInstance().hasListener(EventType.ON_ITEM_TALK, getTemplate())) {
+        // A link that names an event besides its script opens nothing.
+        final boolean namesAnEvent = command.substring(6).indexOf(' ') > 0;
+        if (!namesAnEvent && EventDispatcher.getInstance().hasListener(EventType.ON_ITEM_TALK, getTemplate())) {
             EventDispatcher.getInstance().notifyEventAsync(new OnItemTalk(this, player), getTemplate());
         }
     }

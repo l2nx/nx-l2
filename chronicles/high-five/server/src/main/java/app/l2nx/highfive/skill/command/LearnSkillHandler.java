@@ -31,9 +31,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSkillLearn;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -120,7 +117,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
             case SUBCLASS -> teachByCertificate(player, trainer, learn, skill, price);
             case CLASS, FISHING, COLLECT, TRANSFORM, TRANSFER -> {
                 if (pay(player, trainer, kind, learn, price)) {
-                    teach(player, trainer, kind, skill);
+                    teach(player, kind, skill);
                 }
             }
         }
@@ -176,7 +173,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
             refuse(player, MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
         } else if (pay(player, trainer, SkillTreeKind.SUBCLASS, learn, price)) {
             Certificates.giveFor(player, certificate, skill.getId());
-            teach(player, trainer, SkillTreeKind.SUBCLASS, skill);
+            teach(player, SkillTreeKind.SUBCLASS, skill);
         }
     }
 
@@ -234,7 +231,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
         return true;
     }
 
-    private void teach(Player player, Npc trainer, SkillTreeKind kind, Skill skill) {
+    private void teach(Player player, SkillTreeKind kind, Skill skill) {
         // First of all: nothing told here may cost the player what is paid.
         LearnedSkills.learn(player, skill);
         player.tell(MessageShown.builder(MessageKey.YOU_HAVE_EARNED_S1_2)
@@ -246,18 +243,6 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
         learning.show(player, kind);
 
         DomainEvents.publish(new SkillTaught(player, skill));
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SKILL_LEARN, trainer)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnPlayerSkillLearn.builder()
-                                    .trainer(trainer)
-                                    .player(player)
-                                    .skill(skill)
-                                    .acquireType(kind)
-                                    .build(),
-                            trainer);
-        }
     }
 
     private void refuseAndShow(Player player, SkillTreeKind kind, MessageKey reason) {

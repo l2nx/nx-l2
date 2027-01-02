@@ -2790,28 +2790,16 @@ public abstract non-sealed class Creature extends Damageable {
             return true;
         }
 
-        if (isMonster()) {
-            return Containers.Monsters().hasListener(type);
-        } else if (isNpc()) {
-            return Containers.Npcs().hasListener(type);
-        } else if (isPlayer()) {
-            return Containers.Players().hasListener(type);
-        }
-
-        return false;
+        return isPlayer() && Containers.Players().hasListener(type);
     }
 
-    // The same sources and order as hasListener: own, template, then the global container of the kind.
+    // The same sources and order as hasListener: own, template, then those that hear of every player.
     @Override
     public void collectListeners(EventType type, List<? super AbstractEventListener> into) {
         WorldPartition.assertOwner();
         super.collectListeners(type, into);
         template.collectListeners(type, into);
-        if (isMonster()) {
-            Containers.Monsters().collectListeners(type, into);
-        } else if (isNpc()) {
-            Containers.Npcs().collectListeners(type, into);
-        } else if (isPlayer()) {
+        if (isPlayer()) {
             Containers.Players().collectListeners(type, into);
         }
     }

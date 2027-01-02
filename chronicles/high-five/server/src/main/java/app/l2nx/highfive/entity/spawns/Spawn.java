@@ -242,10 +242,6 @@ public class Spawn extends Location {
 
         Health.fillHpMp(npc);
 
-        if (npc.hasVariables()) {
-            npc.getVariables().clear();
-        }
-
         if (randomHeading) {
             npc.setHeading(ClockBridge.random().nextInt(61794));
         } else {

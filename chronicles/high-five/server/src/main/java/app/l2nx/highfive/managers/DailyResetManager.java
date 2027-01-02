@@ -37,9 +37,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.partition.MassWork;
@@ -200,9 +197,6 @@ public class DailyResetManager {
         });
 
         birthdays.sendGifts(ClockBridge.wallClock().instant());
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_DAILY_RESET)) {
-            EventDispatcher.getInstance().notifyEvent(new OnDailyReset());
-        }
 
         MassWork.run(MassWork.Kind.CROWD, () -> log.info("Daily tasks reset completed."));
     }

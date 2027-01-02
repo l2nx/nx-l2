@@ -54,9 +54,6 @@ import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleSiegeAggregate;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwnerChange;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -611,11 +608,6 @@ public class Siege implements Siegable {
         spawnFlameTower();
         rebuilding = false;
         tellMembers();
-
-        // Notify to scripts.
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_OWNER_CHANGE, castle)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeOwnerChange(this), castle);
-        }
     }
 
     /**
