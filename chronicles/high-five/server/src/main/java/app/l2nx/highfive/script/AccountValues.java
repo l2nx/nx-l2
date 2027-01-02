@@ -13,26 +13,16 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.LongConsumer;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /** What any character of an account has for a {@link CharacterValue}: for something an account gets once, whoever takes it. */
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class AccountValues {
-    // TODO: static bridge for the old scripts, which are no beans; delete with the last of them (#384).
-    private static AccountValues current;
-
     private final CharacterScriptValueRepository values;
     private final OwnerQueries queries;
-
-    AccountValues(CharacterScriptValueRepository values, OwnerQueries queries) {
-        this.values = values;
-        this.queries = queries;
-        current = this;
-    }
-
-    public static AccountValues current() {
-        return current;
-    }
 
     /**
      * Takes in the characters that are loaded now: one of them may save a later value after the read and be gone before the answer. Who asks

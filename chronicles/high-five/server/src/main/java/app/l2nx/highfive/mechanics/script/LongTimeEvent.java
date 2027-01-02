@@ -61,52 +61,47 @@ import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 /**
- * Parent class for long time events.<br>
- * Maintains config reading, spawn of NPCs, adding of event's drop.
+ * The configuration of an event, its NPCs and its drops; what its script does stands in the script itself.
  * @author GKR, Mobius
  */
 @Slf4j
-public class LongTimeEvent extends Script {
-    protected String eventName;
+public final class LongTimeEvent extends Script {
+    private String eventName;
 
     @Getter
-    protected Date startDate = null;
+    private Date startDate = null;
 
     @Getter
-    protected Date endDate = null;
+    private Date endDate = null;
 
-    protected Date dropStartDate = null;
-    protected Date dropEndDate = null;
+    private Date dropStartDate = null;
+    private Date dropEndDate = null;
 
     /** As it runs now; {@code null} outside of its period. */
     private Life eventPeriod;
 
-    protected String onEnterMsg = "";
-    protected String endMsg = "";
-    protected int enterAnnounceId = -1;
+    private String onEnterMsg = "";
+    private String endMsg = "";
+    private int enterAnnounceId = -1;
 
-    protected final List<NpcSpawn> spawnList = new ArrayList<>();
+    private final List<NpcSpawn> spawnList = new ArrayList<>();
 
-    protected final List<EventDropHolder> dropList = new ArrayList<>();
+    private final List<EventDropHolder> dropList = new ArrayList<>();
 
-    protected final List<Integer> destroyItemsOnEnd = new ArrayList<>();
+    private final List<Integer> destroyItemsOnEnd = new ArrayList<>();
 
     private final InTurns turns = new InTurns();
 
-    protected class NpcSpawn {
-        protected final int npcId;
-        protected final Location loc;
-        protected final int respawnTime;
+    private class NpcSpawn {
+        private final int npcId;
+        private final Location loc;
+        private final int respawnTime;
 
-        protected NpcSpawn(int spawnNpcId, Location spawnLoc, int spawnRespawnTime) {
+        private NpcSpawn(int spawnNpcId, Location spawnLoc, int spawnRespawnTime) {
             npcId = spawnNpcId;
             loc = spawnLoc;
             respawnTime = spawnRespawnTime;
         }
-    }
-
-    public LongTimeEvent() {
-        loadConfig();
     }
 
     /** The period, spawns and drops of an event whose script is of the new API. */
@@ -307,14 +302,14 @@ public class LongTimeEvent extends Script {
         }.load();
     }
 
-    protected class ScheduleStart implements Runnable {
+    private class ScheduleStart implements Runnable {
         @Override
         public void run() {
             startEvent();
         }
     }
 
-    protected void startEvent() {
+    private void startEvent() {
         eventPeriod = Lives.begin();
 
         if ((dropStartDate != null)
@@ -341,7 +336,7 @@ public class LongTimeEvent extends Script {
         DomainEvents.publish(new Begun(this));
     }
 
-    protected void spawnNpcs() {
+    private void spawnNpcs() {
         turns.bring(spawnList, this::spawn);
     }
 
@@ -365,14 +360,14 @@ public class LongTimeEvent extends Script {
         }
     }
 
-    protected class ScheduleEnd implements Runnable {
+    private class ScheduleEnd implements Runnable {
         @Override
         public void run() {
             stopEvent();
         }
     }
 
-    protected void stopEvent() {
+    private void stopEvent() {
         Lives.end(eventPeriod);
         eventPeriod = null;
 
@@ -389,7 +384,7 @@ public class LongTimeEvent extends Script {
         }
     }
 
-    protected void destroyItemsOnEnd() {
+    private void destroyItemsOnEnd() {
         if (!destroyItemsOnEnd.isEmpty()) {
             ItemManager.getInstance().destroyItemsOfTemplates(destroyItemsOnEnd);
         }

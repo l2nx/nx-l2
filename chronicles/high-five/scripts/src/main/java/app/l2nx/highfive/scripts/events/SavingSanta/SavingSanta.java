@@ -22,669 +22,298 @@
  */
 package app.l2nx.highfive.scripts.events.SavingSanta;
 
-import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.chat.ChatType;
+import static app.l2nx.highfive.item.Items.item;
+
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.event.EventRegistration;
+import app.l2nx.highfive.event.Events;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.script.AccountValues;
-import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Messages;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
-import java.util.HashMap;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Christmas Event: Saving Santa<br>
- * http://legacy.lineage2.com/archive/2008/12/saving_santa_ev.html<br>
- * TODO:<br>
- * 1) Heading for Santa's Helpers.<br>
- * 2) Unhardcode HTMLs.<br>
+ * Saving Santa: trees and hats at Santa's helpers, and Santa, whom Thomas D. Turkey has caught.<br>
+ * http://legacy.lineage2.com/archive/2008/12/saving_santa_ev.html
+ *
  * @author Zoey76, Mobius
  */
-public class SavingSanta extends LongTimeEvent {
-    private static final CharacterValue REWARDED_AT = CharacterValue.named("SavingSanta", "rewardedAt");
-    private static final CharacterValue BLESSED_AT = CharacterValue.named("SavingSanta", "blessedAt");
+@RequiredArgsConstructor
+public final class SavingSanta implements Script {
+    private static final int SANTAS_HELPER = 31863;
+    private static final int SPECIAL_CHRISTMAS_TREE = 13007;
+    private static final int THOMAS_D_TURKEY = 13183;
+    private static final int SANTA = 104;
+    private static final int SLED = 105;
 
-    private boolean santaFree = true;
-    private boolean jackPot = false;
-    private boolean waitingForPlayerSkill = false;
-    private static final List<Npc> santaHelpers = new ArrayList<>();
-    private static final List<Npc> specialTrees = new ArrayList<>();
-    private static final Map<String, Long> rewardedPlayers = new HashMap<>();
-    private static final Map<String, Long> blessedPlayers = new HashMap<>();
+    private static final int CHRISTMAS_TREE = 5560;
 
-    // Is Saving Santa event used?
-    private static boolean SAVING_SANTA = true;
+    private static final int WEAPON_TICKET = 20107;
+    private static final int BETTER_WEAPON_TICKET = 20108;
+    private static final int ENCHANT_OF_THE_BETTER = 10;
+    private static final int LEAST_ENCHANT = 4;
+    private static final int MOST_ENCHANT = 16;
 
-    // Use Santa's Helpers Auto Buff?
-    private static boolean SANTAS_HELPER_AUTOBUFF = false;
+    /** In the order of the numbers in the links. */
+    private static final List<Integer> WEAPONS =
+            List.of(14621, 14622, 14625, 14623, 14624, 14630, 14631, 14628, 14627, 14626, 14674, 14632, 14634, 14633);
 
-    private static final List<ItemHolder> TREE_REQUIRED_ITEMS = List.of(
-            new ItemHolder(5556, 4), new ItemHolder(5557, 4), new ItemHolder(5558, 10), new ItemHolder(5559, 1));
+    private static final int CHRISTMAS_FESTIVAL = 23017;
+    private static final int LOOK_MILLIS = 2000;
 
-    // @formatter:off
-    private static final int SANTA_TRAINEE_ID = 31863;
-    private static final int SPECIAL_CHRISTMAS_TREE_ID = 13007;
-    private static final int HOLIDAY_SANTA_ID = 104;
-    private static final int HOLIDAY_SLED_ID = 105;
-    private static final int THOMAS_D_TURKEY_ID = 13183;
-    private static final long MIN_TIME_BETWEEN_2_REWARDS = 43200000;
-    private static final long MIN_TIME_BETWEEN_2_BLESSINGS = 14400000;
-    private static final int BR_XMAS_PRESENT_NORMAL = 20101;
-    private static final int BR_XMAS_PRESENT_JACKPOT = 20102;
-    private static final int BR_XMAS_WPN_TICKET_NORMAL = 20107;
-    private static final int BR_XMAS_WPN_TICKET_JACKPOT = 20108;
-    private static final int BR_XMAS_REWARD_BUFF = 23017;
-    private static final int BR_XMAS_GAWIBAWIBO_CAP = 20100;
-    private static final int X_MAS_TREE1 = 5560;
-    private static final int X_MAS_TREE2 = 5561;
-    private static final int SANTAS_HAT_ID = 7836;
-    private static final int[] WEAPON_REWARDS = {
-        14621, 14622, 14625, 14623, 14624, 14630, 14631, 14628, 14627, 14626, 14674, 14632, 14634, 14633
-    };
-    private static final Location THOMAS_SPAWN = new Location(117935, -126003, -2585, 54625);
-    private static final int[] SANTA_MAGE_BUFFS = {7055, 7054, 7051};
-    private static final int[] SANTA_FIGHTER_BUFFS = {7043, 7057, 7051};
-    // @formatter:on
+    private static final SkillHolder OF_THE_TREE = new SkillHolder(2139, 1);
+    private static final Duration BETWEEN_BLESSINGS_OF_THE_TREE = Duration.ofSeconds(9);
+    /** Along both axes, at any height. */
+    private static final int FROM_THE_TREE = 60;
 
-    private static final NpcStringId[] NPC_STRINGS = {
-        NpcStringId.IT_S_HURTING_I_M_IN_PAIN_WHAT_CAN_I_DO_FOR_THE_PAIN,
-        NpcStringId.NO_WHEN_I_LOSE_THAT_ONE_I_LL_BE_IN_MORE_PAIN,
-        NpcStringId.HAHAHAH_I_CAPTURED_SANTA_CLAUS_THERE_WILL_BE_NO_GIFTS_THIS_YEAR,
-        NpcStringId.NOW_WHY_DON_T_YOU_TAKE_UP_THE_CHALLENGE,
-        NpcStringId.COME_ON_I_LL_TAKE_ALL_OF_YOU_ON,
-        NpcStringId.HOW_ABOUT_IT_I_THINK_I_WON,
-        NpcStringId.NOW_THOSE_OF_YOU_WHO_LOST_GO_AWAY,
-        NpcStringId.WHAT_A_BUNCH_OF_LOSERS,
-        NpcStringId.I_GUESS_YOU_CAME_TO_RESCUE_SANTA_BUT_YOU_PICKED_THE_WRONG_PERSON,
-        NpcStringId.AH_OKAY,
-        NpcStringId.AGH_I_WASN_T_GOING_TO_DO_THAT,
-        NpcStringId.YOU_RE_CURSED_OH_WHAT,
-        NpcStringId.STOP_IT_NO_MORE_I_DID_IT_BECAUSE_I_WAS_TOO_LONELY,
-        NpcStringId.I_HAVE_TO_RELEASE_SANTA_HOW_INFURIATING,
-        NpcStringId.I_HATE_HAPPY_MERRY_CHRISTMAS,
-        NpcStringId.OH_I_M_BORED,
-        NpcStringId.SHALL_I_GO_TO_TAKE_A_LOOK_IF_SANTA_IS_STILL_THERE_HEHE,
-        NpcStringId.OH_HO_HO_MERRY_CHRISTMAS,
-        NpcStringId.SANTA_COULD_GIVE_NICE_PRESENTS_ONLY_IF_HE_S_RELEASED_FROM_THE_TURKEY,
-        NpcStringId.OH_HO_HO_OH_HO_HO_THANK_YOU_LADIES_AND_GENTLEMEN_I_WILL_REPAY_YOU_FOR_SURE,
-        NpcStringId.MERRY_CHRISTMAS_YOU_RE_DOING_A_GOOD_JOB,
-        NpcStringId.MERRY_CHRISTMAS_THANK_YOU_FOR_RESCUING_ME_FROM_THAT_WRETCHED_TURKEY,
-        NpcStringId.S1_I_HAVE_PREPARED_A_GIFT_FOR_YOU,
-        NpcStringId.I_HAVE_A_GIFT_FOR_S1,
-        NpcStringId.TAKE_A_LOOK_AT_THE_INVENTORY_I_HOPE_YOU_LIKE_THE_GIFT_I_GAVE_YOU,
-        NpcStringId.TAKE_A_LOOK_AT_THE_INVENTORY_PERHAPS_THERE_MIGHT_BE_A_BIG_PRESENT,
-        NpcStringId.I_M_TIRED_OF_DEALING_WITH_YOU_I_M_LEAVING,
-        NpcStringId.WHEN_ARE_YOU_GOING_TO_STOP_I_SLOWLY_STARTED_TO_BE_TIRED_OF_IT,
-        NpcStringId.MESSAGE_FROM_SANTA_CLAUS_MANY_BLESSINGS_TO_S1_WHO_SAVED_ME
-    };
+    private static final int AROUND_THE_TREE = 1000;
 
-    public SavingSanta() {
-        addStartNpc(SANTA_TRAINEE_ID);
-        addFirstTalkId(SANTA_TRAINEE_ID);
-        addTalkId(SANTA_TRAINEE_ID);
-        addFirstTalkId(THOMAS_D_TURKEY_ID);
-        addFirstTalkId(HOLIDAY_SANTA_ID);
-        addFirstTalkId(HOLIDAY_SLED_ID);
-        addSkillSeeId(THOMAS_D_TURKEY_ID);
-        addSpellFinishedId(THOMAS_D_TURKEY_ID);
-        addSpawnId(SPECIAL_CHRISTMAS_TREE_ID);
+    private static final Location PLACE_OF_THOMAS = new Location(117935, -126003, -2585, 54625);
+    private static final Duration UNTIL_THOMAS_COMES = Duration.ofSeconds(1);
+    private static final Duration BETWEEN_VISITS_OF_THOMAS = Duration.ofHours(4);
+    private static final Duration A_VISIT_OF_THOMAS = Duration.ofMinutes(30);
+
+    private static final SkillHolder CALL = new SkillHolder(6116, 1);
+    /** Its level is scissors, rock or paper. */
+    private static final int CHOICE = 6100;
+
+    private static final int CHOICES = 3;
+    private static final Duration UNTIL_THE_FIRST_CALL = Duration.ofSeconds(15);
+    private static final Duration FROM_THE_CALL_TO_THE_CHOICE = Duration.ofSeconds(4);
+    private static final Duration FROM_THE_CHOICE_TO_THE_CALL = Duration.ofSeconds(13);
+
+    private static final List<NpcStringId> BOASTS = List.of(
+            NpcStringId.IT_S_HURTING_I_M_IN_PAIN_WHAT_CAN_I_DO_FOR_THE_PAIN,
+            NpcStringId.NO_WHEN_I_LOSE_THAT_ONE_I_LL_BE_IN_MORE_PAIN,
+            NpcStringId.HAHAHAH_I_CAPTURED_SANTA_CLAUS_THERE_WILL_BE_NO_GIFTS_THIS_YEAR,
+            NpcStringId.NOW_WHY_DON_T_YOU_TAKE_UP_THE_CHALLENGE,
+            NpcStringId.COME_ON_I_LL_TAKE_ALL_OF_YOU_ON,
+            NpcStringId.HOW_ABOUT_IT_I_THINK_I_WON);
+
+    private record Part(int itemId, String name, long count) {}
+
+    /**
+     * @param icon as the client names it
+     * @param button its words
+     * @param purchase the link of the button
+     * @param currency what is missing, in words
+     */
+    private record Offer(
+            String link,
+            String title,
+            String icon,
+            List<Part> cost,
+            int goods,
+            String button,
+            String purchase,
+            String currency,
+            MessageKey notEnough) {}
+
+    private static final String ICON_OF_A_HAT = "Icon.Accessory_santas_cap_i00";
+
+    private static final List<Offer> OFFERS = List.of(
+            new Offer(
+                    "Tree",
+                    "Christmas Tree",
+                    "Icon.etc_x_mas_tree_i00",
+                    List.of(
+                            new Part(5556, "Star Ornament", 4),
+                            new Part(5557, "Bead Ornament", 4),
+                            new Part(5558, "Fir Tree Branch", 10),
+                            new Part(5559, "Flower Pot", 1)),
+                    CHRISTMAS_TREE,
+                    "Get the tree",
+                    "buyTree",
+                    "items",
+                    MessageKey.INCORRECT_ITEM_COUNT),
+            new Offer(
+                    "SantaHat",
+                    "Santa's Hat",
+                    ICON_OF_A_HAT,
+                    List.of(new Part(CHRISTMAS_TREE, "Christmas Tree", 10)),
+                    7836,
+                    "Get the hat",
+                    "buyHat",
+                    "items",
+                    MessageKey.INCORRECT_ITEM_COUNT),
+            new Offer(
+                    "SavingSantaHat",
+                    "Saving Santa's Hat",
+                    ICON_OF_A_HAT,
+                    List.of(new Part(Inventory.ADENA_ID, "Adena", 50000)),
+                    20100,
+                    "Get the hat",
+                    "buySavingHat",
+                    "Adena",
+                    MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
+
+    private static final ScriptState<Captivity> SANTAS_CAPTIVITY = ScriptState.of(Captivity.class, Captivity::new);
+
+    private final Events events;
+    private final Items items;
+    private final Casting casting;
+    private final Messages messages;
+    private final Neighbours neighbours;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    /** On the life of the event. */
+    private static final class Captivity {
+        /** Until Thomas comes for the first time. */
+        private boolean santaIsFree = true;
     }
 
     @Override
-    protected void startEvent() {
-        super.startEvent();
-        startQuestTimer("SpecialTreeHeal", 5000, null, null);
-        if (SAVING_SANTA) {
-            startQuestTimer("ThomasQuest", 1000, null, null);
+    public void register(ScriptRegistration on) {
+        final EventRegistration event = events.define(on);
+        event.begun(() -> timers.with(event.life())
+                .every(UNTIL_THOMAS_COMES, BETWEEN_VISITS_OF_THOMAS, () -> bringThomas(event)));
+        event.npc(SPECIAL_CHRISTMAS_TREE).spawn(this::letItBless);
+        event.npc(THOMAS_D_TURKEY, SANTA, SLED).firstTalk(_ -> {});
+
+        final NpcHooks helper = event.npc(SANTAS_HELPER)
+                .firstTalk("savingsanta.htm")
+                .link("HolidayFestival", click -> blessWhileSantaIsFree(click, event))
+                .link("getWeapon", this::offerWeapons);
+        for (Offer offer : OFFERS) {
+            helper.link(offer.link(), click -> open(click, offer)).link(offer.purchase(), click -> sell(click, offer));
         }
-
-        if (SANTAS_HELPER_AUTOBUFF) {
-            startQuestTimer("SantaBlessings", 5000, null, null);
-        }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        specialTrees.add(npc);
-    }
-
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (waitingForPlayerSkill && (skill.getId() > 21013) && (skill.getId() < 21017)) {
-            Replication.emit(caster, SkillAnimationPlayed.of(caster, 23019, skill.getId() - 21013, 3000));
-            SkillData.getInstance().getSkill(23019, skill.getId() - 21013).applyEffects(caster, caster);
+        for (int i = 0; i < WEAPONS.size(); i++) {
+            final int weapon = WEAPONS.get(i);
+            helper.link("weapon_" + (i + 1), click -> exchangeTicket(click, weapon));
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        // Turkey's Choice
-        // Level 1: Scissors
-        // Level 2: Rock
-        // Level 3: Paper
-        if (skill.getId() == 6100) {
-            waitingForPlayerSkill = false;
-            for (Player pl : World.getVisibleObjectsInRange(npc, Player.class, 600)) {
-                // Level 1: Scissors
-                // Level 2: Rock
-                // Level 3: Paper
-                if (!pl.isAffectedBySkill(23019)) {
-                    continue;
-                }
+    private void open(Click click, Offer offer) {
+        final Player player = click.player();
+        final boolean enough =
+                offer.cost().stream().allMatch(part -> items.count(player, part.itemId()) >= part.count());
+        final String cost = offer.cost().stream()
+                .map(part -> rowOf(part, items.count(player, part.itemId())))
+                .collect(Collectors.joining());
+        click.open(
+                "savingsanta-offer.htm",
+                Map.of("title", offer.title(), "icon", offer.icon()),
+                Map.of(
+                        "cost",
+                        cost,
+                        "deal",
+                        enough ? buttonOf(offer) : "<br><br>You do not have enough " + offer.currency() + "."));
+    }
 
-                final int result = pl.getEffectList()
-                                .getBuffInfoBySkillId(23019)
-                                .getSkill()
-                                .getLevel()
-                        - skill.getLevel();
+    private static String rowOf(Part part, long held) {
+        final String mark = held < part.count() ? "<font color=8ae2ffb>NO</font>" : "<font color=0FF000>OK</font>";
+        return "<tr><td>" + part.name() + "</td><td width=40>" + held + "</td><td width=40>" + mark + "</td></tr>";
+    }
 
-                if (result == 0) {
-                    // Oh. I'm bored.
-                    npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[15]);
-                } else if ((result == -1) || (result == 2)) {
-                    // Now!! Those of you who lost, go away!
-                    // What a bunch of losers.
-                    npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[6 + getRandom(2)]);
-                    Replication.emit(pl, SkillAnimationPlayed.of(pl, 23023, 1, 3000));
-                    pl.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, 23022);
-                } else if ((result == 1) || (result == -2)) {
-                    final int level = (pl.isAffectedBySkill(23022)
-                            ? (pl.getEffectList()
-                                            .getBuffInfoBySkillId(23022)
-                                            .getSkill()
-                                            .getLevel()
-                                    + 1)
-                            : 1);
-                    Replication.emit(pl, SkillAnimationPlayed.of(pl, 23022, level, 3000));
-                    SkillData.getInstance().getSkill(23022, level).applyEffects(pl, pl);
+    private static String buttonOf(Offer offer) {
+        return "<br><table width=260><tr><td><center><button value=\"" + offer.button()
+                + "\" action=\"bypass -h Script SavingSanta " + offer.purchase()
+                + "\" width=110 height=20 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></td></tr></table>";
+    }
 
-                    if ((level == 1) || (level == 2)) {
-                        // Ah, okay...
-                        // Agh!! I wasn't going to do that!
-                        // You're cursed!! Oh.. What?
-                        // Have you done nothing but rock-paper-scissors??
-                        npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[10 + getRandom(4)]);
-                    } else if (level == 3) {
-                        SkillData.getInstance().getSkill(23018, 1).applyEffects(pl, pl);
-
-                        // Stop it, no more... I did it because I was too lonely...
-                        npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[13]);
-                    } else if (level == 4) {
-                        World.broadcastToAllOnlinePlayers(
-                                MessageShown.of(MessageKey.YOU_HAVE_DEFEATED_THOMAS_D_TURKEY_AND_RESCUED_SANTA));
-
-                        // I have to release Santa... How infuriating!!!
-                        // I hate happy Merry Christmas!!!
-                        npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[14 + getRandom(2)]);
-
-                        startQuestTimer("SantaSpawn", 120000, null, null);
-                        final Npc holidaySled = addSpawn(HOLIDAY_SLED_ID, 117935, -126003, -2585, 54625, false, 12000);
-
-                        // Message from Santa Claus: Many blessings to $s1, who saved me~
-                        holidaySled.say(ChatType.NPC_SHOUT, NPC_STRINGS[28], pl.getName());
-
-                        // Oh ho ho.... Merry Christmas!!
-                        holidaySled.say(ChatType.NPC_GENERAL, NPC_STRINGS[17]);
-
-                        if (getRandom(100) > 90) {
-                            jackPot = true;
-                            Items.grant(ItemProcessType.REWARD, pl, BR_XMAS_PRESENT_JACKPOT, 1, pl);
-                        } else {
-                            Items.grant(ItemProcessType.REWARD, pl, BR_XMAS_PRESENT_NORMAL, 1, pl);
-                        }
-
-                        WorldPartition.loop().schedule(new SledAnimation(holidaySled), 7000, TimeUnit.MILLISECONDS);
-                        npc.decayMe();
-                        santaFree = true;
-                        break;
-                    }
-                }
-            }
+    private void sell(Click click, Offer offer) {
+        final Player player = click.player();
+        player.tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
+        final List<ItemHolder> cost = offer.cost().stream()
+                .map(part -> item(part.itemId(), part.count()))
+                .toList();
+        if (items.exchange(player, cost, List.of(item(offer.goods(), 1))) == Items.Exchanged.NOT_ENOUGH) {
+            messages.show(player, offer.notEnough());
         }
     }
 
-    private static class SledAnimation implements Runnable {
-        private final Npc sled;
-
-        public SledAnimation(Npc sled) {
-            this.sled = sled;
-        }
-
-        @Override
-        public void run() {
-            try {
-                sled.getAI().setIntentionIdle();
-                Replication.emit(sled, GestureShown.of(sled, 1));
-            } catch (Exception e) {
-                // Ignore.
-            }
-        }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (!isEventPeriod()) {
-            return null;
-        }
-
-        String htmltext = null;
-        if (event.equalsIgnoreCase("ThomasQuest")) {
-            startQuestTimer("ThomasQuest", 14400000, null, null);
-            final Npc thomas = addSpawn(
-                    THOMAS_D_TURKEY_ID,
-                    THOMAS_SPAWN.getX(),
-                    THOMAS_SPAWN.getY(),
-                    THOMAS_SPAWN.getZ(),
-                    THOMAS_SPAWN.getHeading(),
-                    false,
-                    1800000);
-            World.broadcastToAllOnlinePlayers(
-                    MessageShown.of(MessageKey.THOMAS_D_TURKEY_HAS_APPEARED_PLEASE_SAVE_SANTA));
-            startQuestTimer("ThomasCast1", 15000, thomas, null);
-            santaFree = false;
-        } else if (event.equalsIgnoreCase("SantaSpawn")) {
-            if (santaFree) {
-                startQuestTimer("SantaSpawn", 120000, null, null);
-
-                // for (Player pl : L2World.getAllPlayers().values())
-                for (Player pl : World.getPlayers()) {
-                    if ((pl != null)
-                            && pl.isOnline()
-                            && (pl.getLevel() >= 20)
-                            && pl.isInCombat()
-                            && !pl.isInsideZone(ZoneId.PEACE)
-                            && !pl.isFlyingMounted()) {
-                        final Long rewardedAt = rewardedPlayers.get(pl.getAccountName());
-                        if (rewardedAt == null) {
-                            // Since the start of the server nobody of the account: it may have been before.
-                            AccountValues.current().findStored(pl, REWARDED_AT, stored -> {
-                                rewardedPlayers.putIfAbsent(pl.getAccountName(), stored);
-                                sendSantaTo(pl);
-                            });
-                        } else {
-                            sendSantaTo(pl);
-                        }
-                    }
-                }
-            }
-        } else if (event.equalsIgnoreCase("ThomasCast1")) {
-            if (!npc.isDecayed()) {
-                waitingForPlayerSkill = true;
-                startQuestTimer("ThomasCast2", 4000, npc, null);
-                npc.doCast(SkillData.getInstance().getSkill(6116, 1));
-
-                // It's hurting... I'm in pain... What can I do for the pain...
-                // No... When I lose that one... I'll be in more pain...
-                // Hahahah!!! I captured Santa Claus!! There will be no gifts this year!!!
-                // Now! Why don't you take up the challenge?
-                // Come on, I'll take all of you on!
-                // How about it? I think I won?
-                npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[getRandom(6)]);
-            } else {
-                if (!santaFree) {
-                    World.broadcastToAllOnlinePlayers(
-                            MessageShown.of(MessageKey.YOU_DID_NOT_RESCUE_SANTA_AND_THOMAS_D_TURKEY_HAS_DISAPPEARED));
-                    waitingForPlayerSkill = false;
-                }
-            }
-        } else if (event.equalsIgnoreCase("ThomasCast2")) {
-            if (!npc.isDecayed()) {
-                startQuestTimer("ThomasCast1", 13000, npc, null);
-                npc.doCast(SkillData.getInstance().getSkill(6100, getRandom(1, 3)));
-
-                // It's hurting... I'm in pain... What can I do for the pain...
-                // No... When I lose that one... I'll be in more pain...
-                // Hahahah!!! I captured Santa Claus!! There will be no gifts this year!!!
-                // Now! Why don't you take up the challenge?
-                // Come on, I'll take all of you on!
-                // How about it? I think I won?
-                npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[getRandom(6)]);
-            } else {
-                if (!santaFree) {
-                    World.broadcastToAllOnlinePlayers(
-                            MessageShown.of(MessageKey.YOU_DID_NOT_RESCUE_SANTA_AND_THOMAS_D_TURKEY_HAS_DISAPPEARED));
-                    waitingForPlayerSkill = false;
-                }
-            }
-        } else if (event.equalsIgnoreCase("SantaRewarding0")) {
-            startQuestTimer("SantaRewarding1", 9500, npc, player);
-            Replication.emit(npc, GestureShown.of(npc, 3));
-        } else if (event.equalsIgnoreCase("SantaRewarding1")) {
-            startQuestTimer("SantaRewarding2", 5000, npc, player);
-            Replication.emit(npc, GestureShown.of(npc, 1));
-
-            // Merry Christmas~ Thank you for rescuing me from that wretched Turkey.
-            npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[21]);
-        } else if (event.equalsIgnoreCase("SantaRewarding2")) {
-            startQuestTimer("SantaRewarding3", 5000, npc, player);
-
-            // I have a gift for $s1.
-            npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[23], player.getName());
-        } else if (event.equalsIgnoreCase("SantaRewarding3")) {
-            Replication.emit(npc, GestureShown.of(npc, 2));
-            if (jackPot) {
-                // Take a look at the inventory. Perhaps there might be a big present~
-                npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[25]);
-                Items.grant(ItemProcessType.REWARD, player, BR_XMAS_PRESENT_JACKPOT, 1, player);
-                jackPot = false;
-            } else {
-                // Take a look at the inventory. I hope you like the gift I gave you.
-                npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[24]);
-                Items.grant(ItemProcessType.REWARD, player, BR_XMAS_PRESENT_NORMAL, 1, player);
-            }
-        } else if (event.equalsIgnoreCase("SantaBlessings") && SANTAS_HELPER_AUTOBUFF) {
-            startQuestTimer("SantaBlessings", 15000, null, null);
-            final long currentTime = ClockBridge.wallMillis();
-            for (Npc santaHelper1 : santaHelpers) {
-                World.forEachVisibleObject(santaHelper1, Player.class, plb -> {
-                    if ((plb.getLevel() >= 20) && !plb.isFlyingMounted()) {
-                        if (blessedPlayers.containsKey(plb.getAccountName())) {
-                            final long elapsedTimeSinceLastBlessed =
-                                    currentTime - blessedPlayers.get(plb.getAccountName());
-                            if (elapsedTimeSinceLastBlessed < MIN_TIME_BETWEEN_2_BLESSINGS) {
-                                return;
-                            }
-                        } else {
-                            final long time = BLESSED_AT.of(plb);
-                            if ((currentTime - time) < MIN_TIME_BETWEEN_2_BLESSINGS) {
-                                blessedPlayers.put(plb.getAccountName(), time);
-                                return;
-                            }
-                        }
-
-                        for (Npc santaHelper : santaHelpers) {
-                            World.forEachVisibleObject(santaHelper, Player.class, playerx -> {
-                                if (playerx.getPlayerClass().isMage()) {
-                                    for (int buffId : SANTA_MAGE_BUFFS) {
-                                        if (!playerx.getEffectList().isAffectedBySkill(buffId)) {
-                                            Replication.emit(
-                                                    playerx,
-                                                    SkillAnimationPlayed.of(santaHelper, playerx, buffId, 1, 2000));
-                                            SkillData.getInstance()
-                                                    .getSkill(buffId, 1)
-                                                    .applyEffects(playerx, playerx);
-                                            blessedPlayers.put(playerx.getAccountName(), currentTime);
-                                            BLESSED_AT.set(playerx, currentTime);
-                                        }
-                                    }
-                                } else {
-                                    for (int buffId : SANTA_FIGHTER_BUFFS) {
-                                        if (!playerx.getEffectList().isAffectedBySkill(buffId)) {
-                                            Replication.emit(
-                                                    playerx,
-                                                    SkillAnimationPlayed.of(santaHelper, playerx, buffId, 1, 2000));
-                                            SkillData.getInstance()
-                                                    .getSkill(buffId, 1)
-                                                    .applyEffects(playerx, playerx);
-                                            blessedPlayers.put(playerx.getAccountName(), currentTime);
-                                            BLESSED_AT.set(playerx, currentTime);
-                                        }
-                                    }
-                                }
-                            });
-                        }
-                    }
-                });
-            }
-        } else if (event.equalsIgnoreCase("SpecialTreeHeal")) {
-            startQuestTimer("SpecialTreeHeal", 9000, null, null);
-            for (Npc tree : specialTrees) {
-                World.forEachVisibleObject(tree, Player.class, playerr -> {
-                    final int xxMin = tree.getX() - 60;
-                    final int yyMin = tree.getY() - 60;
-                    final int xxMax = tree.getX() + 60;
-                    final int yyMax = tree.getY() + 60;
-                    final int playerX = playerr.getX();
-                    final int playerY = playerr.getY();
-
-                    if ((playerX > xxMin) && (playerX < xxMax) && (playerY > yyMin) && (playerY < yyMax)) {
-                        SkillData.getInstance().getSkill(2139, 1).applyEffects(tree, playerr);
-                    }
-                });
-            }
-        } else if (player != null) {
-            // FIXME: Unhardcore html!
-            if (event.equalsIgnoreCase("Tree")) {
-                int itemsOk = 0;
-                htmltext =
-                        "<html><title>Christmas Event</title><body><br><br><table width=260><tr><td></td><td width=40></td><td width=40></td></tr><tr><td><font color=LEVEL>Christmas Tree</font></td><td width=40><img src=\"Icon.etc_x_mas_tree_i00\" width=32 height=32></td><td width=40></td></tr></table><br><br><table width=260>";
-
-                for (ItemHolder item : TREE_REQUIRED_ITEMS) {
-                    final long pieceCount = player.getInventory().getInventoryItemCount(item.getId(), -1);
-                    if (pieceCount >= item.getCount()) {
-                        itemsOk = itemsOk + 1;
-                        htmltext = htmltext + "<tr><td>"
-                                + ItemData.getInstance()
-                                        .getTemplate(item.getId())
-                                        .getName() + "</td><td width=40>" + pieceCount
-                                + "</td><td width=40><font color=0FF000>OK</font></td></tr>";
-                    } else {
-                        htmltext = htmltext + "<tr><td>"
-                                + ItemData.getInstance()
-                                        .getTemplate(item.getId())
-                                        .getName() + "</td><td width=40>" + pieceCount
-                                + "</td><td width=40><font color=8ae2ffb>NO</font></td></tr>";
-                    }
-                }
-
-                if (itemsOk == 4) {
-                    htmltext = htmltext
-                            + "<tr><td><br></td><td width=40></td><td width=40></td></tr></table><table width=260>";
-                    htmltext = htmltext
-                            + "<tr><td><center><button value=\"Get the tree\" action=\"bypass -h Script SavingSanta buyTree\" width=110 height=20 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></td></tr></table></body></html>";
-                } else if (itemsOk < 4) {
-                    htmltext = htmltext + "</table><br><br>You do not have enough items.</center></body></html>";
-                }
-
-                return htmltext;
-            } else if (event.equalsIgnoreCase("buyTree")) {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if (!Items.chargeAll(ItemProcessType.FEE, player, TREE_REQUIRED_ITEMS, player)) {
-                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
-                    return null;
-                }
-
-                Items.grant(ItemProcessType.BUY, player, X_MAS_TREE1, 1, player);
-            } else if (event.equalsIgnoreCase("SpecialTree")) {
-                htmltext =
-                        "<html><title>Christmas Event</title><body><br><br><table width=260><tr><td></td><td width=40></td><td width=40></td></tr><tr><td><font color=LEVEL>Special Christmas Tree</font></td><td width=40><img src=\"Icon.etc_x_mas_tree_i00\" width=32 height=32></td><td width=40></td></tr></table><br><br><table width=260>";
-                final long pieceCount = player.getInventory().getInventoryItemCount(X_MAS_TREE1, -1);
-                int itemsOk = 0;
-
-                if (pieceCount >= 10) {
-                    itemsOk = 1;
-                    htmltext = htmltext + "<tr><td>Christmas Tree</td><td width=40>" + pieceCount
-                            + "</td><td width=40><font color=0FF000>OK</font></td></tr>";
-                } else {
-                    htmltext = htmltext + "<tr><td>Christmas Tree</td><td width=40>" + pieceCount
-                            + "</td><td width=40><font color=8ae2ffb>NO</font></td></tr>";
-                }
-
-                if (itemsOk == 1) {
-                    htmltext = htmltext
-                            + "<tr><td><br></td><td width=40></td><td width=40></td></tr></table><table width=260>";
-                    htmltext = htmltext
-                            + "<tr><td><br></td><td width=40></td><td width=40></td></tr></table><table width=260>";
-                    htmltext = htmltext
-                            + "<tr><td><center><button value=\"Get the tree\" action=\"bypass -h Script SavingSanta buySpecialTree\" width=110 height=20 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></td></tr></table></body></html>";
-                } else if (itemsOk == 0) {
-                    htmltext = htmltext + "</table><br><br>You do not have enough items.</center></body></html>";
-                }
-
-                return htmltext;
-            } else if (event.equalsIgnoreCase("buySpecialTree")) {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if (!Items.charge(ItemProcessType.FEE, player, X_MAS_TREE1, 10, player)) {
-                    return null;
-                }
-
-                Items.grant(ItemProcessType.BUY, player, X_MAS_TREE2, 1, player);
-            } else if (event.equalsIgnoreCase("SantaHat")) {
-                htmltext =
-                        "<html><title>Christmas Event</title><body><br><br><table width=260><tr><td></td><td width=40></td><td width=40></td></tr><tr><td><font color=LEVEL>Santa's Hat</font></td><td width=40><img src=\"Icon.Accessory_santas_cap_i00\" width=32 height=32></td><td width=40></td></tr></table><br><br><table width=260>";
-                final long pieceCount = player.getInventory().getInventoryItemCount(X_MAS_TREE1, -1);
-                int itemsOk = 0;
-
-                if (pieceCount >= 10) {
-                    itemsOk = 1;
-                    htmltext = htmltext + "<tr><td>Christmas Tree</td><td width=40>" + pieceCount
-                            + "</td><td width=40><font color=0FF000>OK</font></td></tr>";
-                } else {
-                    htmltext = htmltext + "<tr><td>Christmas Tree</td><td width=40>" + pieceCount
-                            + "</td><td width=40><font color=8ae2ffb>NO</font></td></tr>";
-                }
-
-                if (itemsOk == 1) {
-                    htmltext = htmltext
-                            + "<tr><td><br></td><td width=40></td><td width=40></td></tr></table><table width=260>";
-                    htmltext = htmltext
-                            + "<tr><td><center><button value=\"Get the hat\" action=\"bypass -h Script SavingSanta buyHat\" width=110 height=20 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></td></tr></table></body></html>";
-                } else if (itemsOk == 0) {
-                    htmltext = htmltext + "</table><br><br>You do not have enough items.</center></body></html>";
-                }
-
-                return htmltext;
-            } else if (event.equalsIgnoreCase("buyHat")) {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if (!Items.charge(ItemProcessType.FEE, player, X_MAS_TREE1, 10, player)) {
-                    return null;
-                }
-
-                Items.grant(ItemProcessType.BUY, player, SANTAS_HAT_ID, 1, player);
-            } else if (event.equalsIgnoreCase("SavingSantaHat")) {
-                htmltext =
-                        "<html><title>Christmas Event</title><body><br><br><table width=260><tr><td></td><td width=40></td><td width=40></td></tr><tr><td><font color=LEVEL>Saving Santa's Hat</font></td><td width=40><img src=\"Icon.Accessory_santas_cap_i00\" width=32 height=32></td><td width=40></td></tr></table><br><br><table width=260>";
-                final long pieceCount = player.getInventory().getAdena();
-                int itemsOk = 0;
-
-                if (pieceCount >= 50000) {
-                    itemsOk = 1;
-                    htmltext = htmltext + "<tr><td>Adena</td><td width=40>" + pieceCount
-                            + "</td><td width=40><font color=0FF000>OK</font></td></tr>";
-                } else {
-                    htmltext = htmltext + "<tr><td>Adena</td><td width=40>" + pieceCount
-                            + "</td><td width=40><font color=8ae2ffb>NO</font></td></tr>";
-                }
-
-                if (itemsOk == 1) {
-                    htmltext = htmltext
-                            + "<tr><td><br></td><td width=40></td><td width=40></td></tr></table><table width=260>";
-                    htmltext = htmltext
-                            + "<tr><td><center><button value=\"Get the hat\" action=\"bypass -h Script SavingSanta buySavingHat\" width=110 height=20 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></td></tr></table></body></html>";
-                } else if (itemsOk == 0) {
-                    htmltext = htmltext + "</table><br><br>You do not have enough Adena.</center></body></html>";
-                }
-
-                return htmltext;
-            } else if (event.equalsIgnoreCase("buySavingHat")) {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 50000, player)) {
-                    return null;
-                }
-
-                Items.grant(ItemProcessType.BUY, player, BR_XMAS_GAWIBAWIBO_CAP, 1, player);
-            } else if (event.equalsIgnoreCase("HolidayFestival")) {
-                if (santaFree) {
-                    Replication.emit(npc, SkillAnimationPlayed.of(npc, player, BR_XMAS_REWARD_BUFF, 1, 2000));
-                    SkillData.getInstance().getSkill(BR_XMAS_REWARD_BUFF, 1).applyEffects(player, player);
-                } else {
-                    return "savingsanta-nobuff.htm";
-                }
-            } else if (event.equalsIgnoreCase("getWeapon")) {
-                if ((player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_NORMAL, -1) > 0)
-                        && (player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_JACKPOT, -1) > 0)) {
-                    return "savingsanta-noweapon.htm";
-                }
-
-                return "savingsanta-weapon.htm";
-            } else if (event.startsWith("weapon_")) {
-                final int itemId = Integer.parseInt(event.split("weapon_")[1]) - 1;
-                if (player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_JACKPOT, -1) > 0) {
-                    Items.charge(ItemProcessType.FEE, player, BR_XMAS_WPN_TICKET_JACKPOT, 1, player);
-                    Items.grant(ItemProcessType.REWARD, player, WEAPON_REWARDS[itemId], 1, player)
-                            .setEnchantLevel(10);
-                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
-                } else if ((player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_NORMAL, -1)
-                        > 0) /* || (player.getLevel() < 20) */) {
-                    Items.charge(ItemProcessType.FEE, player, BR_XMAS_WPN_TICKET_NORMAL, 1, player);
-                    Items.grant(ItemProcessType.REWARD, player, WEAPON_REWARDS[itemId], 1, player)
-                            .setEnchantLevel(getRandom(4, 16));
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /** Once in the time between two rewards for all characters of the account. */
-    void sendSantaTo(Player player) {
-        final long now = ClockBridge.wallMillis();
-        if ((now - rewardedPlayers.get(player.getAccountName())) < MIN_TIME_BETWEEN_2_REWARDS) {
+    private void blessWhileSantaIsFree(Click click, EventRegistration event) {
+        if (!SANTAS_CAPTIVITY.of(event.life()).santaIsFree) {
+            click.open("savingsanta-nobuff.htm");
             return;
         }
-
-        rewardedPlayers.put(player.getAccountName(), now);
-        REWARDED_AT.set(player, now);
-        final int locx = player.getX() + (getRandom(1, 2) == 1 ? -50 : 50);
-        final int locy = player.getY() + (getRandom(1, 2) == 1 ? -50 : 50);
-        final int heading = LocationUtil.calculateHeadingFrom(locx, locy, player.getX(), player.getY());
-        final Npc santa = addSpawn(HOLIDAY_SANTA_ID, locx, locy, player.getZ(), heading, false, 30000);
-        startQuestTimer("SantaRewarding0", 500, santa, player);
+        final Player player = click.player();
+        Replication.emit(click.npc(), SkillAnimationPlayed.of(click.npc(), player, CHRISTMAS_FESTIVAL, 1, LOOK_MILLIS));
+        casting.strike(player, player, new SkillHolder(CHRISTMAS_FESTIVAL, 1));
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        switch (npc.getId()) {
-            case THOMAS_D_TURKEY_ID:
-            case HOLIDAY_SANTA_ID:
-            case HOLIDAY_SLED_ID: {
-                player.tell(ActionCancelled.INSTANCE);
-                return null;
-            }
-            case SANTA_TRAINEE_ID: {
-                return SAVING_SANTA ? "savingsanta.htm" : "santa.htm";
-            }
-            default: {
-                return null;
-            }
+    private void offerWeapons(Click click) {
+        click.open(
+                items.hasAll(click.player(), WEAPON_TICKET, BETTER_WEAPON_TICKET)
+                        ? "savingsanta-noweapon.htm"
+                        : "savingsanta-weapon.htm");
+    }
+
+    private void exchangeTicket(Click click, int weapon) {
+        final Player player = click.player();
+        if (items.take(player, BETTER_WEAPON_TICKET, 1)) {
+            items.giveEnchanted(player, weapon, ENCHANT_OF_THE_BETTER);
+            messages.show(player, MessageKey.INCORRECT_ITEM_COUNT);
+        } else if (items.take(player, WEAPON_TICKET, 1)) {
+            items.giveEnchanted(player, weapon, ClockBridge.random().nextInt(LEAST_ENCHANT, MOST_ENCHANT + 1));
         }
     }
 
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        // FIXME: Increase Thomas D. Turkey aggro rage.
-        if (npc.getId() == THOMAS_D_TURKEY_ID) {
-            // I guess you came to rescue Santa. But you picked the wrong person.
-            npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[8]);
-        }
+    /** Whoever stands there, as long as it does. */
+    private void letItBless(Npc tree) {
+        timers.with(tree)
+                .every(
+                        BETWEEN_BLESSINGS_OF_THE_TREE,
+                        () -> neighbours.forEach(tree, AROUND_THE_TREE, Player.class, player -> {
+                            if ((Math.abs(player.getX() - tree.getX()) < FROM_THE_TREE)
+                                    && (Math.abs(player.getY() - tree.getY()) < FROM_THE_TREE)) {
+                                casting.strike(tree, player, OF_THE_TREE);
+                            }
+                        }));
     }
 
-    public static void main(String[] args) {
-        new SavingSanta();
+    private void bringThomas(EventRegistration event) {
+        SANTAS_CAPTIVITY.of(event.life()).santaIsFree = false;
+        final Npc thomas = spawns.spawn(THOMAS_D_TURKEY, PLACE_OF_THOMAS);
+        messages.showToEverybody(MessageKey.THOMAS_D_TURKEY_HAS_APPEARED_PLEASE_SAVE_SANTA);
+        // He goes at his time, also after the end of the event, but plays no more then.
+        timers.with(thomas).after(A_VISIT_OF_THOMAS, () -> spawns.despawn(thomas));
+        final TimerScope game = timers.with(event.life());
+        Lives.whenOver(thomas, game::cancelAll);
+        game.after(UNTIL_THE_FIRST_CALL, () -> callForPlayers(thomas, game));
+    }
+
+    private void callForPlayers(Npc thomas, TimerScope game) {
+        game.after(FROM_THE_CALL_TO_THE_CHOICE, () -> choose(thomas, game));
+        casting.cast(thomas, CALL);
+        boast(thomas);
+    }
+
+    private void choose(Npc thomas, TimerScope game) {
+        game.after(FROM_THE_CHOICE_TO_THE_CALL, () -> callForPlayers(thomas, game));
+        casting.cast(thomas, new SkillHolder(CHOICE, 1 + ClockBridge.random().nextInt(CHOICES)));
+        boast(thomas);
+    }
+
+    private void boast(Npc thomas) {
+        speech.say(thomas, BOASTS.get(ClockBridge.random().nextInt(BOASTS.size())));
     }
 }
