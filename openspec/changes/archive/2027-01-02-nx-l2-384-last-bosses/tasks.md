@@ -37,7 +37,7 @@ Every converted script: the outcomes are read from the old class before it is re
       `SINGLE_WRITER_TYPES` are set to the numbers found
 - [x] 5.4 The server starts with the two scripts, and Valakas is restored in each of his four statuses
 - [x] 5.5 `docs/runbooks/script-conversion.md`, the table "Old and new": the two methods of design §2; its rows that name `InstanceManager.getWorld`, `world.getStatus` or `enterInstance` stay only where an old script still has them
-- [ ] 5.6 The full check and the live run
+- [x] 5.6 The full check and the live run
 
 ## 6. Repairs
 

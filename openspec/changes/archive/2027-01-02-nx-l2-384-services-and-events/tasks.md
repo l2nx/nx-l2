@@ -50,4 +50,4 @@ turns red for that reason (design §13).
       `giveEnchanted`; in `PlayerWalkArchitectureTest` `SavingSanta` goes
 - [x] 6.5 The server starts with the converted scripts (`ScriptScenes` and the architecture tests of `boot:test`)
 - [x] 6.6 `docs/runbooks/script-conversion.md`, the table "Old and new": the new methods of design §2; `docs/public/en/feature-map/event.md` no longer says that the script of an event extends `LongTimeEvent`
-- [ ] 6.7 The full check and the live run
+- [x] 6.7 The full check and the live run
