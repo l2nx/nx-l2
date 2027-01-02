@@ -189,22 +189,22 @@ public final class Maguen implements Script {
     private void showTheFirst(Npc maguen, TimerScope steps) {
         movements.stay(maguen);
         show(maguen);
-        steps.after(wait(5000, 300), () -> showTheSecond(maguen, steps));
+        steps.after(drawnWait(5000, 300), () -> showTheSecond(maguen, steps));
     }
 
     private void showTheSecond(Npc maguen, TimerScope steps) {
         scenes.changeLook(maguen, SHOWS_NOTHING);
         show(maguen);
-        steps.after(wait(4600, 600), () -> showTheThird(maguen, steps));
+        steps.after(drawnWait(4600, 600), () -> showTheThird(maguen, steps));
     }
 
     private void showTheThird(Npc maguen, TimerScope steps) {
         scenes.changeLook(maguen, SHOWS_NOTHING);
         show(maguen);
-        steps.after(wait(4200, 900), () -> endTheShow(maguen));
+        steps.after(drawnWait(4200, 900), () -> endTheShow(maguen));
     }
 
-    private static Duration wait(int leastMillis, int moreMillis) {
+    private static Duration drawnWait(long leastMillis, int moreMillis) {
         return Duration.ofMillis(leastMillis + ClockBridge.random().nextInt(moreMillis));
     }
 

@@ -104,7 +104,7 @@ public final class PailakaDevilsLegacy implements Script {
     private static final Duration A_ROUND = Duration.ofSeconds(15);
 
     private static final int AROUND_A_KEG = 600;
-    private static final int LEAST_HARM_OF_A_KEG = 500;
+    private static final double LEAST_HARM_OF_A_KEG = 500;
     private static final int MORE_HARM_OF_A_KEG = 200;
     private static final Duration UNTIL_A_KEG_IS_GONE = Duration.ofSeconds(2);
     private static final Duration UNTIL_A_CHEST_IS_GONE = Duration.ofSeconds(3);
@@ -334,7 +334,7 @@ public final class PailakaDevilsLegacy implements Script {
                 chest,
                 blow.player(),
                 treasure.itemId(),
-                1 + ClockBridge.random().nextInt(treasure.most()));
+                1L + ClockBridge.random().nextInt(treasure.most()));
         timers.with(chest).after(UNTIL_A_CHEST_IS_GONE, () -> spawns.despawn(chest));
     }
 

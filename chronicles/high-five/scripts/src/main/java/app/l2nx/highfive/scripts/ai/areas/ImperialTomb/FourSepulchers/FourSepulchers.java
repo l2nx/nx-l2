@@ -438,7 +438,7 @@ public final class FourSepulchers implements Script {
             run.party.add(member.getObjectId());
             lead(member, tomb);
         });
-        run.course.after(Duration.ofMinutes(60 - minuteOfTheHour()), () -> bringTheBox(tomb, run));
+        run.course.after(Duration.ofMinutes(60L - minuteOfTheHour()), () -> bringTheBox(tomb, run));
         timers.with(world).after(A_RUN_LASTS, () -> zone(tomb.zone()).oustAllPlayers());
     }
 

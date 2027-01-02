@@ -173,7 +173,7 @@ public final class ChambersOfDelusion implements Script {
     private static final int LEAST_LEVEL = 80;
     private static final int NEAR_THE_LEADER = 1000;
 
-    private static final int LEAST_WAIT_SECONDS = 480;
+    private static final long LEAST_WAIT_SECONDS = 480;
     private static final int MORE_WAIT_SECONDS = 120;
     private static final Duration AFTER_A_SMALL_RAID = Duration.ofMinutes(1);
     private static final Duration FROM_THE_QUAKE_TO_THE_CHANGE = Duration.ofSeconds(5);
