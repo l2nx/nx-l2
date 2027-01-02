@@ -40,11 +40,9 @@ import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.entity.ClientView;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -492,31 +490,6 @@ class SelectCharacterHandlerTest {
             verify(loader, times(admitted ? 1 : 0)).load(eq(characterId), eq(client), any());
             verify(port, times(admitted ? 0 : 1)).emit(any(ViewEvent.class));
             verify(session, times(admitted ? 0 : 1)).release();
-        }
-
-        /** The limit is more than the other side has. */
-        @ParameterizedTest(name = "good: {0}, {1} good and {2} evil players: {3}")
-        @CsvSource({"true, 14, 10, true", "true, 15, 10, false", "false, 10, 14, true", "false, 10, 15, false"})
-        void handle_shouldKeepTheFactionsEven(boolean good, int goodPlayers, int evilPlayers, boolean admitted) {
-            when(summary.good()).thenReturn(good);
-            when(summary.evil()).thenReturn(!good);
-            FactionSystemConfig.FACTION_SYSTEM_ENABLED = true;
-            FactionSystemConfig.FACTION_BALANCE_ONLINE_PLAYERS = true;
-            FactionSystemConfig.FACTION_BALANCE_PLAYER_EXCEED_LIMIT = 5;
-            FactionSystemConfig.FACTION_GOOD_TEAM_NAME = "Good";
-            FactionSystemConfig.FACTION_EVIL_TEAM_NAME = "Evil";
-            try (MockedStatic<World> world = mockStatic(World.class)) {
-                world.when(World::getGoodPlayersCount).thenReturn(goodPlayers);
-                world.when(World::getEvilPlayersCount).thenReturn(evilPlayers);
-
-                select();
-            } finally {
-                FactionSystemConfig.FACTION_SYSTEM_ENABLED = false;
-                FactionSystemConfig.FACTION_BALANCE_ONLINE_PLAYERS = false;
-            }
-
-            verify(loader, times(admitted ? 1 : 0)).load(eq(characterId), eq(client), any());
-            verify(places, times(admitted ? 1 : 0)).tryAddClient(anyInt(), any(), anyInt());
         }
     }
 }

@@ -62,8 +62,6 @@ public record CharacterSummary(
         int x,
         int y,
         int z,
-        boolean good,
-        boolean evil,
         int vitalityPoints,
         int augmentationId,
         long deleteTimer,

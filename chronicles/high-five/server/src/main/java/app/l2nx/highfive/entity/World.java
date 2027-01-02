@@ -37,7 +37,6 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -48,7 +47,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.MassWork;
@@ -119,8 +117,6 @@ public class World {
 
     private static final Int2ObjectOpenHashMap<Player> allPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> loadingPlayers = new Int2ObjectOpenHashMap<>();
-    private static final Int2ObjectOpenHashMap<Player> allGoodPlayers = new Int2ObjectOpenHashMap<>();
-    private static final Int2ObjectOpenHashMap<Player> allEvilPlayers = new Int2ObjectOpenHashMap<>();
     // Presized for a million things on the ground plus NPCs and players: a resize in one pass would stop the world.
     private static final int EXPECTED_OBJECTS = 1_500_000;
     private static final Int2ObjectOpenHashMap<WorldObject> allObjects = new Int2ObjectOpenHashMap<>(EXPECTED_OBJECTS);
@@ -167,8 +163,6 @@ public class World {
                 Disconnection.of(existingPlayer).storeAndCloseWith(WorldLeft.INSTANCE);
                 Disconnection.of(newPlayer).storeAndCloseWith(WorldLeft.INSTANCE);
                 log.warn("Duplicate character!? Disconnected both characters ({})", newPlayer.getName());
-            } else if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
-                addFactionPlayerToWorld(newPlayer);
             }
         }
     }
@@ -190,14 +184,6 @@ public class World {
                 return;
             }
             allPlayers.remove(object.getObjectId());
-
-            if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
-                if (FactionSides.isGood(player)) {
-                    allGoodPlayers.remove(player.getObjectId());
-                } else if (FactionSides.isEvil(player)) {
-                    allEvilPlayers.remove(player.getObjectId());
-                }
-            }
         }
     }
 
@@ -259,26 +245,6 @@ public class World {
                 action.accept(other);
             }
         }
-    }
-
-    public static Collection<Player> getAllGoodPlayers() {
-        WorldPartition.checkOwner();
-        return snapshotOf(allGoodPlayers);
-    }
-
-    public static Collection<Player> getAllEvilPlayers() {
-        WorldPartition.checkOwner();
-        return snapshotOf(allEvilPlayers);
-    }
-
-    public static int getGoodPlayersCount() {
-        WorldPartition.checkOwner();
-        return allGoodPlayers.size();
-    }
-
-    public static int getEvilPlayersCount() {
-        WorldPartition.checkOwner();
-        return allEvilPlayers.size();
     }
 
     // One pass over the table into an exact-size array; List.copyOf goes through the iterator and copies twice.
@@ -403,15 +369,6 @@ public class World {
         }
         if (object instanceof Player player) {
             player.clientView().clear();
-        }
-    }
-
-    public static void addFactionPlayerToWorld(Player player) {
-        WorldPartition.checkOwner();
-        if (FactionSides.isGood(player)) {
-            allGoodPlayers.put(player.getObjectId(), player);
-        } else if (FactionSides.isEvil(player)) {
-            allEvilPlayers.put(player.getObjectId(), player);
         }
     }
 

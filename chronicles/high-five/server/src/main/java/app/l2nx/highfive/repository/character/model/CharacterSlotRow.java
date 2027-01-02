@@ -17,7 +17,6 @@ import lombok.Builder;
  * @param level the level of the base class; a subclass keeps its own in {@link CharacterSubclass}
  * @param exp the experience of the base class
  * @param sp the skill points of the base class
- * @param faction {@code null} outside a faction
  * @param deleteAt {@code null} when the character is not marked for deletion
  * @param lastAccessAt {@code null} for a character never logged in
  */
@@ -47,7 +46,6 @@ public record CharacterSlotRow(
         int x,
         int y,
         int z,
-        Faction faction,
         int vitalityPoints,
         Instant deleteAt,
         Instant lastAccessAt) {}

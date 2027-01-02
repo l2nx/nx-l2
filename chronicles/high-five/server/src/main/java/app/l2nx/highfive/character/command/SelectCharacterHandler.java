@@ -40,7 +40,6 @@ import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.World;
@@ -83,7 +82,6 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
     private static final String IP_RESTRICTION = "data/html/mods/IPRestriction.htm";
     private static final String STILL_FIGHTING = "data/html/mods/StillFighting.htm";
     private static final String DATABASE_AWAY = "data/html/mods/DatabaseAway.htm";
-    private static final String FACTION_LIMIT = "data/html/mods/Faction/ExceededOnlineLimit.htm";
 
     private final IdentityRegistry registry;
     private final CharacterLoader loader;
@@ -208,34 +206,6 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         if (info.accessLevel() < 0) {
             client.port().emitAndClose(ServerClosed.INSTANCE);
             return false;
-        }
-
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && FactionSystemConfig.FACTION_BALANCE_ONLINE_PLAYERS) {
-            if (info.good()
-                    && (World.getGoodPlayersCount()
-                            >= (World.getEvilPlayersCount()
-                                    + FactionSystemConfig.FACTION_BALANCE_PLAYER_EXCEED_LIMIT))) {
-                showHtml(
-                        client,
-                        FACTION_LIMIT,
-                        Map.of(
-                                "%more%", FactionSystemConfig.FACTION_GOOD_TEAM_NAME,
-                                "%less%", FactionSystemConfig.FACTION_EVIL_TEAM_NAME));
-                return false;
-            }
-
-            if (info.evil()
-                    && (World.getEvilPlayersCount()
-                            >= (World.getGoodPlayersCount()
-                                    + FactionSystemConfig.FACTION_BALANCE_PLAYER_EXCEED_LIMIT))) {
-                showHtml(
-                        client,
-                        FACTION_LIMIT,
-                        Map.of(
-                                "%more%", FactionSystemConfig.FACTION_EVIL_TEAM_NAME,
-                                "%less%", FactionSystemConfig.FACTION_GOOD_TEAM_NAME));
-                return false;
-            }
         }
 
         // Last: whoever is refused takes no place.

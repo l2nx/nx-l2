@@ -38,7 +38,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
-import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -80,7 +79,7 @@ public class CharacterRepository {
         """.formatted(COLUMNS);
     private static final String SELECT_SLOTS_BY_ACCOUNT = """
         SELECT id, clan_id, name, access_level, class_id, base_class_id, character_level, exp, sp, max_hp, current_hp,
-            max_mp, current_mp, karma, pk_kills, pvp_kills, face, hair_style, hair_color, sex, race, x, y, z, faction,
+            max_mp, current_mp, karma, pk_kills, pvp_kills, face, hair_style, hair_color, sex, race, x, y, z,
             vitality_points, delete_at, last_access_at
         FROM characters
         WHERE account_id = ?
@@ -498,7 +497,6 @@ public class CharacterRepository {
     }
 
     private static CharacterSlotRow mapSlot(ResultSet rs, int rowNum) throws SQLException {
-        final String faction = rs.getString("faction");
         return CharacterSlotRow.builder()
                 .id(rs.getObject("id", UUID.class))
                 .clanId(rs.getObject("clan_id", UUID.class))
@@ -524,7 +522,6 @@ public class CharacterRepository {
                 .x(rs.getInt("x"))
                 .y(rs.getInt("y"))
                 .z(rs.getInt("z"))
-                .faction(faction == null ? null : Faction.valueOf(faction))
                 .vitalityPoints(rs.getInt("vitality_points"))
                 .deleteAt(JdbcTimes.instant(rs, "delete_at"))
                 .lastAccessAt(JdbcTimes.instant(rs, "last_access_at"))

@@ -17,9 +17,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.model.Faction;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -47,8 +45,6 @@ import org.mockito.MockedStatic;
 class WorldTest {
 
     private record PlayerCounts(int base, int withBoth, int snapshotSize, int afterRemoval) {}
-
-    private record FactionCounts(int good, int evil, int goodGap, int evilGap) {}
 
     private static WorldObject spawnedIn(WorldRegion region, int objectId) {
         final WorldObject object = objectWithId(objectId);
@@ -246,8 +242,6 @@ class WorldTest {
         static Stream<Arguments> getters() {
             return Stream.of(
                     Arguments.of("getPlayers", (Supplier<Collection<?>>) World::getPlayers),
-                    Arguments.of("getAllGoodPlayers", (Supplier<Collection<?>>) World::getAllGoodPlayers),
-                    Arguments.of("getAllEvilPlayers", (Supplier<Collection<?>>) World::getAllEvilPlayers),
                     Arguments.of("getVisibleObjects", (Supplier<Collection<?>>) World::getVisibleObjects));
         }
 
@@ -265,35 +259,6 @@ class WorldTest {
             });
 
             assertThat(thrown.get()).as(name).isInstanceOf(UnsupportedOperationException.class);
-        }
-    }
-
-    @Nested
-    class FactionPlayersCount {
-        @Test
-        void counters_shouldMatchTheFactionSets() {
-            final Player good = player(0x7ffe_0331);
-            WorldLoopExtension.runInPass(() -> FactionSides.join(good, Faction.GOOD));
-            final Player evil = player(0x7ffe_0332);
-            WorldLoopExtension.runInPass(() -> FactionSides.join(evil, Faction.EVIL));
-            final AtomicReference<FactionCounts> counts = new AtomicReference<>();
-
-            // Only the enabled faction system removes players from the faction sets; flipping it would race parallel
-            // tests.
-            WorldLoopExtension.runInPass(() -> {
-                final int goodBase = World.getGoodPlayersCount();
-                final int evilBase = World.getEvilPlayersCount();
-                World.addFactionPlayerToWorld(good);
-                World.addFactionPlayerToWorld(evil);
-                counts.set(new FactionCounts(
-                        World.getGoodPlayersCount() - goodBase,
-                        World.getEvilPlayersCount() - evilBase,
-                        World.getGoodPlayersCount() - World.getAllGoodPlayers().size(),
-                        World.getEvilPlayersCount() - World.getAllEvilPlayers().size()));
-            });
-
-            final FactionCounts expected = new FactionCounts(1, 1, 0, 0);
-            assertThat(counts.get()).isEqualTo(expected);
         }
     }
 

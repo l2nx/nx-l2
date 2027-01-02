@@ -54,7 +54,6 @@ import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.HardwareIdSettings;
 import app.l2nx.highfive.config.ScheduledRestartSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -66,7 +65,6 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -74,7 +72,6 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -107,7 +104,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
@@ -366,35 +362,6 @@ public final class PlayerWorldEntry {
 
         QuestLog.open(player);
         OldScriptEvents.enter(player);
-
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
-            final PlayerAppearance appearance = player.getAppearance();
-            if (FactionSides.isGood(player)) {
-                appearance.setNameColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
-                appearance.setTitleColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
-                player.tell(ServerTextShown.builder(ServerText.FACTION_WELCOME)
-                        .text(player.getName())
-                        .text(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)
-                        .build());
-                player.tell(ScreenTextShown.builder(ServerText.FACTION_WELCOME, Duration.ofSeconds(10))
-                        .text(player.getName())
-                        .text(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)
-                        .build());
-                player.updateUserInfo();
-            } else if (FactionSides.isEvil(player)) {
-                appearance.setNameColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
-                appearance.setTitleColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
-                player.tell(ServerTextShown.builder(ServerText.FACTION_WELCOME)
-                        .text(player.getName())
-                        .text(FactionSystemConfig.FACTION_EVIL_TEAM_NAME)
-                        .build());
-                player.tell(ScreenTextShown.builder(ServerText.FACTION_WELCOME, Duration.ofSeconds(10))
-                        .text(player.getName())
-                        .text(FactionSystemConfig.FACTION_EVIL_TEAM_NAME)
-                        .build());
-                player.updateUserInfo();
-            }
-        }
 
         QuestLog.show(player);
         if (GameSettings.TELEPORT.get().protection().afterEntry().isPositive()) {

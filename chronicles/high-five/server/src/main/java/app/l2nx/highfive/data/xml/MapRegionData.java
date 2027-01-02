@@ -24,7 +24,6 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -38,7 +37,6 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.entity.zone.type.RespawnZone;
-import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -488,17 +486,6 @@ public class MapRegionData implements IXmlReader {
                     if (loc != null) {
                         return loc;
                     }
-                }
-            }
-
-            // Faction system base respawn.
-            if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && FactionSystemConfig.FACTION_RESPAWN_AT_BASE) {
-                if (FactionSides.isGood(player)) {
-                    return FactionSystemConfig.FACTION_GOOD_BASE_LOCATION;
-                }
-
-                if (FactionSides.isEvil(player)) {
-                    return FactionSystemConfig.FACTION_EVIL_BASE_LOCATION;
                 }
             }
         }

@@ -19,7 +19,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
-import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -89,8 +88,6 @@ public class CharacterSummaries {
                 .x(row.x())
                 .y(row.y())
                 .z(row.z())
-                .good(row.faction() == Faction.GOOD)
-                .evil(row.faction() == Faction.EVIL)
                 .vitalityPoints(row.vitalityPoints())
                 .augmentationId(augmentationId)
                 .deleteTimer(epochMillisOrZero(row.deleteAt()))
