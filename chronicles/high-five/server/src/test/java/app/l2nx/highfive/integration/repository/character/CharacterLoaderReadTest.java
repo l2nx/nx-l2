@@ -109,16 +109,13 @@ class CharacterLoaderReadTest extends RepositoryTest {
         }
 
         @Test
-        void read_shouldGiveTheServitorsRebirthAndOfflineRows() {
+        void read_shouldGiveTheServitorsAndOfflineRows() {
             final UUID id = insertCharacter();
             final UUID sword = insertItem(id, 6_579, 1);
             JDBC.sql("""
                 INSERT INTO character_summons (character_id, summon_skill_id, current_hp, current_mp, life_remaining_ms)
                 VALUES (?, 1129, 300, 100, 60000)\
                 """).param(id).update();
-            JDBC.sql("INSERT INTO character_rebirths (character_id, rebirth_count) VALUES (?, 2)")
-                    .param(id)
-                    .update();
             JDBC.sql("""
                 INSERT INTO character_offline_trades (character_id, started_at, store_type, title)
                 VALUES (?, ?, 'SELL', 'Swords')\
@@ -144,7 +141,6 @@ class CharacterLoaderReadTest extends RepositoryTest {
             assertThat(actual.summons())
                     .extracting(summon -> summon.id().summonSkillId(), CharacterSummon::lifeRemainingMs)
                     .containsExactly(tuple(1129, 60_000L));
-            assertThat(actual.rebirthCount()).isEqualTo(2);
             assertThat(actual.offlineTrade().title()).isEqualTo("Swords");
             assertThat(actual.offlineTradeItems())
                     .extracting(item -> item.id().itemId(), OfflineTradeItem::price)

@@ -54,8 +54,6 @@ public record StoredCharacter(
         List<UUID> blocked,
         Map<UUID, String> contacts,
         StoredAccount account,
-        int rebirthCount,
-        List<Integer> rebirthSkillIds,
         List<CharacterSummon> summons,
         List<CharacterSummonSkillSave> summonSkillSaves,
         OfflineTrade offlineTrade,

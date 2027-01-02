@@ -36,7 +36,6 @@ import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillRepository;
@@ -45,7 +44,6 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
-import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -92,7 +90,6 @@ public class StoredCharacterRepository {
     private final AccountPrimePointsRepository primePoints;
     private final AccountHardwareRepository hardware;
     private final CharacterTransmogRepository transmogs;
-    private final CharacterRebirthRepository rebirths;
     private final CharacterContactRepository contacts;
     private final CharacterRelationRepository relations;
     private final ItemRepository items;
@@ -109,7 +106,6 @@ public class StoredCharacterRepository {
 
     private StoredCharacter read(UUID characterId, CharacterEntity character) {
         final UUID accountId = character.accountId();
-        final Optional<CharacterRebirth> rebirth = rebirths.findById(characterId);
         final List<CharacterSubclass> classes = subclasses.findAllByCharacterId(characterId);
         final int classIndex = StoredCharacter.activeClassIndex(character, classes);
         final List<ItemEntity> held = items.findOwned(characterId, HELD_LOCATIONS);
@@ -139,8 +135,6 @@ public class StoredCharacterRepository {
                 .blocked(relations.findTargets(characterId, RelationType.BLOCK))
                 .contacts(contactNames(characterId))
                 .account(account(accountId))
-                .rebirthCount(rebirth.map(CharacterRebirth::rebirthCount).orElse(0))
-                .rebirthSkillIds(rebirth.map(CharacterRebirth::selectedSkillIds).orElse(List.of()))
                 .summons(summons.findAllByCharacterId(characterId))
                 .summonSkillSaves(summonSkillSaves.findAllByCharacterId(characterId))
                 .offlineTrade(offlineTrades.findById(characterId).orElse(null))

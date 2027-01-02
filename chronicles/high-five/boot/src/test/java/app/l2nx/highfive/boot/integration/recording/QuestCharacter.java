@@ -242,7 +242,6 @@ final class QuestCharacter {
                 .blocked(List.of())
                 .contacts(Map.of())
                 .account(StoredAccount.NONE)
-                .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
                 .offlineTradeItems(List.of())

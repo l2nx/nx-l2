@@ -1062,12 +1062,6 @@ CREATE TABLE character_premiums (
     grant_id     uuid
 );
 
-CREATE TABLE character_rebirths (
-    character_id       uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
-    rebirth_count      integer NOT NULL DEFAULT 0 CHECK (rebirth_count >= 0),
-    selected_skill_ids integer[] NOT NULL DEFAULT '{}'
-);
-
 CREATE TABLE buffer_schemes (
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     -- SchemeBufferTable keys schemes case-insensitively.

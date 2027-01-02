@@ -79,7 +79,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.Premiums;
-import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
@@ -97,7 +96,6 @@ import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillRepository;
@@ -108,7 +106,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
@@ -219,7 +216,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final CharacterPremiumItemRepository premiumItemRows =
             DATA.repository(CharacterPremiumItemRepository.class);
     private final CharacterPremiumRepository premiumRows = DATA.repository(CharacterPremiumRepository.class);
-    private final CharacterRebirthRepository rebirthRows = DATA.repository(CharacterRebirthRepository.class);
     private final CharacterTransmogRepository transmogRows = DATA.repository(CharacterTransmogRepository.class);
     private final CharacterSummonRepository summonRows = DATA.repository(CharacterSummonRepository.class);
     private final SummonSkillSaveRepository summonSaveRows = DATA.repository(SummonSkillSaveRepository.class);
@@ -275,7 +271,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 relationRows,
                 premiumItemRows,
                 premiumRows,
-                rebirthRows,
                 transmogRows,
                 summonRows,
                 summonSaveRows,
@@ -507,7 +502,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         }
 
         @Test
-        void save_shouldWriteTheQuestsVariablesRelationsPremiumRebirthInstancesAndServitorsOfMemory(Loop loop) {
+        void save_shouldWriteTheQuestsVariablesRelationsPremiumInstancesAndServitorsOfMemory(Loop loop) {
             try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.TRANSMOG, "enabled=true");
                     ChangedSetting<?> _ =
                             ChangedSetting.of(GameSettings.PREMIUM, "enabled=true", "account-wide=false")) {
@@ -531,11 +526,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                         .senderName("Shop")
                         .build());
                 final CharacterPremium premium = new CharacterPremium(characterId, NOW.plusSeconds(3_600));
-                final CharacterRebirth rebirth = CharacterRebirth.builder()
-                        .characterId(characterId)
-                        .rebirthCount(1)
-                        .selectedSkillIds(List.of(3, 4))
-                        .build();
                 final List<CharacterTransmog> transmogs =
                         List.of(new CharacterTransmog(new CharacterTransmog.Key(characterId, 6379)));
                 final List<CharacterSummon> summons = List.of(CharacterSummon.builder()
@@ -562,8 +552,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 WorldLoopExtension.runInPass(() -> PremiumItems.load(player, premiumItems));
                 WorldLoopExtension.runInPass(() -> Premiums.setEnd(player, premium.endsAt()));
                 when(player.getCharacterId()).thenReturn(characterId);
-                WorldLoopExtension.runInPass(
-                        () -> Rebirths.load(player, rebirth.rebirthCount(), rebirth.selectedSkillIds()));
                 WorldLoopExtension.runInPass(() -> Transmogs.load(player, List.of(6379)));
                 WorldLoopExtension.runInPass(() -> StoredServitors.load(player, summons));
                 when(player.summonSkillSaveRows()).thenReturn(summonSaves);
@@ -580,7 +568,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 assertThat(relationRows.findAllByCharacterId(characterId)).isEqualTo(relations);
                 assertThat(premiumItemRows.findAllByCharacterId(characterId)).isEqualTo(premiumItems);
                 assertThat(premiumRows.findById(characterId)).contains(premium);
-                assertThat(rebirthRows.findById(characterId)).contains(rebirth);
                 assertThat(transmogRows.findAllByCharacterId(characterId)).isEqualTo(transmogs);
                 assertThat(summonRows.findAllByCharacterId(characterId)).isEqualTo(summons);
                 assertThat(summonSaveRows.findAllByCharacterId(characterId)).isEqualTo(summonSaves);
@@ -1350,7 +1337,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
                 .offlinePlaySettings(List.of())

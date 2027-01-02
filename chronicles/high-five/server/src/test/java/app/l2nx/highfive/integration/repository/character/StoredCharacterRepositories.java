@@ -14,7 +14,6 @@ import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillRepository;
@@ -54,7 +53,6 @@ public final class StoredCharacterRepositories {
                 data.repository(AccountPrimePointsRepository.class),
                 data.repository(AccountHardwareRepository.class),
                 data.repository(CharacterTransmogRepository.class),
-                data.repository(CharacterRebirthRepository.class),
                 data.repository(CharacterContactRepository.class),
                 data.repository(CharacterRelationRepository.class),
                 new ItemRepository(

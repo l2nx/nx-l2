@@ -142,7 +142,6 @@ public class CharacterLoader {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
                 .offlinePlaySettings(List.of())

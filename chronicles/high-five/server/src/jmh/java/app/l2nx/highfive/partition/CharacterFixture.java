@@ -86,7 +86,6 @@ import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillRepository;
@@ -434,7 +433,6 @@ final class CharacterFixture implements AutoCloseable {
                 .blocked(List.of())
                 .contacts(Map.of())
                 .account(StoredAccount.NONE)
-                .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
                 .offlineTradeItems(List.of())
@@ -579,7 +577,6 @@ final class CharacterFixture implements AutoCloseable {
                 mock(CharacterRelationRepository.class),
                 mock(CharacterPremiumItemRepository.class),
                 mock(CharacterPremiumRepository.class),
-                mock(CharacterRebirthRepository.class),
                 mock(CharacterTransmogRepository.class),
                 mock(CharacterSummonRepository.class),
                 mock(SummonSkillSaveRepository.class),

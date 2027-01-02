@@ -39,7 +39,6 @@ import app.l2nx.highfive.playerclass.HeldClasses;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillRepository;
@@ -50,7 +49,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
@@ -136,7 +134,6 @@ class CharacterPartsTest {
             mock(CharacterRelationRepository.class),
             mock(CharacterPremiumItemRepository.class),
             mock(CharacterPremiumRepository.class),
-            mock(CharacterRebirthRepository.class),
             mock(CharacterTransmogRepository.class),
             mock(CharacterSummonRepository.class),
             mock(SummonSkillSaveRepository.class),
@@ -199,7 +196,6 @@ class CharacterPartsTest {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
                 .offlinePlaySettings(List.of())
@@ -237,7 +233,6 @@ class CharacterPartsTest {
                             "character_contacts",
                             "character_relations",
                             "character_premium_items",
-                            "character_rebirths",
                             "character_summons",
                             "character_summon_skill_saves",
                             "character_offline_play_party_members",
@@ -283,28 +278,6 @@ class CharacterPartsTest {
         @Test
         void changes_shouldBeEmpty_whenTheMemoryIsAsLoaded() {
             assertThat(changes(stored().build(), "characters").isEmpty()).isTrue();
-        }
-    }
-
-    @Nested
-    class Rebirths {
-        @Test
-        void changes_shouldUpdateTheRow_whenTheCharacterIsRebornAgain() {
-            WorldLoopExtension.runInPass(() -> app.l2nx.highfive.managers.Rebirths.load(player, 2, List.of(3)));
-
-            final RowChanges<?, ?> actual =
-                    changes(stored().rebirthCount(1).rebirthSkillIds(List.of(3)).build(), "character_rebirths");
-
-            assertThat(actual.inserts()).isEmpty();
-            assertThat(List.copyOf(actual.updates().values()))
-                    .extracting(row -> ((CharacterRebirth) row).rebirthCount())
-                    .containsExactly(2);
-        }
-
-        @Test
-        void changes_shouldBeEmpty_whenTheCharacterWasNeverReborn() {
-            assertThat(changes(stored().build(), "character_rebirths").isEmpty())
-                    .isTrue();
         }
     }
 

@@ -156,7 +156,6 @@ import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.Transmogs;
@@ -1562,7 +1561,6 @@ public class Player extends Playable {
         player.restoreClasses(stored);
         PremiumItems.load(player, stored.premiumItems());
         PetInventory.restoreFor(player, stored.petItems());
-        Rebirths.load(player, stored.rebirthCount(), stored.rebirthSkillIds());
         ClassSkills.grant(player);
         DeathPenalty.applySkill(player);
         player.restoreItemReuse(stored.itemReuses());

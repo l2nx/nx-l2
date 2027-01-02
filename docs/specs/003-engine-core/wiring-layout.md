@@ -151,7 +151,7 @@ its dependencies.
 | `reflection` | instances: templates, entry conditions, lifetime | `party` |
 | `residence` | castle, fort, clan hall: ownership, treasury, functions, doors | `clan`, `item`, `party` |
 | `character` | login lobby, creation, deletion, secondarypassword, world entry, play time, offline characters | - |
-| `henna`, `shortcut`, `rebirth`, `schemebuffer` | the same | - |
+| `henna`, `shortcut`, `schemebuffer` | the same | - |
 | `vitality` | vitality, recommendation, Nevit | - |
 | `pet` | pet growth, food, inventory, mount, companions | - |
 | `fishing`, `teleport`, `petition`, `duel`, `couple`, `raidboss`, `cursedweapon` | the same | - |

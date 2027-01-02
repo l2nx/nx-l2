@@ -89,7 +89,6 @@ import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillRepository;
@@ -408,7 +407,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 data.repository(CharacterRelationRepository.class),
                 data.repository(CharacterPremiumItemRepository.class),
                 data.repository(CharacterPremiumRepository.class),
-                data.repository(CharacterRebirthRepository.class),
                 data.repository(CharacterTransmogRepository.class),
                 data.repository(CharacterSummonRepository.class),
                 data.repository(SummonSkillSaveRepository.class),

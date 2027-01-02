@@ -97,7 +97,6 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.Transmogs;
@@ -133,7 +132,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
@@ -1943,33 +1941,6 @@ class PlayerLoadTest {
     }
 
     @Nested
-    class RebirthRow {
-        @Test
-        void rebirthRow_shouldCarryTheSelectedSkillsOfMemory() {
-            final Optional<CharacterRebirth> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null).toBuilder()
-                        .rebirthCount(1)
-                        .rebirthSkillIds(List.of(3))
-                        .build());
-                Rebirths.load(player, 1, List.of(3, 4));
-                return Rebirths.row(player);
-            });
-
-            assertThat(actual)
-                    .contains(CharacterRebirth.builder()
-                            .characterId(characterId)
-                            .rebirthCount(1)
-                            .selectedSkillIds(List.of(3, 4))
-                            .build());
-        }
-
-        @Test
-        void rebirthRow_shouldBeEmpty_whenTheCharacterWasNeverReborn() {
-            assertThat(inWorld(() -> Rebirths.row(Player.load(stored(null))))).isEmpty();
-        }
-    }
-
-    @Nested
     class PremiumRow {
         @Test
         void premiumRow_shouldCarryTheLoadedEnd_untilThePremiumIsRemoved() {
@@ -2171,7 +2142,6 @@ class PlayerLoadTest {
                 .blocked(List.of())
                 .contacts(Map.of())
                 .account(StoredAccount.NONE)
-                .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
                 .offlineTradeItems(List.of())

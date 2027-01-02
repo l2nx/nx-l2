@@ -20,14 +20,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.Premiums;
-import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
-import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillRepository;
@@ -38,7 +36,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
@@ -89,7 +86,6 @@ public class CharacterParts {
     private final CharacterRelationRepository relations;
     private final CharacterPremiumItemRepository premiumItems;
     private final CharacterPremiumRepository premiums;
-    private final CharacterRebirthRepository rebirths;
     private final CharacterTransmogRepository transmogs;
     private final CharacterSummonRepository summons;
     private final SummonSkillSaveRepository summonSkillSaves;
@@ -170,15 +166,6 @@ public class CharacterParts {
                                 premiumItems::findAllByCharacterIds,
                                 row -> row.id().characterId(),
                                 CharacterPremiumItem::id)),
-                part(
-                        "character_rebirths",
-                        rebirthRows(characterId, stored),
-                        () -> Rebirths.row(player).stream().toList(),
-                        CharacterRows.of(
-                                characterId,
-                                rebirths::findAllById,
-                                CharacterRebirth::characterId,
-                                CharacterRebirth::characterId)),
                 part(
                         "character_summons",
                         stored.summons(),
@@ -316,18 +303,6 @@ public class CharacterParts {
                         .relation(RelationType.BLOCK)
                         .build())));
         return rows;
-    }
-
-    // The load maps a missing row to a character never reborn.
-    private static List<CharacterRebirth> rebirthRows(UUID characterId, StoredCharacter stored) {
-        if ((stored.rebirthCount() == 0) && stored.rebirthSkillIds().isEmpty()) {
-            return List.of();
-        }
-        return List.of(CharacterRebirth.builder()
-                .characterId(characterId)
-                .rebirthCount(stored.rebirthCount())
-                .selectedSkillIds(stored.rebirthSkillIds())
-                .build());
     }
 
     private static <R> List<R> concat(List<R> first, List<R> second) {
