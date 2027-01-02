@@ -22,7 +22,6 @@ import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF;
-import app.l2nx.highfive.scripts.custom.events.Deathmatch.Deathmatch;
 import app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT;
 import java.util.List;
 import java.util.Set;
@@ -68,7 +67,7 @@ class CancelledRegistrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(classes = {Deathmatch.class, TvT.class, CtF.class})
+    @ValueSource(classes = {TvT.class, CtF.class})
     void cancel_shouldKeepThePlaceInAnotherEvent_whenThePlayerIsNotInThisOne(Class<? extends Event> type) {
         assertThat(cancel(type, Set.of())).isNull();
 
@@ -77,7 +76,7 @@ class CancelledRegistrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(classes = {Deathmatch.class, TvT.class, CtF.class})
+    @ValueSource(classes = {TvT.class, CtF.class})
     void cancel_shouldFreeThePlaceOfTheAddress_whenThePlayerHasRegistered(Class<? extends Event> type) {
         assertThat(cancel(type, Set.of(player))).isEqualTo("registration-canceled.html");
 
@@ -104,13 +103,9 @@ class CancelledRegistrationTest {
     }
 
     private static void open(Class<? extends Event> type, boolean open) {
-        if (type == Deathmatch.class) {
-            ReflectionTestUtils.setField(type, "EVENT_ACTIVE", open);
-        } else {
-            final Object state = ReflectionTestUtils.getField(type, "state");
-            final Object[] states = state.getClass().getEnumConstants();
-            assertThat(states[1]).hasToString("PARTICIPATING");
-            ReflectionTestUtils.setField(type, "state", states[open ? 1 : 0]);
-        }
+        final Object state = ReflectionTestUtils.getField(type, "state");
+        final Object[] states = state.getClass().getEnumConstants();
+        assertThat(states[1]).hasToString("PARTICIPATING");
+        ReflectionTestUtils.setField(type, "state", states[open ? 1 : 0]);
     }
 }

@@ -39,7 +39,6 @@ import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF;
-import app.l2nx.highfive.scripts.custom.events.Deathmatch.Deathmatch;
 import app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT;
 import app.l2nx.highfive.shape.Shapes;
 import java.util.Collection;
@@ -68,6 +67,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.PLAYERS_PER_ADDRESS")
 class EventEntryTest {
+    private static final int LOWEST_LEVEL = 76;
     private static final int HIGHEST_LEVEL = 200;
     private static final int MOST_PLAYERS = 24;
 
@@ -77,9 +77,7 @@ class EventEntryTest {
 
     private enum Reason {
         REGISTERED(test -> test.open.registered().add(test.player), ScriptText.EVENT_REGISTERED),
-        LEVEL_BELOW(
-                test -> when(test.player.getLevel()).thenReturn(test.open.lowestLevel() - 1),
-                ScriptText.EVENT_LEVEL_TOO_LOW),
+        LEVEL_BELOW(test -> when(test.player.getLevel()).thenReturn(LOWEST_LEVEL - 1), ScriptText.EVENT_LEVEL_TOO_LOW),
         LEVEL_ABOVE(
                 test -> when(test.player.getLevel()).thenReturn(HIGHEST_LEVEL + 1), ScriptText.EVENT_LEVEL_TOO_HIGH),
         ANOTHER_EVENT(
@@ -189,7 +187,7 @@ class EventEntryTest {
     }
 
     static Stream<Class<? extends Event>> events() {
-        return Stream.of(Deathmatch.class, TvT.class, CtF.class);
+        return Stream.of(TvT.class, CtF.class);
     }
 
     static Stream<Arguments> refusals() {
@@ -200,7 +198,7 @@ class EventEntryTest {
     @MethodSource("refusals")
     void participate_shouldRefuseThePlayer_andSayWhy(Class<? extends Event> type, Reason reason) {
         open = new OpenEvent(type);
-        when(player.getLevel()).thenReturn(open.lowestLevel());
+        when(player.getLevel()).thenReturn(LOWEST_LEVEL);
         reason.arrange.accept(this);
 
         assertThat(open.receive("Participate", null, player)).isEqualTo("registration-failed.html");
@@ -209,8 +207,7 @@ class EventEntryTest {
     }
 
     static Stream<Arguments> levels() {
-        return events().flatMap(type ->
-                Stream.of(OpenEvent.lowestLevelOf(type), HIGHEST_LEVEL).map(level -> arguments(type, level)));
+        return events().flatMap(type -> Stream.of(LOWEST_LEVEL, HIGHEST_LEVEL).map(level -> arguments(type, level)));
     }
 
     @ParameterizedTest(name = "{0}: level {1}")
@@ -231,7 +228,7 @@ class EventEntryTest {
         return told.getAllValues();
     }
 
-    /** One of the three events while players may sign up. The constructor of a script registers it with the engine, a mock does without. */
+    /** One of the events while players may sign up. The constructor of a script registers it with the engine, a mock does without. */
     static final class OpenEvent implements AutoCloseable {
         private final Class<? extends Event> type;
         private final Event event;
@@ -252,14 +249,6 @@ class EventEntryTest {
             return event;
         }
 
-        int lowestLevel() {
-            return lowestLevelOf(type);
-        }
-
-        static int lowestLevelOf(Class<? extends Event> type) {
-            return type == Deathmatch.class ? 85 : 76;
-        }
-
         Set<Player> registered() {
             return field("PLAYER_LIST");
         }
@@ -274,21 +263,15 @@ class EventEntryTest {
             registered().clear();
             this.<Map<Player, Integer>>field("PLAYER_SCORES").clear();
             ReflectionTestUtils.setField(type, "PVP_WORLD", null);
-            if (type != Deathmatch.class) {
-                this.<Collection<Player>>field("BLUE_TEAM").clear();
-                this.<Collection<Player>>field("RED_TEAM").clear();
-            }
+            this.<Collection<Player>>field("BLUE_TEAM").clear();
+            this.<Collection<Player>>field("RED_TEAM").clear();
             zones.close();
             perAddress.close();
         }
 
         private void open(boolean open) {
-            if (type == Deathmatch.class) {
-                ReflectionTestUtils.setField(type, "EVENT_ACTIVE", open);
-            } else {
-                final Object[] states = field("state").getClass().getEnumConstants();
-                ReflectionTestUtils.setField(type, "state", states[open ? 1 : 0]);
-            }
+            final Object[] states = field("state").getClass().getEnumConstants();
+            ReflectionTestUtils.setField(type, "state", states[open ? 1 : 0]);
         }
 
         @SuppressWarnings("unchecked")
