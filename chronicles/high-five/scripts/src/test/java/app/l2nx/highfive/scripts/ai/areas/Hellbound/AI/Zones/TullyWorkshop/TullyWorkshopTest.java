@@ -56,13 +56,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 class TullyWorkshopTest {
     private static final int WARDEN = 22_423;
     private static final int AGENT = 32_372;
-    private static final int GHOST = 32_370;
-    private static final int TULLY = 25_544;
     private static final int DARION = 25_603;
     private static final int ZELOS = 22_377;
     private static final int TEMENIR = 25_600;
-    private static final Location GHOST_OF_TULLY = new Location(-14_643, 274_588, -9_040);
-    private static final Location GHOST_THAT_HIDES = new Location(-11_984, 272_928, -9_040);
 
     // The constructor registers the script with the engine; the mock runs the real handlers without it.
     private final TullyWorkshop workshop = mock(TullyWorkshop.class, CALLS_REAL_METHODS);
@@ -145,7 +141,6 @@ class TullyWorkshopTest {
 
     @AfterEach
     void forget() {
-        TullyWorkshop.postMortemSpawn.clear();
         statics.forEach(MockedStatic::close);
     }
 
@@ -233,47 +228,6 @@ class TullyWorkshopTest {
         private void lastWardenDies(Room room) {
             deathCount[room.floor()][room.ordinal() % 4] = room.floor() == 0 ? 6 : 9;
             dies(npc(WARDEN, room.agent));
-        }
-    }
-
-    @Nested
-    class OnFirstTalk {
-        @Test
-        void onFirstTalk_shouldShowTheWay_whenTheServerHasStartedWithADeadTully() {
-            when(raidBosses.getRaidBossStatusId(TULLY)).thenReturn(RaidBossStatus.DEAD);
-            WorldLoopExtension.runInPass(workshop::onActivate);
-
-            assertThat(talkTo(ghostAt(GHOST_OF_TULLY))).isEqualTo("32370-01.htm");
-        }
-
-        @Test
-        void onFirstTalk_shouldKnowTheGhostsApart_whenTullyHasDied() {
-            final Npc tully = mock(Npc.class);
-            when(tully.getId()).thenReturn(TULLY);
-            when(tully.isInsideRadius2D(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(true);
-            dies(tully);
-            final Npc hiding = ghostAt(GHOST_THAT_HIDES);
-
-            assertThat(talkTo(ghostAt(GHOST_OF_TULLY))).isEqualTo("32370-01.htm");
-            assertThat(talkTo(hiding)).isNull();
-            verify(hiding).deleteMe();
-        }
-
-        @Test
-        void onFirstTalk_shouldGiveTheThanksOfTheGhost_anywhereElse() {
-            assertThat(talkTo(npc(GHOST, new Location(21_038, 243_970, 11_087))))
-                    .isEqualTo("32370-02.htm");
-        }
-
-        private Npc ghostAt(Location place) {
-            return spawned.stream()
-                    .filter(npc -> (npc.getId() == GHOST) && placeOf(npc).equals(place))
-                    .findFirst()
-                    .orElseThrow();
-        }
-
-        private String talkTo(Npc npc) {
-            return WorldLoopExtension.callInPass(() -> workshop.onFirstTalk(npc, player));
         }
     }
 

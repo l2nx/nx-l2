@@ -40,26 +40,19 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Tully's Workshop.
@@ -71,21 +64,13 @@ public class TullyWorkshop extends Script {
     private static final int CUBE_68 = 32467;
     private static final int DORIAN = 32373;
     private static final int DARION = 25603;
-    private static final int TULLY = 25544;
-    private static final int DWARVEN_GHOST = 32370;
-    private static final int TOMBSTONE = 32344;
-    private static final int INGENIOUS_CONTRAPTION = 32371;
     // private static final int BRIDGE_CONTROLLER = 32468;
-    private static final int TIMETWISTER_GOLEM = 22392;
     private static final int[] SIN_WARDENS = {22423, 22431};
     private static final int SERVANT_FIRST = 22405;
     private static final int SERVANT_LAST = 22410;
     private static final int TEMENIR = 25600;
     private static final int DRAXIUS = 25601;
     private static final int KIRETCENAH = 25602;
-
-    // Items
-    private static final int[] REWARDS = {10427, 10428, 10429, 10430, 10431};
 
     // 7 for 6th floor and 10 for 8th floor
     private static final int[] DEATH_COUNTS = {7, 10};
@@ -97,7 +82,6 @@ public class TullyWorkshop extends Script {
     private static final Map<Integer, int[]> TULLY_DOORLIST = new HashMap<>();
     private static final Map<Integer, Location[]> TELE_COORDS = new HashMap<>();
 
-    protected int countdownTime;
     private int nextServantIdx = 0;
     private int killedFollowersCount = 0;
     private boolean allowServantSpawn = true;
@@ -105,53 +89,13 @@ public class TullyWorkshop extends Script {
     private boolean allowAgentSpawn_7th = true;
     private boolean is7thFloorAttackBegan = false;
 
-    protected ScheduledFuture<?> countdown = null;
-
-    // NPCs, spawned after Tully's death are stored here
-    protected static List<Npc> postMortemSpawn = new ArrayList<>();
-    protected static Set<Integer> brokenContraptions = new HashSet<>();
-    protected static Set<Integer> rewardedContraptions = new HashSet<>();
-    protected static Set<Integer> talkedContraptions = new HashSet<>();
-
     private final List<Monster> spawnedFollowers = new ArrayList<>();
     private final List<Monster> spawnedFollowerMinions = new ArrayList<>();
     private Npc spawnedAgent = null;
 
     private final int[][] deathCount = new int[2][4];
 
-    // They are spawned after Tully's Death. Format: npcId, x, y, z, heading, despawn_time
     // @formatter:off
-    private static final int[][] POST_MORTEM_SPAWNLIST = {
-        // Ingenious Contraption
-        {32371, -12524, 273932, -9014, 49151, 0},
-        // Ingenious Contraption
-        {32371, -10831, 273890, -9040, 81895, 0},
-        // Ingenious Contraption
-        {32371, -10817, 273986, -9040, -16452, 0},
-        // Ingenious Contraption
-        {32371, -13773, 275119, -9040, 8428, 0},
-        // Ingenious Contraption
-        {32371, -11547, 271772, -9040, -19124, 0},
-        // Failed Experimental Timetwister Golem
-        {22392, -10832, 273808, -9040, 0, 0},
-        // Failed Experimental Timetwister Golem
-        {22392, -10816, 274096, -9040, 14964, 0},
-        // Failed Experimental Timetwister Golem
-        {22392, -13824, 275072, -9040, -24644, 0},
-        // Failed Experimental Timetwister Golem
-        {22392, -11504, 271952, -9040, 9328, 0},
-        // Failed Experimental Timetwister Golem
-        {22392, -11680, 275353, -9040, 0, 0},
-        // Failed Experimental Timetwister Golem
-        {22392, -12388, 271668, -9040, 0, 0},
-        // Old Dwarven Ghost
-        {32370, -11984, 272928, -9040, 23644, 900000},
-        // Old Dwarven Ghost
-        {32370, -14643, 274588, -9040, 49152, 0},
-        // Spooky Tombstone
-        {32344, -14756, 274788, -9040, -13868, 0}
-    };
-
     // Format: npcId, x, y, z, heading
     private static final int[][] SPAWNLIST_7TH_FLOOR = {
         {25602, -12528, 279488, -11622, 16384},
@@ -304,22 +248,10 @@ public class TullyWorkshop extends Script {
 
         addStartNpc(AGENT);
         addStartNpc(CUBE_68);
-        addStartNpc(INGENIOUS_CONTRAPTION);
-        addStartNpc(DWARVEN_GHOST);
-        addStartNpc(TOMBSTONE);
         addTalkId(AGENT);
         addTalkId(CUBE_68);
-        addTalkId(INGENIOUS_CONTRAPTION);
-        addTalkId(DWARVEN_GHOST);
-        addTalkId(DWARVEN_GHOST);
-        addTalkId(TOMBSTONE);
         addFirstTalkId(AGENT);
         addFirstTalkId(CUBE_68);
-        addFirstTalkId(INGENIOUS_CONTRAPTION);
-        addFirstTalkId(DWARVEN_GHOST);
-        addFirstTalkId(TOMBSTONE);
-        addKillId(TULLY);
-        addKillId(TIMETWISTER_GOLEM);
         addKillId(TEMENIR);
         addKillId(DRAXIUS);
         addKillId(KIRETCENAH);
@@ -327,8 +259,6 @@ public class TullyWorkshop extends Script {
         addFactionCallId(DRAXIUS);
         addFactionCallId(KIRETCENAH);
 
-        addSpawnId(CUBE_68);
-        addSpawnId(TULLY);
         addSpellFinishedId(AGENT);
         addSpellFinishedId(TEMENIR);
 
@@ -347,7 +277,6 @@ public class TullyWorkshop extends Script {
     @Override
     public void onActivate() {
         do7thFloorSpawn();
-        doOnLoadSpawn();
     }
 
     @Override
@@ -360,36 +289,6 @@ public class TullyWorkshop extends Script {
             }
 
             return "doorman-01.htm";
-        } else if (npcId == INGENIOUS_CONTRAPTION) {
-            if (talkedContraptions.contains(npc.getObjectId())) {
-                return "32371-02.htm";
-            } else if (!brokenContraptions.contains(npc.getObjectId())) {
-                if (playerClass.equalsOrChildOf(PlayerClass.MAESTRO)) {
-                    return "32371-01a.htm";
-                }
-
-                return "32371-01.htm";
-            }
-
-            return "32371-04.htm";
-        } else if (npcId == DWARVEN_GHOST) {
-            if (isAtPostMortemSpawn(npc, 11)) {
-                npc.say(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId
-                                .HA_HA_YOU_WERE_SO_AFRAID_OF_DEATH_LET_ME_SEE_IF_YOU_FIND_ME_IN_TIME_MAYBE_YOU_CAN_FIND_A_WAY);
-                npc.deleteMe();
-                return null;
-            } else if (isAtPostMortemSpawn(npc, 12)) {
-                return "32370-01.htm";
-            } else if (npc.isInsideRadius3D(
-                    -45531, 245872, -14192,
-                    100)) // Hello from Tower of Naia! :) Due to onFirstTalk limitation it should be here
-            {
-                return "32370-03.htm";
-            } else {
-                return "32370-02.htm";
-            }
         } else if (npcId == AGENT) {
             final Party party = player.getParty();
             if ((party == null) || (party.getLeaderObjectId() != player.getObjectId())) {
@@ -410,82 +309,15 @@ public class TullyWorkshop extends Script {
             }
 
             return "32467-03.htm";
-        } else if (npcId == TOMBSTONE) {
-            for (int itemId : REWARDS) {
-                if (hasAtLeastOneQuestItem(player, itemId)) {
-                    return "32344-01.htm";
-                }
-            }
-
-            return "32344-01a.htm";
         }
 
         return null;
     }
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        if (npc.getId() == TOMBSTONE) {
-            final Party party = player.getParty();
-            if (party == null) {
-                return "32344-03.htm";
-            }
-
-            final boolean[] haveItems = {false, false, false, false, false};
-
-            // For teleportation party should have all 5 medals
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player pl : members) {
-                    if (pl == null) {
-                        continue;
-                    }
-
-                    for (int i = 0; i < REWARDS.length; i++) {
-                        if ((pl.getInventory().getInventoryItemCount(REWARDS[i], -1, false) > 0)
-                                && LocationUtil.checkIfInRange(300, pl, npc, true)) {
-                            haveItems[i] = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            int medalsCount = 0;
-            for (boolean haveItem : haveItems) {
-                if (haveItem) {
-                    medalsCount++;
-                }
-            }
-
-            if (medalsCount == 0) {
-                return "32344-03.htm";
-            } else if (medalsCount < 5) {
-                return "32344-02.htm";
-            }
-
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player pl : members) {
-                    if ((pl != null) && LocationUtil.checkIfInRange(6000, pl, npc, false)) {
-                        pl.teleToLocation(26612, 248567, -2856);
-                    }
-                }
-            }
-        }
-
-        return super.onTalk(npc, player);
-    }
-
-    @Override
     public String onEvent(String event, Npc npc, Player player) {
         String htmltext = event;
-        if (event.equalsIgnoreCase("disable_zone")) {
-            final ZoneType dmgZone = ZoneManager.getInstance().getZoneById(200011);
-            if (dmgZone != null) {
-                dmgZone.setEnabled(false);
-            }
-        } else if (event.equalsIgnoreCase("cube_68_spawn")) {
+        if (event.equalsIgnoreCase("cube_68_spawn")) {
             final Npc spawnedNpc = addSpawn(CUBE_68, -12527, 279714, -11622, 16384, false, 0, false);
             startQuestTimer("cube_68_despawn", 600000, spawnedNpc, null);
         } else if (event.equalsIgnoreCase("end_7th_floor_attack")) {
@@ -511,10 +343,7 @@ public class TullyWorkshop extends Script {
             }
         }
 
-        if (event.equalsIgnoreCase("repair_device")) {
-            npc.say(ChatType.NPC_SHOUT, NpcStringId.DE_ACTIVATE_THE_ALARM);
-            brokenContraptions.remove(npc.getObjectId());
-        } else if (event.equalsIgnoreCase("despawn_servant") && !npc.isDead()) {
+        if (event.equalsIgnoreCase("despawn_servant") && !npc.isDead()) {
             if ((npc.getAI().getIntention() != Intention.ATTACK)
                     && (npc.getAI().getIntention() != Intention.CAST)
                     && (npc.getCurrentHp() == npc.getMaxHp())) {
@@ -610,44 +439,6 @@ public class TullyWorkshop extends Script {
             }
 
             htmltext = null;
-        } else if (npcId == INGENIOUS_CONTRAPTION) {
-            if (event.equalsIgnoreCase("touch_device")) {
-                final int i0 = talkedContraptions.contains(npc.getObjectId()) ? 0 : 1;
-                final int i1 = player.getPlayerClass().equalsOrChildOf(PlayerClass.MAESTRO) ? 6 : 3;
-                if (getRandom(1000) < ((i1 - i0) * 100)) {
-                    talkedContraptions.add(npc.getObjectId());
-                    htmltext = player.getPlayerClass().equalsOrChildOf(PlayerClass.MAESTRO)
-                            ? "32371-03a.htm"
-                            : "32371-03.htm";
-                } else {
-                    brokenContraptions.add(npc.getObjectId());
-                    startQuestTimer("repair_device", 60000, npc, null);
-                    htmltext = "32371-04.htm";
-                }
-            } else if (event.equalsIgnoreCase("take_reward")) {
-                boolean alreadyHaveItem = false;
-                for (int itemId : REWARDS) {
-                    if (player.getInventory().getInventoryItemCount(itemId, -1, false) > 0) {
-                        alreadyHaveItem = true;
-                        break;
-                    }
-                }
-
-                if (!alreadyHaveItem && !rewardedContraptions.contains(npc.getObjectId())) {
-                    final int idx = postMortemSpawn.indexOf(npc);
-                    if ((idx > -1) && (idx < 5)) {
-                        Items.grant(ItemProcessType.QUEST, player, REWARDS[idx], 1, npc);
-                        rewardedContraptions.add(npc.getObjectId());
-                        if (idx != 0) {
-                            npc.deleteMe();
-                        }
-                    }
-
-                    htmltext = null;
-                } else {
-                    htmltext = "32371-05.htm";
-                }
-            }
         } else if (npcId == AGENT) {
             if (event.equalsIgnoreCase("tele_to_7th_floor") && !allowAgentSpawn) {
                 htmltext = null;
@@ -742,35 +533,6 @@ public class TullyWorkshop extends Script {
                 }
 
                 npc.deleteMe();
-            }
-        } else if (event.equalsIgnoreCase("teleport") && (npcId == DWARVEN_GHOST)) {
-            htmltext = null;
-            final Party party = player.getParty();
-            if (party == null) {
-                player.teleToLocation(-12176, 279696, -13596);
-            } else {
-                if (party.getLeaderObjectId() != player.getObjectId()) {
-                    player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-                    return null;
-                }
-
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        if (!LocationUtil.checkIfInRange(3000, partyMember, npc, true)) {
-                            return "32370-01f.htm";
-                        }
-                    }
-                }
-
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        if (LocationUtil.checkIfInRange(6000, partyMember, npc, true)) {
-                            partyMember.teleToLocation(-12176, 279696, -13596, true);
-                        }
-                    }
-                }
             }
         } else if ((npcId == CUBE_68) && event.startsWith("cube68_tp")) {
             htmltext = null;
@@ -877,109 +639,7 @@ public class TullyWorkshop extends Script {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final int npcId = npc.getId();
-        if ((npcId == TULLY) && npc.isInsideRadius2D(-12557, 273901, -9000, 1000)) {
-            for (int[] i : POST_MORTEM_SPAWNLIST) {
-                final Npc spawnedNpc = addSpawn(i[0], i[1], i[2], i[3], i[4], false, i[5], false);
-                postMortemSpawn.add(spawnedNpc);
-            }
-
-            Doors.open(DoorData.getInstance().getDoor(19260051));
-            Doors.open(DoorData.getInstance().getDoor(19260052));
-
-            countdownTime = 600000;
-            countdown = WorldPartition.loop()
-                    .scheduleAtFixedRate(
-                            () -> {
-                                countdownTime -= 10000;
-                                Npc npcSpawn = null;
-                                if ((postMortemSpawn != null) && !postMortemSpawn.isEmpty()) {
-                                    npcSpawn = postMortemSpawn.get(0);
-                                }
-
-                                if (countdownTime > 60000) {
-                                    if (((countdownTime % 60000) == 0)
-                                            && (npcSpawn != null)
-                                            && (npcSpawn.getId() == INGENIOUS_CONTRAPTION)) {
-                                        npcSpawn.say(
-                                                ChatType.NPC_SHOUT,
-                                                NpcStringId.S1_MINUTE_S_ARE_REMAINING,
-                                                Integer.toString((countdownTime / 60000)));
-                                    }
-                                } else if (countdownTime <= 0) {
-                                    if (countdown != null) {
-                                        countdown.cancel(false);
-                                        countdown = null;
-                                    }
-
-                                    for (Npc spawnedNpc : postMortemSpawn) {
-                                        if ((spawnedNpc != null)
-                                                && ((spawnedNpc.getId() == INGENIOUS_CONTRAPTION)
-                                                        || (spawnedNpc.getId() == TIMETWISTER_GOLEM))) {
-                                            spawnedNpc.deleteMe();
-                                        }
-                                    }
-
-                                    brokenContraptions.clear();
-                                    rewardedContraptions.clear();
-                                    talkedContraptions.clear();
-                                    final ZoneType dmgZone =
-                                            ZoneManager.getInstance().getZoneById(200011);
-                                    if (dmgZone != null) {
-                                        dmgZone.setEnabled(true);
-                                    }
-
-                                    startQuestTimer("disable_zone", 300000, null, null);
-                                } else {
-                                    if ((npcSpawn != null) && (npcSpawn.getId() == INGENIOUS_CONTRAPTION)) {
-                                        npcSpawn.say(
-                                                ChatType.NPC_SHOUT,
-                                                NpcStringId.S1_SECOND_S_REMAINING,
-                                                Integer.toString((countdownTime / 1000)));
-                                    }
-                                }
-                            },
-                            60000,
-                            10000,
-                            TimeUnit.MILLISECONDS);
-            postMortemSpawn
-                    .get(0)
-                    .say(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId.DETONATOR_INITIALIZATION_TIME_SET_FOR_S1_MINUTE_S_FROM_NOW,
-                            Integer.toString((countdownTime / 60000)));
-        } else if ((npcId == TIMETWISTER_GOLEM) && (countdown != null)) {
-            if (getRandom(1000) >= 700) {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.A_FATAL_ERROR_HAS_OCCURRED);
-                if (countdownTime > 180000) {
-                    countdownTime = Math.max(countdownTime - 180000, 60000);
-                    if ((postMortemSpawn != null)
-                            && !postMortemSpawn.isEmpty()
-                            && (postMortemSpawn.get(0) != null)
-                            && (postMortemSpawn.get(0).getId() == INGENIOUS_CONTRAPTION)) {
-                        postMortemSpawn
-                                .get(0)
-                                .say(
-                                        ChatType.NPC_SHOUT,
-                                        NpcStringId.ZZZZ_CITY_INTERFERENCE_ERROR_FORWARD_EFFECT_CREATED);
-                    }
-                }
-            } else {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.TIME_RIFT_DEVICE_ACTIVATION_SUCCESSFUL);
-                if ((countdownTime > 0) && (countdownTime <= 420000)) {
-                    countdownTime += 180000;
-                    if ((postMortemSpawn != null)
-                            && !postMortemSpawn.isEmpty()
-                            && (postMortemSpawn.get(0) != null)
-                            && (postMortemSpawn.get(0).getId() == INGENIOUS_CONTRAPTION)) {
-                        postMortemSpawn
-                                .get(0)
-                                .say(
-                                        ChatType.NPC_SHOUT,
-                                        NpcStringId.ZZZZ_CITY_INTERFERENCE_ERROR_RECURRENCE_EFFECT_CREATED);
-                    }
-                }
-            }
-        } else if (Arrays.binarySearch(SIN_WARDENS, npcId) >= 0) {
+        if (Arrays.binarySearch(SIN_WARDENS, npcId) >= 0) {
             final int[] roomData = getRoomData(npc);
             if ((roomData[0] >= 0) && (roomData[1] >= 0)) {
                 deathCount[roomData[0]][roomData[1]]++;
@@ -1052,19 +712,6 @@ public class TullyWorkshop extends Script {
     }
 
     @Override
-    public void onSpawn(Npc npc) {
-        if ((npc.getId() == TULLY) && npc.isInsideRadius3D(-12557, 273901, -9000, 1000)) {
-            for (Npc spawnedNpc : postMortemSpawn) {
-                if (spawnedNpc != null) {
-                    spawnedNpc.deleteMe();
-                }
-            }
-
-            postMortemSpawn.clear();
-        }
-    }
-
-    @Override
     public void onSpellFinished(Npc npc, Player player, Skill skill) {
         final int npcId = npc.getId();
         final int skillId = skill.getId();
@@ -1080,11 +727,6 @@ public class TullyWorkshop extends Script {
             player.reduceCurrentHp(dmg, null, null);
             Health.setHp(npc, (npc.getCurrentHp() + 10) - (npc.getId() - 22404));
         }
-    }
-
-    private static boolean isAtPostMortemSpawn(Npc npc, int index) {
-        final int[] data = POST_MORTEM_SPAWNLIST[index];
-        return npc.isInsideRadius3D(data[1], data[2], data[3], 100);
     }
 
     /** @param coordinates a row for each room, those of the 6th floor first */
@@ -1152,18 +794,5 @@ public class TullyWorkshop extends Script {
         spawnedFollowers.clear();
         spawnedFollowerMinions.clear();
         startQuestTimer("cube_68_spawn", 60000, null, null);
-    }
-
-    private void doOnLoadSpawn() {
-        // Ghost of Tully and Spooky Tombstone should be spawned, if Tully isn't alive
-        if (RaidBossSpawnManager.getInstance().getRaidBossStatusId(TULLY) != RaidBossStatus.ALIVE) {
-            for (int i = 12; i <= 13; i++) {
-                final int[] data = POST_MORTEM_SPAWNLIST[i];
-                final Npc spawnedNpc = addSpawn(data[0], data[1], data[2], data[3], data[4], false, 0, false);
-                postMortemSpawn.add(spawnedNpc);
-            }
-        }
-
-        // addSpawn(BRIDGE_CONTROLLER, 12527, 279714, -11622, 16384, false, 0, false);
     }
 }
