@@ -31,12 +31,16 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
+import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.event.EventStarts;
 import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -47,6 +51,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.SoulCrystal;
 import app.l2nx.highfive.item.SoulCrystals;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
@@ -56,6 +61,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.UnconnectedClients;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -66,6 +72,7 @@ import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.script.ServerValues;
 import app.l2nx.highfive.script.model.ScriptValueName;
 import app.l2nx.highfive.script.model.ScriptValues;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shop.BuyListData;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.io.IOException;
@@ -129,6 +136,290 @@ abstract class ScriptScenes extends HighFiveServerTest {
     private static void stand(Player player, Location place) {
         player.teleToLocation(place, 0, 0);
         player.onTeleported();
+    }
+
+    private static final Duration SECOND = Duration.ofSeconds(1);
+
+    private void begin(String event) {
+        assertThat(context.getBean(EventStarts.class).begin(event))
+                .as("why it does not begin")
+                .isNull();
+    }
+
+    /** Of the largest size: as many players as one takes, each with a servitor. */
+    @Nested
+    @Order(3)
+    class EventsOfTheArena {
+        private static final Game TEAM_VS_TEAM = new Game("TvT", 70_010, Duration.ofMinutes(10));
+        private static final Game DEATHMATCH = new Game("Deathmatch", 70_011, Duration.ofMinutes(1));
+        private static final int SERVITOR = 14_111;
+        private static final long PRIZE = 100_000;
+        private static final Location MIDDLE = new Location(149_491, 46_722, -3_416);
+        private static final Location AFTERWARDS = new Location(83_425, 148_585, -3_406);
+        private static final Duration UNTIL_THE_ARENA_HAS_CLOSED = Duration.ofSeconds(25);
+        private static final List<String> PLAYERS =
+                IntStream.range(0, 24).mapToObj(number -> "fighter" + number).toList();
+
+        private record Game(String name, int manager, Duration signUp) {}
+
+        /** The first goes its whole way, the second is cancelled. */
+        @Test
+        void twoMatchesWithSides_shouldBePlayed_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play(fight -> {
+                playAMatch(fight, passes);
+                cancelAMatch(fight, passes);
+            }));
+        }
+
+        @Test
+        void matchWithoutSides_shouldBePlayed_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play(fight -> {
+                enterTheArena(fight, passes, DEATHMATCH);
+                fight.play(Duration.ofSeconds(17));
+                watch(fight, passes, "the fight begins", Duration.ofSeconds(3), () -> {});
+                fight.play(Duration.ofSeconds(177));
+                watch(fight, passes, "the fight ends", Duration.ofSeconds(3), () -> {});
+                watch(fight, passes, "the way home", UNTIL_THE_ARENA_HAS_CLOSED, () -> {});
+                requireEverybodyInGiran(fight);
+            }));
+        }
+
+        private void play(Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> PLAYERS.forEach(name -> comeToGiran(fight, name)));
+                try {
+                    scene.accept(fight);
+                } finally {
+                    fight.act(() -> {
+                        Stream.of(TEAM_VS_TEAM, DEATHMATCH)
+                                .forEach(game ->
+                                        context.getBean(EventStarts.class).cancel(game.name));
+                        players(fight).forEach(player -> {
+                            InstanceManager.getInstance().destroyInstance(player.getInstanceId());
+                            forget(player);
+                        });
+                    });
+                }
+            }));
+        }
+
+        private static void comeToGiran(RecordedFight fight, String name) {
+            final Player player = fight.player(name, PlayerClass.WARLORD, 85, 0);
+            final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(SERVITOR), player);
+            player.setPet(servitor);
+            fight.place("servitor of " + name, servitor, 0);
+            player.teleToLocation(AFTERWARDS, 100);
+            player.onTeleported();
+        }
+
+        private void playAMatch(RecordedFight fight, PassWatch passes) {
+            enterTheArena(fight, passes, TEAM_VS_TEAM);
+            fight.require("there are two sides", () -> ofSide(fight, Team.BLUE).count() == 12);
+            fight.require(
+                    "each of them in a command channel",
+                    () -> players(fight)
+                            .allMatch(player ->
+                                    player.getParty().getCommandChannel().getMemberCount() == 12));
+            fight.play(Duration.ofSeconds(57));
+            watch(fight, passes, "the fight begins", Duration.ofSeconds(3), () -> {});
+            goToTheMiddle(fight);
+            final List<Player> blue = new ArrayList<>();
+            final List<Player> red = new ArrayList<>();
+            fight.act(() -> {
+                ofSide(fight, Team.BLUE).forEach(blue::add);
+                ofSide(fight, Team.RED).forEach(red::add);
+            });
+            final Player dead = red.getFirst();
+            watch(fight, passes, "a death", Duration.ofSeconds(12), () -> dead.doDie(blue.getFirst()));
+            fight.require("the dead is up again in the own base", () -> !dead.isDead() && !isInTheMiddle(dead));
+            goToTheMiddle(fight);
+            fight.play(Duration.ofSeconds(1_185));
+            watch(fight, passes, "the fight ends", Duration.ofSeconds(3), () -> {});
+            fight.require(
+                    "those who have won are paid, and nobody else",
+                    () -> players(fight).allMatch(player -> player.getAdena() == (blue.contains(player) ? PRIZE : 0)));
+            watch(fight, passes, "the way home", UNTIL_THE_ARENA_HAS_CLOSED, () -> {});
+            requireEverybodyInGiran(fight);
+        }
+
+        private void cancelAMatch(RecordedFight fight, PassWatch passes) {
+            enterTheArena(fight, passes, TEAM_VS_TEAM);
+            watch(
+                    fight,
+                    passes,
+                    "the match is cancelled",
+                    UNTIL_THE_ARENA_HAS_CLOSED,
+                    () -> context.getBean(EventStarts.class).cancel(TEAM_VS_TEAM.name));
+            requireEverybodyInGiran(fight);
+        }
+
+        private void enterTheArena(RecordedFight fight, PassWatch passes, Game game) {
+            watch(fight, passes, "the sign-up", SECOND, () -> begin(game.name));
+            fight.act(() -> players(fight)
+                    .forEach(player -> click(game.name, "Participate", World.getNpc(game.manager), player)));
+            fight.play(game.signUp.minusSeconds(2));
+            watch(fight, passes, "the arena fills", Duration.ofSeconds(3), () -> {});
+            fight.require("everybody is in the arena", () -> players(fight).allMatch(Player::isInInstance));
+            fight.require(
+                    "and it is the same for all",
+                    () -> players(fight)
+                                    .mapToInt(Player::getInstanceId)
+                                    .distinct()
+                                    .count()
+                            == 1);
+        }
+
+        /** Who stays in a base does nothing and is put out after a while. */
+        private static void goToTheMiddle(RecordedFight fight) {
+            fight.act(() -> players(fight).forEach(player -> {
+                player.setXYZ(MIDDLE);
+                player.revalidateZone(true);
+            }));
+        }
+
+        private static boolean isInTheMiddle(Player player) {
+            return player.isInsideRadius2D(MIDDLE, 1_000);
+        }
+
+        private static void requireEverybodyInGiran(RecordedFight fight) {
+            fight.require(
+                    "everybody is in Giran",
+                    () -> players(fight)
+                            .allMatch(player -> !player.isInInstance() && player.isInsideRadius2D(AFTERWARDS, 1_000)));
+            fight.require("without a side", () -> players(fight).allMatch(player -> Teams.of(player) == Team.NONE));
+            fight.require("and on no event", () -> players(fight).noneMatch(EventPlayers::isRegistered));
+        }
+
+        private static Stream<Player> ofSide(RecordedFight fight, Team side) {
+            return players(fight).filter(player -> Teams.of(player) == side);
+        }
+
+        private static Stream<Player> players(RecordedFight fight) {
+            return PLAYERS.stream().map(fight::creature);
+        }
+
+        private static void watch(RecordedFight fight, PassWatch passes, String stage, Duration time, Runnable piece) {
+            passes.play(
+                    fight,
+                    stage,
+                    time,
+                    piece,
+                    () -> players(fight).filter(Player::isTeleporting).forEach(Player::onTeleported));
+        }
+    }
+
+    /** They come and go in portions, however many they are. */
+    @Nested
+    @Order(3)
+    class EventsOfTheOpenWorld {
+        private static final int ELPY = 900_100;
+        private static final int SNOWDEN = 900_101;
+        private static final int CHEST = 900_102;
+        private static final int SHAPE_OF_A_RABBIT = 105;
+        private static final int START = 900_103;
+        private static final int FINISH = 900_104;
+        private static final Location PLACE_OF_START = new Location(18_429, 145_861, -3_090);
+        /** In one place, where each of them is seen by all: the time the scene takes grows with their square. */
+        private static final int RACERS = 80;
+
+        private static final Duration UNTIL_ALL_HAVE_HAD_THEIR_TURN = Duration.ofSeconds(10);
+
+        @Test
+        void elpies_shouldComeAndGo_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play("Elpies", fight -> {
+                watch(fight, passes, "the elpies come", UNTIL_ALL_HAVE_HAD_THEIR_TURN, () -> begin("Elpies"));
+                fight.require("they are a hundred", () -> World.getNpcs(ELPY).size() == 100);
+                fight.play(Duration.ofSeconds(109));
+                watch(fight, passes, "the elpies go", UNTIL_ALL_HAVE_HAD_THEIR_TURN, () -> {});
+                fight.require("all are gone", () -> World.getNpcs(ELPY).isEmpty());
+            }));
+        }
+
+        @Test
+        void rabbits_shouldSearchForTenMinutes_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play("Rabbits", fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.WARLORD, 0));
+                watch(fight, passes, "the chests come", UNTIL_ALL_HAVE_HAD_THEIR_TURN, () -> begin("Rabbits"));
+                fight.require(
+                        "they are hidden",
+                        () -> World.getNpcs(CHEST).stream()
+                                        .filter(Npc::isInvisible)
+                                        .count()
+                                == 76);
+                fight.act(() -> click("Rabbits", "transform", World.getNpc(SNOWDEN), hero(fight)));
+                fight.require("the player is a rabbit", () -> Shapes.idOf(hero(fight)) == SHAPE_OF_A_RABBIT);
+                fight.play(Duration.ofSeconds(589));
+                watch(fight, passes, "the chests go", UNTIL_ALL_HAVE_HAD_THEIR_TURN, () -> {});
+                fight.require(
+                        "all are gone",
+                        () -> World.getNpcs(CHEST).isEmpty()
+                                && World.getNpcs(SNOWDEN).isEmpty());
+                fight.require("the player is no rabbit any more", () -> !Shapes.isTransformed(hero(fight)));
+            }));
+        }
+
+        @Test
+        void race_shouldTakeManyRacers_whileNoPassOfTheWorldTakesTooLong() {
+            PassWatch.requireShortPasses(passes -> play("Race", fight -> {
+                fight.act(() -> IntStream.range(0, RACERS).forEach(number -> comeToTheStart(fight, number)));
+                fight.play(UNTIL_ALL_HAVE_HAD_THEIR_TURN);
+                watch(fight, passes, "the sign-up", SECOND, () -> begin("Race"));
+                fight.act(() -> racers(fight).forEach(racer -> click("Race", "signup", World.getNpc(START), racer)));
+                fight.play(Duration.ofSeconds(298));
+                watch(fight, passes, "the race starts", UNTIL_ALL_HAVE_HAD_THEIR_TURN, () -> {});
+                fight.require("every racer has the shape", () -> racers(fight).allMatch(Shapes::isTransformed));
+                watch(
+                        fight,
+                        passes,
+                        "the race is won",
+                        UNTIL_ALL_HAVE_HAD_THEIR_TURN,
+                        () -> click("Race", "finish", World.getNpc(FINISH), racer(fight, 0)));
+                fight.require(
+                        "everybody is themselves again", () -> racers(fight).noneMatch(Shapes::isTransformed));
+                fight.require(
+                        "and at the start",
+                        () -> racers(fight).allMatch(racer -> racer.isInsideRadius2D(PLACE_OF_START, 1_000)));
+            }));
+        }
+
+        private static void comeToTheStart(RecordedFight fight, int number) {
+            final Player racer = fight.player("racer" + number, PlayerClass.WARLORD, 0);
+            racer.teleToLocation(
+                    PLACE_OF_START.getX() - 250 + ((number % 25) * 20),
+                    PLACE_OF_START.getY() - 200 + ((number / 25) * 20),
+                    PLACE_OF_START.getZ());
+            racer.onTeleported();
+        }
+
+        private static Stream<Player> racers(RecordedFight fight) {
+            return IntStream.range(0, RACERS).mapToObj(number -> racer(fight, number));
+        }
+
+        private static Player racer(RecordedFight fight, int number) {
+            return fight.creature("racer" + number);
+        }
+
+        private void play(String event, Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                try {
+                    scene.accept(fight);
+                } finally {
+                    fight.act(() -> context.getBean(EventStarts.class).cancel(event));
+                    fight.play(SECOND);
+                }
+            }));
+        }
+
+        private static void watch(RecordedFight fight, PassWatch passes, String stage, Duration time, Runnable piece) {
+            passes.play(
+                    fight,
+                    stage,
+                    time,
+                    piece,
+                    () -> World.getPlayers().stream()
+                            .filter(Player::isTeleporting)
+                            .forEach(Player::onTeleported));
+        }
     }
 
     /** A reload refuses what the start only warns of, so the files of the datapack must have nothing of the kind. */

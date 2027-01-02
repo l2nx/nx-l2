@@ -99,11 +99,7 @@ class ServerTextArchitectureTest {
                     "mechanics.script.LongTimeEvent",
                     "scripts.conquerablehalls.RainbowGames"),
             Reason.NO_WORDS,
-            Set.of(
-                    "chat.Speech",
-                    "scripts.custom.events.CaptureTheFlag.CtF",
-                    "scripts.custom.events.Deathmatch.Deathmatch",
-                    "scripts.custom.events.TeamVsTeam.TvT"));
+            Set.of("chat.Speech", "scripts.custom.events.ArenaMatch"));
 
     /** What an NPC says, a line under a name, an announcement, a line on the screen: a key, or a string of the client. */
     @ArchTest

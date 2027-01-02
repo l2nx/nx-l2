@@ -85,7 +85,7 @@ Sub-features: Elpies · Rabbits · Race.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Elpies/`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Rabbits/`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Race/`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Elpies/`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Rabbits/`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Race/`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/event/EventStarts.java`
 - `mobius-il:dist/game/data/scripts/custom/events/{Elpies,Race}`
 - `mobius-ess:dist/game/data/scripts/custom/events/{Elpies,Rabbits,Race}`
 
@@ -129,7 +129,7 @@ Sub-features: registration · team balance · arena maps · rounds · buffs / di
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/CaptureTheFlag/CtF.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/TeamVsTeam/TvT.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Deathmatch/Deathmatch.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/CaptureTheFlag/CtF.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/TeamVsTeam/TvT.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Deathmatch/Deathmatch.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/ArenaEvents.java`
 - `mobius-il:dist/game/data/scripts/custom/events/{CaptureTheFlag,TeamVsTeam,Deathmatch}`
 - `mobius-ess:dist/game/data/scripts/custom/events/{CaptureTheFlag,TeamVsTeam,Deathmatch}`
 - `eternity:core/java/l2e/gameserver/model/entity/events/` (fight events)

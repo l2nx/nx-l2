@@ -248,6 +248,13 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | code in `onActivate` | `on.whenLoaded(this::...)` |
 | a class that extends `LongTimeEvent` | `events.define(on)`: the period, the spawns and the drops of its `config.xml`; the NPCs by `event.npc(..)`, which ask the script only while the event runs |
 | `startEvent()` overridden, a timer that asks `isEventPeriod()` each time | `event.begun(code)`, and `timers.with(event.life())` or a `ScriptState` on that life: both end with the event |
+| `extends Event`: `eventStart`, `eventStop`, `loadSchedules("config.xml")` | `StartableEvent` with `isRunning`, `begin`, `cancel`, and in `register` first `if (!starts.define(on, this)) return;`. `EventStarts` reads the schedule and says why an event does not begin |
+| `eventBypass(player, order)` | `obey(gameMaster, order)`: the page the game master reads next, `null` for none |
+| a game in the Coliseum with its own sign-up, countdown, teams and way home | `ArenaEvents.define(on, rules, game)`: in `ArenaRules` what is different, in `ArenaGame` what only this game has |
+| `ON_CREATURE_DEATH` of a player and a timer that gets the dead up, whom `RestartPoints` found among the listeners | `EventPlayers.raiseBy(player, code)`: it also runs when the player picks a way back; it ends with `EventPlayers.leave` |
+| `setInvul`, `setImmobilized`, `disableAllSkills` for a player and the summon in a pause | `movements.hold(playable)` with `death.protect(playable)`, `release` and `unprotect` for the end |
+| `createDynamicInstance` for players who have not asked to enter; `destroyInstance` | `reflections.open(templateId)`, and `closeIn(Duration)` of the reflection it gives back |
+| `stopSkillEffects(.., AbnormalType)` | `casting.endKind(creature, kind)` |
 
 ## What the API itself changes
 

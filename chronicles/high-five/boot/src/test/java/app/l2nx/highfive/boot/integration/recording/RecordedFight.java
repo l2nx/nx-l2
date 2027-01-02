@@ -66,6 +66,7 @@ import app.l2nx.highfive.taskmanagers.ItemManaTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.RandomAnimationTaskManager;
 import app.l2nx.highfive.taskmanagers.RespawnTaskManager;
+import app.l2nx.network.channel.outbound.OutboundHandoff;
 import app.l2nx.protocol.codec.Frames;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
@@ -114,6 +115,7 @@ public final class RecordedFight {
     // After the attacker: target and damage, then the flags of the first blow.
     private static final String SWING = " gets 33%s[0-9a-f]{16}([0-9a-f]{2})";
     private static final int MISSED = 0x80;
+    private static final Field SENT_BYTES = sentBytes();
 
     private final List<String> lines = new ArrayList<>();
     /** A door is one of them. */
@@ -275,6 +277,26 @@ public final class RecordedFight {
         nightOfTheServer = night[0];
     }
 
+    /** As a connection does: by what has gone out the server knows how long it takes to fill a view, and fills it in portions. */
+    private void countAsSent(ByteBuf frame) {
+        final OutboundHandoff handoff = loop.networkHandoff().outbound();
+        try {
+            SENT_BYTES.setLong(handoff, SENT_BYTES.getLong(handoff) + frame.readableBytes());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Field sentBytes() {
+        try {
+            final Field field = OutboundHandoff.class.getDeclaredField("sentBytes");
+            field.setAccessible(true);
+            return field;
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static boolean night(boolean night) {
         try {
             final Field field = GameTimeTaskManager.class.getDeclaredField("night");
@@ -353,6 +375,7 @@ public final class RecordedFight {
             if (frame == null) {
                 return;
             }
+            countAsSent(frame);
             if (recording) {
                 write(name + " gets " + ByteBufUtil.hexDump(frame, 2, frame.readableBytes() - 2));
             }
