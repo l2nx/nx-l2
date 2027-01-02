@@ -100,7 +100,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
@@ -1186,9 +1185,7 @@ public class TerritoryWarManager implements Siegable {
 
     private void tellFighters() {
         DomainEvents.publish(twInProgress ? new TerritoryWarBegan() : new TerritoryWarEnded());
-        final List<Player> fighters = new ArrayList<>();
-        forEachParticipant(fighters::add);
-        SiegeSides.tell(fighters);
+        SiegeSides.tell(participants());
     }
 
     protected class RewardOnlineParticipants implements Runnable {
@@ -1353,7 +1350,7 @@ public class TerritoryWarManager implements Siegable {
     /** Everybody of the clans that take part reads it; the experience is for who may fight. */
     public void announceToParticipants(ViewEvent event, int exp, int sp) {
         WorldPartition.assertOwner();
-        Audience.emit(event, send -> forEachParticipant(player -> send.accept(player.getPort())));
+        Audience.emit(event, send -> participants().forEach(player -> send.accept(player.getPort())));
         if ((exp > 0) || (sp > 0)) {
             // Thousands fight, and each of them may reach a level by it.
             fighters().forEach(player -> MassWork.run(Kind.CROWD, player, () -> player.addExpAndSp(exp, sp)));
@@ -1363,35 +1360,32 @@ public class TerritoryWarManager implements Siegable {
     /** Everybody in the game who fights, each once. */
     public List<Player> fighters() {
         WorldPartition.assertOwner();
-        final Set<Player> fighters = new LinkedHashSet<>();
-        forEachParticipant(player -> {
-            if (getRegisteredTerritoryId(player) != 0) {
-                fighters.add(player);
-            }
-        });
-        return List.copyOf(fighters);
+        return participants().stream()
+                .filter(player -> getRegisteredTerritoryId(player) != 0)
+                .toList();
     }
 
-    private void forEachParticipant(Consumer<Player> action) {
+    /** Each once: a clan that has registered may hold a castle by now, and a mercenary belong to a clan that takes part. */
+    private Set<Player> participants() {
+        final Set<Player> participants = new LinkedHashSet<>();
         for (Territory ter : territoryList.values()) {
             if (ter.getOwnerClan() != null) {
-                for (Player member : ter.getOwnerClan().getOnlineMembers(0)) {
-                    action.accept(member);
-                }
+                participants.addAll(ter.getOwnerClan().getOnlineMembers(0));
             }
         }
 
         final TerritoryRegistrations registrations = fighting == null ? registered : fighting;
         for (Clan clan : registrations.clans()) {
-            clan.getOnlineMembers(0).forEach(action);
+            participants.addAll(clan.getOnlineMembers(0));
         }
 
         for (int objId : registrations.mercenaries()) {
             final Player player = World.getPlayer(objId);
-            if ((player != null) && ((player.getClan() == null) || (registrations.castleOf(player.getClan()) == 0))) {
-                action.accept(player);
+            if (player != null) {
+                participants.add(player);
             }
         }
+        return participants;
     }
 
     @SingleWriter

@@ -1609,6 +1609,19 @@ class TerritoryWarManagerTest {
         }
 
         @Test
+        void announceToParticipants_shouldTellEachOnce_whoseClanHasRegisteredAndHoldsACastle() {
+            final Clan clan = first.getClan();
+            WorldLoopExtension.runInPass(
+                    () -> territoryWithPlacesForWards(CASTLE_ID).setOwnerClan(clan));
+
+            WorldLoopExtension.runInPass(() -> manager.announceToParticipants(LINE, 135_000, 13_500));
+
+            verify(port, times(2)).emit(LINE);
+            verify(first).addExpAndSp(135_000, 13_500);
+            verify(second).addExpAndSp(135_000, 13_500);
+        }
+
+        @Test
         void announceToParticipants_shouldTellAllAtOnce_andGiveTheExperienceInTurns() {
             try (BusyMassWork others = new BusyMassWork()) {
                 WorldLoopExtension.runInPass(() -> manager.announceToParticipants(LINE, 135_000, 13_500));
