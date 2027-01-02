@@ -396,11 +396,11 @@ public final class WatermelonNinja implements Script {
 
     private void drink(SkillSeen seen, Kind kind) {
         final Npc seed = seen.npc();
-        sayMaybe(seed, NECTAR_TEXT);
         if ((seen.skill().getId() != NECTAR) || (seen.caster().getTarget() != seed)) {
             return;
         }
 
+        sayMaybe(seed, NECTAR_TEXT);
         final int roll = ClockBridge.random().nextInt(100);
         if (roll < LARGE_PERCENT) {
             grow(seen, kind.large(), OF_A_LARGE_ONE);
@@ -446,7 +446,7 @@ public final class WatermelonNinja implements Script {
         if (armed) {
             death.allow(melon);
         }
-        Health.setHp(melon, Math.max(melon.getCurrentHp() - HP_OF_A_BLOW, armed ? 1 : 0));
+        Health.setHp(melon, Math.max(melon.getCurrentHp() - HP_OF_A_BLOW, 1));
     }
 
     /** One thing at most: the first of the list that hits, from a place by chance on. */

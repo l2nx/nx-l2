@@ -14,7 +14,6 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -227,20 +226,25 @@ class WatermelonNinjaTest {
         }
 
         @Test
-        void seed_shouldOnlySpeak_whenTheNectarIsForAnotherOne_orTheSkillIsAnother() {
+        void seed_shouldThank_onlyForNectarOfItsOwn() {
             final Npc seed = play.npc(SEED);
-
             final Npc another = play.npc(SEED);
+
             when(player.getTarget()).thenReturn(another);
-            rolls.add(79);
+            rolls.add(0);
             play.cast(player, seed, skill(NECTAR));
             when(player.getTarget()).thenReturn(seed);
-            rolls.add(80);
-            play.cast(player, seed, skill(1));
             rolls.add(0);
             play.cast(player, seed, skill(1));
+            verify(speech, never()).say(any(), any(NpcStringId.class));
 
-            verify(speech, times(2)).say(seed, NpcStringId.KEEP_IT_COMING);
+            rolls.clear();
+            rolls.add(79);
+            play.cast(player, seed, skill(NECTAR));
+            rolls.add(80);
+            play.cast(player, seed, skill(NECTAR));
+
+            verify(speech).say(seed, NpcStringId.KEEP_IT_COMING);
             verify(spawns, never()).spawn(anyInt(), any());
         }
     }
@@ -320,7 +324,7 @@ class WatermelonNinjaTest {
 
             strike(melon, 0, 29, false, 0);
 
-            health.verify(() -> Health.setHp(melon, 0));
+            health.verify(() -> Health.setHp(melon, 1));
             verify(speech).say(melon, NpcStringId.YOU_CAN_T_HURT_ME_LIKE_THAT);
             verifyNoInteractions(death);
         }

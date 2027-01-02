@@ -80,7 +80,7 @@ A click: below level 40 or the second class transfer `36490-08.html`, else `<num
 | `36490-03.html`, `reward-3.html` | the page |
 | `36490-04.html` | the page with the price of a noble (`badge`) |
 | `BuyProducts` | with a badge of this territory in the bag its multisell, else `36490-02.html` |
-| `MakeMeNoble` | the first that holds: a noble already `36490-05.html`; below level 75 `36490-06.html`; not enough badges of this territory `36490-02.html`; else see below, without a page |
+| `MakeMeNoble` | the first that holds: a noble already `36490-05.html`; below level 75 `36490-06.html`; not enough badges of this territory `36490-02.html`; else see below |
 | `CalcRewards` | the war is on, or the player fought for nobody: `reward-0a.html`; for another territory: `reward-0b.html` with the name of its castle; no badges earned: `reward-0a.html`; else `reward-1.html` with castle, badges and 5,000 adena for each |
 | `ReceiveRewards` | the same questions; then badges and adena, the war points go (`WarPointsOfPlayers.take`), `reward-2.html` |
 
@@ -90,6 +90,7 @@ A click: below level 40 or the second class transfer `36490-08.html`, else `<num
 2. The quests 241, 242, 246 and 247 count as done, and Seeds of Chaos (236) for a Kamael, Mimir's Elixir (235) for everybody else (`quests.complete`).
 3. The player is a noble (`nobility.grant`).
 4. The letters 7678, 7679, 1239, 1246 and the Star of Destiny (5011) go.
+5. `36490-07.html` congratulates.
 
 `Nobility.grant` shows the player the new rank (`updateUserInfo`), which this script did by itself and quest 247 does not.
 
@@ -279,7 +280,7 @@ The instruments are 4202, 5133, 5817, 7058 and 8350, in the hand of the player.
 Only Buzz is registered at the event. The seeds and the watermelons are registered at `on.npc`: one that was planted before the end grows and is cracked open after it too, as today.
 
 - **Any of them appears:** it does not move (`movements.immobilize`), does nothing (`ai.pause`), nothing hurts it (`death.prevent`), and it says a line, a seed one of `INITIAL_SPAWN_TEXT`, the others one of `EVOLVE_SPAWN_TEXT`.
-- **A seed sees a skill,** whichever it is, of a player within 1,000: with 80 % it says one of `NECTAR_TEXT`. Is the skill Nectar (2005) and the seed the target of the player, one roll of 100 decides: 0 to 4 the large one, 5 to 9 the second
+- **A seed gets Nectar** (2005) from a player who has it as the target: with 80 % it says one of `NECTAR_TEXT`, and one roll of 100 decides: 0 to 4 the large one, 5 to 9 the second
   small one, 10 to 29 the first small one of its kind, else nothing. The new one stands where the seed stood, the seed is gone, and the player hears `ItemSound3.sys_sow_success`. A large one vanishes after 30 seconds, a small one after 3 minutes.
 - **A blow,** also one that does no damage. Each line is said with 80 %:
 
@@ -289,7 +290,7 @@ Only Buzz is registered at the event. The seeds and the watermelons are register
 | the large one, a honey one | a player with an instrument | `CHRONO_TEXT` | it loses 30 HP; with less than 1 left it dies, and the player has killed it |
 | the large one, a honey one | anybody else, a servitor too | `NOCHRONO_TEXT` | nothing |
 | a small watermelon | a player with a weapon, or a servitor of theirs | `WATERMELON_TEXT` | it can be hurt from now on (`death.allow`) and loses 30 HP, down to 1 |
-| a small watermelon | a player without a weapon | `NOCHRONO_TEXT` | it loses 30 HP, down to 0, and does not die of it |
+| a small watermelon | a player without a weapon | `NOCHRONO_TEXT` | it loses 30 HP, down to 1, and does not die of it |
 
 - **Its death:** it says one of `DIE_TEXT` and drops at most one thing. The list of its kind (`DROPLIST` of the old class, six lists) is gone through once from a place drawn by chance, and the first entry whose own chance hits is dropped for the
   player (`drops.drop`).
@@ -339,7 +340,7 @@ A click at Thomas, Santa (104) or the sled (105) opens nothing.
 
 ## 10. Wedding
 
-Andromeda (50007). A click opens `Start.html` with the price (`fee`). She is not in the spawn data: a game master puts her up. Nobody is engaged while `l2nx.couple.enabled` is off, as shipped, and then each link opens `NoPartner.html`.
+Andromeda (50007). A click opens `Start.html` with the price (`fee`). She is not in the spawn data: whoever runs the server places her, as the settings of `l2nx.couple` say. Nobody is engaged while `l2nx.couple.enabled` is off, as shipped, and then each link opens `NoPartner.html`.
 
 The links `ask`, `accept` and `decline` work at Andromeda; the last two also on a page of no NPC, which is what the partner gets, wherever they are. Before each of them the first that holds: not engaged `NoPartner.html`; the partner not in the game
 `NotFound.html`; married `Already.html`; the player has asked and waits `WaitForPartner.html`.
