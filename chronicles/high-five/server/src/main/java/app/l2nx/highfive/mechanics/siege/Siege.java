@@ -334,36 +334,9 @@ public class Siege implements Siegable {
                                     timeRemaining - 86400000,
                                     TimeUnit.MILLISECONDS); // Prepare task for 24 before siege start to end
                     // registration.
-                } else if (timeRemaining > 13600000) {
+                } else if (timeRemaining > 0) {
                     scheduledStartSiegeTask = WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(castleInst),
-                                    timeRemaining - 13600000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 1 hr left before siege start.
-                } else if ((timeRemaining <= 13600000) && (timeRemaining > 600000)) {
-                    scheduledStartSiegeTask = WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(castleInst),
-                                    timeRemaining - 600000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 10 minute left.
-                } else if ((timeRemaining <= 600000) && (timeRemaining > 300000)) {
-                    scheduledStartSiegeTask = WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(castleInst),
-                                    timeRemaining - 300000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 5 minute left.
-                } else if ((timeRemaining <= 300000) && (timeRemaining > 10000)) {
-                    scheduledStartSiegeTask = WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(castleInst),
-                                    timeRemaining - 10000,
-                                    TimeUnit.MILLISECONDS); // Prepare task for 10 seconds count down.
-                } else if ((timeRemaining <= 10000) && (timeRemaining > 0)) {
-                    scheduledStartSiegeTask = WorldPartition.loop()
-                            .schedule(
-                                    new ScheduleStartSiegeTask(castleInst),
-                                    timeRemaining,
-                                    TimeUnit.MILLISECONDS); // Prepare task for second count down.
+                            .schedule(new ScheduleStartSiegeTask(castleInst), timeRemaining, TimeUnit.MILLISECONDS);
                 } else {
                     castleInst.getSiege().startSiege();
                 }
