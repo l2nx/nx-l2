@@ -35,6 +35,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -118,6 +119,17 @@ class WarQuestStepsTest {
         slay(1);
 
         isAtStep(ELITE, 4);
+    }
+
+    @ParameterizedTest(name = "who destroys it fights for {0}")
+    @ValueSource(ints = {ENEMY_TERRITORY, 0})
+    void eliteMercenary_shouldNeedACatapultOfAnotherTerritory(int territory) {
+        when(manager.getRegisteredTerritoryId(player)).thenReturn(territory);
+        play.startQuest(player, ELITE, 1);
+
+        destroyCatapult();
+
+        isAtStep(ELITE, 1);
     }
 
     @Test

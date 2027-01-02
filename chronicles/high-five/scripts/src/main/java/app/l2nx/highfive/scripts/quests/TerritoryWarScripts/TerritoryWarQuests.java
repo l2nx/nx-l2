@@ -375,9 +375,12 @@ public final class TerritoryWarQuests implements Script {
 
     private void breakCatapult(Kill kill, Territory territory) {
         wars.breakCatapult(territory.id());
-        givePoints(kill.player(), territory.id(), WarPoint.CATAPULT_KILL);
+        final List<Player> victors = wars.victors(kill.player(), territory.id());
+        victors.forEach(victor -> wars.givePoint(victor, WarPoint.CATAPULT_KILL));
         wars.announce(ScreenLineShown.of(territory.lineOfTheCatapult(), A_LINE), EXP_FOR_A_CATAPULT, SP_FOR_A_CATAPULT);
-        countCatapultForAMercenary(kill.player());
+        if (victors.contains(kill.player())) {
+            countCatapultForAMercenary(kill.player());
+        }
         wars.countFallen(kill.player(), territory.id());
     }
 
