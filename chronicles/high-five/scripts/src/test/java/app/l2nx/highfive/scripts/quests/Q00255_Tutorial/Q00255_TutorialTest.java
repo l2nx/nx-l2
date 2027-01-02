@@ -39,6 +39,7 @@ import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.quest.TutorialEventReported;
 import app.l2nx.highfive.quest.TutorialSettings;
+import app.l2nx.highfive.quest.view.QuestMarked;
 import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.script.Lives;
@@ -77,6 +78,7 @@ import org.mockito.MockedStatic;
 
 /**
  * What one player is told, as text: {@code window} is a page of the tutorial window, {@code page} one of an NPC, {@code arrow} a place on the map,
+ * {@code journal} a mark that opens the quest of the log,
  * {@code awaits} what the client is asked to report: what a newcomer begins with, and what is added to it or taken away.
  */
 @ExtendWith(WorldLoopExtension.class)
@@ -178,6 +180,7 @@ class Q00255_TutorialTest {
             case VoicePlayed voice -> told.add(voice.file().replace("tutorial_voice_", "voice "));
             case SoundPlayed(String file) -> told.add(file.equals("ItemSound.quest_tutorial") ? "sound" : file);
             case TutorialMarkShown(int number) -> told.add("mark " + number);
+            case QuestMarked(int quest, int step) -> told.add("journal %d %d".formatted(quest, step));
             case TutorialEventsAwaited(int events) -> told.add(awaits(events));
             case TutorialClosed _ -> {
                 window = null;
@@ -542,24 +545,24 @@ class Q00255_TutorialTest {
 
         @ParameterizedTest(name = "{0}")
         @CsvSource({
-            "FIGHTER, -71424 258336 -3109, -71424 258336 -3109, human-fighter-008, 21, a",
-            "MAGE, -91036 248044 -3568, -91036 248044 -3568, human-mage-008, 21a, b",
-            "ELVEN_FIGHTER, -91036 248044 -3568, 46112 41200 -3504, elf-008, 21b, c",
-            "ELVEN_MAGE, -91036 248044 -3568, 46112 41200 -3504, elf-008, 21c, c",
-            "DARK_FIGHTER, 28384 11056 -4233, 28384 11056 -4233, delf-008, 21g, e",
-            "DARK_MAGE, 28384 11056 -4233, 28384 11056 -4233, delf-008, 21h, d",
-            "ORC_FIGHTER, -56736 -113680 -672, -56736 -113680 -672, orc-008, 21d, f",
-            "ORC_MAGE, -56736 -113680 -672, -56736 -113680 -672, orc-008, 21e, f",
-            "DWARVEN_FIGHTER, 108567 -173994 -406, 108567 -173994 -406, dwarven-fighter-008, 21f, g",
-            "MALE_SOLDIER, -125872 38016 1251, -125872 38016 1251, kamael-008, 21i, i",
-            "FEMALE_SOLDIER, -125872 38016 1251, -125872 38016 1251, kamael-008, 21j, i"
+            "FIGHTER, -71424 258336 -3109, human-fighter-008, 21, a",
+            "MAGE, -91036 248044 -3568, human-mage-008, 21a, b",
+            "ELVEN_FIGHTER, 46112 41200 -3504, elf-008, 21b, c",
+            "ELVEN_MAGE, 46112 41200 -3504, elf-008, 21c, c",
+            "DARK_FIGHTER, 28384 11056 -4233, delf-008, 21g, e",
+            "DARK_MAGE, 28384 11056 -4233, delf-008, 21h, d",
+            "ORC_FIGHTER, -56736 -113680 -672, orc-008, 21d, f",
+            "ORC_MAGE, -56736 -113680 -672, orc-008, 21e, f",
+            "DWARVEN_FIGHTER, 108567 -173994 -406, dwarven-fighter-008, 21f, g",
+            "MALE_SOLDIER, -125872 38016 1251, kamael-008, 21i, i",
+            "FEMALE_SOLDIER, -125872 38016 1251, kamael-008, 21j, i"
         })
         void marksByClass_shouldOpenTheirPage(
-                PlayerClass of, String first, String helper, String masters, String transfer, String weapon) {
+                PlayerClass of, String helper, String masters, String transfer, String weapon) {
             begin(of);
 
             press(1);
-            assertTold("voice 007; window tutorial-human-fighter-007; arrow " + first);
+            assertTold("voice 007; window tutorial-human-fighter-007; arrow " + helper);
             press(2);
             assertTold("window tutorial-" + masters);
             press(5);
@@ -720,7 +723,7 @@ class Q00255_TutorialTest {
             assertThat(bag.content())
                     .isEqualTo(Map.of(shot, spiritshots && (masterId == 30008) ? 200L : spiritshots ? 300L : 400L));
             play.pass(A_MINUTE);
-            assertTold(masterId == 30017 ? "" : "voice 025; mark 7; sound");
+            assertTold("voice 025; mark 7; sound");
 
             play.firstTalk(player, helper);
             assertTold("page " + afterwards);
@@ -994,14 +997,14 @@ class Q00255_TutorialTest {
 
         @ParameterizedTest(name = "{0}")
         @CsvSource({
-            "30008, '', -84081 243277 -3723",
-            "30017, '; arrow -119692 44504 380', -84081 243277 -3723",
-            "30370, '; arrow -119692 44504 380', 45475 48359 -3060",
-            "30129, '; arrow -119692 44504 380', 17024 13296 -3744",
-            "30573, '; arrow -119692 44504 380', -45032 -113598 -192",
-            "30528, '; arrow -119692 44504 380', 115632 -177996 -905"
+            "30008, -84081 243277 -3723",
+            "30017, -84081 243277 -3723",
+            "30370, 45475 48359 -3060",
+            "30129, 17024 13296 -3744",
+            "30573, -45032 -113598 -192",
+            "30528, 115632 -177996 -905"
         })
-        void master_shouldShowTheWayTheNewcomerChooses(int masterId, String arrow, String village) {
+        void master_shouldShowTheWayTheNewcomerChooses(int masterId, String village) {
             begin(PlayerClass.FIGHTER);
             final Npc master = play.npc(masterId);
             page = masterId + "-002";
@@ -1010,7 +1013,7 @@ class Q00255_TutorialTest {
             assertTold("page " + masterId + "-006; arrow " + village);
             page = masterId + "-002";
             choose(master, "41");
-            assertTold("page " + masterId + "-005; teleport -120050 44500 360" + arrow);
+            assertTold("page " + masterId + "-005; teleport -120050 44500 360; arrow -119692 44504 380");
         }
 
         @Test
@@ -1217,7 +1220,7 @@ class Q00255_TutorialTest {
                 FIGHTER,         6,  voice 020; mark 24; sound; awaits -134217728
                 MAGE,            7,  arrow -84981 244764 -3726; voice 019; mark 11; sound; awaits 268435456
                 ELVEN_MAGE,      7,  arrow 45701 52459 -2796; voice 019; mark 11; sound; awaits 268435456
-                DARK_MAGE,       7,  arrow 45701 52459 -2796; voice 019; mark 11; sound; awaits 268435456
+                DARK_MAGE,       7,  arrow 10344 14445 -4242; voice 019; mark 11; sound; awaits 268435456
                 ORC_MAGE,        7,  arrow -46225 -113312 -21; voice 019; mark 11; sound; awaits 268435456
                 FIGHTER,         7,  awaits 268435456
                 FIGHTER,         8,  ''
@@ -1249,6 +1252,8 @@ class Q00255_TutorialTest {
                 WARRIOR,         39, ''
                 GLADIATOR,       61, mark 31; sound; awaits 128
                 GLADIATOR,       73, mark 32; sound; awaits 33554432
+                DUELIST,         74, ''
+                DUELIST,         75, voice 024; mark 16; sound; awaits 32768
                 DUELIST,         76, ''
                 """;
 
@@ -1262,6 +1267,17 @@ class Q00255_TutorialTest {
             grow(level);
 
             assertTold(expected);
+        }
+
+        @Test
+        void level76_shouldBringTheHint_toWhoHasHelpedTheMaestro() {
+            completed.add(Q00234_FatesWhisper.class);
+            is(PlayerClass.DUELIST, 74);
+
+            grow(75);
+            assertTold("awaits 32768");
+            grow(76);
+            assertTold("mark 29; sound");
         }
 
         /** The script is told of both when the player has the second already. */
@@ -1344,12 +1360,12 @@ class Q00255_TutorialTest {
             "58, Q10280_MutatedKaneusSchuttgart, tw-schuttgart, 85868 -142164 -1342, 33, ''",
             "68, Q10281_MutatedKaneusRune, tw-rune, 42596 -47988 -800, 33, ''",
             "79, Q00192_SevenSignsSeriesOfDoubt, tutorial-ss-79, 81655 54736 -1509, 34, ''",
-            "81, Q10292_SevenSignsGirlOfDoubt, tutorial-ss-81, 146995 23755 -1984, 0, ''"
+            "81, Q10292_SevenSignsGirlOfDoubt, tutorial-ss-81, 146995 23755 -1984, 34, ''"
         })
         void letter_shouldWaitForItsQuest(int level, String quest, String letter, String place, int mark, String hint)
                 throws Exception {
             final String opened = hint + "window " + letter + "; sound; arrow " + place;
-            final String shown = mark == 0 ? "" : "mark " + mark + "; sound";
+            final String shown = "mark " + mark + "; sound";
             is(PlayerClass.DUELIST, level - 1);
             enter();
 
@@ -1369,6 +1385,8 @@ class Q00255_TutorialTest {
             assertTold(mark == 34 ? "window " + letter : "");
 
             is(PlayerClass.DUELIST, level + 1);
+            press(mark);
+            assertTold("window " + letter);
             comeBack();
             assertTold("");
             press(33);
@@ -1385,7 +1403,12 @@ class Q00255_TutorialTest {
         }
 
         @ParameterizedTest(name = "war {0}, for {1}: {2}")
-        @CsvSource({"true, 81, mark 717; milestone", "true, 89, mark 725; milestone", "true, 0, ''", "false, 81, ''"})
+        @CsvSource({
+            "true, 81, journal 717 1; milestone",
+            "true, 89, journal 725 1; milestone",
+            "true, 0, ''",
+            "false, 81, ''"
+        })
         void entry_shouldRemindAFighterOfTheWar(boolean on, int territory, String expected) {
             when(wars.isOn()).thenReturn(on);
             when(wars.territoryOf(player)).thenReturn(territory);

@@ -46,6 +46,7 @@ import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.movement.PlayerSatDown;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.quest.TutorialEventReported;
+import app.l2nx.highfive.quest.view.QuestMarked;
 import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.script.CharacterValue;
@@ -146,8 +147,8 @@ public final class Q00255_Tutorial implements Script {
 
     private static final String PAGE_OF_THE_HELPER = "tutorial-human-fighter-007.html";
 
-    /** The mark of a fighter of the territory war is the number of the quest of its territory. */
-    private static final int MARK_OF_THE_WAR = 636;
+    /** The quest of a territory has this number plus that of the territory. */
+    private static final int BEFORE_THE_QUESTS_OF_THE_WAR = 636;
 
     private static final Map<Integer, String> PAGES_OF_MARKS = Map.ofEntries(
             entry(8, "tutorial-18.html"),
@@ -267,6 +268,8 @@ public final class Q00255_Tutorial implements Script {
         private TimerScope lessons;
         private TimerScope helper;
         private boolean advisedToRest;
+        /** The one the entry has reminded of, {@code null} for none. */
+        private Letter letter;
     }
 
     /** The Newbie Guide has welcomed the player: nobody sends them to the Gremlins any more. */
@@ -395,15 +398,21 @@ public final class Q00255_Tutorial implements Script {
     private void remindOfTheLetter(Player player) {
         Letter.ALL.stream()
                 .filter(letter -> (letter.level() == player.getLevel())
-                        && (letter.mark() != 0)
                         && quests.of(player, letter.quest()).isStarted())
-                .forEach(letter -> mark(player, letter.mark()));
+                .forEach(letter -> {
+                    stays.of(player).letter = letter;
+                    mark(player, letter.mark());
+                });
     }
 
     private void remindOfTheWar(Player player) {
         final int territory = wars.isOn() ? wars.territoryOf(player) : 0;
         if (territory > 0) {
-            player.tell(new TutorialMarkShown(MARK_OF_THE_WAR + territory));
+            // A click at this mark is answered by the client, with the quest in its journal.
+            player.tell(QuestMarked.builder()
+                    .questId(BEFORE_THE_QUESTS_OF_THE_WAR + territory)
+                    .step(1)
+                    .build());
             quests.playMilestone(player);
         }
     }
@@ -484,12 +493,10 @@ public final class Q00255_Tutorial implements Script {
     private void leadToTheHelper(Player player) {
         speak(player, "tutorial_voice_007");
         knowsTheWayToTheHelper(player);
-        Beginner.of(player).ifPresent(beginner -> {
+        if (Beginner.of(player).isPresent()) {
             show(player, PAGE_OF_THE_HELPER);
-            // Here both classes of Elves are led to the helper of the Human mages; every other time to their own.
-            final Village village = beginner.village() == Village.ELVES ? Village.HUMAN_MAGES : beginner.village();
-            showTheWay(player, village.place());
-        });
+            showTheWayToTheHelper(player);
+        }
     }
 
     private static void leadToTheMasters(Player player) {
@@ -527,10 +534,11 @@ public final class Q00255_Tutorial implements Script {
                         : SECOND_TRANSFER);
     }
 
-    private static void openTheLetter(Player player, int mark) {
-        Letter.ALL.stream()
-                .filter(letter -> (letter.mark() == mark) && (letter.level() == player.getLevel()))
-                .forEach(letter -> show(player, letter.page()));
+    private void openTheLetter(Player player, int mark) {
+        final Letter letter = stays.of(player).letter;
+        if ((letter != null) && (letter.mark() == mark)) {
+            show(player, letter.page());
+        }
     }
 
     /** What the client has noticed, or the server before it. */
@@ -791,9 +799,7 @@ public final class Q00255_Tutorial implements Script {
         if (stepOf(player) < WELCOMED) {
             STEP.set(player, WELCOMED);
         }
-        if (master.remindsOfTheMap()) {
-            remindOfTheMapLater(click.npc(), player);
-        }
+        remindOfTheMapLater(click.npc(), player);
         click.open(master.paid());
     }
 
@@ -827,9 +833,7 @@ public final class Q00255_Tutorial implements Script {
     private void goToKamaelVillage(Click click, Master master) {
         final Player player = click.player();
         movements.teleportNear(player, KAMAEL_VILLAGE);
-        if (master.showsTheGuideOfKamaelVillage()) {
-            showTheWay(player, GUIDE_OF_KAMAEL_VILLAGE);
-        }
+        showTheWay(player, GUIDE_OF_KAMAEL_VILLAGE);
         click.open(master.toKamaelVillage());
     }
 

@@ -87,7 +87,6 @@ record Village(
                     .toTheVillage("30008-006.html")
                     .guide(new Location(-84081, 243277, -3723))
                     .paysByTheStep(true)
-                    .remindsOfTheMap(true)
                     .build())
             .build();
 
@@ -112,7 +111,6 @@ record Village(
                     .toKamaelVillage("30017-005.html")
                     .toTheVillage("30017-006.html")
                     .guide(new Location(-84081, 243277, -3723))
-                    .showsTheGuideOfKamaelVillage(true)
                     .build())
             .build();
 
@@ -137,8 +135,6 @@ record Village(
                     .toKamaelVillage("30370-005.html")
                     .toTheVillage("30370-006.html")
                     .guide(new Location(45475, 48359, -3060))
-                    .showsTheGuideOfKamaelVillage(true)
-                    .remindsOfTheMap(true)
                     .build())
             .build();
 
@@ -163,8 +159,6 @@ record Village(
                     .toKamaelVillage("30129-005.html")
                     .toTheVillage("30129-006.html")
                     .guide(new Location(17024, 13296, -3744))
-                    .showsTheGuideOfKamaelVillage(true)
-                    .remindsOfTheMap(true)
                     .build())
             .build();
 
@@ -188,8 +182,6 @@ record Village(
                     .toKamaelVillage("30573-005.html")
                     .toTheVillage("30573-006.html")
                     .guide(new Location(-45032, -113598, -192))
-                    .showsTheGuideOfKamaelVillage(true)
-                    .remindsOfTheMap(true)
                     .build())
             .build();
 
@@ -214,8 +206,6 @@ record Village(
                     .toKamaelVillage("30528-005.html")
                     .toTheVillage("30528-006.html")
                     .guide(new Location(115632, -177996, -905))
-                    .showsTheGuideOfKamaelVillage(true)
-                    .remindsOfTheMap(true)
                     .build())
             .build();
 
@@ -237,7 +227,6 @@ record Village(
                     .tooEarly("32133-003.html")
                     .afterwards("32133-004.html")
                     .paysByTheStep(true)
-                    .remindsOfTheMap(true)
                     .build())
             .build();
 
@@ -282,9 +271,7 @@ record Village(
             @Nullable String toKamaelVillage,
             @Nullable String toTheVillage,
             @Nullable Location guide,
-            boolean paysByTheStep,
-            boolean showsTheGuideOfKamaelVillage,
-            boolean remindsOfTheMap) {
+            boolean paysByTheStep) {
         boolean isInKamaelVillage() {
             return toKamaelVillage == null;
         }

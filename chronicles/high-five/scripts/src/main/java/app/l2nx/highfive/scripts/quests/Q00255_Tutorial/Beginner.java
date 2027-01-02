@@ -110,7 +110,7 @@ record Beginner(
                     .firstPage("tutorial-delf-mage-001.html")
                     .firstVoice("tutorial_voice_001f")
                     .masters("tutorial-delf-008.html")
-                    .teacher(new Location(45701, 52459, -2796))
+                    .teacher(new Location(10344, 14445, -4242))
                     .transfer("tutorial-21h.html")
                     .weapon("tutorial-newbie-002d.html")
                     .build(),

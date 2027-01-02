@@ -530,13 +530,13 @@ abstract class ScriptScenes extends HighFiveServerTest {
                 fight.act(() -> assertThat(QuestLog.namesOf(novice(fight))).isEmpty());
             }));
 
-            assertThat(all(MARK, told)).map(mark -> Integer.parseInt(mark, 16)).containsExactly(10, 3, 5, 12);
+            assertThat(all(MARK, told)).map(mark -> Integer.parseInt(mark, 16)).containsExactly(10, 3, 5, 12, 7);
             assertThat(all(VOICE, told))
                     .map(voice -> voice.replaceAll("(..)00", "$1"))
                     .map(voice -> new String(HexFormat.of().parseHex(voice), StandardCharsets.US_ASCII))
                     .containsExactly(
                             "001b", "003", "004", "005", "007", "009b", "017", "011", "018", "013", "027", "010b",
-                            "027");
+                            "027", "025");
         }
 
         private static void enter(RecordedFight fight) {
@@ -667,7 +667,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
             fight.require("for the recommendation", () -> count(fight, RECOMMENDATION) == 0);
             fight.require("more shots", () -> count(fight, SPIRITSHOT) == 300);
             fight.require("and SP", () -> novice(fight).getStat().getSp() > before[0]);
-            // He reminds of nothing, a minute later either.
+            // He reminds of the map.
             fight.play(Duration.ofSeconds(61));
         }
 

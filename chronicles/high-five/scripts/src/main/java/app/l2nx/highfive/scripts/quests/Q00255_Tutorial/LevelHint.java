@@ -50,7 +50,6 @@ import org.jspecify.annotations.Nullable;
 /**
  * What a character can do from some level on. The client knows each hint by a number, and reports the number when it notices the event itself.
  *
- * @param level 0 for one that only the client reports
  * @param number one bit
  * @param audience who is told of it; the others only go on to the next one
  * @param voice {@code null} for none
@@ -174,6 +173,7 @@ record LevelHint(
                     .next(33_554_432)
                     .build(),
             builder()
+                    .level(75)
                     .number(33_554_432)
                     .audience(stillWithout(Q00234_FatesWhisper.class))
                     .voice("tutorial_voice_024")
@@ -181,6 +181,7 @@ record LevelHint(
                     .next(32_768)
                     .build(),
             builder()
+                    .level(76)
                     .number(32_768)
                     .audience((player, quests) ->
                             quests.of(player, Q00234_FatesWhisper.class).isCompleted())
@@ -195,8 +196,6 @@ record LevelHint(
     /**
      * A quest that waits for the character at one level: until it is completed the letter comes with the level, and while it is started a mark
      * comes with each entry.
-     *
-     * @param mark 0 for none
      */
     @Builder(toBuilder = true)
     record Letter(int level, Class<?> quest, String page, Location place, int mark) {
@@ -258,6 +257,7 @@ record LevelHint(
                         .quest(Q10292_SevenSignsGirlOfDoubt.class)
                         .page("tutorial-ss-81.html")
                         .place(new Location(146995, 23755, -1984))
+                        .mark(MARK_OF_THE_SEVEN_SIGNS)
                         .build());
     }
 

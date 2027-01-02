@@ -140,20 +140,18 @@ Then `await(player, 0)`. Each mark in this design comes with the sound `ItemSoun
 | `ELVEN_FIGHTER` | `elven-fighter-001`, `001c` | (46112, 41200, -3504) | `elf-008` | (45061, 52468, -2796) | `21b` | `newbie-002c` |
 | `ELVEN_MAGE` | `elven-mage-001`, `001d` | as above | `elf-008` | (45701, 52459, -2796) | `21c` | `newbie-002c` |
 | `DARK_FIGHTER` | `delf-fighter-001`, `001e` | (28384, 11056, -4233) | `delf-008` | (10447, 14620, -4242) | `21g` | `newbie-002e` |
-| `DARK_MAGE` | `delf-mage-001`, `001f` | as above | `delf-008` | (45701, 52459, -2796) | `21h` | `newbie-002d` |
+| `DARK_MAGE` | `delf-mage-001`, `001f` | as above | `delf-008` | (10344, 14445, -4242) | `21h` | `newbie-002d` |
 | `ORC_FIGHTER` | `orc-fighter-001`, `001g` | (-56736, -113680, -672) | `orc-008` | (-46389, -113905, -21) | `21d` | `newbie-002f` |
 | `ORC_MAGE` | `orc-mage-001`, `001h` | as above | `orc-008` | (-46225, -113312, -21) | `21e` | `newbie-002f` |
 | `DWARVEN_FIGHTER` | `dwarven-fighter-001`, `001i` | (108567, -173994, -406) | `dwarven-fighter-008` | (115271, -182692, -1445) | `21f` | `newbie-002g` |
 | `MALE_SOLDIER` | `kamael-001`, `001k` | (-125872, 38016, 1251) | `kamael-008` | (-118132, 42788, 723) | `21i` | `newbie-002i` |
 | `FEMALE_SOLDIER` | as above | as above | `kamael-008` | as above | `21j` | `newbie-002i` |
 
-A Dark Mystic gets the place in the Elven Village, as today.
-
 **The marks of the newcomer.** The client names the number of a mark, so a mark works whether it was shown or not, as today:
 
 | Mark | What a click does |
 | --- | --- |
-| 1 | `tutorial_voice_007`, a step below 0 becomes -5, the reminder is 2. For every class of the table above also `tutorial-human-fighter-007.html` and an arrow to the helper of the class (`Radar.mark`; both classes of Elves get the place of the Human mages here, as today) |
+| 1 | `tutorial_voice_007`, a step below 0 becomes -5, the reminder is 2. For every class of the table above also `tutorial-human-fighter-007.html` and an arrow to the helper of the class (`Radar.mark`) |
 | 2 | the page of the class, the reminder is 2 |
 | 3 | `tutorial-09.html`; `waitsFor` gets the bit of the gemstone, `await(0)` |
 | 5 | `tutorial-11.html`, and for a class of the table above an arrow to its helper |
@@ -213,9 +211,9 @@ All seven ask in this one order. From step 1 on a helper serves every people.
 - **Link `31`,** only with the recommendation: the payment, the recommendation goes (Perwan takes all), a step up to 3 becomes 4, page 2, and after 60 s the reminder below. With Perwan also an arrow to the guide of his village, (-119692, 44504, 380).
 - **The payment:** a fighter and an Orc Mystic get 200 Soulshots, a mage what the row says, and everybody 50 SP (`quests.rewardExperience`) and `tutorial_voice_026`, with Spiritshots `027`. "By the bag" means: with 200 Soulshots for Beginners at most, and for Spiritshots also with 100 of these at most. Who is
   not paid hands the recommendation over all the same.
-- **Link `41`:** to Kamael Village, near (-120050, 44500, 360) (`movements.teleportNear`), an arrow to its guide there, page 5. Roien shows no arrow, as today.
+- **Link `41`:** to Kamael Village, near (-120050, 44500, 360) (`movements.teleportNear`), an arrow to its guide there, page 5.
 - **Link `42`:** the arrow of the row and page 6.
-- **The reminder,** a timer of the NPC and the player: mark 7 and `tutorial_voice_025`, above step 3 and for who is not dead. Gallint reminds nobody, as today.
+- **The reminder,** a timer of the NPC and the player: mark 7 and `tutorial_voice_025`, above step 3 and for who is not dead.
 
 > 🤖 Machine decision, 2027-01-02: one rule for the shots, instead of the small differences between the fourteen methods. They show only when a newcomer brings a gemstone or a recommendation of another people than their own, or has been to the Newbie Guide first; each is listed in §10. Not validated by a human.
 
@@ -262,10 +260,8 @@ Two exceptions, as today: at level 39 only a Kamael is told anything, the next n
 | 39 | 16384 | Kamael after the first class transfer, before the second | `028` | 15 | | 64 |
 | 61 | 64 | quest 129 is not completed | | 31 | | 128 |
 | 73 | 128 | quest 144 is not completed | | 32 | | 33554432 |
-| - | 33554432 | quest 234 is not completed | `024` | 16 | | 32768 |
-| - | 32768 | quest 234 is completed | | 29 | | none: no `await` |
-
-The last two have no level: they come only when the client reports them.
+| 75 | 33554432 | quest 234 is not completed | `024` | 16 | | 32768 |
+| 76 | 32768 | quest 234 is completed | | 29 | | none: no `await` |
 
 **A letter,** at the same moment, unless its quest is completed: the page in the window, the sound of a mark and an arrow.
 
@@ -284,8 +280,8 @@ At level 18 the hint comes before the letter.
 
 **The entry from level 6 on:**
 
-- exactly at the level of a letter, while its quest is started: mark 33, at level 79 mark 34. The letter of level 81 has none, as today;
-- while the territory war is on (`wars.isOn()`), for who fights in it (`wars.territoryOf`): the mark 636 plus the territory, which is the number of its quest (717 to 725), with the sound `ItemSound.quest_middle` in place of the sound of a mark.
+- exactly at the level of a letter, while its quest is started: mark 33, at the levels 79 and 81 mark 34;
+- while the territory war is on (`wars.isOn()`), for who fights in it (`wars.territoryOf`): the mark of the quest of the territory (`QuestMarked`, number 636 plus the territory: 717 to 725), with the sound `ItemSound.quest_middle` in place of the sound of a mark.
 
 **The marks:**
 
@@ -299,9 +295,9 @@ At level 18 the hint comes before the letter.
 | 24 | `tutorial-newbie-003a.html` to `-003f.html`: Human, Elf, Dark Elf, Orc, Dwarf, Kamael |
 | 27 | `tutorial-newbie-002h.html` for `FIGHTER`, `ORC_FIGHTER` and `ORC_MAGE` |
 | 29, 30, 31, 32 | `tutorial-32.html`, `-33.html`, `-34.html`, `-35.html` |
-| 33, 34 | the letter of the level the player has at that moment: 18 to 68; 79 |
+| 33, 34 | the letter the mark of the last entry was shown for, whatever level the player has by now |
 
-A click at a mark of the territory war does nothing on the server, as today.
+A click at the mark of the territory war is answered by the client, which opens the quest in its journal.
 
 ## 8. The pages about class transfer and pets
 
@@ -391,11 +387,11 @@ task says so. Two places where it is easy to go wrong: the page for the tutorial
 | --- | --- |
 | `FollowTutorialLinkHandlerTest`, `ReportTutorialEventHandlerTest` | each fact for an offered link and for a report; none for a link of another window, in a flood, for the button that closes |
 | `SwingWatchTest`, `SeatsTest`, `GroundItemTest` | told once for a swing, which is not refused, also after a second `begin`; nothing before `begin`, after `end` and of another player, who has no listener at all; the fact of who sits down, and none for who is hindered; the fact of a pickup by a player, and none for one by a servitor |
-| `Q00255_TutorialTest`, **lessons** | each reminder at an entry; each class with its voice and first page; the timers at 5 s and 30 s, one at a time, also after a lesson was left early; who is dead at 5 s; who leaves before; who has been to the helper a moment ago and follows a lesson; each link; each mark of §4 for each class, the place of the Elves included |
+| `Q00255_TutorialTest`, **lessons** | each reminder at an entry; each class with its voice and first page; the timers at 5 s and 30 s, one at a time, also after a lesson was left early; who is dead at 5 s; who leaves before; who has been to the helper a moment ago and follows a lesson; each link; each mark of §4 for each class |
 | **village** | every row of the helpers for the own people, fighter and mage, and for another one; each step; the voice after 30 s at step 0 and 3, none at step 2; the gemstone of a second Gremlin while one is held, and while none is; each master with page 1, 3 and 4; the payment at the borders: step 3 and 4, 200 and 201 Soulshots, 100 and 101 Spiritshots; an Orc
-  Mystic; link 31 twice; links 41 and 42; the reminder after 60 s, none from Gallint |
+  Mystic; link 31 twice; links 41 and 42; the reminder after 60 s |
 | **newcomer** | each row of §6 at level 5 and 6; 30 and 31 % HP; the gemstone with and without mark 3; the rest after the wound, after a further `await`, and without a wound; adena once; each mask the client is told; the watch for swings begun at an entry below level 6, ended by the hint about the wound and by level 6, and not begun for who had the hint or enters from level 6 on |
-| **level** | every row of §7 for somebody it is meant for and somebody it is not, by level and by report; two levels in one pass; each letter for a quest not begun, started and completed; each entry at the level of a letter, one level above, and at 81; a fighter of the territory war, somebody else, a war that is over; each mark by race and class; each link of §8 |
+| **level** | every row of §7 for somebody it is meant for and somebody it is not, by level and by report; two levels in one pass; each letter for a quest not begun, started and completed; each entry at the level of a letter and one level above, and its mark after a level was gained; a fighter of the territory war, somebody else, a war that is over; each mark by race and class; each link of §8 |
 | **setting** | nothing is registered while the tutorial is skipped |
 | `NewbieGuideTest` | the cases it has today without the quest: the first click by `firstGift` alone, the step 5 afterwards, an answer for everybody |
 | `LinkCommandRouteTest`, `QuestLogTest`, `PlayerTest` | lose the cases of what goes; 255 is refused by `abandon` like a quest the player does not have |
