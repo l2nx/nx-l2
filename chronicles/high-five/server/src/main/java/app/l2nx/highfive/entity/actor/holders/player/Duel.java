@@ -55,7 +55,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -76,7 +76,7 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class Duel {
 
-    private static final MusicPlayed B04_S01 = new MusicPlayed("B04_S01");
+    private static final SoundPlayed B04_S01 = new SoundPlayed("B04_S01");
 
     private static final int PARTY_DUEL_DURATION = 300;
     private static final int PLAYER_DUEL_DURATION = 120;

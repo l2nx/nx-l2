@@ -37,17 +37,6 @@ public class PlaySound extends ServerPacket {
     private final int unknown7;
     private final int unknown8;
 
-    public PlaySound(String soundFile) {
-        unknown1 = 0;
-        soundName = soundFile;
-        unknown3 = 0;
-        unknown4 = 0;
-        unknown5 = 0;
-        unknown6 = 0;
-        unknown7 = 0;
-        unknown8 = 0;
-    }
-
     public PlaySound(
             int unknown1, String soundFile, int unknown3, int unknown4, int unknown5, int unknown6, int unknown7) {
         this.unknown1 = unknown1;

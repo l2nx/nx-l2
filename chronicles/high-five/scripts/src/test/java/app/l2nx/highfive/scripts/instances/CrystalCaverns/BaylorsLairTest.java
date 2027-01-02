@@ -740,7 +740,7 @@ class BaylorsLairTest {
 
             stage.kill(leader, baylor);
 
-            replication.verify(() -> Replication.emit(baylor, SoundPlayedAt.musicFrom(baylor, "BS01_D")));
+            replication.verify(() -> Replication.emit(baylor, SoundPlayedAt.from(baylor, "BS01_D")));
             verify(run).setDuration((int) Duration.ofMinutes(5).toMillis());
             verify(caverns).handOutShards(any(), eq(new Kill(leader, baylor, false)));
             play.pass(A_SECOND.minus(A_MOMENT));

@@ -44,7 +44,6 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.minigame.repository.MonsterRaceBet;
 import app.l2nx.highfive.minigame.repository.MonsterRaceBetRepository;
@@ -92,7 +91,7 @@ public class MonsterRaceManager {
         RACE_END
     }
 
-    private static final MusicPlayed SOUND_1 = new MusicPlayed("S_Race");
+    private static final SoundPlayed SOUND_1 = new SoundPlayed("S_Race");
     private static final SoundPlayed SOUND_2 = new SoundPlayed("ItemSound2.race_start");
 
     private static final int LAST_LANE = 181_875;

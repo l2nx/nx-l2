@@ -40,7 +40,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
@@ -119,7 +119,7 @@ public class Angling implements PlayerLifecycle {
                         .bait(bait)
                         .nightLure(nightLure)
                         .build());
-        player.getPort().emit(new MusicPlayed("SF_P_01"));
+        player.getPort().emit(new SoundPlayed("SF_P_01"));
         waitForBite(player, lure, fish);
     }
 

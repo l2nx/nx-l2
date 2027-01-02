@@ -390,7 +390,7 @@ public final class BaylorsLair implements Script {
 
     private void slain(Kill kill) {
         final Npc baylor = kill.npc();
-        Replication.emit(baylor, SoundPlayedAt.musicFrom(baylor, "BS01_D"));
+        Replication.emit(baylor, SoundPlayedAt.from(baylor, "BS01_D"));
         lair.endIn(baylor, TIME_TO_LEAVE);
         caverns.handOutShards(lair, kill);
         lair.timers(baylor).after(A_SECOND, () -> {

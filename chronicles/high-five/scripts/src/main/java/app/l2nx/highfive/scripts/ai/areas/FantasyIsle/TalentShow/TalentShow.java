@@ -25,7 +25,7 @@ import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
@@ -300,7 +300,7 @@ public final class TalentShow implements Script {
     }
 
     private void musicAt(Npc host, int millis, String file) {
-        at(host, millis, () -> Replication.emit(host, new MusicPlayed(file)));
+        at(host, millis, () -> Replication.emit(host, new SoundPlayed(file)));
     }
 
     private void at(Npc host, int millis, Runnable step) {

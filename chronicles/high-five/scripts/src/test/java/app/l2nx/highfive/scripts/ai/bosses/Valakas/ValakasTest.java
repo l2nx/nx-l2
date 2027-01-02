@@ -49,7 +49,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.BossStatus;
@@ -550,7 +550,7 @@ class ValakasTest {
 
             verify(movements).teleport(valakas(), MIDDLE);
             pass(Duration.ofMinutes(14));
-            assertThat(told).filteredOn(MusicPlayed.class::isInstance).hasSize(1);
+            assertThat(told).filteredOn(SoundPlayed.class::isInstance).hasSize(1);
         }
 
         /** A game master may have put up another one. */
@@ -668,7 +668,7 @@ class ValakasTest {
 
             final List<String> shown = watch(1_700, 3_200, 6_500, 9_400, 12_100, 12_430, 15_430, 16_830, 23_530);
 
-            assertThat(told.subList(0, 2)).containsExactly(new MusicPlayed("BS03_A"), GestureShown.of(valakas(), 3));
+            assertThat(told.subList(0, 2)).containsExactly(new SoundPlayed("BS03_A"), GestureShown.of(valakas(), 3));
             assertThat(shown)
                     .containsExactly(
                             "1800 180 -1, 1500 10000, 0 0, true 0 0",
@@ -1059,7 +1059,7 @@ class ValakasTest {
             slay();
 
             assertThat(bosses.status).isEqualTo(BossStatus.DEAD);
-            assertThat(told).contains(new MusicPlayed("BS03_D"));
+            assertThat(told).contains(new SoundPlayed("BS03_D"));
             assertThat(textOf(pictures().getLast())).isEqualTo("1200 20 -10, 0 13000, 0 0, false 0 0");
             assertThat(watch(300, 600, 3_800, 8_200, 8_700, 13_300, 14_000, 16_500))
                     .containsExactly(

@@ -288,7 +288,7 @@ public final class Beleth implements Script, BossFight {
         bosses.setStatus(BELETH, BossStatus.IN_FIGHT);
         holdTheRaid(LENGTH_OF_THE_OPENING);
         bring(raid, DOLLS_OF_THE_OPENING);
-        tell(SoundPlayedAt.musicFrom(raid.actor(Actor.DOLL_IN_THE_MIDDLE), "BS07_A"));
+        tell(SoundPlayedAt.from(raid.actor(Actor.DOLL_IN_THE_MIDDLE), "BS07_A"));
         show(raid, BelethFilm.OPENING);
         at(raid, 14_000, () -> Doors.close(Doors.get(ENTRANCE)));
         at(raid, 21_700, () -> spawns.spawn(WHIRLPOOL, WHERE_HE_RISES));
@@ -525,7 +525,7 @@ public final class Beleth implements Script, BossFight {
         at(raid, 1_000, () -> {
             final Npc beleth = raid.actor(Actor.BELETH);
             death.kill(beleth, null);
-            tell(SoundPlayedAt.musicFrom(raid.actor(Actor.DOLL_BEFORE_BELETH), "BS07_D"));
+            tell(SoundPlayedAt.from(raid.actor(Actor.DOLL_BEFORE_BELETH), "BS07_D"));
             tell(GestureShown.of(beleth, FALLS));
         });
         at(raid, 20_500, () -> {

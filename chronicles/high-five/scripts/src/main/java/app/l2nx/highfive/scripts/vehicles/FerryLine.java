@@ -100,7 +100,7 @@ final class FerryLine {
     }
 
     private void ring(Vehicle ferry, FerryDock dock) {
-        final SoundPlayedAt sound = SoundPlayedAt.effectFrom(ferry, dock.getBerth(), BELL);
+        final SoundPlayedAt sound = SoundPlayedAt.from(ferry, dock.getBerth(), BELL);
         switch (bell) {
             case ON_THE_FERRY -> Replication.emit(ferry, sound);
             case AT_THE_DOCKS -> boats.tell(home.getBerth(), away.getBerth(), sound);

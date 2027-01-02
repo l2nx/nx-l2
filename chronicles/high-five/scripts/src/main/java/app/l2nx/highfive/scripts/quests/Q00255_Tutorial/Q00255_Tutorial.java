@@ -42,7 +42,6 @@ import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.loot.ItemPickedUp;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
-import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.movement.PlayerSatDown;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.quest.TutorialEventReported;
@@ -908,7 +907,7 @@ public final class Q00255_Tutorial implements Script {
     }
 
     private static void speak(Player player, String voice) {
-        player.tell(new VoicePlayed(voice, player.getX(), player.getY(), player.getZ()));
+        player.tell(new SoundPlayed(voice));
     }
 
     private static void showTheWayToTheHelper(Player player) {

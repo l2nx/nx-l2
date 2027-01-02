@@ -67,7 +67,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
@@ -576,7 +576,7 @@ public class Fort extends AbstractResidence {
         sm.residence(getResidenceId());
         World.broadcastToAllOnlinePlayers(sm.build());
         ClanWindows.tellChanged(clan);
-        clan.broadcastToOnlineMembers(new MusicPlayed("Siege_Victory"));
+        clan.broadcastToOnlineMembers(new SoundPlayed("Siege_Victory"));
         cancelUpdates();
         final FortressSettings settings = GameSettings.FORTRESS.get();
         final long period = settings.tributeEvery().toMillis();

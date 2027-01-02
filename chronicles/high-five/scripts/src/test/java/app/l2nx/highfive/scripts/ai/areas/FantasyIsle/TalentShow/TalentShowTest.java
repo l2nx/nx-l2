@@ -17,7 +17,7 @@ import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Lives;
@@ -220,10 +220,10 @@ class TalentShowTest {
                         call.getArgument(0),
                         "gesture " + call.<GestureShown>getArgument(1).gesture()));
         replication
-                .when(() -> Replication.emit(any(Npc.class), any(MusicPlayed.class)))
+                .when(() -> Replication.emit(any(Npc.class), any(SoundPlayed.class)))
                 .then(call -> note(
                         call.getArgument(0),
-                        "music " + call.<MusicPlayed>getArgument(1).file()));
+                        "music " + call.<SoundPlayed>getArgument(1).file()));
 
         play = new ScriptPlay(new TalentShow(movements, spawns, speech, ScriptPlay.timers()));
         play.start();

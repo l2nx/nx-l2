@@ -37,8 +37,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.DayTimeShown;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RedSkyShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
@@ -542,7 +542,7 @@ public class AdminEffects implements IAdminCommandHandler {
     }
 
     private void playAdminSound(Player activeChar, String sound) {
-        Replication.emit(activeChar, new MusicPlayed(sound));
+        Replication.emit(activeChar, new SoundPlayed(sound));
         activeChar.sendSysMessage("Playing " + sound + ".");
     }
 

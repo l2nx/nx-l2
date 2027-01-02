@@ -6,21 +6,24 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.message.view.VoicePlayed;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
@@ -70,6 +73,19 @@ class SceneAndVitalityMappersTest {
         assertThat(Rows.packet(ROWS, event)).isEqualTo(packet);
     }
 
+    @Test
+    void voice_shouldComeFromWhereItsListenerStands() {
+        final Player listener = WorldTestObjects.player(7);
+        when(listener.getX()).thenReturn(8);
+        when(listener.getY()).thenReturn(9);
+        when(listener.getZ()).thenReturn(10);
+        final GameClient viewer = mock(GameClient.class);
+        when(viewer.getPlayer()).thenReturn(listener);
+
+        assertThat(Rows.packet(ROWS, new SoundPlayed("tutorial_voice_026"), viewer))
+                .isEqualTo(new SPlaySound(2, "tutorial_voice_026", 0, 8, 9, 10));
+    }
+
     static Stream<Arguments> events() {
         return Stream.of(
                 argumentSet(
@@ -100,17 +116,14 @@ class SceneAndVitalityMappersTest {
                         new SEarthquake(1, 2, 3, 20, 90)),
                 argumentSet(
                         "gesture", GestureShown.builder().handle(7).gesture(2).build(), new SSocialAction(7, 2)),
-                argumentSet("sound", new SoundPlayed("A"), SPlaySound.of(0, "A")),
-                argumentSet("music", new MusicPlayed("A"), SPlaySound.of(1, "A")),
+                argumentSet("sound", new SoundPlayed("A.B"), SPlaySound.of(0, "A.B")),
+                argumentSet("music", new SoundPlayed("A"), SPlaySound.of(1, "A")),
                 argumentSet(
                         "sound of an object",
-                        new SoundPlayedAt(false, "A", 7, 8, 9, 10),
-                        new SPlaySound(0, "A", 7, 8, 9, 10)),
+                        new SoundPlayedAt("A.B", 7, 8, 9, 10),
+                        new SPlaySound(0, "A.B", 7, 8, 9, 10)),
                 argumentSet(
-                        "music of an object",
-                        new SoundPlayedAt(true, "A", 7, 8, 9, 10),
-                        new SPlaySound(1, "A", 7, 8, 9, 10)),
-                argumentSet("voice", new VoicePlayed("A", 8, 9, 10), new SPlaySound(2, "A", 0, 8, 9, 10)),
+                        "music of an object", new SoundPlayedAt("A", 7, 8, 9, 10), new SPlaySound(1, "A", 7, 8, 9, 10)),
                 argumentSet("arrow", radar(RadarChanged.Change.ARROW_SHOWN), new SRadarControl(0, 1, 7, 8, 9)),
                 argumentSet("no arrow", radar(RadarChanged.Change.ARROW_REMOVED), new SRadarControl(1, 1, 7, 8, 9)),
                 argumentSet("flag", radar(RadarChanged.Change.FLAG_SHOWN), new SRadarControl(0, 2, 7, 8, 9)),

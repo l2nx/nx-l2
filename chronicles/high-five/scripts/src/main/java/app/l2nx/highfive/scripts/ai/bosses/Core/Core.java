@@ -95,7 +95,7 @@ public final class Core implements Script {
     }
 
     private static void announce(Npc core) {
-        Replication.emit(core, SoundPlayedAt.musicFrom(core, "BS01_A"));
+        Replication.emit(core, SoundPlayedAt.from(core, "BS01_A"));
     }
 
     private void struck(Attack attack) {
@@ -115,7 +115,7 @@ public final class Core implements Script {
 
     /** Whoever killed it. */
     private void died(Npc core) {
-        Replication.emit(core, SoundPlayedAt.musicFrom(core, "BS02_D"));
+        Replication.emit(core, SoundPlayedAt.from(core, "BS02_D"));
         speech.say(core, NpcStringId.A_FATAL_ERROR_HAS_OCCURRED);
         speech.say(core, NpcStringId.SYSTEM_IS_BEING_SHUT_DOWN);
         speech.say(core, NpcStringId.EMPTY);

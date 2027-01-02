@@ -46,7 +46,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBosses;
@@ -304,7 +304,7 @@ public final class Valakas implements Script {
         fight.lastBlow = ClockBridge.gameMillis();
         movements.teleport(valakas, MIDDLE);
         fight.timers.after(UNTIL_THE_MUSIC, () -> {
-            show(new MusicPlayed("BS03_A"));
+            show(new SoundPlayed("BS03_A"));
             show(GestureShown.of(valakas, 3));
         });
         ValakasFilm.COMING.forEach(
@@ -491,7 +491,7 @@ public final class Valakas implements Script {
         }
         bosses.died(VALAKAS, nextReturn(), this::comeBack);
 
-        show(new MusicPlayed("BS03_D"));
+        show(new SoundPlayed("BS03_D"));
         show(CameraMoved.of(valakas, 1_200, 20, -10, 0, 13_000));
         final TimerScope scene = timers.with(valakas);
         ValakasFilm.END.forEach(picture -> scene.after(

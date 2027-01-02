@@ -8,6 +8,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.chat.view.TimerShown;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.CameraMoved;
@@ -19,7 +20,6 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MapShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MovieStarted;
-import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -27,7 +27,6 @@ import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.message.view.SurroundingsShown;
 import app.l2nx.highfive.message.view.TownMapShown;
-import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
@@ -90,24 +89,38 @@ final class MessageMappers implements P267Table {
                                 Math.toIntExact(event.duration().toSeconds()))),
                 shared(GestureShown.class, event -> new SocialAction(event.handle(), event.gesture())),
                 shared(MapShown.class, ShowMiniMap::new),
-                shared(MusicPlayed.class, event -> new PlaySound(MUSIC, event.file(), 0, 0, 0, 0, 0)),
                 shared(RadarChanged.class, MessageMappers::radar),
                 shared(SurroundingsShown.class, event -> new ExSetCompassZoneCode(event.surroundings())),
                 shared(TownMapShown.class, ShowTownMap::new),
-                shared(SoundPlayed.class, event -> new PlaySound(event.file())),
+                perViewer(SoundPlayed.class, MessageMappers::sound)
+                        .sharedUnless(event -> SoundPlayed.isVoice(event.file())),
                 shared(
                         SoundPlayedAt.class,
                         event -> new PlaySound(
-                                event.music() ? MUSIC : EFFECT,
+                                kindOf(event.file()),
                                 event.file(),
                                 FROM_OBJECT,
                                 event.source(),
                                 event.x(),
                                 event.y(),
-                                event.z())),
-                shared(
-                        VoicePlayed.class,
-                        event -> new PlaySound(VOICE, event.file(), 0, 0, event.x(), event.y(), event.z())));
+                                event.z())));
+    }
+
+    /** A voice comes from where its listener stands. */
+    private static PlaySound sound(SoundPlayed event, GameClient viewer) {
+        final String file = event.file();
+        if (!SoundPlayed.isVoice(file)) {
+            return new PlaySound(kindOf(file), file, 0, 0, 0, 0, 0);
+        }
+        final Player listener = viewer.getPlayer();
+        return new PlaySound(VOICE, file, 0, 0, listener.getX(), listener.getY(), listener.getZ());
+    }
+
+    private static int kindOf(String file) {
+        if (SoundPlayed.isVoice(file)) {
+            return VOICE;
+        }
+        return SoundPlayed.isMusic(file) ? MUSIC : EFFECT;
     }
 
     private Object text(ServerTextShown event, GameClient viewer) {

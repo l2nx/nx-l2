@@ -49,6 +49,12 @@ public final class ViewMapping<E extends ViewEvent> {
                 event, packet, (shown, viewer) -> translated.test(shown) ? viewer.language() : SAME_FOR_ALL, sizeHint);
     }
 
+    /** The same for every viewer, but for these events: they are mapped and serialized again for each. */
+    public ViewMapping<E> sharedUnless(Predicate<? super E> personal) {
+        return new ViewMapping<>(
+                event, packet, (shown, viewer) -> personal.test(shown) ? null : SAME_FOR_ALL, sizeHint);
+    }
+
     /** For a frame that is usually larger than the default buffer. */
     public ViewMapping<E> sizeHint(int bytes) {
         return new ViewMapping<>(event, packet, variant, bytes);

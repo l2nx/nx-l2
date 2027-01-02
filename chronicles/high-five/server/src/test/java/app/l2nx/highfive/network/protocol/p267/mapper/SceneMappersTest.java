@@ -6,26 +6,30 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
+import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.GameClient;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class SceneMappersTest {
     private static final P267Mappers MAPPERS =
@@ -68,14 +72,12 @@ class SceneMappersTest {
         assertThat(wire(event)).isEqualTo("d3" + ints(1, 2, 3, 20, 90, 0));
     }
 
-    @Test
-    void sound_shouldHoldTheFile() {
-        assertThat(wire(new SoundPlayed("A"))).isEqualTo("9e" + ints(0) + "41000000" + ints(0, 0, 0, 0, 0, 0));
-    }
-
-    @Test
-    void music_shouldBeAnotherKindOfSound() {
-        assertThat(wire(new MusicPlayed("A"))).isEqualTo("9e" + ints(1) + "41000000" + ints(0, 0, 0, 0, 0, 0));
+    @ParameterizedTest(name = "{0}: kind {1}")
+    @CsvSource({"ItemSound.quest_accept, 0", "BS02_A, 1", "Siege_Victory, 1", "SF_P_01, 1"})
+    void sound_shouldBeOfTheKindThatTheClientHasTheFileAs(String file, int kind) {
+        assertThat(wire(new SoundPlayed(file))).isEqualTo("9e" + ints(kind) + text(file) + ints(0, 0, 0, 0, 0, 0));
+        assertThat(wire(new SoundPlayedAt(file, 7, 1, 2, 3)))
+                .isEqualTo("9e" + ints(kind) + text(file) + ints(1, 7, 1, 2, 3, 0));
     }
 
     @Test
@@ -97,20 +99,39 @@ class SceneMappersTest {
     }
 
     @Test
-    void soundOfAnObject_shouldHoldTheObjectAndThePlace() {
-        assertThat(wire(new SoundPlayedAt(true, "A", 7, 1, 2, 3)))
-                .isEqualTo("9e" + ints(1) + "41000000" + ints(1, 7, 1, 2, 3, 0));
-        assertThat(wire(new SoundPlayedAt(false, "A", 7, 1, 2, 3)))
-                .isEqualTo("9e" + ints(0) + "41000000" + ints(1, 7, 1, 2, 3, 0));
+    void voice_shouldBeAThirdKind_andComeFromWhereItsListenerStands() {
+        final Player listener = WorldTestObjects.player(7);
+        when(listener.getX()).thenReturn(1);
+        when(listener.getY()).thenReturn(2);
+        when(listener.getZ()).thenReturn(3);
+        final GameClient viewer = mock(GameClient.class);
+        when(viewer.getPlayer()).thenReturn(listener);
+        final String file = "tutorial_voice_026";
+
+        assertThat(wire(new SoundPlayed(file), viewer)).isEqualTo("9e" + ints(2) + text(file) + ints(0, 0, 1, 2, 3, 0));
     }
 
     @Test
-    void voice_shouldBeAThirdKindOfSound() {
-        assertThat(wire(new VoicePlayed("A", 1, 2, 3))).isEqualTo("9e" + ints(2) + "41000000" + ints(0, 0, 1, 2, 3, 0));
+    void sound_shouldBeTheSameForEveryListener_butForAVoice() {
+        final GameClient viewer = mock(GameClient.class);
+
+        assertThat(MAPPERS.frameVariant(new SoundPlayed("BS02_A"), viewer)).isNotNull();
+        assertThat(MAPPERS.frameVariant(new SoundPlayed("ItemSound.quest_accept"), viewer))
+                .isNotNull();
+        assertThat(MAPPERS.frameVariant(new SoundPlayed("tutorial_voice_026"), viewer))
+                .isNull();
+    }
+
+    private static String text(String value) {
+        return HexFormat.of().formatHex((value + "\0").getBytes(StandardCharsets.UTF_16LE));
     }
 
     private static String wire(ViewEvent event) {
-        final ByteBuf frame = MAPPERS.serialize(event, mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT)
+        return wire(event, mock(GameClient.class));
+    }
+
+    private static String wire(ViewEvent event, GameClient viewer) {
+        final ByteBuf frame = MAPPERS.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)
                 .getFirst();
         try {
             return HexFormat.of().formatHex(ByteBufUtil.getBytes(frame, 2, frame.readableBytes() - 2));

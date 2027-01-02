@@ -229,7 +229,7 @@ public final class AndreasVanHalter implements Script {
         timers.with(camera).after(CAMERA_STAYS, () -> spawns.despawn(camera));
         casting.cast(andreas, offering, CURSE_OF_THE_RITUAL);
         movements.immobilize(andreas);
-        Replication.emit(andreas, SoundPlayedAt.effectFrom(andreas, andreas.getLocation(), "BS04_A"));
+        Replication.emit(andreas, SoundPlayedAt.from(andreas, andreas.getLocation(), "BS04_A"));
         show(andreas, CameraMoved.of(camera, 1500, 88, 89, 0, 5000));
         film(andreas, offering, camera);
     }

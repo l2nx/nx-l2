@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBosses;
 import app.l2nx.highfive.replication.Replication;
@@ -208,7 +208,7 @@ public final class DrChaos implements Script {
         lookAfter(golem);
         Replication.emit(golem, CameraMoved.of(doctor, 30, 200, 20, 6000, 8000));
         Replication.emit(golem, GestureShown.of(doctor, 1));
-        Replication.emit(golem, new MusicPlayed("Rm03_A"));
+        Replication.emit(golem, new SoundPlayed("Rm03_A"));
         spawns.despawn(doctor);
     }
 

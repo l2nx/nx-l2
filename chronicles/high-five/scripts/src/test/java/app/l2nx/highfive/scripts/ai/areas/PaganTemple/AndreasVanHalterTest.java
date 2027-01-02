@@ -237,7 +237,7 @@ class AndreasVanHalterTest {
         verify(movements).immobilize(andreas);
         verify(casting).cast(andreas, offering, new SkillHolder(1168, 7));
         assertShown(
-                SoundPlayedAt.effectFrom(andreas, new Location(1, 2, 3), "BS04_A"),
+                SoundPlayedAt.from(andreas, new Location(1, 2, 3), "BS04_A"),
                 picture(CameraMoved.of(camera, 1500, 88, 89, 0, 5000)));
         WorldLoopExtension.runInPass(() -> offering.vitals().setHp(1_000, 1_000));
 

@@ -32,7 +32,6 @@ import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.loot.ItemPickedUp;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
-import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.movement.PlayerSatDown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestProgress;
@@ -177,8 +176,8 @@ class Q00255_TutorialTest {
 
     private Object tell(ViewEvent event) {
         switch (event) {
-            case VoicePlayed voice -> told.add(voice.file().replace("tutorial_voice_", "voice "));
-            case SoundPlayed(String file) -> told.add(file.equals("ItemSound.quest_tutorial") ? "sound" : file);
+            case SoundPlayed(String file) ->
+                told.add(file.equals("ItemSound.quest_tutorial") ? "sound" : file.replace("tutorial_voice_", "voice "));
             case TutorialMarkShown(int number) -> told.add("mark " + number);
             case QuestMarked(int quest, int step) -> told.add("journal %d %d".formatted(quest, step));
             case TutorialEventsAwaited(int events) -> told.add(awaits(events));
@@ -626,7 +625,7 @@ class Q00255_TutorialTest {
             told.clear();
 
             slayAGremlin();
-            assertTold("tutorial_voice_011; mark 3; drop 6353 1; sound");
+            assertTold("voice 011; mark 3; drop 6353 1; sound");
         }
 
         /** The step is seen at the helper. */
@@ -703,7 +702,7 @@ class Q00255_TutorialTest {
             assertTold("page " + again);
 
             slayAGremlin();
-            assertTold("tutorial_voice_011; mark 3; drop 6353 1; sound");
+            assertTold("voice 011; mark 3; drop 6353 1; sound");
             play.firstTalk(player, helper);
             assertTold("page " + again);
             bag.with(GEMSTONE, 2);
@@ -850,7 +849,7 @@ class Q00255_TutorialTest {
             play.firstTalk(player, play.npc(30009));
             told.clear();
             slayAGremlin();
-            assertTold("tutorial_voice_011; mark 3; drop 6353 1; sound");
+            assertTold("voice 011; mark 3; drop 6353 1; sound");
             slayAGremlin();
             assertTold("drop 6353 1; sound");
             bag.with(GEMSTONE, 1);

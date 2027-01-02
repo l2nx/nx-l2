@@ -41,7 +41,7 @@ import app.l2nx.highfive.mechanics.fishing.FishingMonster;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -106,7 +106,7 @@ public final class FishFights {
                                                 ? Difficulty.BEGINNER
                                                 : Difficulty.NORMAL)
                         .build());
-        player.getPort().emit(new MusicPlayed("SF_S_01"));
+        player.getPort().emit(new SoundPlayed("SF_S_01"));
         Angling.tell(player, MessageKey.FISH_BITES);
         fight.setTick(WorldPartition.loop().scheduleAtFixedRate(() -> tick(player, fight), 1, 1, TimeUnit.SECONDS));
     }

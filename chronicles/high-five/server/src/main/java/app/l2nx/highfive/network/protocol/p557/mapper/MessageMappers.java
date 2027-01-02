@@ -9,6 +9,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.view.TimerShown;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.Surroundings;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.DayTimeShown;
@@ -19,7 +20,6 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MapShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MovieStarted;
-import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -27,7 +27,7 @@ import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.message.view.SurroundingsShown;
 import app.l2nx.highfive.message.view.TownMapShown;
-import app.l2nx.highfive.message.view.VoicePlayed;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.GaugeColors;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.SDayTime;
@@ -112,7 +112,6 @@ final class MessageMappers implements P557Table {
                                 .mapId(event.map())
                                 .sevenSignsPeriod(event.sevenSignsPeriod())
                                 .build()),
-                shared(MusicPlayed.class, event -> SPlaySound.of(SPlaySound.MUSIC, event.file())),
                 shared(RadarChanged.class, MessageMappers::radar),
                 shared(SurroundingsShown.class, event -> compass(event.surroundings())),
                 shared(
@@ -122,26 +121,41 @@ final class MessageMappers implements P557Table {
                                 .x(event.x())
                                 .y(event.y())
                                 .build()),
-                shared(SoundPlayed.class, event -> SPlaySound.of(SPlaySound.EFFECT, event.file())),
+                perViewer(SoundPlayed.class, MessageMappers::sound)
+                        .sharedUnless(event -> SoundPlayed.isVoice(event.file())),
                 shared(
                         SoundPlayedAt.class,
                         event -> SPlaySound.builder()
-                                .kind(event.music() ? SPlaySound.MUSIC : SPlaySound.EFFECT)
+                                .kind(kindOf(event.file()))
                                 .file(event.file())
                                 .objectId(event.source())
                                 .x(event.x())
                                 .y(event.y())
                                 .z(event.z())
-                                .build()),
-                shared(
-                        VoicePlayed.class,
-                        event -> SPlaySound.builder()
-                                .kind(SPlaySound.VOICE)
-                                .file(event.file())
-                                .x(event.x())
-                                .y(event.y())
-                                .z(event.z())
                                 .build()));
+    }
+
+    /** A voice comes from where its listener stands. */
+    private static SPlaySound sound(SoundPlayed event, GameClient viewer) {
+        final String file = event.file();
+        if (!SoundPlayed.isVoice(file)) {
+            return SPlaySound.of(kindOf(file), file);
+        }
+        final Player listener = viewer.getPlayer();
+        return SPlaySound.builder()
+                .kind(SPlaySound.VOICE)
+                .file(file)
+                .x(listener.getX())
+                .y(listener.getY())
+                .z(listener.getZ())
+                .build();
+    }
+
+    private static int kindOf(String file) {
+        if (SoundPlayed.isVoice(file)) {
+            return SPlaySound.VOICE;
+        }
+        return SoundPlayed.isMusic(file) ? SPlaySound.MUSIC : SPlaySound.EFFECT;
     }
 
     private static SExSendUiEvent timer(TimerShown event) {

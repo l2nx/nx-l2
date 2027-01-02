@@ -50,7 +50,7 @@ Everything else exists:
 - `on.npc(..).firstTalk`, `.link`, `.kill`; `on.players().entered`, `.levelChanged`, `.markPressed`; `on.happened`, `on.requirePage`; `Talk.open`, `Click.open`, `PageClick.player`;
 - `Items` (`has`, `count`, `give`, `take`, `takeAll`), `Quests` (`of`, `rewardExperience`), `Movements.teleportNear`, `Drops.drop`, `Timers`, `TimerScope.isRunning`, `ScriptState`, `CharacterValue`;
 - `TerritoryWars.isOn` and, from the change `nx-l2-384-territory-war-quests`, `territoryOf`;
-- without a service, as other converted scripts call them: `Radar.mark`, `Radar.unmark`, `GameSettings.TUTORIAL`, `DialogWindows.show` and `closeTutorial`, `HtmlDialog.tutorial` with `setFile`, and `Player.tell` with `TutorialMarkShown`, `TutorialEventsAwaited`, `VoicePlayed`, `SoundPlayed`.
+- without a service, as other converted scripts call them: `Radar.mark`, `Radar.unmark`, `GameSettings.TUTORIAL`, `DialogWindows.show` and `closeTutorial`, `HtmlDialog.tutorial` with `setFile`, and `Player.tell` with `TutorialMarkShown`, `TutorialEventsAwaited`, `SoundPlayed`.
 
 A page in the tutorial window is opened by three lines in the script (`HtmlDialog.tutorial`, `setFile`, `DialogWindows.show`): nobody else opens one. Each page a table names is asked for at the start with `on.requirePage`.
 
@@ -193,7 +193,7 @@ All seven ask in this one order. From step 1 on a helper serves every people.
 | 0 | `tutorial_voice_009a` for a fighter, `009b` for a mage, `009c` for an Orc Mystic; the step is 1 |
 | 3 | the one that names the master: `010a` (30009), `010b` (30019), `010c` (30400), `010d` (30131), `010e` (30575), `010f` (30530), `010g` (32134) |
 
-**A Gremlin** (18342) slain by a player or their servitor, at step 0 to 2. At step 0 or 1: the sound `tutorial_voice_011`, mark 3 without the sound of a mark, and the step is 2. In any case, as long as the player has no gemstone: one falls to the ground for them (`drops.drop`), with the sound of a mark. It always falls.
+**A Gremlin** (18342) slain by a player or their servitor, at step 0 to 2. At step 0 or 1: the voice `tutorial_voice_011`, mark 3 without the sound of a mark, and the step is 2. In any case, as long as the player has no gemstone: one falls to the ground for them (`drops.drop`), with the sound of a mark. It always falls.
 
 **The masters:**
 

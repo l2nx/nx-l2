@@ -132,7 +132,7 @@ public final class Orfen implements Script {
     }
 
     private void prepare(Npc orfen) {
-        Replication.emit(orfen, SoundPlayedAt.musicFrom(orfen, "BS01_A"));
+        Replication.emit(orfen, SoundPlayedAt.from(orfen, "BS01_A"));
         timers.with(orfen).every(BETWEEN_TWO_LOOKS, () -> lookAround(orfen));
     }
 
@@ -233,7 +233,7 @@ public final class Orfen implements Script {
 
     /** Whoever killed her. */
     private void died(Npc orfen) {
-        Replication.emit(orfen, SoundPlayedAt.musicFrom(orfen, "BS02_D"));
+        Replication.emit(orfen, SoundPlayedAt.from(orfen, "BS02_D"));
         final RaidBossSettings.Orfen settings = GameSettings.RAID_BOSS.get().orfen();
         final long chance = settings.respawnSpread().toMillis();
         final Instant comesBack = Instant.ofEpochMilli(ClockBridge.wallMillis())

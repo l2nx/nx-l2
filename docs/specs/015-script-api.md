@@ -180,7 +180,8 @@ Nobody is brought into a reflection that has closed.
     drawn. A refusal after the draw would tell what was drawn, and the player could try for nothing until the best one comes.
 - **D11. Scripts show, they do not send packets.** Output goes to an audience as view events: `scenes.in(zone)`, `scenes.forPlayers(players)`,
   `scenes.forPlayer(player)` and `scenes.everywhere()` give a `Scene` with `sound`, `camera`, `movie`, `gesture`, `screenLine` and
-  `earthquake`. One event for many receivers is encoded
+  `earthquake`. The name of a file says whether `sound` plays a sound,
+  music (`BS02_A`) or a voice (`tutorial_voice_001a`), so a script never names the kind (`SoundPlayed`). One event for many receivers is encoded
   once per protocol, which closes [#361](https://github.com/l2nx/nx-l2/issues/361). A view event is added with the first
   script that needs it. An ArchUnit rule forbids scripts to depend on `network`.
 - **D12. A hook may answer, a fact is a domain event.** `attacksOnSight(player -> ...)` answers whether the NPC attacks who comes near, and

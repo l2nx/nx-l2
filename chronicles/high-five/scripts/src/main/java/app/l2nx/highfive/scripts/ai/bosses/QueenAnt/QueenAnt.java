@@ -159,7 +159,7 @@ public final class QueenAnt implements Script {
         reign.every(MOVES, () -> move(queen));
         reign.every(NURSES_LOOK, () -> nurse(queen, larva));
         reign.every(LOOKS_WHERE_SHE_IS, () -> stayInTheNest(queen));
-        Replication.emit(queen, SoundPlayedAt.musicFrom(queen, "BS01_A"));
+        Replication.emit(queen, SoundPlayedAt.from(queen, "BS01_A"));
     }
 
     private static void move(Npc queen) {
@@ -252,7 +252,7 @@ public final class QueenAnt implements Script {
 
     /** Whoever killed her. */
     private void died(Npc queen) {
-        Replication.emit(queen, SoundPlayedAt.musicFrom(queen, "BS02_D"));
+        Replication.emit(queen, SoundPlayedAt.from(queen, "BS02_D"));
         if (World.findObject(reigns.of(queen).larvaHandle) instanceof Npc larva) {
             spawns.despawn(larva);
         }
