@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `ChambersOfDelusion` | a party of level 80 is moved from room to room of a chamber by time, until it leaves or the raid of a great chamber is over | the party, the room, the next change and the watch over who is inside |
 | `PailakaDevilsLegacy` | quest 129: one player fights through the Devil's Isle to Lematan, who flees to his ship at half of his health | how far Lematan is |
-| `SSQSanctumOfTheLordsOfDawn` | quest 195: one player in the shape of a guard sneaks past the guards of the sanctum; who is caught goes back to the last corner | how many doors the card has opened, and the corner of each guard |
+| `SSQSanctumOfTheLordsOfDawn` | quest 195: one player in the shape of a guard sneaks past the guards of the sanctum; who is caught goes back to the last corner | whether the card has opened the first door, and the corner of each guard |
 | `UrbanArea` | a party frees the natives of the town; whatever makes noise may call Amaskari | whether she is dead, her next call, whether the tombstone has been used |
 | `Maguen` | a Maguen follows a player, shows one plasma after the other and gives the one that is caught; three of them make a blessing. Nemo hands out the collector and calls one for practice | for each Maguen: whose it is, what it shows, whether it has been caught |
 | `ZealotOfShilen` | the guards of the air harbour fight the Zealots of Shilen for ever | nothing |
@@ -30,11 +30,11 @@ a small state class that holds handles, never an NPC.
 
 Everything else exists:
 
-- `ReflectionScope` with `enterTogether`, `hasRun`, `find`, `findAll`, `playersInside`, `members`, `spawnGroup`, `spawnGroupInTurn`, `timers`, `openDoor`, `endIn`, `closeOnceEmpty`, `leave` and `release`; `EntryRule` with `fromLevel` and `near`;
+- `ReflectionScope` with `enterTogether`, `hasRun`, `find`, `findAll`, `playersInside`, `members`, `spawnGroup`, `spawnGroupInTurn`, `isInside`, `timers`, `openDoor`, `endIn`, `closeOnceEmpty`, `leave` and `release`; `EntryRule` with `fromLevel` and `near`;
   `Reentries.lockRunOf`;
-- `Spawns` (`spawn`, `summonNear`, `despawn`, `findAll`, `moveSpawnPoint`, `dismiss`), `Movements` (`teleport`, `teleportNear`, `runTo`, `run`, `follow`, `stay`, `immobilize`), `NpcAi` (`pause`, `resume`, `attack`, `enemyOf`,
+- `Spawns` (`spawn`, `summonNear`, `despawn`, `findAll`, `moveSpawnPoint`, `neverBringBack`, `dismiss`), `Movements` (`teleport`, `teleportNear`, `runTo`, `run`, `follow`, `stay`, `immobilize`), `NpcAi` (`pause`, `resume`, `attack`, `enemyOf`,
   `forgetHate`, `forgive`, `standStill`, `takeSide`, `letWander`, `neverReturn`), `Death` (`kill`, `wound`, `prevent`), `Casting` (`cast`, `strike`, `end`, `levelOn`), `Speech` (`say`, `sayWithin`), `Scenes` (`forPlayer`,
-  `forPlayers`, `changeLook`), `Drops.drop`, `Items` (`has`, `give`, `take`, `takeAll`), `Parties`, `Quests.of`, `ScriptEvents.send`, `Neighbours.forEach`, `Timers`, `ScriptState`, `CharacterValue`, the bean `Hellbound`;
+  `forPlayers`, `changeLook`), `Drops.drop`, `Items` (`has`, `give`, `take`, `takeAll`), `Parties`, `Quests.of`, `ScriptEvents.send`, `Neighbours.forEach`, `Timers`, `TimerScope.inTurn`, `ScriptState`, `CharacterValue`, the bean `Hellbound`;
 - without a service, as other converted scripts call them: `PartyDraw.draw`, `Shapes.idOf`, `Replication.emit` with `SkillAnimationPlayed` and `GestureShown`.
 
 > 🤖 Machine decision, 2027-01-01: `timeLeft` asks the reflection, instead of the length of the template minus `age`: the length changes twice in a great chamber. Not validated by a human.
@@ -79,18 +79,24 @@ each of the party inside (at the place of each, 20, for 10 seconds), and with it
 1. In the raid room of a great chamber: nothing.
 2. The next room. Great: with less than 10 minutes left the raid room. Small: by time only, not from the raid room, with a chance of 325 in 1,000 the raid room. Else one of the other rooms but the raid room, not the present one,
    each as likely as the others.
-3. Those of the party who are inside go there, beside the place (`teleportNear`, with the number of the reflection in the place).
+3. Those of the party who are inside go there one by one (`inTurn` of the timers of the run), beside the place (`teleportNear`, with the number of the reflection in the place). Who has left the chamber before their turn is left where they are.
 4. In the raid room of a great chamber now: the run lasts 20 minutes longer (`endIn` with `timeLeft` and 20 minutes), and its last manager says `TWENTY_MINUTES_ARE_ADDED_TO_THE_REMAINING_TIME_IN_THE_INSTANT_ZONE`. Else the next
    change is planned.
 
 "Those of the party inside" are the `playersInside` whose party is that of the run.
 
+> 🤖 Machine decision, 2027-01-02: the party goes to the next room and out one by one, instead of in one pass: nine moves at once take longer than a pass may (§11). Not validated by a human.
+
+> 🤖 Machine decision, 2027-01-02: only the leader of the party that has entered gives orders, and the way out takes everybody inside, whatever party they belong to by then: it ends the run. Not validated by a human.
+
 **The links of a manager:**
+
+Only the leader of the party that has entered gives orders.
 
 | Link | Who | What happens |
 | --- | --- | --- |
-| `next_room` | no party: `no_party.html`; not its leader: `no_leader.html`; without a mark: `no_item.html` | the mark goes, the planned change ends, the room changes, not by time |
-| `go_out` | the same two pages | both timers of the run end, those of the party of the player who are inside are led out, `closeOnceEmpty` |
+| `next_room` | no party: `no_party.html`; not the leader of the party of the run: `no_leader.html`; without a mark: `no_item.html` | the mark goes, the planned change ends, the room changes, not by time |
+| `go_out` | the same two pages | both timers of the run end, everybody who is inside is led out, one by one as at a change of rooms; behind the last of them the run ends (`closeOnceEmpty` and `endIn` without a delay) and takes no more orders |
 | `look_party` | of the party of the run | goes to the present room, exactly to the place; for anybody else nothing |
 
 **The watch:** every 60 seconds, as long as at least a minute is left, whoever is inside and not of the party of the run is led out.
@@ -139,13 +145,15 @@ Places, headings, respawn times and the kill delay of the chests stay as they ar
 
 > 🤖 Machine decision, 2027-01-01: Lematan, his followers, the adventurer and Amaskari (§6) stand in the templates, instead of being spawned by the scripts from constants: where an NPC stands is data, and the other converted dungeons keep it there. Not validated by a human.
 
-**The entry** is the link `enter` of the Devil's Isle Survivor (32498): `enterTogether` for the player alone, at (76427, -219045, -3780). In a new run `isle` comes one by one (`spawnGroupInTurn`). The first
+**The entry** is the link `enter` of the Devil's Isle Survivor (32498). It is open to who is on quest 129; for anybody else nothing happens. `enterTogether` for the player alone, at (76427, -219045, -3780). In a new run `isle` comes one by one (`spawnGroupInTurn`). The first
 pirate stands 2,200 from the entrance, and nothing waits for the whole group: no kill is counted, and Lematan is there from the beginning. Then, whatever became of the entry: quest 129 at its first step goes to the second, `32498-01.htm`; else
 `32498-02.htm`.
 
 > 🤖 Machine decision, 2027-01-01: the chests and the pirates are one group, instead of one for each kind: they come one by one anyway, and the script asks for none of them alone. Not validated by a human.
 
 > 🤖 Machine decision, 2027-01-01: `enterTogether` for one player, instead of `enter`: it says whether the run is new. Not validated by a human.
+
+> 🤖 Machine decision, 2027-01-02: the isle opens only to who is on quest 129: it is the dungeon of that quest. Not validated by a human.
 
 **Lematan** is on the ground, on his way or on the ship (`ScriptState` on him). What he does ends with his death.
 
@@ -188,23 +196,23 @@ come one by one (`spawnGroupInTurn`). The run remembers for each guard, by its h
 | `save_point3` | 29 | (-77699, 208905, -7640) |
 | `save_point4` | 3 | (-79939, 205857, -7888) |
 
-**A guard** (18834, 18835, 27351) into whose aggression range a player comes: it is paused, and the look of the skill 5978 is shown for 2 seconds. After these 2 seconds, one timer of the guard and the player (`timers.with(guard, intruder)`):
+**A guard** (18834, 18835, 27351) into whose aggression range a player comes: it is paused, and the look of the skill 5978 is shown for 2 seconds. After these 2 seconds, by a timer of the guard alone (`timers.with(guard)`, one at a time), so that it acts again whatever becomes of the player:
 
 1. It says `INTRUDER_PROTECT_THE_PRIESTS_OF_DAWN` (18834), `HOW_DARE_YOU_INTRUDE_WITH_THAT_TRANSFORMATION_GET_LOST` (18835) or `WHO_ARE_YOU_A_NEW_FACE_LIKE_YOU_CAN_T_APPROACH_THIS_PLACE` (27351).
-2. The player, when still in the sanctum, goes to its corner.
+2. The player, when still in the game and in the sanctum, goes to its corner.
 3. It forgives the player and acts again.
 
 **The talks inside:**
 
 | NPC | What happens |
 | --- | --- |
-| Identity Confirm Device (32578), with the card and the shape | the first time: the door 17240001 opens, and the player reads `BY_USING_THE_INVISIBLE_SKILL_..`, `MALE_GUARDS_CAN_DETECT_..` and `FEMALE_GUARDS_NOTICE_..`. The second time: 17240003 opens and the film `SSQ_RITUAL_OF_PRIEST` begins for the members. Both times the device vanishes (`spawns.despawn`). Always `32578-01.html` |
+| Identity Confirm Device (32578), with the card and the shape | the first time: the door 17240001 opens, and the player reads `BY_USING_THE_INVISIBLE_SKILL_..`, `MALE_GUARDS_CAN_DETECT_..` and `FEMALE_GUARDS_NOTICE_..`. The second time: 17240003 opens and the film `SSQ_RITUAL_OF_PRIEST` begins for the members. Both times the device is gone for good (`spawns.neverBringBack` before `spawns.despawn`). Always `32578-01.html` |
 | the same without one of them | `32578-02.html` |
 | Password Entry Device (32577) | 17240005 opens, `32577-01.html` |
 | Darkness of Dawn (32579) | the player leaves the run for (-12585, 122305, -2989) (`leave`), `32579-01.html` |
 | Bookshelf of Dawn (32580) | `endIn` 5 minutes, the player goes to (-75925, 213399, -7128) inside, `32580-01.html` |
 
-35 seconds after the film has begun, by a timer of the player who has put the card in, when still a member of a run (`hasRun`), wherever the player stands: the group `high_priest_of_dawn` appears in that run, and the player reads `BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS`.
+35 seconds after the film has begun, by a timer of the player who has put the card in, when the run of that device is still open and the player still a member of it, wherever the player stands: the group `high_priest_of_dawn` appears in that run, and the player reads `BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS`.
 
 ## 6. UrbanArea
 
@@ -269,8 +277,15 @@ whether it was caught, its timers. All timers but that of the minute end with th
 
 With each of the four it makes one of three gestures by chance. The plasmas are the looks 1 (Bistakon), 2 (Cokrakon) and 3 (Reptilikon), nothing is 4 (`scenes.changeLook`).
 
-**The catch.** The player it belongs to casts 9060 near it while it shows a plasma, once for a Maguen: these timers end. Of the shown kind the player had `n` levels (`casting.levelOn`); all three kinds are taken from the player (`casting.end`), and the Maguen casts the
-shown one at level `n` + 1, nothing when `n` was 3.
+**The catch.** The player it belongs to casts 9060 near it while it shows a plasma, once for a Maguen: these timers end.
+
+- **A Maguen of an elite:** of the shown kind the player has `n` levels (`casting.levelOn`). The Maguen casts that kind at level `n` + 1, and it is added to what the player has gathered: the other kinds stay. When `n` is 3, all three kinds are
+  taken from the player (`casting.end`) and nothing is cast.
+- **One for practice:** it shows the catch (`SkillAnimationPlayed` of the shown plasma) and shows nothing after that; the end after 1 second. It gives no plasma and leaves those the player has gathered as they are.
+
+> 🤖 Machine decision, 2027-01-02: the plasma of a catch is added to those gathered, so one of each kind can be gathered too, as the table of levels reads. Not validated by a human.
+
+> 🤖 Machine decision, 2027-01-02: a Maguen for practice shows the catch and gives no plasma: Nemo says it is no real Maguen. Not validated by a human.
 
 | Plasma | Skill | Blessing | Line |
 | --- | --- | --- | --- |
@@ -289,7 +304,7 @@ shown one at level `n` + 1, nothing when `n` was 3.
 
 - **The blessing** is level 1 with 70 %, else level 2, cast at the player.
 - **The collar:** with 1 in 10,000 the player gets one, 15488 in 19 of 20 cases, else 15489.
-- **The end:** one for practice takes all three plasmas from the player. Then it dies (`death.kill`, nobody gets the credit). While an end is planned no other one is: the blessing ends as a skill too.
+- **The end:** it dies (`death.kill`, nobody gets the credit). While an end is planned no other one is: the blessing ends as a skill too.
 
 **Nemo** (32735): `32735.html`, the page `32735-01.html`, and two links.
 
@@ -320,27 +335,32 @@ Of the single scripts:
 
 - **All four dungeons:** everybody arrives exactly at the entrance, no longer up to 50 units beside it. So does who is brought back from the water of the Devil's Isle.
 - **All four dungeons:** monsters, guards and chests may appear a moment after the players, in less than half a second unless other crowds move at the same time (§11).
+- **Chambers:** only the leader of the party that has entered gives orders; the leader of another party inside reads that the request is the leader's. The way out takes everybody inside, whatever their party.
+- **Chambers:** on a change of room and on the way out the players follow one by one. Who has left the chamber before their turn is left where they are.
+- **Devil's Isle:** only who is on quest 129 is let in.
+- **Maguens:** the plasma of a catch is added to those gathered. One of each kind makes a blessing, three of two kinds burst.
+- **Maguens:** one for practice shows the catch, gives no plasma and leaves the gathered ones alone.
 - **Chambers:** what follows the kill of Aenkinel also follows when the killer has left the run before the news of it, 2.5 seconds after the death.
 - **Devil's Isle:** a Tigress that is dead when its owner leaves the isle stays there until its body goes.
 - **Nemo:** who leaves the game and comes back while the Maguen called for practice is still there gets no second one until it has gone.
 
 ## 10. How the old behaviour is kept
 
-The recorder of the runbook plays quests only. Two scenes on the started server play the chambers and the sanctum; they ask the old classes by the old API and follow in the last group, with the same outcomes. After each entry
-they let time pass until everybody stands there: today they look for Aenkinel and for a guard right after it. For the tasks the outcomes are read
-from the old class **before** it is replaced, and the test of each script pins them with `ScriptPlay`. Where this design and the old class disagree, but for §9, the class is right, and the task says so.
+The recorder of the runbook plays quests only. Two scenes on the started server play the chambers and the sanctum. They were written against the old classes; now they enter by a talk and ask by links, with the same outcomes, and after each
+entry they let time pass until everybody stands there. Scenes of the Devil's Isle and of the town play the fight with Lematan and the coming of Amaskari, and `PassesOfTheSmallDungeons` measures the passes (§11). The test of each script pins with
+`ScriptPlay` what the old class did. Where this design and the old class disagree, but for §9, the class was right.
 
 | Test | Pins |
 | --- | --- |
 | `ReflectionScopeTest`, `ScenesTest`, `NeighboursTest` | the four methods of §2; `timeLeft` after a changed end; nobody in view |
 | `DelusionChamberTemplatesTest` | over the six shipped files: the managers of each alone in `general`, how many of which kind in `monsters`, the boxes, times, exit, reset |
-| `ChambersOfDelusionTest` | each row: guardian, template, places, managers; a new run asks for `monsters`, a return does not; each refusal; the marks; the stored places; the first room is never the first of the list; 480 and 599 seconds, and a wait that is as long as the time left; the quake 5 seconds before; 324 and 325; the raid room never by an entry or a mark in a small chamber, never twice in a row; 10 minutes left in a great one, the 20 minutes more, no change after it; each link for a leader, a member, a player alone, with and without a mark; the watch over a stranger, over who has left the party, in the last minute; the way out with and without a stored place; the kill in a small and a great chamber with 5 minutes left and with more; a chest at a tenth and below, killed by one blow, each border of the table, one that hears it; two runs side by side. It takes over the two cases of the chambers from `WayOutOfARunTest` |
+| `ChambersOfDelusionTest` | each row: guardian, template, places, managers; a new run asks for `monsters`, a return does not; each refusal; the marks; the stored places; the first room is never the first of the list; 480 and 599 seconds, and a wait that is as long as the time left; the quake 5 seconds before; 324 and 325; the raid room never by an entry or a mark in a small chamber, never twice in a row; 10 minutes left in a great one, the 20 minutes more, no change after it; each link for the leader, a member, the leader of another party, a player alone, with and without a mark; the party one by one; the watch over a stranger, over who has left the party, in the last minute; the way out with and without a stored place, for everybody inside; the kill in a small and a great chamber with 5 minutes left and with more; a chest at a tenth and below, killed by one blow, each border of the table, one that hears it; two runs side by side. It takes over the two cases of the chambers from `WayOutOfARunTest` |
 | `PailakaDevilsLegacyTemplateTest` | over the shipped file: how many of which kind in each group; the places of Lematan, the followers and the adventurer; times, exit, doors, the kill delay of the chests |
-| `PailakaDevilsLegacyTest` | the entry at each step and a second one; a new run asks for `isle`, a return does not; each row of §4 for Lematan: 29 and 30, half of his HP, a stop on the ground and on his way, sent again, his death in each of the three; the followers, dead and alive; 800 and beyond; no enemy; the keg without damage, twice, and a monster that is dead; each row of the chest; the water, and who has left the isle by then; the Tigress and another summon. It keeps what it pins today |
+| `PailakaDevilsLegacyTest` | the entry at each step and a second one, nobody without the quest; a new run asks for `isle`, a return does not; each row of §4 for Lematan: 29 and 30, half of his HP, a stop on the ground and on his way, sent again, his death in each of the three; the followers, dead and alive; 800 and beyond; no enemy; the keg without damage, twice, and a monster that is dead; each row of the chest; the water, and who has left the isle by then; the Tigress and another summon. It keeps what it pins today |
 | `SSQSanctumOfTheLordsOfDawnTest` | each condition of the entry; the four corners, also for a guard that has come back; the three lines; who has left the sanctum meanwhile; the guard acts again; the device row by row; the film and the priests, also for a player who is outside by then and for one who is no member any more; the other three NPCs. It takes over the case of the guard from `ReadyForTheNextTest` |
 | `UrbanAreaTemplateTest` | over the shipped file: how many of which kind in each group, Amaskari first in hers, her place, times, exit |
 | `UrbanAreaTest` | each refusal and page with who is named; the native in stone over the whole run, after Amaskari and when it is freed; the alarm once, by sight, then by a blow, and after a respawn; 24 and 25; 1,000, 5,000 and beyond; a new call in place of the earlier one; a caller that is dead, a native that is gone; the tombstone row by row; the dead who stay. It takes over the cases of `EntryOfAPartyTest`, which goes, and that of the town in `WayOutOfARunTest`, which goes too |
-| `MaguenTest` | the kill alone, in a party of two and of nine, at each border of the chance, 2,000 and beyond; the steps with their shortest and longest time; the catch by another player, twice, while nothing is shown; each level of each plasma; each row of the table of levels; the blessing and the collar at their borders; the end for practice and the other; the minute; Nemo's pages, the second Maguen of a player, the 18th and the 19th, one that has gone. It takes over the case of Nemo from `ReadyForTheNextTest` |
+| `MaguenTest` | the kill alone, in a party of two and of nine, at each border of the chance, 2,000 and beyond; the steps with their shortest and longest time; the catch by another player, twice, while nothing is shown; each level of each plasma, added beside the others; each row of the table of levels; the blessing and the collar at their borders; a catch of one for practice; the minute; Nemo's pages, the second Maguen of a player, the 18th and the 19th, one that has gone. It takes over the case of Nemo from `ReadyForTheNextTest` |
 | `ZealotOfShilenTest` | the nearest living monster, none, a guard that strikes already; the pages; that the guard cannot be hurt after a respawn |
 
 - **Chances** are played with a `RandomGenerator` of the test bound by `FixedClockBinding`: the last number that hits and the first that misses.
@@ -348,7 +368,7 @@ from the old class **before** it is replaced, and the test of each script pins t
 - **Each script is broken once on purpose:** a test turns red for that reason, or the test is made stronger.
 - **The frozen lists** of `archunit-store` are not touched by a task: fewer violations than listed are allowed. The last group cleans them.
 
-> 🤖 Machine decision, 2027-01-01: no delta specs, since no rule of the game changes. Not validated by a human.
+> 🤖 Machine decision, 2027-01-02: no delta specs: no living spec describes these places, and what a player notices stands in §9. Not validated by a human.
 
 ## 11. Cost on the world loop
 
@@ -365,11 +385,14 @@ from the old class **before** it is replaced, and the test of each script pins t
 
 At the measured price, 1.3 ms each, the 163 of the isle take 0.4 seconds, since mass work has half of the loop. Who still waits when the run closes does not come.
 
+Measured on the started server (`PassesOfTheSmallDungeons`), the longest pass of an entry: 37 ms at the Tower, cold; 14 ms at most at the sanctum, the isle and the town.
+
 > 🤖 Machine decision, 2027-01-01: what has to be there from the beginning stands in `general` and comes with the instance, instead of everything in turn: the timers and links of the chambers ask for a manager, and up to seventeen fit in a pass. Not validated by a human.
 
 **The rest:**
 
-- **An entry** moves the leader at once and up to eight others in turns. A change of a room and the way out move a party, nine at most, in one pass, as today.
+- **An entry** moves the leader at once and up to eight others in turns.
+- **A change of a room and the way out** move the players one by one, each a piece of mass work. At the Tower with nine players the longest pass of a change of rooms took 9 ms; in one pass it took 58 ms.
 - **Timers:** two for a chamber (one a minute, one in eight to ten minutes); two for Lematan on his ship; one for a native every six minutes; one or two for a Maguen in its minute.
 - **The guards** of the air harbour are four, each with a look around every 10 seconds.
 - **A keg** goes over the monsters within 600 of it. **A link of Nemo** goes over the Maguens of the world: 18 for practice and the few of the elites.

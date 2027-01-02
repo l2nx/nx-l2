@@ -16,11 +16,14 @@ Thirteen classes still extend the old `Quest` classes (l2nx/nx-l2#384). They bel
 - `PailakaDevilsLegacy`, `SSQSanctumOfTheLordsOfDawn`, `UrbanArea` and `ZealotOfShilen` are rewritten under their names as `Script`.
 - `Maguen` gets a folder of its own and takes in Nemo, who gives the collector and calls a Maguen for practice.
 - What the scripts of the Devil's Isle and of the town spawn from constants moves into the instance templates.
-- The monsters, guards and chests of all four dungeons come one by one behind the players (`ReflectionScope.spawnGroupInTurn`).
+- The monsters, guards and chests of all four dungeons come one by one behind the players (`ReflectionScope.spawnGroupInTurn`). A party goes through the rooms of a chamber and out one by one.
 - The common code gets four small methods (design §2).
 - `GraciaLoader` has nothing to start any more and goes. `HellboundLoader` loses the line of the town.
 
-Chances, numbers, places, lines and times stay as they are. What little a player can notice is listed in design §9.
+Only the leader of the party that has entered a chamber gives orders, and the way out takes everybody inside. The Devil's Isle opens only to who is on quest 129. The plasma of a catch is added to those gathered, and a Maguen for practice
+gives none.
+
+Chances, numbers, places, lines and times stay as they are. What a player can notice is listed in design §9.
 
 ## Impact
 
@@ -33,4 +36,4 @@ Chances, numbers, places, lines and times stay as they are. What little a player
 
 - The workshop of Tully, the last script `HellboundLoader` starts: it has a change of its own.
 - The quests 129 and 195, `DelusionTeleport`, `Kanaf` and `Amaskari`: they are on the script API already and are used as they are.
-- Any change of the rules of these places: that is a change of the game, with an issue of its own.
+- Any other change of the rules of these places: that is a change of the game, with an issue of its own.
