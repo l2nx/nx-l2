@@ -21,7 +21,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.scripts.custom.events.CaptureTheFlag;
+package app.l2nx.highfive.scripts.custom.events;
 
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,13 +31,13 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.ItemManager;
 
 /** The flag of a carrier. It is worn and never in the bag, so no save writes it and nobody keeps it when the server dies. */
-final class FlagInHand {
+public final class FlagInHand {
     private static final ComponentKey<Carried> CARRIED = ComponentKey.of(Carried.class);
 
     private FlagInHand() {}
 
     /** @return {@code false} when the player can hold no weapon now, as in formal wear */
-    static boolean take(Player carrier, int flagId) {
+    public static boolean take(Player carrier, int flagId) {
         final Item flag = ItemManager.createItem(ItemProcessType.PICKUP, flagId, 1, carrier, null);
         carrier.getInventory().equipItem(flag);
         CARRIED.attach(carrier, new Carried(flag));
@@ -50,7 +50,7 @@ final class FlagInHand {
     }
 
     /** Also a flag that something has struck out of the hand. */
-    static void giveBack(Player carrier) {
+    public static void giveBack(Player carrier) {
         final Carried carried = CARRIED.get(carrier);
         if (carried == null) {
             return;

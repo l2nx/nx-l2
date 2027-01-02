@@ -79,6 +79,7 @@ import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.custom.events.EventBuffs;
 import app.l2nx.highfive.scripts.custom.events.EventEntry;
 import app.l2nx.highfive.scripts.custom.events.EventListeners;
+import app.l2nx.highfive.scripts.custom.events.FlagInHand;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.MapUtil;
