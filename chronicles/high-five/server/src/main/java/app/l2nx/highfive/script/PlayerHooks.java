@@ -14,6 +14,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessio
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.ObjIntConsumer;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -30,12 +31,16 @@ public final class PlayerHooks {
         return this;
     }
 
-    /** In the pass after a level change, up or down. */
-    public PlayerHooks levelChanged(Consumer<Player> handler) {
+    /**
+     * In the pass after a level change, up or down.
+     *
+     * @param handler takes the level this change has brought; the player may have got another one since
+     */
+    public PlayerHooks levelChanged(ObjIntConsumer<Player> handler) {
         on.listenToPlayers(
                 EventType.ON_PLAYER_LEVEL_CHANGED,
                 "change of a level",
-                (OnPlayerLevelChanged change) -> handler.accept(change.player()));
+                (OnPlayerLevelChanged change) -> handler.accept(change.player(), change.newLevel()));
         return this;
     }
 

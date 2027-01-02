@@ -262,9 +262,8 @@ record LevelHint(
                         .build());
     }
 
-    /** @return the number of the hint for the level the player has now, 0 for none */
-    static int numberFor(Player player) {
-        final int level = player.getLevel();
+    /** @return the number of the hint for the level the player has reached, 0 for none */
+    static int numberFor(Player player, int level) {
         if ((level == SECOND_TRANSFER_OF_A_KAMAEL) && (player.getRace() != Race.KAMAEL)) {
             return 0;
         }

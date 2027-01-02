@@ -614,10 +614,10 @@ public final class Q00255_Tutorial implements Script {
         }
     }
 
-    private void tellOfTheLevel(Player player) {
-        giveTheHint(player, LevelHint.numberFor(player));
+    private void tellOfTheLevel(Player player, int level) {
+        giveTheHint(player, LevelHint.numberFor(player, level));
         Letter.ALL.stream()
-                .filter(letter -> (letter.level() == player.getLevel())
+                .filter(letter -> (letter.level() == level)
                         && !quests.of(player, letter.quest()).isCompleted())
                 .forEach(letter -> {
                     show(player, letter.page());

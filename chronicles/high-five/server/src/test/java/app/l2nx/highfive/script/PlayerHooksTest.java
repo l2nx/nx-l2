@@ -33,7 +33,7 @@ class PlayerHooksTest {
     private void listen(ScriptRegistration on) {
         on.players()
                 .entered(player -> heard.add(Map.entry("entered", player)))
-                .levelChanged(player -> heard.add(Map.entry("level", player)))
+                .levelChanged((player, level) -> heard.add(Map.entry("level", List.of(player, level))))
                 .classTransferred(player -> heard.add(Map.entry("class", player)))
                 .markPressed(MARK, click -> {
                     heard.add(Map.entry("mark", click.player()));
@@ -49,7 +49,7 @@ class PlayerHooksTest {
             final Player player = play.player();
 
             players.enter(player);
-            players.changeLevel(player);
+            players.changeLevel(player, 7);
             players.transferClass(player);
             players.pressMark(player, MARK);
             players.receive(player, sword);
@@ -57,7 +57,7 @@ class PlayerHooksTest {
             assertThat(heard)
                     .containsExactly(
                             Map.entry("entered", player),
-                            Map.entry("level", player),
+                            Map.entry("level", List.of(player, 7)),
                             Map.entry("class", player),
                             Map.entry("mark", player),
                             Map.entry("item", List.of(player, sword)));

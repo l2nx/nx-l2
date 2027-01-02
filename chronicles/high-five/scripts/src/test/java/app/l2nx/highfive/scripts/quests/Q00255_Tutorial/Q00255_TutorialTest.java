@@ -1246,6 +1246,26 @@ class Q00255_TutorialTest {
             assertTold(expected);
         }
 
+        /** The script is told of both when the player has the second already. */
+        @ParameterizedTest(name = "{0} at level {1} and the next")
+        @CsvSource({
+            "FIGHTER, 5, arrow -83020 242553 -3718; voice 014; mark 9; sound; awaits -1024; "
+                    + "voice 020; mark 24; sound; awaits -1024 -134217728",
+            "DUELIST, 17, mark 13; sound; awaits 16777216; window tw-gludio; sound; arrow -13900 123822 -3112",
+            "DUELIST, 18, mark 13; sound; awaits 16777216; window tw-gludio; sound; arrow -13900 123822 -3112"
+        })
+        void level_shouldBringWhatBelongsToIt_whenTwoComeAtOnce(PlayerClass of, int level, String expected) {
+            is(of, level - 1);
+            enter();
+            told.clear();
+
+            when(player.getLevel()).thenReturn(level + 1);
+            players.changeLevel(player, level);
+            players.changeLevel(player, level + 1);
+
+            assertTold(expected);
+        }
+
         @ParameterizedTest(name = "{0}")
         @CsvSource({
             "FIGHTER, 1024, arrow -83020 242553 -3718; voice 014; mark 9; sound; awaits 134217728",

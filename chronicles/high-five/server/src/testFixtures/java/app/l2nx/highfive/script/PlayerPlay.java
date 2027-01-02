@@ -84,9 +84,14 @@ public final class PlayerPlay {
         fire(OnPlayerLogin.builder().player(player).build());
     }
 
-    /** The level is for the test to stub. */
+    /** To the level the test has stubbed. */
     public void changeLevel(Player player) {
-        fire(OnPlayerLevelChanged.builder().player(player).build());
+        changeLevel(player, player.getLevel());
+    }
+
+    /** What {@code getLevel} answers is for the test to stub: with two changes in one pass it is the later level both times. */
+    public void changeLevel(Player player, int newLevel) {
+        fire(OnPlayerLevelChanged.builder().player(player).newLevel(newLevel).build());
     }
 
     /** The class is for the test to stub. */

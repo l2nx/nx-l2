@@ -214,7 +214,7 @@ public final class ClassMaster implements Script {
         if (terms.reminds()) {
             on.players()
                     .entered(this::remind)
-                    .levelChanged(this::remind)
+                    .levelChanged((player, _) -> remind(player))
                     .classTransferred(this::remind)
                     .markPressed(MARK, this::openTheTransfer);
         }
