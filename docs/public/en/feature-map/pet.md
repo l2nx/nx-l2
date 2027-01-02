@@ -268,12 +268,12 @@ Sub-features: mount / dismount · rent pet · wyvern manager · free mounts (cus
 | Chronicle | Present | Builds (evidence)                                                                                                                 | Difference                                                                                                                               |
 | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il (`RentPetTask`, `WyvernManager`, `FreeMounts`), l2jfrozen (`L2FortWyvernManagerInstance`), acis (`StriderSiegeAssault`) | wyvern / strider only                                                                                                                    |
-| High Five | yes     | nx-l2, l2j-server, eternity                                                                                                       | baseline: `RentPet`, `WyvernManager`, `FreeMountsConfig`                                                                                 |
+| High Five | yes     | nx-l2, l2j-server, eternity                                                                                                       | baseline: `RentPet`, `WyvernManager`                                                                                                     |
 | Essence   | yes     | mobius-ess                                                                                                                        | extra wyvern skill target / scope classes; `15955_Wyvern.xml`, `15977_Wyvern.xml`, `15979_Wyvern.xml` (Mobius IL has `12621_Wyvern.xml`) |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/RentPet.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mount/Mounts.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/WyvernManager/WyvernManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/FreeMountsConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/FreeMounts.ini`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/RentPet.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mount/Mounts.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/WyvernManager/WyvernManager.java`
 - same names under `mobius-il:java/org/l2jmobius/gameserver`, `mobius-il:dist/game/data/scripts`
 - `mobius-ess:dist/game/data/scripts/handlers/skill/targets/WyvernTarget.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/conditions/OpWyvernSkillCondition.java`, `mobius-ess:java/org/l2jmobius/gameserver/config/custom/FreeMountsConfig.java`
 - `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mount/Mounts.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/Dismount.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/Mount.java`
@@ -288,7 +288,7 @@ Packets
 | High Five | `RequestActionUse` `56` | `Ride` `8C`     |
 | Essence   | `RequestActionUse` `56` | `Ride` `8C`     |
 
-Notes: Essence mounts are driven by skills (wyvern target / scope), the NPC rental is not carried.
+Notes: Essence mounts are driven by skills (wyvern target / scope), the NPC rental is not carried. nx-l2 dropped the free mounts.
 
 ### pet.evolution — Pet evolution and extraction (Essence)
 

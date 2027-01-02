@@ -25,8 +25,6 @@ public enum SkillSource {
     SEVEN_SIGNS,
     /** The wyvern the player rides. */
     MOUNT,
-    /** Those that call a strider or a wyvern for nothing, where the server allows it. */
-    FREE_MOUNTS,
     GAME_MASTER,
     CURSED_WEAPON,
     DEATH_PENALTY,

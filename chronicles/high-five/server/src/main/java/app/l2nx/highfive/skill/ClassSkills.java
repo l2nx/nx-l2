@@ -24,7 +24,6 @@
 package app.l2nx.highfive.skill;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -67,15 +66,6 @@ public final class ClassSkills {
         if (settings.lostWithTheLevel() && !player.isGM()) {
             lower(player);
         }
-
-        final List<Skill> freeMounts = new ArrayList<>(0);
-        if (FreeMountsConfig.ENABLE_FREE_STRIDER) {
-            freeMounts.add(SkillData.getInstance().getSkill(49991, 1));
-        }
-        if (FreeMountsConfig.ENABLE_FREE_WYVERN) {
-            freeMounts.add(SkillData.getInstance().getSkill(49992, 1));
-        }
-        Skills.grant(player, SkillSource.FREE_MOUNTS, freeMounts);
 
         if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
             RebirthManager.getInstance().grantRebirthSkills(player);

@@ -23,7 +23,6 @@
 package app.l2nx.highfive.config;
 
 import app.l2nx.highfive.character.BirthdaySettings;
-import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -41,7 +40,6 @@ import org.springframework.core.env.ConfigurableEnvironment;
 public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
-            new Settings(FreeMountsConfig.class, FreeMountsConfig::load),
             new Settings(MerchantZeroSellPriceConfig.class, MerchantZeroSellPriceConfig::load),
             new Settings(RebirthConfig.class, RebirthConfig::load));
 
