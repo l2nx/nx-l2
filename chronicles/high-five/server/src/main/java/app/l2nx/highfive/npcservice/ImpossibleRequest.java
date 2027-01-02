@@ -9,7 +9,6 @@ public enum ImpossibleRequest {
     ABANDON_QUEST,
     CHAT_CHANNEL,
     CHAT_WITHOUT_TEXT,
-    COMMAND_OF_A_WALKER,
     CRYSTALLIZE_COUNT,
     DESTROY_COUNT,
     DROP_COUNT,
