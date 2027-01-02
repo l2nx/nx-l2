@@ -43,7 +43,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -243,9 +242,6 @@ public final class NewbieGuide implements Script {
             new Location(115717, -183488, -1483),
             new Location(-118080, 42835, 720));
 
-    private static final int STEP = 1;
-    private static final int STEP_AFTER_THE_GIFT = 5;
-
     private final Items items;
     private final Quests quests;
     private final Casting casting;
@@ -291,11 +287,7 @@ public final class NewbieGuide implements Script {
         for (Village village : VILLAGES) {
             registerVillage(on.npc(village.guide()), village);
         }
-        on.npc(TOWN_GUIDES).firstTalk(talk -> {
-            if (tutorialOf(talk.player()) != null) {
-                talk.open(talk.npc().getId() + ".htm");
-            }
-        });
+        on.npc(TOWN_GUIDES).firstTalk(talk -> talk.open(talk.npc().getId() + ".htm"));
 
         on.npc(Stream.concat(
                                 VILLAGES.stream().map(Village::guide),
@@ -337,21 +329,11 @@ public final class NewbieGuide implements Script {
         }
     }
 
-    /** @return {@code null} for who is not in it: the guide does not answer them */
-    private static QuestState tutorialOf(Player player) {
-        return player.getQuestState(Q00255_Tutorial.class.getSimpleName());
-    }
-
     private void talk(Talk talk) {
         final Player player = talk.player();
-        final QuestState tutorial = tutorialOf(player);
-        if (tutorial == null) {
-            return;
-        }
-
-        final boolean first = (tutorial.getMemoStateEx(STEP) < STEP_AFTER_THE_GIFT) && (FIRST_GIFT.of(player) == 0);
+        final boolean first = FIRST_GIFT.of(player) == 0;
         if (first) {
-            welcome(player, tutorial);
+            welcome(player);
         }
         if (player.getLevel() < 6) {
             askForTheFirstHelp(talk, first);
@@ -368,7 +350,7 @@ public final class NewbieGuide implements Script {
         }
     }
 
-    private void welcome(Player player, QuestState tutorial) {
+    private void welcome(Player player) {
         FIRST_GIFT.set(player, 1);
         if (player.isMageClass() && (player.getPlayerClass() != PlayerClass.ORC_MAGE)) {
             player.tell(new SoundPlayed("tutorial_voice_027"));
@@ -378,7 +360,7 @@ public final class NewbieGuide implements Script {
             items.give(player, SOULSHOT, 200);
         }
         items.give(player, SCROLL_OF_RECOVERY, 2);
-        tutorial.setMemoStateEx(STEP, STEP_AFTER_THE_GIFT);
+        Q00255_Tutorial.leaveToTheGuide(player);
         quests.rewardExperience(player, player.getLevel() == 1 ? 68 : 0, 50);
     }
 

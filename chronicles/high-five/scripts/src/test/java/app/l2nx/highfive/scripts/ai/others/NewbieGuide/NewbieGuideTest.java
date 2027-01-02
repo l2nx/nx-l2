@@ -10,8 +10,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -30,7 +28,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Bag;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -82,6 +79,7 @@ class NewbieGuideTest {
     private static final int ACCESSORY_COUPON = 7833;
     private static final CharacterValue ERRANDS = CharacterValue.named("NewbieGuide", "errands");
     private static final CharacterValue FIRST_GIFT = CharacterValue.named("NewbieGuide", "firstGift");
+    private static final CharacterValue STEP_OF_THE_TUTORIAL = CharacterValue.named("Tutorial", "step");
     private static final NpcStringId LINE = NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE;
 
     /** A link to a page that is not there would be refused here. */
@@ -92,11 +90,9 @@ class NewbieGuideTest {
     private final Casting casting = mock(Casting.class);
     private final Movements movements = mock(Movements.class);
     private final Multisells multisells = mock(Multisells.class);
-    private final QuestState tutorial = mock(QuestState.class);
     private MockedStatic<Radar> radar;
     private ScriptPlay play;
     private Player novice;
-    private int step;
 
     @BeforeEach
     void setUp() {
@@ -104,9 +100,6 @@ class NewbieGuideTest {
         play = new ScriptPlay(new NewbieGuide(bag, quests, casting, movements, multisells), FOLDER);
         novice = play.player();
         is(Race.HUMAN, PlayerClass.FIGHTER, 1);
-        doReturn(tutorial).when(novice).getQuestState("Q00255_Tutorial");
-        when(tutorial.getMemoStateEx(1)).thenAnswer(_ -> step);
-        doAnswer(call -> step = call.getArgument(1)).when(tutorial).setMemoStateEx(eq(1), anyInt());
     }
 
     @AfterEach
@@ -167,35 +160,36 @@ class NewbieGuideTest {
             is(Race.HUMAN, of, level);
 
             talk(HUMAN_GUIDE);
-            step = 0;
             talk(HUMAN_GUIDE);
 
             assertThat(bag.content()).isEqualTo(Map.of(shot, count, SCROLL, 2L));
             verify(novice).tell(new SoundPlayed(voice));
             verify(quests).rewardExperience(novice, experience, 50);
             verifyNoMoreInteractions(quests);
-            verify(tutorial).setMemoStateEx(1, 5);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({"0", "3", "4"})
+        void guide_shouldTakeTheNewcomerOverFromTheTutorial(int step) {
+            WorldLoopExtension.runInPass(() -> STEP_OF_THE_TUTORIAL.set(novice, step));
+
+            talk(HUMAN_GUIDE);
+
+            assertPages("newbie-guide-01a.htm");
+            assertThat(WorldLoopExtension.callInPass(() -> STEP_OF_THE_TUTORIAL.of(novice)))
+                    .isEqualTo(5);
         }
 
         @Test
-        void guide_shouldGiveNothing_whenTheTutorialIsFurther() {
-            step = 5;
+        void guide_shouldLeaveTheTutorialAlone_afterTheFirstGift() {
+            hasHadTheGift();
 
             talk(HUMAN_GUIDE);
 
             assertThat(bag.content()).isEmpty();
             assertPages("newbie-guide-07a.htm");
-        }
-
-        @ParameterizedTest
-        @ValueSource(ints = {HUMAN_GUIDE, GUIDE_OF_GLUDIN})
-        void guide_shouldNotAnswer_whoIsNotInTheTutorial(int guide) {
-            doReturn(null).when(novice).getQuestState("Q00255_Tutorial");
-
-            talk(guide);
-
-            assertPages();
-            assertThat(bag.content()).isEmpty();
+            assertThat(WorldLoopExtension.callInPass(() -> STEP_OF_THE_TUTORIAL.of(novice)))
+                    .isZero();
         }
 
         @ParameterizedTest
