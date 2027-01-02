@@ -33,7 +33,6 @@ import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
@@ -76,7 +75,6 @@ public class TullyWorkshop extends Script {
     private static final int DWARVEN_GHOST = 32370;
     private static final int TOMBSTONE = 32344;
     private static final int INGENIOUS_CONTRAPTION = 32371;
-    private static final int PILLAR = 18506;
     // private static final int BRIDGE_CONTROLLER = 32468;
     private static final int TIMETWISTER_GOLEM = 22392;
     private static final int[] SIN_WARDENS = {22423, 22431};
@@ -91,9 +89,6 @@ public class TullyWorkshop extends Script {
 
     // 7 for 6th floor and 10 for 8th floor
     private static final int[] DEATH_COUNTS = {7, 10};
-
-    private static final byte STATE_OPEN = 0;
-    private static final byte STATE_CLOSE = 1;
 
     // Them are teleporting players to themselves
     // Master Zelos - 22377, Zelos' Minions - 22378, 22379, Tully's Toy - 22383
@@ -121,7 +116,6 @@ public class TullyWorkshop extends Script {
     private final List<Monster> spawnedFollowers = new ArrayList<>();
     private final List<Monster> spawnedFollowerMinions = new ArrayList<>();
     private Npc spawnedAgent = null;
-    private Spawn pillarSpawn = null;
 
     private final int[][] deathCount = new int[2][4];
 
@@ -329,16 +323,12 @@ public class TullyWorkshop extends Script {
         addKillId(TEMENIR);
         addKillId(DRAXIUS);
         addKillId(KIRETCENAH);
-        addKillId(DARION);
-        addKillId(PILLAR);
         addFactionCallId(TEMENIR);
         addFactionCallId(DRAXIUS);
         addFactionCallId(KIRETCENAH);
 
         addSpawnId(CUBE_68);
-        addSpawnId(DARION);
         addSpawnId(TULLY);
-        addSpawnId(PILLAR);
         addSpellFinishedId(AGENT);
         addSpellFinishedId(TEMENIR);
 
@@ -1058,14 +1048,6 @@ public class TullyWorkshop extends Script {
             if (killedFollowersCount >= 3) {
                 do7thFloorDespawn();
             }
-        } else if (npcId == DARION) {
-            if (pillarSpawn != null) {
-                pillarSpawn.getLastSpawn().setInvul(false);
-            }
-
-            handleDoorsOnDeath();
-        } else if (npcId == PILLAR) {
-            addSpawn(DWARVEN_GHOST, npc.getX() + 30, npc.getY() - 30, npc.getZ(), 0, false, 900000, false);
         }
     }
 
@@ -1079,14 +1061,6 @@ public class TullyWorkshop extends Script {
             }
 
             postMortemSpawn.clear();
-        } else if (npc.getId() == DARION) {
-            if (pillarSpawn != null) {
-                pillarSpawn.getLastSpawn().setInvul(true);
-            }
-
-            handleDoorsOnRespawn();
-        } else if (npc.getId() == PILLAR) {
-            npc.setInvul(RaidBossSpawnManager.getInstance().getRaidBossStatusId(DARION) == RaidBossStatus.ALIVE);
         }
     }
 
@@ -1180,9 +1154,6 @@ public class TullyWorkshop extends Script {
         startQuestTimer("cube_68_spawn", 60000, null, null);
     }
 
-    /**
-     * Spawns Crystal Pillar (we can't track initial spawn if it done from spawn table) and opens / closes doors according to Darion's state
-     */
     private void doOnLoadSpawn() {
         // Ghost of Tully and Spooky Tombstone should be spawned, if Tully isn't alive
         if (RaidBossSpawnManager.getInstance().getRaidBossStatusId(TULLY) != RaidBossStatus.ALIVE) {
@@ -1193,70 +1164,6 @@ public class TullyWorkshop extends Script {
             }
         }
 
-        // Pillar related
-        pillarSpawn = addSpawn(PILLAR, 21008, 244000, 11087, 0, false, 0, false).getSpawn();
-        pillarSpawn.setAmount(1);
-        pillarSpawn.setRespawnDelay(1200);
-        pillarSpawn.startRespawn();
-
-        // Doors related
-        if (RaidBossSpawnManager.getInstance().getRaidBossStatusId(DARION) != RaidBossStatus.ALIVE) {
-            handleDoorsOnDeath();
-        }
-
         // addSpawn(BRIDGE_CONTROLLER, 12527, 279714, -11622, 16384, false, 0, false);
-    }
-
-    private void handleDoorsOnDeath() {
-        Doors.open(DoorData.getInstance().getDoor(20250005));
-        Doors.open(DoorData.getInstance().getDoor(20250004));
-        WorldPartition.loop()
-                .schedule(new DoorTask(new int[] {20250006, 20250007}, STATE_OPEN), 2000, TimeUnit.MILLISECONDS);
-        WorldPartition.loop().schedule(new DoorTask(new int[] {20250778}, STATE_CLOSE), 3000, TimeUnit.MILLISECONDS);
-        WorldPartition.loop().schedule(new DoorTask(new int[] {20250777}, STATE_CLOSE), 6000, TimeUnit.MILLISECONDS);
-        WorldPartition.loop()
-                .schedule(new DoorTask(new int[] {20250009, 20250008}, STATE_OPEN), 11000, TimeUnit.MILLISECONDS);
-    }
-
-    private void handleDoorsOnRespawn() {
-        Doors.close(DoorData.getInstance().getDoor(20250009));
-        Doors.close(DoorData.getInstance().getDoor(20250008));
-        WorldPartition.loop()
-                .schedule(new DoorTask(new int[] {20250777, 20250778}, STATE_OPEN), 1000, TimeUnit.MILLISECONDS);
-        WorldPartition.loop()
-                .schedule(
-                        new DoorTask(new int[] {20250005, 20250004, 20250006, 20250007}, STATE_CLOSE),
-                        4000,
-                        TimeUnit.MILLISECONDS);
-    }
-
-    private static class DoorTask implements Runnable {
-        private final int[] doorIds;
-        private final byte state;
-
-        public DoorTask(int[] doorIds, byte state) {
-            this.doorIds = doorIds;
-            this.state = state;
-        }
-
-        @Override
-        public void run() {
-            Door door;
-            for (int doorId : doorIds) {
-                door = DoorData.getInstance().getDoor(doorId);
-                if (door != null) {
-                    switch (state) {
-                        case STATE_OPEN: {
-                            Doors.open(door);
-                            break;
-                        }
-                        case STATE_CLOSE: {
-                            Doors.close(door);
-                            break;
-                        }
-                    }
-                }
-            }
-        }
     }
 }

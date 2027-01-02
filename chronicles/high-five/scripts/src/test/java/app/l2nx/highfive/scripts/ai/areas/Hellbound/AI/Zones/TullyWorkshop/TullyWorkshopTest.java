@@ -59,7 +59,6 @@ class TullyWorkshopTest {
     private static final int GHOST = 32_370;
     private static final int TULLY = 25_544;
     private static final int DARION = 25_603;
-    private static final int PILLAR = 18_506;
     private static final int ZELOS = 22_377;
     private static final int TEMENIR = 25_600;
     private static final Location GHOST_OF_TULLY = new Location(-14_643, 274_588, -9_040);
@@ -261,10 +260,9 @@ class TullyWorkshopTest {
         }
 
         @Test
-        void onFirstTalk_shouldGiveTheThanksOfThePillar() {
-            dies(npc(PILLAR, new Location(21_008, 244_000, 11_087)));
-
-            assertThat(talkTo(spawned.getLast())).isEqualTo("32370-02.htm");
+        void onFirstTalk_shouldGiveTheThanksOfTheGhost_anywhereElse() {
+            assertThat(talkTo(npc(GHOST, new Location(21_038, 243_970, 11_087))))
+                    .isEqualTo("32370-02.htm");
         }
 
         private Npc ghostAt(Location place) {
