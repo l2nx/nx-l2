@@ -19,35 +19,18 @@ class ScriptCatalogTest {
     @Nested
     class Scripts {
         @Test
-        void scripts_shouldListTopLevelClassesWithStaticMainSortedByName() {
+        void scripts_shouldListTheTopLevelClassesThatImplementScript_byName() {
             final ScriptCatalog catalog = new ScriptCatalog(FIXTURE, Map.of());
 
             assertThat(catalog.scripts())
-                    .containsExactly("ai.Outer", "handlers.MasterHandler", "quests.Alpha.Alpha", "quests.Beta.Beta");
+                    .containsExactly("ai.Outer", "quests.Alpha.Alpha", "quests.Beta.Beta", "quests.Gamma.Gamma");
         }
 
         @Test
         void scripts_shouldSkipScript_whenExcluded() {
-            final ScriptCatalog catalog = new ScriptCatalog(FIXTURE, Map.of("handlers", Set.of(), "Beta", Set.of()));
+            final ScriptCatalog catalog = new ScriptCatalog(FIXTURE, Map.of("ai", Set.of(), "Beta", Set.of()));
 
-            assertThat(catalog.scripts()).containsExactly("ai.Outer", "quests.Alpha.Alpha");
-        }
-    }
-
-    @Nested
-    class NewScripts {
-        @Test
-        void newScripts_shouldListTheClassesThatImplementScript() {
-            final ScriptCatalog catalog = new ScriptCatalog(FIXTURE, Map.of());
-
-            assertThat(catalog.newScripts()).containsExactly("quests.Gamma.Gamma");
-        }
-
-        @Test
-        void newScripts_shouldSkipScript_whenExcluded() {
-            final ScriptCatalog catalog = new ScriptCatalog(FIXTURE, Map.of("Gamma", Set.of()));
-
-            assertThat(catalog.newScripts()).isEmpty();
+            assertThat(catalog.scripts()).containsExactly("quests.Alpha.Alpha", "quests.Gamma.Gamma");
         }
     }
 

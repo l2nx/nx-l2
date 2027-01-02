@@ -29,7 +29,6 @@ package app.l2nx.highfive.mechanics.events;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -47,7 +46,6 @@ public class ListenersContainer {
 
     public AbstractEventListener addListener(AbstractEventListener listener) {
         WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A listener added outside the quest registration");
         if (listener == null) {
             throw new NullPointerException("Listener cannot be null!");
         }

@@ -43,11 +43,8 @@ public final class FileReadRules {
     private static final String START = "app.l2nx.highfive.WorldLoader";
     /** Steps of a load: who begins one is checked in its place. */
     private static final Pattern STEP = Pattern.compile("<clinit>|parse.*|isValidXmlFile");
-    /**
-     * Such a name is no pass: a load called while the world runs reads on the loop. {@code onActivate} is the load of a
-     * script, which {@code ScriptManager} begins once, at the start.
-     */
-    private static final Pattern LOAD = Pattern.compile("(re)?load.*|init|onActivate");
+    /** Such a name is no pass: a load called while the world runs reads on the loop. */
+    private static final Pattern LOAD = Pattern.compile("(re)?load.*|init");
 
     /** Classes, or their methods as {@code Class#method}, that read or write a file while the world runs. */
     static final Map<String, String> WHILE_THE_WORLD_RUNS = Map.of(

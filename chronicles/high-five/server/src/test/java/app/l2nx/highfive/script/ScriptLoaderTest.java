@@ -5,6 +5,7 @@
 package app.l2nx.highfive.script;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.util.StatSet;
@@ -70,7 +72,7 @@ class ScriptLoaderTest {
 
     @Test
     void load_shouldRegisterTheScriptUnderItsName() {
-        load(Map.of(), Fine.class);
+        load(Fine.class);
 
         final boolean owned = WorldLoopExtension.callInPass(() -> scripts.owns("Fine"));
 
@@ -79,27 +81,20 @@ class ScriptLoaderTest {
 
     @Test
     void load_shouldFailWithEveryMistake_whenSeveralScriptsAreBroken() {
-        final Throwable thrown = catchThrowable(() -> load(
-                Map.of("TakenByAnOldOne", "scripts.TakenByAnOldOne"),
-                NamesNoNpc.class,
-                NamesNoPage.class,
-                RegistersALinkTwice.class,
-                FailsToRegister.class,
-                TakenByAnOldOne.class));
+        final Throwable thrown = catchThrowable(
+                () -> load(NamesNoNpc.class, NamesNoPage.class, RegistersALinkTwice.class, FailsToRegister.class));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(NamesNoNpc.class.getName() + ": no NPC " + NO_NPC)
                 .hasMessageContaining(NamesNoPage.class.getName() + ": no page missing.htm")
                 .hasMessageContaining(RegistersALinkTwice.class.getName() + ": two handlers for the link \"enter\"")
-                .hasMessageContaining(FailsToRegister.class.getName() + ": IllegalArgumentException: broken")
-                .hasMessageContaining(TakenByAnOldOne.class.getName()
-                        + ": the name TakenByAnOldOne belongs to scripts.TakenByAnOldOne");
+                .hasMessageContaining(FailsToRegister.class.getName() + ": IllegalArgumentException: broken");
     }
 
     @Test
     void load_shouldNameBothClasses_whenTwoScriptsShareAName() {
-        final Throwable thrown = catchThrowable(() -> load(Map.of(), Fine.class, CalledFine.class));
+        final Throwable thrown = catchThrowable(() -> load(Fine.class, CalledFine.class));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalStateException.class)
@@ -109,7 +104,7 @@ class ScriptLoaderTest {
 
     @Test
     void start_shouldNameBothClasses_whenTwoScriptsAnswerTheFirstTalkOfAnNpc() {
-        load(Map.of(), AnswersTheFirstTalk.class, AnswersItToo.class);
+        load(AnswersTheFirstTalk.class, AnswersItToo.class);
 
         final Throwable thrown = catchThrowable(() -> WorldLoopExtension.runInPass(loader::start));
 
@@ -119,9 +114,27 @@ class ScriptLoaderTest {
                 .hasMessageContaining(AnswersItToo.class.getName());
     }
 
-    private void load(Map<String, String> takenNames, Class<?>... classes) {
+    @Test
+    void start_shouldStartAScript_onlyWhenEveryScriptReacts() {
+        load(ActsAtTheStart.class, AnswersTheFirstTalk.class);
+
+        assertThatNoException().isThrownBy(() -> WorldLoopExtension.runInPass(loader::start));
+    }
+
+    @Test
+    void start_shouldNameEveryScriptThatFails_whenSeveralDo() {
+        load(FailsToStart.class, FailsToStartToo.class);
+
+        final Throwable thrown = catchThrowable(() -> WorldLoopExtension.runInPass(loader::start));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Scripts failed to start: FailsToStart, FailsToStartToo");
+    }
+
+    private void load(Class<?>... classes) {
         final List<String> names = Arrays.stream(classes).map(Class::getName).toList();
-        WorldLoopExtension.runInPass(() -> loader.load(names, takenNames));
+        WorldLoopExtension.runInPass(() -> loader.load(names));
     }
 
     static final class Fine implements Script {
@@ -139,6 +152,34 @@ class ScriptLoaderTest {
 
         @Override
         public void register(ScriptRegistration on) {}
+    }
+
+    /** Reacts before {@link AnswersTheFirstTalk}, by its name. */
+    static final class ActsAtTheStart implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            on.whenLoaded(
+                    () -> assertThat(NpcData.getInstance().getTemplate(NPC).getListeners(EventType.ON_NPC_FIRST_TALK))
+                            .isNotEmpty());
+        }
+    }
+
+    static final class FailsToStart implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            on.whenLoaded(() -> {
+                throw new IllegalStateException("broken");
+            });
+        }
+    }
+
+    static final class FailsToStartToo implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            on.whenLoaded(() -> {
+                throw new IllegalStateException("broken too");
+            });
+        }
     }
 
     static final class AnswersTheFirstTalk implements Script {
@@ -182,10 +223,5 @@ class ScriptLoaderTest {
         public void register(ScriptRegistration on) {
             throw new IllegalArgumentException("broken");
         }
-    }
-
-    static final class TakenByAnOldOne implements Script {
-        @Override
-        public void register(ScriptRegistration on) {}
     }
 }

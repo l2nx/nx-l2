@@ -123,7 +123,6 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PrecautionaryRestartManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.managers.ServerRestartManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -322,7 +321,6 @@ public class WorldLoader {
         SellBuffsManager.getInstance();
 
         printSection("Scripts");
-        ScriptManager.getInstance();
         AirShipManager.getInstance().load();
         seedOfDestruction.resume();
         seedOfInfinity.resume();
@@ -335,7 +333,7 @@ public class WorldLoader {
         }
         TargetHandler.getInstance().requireEveryType();
 
-        ScriptManager.getInstance().loadAllScripts(scripts::load);
+        scripts.load();
         TerritoryWarManager.getInstance().takeUp();
         scripts.start();
         hellboundIsland.load();

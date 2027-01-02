@@ -782,8 +782,6 @@ For whoever works on the server, never for one with players.
 | `log-load-times` | `false` | how long each part of the start has taken                |
 | `without-quests` | `false` | no script is loaded, the sieges of clan halls among them |
 | `without-spawns` | `false` | no NPC appears                                           |
-| `log-quests`     | `false` | each quest as it is loaded                               |
-| `log-scripts`    | `false` | each script as it is loaded                              |
 
 ## l2nx.enchant
 

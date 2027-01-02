@@ -20,7 +20,6 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.EnumMap;
@@ -39,7 +38,6 @@ public class PunishmentHandler implements IHandler<IPunishmentHandler, Punishmen
     @Override
     public void registerHandler(IPunishmentHandler handler) {
         WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A handler registration");
         handlers.put(handler.getType(), handler);
     }
 

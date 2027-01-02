@@ -28,7 +28,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.question.Question;
@@ -51,7 +50,6 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
     @Override
     public void registerHandler(IAdminCommandHandler handler) {
         WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String id : handler.getCommandList()) {
             datatable.put(id, handler);
         }

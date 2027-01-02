@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
@@ -179,7 +178,6 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
         bind(SiegableHallData.class, SiegableHallData::getInstance, halls);
         when(zones.getZoneByResidenceId(HALL, SiegeZone.class)).thenReturn(mock(SiegeZone.class));
         bind(ZoneManager.class, ZoneManager::getInstance, zones);
-        bind(ScriptManager.class, ScriptManager::getInstance, mock(ScriptManager.class));
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
                 new DataSourceTransactionManager(DATA_SOURCE),

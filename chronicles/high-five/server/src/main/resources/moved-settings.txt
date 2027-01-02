@@ -4,8 +4,8 @@
 Development.ini | LogServerLoadTimes | l2nx.development.log-load-times | False
 Development.ini | NoQuests | l2nx.development.without-quests | False
 Development.ini | NoSpawns | l2nx.development.without-spawns | False
-Development.ini | ShowQuestLoadInLogs | l2nx.development.log-quests | False
-Development.ini | ShowScriptLoadInLogs | l2nx.development.log-scripts | False
+Development.ini | ShowQuestLoadInLogs | (no setting any more) | False
+Development.ini | ShowScriptLoadInLogs | (no setting any more) | False
 Development.ini | DebugClientPackets | logging.level.packets.client | False | debug
 Development.ini | DebugExClientPackets | logging.level.packets.extended-client | False | debug
 Development.ini | DebugServerPackets | logging.level.packets.server | False | debug

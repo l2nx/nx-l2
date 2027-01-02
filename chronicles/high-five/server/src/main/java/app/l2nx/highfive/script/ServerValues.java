@@ -9,7 +9,6 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.model.ScriptValueName;
 import app.l2nx.highfive.script.model.ScriptValues;
@@ -74,7 +73,6 @@ public class ServerValues {
 
     void set(ScriptValueName name, long value) {
         WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A write of " + name);
         values = values.with(name, value);
     }
 }

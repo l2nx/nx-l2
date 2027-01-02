@@ -60,7 +60,6 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -192,12 +191,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
         id = questId;
         titledAs = questId;
-        if (questId > 0) {
-            ScriptManager.getInstance().addQuest(this);
-        } else {
-            ScriptManager.getInstance().addScript(this);
-        }
-
         onLoad();
     }
 
@@ -289,12 +282,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         questTimers.register();
         handlers.forEach(Runnable::run);
     }
-
-    /**
-     * Runs once every script of a load is registered, so spawns meet all listeners. Spawns, own scheduled tasks and
-     * boss/event state belong here, not in construction.
-     */
-    public void onActivate() {}
 
     /**
      * This method is, by default, called by the constructor of all scripts.<br>

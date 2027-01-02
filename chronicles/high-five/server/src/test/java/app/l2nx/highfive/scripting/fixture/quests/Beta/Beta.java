@@ -4,6 +4,10 @@
  */
 package app.l2nx.highfive.scripting.fixture.quests.Beta;
 
-public class Beta {
-    public static void main(String[] args) {}
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+
+public class Beta implements Script {
+    @Override
+    public void register(ScriptRegistration on) {}
 }

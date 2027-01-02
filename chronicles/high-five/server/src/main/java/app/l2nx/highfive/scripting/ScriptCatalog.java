@@ -26,28 +26,22 @@ package app.l2nx.highfive.scripting;
 import app.l2nx.highfive.script.Script;
 import io.github.classgraph.ClassGraph;
 import io.github.classgraph.ClassInfo;
-import io.github.classgraph.MethodInfo;
 import io.github.classgraph.ScanResult;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import lombok.Builder;
 
 /**
- * Finds the compiled scripts under a root package: top-level classes with {@code public static void main(String[])}
- * or implementing {@link Script}. Names are relative to the package ({@code handlers.MasterHandler}).
+ * Finds the compiled scripts under a root package: top-level classes that implement {@link Script}. Names are
+ * relative to the package ({@code quests.Q00001_LettersOfLove.Q00001_LettersOfLove}).
  */
 public class ScriptCatalog {
     private final String rootPackage;
     private final Map<String, Set<String>> exclusions;
     /** {@code null} until somebody asks. */
-    private Found found;
-
-    @Builder(toBuilder = true)
-    private record Found(List<String> old, List<String> ofTheNewApi) {}
+    private List<String> scripts;
 
     /**
      * @param exclusions {@code config/Scripts.xml}: an excluded folder or file name mapped to the names re-included under it
@@ -57,49 +51,26 @@ public class ScriptCatalog {
         this.exclusions = exclusions;
     }
 
-    /** The scripts that build on {@code Quest}, each started by its main method. */
     public List<String> scripts() {
-        return found().old();
-    }
-
-    /** The classes that implement {@link Script}. */
-    public List<String> newScripts() {
-        return found().ofTheNewApi();
-    }
-
-    private Found found() {
-        if (found == null) {
-            found = scan();
+        if (scripts == null) {
+            scripts = scan();
         }
-        return found;
+        return scripts;
     }
 
-    private Found scan() {
-        final List<String> old = new ArrayList<>();
-        final List<String> ofTheNewApi = new ArrayList<>();
+    private List<String> scan() {
         try (ScanResult scan = new ClassGraph()
                 .enableClasspath()
                 .enableClassInfo()
-                .enableMethodInfo()
                 .acceptPackages(rootPackage)
                 .scan()) {
-            for (ClassInfo classInfo : scan.getAllClasses()) {
-                final String script = classInfo.getName().substring(rootPackage.length() + 1);
-                if (classInfo.isNestedClass() || isExcluded(script)) {
-                    continue;
-                }
-
-                if (hasMain(classInfo)) {
-                    old.add(script);
-                } else if (implementsScript(classInfo)) {
-                    ofTheNewApi.add(script);
-                }
-            }
+            return scan.getAllClasses().stream()
+                    .filter(ScriptCatalog::isScript)
+                    .map(classInfo -> classInfo.getName().substring(rootPackage.length() + 1))
+                    .filter(script -> !isExcluded(script))
+                    .sorted()
+                    .toList();
         }
-
-        Collections.sort(old);
-        Collections.sort(ofTheNewApi);
-        return Found.builder().old(old).ofTheNewApi(ofTheNewApi).build();
     }
 
     /**
@@ -136,24 +107,7 @@ public class ScriptCatalog {
         return lastDot < 0 ? "" : relative.substring(0, lastDot).replace('.', '/');
     }
 
-    private static boolean implementsScript(ClassInfo classInfo) {
-        return !classInfo.isAbstract() && classInfo.implementsInterface(Script.class);
-    }
-
-    private static boolean hasMain(ClassInfo classInfo) {
-        for (MethodInfo method : classInfo.getDeclaredMethodInfo("main")) {
-            if (method.isPublic()
-                    && method.isStatic()
-                    && (method.getParameterInfo().size() == 1)
-                    && "java.lang.String[]"
-                            .equals(method.getParameterInfo()
-                                    .get(0)
-                                    .getTypeDescriptor()
-                                    .toString())) {
-                return true;
-            }
-        }
-
-        return false;
+    private static boolean isScript(ClassInfo classInfo) {
+        return !classInfo.isNestedClass() && !classInfo.isAbstract() && classInfo.implementsInterface(Script.class);
     }
 }

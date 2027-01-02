@@ -62,7 +62,7 @@ final class UsedTypeRules {
     /** By kind, never by the name of a type. */
     private static boolean isFoundByTheSystem(JavaClass type) {
         return type.getSimpleName().equals("package-info")
-                // The JVM, or ScriptEngine for a script of the old API.
+                // The JVM, or ScriptEngine for a list of handlers.
                 || hasMain(type)
                 || type.isMetaAnnotatedWith(Component.class)
                 || type.isAnnotatedWith(ConfigurationProperties.class)

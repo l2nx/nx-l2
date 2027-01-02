@@ -119,8 +119,4 @@ public class AdminVitality implements IAdminCommandHandler {
     public Set<String> valueCommands() {
         return Set.of("admin_set_vitality", "admin_set_vitality_level", "admin_full_vitality", "admin_empty_vitality");
     }
-
-    public static void main(String[] args) {
-        new AdminVitality();
-    }
 }

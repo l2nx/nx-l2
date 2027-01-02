@@ -23,7 +23,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.ClientCommand;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
@@ -66,7 +65,6 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
     @Override
     public void registerHandler(IParseBoardHandler handler) {
         WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String cmd : handler.getCommandList()) {
             datatable.put(cmd.toLowerCase(Locale.ROOT), handler);
         }

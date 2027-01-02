@@ -20,7 +20,6 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
@@ -42,7 +41,6 @@ public class TargetHandler implements IHandler<ITargetTypeHandler, Enum<TargetTy
     @Override
     public void registerHandler(ITargetTypeHandler handler) {
         WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A handler registration");
         datatable.put(handler.getTargetType(), handler);
     }
 

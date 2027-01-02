@@ -4,10 +4,15 @@
  */
 package app.l2nx.highfive.scripting.fixture.ai;
 
-public class Outer {
-    public static void main(String[] args) {}
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 
-    public static class Inner {
-        public static void main(String[] args) {}
+public class Outer implements Script {
+    @Override
+    public void register(ScriptRegistration on) {}
+
+    public static class Inner implements Script {
+        @Override
+        public void register(ScriptRegistration on) {}
     }
 }

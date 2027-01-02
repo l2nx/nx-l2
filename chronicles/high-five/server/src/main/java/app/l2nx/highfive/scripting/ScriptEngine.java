@@ -28,18 +28,16 @@ import app.l2nx.highfive.data.xml.IXmlReader;
 import java.io.File;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.w3c.dom.Document;
 
 /**
- * Runs compiled scripts named relative to {@link #SCRIPTS_PACKAGE} by calling their {@code main}.
+ * Runs the lists of handlers by their {@code main}, and knows the scripts and the folders of their pages.
  * @author Mobius
  */
 @Slf4j
@@ -80,7 +78,7 @@ public class ScriptEngine implements IXmlReader {
     }
 
     /**
-     * @param name a script name ({@code handlers.MasterHandler})
+     * @param name of a class with a {@code main}, relative to {@link #SCRIPTS_PACKAGE}: {@code handlers.MasterHandler}
      */
     public void executeScript(String name) throws Exception {
         final Class<?> scriptClass;
@@ -90,7 +88,6 @@ public class ScriptEngine implements IXmlReader {
             throw new Exception("Script does not exist: " + name, e);
         }
 
-        // Same rule as the startup scan (ScriptCatalog): the class itself declares public static main(String[]).
         final Method main;
         try {
             main = scriptClass.getDeclaredMethod("main", String[].class);
@@ -105,38 +102,13 @@ public class ScriptEngine implements IXmlReader {
         main.invoke(null, (Object) new String[0]);
     }
 
-    /** A class whose static initializer fails counts as a failed script. */
-    public void executeScriptList() {
-        if (GameSettings.DEVELOPMENT.get().withoutQuests()) {
-            return;
-        }
-
-        final List<String> failed = new ArrayList<>();
-        final List<Throwable> failures = new ArrayList<>();
-        for (String script : catalog.scripts()) {
-            try {
-                executeScript(script);
-            } catch (Exception | LinkageError e) {
-                failed.add(script + " (" + ExceptionUtils.getRootCauseMessage(e) + ")");
-                failures.add(e);
-            }
-        }
-
-        if (!failed.isEmpty()) {
-            final IllegalStateException failure =
-                    new IllegalStateException("Scripts failed to load: " + String.join(", ", failed));
-            failures.forEach(failure::addSuppressed);
-            throw failure;
-        }
-    }
-
-    /** Class names of the scripts that implement {@code Script}; {@code ScriptLoader} creates them. */
-    public List<String> newScripts() {
+    /** The names of the script classes, which {@code ScriptLoader} creates. */
+    public List<String> scripts() {
         if (GameSettings.DEVELOPMENT.get().withoutQuests()) {
             return List.of();
         }
 
-        return catalog.newScripts().stream()
+        return catalog.scripts().stream()
                 .map(script -> SCRIPTS_PACKAGE + "." + script)
                 .toList();
     }

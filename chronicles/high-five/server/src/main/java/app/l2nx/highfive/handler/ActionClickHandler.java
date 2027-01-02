@@ -24,7 +24,6 @@ package app.l2nx.highfive.handler;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.EnumMap;
 import java.util.Map;
@@ -40,7 +39,6 @@ public class ActionClickHandler implements IHandler<IActionClickHandler, Instanc
     @Override
     public void registerHandler(IActionClickHandler handler) {
         WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A handler registration");
         actions.put(handler.getInstanceType(), handler);
     }
 

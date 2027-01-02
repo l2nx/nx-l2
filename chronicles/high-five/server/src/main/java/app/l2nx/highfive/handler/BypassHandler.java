@@ -20,7 +20,6 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Locale;
@@ -40,7 +39,6 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
     @Override
     public void registerHandler(IBypassHandler handler) {
         WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String element : handler.getCommandList()) {
             datatable.put(element.toLowerCase(Locale.ROOT), handler);
         }

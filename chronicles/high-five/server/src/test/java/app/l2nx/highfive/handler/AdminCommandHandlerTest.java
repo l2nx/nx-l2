@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.question.Questions;
 import app.l2nx.logging.RecordedLogs;
@@ -46,10 +45,8 @@ class AdminCommandHandlerTest {
         final AdminData rights = mock(AdminData.class);
         when(rights.hasAccess("admin_snoop", player.getAccessLevel())).thenReturn(true);
 
-        try (MockedStatic<AdminData> data = mockStatic(AdminData.class);
-                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+        try (MockedStatic<AdminData> data = mockStatic(AdminData.class)) {
             data.when(AdminData::getInstance).thenReturn(rights);
-            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             WorldLoopExtension.runInPass(() -> {
                 final AdminCommandHandler commands = new AdminCommandHandler();
                 commands.registerHandler(snoop);
@@ -75,10 +72,8 @@ class AdminCommandHandlerTest {
         when(rights.hasAccess("admin_delete", player.getAccessLevel())).thenReturn(true);
         when(rights.requireConfirm("admin_delete")).thenReturn(true);
 
-        try (MockedStatic<AdminData> data = mockStatic(AdminData.class);
-                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+        try (MockedStatic<AdminData> data = mockStatic(AdminData.class)) {
             data.when(AdminData::getInstance).thenReturn(rights);
-            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             WorldLoopExtension.runInPass(() -> {
                 final AdminCommandHandler commands = new AdminCommandHandler();
                 commands.registerHandler(delete);
@@ -111,10 +106,8 @@ class AdminCommandHandlerTest {
         when(rights.hasAccess("admin_gift", player.getAccessLevel())).thenReturn(allowed);
 
         try (RecordedLogs logs = RecordedLogs.of("gmvalues");
-                MockedStatic<AdminData> data = mockStatic(AdminData.class);
-                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+                MockedStatic<AdminData> data = mockStatic(AdminData.class)) {
             data.when(AdminData::getInstance).thenReturn(rights);
-            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             WorldLoopExtension.runInPass(() -> {
                 final AdminCommandHandler commands = new AdminCommandHandler();
                 commands.registerHandler(gift);
@@ -142,10 +135,8 @@ class AdminCommandHandlerTest {
         when(rights.hasAccess("admin_gift", player.getAccessLevel())).thenReturn(true, false);
 
         try (RecordedLogs logs = RecordedLogs.of("gmvalues");
-                MockedStatic<AdminData> data = mockStatic(AdminData.class);
-                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+                MockedStatic<AdminData> data = mockStatic(AdminData.class)) {
             data.when(AdminData::getInstance).thenReturn(rights);
-            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             WorldLoopExtension.runInPass(() -> {
                 final AdminCommandHandler commands = new AdminCommandHandler();
                 commands.registerHandler(gift);
