@@ -120,7 +120,6 @@ public final class TullyWorkshop implements Script {
     private static final int GATEKEEPER_WHO_STANDS_TWICE = 18455;
     private static final int PLACE_OF_THE_SECOND = -14610;
     private static final List<Integer> DOORS_OF_THE_SECOND = List.of(19260019);
-    private static final Duration DOORS_STAY_OPEN = Duration.ofMinutes(2);
 
     private static final Location BEHIND_DORIAN = new Location(-13400, 272827, -15300);
     private static final int NEAR_DORIAN = 300;
@@ -224,6 +223,11 @@ public final class TullyWorkshop implements Script {
     private static final int TAKEN_BY_THE_CUBIC = 500;
     private static final Duration UNTIL_THE_FLOOR_FILLS = Duration.ofMinutes(2);
 
+    /** Of all his health, with each blow at a friend. */
+    private static final double SHARE_OF_DRAXIUS = 0.0001;
+
+    private static final SkillHolder HEAL = new SkillHolder(4065, 11);
+
     private static final List<Stand> MONSTERS_OF_THE_SEVENTH_FLOOR = List.of(
             new Stand(KIRETCENAH, new Location(-12528, 279488, -11622, 16384)),
             new Stand(TEMENIR, new Location(-12736, 279681, -11622, 0)),
@@ -276,7 +280,6 @@ public final class TullyWorkshop implements Script {
     private final Life world = Lives.begin();
     private final ScriptState<Rooms> rooms = ScriptState.of(Rooms.class, Rooms::new);
     private final ScriptState<SeventhFloor> seventhFloors = ScriptState.of(SeventhFloor.class, SeventhFloor::new);
-    private final ScriptState<Gatekeeper> gatekeepers = ScriptState.of(Gatekeeper.class, Gatekeeper::new);
     private final ScriptState<Servant> servants = ScriptState.of(Servant.class, Servant::new);
 
     private record Stand(int npcId, Location place) {}
@@ -311,10 +314,6 @@ public final class TullyWorkshop implements Script {
         private int agent;
     }
 
-    private static final class Gatekeeper {
-        private boolean doorsAreOpen;
-    }
-
     private static final class Servant {
         /** The one that has called it: its own place may lie outside of the zone. {@code null} for a servant nobody has called. */
         private Room room;
@@ -336,6 +335,7 @@ public final class TullyWorkshop implements Script {
                 .link("refuse", this::refuse)
                 .castFinished(this::blessed);
         on.npc(CHALLENGERS.stream().mapToInt(Integer::intValue).toArray())
+                .attack(blow -> helpTheStruck(blow.npc()))
                 .calledForHelp(call -> defend(call.npc()))
                 .kill(kill -> countTheChallenger(kill.npc()));
         on.npc(TEMENIR).castFinished(this::recover);
@@ -402,19 +402,12 @@ public final class TullyWorkshop implements Script {
         }
     }
 
-    private void openTheDoors(Npc npc) {
+    /** They close by themselves, two minutes after the last time by their data. */
+    private static void openTheDoors(Npc npc) {
         final List<Integer> doors = (npc.getId() == GATEKEEPER_WHO_STANDS_TWICE) && (npc.getX() == PLACE_OF_THE_SECOND)
                 ? DOORS_OF_THE_SECOND
                 : DOORS_OF_A_GATEKEEPER.get(npc.getId());
         doors.forEach(door -> Doors.open(Doors.get(door)));
-        final Gatekeeper gatekeeper = gatekeepers.of(npc);
-        if (!gatekeeper.doorsAreOpen) {
-            gatekeeper.doorsAreOpen = true;
-            timers.with(npc).after(DOORS_STAY_OPEN, () -> {
-                gatekeeper.doorsAreOpen = false;
-                doors.forEach(door -> Doors.close(Doors.get(door)));
-            });
-        }
     }
 
     private void lift(Click click, Location place) {
@@ -722,6 +715,31 @@ public final class TullyWorkshop implements Script {
             spawns.despawn(agent);
         }
         floor.agent = 0;
+    }
+
+    private void helpTheStruck(Npc struck) {
+        final SeventhFloor floor = seventhFloors.of(world);
+        if (struck.isDead() || !floor.monsters.contains(struck.getObjectId())) {
+            return;
+        }
+        forEachStanding(floor, helper -> {
+            if (helper == struck) {
+                return;
+            }
+            if (helper.getId() == DRAXIUS) {
+                shareHealth(helper, struck);
+            } else if ((helper.getId() == KIRETCENAH) && !helper.isCastingNow()) {
+                casting.cast(helper, struck, HEAL);
+            }
+        });
+    }
+
+    private static void shareHealth(Npc draxius, Npc friend) {
+        final double share = draxius.getMaxHp() * SHARE_OF_DRAXIUS;
+        if (draxius.getCurrentHp() > (share + 1)) {
+            Health.giveHp(draxius, -share);
+            Health.giveHp(friend, share);
+        }
     }
 
     private void giveServitors(Npc challenger) {

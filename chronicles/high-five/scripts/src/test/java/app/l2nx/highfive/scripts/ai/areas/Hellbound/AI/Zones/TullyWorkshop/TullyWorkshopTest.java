@@ -58,6 +58,9 @@ import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.Death;
 import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -72,6 +75,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -402,30 +406,28 @@ class TullyWorkshopTest {
             "18460, 0, 19260051",
             "18461, 0, 19260052"
         })
-        void gatekeeper_shouldOpenItsDoors_forTwoMinutesFromTheFirstTime(int npcId, int x, String numbers) {
+        void gatekeeper_shouldOpenItsDoors_andLeaveTheShuttingToThem(int npcId, int x, String numbers) {
             final Npc gatekeeper = npc(npcId, new Location(1, 2, 3));
             when(gatekeeper.getX()).thenReturn(x);
 
             play.click(player, gatekeeper, "open");
-            assertDoors(numbers, true);
             play.pass(Duration.ofSeconds(110));
             play.click(player, gatekeeper, "open");
-            play.pass(Duration.ofSeconds(10).minusMillis(1));
-            assertDoors(numbers, true);
-            play.pass(Duration.ofMillis(1));
-            assertDoors(numbers, false);
-
-            play.click(player, gatekeeper, "open");
             play.pass(Duration.ofSeconds(119));
-            assertDoors(numbers, true);
-            play.pass(Duration.ofSeconds(1));
-            assertDoors(numbers, false);
+
+            assertThat(open)
+                    .isEqualTo(
+                            Arrays.stream(numbers.split(" ")).collect(Collectors.toMap(Integer::valueOf, _ -> true)));
         }
 
-        private void assertDoors(String numbers, boolean areOpen) {
-            assertThat(open)
-                    .isEqualTo(Arrays.stream(numbers.split(" "))
-                            .collect(Collectors.toMap(Integer::valueOf, _ -> areOpen)));
+        /** {@code DoorsTest} knows that they count from the last time they were opened. */
+        @Test
+        void doors_shouldShutTwoMinutesAfterTheyWereOpened() throws IOException {
+            try (Stream<String> lines = Files.lines(Path.of("data/Doors.xml"))) {
+                assertThat(lines.filter(line -> line.contains("name=\"tolles_door_")))
+                        .hasSize(27)
+                        .allMatch(line -> line.contains(" close_time=\"120\""));
+            }
         }
 
         @ParameterizedTest(name = "{0} {1}")
@@ -952,6 +954,60 @@ class TullyWorkshopTest {
             assertFloorIsFull();
             challengers().forEach(TullyWorkshopTest.this::kill);
             assertThat(standing).isEmpty();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(ints = {TEMENIR, KIRETCENAH})
+        void draxius_shouldGiveSomeOfHisHealth_toWhomeverIsStruck(int friendId) {
+            final Attackable friend = theOnly(friendId);
+            final Attackable draxius = theOnly(DRAXIUS);
+
+            play.attack(player, friend, false);
+
+            health.verify(() -> Health.giveHp(draxius, -0.1));
+            health.verify(() -> Health.giveHp(friend, 0.1));
+            health.verifyNoMoreInteractions();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(ints = {TEMENIR, DRAXIUS})
+        void kiretcenah_shouldHealWhomeverIsStruck_onceHisHandsAreFree(int friendId) {
+            final Attackable friend = theOnly(friendId);
+            final Attackable kiretcenah = theOnly(KIRETCENAH);
+            when(kiretcenah.isCastingNow()).thenReturn(true);
+            play.attack(player, friend, false);
+            verifyNoInteractions(casting);
+
+            when(kiretcenah.isCastingNow()).thenReturn(false);
+            play.attack(player, friend, false);
+
+            verify(casting).cast(kiretcenah, friend, new SkillHolder(4065, 11));
+            verifyNoMoreInteractions(casting);
+        }
+
+        @Test
+        void draxius_shouldKeepHisLastHealth() {
+            when(theOnly(DRAXIUS).getCurrentHp()).thenReturn(1.0);
+
+            play.attack(player, theOnly(TEMENIR), false);
+
+            health.verifyNoInteractions();
+        }
+
+        @Test
+        void challengers_shouldHelpNobody_onceTheyOrTheStruckOneHaveFallen() {
+            final Attackable temenir = theOnly(TEMENIR);
+            when(temenir.isDead()).thenReturn(true);
+            play.attack(player, temenir, false);
+            when(temenir.isDead()).thenReturn(false);
+            kill(theOnly(DRAXIUS));
+            kill(theOnly(KIRETCENAH));
+            play.attack(player, temenir, false);
+            // One of somebody else.
+            play.attack(player, npc(TEMENIR, PLACE_OF_THE_AGENT), false);
+
+            health.verifyNoInteractions();
+            verifyNoInteractions(casting);
         }
 
         @Test
