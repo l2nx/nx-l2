@@ -397,7 +397,7 @@ public final class TerritoryWarQuests implements Script {
 
         final Player player = killer.controller();
         final int beaten = wars.territoryOf(fallen);
-        if ((player == null) || (beaten == 0)) {
+        if ((player == null) || (beaten == 0) || !wars.isVictory(killer, fallen)) {
             return;
         }
 

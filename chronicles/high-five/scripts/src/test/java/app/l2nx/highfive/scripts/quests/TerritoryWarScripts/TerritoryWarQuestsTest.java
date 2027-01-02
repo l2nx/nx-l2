@@ -19,10 +19,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -31,14 +33,17 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.PlayerPlay;
@@ -76,6 +81,7 @@ import org.mockito.InOrder;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PVP")
 class TerritoryWarQuestsTest {
     private static final int OWN = 81;
     private static final int ENEMY = 82;
@@ -501,6 +507,30 @@ class TerritoryWarQuestsTest {
             counts(near, true, true);
             verify(manager, never()).givePoint(player, WarPoint.PLAYER_KILL);
             assertThat(numberIn(player, "Q00176_StepsForHonor", "kills")).isZero();
+        }
+
+        /** As with any other victory over a player. */
+        @Test
+        void death_shouldNotCount_whenTheFallenOneDiedJustBefore() {
+            final Player fallen = fighter(ENEMY);
+            final GameClient client = mock(GameClient.class);
+            when(fallen.getObjectId()).thenReturn(7);
+            when(fallen.getClient()).thenReturn(client);
+
+            try (ChangedSetting<PvpSettings> _ = ChangedSetting.of(
+                    GameSettings.PVP,
+                    "anti-feed.enabled=true",
+                    "anti-feed.same-address=false",
+                    "anti-feed.interval=2m")) {
+                WorldLoopExtension.runInPass(
+                        () -> AntiFeedManager.getInstance().setLastDeathTime(fallen.getObjectId()));
+                fall(fallen, player);
+                counts(player, false, false);
+
+                clock.advance(Duration.ofMinutes(2));
+                fall(fallen, player);
+                counts(player, true, true);
+            }
         }
 
         /** The point is for who is near the player, the enemy for who is near the one that has struck. */

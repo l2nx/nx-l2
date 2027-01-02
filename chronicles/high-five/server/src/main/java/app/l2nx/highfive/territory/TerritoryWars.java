@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.territory.view.TerritoryView;
@@ -39,6 +40,11 @@ public class TerritoryWars {
     /** Everybody in the game who fights, each once. */
     public List<Player> fighters() {
         return manager.fighters();
+    }
+
+    /** Whether the fall of the player counts in the war: by the rules for any other victory over a player ({@code l2nx.pvp.anti-feed}). */
+    public boolean isVictory(Creature killer, Player fallen) {
+        return AntiFeedManager.getInstance().check(killer, fallen);
     }
 
     /**
